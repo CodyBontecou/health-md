@@ -49,9 +49,9 @@ export function assertUniqueStaticMessages(english) {
 
 // The i18n train names files by the locale code (zh-Hant.json as well as
 // zh-hant.json), so match the filename case-insensitively.
-async function catalogFilename(locale) {
+async function catalogFilename(locale, messageDir = MESSAGE_DIR) {
   const expected = `${locale}.json`.toLowerCase();
-  const names = await fs.readdir(MESSAGE_DIR);
+  const names = await fs.readdir(messageDir);
   return names.find((name) => name.toLowerCase() === expected) ?? null;
 }
 
@@ -60,15 +60,15 @@ export async function hasCatalog(locale) {
   return (await catalogFilename(locale)) !== null;
 }
 
-export async function loadCatalog(locale) {
+export async function loadCatalog(locale, messageDir = MESSAGE_DIR) {
   const config = localeFor(locale);
-  const filename = await catalogFilename(locale);
+  const filename = await catalogFilename(locale, messageDir);
   if (!filename) {
     if (!config.pendingTranslation) throw new Error(`Missing translation catalog for ${locale}`);
     // Not translated yet: serve the English catalog until the nightly train adds the file.
-    return { ...(await loadCatalog(defaultLocale)), locale };
+    return { ...(await loadCatalog(defaultLocale, messageDir)), locale };
   }
-  const catalog = JSON.parse(await fs.readFile(path.join(MESSAGE_DIR, filename), 'utf8'));
+  const catalog = JSON.parse(await fs.readFile(path.join(messageDir, filename), 'utf8'));
   if (String(catalog.locale).toLowerCase() !== locale) {
     throw new Error(`${filename} declares locale ${catalog.locale ?? '<missing>'}`);
   }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +87,29 @@ for (const locale of pendingLocales) {
     }
   });
 }
+
+test('a delivered catalog replaces the English fallback, whatever the filename case', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'healthmd-messages-'));
+  try {
+    const englishCopy = JSON.parse(JSON.stringify(english));
+    await writeFile(path.join(dir, 'en.json'), JSON.stringify(englishCopy));
+    // Pending locale with no file falls back to English; a non-pending locale must not.
+    assert.deepEqual((await loadCatalog('zh-hant', dir)).landing, english.landing);
+    await assert.rejects(loadCatalog('es', dir), /Missing translation catalog for es/);
+
+    const translated = { ...englishCopy, locale: 'zh-Hant' };
+    translated.landing = { ...englishCopy.landing, static: { ...englishCopy.landing.static, heroTitle: 'translated' } };
+    await writeFile(path.join(dir, 'zh-Hant.json'), JSON.stringify(translated));
+    const loaded = await loadCatalog('zh-hant', dir);
+    assert.equal(loaded.landing.static.heroTitle, 'translated');
+    assert.doesNotThrow(() => assertCatalogParity(english, loaded));
+
+    await writeFile(path.join(dir, 'tr.json'), JSON.stringify({ ...englishCopy, locale: 'vi' }));
+    await assert.rejects(loadCatalog('tr', dir), /declares locale vi/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test('only Urdu among the published locales is right-to-left', () => {
   assert.deepEqual(landingLocales.filter(({ dir }) => dir === 'rtl').map(({ code }) => code), ['ur']);
