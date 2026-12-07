@@ -89,7 +89,7 @@ The file is in °C whatever unit the Health app shows. To convert: °F = °C × 
 
 The local folder export writes to a folder you choose on your device. Synced folders follow their provider's rules. The separate opt-in, single-owner Health.md Cloud pilot keeps only API exports intentionally uploaded to it, has no public signup and isn't generally available. See the [Apple Health export overview](/apple-health-export/) and [Apple Health to CSV](/apple-health-to-csv/). For blood oxygen, see the [blood oxygen guide](/blog/export-apple-watch-blood-oxygen/). For the sibling overnight metric, see [respiratory rate](/blog/export-apple-health-respiratory-rate/) and the [sleep export guide](/blog/export-apple-health-sleep-data/).
 
-For another Apple Watch sensor metric, see [Time in Daylight](/blog/export-apple-watch-time-in-daylight/).
+For the overnight Sleep Score, see the [Sleep Score guide](/blog/export-apple-watch-sleep-score/). For another Apple Watch sensor metric, see [Time in Daylight](/blog/export-apple-watch-time-in-daylight/).
 
 ## Common questions
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Detaljeringsgrad</string>
+    <string name="m3_tools_diagnostics_subsystem">Delsystem</string>
+    <string name="m3_tools_diagnostics_time_range">Tidsrum</string>
+    <string name="m3_tools_diagnostics_events">Seneste hændelser</string>
+    <string name="m3_tools_diagnostics_files">Filer i pakken</string>
+    <string name="m3_tools_direct_cli_pairing">Par med din computer</string>
+    <string name="m3_tools_direct_cli_manual">Indtast manuelt</string>
+    <string name="m3_tools_direct_cli_computer">Parret computer</string>
+    <string name="m3_tools_direct_cli_export">Eksportér</string>
+    <string name="m3_tools_clinic_title">Klinikadgang</string>
+    <string name="m3_tools_clinic_intro">Din klinik kan sponsorere levering til sit godkendte slutpunkt. Du vælger, hvad der deles. Andre eksportdestinationer kræver din egen Health.md-adgang.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Lås din telefon op, og prøv igen. Klinikadgang kunne ikke læses sikkert.</string>
+    <string name="m3_tools_clinic_fallback_name">Klinik</string>
+    <string name="m3_tools_clinic_sharing">Deling</string>
+    <string name="m3_tools_clinic_allow_sharing">Tillad deling med denne klinik</string>
+    <string name="m3_tools_clinic_sharing_description">Kun de målinger og datoer, du vælger i Health.md, sendes. Planlægning bruger dit gemte valg. Hvis du slår deling fra, stoppes fremtidige uploads til klinikken; det sletter ikke kopier, klinikken allerede har modtaget.</string>
+    <string name="m3_tools_clinic_upload_token">Klinikkens uploadtoken (valgfrit)</string>
+    <string name="m3_tools_clinic_upload_token_description">Hvis din klinik giver dig en personlig uploadtoken, kan du indtaste den her. Den gemmes sikkert og bruges kun til denne kliniks godkendte slutpunkt.</string>
+    <string name="m3_tools_clinic_use_destination">Brug klinikkens destination</string>
+    <string name="m3_tools_clinic_sync_requests">Synkroniseringsanmodninger</string>
+    <string name="m3_tools_clinic_allow_sync">Tillad synkroniseringsanmodninger fra denne klinik</string>
+    <string name="m3_tools_clinic_sync_description">Din klinik kan sende en notifikation, der beder om dine seneste data. Intet sendes, før du trykker på den; derefter deles i går og i dag med denne klinik. Hvis du slår dette fra, stoppes nye anmodninger.</string>
+    <string name="m3_tools_clinic_invitation">Invitation</string>
+    <string name="m3_tools_clinic_invitation_code">Invitationskode</string>
+    <string name="m3_tools_clinic_accept_invitation">Accepter invitation</string>
+    <string name="m3_tools_clinic_not_configured">Klinikadgang er ikke konfigureret i denne version af Health.md.</string>
+    <string name="m3_tools_clinic_enrollment_pending">Din invitation er gemt sikkert. Prøv igen for at fuldføre tilmeldingen; du behøver ikke en ny kode.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Prøv tilmelding igen</string>
+    <string name="m3_tools_clinic_refresh">Opdater klinikadgang</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Afbryd klinik</string>
+    <string name="m3_tools_clinic_error">Klinikadgang kunne ikke opdateres. Tjek din forbindelse, eller prøv din gemte tilmelding igen.</string>
+    <string name="m3_tools_clinic_disconnect_question">Vil du afbryde denne klinik?</string>
+    <string name="m3_tools_clinic_disconnect_body">Klinik-sponsoreret deling stopper. Din egen købte adgang og lokale sundhedsdata forbliver tilgængelige.</string>
+    <string name="m3_tools_clinic_disconnect">Afbryd</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Tillad først deling med denne klinik.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">Synkroniseringsanmodninger er ikke tilgængelige i denne version af Health.md.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Tilladelse til notifikationer blev ikke givet. Tillad notifikationer for Health.md i Indstillinger.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Notifikationstjenesten er ikke tilgængelig. Prøv igen senere.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">Klinikken kunne ikke kontaktes. Prøv igen senere.</string>
+    <string name="m3_tools_clinic_sync_storage">Lås din telefon op, og prøv igen. Anmodningsnøglen kunne ikke gemmes sikkert.</string>
+</resources>
