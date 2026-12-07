@@ -91,7 +91,7 @@ jobs:
       trigger: ${{ steps.resolve.outputs.trigger }}
     steps:
       - name: Checkout workflow source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -149,7 +149,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ needs.resolve-release-sha.outputs.sha }}
           fetch-depth: 0
@@ -182,7 +182,7 @@ jobs:
           echo "Running in $RELEASE_MODE mode via $RELEASE_TRIGGER (tag=$RELEASE_TAG, source=$RELEASE_SHA)"
 
       - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
 

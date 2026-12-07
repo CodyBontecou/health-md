@@ -21,8 +21,8 @@ jobs:
         working-directory: apps/cli
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@5445741acf05630efa19e221cc588ebe0842b13d # 1.88.0
         with:
           components: rustfmt,clippy
       - name: Preserve hosted formatting correction without changing tested source
@@ -36,7 +36,7 @@ jobs:
           git restore -- crates
           git rev-parse HEAD HEAD^{tree}
           git diff --exit-code -- crates
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: history-query-rustfmt-${{ github.sha }}
           path: ${{ runner.temp }}/history-query-rustfmt.patch
