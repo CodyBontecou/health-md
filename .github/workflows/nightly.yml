@@ -13,6 +13,9 @@ on:
   schedule:
     - cron: '17 7 * * *'
   workflow_dispatch:
+  # TEMPORARY: validate on the PR branch; removed before review.
+  push:
+    branches: [ci/hardening]
 
 permissions:
   contents: read
