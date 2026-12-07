@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s päivitetty</string>
+    <string name="changelog_title">Muutosloki</string>
+    <string name="changelog_media">Media</string>
+    <string name="changelog_added">Lisätty</string>
+    <string name="changelog_changed">Muutettu</string>
+    <string name="changelog_fixed">Korjattu</string>
+    <string name="changelog_removed">Poistettu</string>
+    <string name="changelog_security">Tietoturva</string>
+    <string name="changelog_show_video">Näytä video</string>
+    <string name="changelog_hide_video">Piilota video</string>
+    <string name="changelog_show_gif">Näytä GIF</string>
+    <string name="changelog_hide_gif">Piilota GIF</string>
+    <string name="changelog_show_image">Näytä kuva</string>
+    <string name="changelog_hide_image">Piilota kuva</string>
+    <string name="changelog_badge_video">VIDEO</string>
+    <string name="changelog_badge_image">KUVA</string>
+    <string name="changelog_full">Koko muutosloki</string>
+    <string name="changelog_done">Valmis</string>
+    <string name="changelog_play">Toista</string>
+    <string name="changelog_pause">Tauko</string>
+    <string name="changelog_settings_subtitle">Lue muutosloki</string>
+</resources>

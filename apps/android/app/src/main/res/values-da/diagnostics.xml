@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostik</string>
+    <string name="diagnostics_entry">Gennemse lokale tekniske hændelser, og vælg hvad der skal deles</string>
+    <string name="diagnostics_recording">Lokal optagelse</string>
+    <string name="diagnostics_privacy">Diagnostik forbliver på denne enhed, indtil du gemmer eller deler den. Driftshændelser udelader sundhedsværdier, sundhedspost-id\'er, anmodede sundhedsdatoer, stier, endepunkter og legitimationsoplysninger. De er ikke anonyme.</string>
+    <string name="diagnostics_enabled">Optag driftshændelser</string>
+    <string name="diagnostics_retention">Detaljeniveauet ændrer detaljerne – ikke tilladelsen til at indsamle sundhedsindhold. Opbevaring: op til 7 dage / 20 MiB. Ingen automatiske uploads.</string>
+    <string name="diagnostics_start_private">Optag privat kontekst i 15 minutter</string>
+    <string name="diagnostics_stop_private">Stop privat optagelse</string>
+    <string name="diagnostics_private_description">V1 privat kontekst optager peer-navne, hvor det er muligt. Den optager ikke sundhedsdata, legitimationsoplysninger eller vilkårlig fejltekst. Private segmenter udløber inden for 24 timer ved næste appadgang.</string>
+    <string name="diagnostics_private_until">Privat optagelse udløber: %1$s</string>
+    <string name="diagnostics_clear">Ryd al diagnostik</string>
+    <string name="diagnostics_clear_question">Slet lokale hændelser, klargjorte pakker og vedhæftede kopier? Dette stopper privat optagelse. Eksporterede filer og delte kopier påvirkes ikke.</string>
+    <string name="diagnostics_select">Vælg hændelser</string>
+    <string name="diagnostics_hour">Sidste time</string>
+    <string name="diagnostics_day">Sidste 24 timer</string>
+    <string name="diagnostics_week">Sidste 7 dage</string>
+    <string name="diagnostics_operation">Operations-UUID (valgfrit)</string>
+    <string name="diagnostics_include_private">Inkluder optaget privat kontekst</string>
+    <string name="diagnostics_search">Søg i hændelses-id\'er eller felter</string>
+    <string name="diagnostics_refresh">Opdater hændelser</string>
+    <string name="diagnostics_summary">Hændelser: %1$d · Sessionsfald: %2$d · Ugyldige: %3$d · Afkortet: %4$s</string>
+    <string name="diagnostics_view_limit">Viser de nyeste 100 matchende hændelser. Pakken indeholder det valgte øjebliksbillede med op til 10.000 hændelser; enhver afkortning oplyses.</string>
+    <string name="diagnostics_attachments">Valgfrie vedhæftninger</string>
+    <string name="diagnostics_attachment_description">Tilføj eksisterende filer, inklusive sundhedseksporter eller skærmbilleder. Originale bytes kopieres uændret og renses IKKE. Kildefilnavne medtages. Der foretages ingen nye sundhedsaflæsninger. Grænse: 50 filer / 100 MiB.</string>
+    <string name="diagnostics_choose">Vælg filer…</string>
+    <string name="diagnostics_remove">Fjern %1$s</string>
+    <string name="diagnostics_prepare">Klargør pakke</string>
+    <string name="diagnostics_review">Klargør og gennemgå</string>
+    <string name="diagnostics_frozen">Fastfrosset øjebliksbillede. Hændelser: %1$d. Sundhedsindhold: %2$s. ZIP-filen er ikke krypteret.</string>
+    <string name="diagnostics_reviewed">Jeg har gennemgået de filer, jeg vil dele</string>
+    <string name="diagnostics_share">Del gennemgået ZIP</string>
+    <string name="diagnostics_save">Gem gennemgået ZIP</string>
+    <string name="diagnostics_share_question">Del denne diagnosticeringspakke?</string>
+    <string name="diagnostics_share_warning">ZIP-filen er ikke krypteret. Medtaget privat kontekst og vedhæftninger kan afsløre sundhedsdata eller hemmeligheder. Offentlige opslag på GitHub/Discord kan være tilgængelige for alle. Modtageren styrer sine egne kopier; Health.md kan ikke kalde dem tilbage.</string>
+    <string name="diagnostics_share_confirm">Del denne pakke</string>
+    <string name="diagnostics_bundle_retention">Lokale pakker udløber inden for 24 timer ved næste appadgang, og kun de nyeste 3 beholdes. Gemte eller delte kopier har deres egen opbevaring.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Forhåndsvisning afkortet ved 128 KiB. Den fulde originale fil findes stadig i ZIP-filen.]</string>
+    <string name="diagnostics_failure">Diagnosticeringen mislykkedes. Kontrollér filadgang og lokal lagerplads, og klargør og gennemgå derefter igen.</string>
+    <string name="diagnostics_invalid_operation">Operations-id skal være et UUID.</string>
+</resources>
