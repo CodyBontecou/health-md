@@ -214,7 +214,9 @@ jobs:
             exit 0
           fi
 
-          issue=$(gh issue list --label ci-nightly --state open --limit 1 --json number --jq '.[0].number // empty')
+          # codeql.yml files its own ci-nightly issue under another title; match ours exactly.
+          issue=$(gh issue list --label ci-nightly --state open --search 'in:title "Nightly CI is failing"' --json number,title \
+            --jq 'map(select(.title == "Nightly CI is failing")) | .[0].number // empty')
           if [[ -n "$failed" ]]; then
             body="Nightly run failed on \`${GITHUB_SHA:0:12}\`: $RUN_URL"$'\n\n'"$failed"
             if [[ -n "$issue" ]]; then

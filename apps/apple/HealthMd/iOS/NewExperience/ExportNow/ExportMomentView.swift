@@ -19,10 +19,19 @@ struct CrystalFacets: View {
         [CGPoint(x: 145, y: 55), CGPoint(x: 195, y: 55), CGPoint(x: 120, y: 150)]
     ]
 
-    private static let colors: [Color] = [
+    // An explicit element type and a named conversion keep the type-checker from
+    // giving up on this literal (it did when the closure and literal were inferred together).
+    private static let hexColors: [UInt32] = [
         0x8B6BE8, 0xB9A0FF, 0xE6DCFF, 0x9F82F0, 0xF4EFFF, 0xFFFFFF, 0xC7B2FF, 0x5A3FB0, 0x7A5BD6, 0x3F2B86
-    ].map { hex in
-        Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    ]
+
+    private static let colors: [Color] = hexColors.map(color(hex:))
+
+    private static func color(hex: UInt32) -> Color {
+        let red = Double((hex >> 16) & 0xFF) / 255
+        let green = Double((hex >> 8) & 0xFF) / 255
+        let blue = Double(hex & 0xFF) / 255
+        return Color(red: red, green: green, blue: blue)
     }
 
     var body: some View {
