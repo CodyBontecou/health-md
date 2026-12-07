@@ -12,14 +12,15 @@ command -v "$fdroid" >/dev/null 2>&1 || [[ -x "$fdroid" ]] || {
 
 recipe=fdroid/com.healthmd.android.yml
 grep -Fq 'License: AGPL-3.0-only' "$recipe"
-grep -Fq 'subdir: apps/android' "$recipe"
+grep -Fq 'subdir: apps/android/app' "$recipe"
 grep -Fq 'ndk: r27b' "$recipe"
-grep -Fq 'rustup@1.28.2' "$recipe"
-grep -Fq 'default-toolchain 1.88.0' "$recipe"
+grep -Fq 'apt-get install -y build-essential rustup' "$recipe"
+grep -Fq 'rustup default 1.88.0' "$recipe"
 grep -Fq 'cargo install cargo-ndk --version 4.1.2 --locked' "$recipe"
 grep -Fq 'gradle:' "$recipe"
 grep -Fq '      - fdroid' "$recipe"
-grep -Fq 'output: app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk' "$recipe"
+# fdroidserver finds build/outputs/apk/fdroid/release/*-release-unsigned.apk under subdir.
+if grep -Fq 'output:' "$recipe"; then echo "recipe must not set output:" >&2; exit 1; fi
 grep -Fq 'UpdateCheckMode: Tags ^android/v' "$recipe"
 for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
   grep -Fq "$target" "$recipe"
