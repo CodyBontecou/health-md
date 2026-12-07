@@ -4,9 +4,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sanitizeHtml from 'sanitize-html';
-import { defaultLocale, publishedLocales } from '../i18n/locales.mjs';
+import { defaultLocale, localeFor, publishedLocales } from '../i18n/locales.mjs';
 import { routePath } from '../i18n/routes.mjs';
-import { loadCatalog } from './build-localized-pages.mjs';
+import { hasCatalog, loadCatalog } from './build-localized-pages.mjs';
 import { renderLocalizedSitemap } from './build-localized-sitemap.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,7 +53,20 @@ export const pilotBoundaryPatterns = {
   ja: [/単一所有者/, /意図的に(?:アップロード|送信)した/, /一般公開の登録はありません/, /デバイスの自動同期(?:も|は)ありません/],
   ko: [/단일 소유자/, /의도적으로 업로드한/, /공개 가입은 없/, /기기 자동 동기화(?:도|는) 없/],
   'zh-hans': [/单一所有者/, /主动上传的/, /不开放公众注册/, /不自动同步设备/],
+  // Landing-only locales: reviewed against the home-page trust copy; the device-sync pattern joins them when their docs ship.
+  tr: [/tek sahipli/i, /bilerek yüklenen/i, /herkese açık kayıt yoktur/i],
+  uk: [/для одного власника/i, /навмисно завантажені/i, /публічної реєстрації немає/i],
+  ur: [/واحد مالک/, /جان بوجھ کر اپ لوڈ کی گئی/, /کوئی عوامی سائن اپ نہیں/],
+  vi: [/một chủ sở hữu/i, /chủ động tải lên/i, /không có đăng ký công khai/i],
+  'zh-hant': [/單一擁有者/, /刻意上傳的/, /不開放公開註冊/],
 };
+
+// A pending locale without its catalog serves the English copy, so the English
+// review patterns apply. Once its translation lands, reviewed patterns for that
+// language must be added above before the privacy gate passes.
+export async function privacyReviewLocale(code) {
+  return localeFor(code).pendingTranslation && !(await hasCatalog(code)) ? defaultLocale : code;
+}
 
 export function assertPilotBoundaries(copy, locale, label, { deviceSync = true } = {}) {
   const patterns = pilotBoundaryPatterns[locale];
@@ -126,7 +139,8 @@ export async function checkBuiltPublicPrivacy(outputRoot) {
     assertPilotBoundaries(await read(file), defaultLocale, file);
   }
   for (const file of publicPrivacyPages) assertPilotBoundaries(await read(file), defaultLocale, file);
-  for (const { code } of publishedLocales('landing')) {
+  for (const locale of publishedLocales('landing')) {
+    const { code } = locale;
     const route = routePath('home', code).replace(/^\//, '');
     const file = path.join(route, 'index.html');
     const [html, catalog] = await Promise.all([
@@ -135,8 +149,8 @@ export async function checkBuiltPublicPrivacy(outputRoot) {
     for (const key of ['trust', 'agentLede', 'meta.description']) {
       assert.ok(html.includes(catalog.landing.static[key]), `${file}: missing localized ${key} disclosure`);
     }
-    assertPilotBoundaries(html, code, file, { deviceSync: false });
-    for (const slug of ['android', 'guides/platform-features']) {
+    assertPilotBoundaries(html, await privacyReviewLocale(code), file, { deviceSync: false });
+    for (const slug of locale.surfaces.docs ? ['android', 'guides/platform-features'] : []) {
       const guide = path.join(route, 'docs', slug, 'index.html');
       const copy = await read(guide);
       assertPilotBoundaries(copy, code, guide);
