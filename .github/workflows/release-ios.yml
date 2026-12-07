@@ -61,7 +61,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apple-release-ios-${{ github.event.release.tag_name || inputs.release_tag || github.ref }}
@@ -133,6 +133,12 @@ jobs:
   release:
     name: Build & Submit iOS
     needs: [resolve-release-sha, qualify]
+    # Signing and App Store Connect secrets live in the app-store environment
+    # (deployment refs: main and v* tags).
+    environment: app-store
+    # Reads draft releases, generates notes and edits/uploads to the release.
+    permissions:
+      contents: write
     if: ${{ github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && github.event.release.author.type != 'Bot' && github.event.release.author.login != 'github-actions[bot]') }}
     # Keep releases available when the optional self-hosted Mac is offline. The
     # Portable CI qualifies the source; this job supplies Xcode for packaging.
@@ -544,6 +550,8 @@ jobs:
         if: ${{ github.event.inputs.dry_run != 'true' && github.event.inputs.skip_asc_submit != 'true' }}
         env:
           SKIP_PHASED_RELEASE: ${{ inputs.skip_phased_release == true }}
+          # Free-text dispatch input: read from env, never interpolated into the script.
+          INPUT_APP_INFO: ${{ github.event.inputs.app_info }}
         run: |
           VERSION="${{ steps.version.outputs.marketing_version }}"
           VERSION_INFO=$(asc versions list --app "$ASC_APP_ID" --platform IOS --limit 10 --output json \
@@ -590,8 +598,8 @@ jobs:
             --build-id "${{ steps.asc_upload.outputs.build_id }}"
 
           echo "Applying canonical app-info and $VERSION metadata"
-          if [[ -n "${{ github.event.inputs.app_info }}" ]]; then
-            RESOLVED_APP_INFO="${{ github.event.inputs.app_info }}"
+          if [[ -n "${INPUT_APP_INFO:-}" ]]; then
+            RESOLVED_APP_INFO="$INPUT_APP_INFO"
           else
             # A concurrent platform submission can leave two app info records
             # (the live READY_FOR_DISTRIBUTION one plus an editable copy for

@@ -20,6 +20,7 @@ env:
 jobs:
   status:
     runs-on: macos-26
+    environment: app-store
     timeout-minutes: 15
     steps:
       - name: Install asc

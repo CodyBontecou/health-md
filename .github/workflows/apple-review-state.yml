@@ -17,6 +17,7 @@ env:
 jobs:
   track-review-state:
     runs-on: ubuntu-latest
+    environment: app-store
     timeout-minutes: 10
     env:
       ASCV_ID: ${{ github.event.client_payload.appStoreVersionId }}

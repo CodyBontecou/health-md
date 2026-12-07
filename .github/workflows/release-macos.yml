@@ -61,7 +61,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apple-release-macos-${{ github.event.release.tag_name || inputs.release_tag || github.ref }}
@@ -136,6 +136,12 @@ jobs:
   release:
     name: Build & Release
     needs: [resolve-release-sha, qualify]
+    # Signing and App Store Connect secrets live in the app-store environment
+    # (deployment refs: main and v* tags).
+    environment: app-store
+    # Reads draft releases, generates notes and edits/uploads to the release.
+    permissions:
+      contents: write
     if: ${{ github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && github.event.release.author.type != 'Bot' && github.event.release.author.login != 'github-actions[bot]') }}
     # Keep releases available when the optional self-hosted Mac is offline. The
     # Portable CI qualifies the source; this job supplies Xcode for packaging.

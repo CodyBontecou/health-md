@@ -44,12 +44,15 @@ env:
 jobs:
   submit:
     runs-on: macos-26
+    environment: app-store
     timeout-minutes: 20
     steps:
       - name: Verify confirmation
+        env:
+          INPUT_CONFIRM: ${{ github.event.inputs.confirm }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event.inputs.confirm }}" != "SUBMIT" ]]; then
+          if [[ "$INPUT_CONFIRM" != "SUBMIT" ]]; then
             echo "::error::confirm must be exactly SUBMIT"; exit 1
           fi
 
