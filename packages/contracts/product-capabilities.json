@@ -1474,7 +1474,7 @@
     {
       "id": "viewer.obsidian-plugin-preview",
       "name": "Obsidian plugin preview of exported notes",
-      "classification": "planned",
+      "classification": "shared",
       "summary": "The in-app viewer for an exported Markdown or Bases note adds an Obsidian tab beside Preview and Source. It renders the note with the Health.md Visualizations Obsidian plugin's own parser, renderers and stylesheet, bundled from the pinned plugin revision, so a regenerated bundle carries plugin changes into the app. The note's own health-viz blocks render as written; a note without them shows the plugin's single-day views that its data supports. Rendering is local and offline (no map tiles).",
       "profiles": [],
       "platforms": {
@@ -1482,8 +1482,7 @@
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Add an Obsidian tab to the Archive day file view that loads the same generated plugin bundle and obsidian-note-preview page from app assets in an offline WebView."
+          "state": "available"
         }
       },
       "evidence": [
@@ -1491,7 +1490,9 @@
         "apps/apple/HealthMd/iOS/Resources/PluginVisualization/obsidian-note-preview.html",
         "apps/apple/HealthMdTests/Views/ExportedMarkdownViewerTests.swift",
         "apps/website/scripts/build-plugin-visualizations.mjs",
-        "apps/android/app/src/main/java/com/healthmd/presentation/archive/ArchiveDayFile.kt"
+        "apps/android/app/src/main/java/com/healthmd/presentation/archive/ObsidianNotePreview.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/archive/DayPageScreen.kt",
+        "apps/android/app/build.gradle.kts"
       ]
     }
   ]

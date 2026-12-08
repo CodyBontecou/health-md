@@ -1,0 +1,26 @@
+version: 1
+requires:
+  platform: android
+# android-archive-day-obsidian-tab: the Archive day file view's Obsidian tab (issue #578)
+# renders the exported note with the bundled Health.md Visualizations plugin, offline.
+#
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e in UI test mode
+# (apps/android/docs/testing/argent-test-mode.md) with an export folder chosen through the
+# system picker (there is no synthetic folder) and one Markdown day exported, so the Archive
+# shows a complete day, then open that day from the Archive. Argent cannot pass launch extras:
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true
+# Side effects: none (read-only; the day file is only opened). Synthetic data only.
+executionPrerequisite: "QA app com.healthmd.android.e2e in UI test mode with an export folder selected and a Markdown day already exported; its day page open."
+steps:
+  - echo: Day page of the exported day is open. Expect the Source and Obsidian segments
+  - await: { visible: { text: Obsidian }, timeout: 10000 }
+  - await: { visible: { text: Source }, timeout: 5000 }
+  - echo: Switch to Obsidian. Expect the plugin subtitle from the offline web view
+  - tap: { text: Obsidian }
+  - await: { idle: true }
+  - await: { visible: { text: Rendered by the Health.md Visualizations plugin for Obsidian. }, timeout: 15000 }
+  - echo: Back to Source. Expect the rendered note gone
+  - tap: { text: Source }
+  - await: { idle: true }
+  - assert: { hidden: { text: Rendered by the Health.md Visualizations plugin for Obsidian. } }

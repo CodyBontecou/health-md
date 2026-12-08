@@ -52,7 +52,6 @@ class ProductCapabilityManifestTest {
                 "export.range-summary",
                 "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
-                "viewer.obsidian-plugin-preview",
             ),
             idsWithState(states, "planned"),
         )
@@ -137,7 +136,8 @@ class ProductCapabilityManifestTest {
         val sharedCapabilities = setOf(
             "support.native-review-introduction",
             "support.local-reporting-fallback",
-        "account.clinic-sponsored-access",
+            "account.clinic-sponsored-access",
+            "viewer.obsidian-plugin-preview",
             "purchase.free-export-journey",
             "account.myself_lifetime_claim",
             "export.daily-files",

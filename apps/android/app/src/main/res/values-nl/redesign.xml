@@ -526,4 +526,12 @@
         <item quantity="one">en nog %1$d</item>
         <item quantity="other">en nog %1$d</item>
     </plurals>
+    <string name="day_page_view_source">Bron</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Weergegeven door de Health.md-visualisatieplug-in voor Obsidian.</string>
+    <string name="obsidian_preview_no_data">Dit bestand bevat geen Health.md-gegevens om te visualiseren.</string>
+    <string name="obsidian_preview_unavailable">Visualisaties zijn niet beschikbaar.</string>
+    <string name="obsidian_preview_rollup_only">Deze grafiek heeft Health.md-samenvattingen nodig.</string>
+    <string name="obsidian_preview_multi_day_only">Deze grafiek vergelijkt meerdere dagen; deze notitie bevat er één.</string>
+    <string name="obsidian_preview_needs_samples">Deze grafiek heeft meetrijen nodig die deze notitie niet bevat.</string>
 </resources>

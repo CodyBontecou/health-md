@@ -526,4 +526,12 @@
         <item quantity="one">und %1$d weitere</item>
         <item quantity="other">und %1$d weitere</item>
     </plurals>
+    <string name="day_page_view_source">Quelle</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Dargestellt vom Health.md-Visualisierungs-Plug-in für Obsidian.</string>
+    <string name="obsidian_preview_no_data">Diese Datei enthält keine Health.md-Daten zum Visualisieren.</string>
+    <string name="obsidian_preview_unavailable">Visualisierungen sind nicht verfügbar.</string>
+    <string name="obsidian_preview_rollup_only">Dieses Diagramm benötigt Health.md-Zusammenfassungen.</string>
+    <string name="obsidian_preview_multi_day_only">Dieses Diagramm vergleicht mehrere Tage; diese Notiz enthält einen.</string>
+    <string name="obsidian_preview_needs_samples">Dieses Diagramm benötigt Messwertzeilen, die diese Notiz nicht enthält.</string>
 </resources>

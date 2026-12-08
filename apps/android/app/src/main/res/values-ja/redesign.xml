@@ -466,4 +466,12 @@
     <plurals name="composer_preview_more_changes">
         <item quantity="other">他 %1$d 件</item>
     </plurals>
+    <string name="day_page_view_source">ソース</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Obsidian 用 Health.md 可視化プラグインで表示しています。</string>
+    <string name="obsidian_preview_no_data">このファイルには可視化できる Health.md のデータがありません。</string>
+    <string name="obsidian_preview_unavailable">可視化を利用できません。</string>
+    <string name="obsidian_preview_rollup_only">このグラフには Health.md の集計サマリーが必要です。</string>
+    <string name="obsidian_preview_multi_day_only">このグラフは複数の日を比較します。このノートは 1 日分です。</string>
+    <string name="obsidian_preview_needs_samples">このグラフには、このノートに含まれていないサンプル行が必要です。</string>
 </resources>
