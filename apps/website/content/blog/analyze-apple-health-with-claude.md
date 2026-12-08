@@ -22,7 +22,7 @@ tags:
 
 **To connect Apple Health to Claude, open the Claude iPhone app and ask a question that needs your health data. Claude shows the standard iOS Health permissions screen; choose the data types you want to share and allow them.** Anthropic says Health features are in beta, need a Pro, Max or Ultra plan, and are available in the US only. You can change access later in iPhone **Settings → Health → Data Access & Devices → Claude**. Source: Anthropic's [Use Claude with iOS apps](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps), checked December 8, 2026.
 
-If you qualify, that native connection is the easiest route. If you don't (free plan, outside the US, Claude on a computer, or you want a file you keep and can check), see [when the native connection doesn't fit](#when-the-native-connection-doesnt-fit-you) for the Health.md file and MCP routes. For ChatGPT, see [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/).
+If you qualify, that native connection is the easiest route. If you don't (free plan, outside the US, Claude on a computer, or you want a file you keep and can check), see [when the native connection doesn't fit](#section-when-the-native-connection-doesn-t-fit-you) for the Health.md file and MCP routes. For ChatGPT, see [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/).
 
 ## What can Claude read from Apple Health?
 
@@ -47,8 +47,8 @@ Get Health.md for iPhone to export the days and metrics you choose as CSV, JSON 
 
 | Your situation | What Anthropic's article says | Route |
 | --- | --- | --- |
-| You're on the free plan | Health features require Pro, Max or Ultra | [Route A: upload files](#route-a-upload-healthmd-files-to-claude) |
-| You're outside the US | Health features are US only | Route A, or [Route B](#route-b-local-mcp-for-claude-desktop-and-claude-code) |
+| You're on the free plan | Health features require Pro, Max or Ultra | [Route A: upload files](#section-route-a-upload-health-md-files-to-claude) |
+| You're outside the US | Health features are US only | Route A, or [Route B](#section-route-b-local-mcp-for-claude-desktop-and-claude-code) |
 | You use Claude on a Mac, the web, the desktop app or Claude Code | The article covers only the iOS app; it doesn't document Health access on desktop. That isn't a claim that it's impossible. | Route A, or Route B for Claude Desktop and Claude Code |
 | You're on Android | The article doesn't mention Health Connect. For Android files, see [Health Connect export](/health-connect-export/). | Route A with Health Connect files |
 | You want a file you keep, can re-check, or can use in other tools | Not covered | Route A: [CSV](/apple-health-to-csv/) or JSON files |
@@ -180,7 +180,7 @@ Anthropic's article ties Health features to the plan (Pro, Max or Ultra), the re
 
 ### Does Claude Health work on the free plan or outside the US?
 
-Anthropic's article says the Health features require a Pro, Max or Ultra plan and are available in the US only. For the free plan or other regions, use [Health.md files](#route-a-upload-healthmd-files-to-claude); Anthropic documents file uploads in its [upload guide](https://support.claude.com/en/articles/8241126-upload-files-to-claude).
+Anthropic's article says the Health features require a Pro, Max or Ultra plan and are available in the US only. For the free plan or other regions, use [Health.md files](#section-route-a-upload-health-md-files-to-claude); Anthropic documents file uploads in its [upload guide](https://support.claude.com/en/articles/8241126-upload-files-to-claude).
 
 ### Can Claude on Mac or the web read Apple Health?
 
