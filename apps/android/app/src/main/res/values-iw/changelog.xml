@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s עודכנה</string>
+    <string name="changelog_title">יומן שינויים</string>
+    <string name="changelog_media">מדיה</string>
+    <string name="changelog_added">נוסף</string>
+    <string name="changelog_changed">שונה</string>
+    <string name="changelog_fixed">תוקן</string>
+    <string name="changelog_removed">הוסר</string>
+    <string name="changelog_security">אבטחה</string>
+    <string name="changelog_show_video">הצגת וידאו</string>
+    <string name="changelog_hide_video">הסתרת וידאו</string>
+    <string name="changelog_show_gif">הצגת GIF</string>
+    <string name="changelog_hide_gif">הסתרת GIF</string>
+    <string name="changelog_show_image">הצגת תמונה</string>
+    <string name="changelog_hide_image">הסתרת תמונה</string>
+    <string name="changelog_badge_video">וידאו</string>
+    <string name="changelog_badge_image">תמונה</string>
+    <string name="changelog_full">יומן שינויים מלא</string>
+    <string name="changelog_done">סיום</string>
+    <string name="changelog_play">הפעלה</string>
+    <string name="changelog_pause">השהיה</string>
+    <string name="changelog_settings_subtitle">קריאת יומן השינויים</string>
+</resources>

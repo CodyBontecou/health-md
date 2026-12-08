@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">לוחות זמנים של פרופילים</string>
+    <string name="a11y_profiles_empty">עדיין אין פרופילי ייצוא.</string>
+    <string name="a11y_profiles_add">פרופיל חדש מההגדרות הנוכחיות</string>
+    <string name="a11y_profiles_none_enabled">אין לוחות זמנים מופעלים לפרופילים.</string>
+    <string name="a11y_profiles_edit">עריכת לוח זמנים</string>
+    <string name="a11y_profiles_edit_named">עריכת לוח הזמנים של %1$s</string>
+    <string name="a11y_profiles_delete">מחיקה</string>
+    <string name="a11y_profiles_delete_named">מחיקת הפרופיל %1$s</string>
+    <string name="a11y_profiles_schedule_named">לוח זמנים של %1$s</string>
+    <string name="a11y_profiles_save">שמירה</string>
+    <string name="a11y_profiles_delete_title">למחוק את “%1$s”?</string>
+    <string name="a11y_profiles_delete_body">ההגדרות ולוח הזמנים השמורים שלו יוסרו. לא ניתן למחוק את הפרופיל האחרון שנותר.</string>
+    <string name="a11y_profiles_cadence_unit">יחידת תדירות</string>
+    <string name="a11y_profiles_days">ימים</string>
+    <string name="a11y_profiles_weeks">שבועות</string>
+    <string name="a11y_profiles_months">חודשים</string>
+    <string name="a11y_profiles_weekday">יום בשבוע</string>
+    <string name="a11y_profiles_hour">שעה</string>
+    <string name="a11y_profiles_minute">דקה</string>
+    <string name="a11y_profiles_lookback">ימים אחורה (1–30)</string>
+    <string name="a11y_profiles_every_days">כל N ימים</string>
+    <string name="a11y_profiles_every_weeks">כל N שבועות</string>
+    <string name="a11y_profiles_every_months">כל N חודשים</string>
+</resources>
