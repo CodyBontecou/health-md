@@ -43,3 +43,14 @@ The earlier draft's 2026-10-04 ledger is superseded by this publication review. 
 Method: traced. No device run.
 
 - [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.
+
+## Answer-first refresh — 2026-12-08
+
+Method: traced (sources read; no Sheets UI run, no device run).
+
+- [x] Apple's built-in export is an XML archive (export.zip): https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios. Health.md does not convert an existing XML archive (see earlier Apple claim, `CSVExporter.swift`).
+- [x] Sheets import location "Append rows to current sheet" ("Adds the imported data to the current sheet after the last row with any data"); exact name read on https://support.google.com/docs/answer/40608 on 2026-12-08. The page's name is "Append rows to current sheet", not "Append to current sheet". The advice to delete repeated headers follows from each daily CSV having its own header.
+- [x] Cell limit: https://support.google.com/drive/answer/37603 says "Up to 20 million cells or 100MB for spreadsheets that are created in or converted to Google Sheets" (read 2026-12-08). The inference that a full export.xml is too large to import raw is the page's limit applied to the Excel guide's observation of very many records.
+- [x] Android CSV columns: `apps/website/assets/samples/health-connect-summary-excerpt.csv` has header `Date,Category,Metric,Value,Unit,Timestamp`, identical to the Apple header. Metric names are not claimed identical. 30-day read limit: https://developer.android.com/health-and-fitness/health-connect/read-data#read-older-data and `best-health-connect-export-apps` ledger. Google Play URL matches other published posts.
+- [x] Overlapping sources wording (iPhone and Apple Watch both record steps; Summary rows are daily totals; Detailed Time-Series kept out of totals) mirrors the Excel guide. No export.zip conversion, live Sheets sync or .xlsx export is claimed. Cloud pilot wording is unchanged.
+- [x] Internal links added to the Excel, XML export, Python, automation, Health Connect, Android docs and export-apps pages, and back-links from the automation and export-apps posts.
