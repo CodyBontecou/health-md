@@ -11,7 +11,7 @@ platform: android
 category: "Workflow guide"
 related:
   - export-samsung-health-data
-  - export-fitbit-data
+  - best-health-connect-export-apps
   - export-garmin-connect-data
 draft: false
 tags:
@@ -66,7 +66,7 @@ Obsidian Vault/
 
 If the provider does not expose persistent write access through Android's picker, Health.md cannot safely bypass it. Export to a local folder and let your chosen sync tool move the files instead.
 
-For other destinations and a downloadable Android CSV excerpt, see the [Health Connect export guide](/health-connect-export/).
+For other destinations and a downloadable Android CSV excerpt, see the [Health Connect export guide](/health-connect-export/). To weigh other Health Connect export options, see our [Health Connect export app comparison](/blog/best-health-connect-export-apps/).
 
 ## Pick a format
 
