@@ -32,6 +32,8 @@ Pick this if you want:
 - **Record-level CSV or GPX workout routes:** HealthExport.
 - **AI or MCP access, or Android:** Health.md for the Mac MCP helper and Health Connect on Android; Health Auto Export and HealthExport also document AI/MCP options.
 
+Claude and ChatGPT also have their own Apple Health connections for eligible users; see [Apple Health and Claude](/blog/analyze-apple-health-with-claude/) and [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/).
+
 ## Who published this and how we checked
 
 This comparison is published by Health.md. We checked each app's official App Store listing and website on **December 6, 2026**. It compares documentation, not hands-on performance. We did not install the other apps. Prices and features change; check the App Store listing before you buy. Where a source does not state something, the table says "Not stated" and we do not claim the app lacks it.
