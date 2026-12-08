@@ -77,7 +77,7 @@ assert.equal(authoredSidebarSlugs.length, authoredDocSlugs.length, 'Authored sid
 // Fully translated locales publish landing, docs, and sample assets. Pending
 // locales serve the English catalog until the i18n train delivers their file.
 const translatedLocaleCodes = ['en', 'es', 'de', 'fr', 'pt-br', 'it', 'nl', 'ja', 'ko', 'zh-hans'];
-const pendingLocaleCodes = ['tr', 'uk', 'ur', 'vi', 'zh-hant'];
+const pendingLocaleCodes = ['tr', 'uk', 'ur', 'vi', 'zh-hant', 'ar', 'bn', 'da', 'fi', 'he', 'hi', 'hu', 'id', 'nb', 'pl', 'ru', 'sv', 'ta', 'th'];
 const expectedLocales = [...translatedLocaleCodes, ...pendingLocaleCodes];
 assert.equal(defaultLocale, 'en');
 assert.deepEqual(enabledLocales, expectedLocales);
@@ -86,8 +86,8 @@ assert.deepEqual(publishedLocales('landing').map(({ code }) => code), expectedLo
 assert.deepEqual(publishedLocales('docs').map(({ code }) => code), translatedLocaleCodes);
 assert.deepEqual(
   enabledLocales.filter((code) => localeFor(code).dir === 'rtl'),
-  ['ur'],
-  'Only Urdu is right-to-left among the enabled locales',
+  ['ur', 'ar', 'he'],
+  'Only Arabic, Hebrew and Urdu are right-to-left among the enabled locales',
 );
 assert.deepEqual(publishedLocales('legal').map(({ code }) => code), [defaultLocale]);
 assert.deepEqual(
