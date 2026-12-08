@@ -86,7 +86,7 @@ Export one day you can check in Apple Health. Compare units, timestamps and dail
 
 **Can any app convert my existing export.zip?** Health.md does not import Apple XML archives; it reads authorized data on the iPhone. See the [XML guide](/blog/apple-health-xml-export/) for converting an archive.
 
-**Which works on Android?** Of the apps here, Health.md is the one with an Android app, using [Health Connect](/health-connect-export/). The other listings we checked name Apple devices.
+**Which works on Android?** Of the apps here, Health.md is the one with an Android app, using [Health Connect](/health-connect-export/). The other listings we checked name Apple devices. For Android, see our [Health Connect export app comparison](/blog/best-health-connect-export-apps/).
 
 **Which writes to Obsidian?** Health.md writes Markdown and Obsidian Bases notes into your vault; see the [Obsidian walkthrough](/blog/export-apple-health-data-to-obsidian/). Health Auto Export lists Markdown, but we have not tested it with a vault.
 

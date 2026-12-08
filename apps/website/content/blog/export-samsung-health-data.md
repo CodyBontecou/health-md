@@ -72,6 +72,8 @@ These are things to check, not confirmed causes for every device:
 
 ## Get clean daily CSV through Health Connect
 
+For how Android's built-in Scheduled export and other apps compare, see the [Health Connect export app comparison](/blog/best-health-connect-export-apps/).
+
 The path is:
 
 ```text

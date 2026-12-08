@@ -111,8 +111,35 @@ test('a delivered catalog replaces the English fallback, whatever the filename c
   }
 });
 
-test('only Urdu among the published locales is right-to-left', () => {
-  assert.deepEqual(landingLocales.filter(({ dir }) => dir === 'rtl').map(({ code }) => code), ['ur']);
+test('only Arabic, Hebrew and Urdu among the published locales are right-to-left', () => {
+  assert.deepEqual(landingLocales.filter(({ dir }) => dir === 'rtl').map(({ code }) => code).sort(), ['ar', 'he', 'ur']);
+});
+
+const addedLocaleCodes = ['ar', 'bn', 'da', 'fi', 'he', 'hi', 'hu', 'id', 'nb', 'pl', 'ru', 'sv', 'ta', 'th', 'tr', 'uk', 'ur', 'vi', 'zh-hant'];
+
+test('all 19 added locales are pending landing locales with redirects, sitemap hreflang and the right direction', async () => {
+  assert.deepEqual(pendingLocales.map(({ code }) => code).sort(), [...addedLocaleCodes].sort());
+  const vercel = JSON.parse(await expectedVercelConfig());
+  const sitemap = await readFile(path.join(ROOT, 'sitemap.xml'), 'utf8');
+  for (const code of addedLocaleCodes) {
+    const locale = pendingLocales.find((candidate) => candidate.code === code);
+    assert.equal(locale.dir, ['ar', 'he', 'ur'].includes(code) ? 'rtl' : 'ltr', code);
+    assert.ok(vercel.redirects.some(({ source }) => source === `/${locale.path}`), `${code} landing redirect`);
+    assert.ok(sitemap.includes(`<loc>https://healthmd.app/${locale.path}/</loc>`), `${code} sitemap entry`);
+    assert.ok(sitemap.includes(`hreflang="${locale.lang}" href="https://healthmd.app/${locale.path}/"`), `${code} sitemap hreflang`);
+    const html = renderLanding(source, code, english, await loadCatalog(code));
+    assert.ok(html.includes(`<html lang="${locale.lang}" dir="${locale.dir}"`), `${code} lang and dir`);
+  }
+});
+
+test('a pending locale without a catalog falls back to English', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'healthmd-messages-'));
+  try {
+    await writeFile(path.join(dir, 'en.json'), JSON.stringify(english));
+    for (const code of addedLocaleCodes) assert.deepEqual((await loadCatalog(code, dir)).landing, english.landing, code);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 test('unreviewed legal translations are unpublished and redirect to the updated English terms', async () => {
