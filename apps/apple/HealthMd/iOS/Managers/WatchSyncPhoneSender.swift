@@ -26,6 +26,10 @@ final class WatchSyncPhoneSender: NSObject, ObservableObject {
     private override init() { super.init() }
 
     func activate() {
+        if let simulated = TestMode.simulatedWatchAppInstalled {
+            isWatchAppInstalled = simulated
+            return
+        }
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         if session.delegate == nil { session.delegate = self }
