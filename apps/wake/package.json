@@ -21,10 +21,10 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20260903.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "typescript": "^5.0.0",
     "vitest": "^4.1.2",
-    "wrangler": "^4.153.0"
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "ws": "8.23.0"
