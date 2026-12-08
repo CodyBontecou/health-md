@@ -136,3 +136,23 @@ test("Vercel redirects the retired guides index to each locale's docs home", () 
     assert.ok(config.redirects.some((entry) => entry.source === `/${code}/docs/guides/`), code);
   }
 });
+
+test("Vercel redirects the canonical directory of every pending locale", () => {
+  const pending = publishedLocales('landing').filter(({ pending }) => pending);
+  assert.equal(pending.length, 19);
+  for (const { code } of pending) {
+    for (const route of [routePath('home', code).replace(/\/$/, ''), routePath('docsHome', code).replace(/\/$/, '')]) {
+      const redirect = config.redirects.find((entry) => entry.source === route);
+      assert.ok(redirect, `${code}: ${route} redirect`);
+      assert.equal(redirect.destination, `${route}/`);
+    }
+  }
+});
+
+test("the source sitemap lists every published locale as an hreflang alternate", async () => {
+  const sitemap = await readFile(new URL("../sitemap.xml", import.meta.url), "utf8");
+  for (const { lang, path: localePath } of publishedLocales('landing')) {
+    const href = `https://healthmd.app/${localePath ? `${localePath}/` : ""}`;
+    assert.ok(sitemap.includes(`hreflang="${lang}" href="${href}"`), `${lang} alternate`);
+  }
+});

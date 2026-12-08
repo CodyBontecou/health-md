@@ -225,3 +225,12 @@ test('a pending locale catalog that lags English falls back to English for missi
   assert.doesNotThrow(() => assertCatalogParity(english, catalog));
   assert.equal(catalog.landing.runtime.sampleMarkdownHref, english.landing.runtime.sampleMarkdownHref);
 });
+
+test('pending locales keep landing links on English legal pages and render their own direction and canonical', async () => {
+  for (const locale of pendingLocales) {
+    const html = renderLanding(source, locale.code, english, await loadCatalog(locale.code));
+    assert.ok(html.includes(`href="${routePath('privacy', defaultLocale)}"`), locale.code);
+    assert.ok(html.includes(`<html lang="${locale.lang}" dir="${locale.dir}">`), locale.code);
+    assert.ok(html.includes(`<link rel="canonical" href="https://healthmd.app/${locale.path}/">`), locale.code);
+  }
+});
