@@ -27,3 +27,14 @@ No personal health data was uploaded, authenticated ChatGPT walkthrough performe
 Method: traced. No device run.
 
 - [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.
+
+## Native-connection refresh — 2026-12-08
+
+Method: traced. Verified by Claude (agent). No device run, no authenticated ChatGPT session.
+
+- [x] ChatGPT Health availability: eligible, logged-in ChatGPT Free, Go, Plus and Pro users in the US, on web, iOS, Android and desktop; Apple Health requires an iPhone, Health Connect an Android device. Source, checked 2026-12-08: https://help.openai.com/en/articles/20001036-health-in-chatgpt
+- [x] Connect flow: Health > Accounts > Add account > choose app > select data categories. Check access: iPhone Settings > Apps > Health > Data Access & Devices > ChatGPT. Same source.
+- [x] Disconnect: Health > Accounts > ••• > Manage > Disconnect; synced data deleted from OpenAI systems within 30 days; information already in conversations stays until chats are deleted. Same source.
+- [x] Training: synced Health data is not used to train foundation models or target ads; conversations referencing it can still improve models depending on settings, opt out via "Improve the model for everyone" in Settings > Data controls; some proprietary wearable scores may not transfer. Same source.
+- [x] Missing Health tab: check Explore, or the ••• menu on some web layouts; update the app; parental controls may turn Health off. Same source. Regions other than the US are not listed by the article; the page says so.
+- [x] Android pointers use existing pages (/health-connect-export/, /blog/export-health-connect-to-obsidian/); no Google Play link added, platform unchanged. Privacy wording, synthetic sample values (12500 steps; 27900 s = 7.75 h) and prompts are unchanged.

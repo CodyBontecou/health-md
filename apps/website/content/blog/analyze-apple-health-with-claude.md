@@ -1,17 +1,17 @@
 ---
-title: "How to use Apple Health data with Claude"
-description: "Export Apple Health to Claude with Health.md. Upload CSV or JSON, check dates and units, and ask for steps or sleep summaries with source evidence and missing-data checks."
-lead: "Export selected Apple Health data with Health.md, attach the CSV or JSON to Claude, and check the source rows before asking for trends. No terminal is needed for this file-upload workflow."
+title: "Apple Health and Claude: connect it on iPhone, or use files and MCP"
+description: "Claude's iPhone app can read Apple Health on Pro, Max or Ultra in the US (beta). On the free plan, outside the US, or on desktop, use Health.md files or local MCP."
+lead: "In the Claude iPhone app, ask a health question and allow the data types on the iOS Health screen. If that isn't available to you, export files with Health.md or connect a local MCP helper."
 date: "2026-09-26T12:00:00.000Z"
-updated: "2026-10-27"
+updated: "2026-12-08"
 category: "Workflow guide"
 related:
   - apple-health-to-chatgpt
   - query-apple-health-with-claude-or-codex
   - apple-health-to-excel
 draft: false
-verified: "2026-10-27"
-verified_by: "Codex (agent)"
+verified: "2026-12-08"
+verified_by: "Claude (agent)"
 verified_method: traced
 tags:
   - healthmd
@@ -20,11 +20,58 @@ tags:
   - ai
 ---
 
-You can bring Apple Health data into Claude by exporting files from Health.md on your iPhone and uploading them to a conversation. Start with a synthetic sample, then a small range of selected metrics if you choose to share your own records. This is a manual snapshot; later phone exports require another upload.
+**To connect Apple Health to Claude, open the Claude iPhone app and ask a question that needs your health data. Claude shows the standard iOS Health permissions screen; choose the data types you want to share and allow them.** Anthropic says Health features are in beta, need a Pro, Max or Ultra plan, and are available in the US only. You can change access later in iPhone **Settings → Health → Data Access & Devices → Claude**. Source: Anthropic's [Use Claude with iOS apps](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps), checked December 8, 2026.
+
+If you qualify, that native connection is the easiest route. If you don't (free plan, outside the US, Claude on a computer, or you want a file you keep and can check), see [when the native connection doesn't fit](#section-when-the-native-connection-doesn-t-fit-you) for the Health.md file and MCP routes. For ChatGPT, see [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/).
+
+## What can Claude read from Apple Health?
+
+Anthropic's article lists these categories. Some data types require an Apple Watch or compatible device.
+
+| Category | Data types listed |
+| --- | --- |
+| Activity | Steps, distance, flights climbed, calories, exercise minutes, move and stand hours |
+| Workouts | Type, duration, distance, heart rate, calories burned |
+| Vitals | Heart rate, resting heart rate, HRV, blood pressure, respiratory rate, blood oxygen |
+| Body measurements | Weight, height, BMI, body fat percentage |
+| Sleep | Total sleep, sleep stages, time in bed, sleep efficiency |
+| Nutrition | Calories, macronutrients, water, and micronutrients if tracked |
+
+Per the same article, Claude can read health data but cannot write or modify entries in Apple Health. Claude doesn't save health information to memory by default; if you turn on **Include sensitive topics in memory**, it may remember health-related context from your conversations. The article doesn't state a minimum iOS version for Health; it only says some features vary by iOS version.
+
+## When the native connection doesn't fit you
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. Manual iPhone export does not require a Mac. You will also need a Claude account for the upload steps.
+Get Health.md for iPhone to export the days and metrics you choose as CSV, JSON or Markdown. Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. Manual iPhone export does not require a Mac.
+
+| Your situation | What Anthropic's article says | Route |
+| --- | --- | --- |
+| You're on the free plan | Health features require Pro, Max or Ultra | [Route A: upload files](#section-route-a-upload-health-md-files-to-claude) |
+| You're outside the US | Health features are US only | Route A, or [Route B](#section-route-b-local-mcp-for-claude-desktop-and-claude-code) |
+| You use Claude on a Mac, the web, the desktop app or Claude Code | The article covers only the iOS app; it doesn't document Health access on desktop. That isn't a claim that it's impossible. | Route A, or Route B for Claude Desktop and Claude Code |
+| You're on Android | The article doesn't mention Health Connect. For Android files, see [Health Connect export](/health-connect-export/). | Route A with Health Connect files |
+| You want a file you keep, can re-check, or can use in other tools | Not covered | Route A: [CSV](/apple-health-to-csv/) or JSON files |
+| You want exact dates, units and coverage you can verify | Not covered | Route A: compare Claude's answer with the source rows |
+
+If you'd rather upload Apple's own archive, see [Apple Health XML export](/blog/apple-health-xml-export/).
+
+## Route A: upload Health.md files to Claude
+
+Export selected Apple Health data with Health.md on your iPhone, attach the CSV or JSON to a Claude conversation, and check the source rows before asking for trends. No terminal is needed. Start with a synthetic sample, then a small range of selected metrics if you choose to share your own records. This is a manual snapshot; later phone exports require another upload.
+
+## Route B: local MCP for Claude Desktop and Claude Code
+
+Instead of uploading snapshots, you can connect Claude Desktop or Claude Code to a local MCP server that queries your iPhone's Health data.
+
+- **Mac helper:** the signed `healthmd-mcp` helper bundled with Health.md for Mac. Follow [Connect an agent](/docs/guides/connect-agent/).
+- **Standalone CLI and MCP preview:** runs on macOS, Linux or Windows with an open, compatible iPhone. It is a preview (alpha); no CLI/mobile pair is yet qualified for stable 1.0. See [Query Apple Health with Claude or Codex](/blog/query-apple-health-with-claude-or-codex/) and the [MCP reference](/docs/mcp/).
+
+Returned values still follow the agent's storage and model-provider settings; local transport does not make a cloud model's handling local.
+
+## What about third-party cloud bridges?
+
+Some apps sync Apple Health to their own server and offer a Claude connector. That route uploads your health data to that vendor, so review its policies before using it.
 
 ## Before uploading: decide what to share
 
@@ -33,6 +80,7 @@ For the **local folder export** used in this file-upload workflow, Health.md bui
 Review Anthropic's current [consumer model-training policy](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training) and [data-retention information](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data) before uploading. Consumer settings, safety review, feedback, and commercial account terms can affect how conversations are used or retained. A dedicated Project organizes files; it does not make an upload local or guarantee immediate deletion from every system.
 
 This guide does not use the separate opt-in, single-owner Health.md Cloud pilot. That pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. See the [Health.md privacy policy](/privacy-policy.html#retention) for that destination's boundaries.
+
 
 ## Step 1: Export only the data you want to explore
 
@@ -119,3 +167,25 @@ When finished, review files, project access, conversations, and derived reports 
 - **You want to query the phone instead of uploading snapshots:** the separate [local CLI/MCP workflow](/blog/query-apple-health-with-claude-or-codex/) supports scoped queries against a paired iPhone. Returned values still follow the agent's storage and model-provider settings; local transport does not make a cloud model's handling local.
 
 For the broader choice between files and agent access, see [Use Apple Health with Claude, ChatGPT and Codex](/health-data-for-ai/). For the exported columns and examples, see [Apple Health to CSV](/apple-health-to-csv/).
+
+## Claude and Apple Health FAQ
+
+### Can Claude access Apple Health?
+
+Yes, in the Claude iPhone app. Anthropic says the Health features are in beta, need a Pro, Max or Ultra plan, and are US only. Claude requests access to specific data categories when needed, and you choose the data types on the iOS Health permissions screen.
+
+### Why don't I see the Apple Health option in Claude?
+
+Anthropic's article ties Health features to the plan (Pro, Max or Ultra), the region (US only) and beta status, and notes that some features vary by iOS version. It doesn't list other causes or a minimum iOS version. Claude requests access when you ask a question that needs health data, so ask one in the iPhone app rather than looking for a settings toggle. If you don't qualify, use Route A or Route B above.
+
+### Does Claude Health work on the free plan or outside the US?
+
+Anthropic's article says the Health features require a Pro, Max or Ultra plan and are available in the US only. For the free plan or other regions, use [Health.md files](#section-route-a-upload-health-md-files-to-claude); Anthropic documents file uploads in its [upload guide](https://support.claude.com/en/articles/8241126-upload-files-to-claude).
+
+### Can Claude on Mac or the web read Apple Health?
+
+Anthropic's article covers only the iOS app and doesn't document Apple Health access on desktop or web. That isn't a statement that it can't. What is documented here: upload exported files (Route A), or connect Claude Desktop or Claude Code to a local MCP helper (Route B).
+
+### How do I stop Claude reading my health data?
+
+Open iPhone **Settings → Health → Data Access & Devices → Claude** and turn off the data types. Anthropic's article gives this path. Conversations that already include health information stay under Anthropic's [retention rules](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data) until you delete them.

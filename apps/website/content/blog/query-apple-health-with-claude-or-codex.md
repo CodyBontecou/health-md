@@ -29,6 +29,8 @@ Health.md's standalone CLI and MCP server support that workflow over a direct, a
 
 This article uses the **standalone CLI/MCP preview** on macOS, Linux or Windows with an open, compatible iPhone. It is not the signed `healthmd-mcp` helper bundled with Health.md for Mac. For that released Mac component, follow [Connect an agent](/docs/guides/connect-agent/); existing encrypted Mac context and fresh iPhone acquisition have different readiness requirements. For manual file upload, use the [Claude file walkthrough](/blog/analyze-apple-health-with-claude/). Compare all three in [Health data for AI](/health-data-for-ai/).
 
+Using the Claude iPhone app? It can read Apple Health directly on eligible plans in the US; see [Apple Health and Claude](/blog/analyze-apple-health-with-claude/).
+
 No CLI/mobile pair is yet qualified for stable 1.0. Availability checked October 26, 2026: alpha.6 is published; alpha.7 is a draft with no assets. Check the exact release and compatible mobile build in [release status](/docs/release-status/). Runtime readiness does not establish release qualification.
 
 ## Pair the phone

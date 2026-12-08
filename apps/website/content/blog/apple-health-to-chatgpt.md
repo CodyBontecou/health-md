@@ -1,17 +1,17 @@
 ---
-title: "How to export Apple Health data to ChatGPT"
-description: "Export Apple Health to ChatGPT with Health.md. Upload CSV, inspect source rows and units, and create steps or sleep summaries with coverage and duplicate checks."
-lead: "Use Health.md to export selected Apple Health data, attach the CSV to ChatGPT, and check the underlying daily values before asking for a summary or chart."
+title: "Connect Apple Health to ChatGPT (and what to do if you can't)"
+description: "ChatGPT Health connects to Apple Health for eligible US users on iPhone. Outside the US, or to keep a file you can check, export CSV with Health.md and upload it."
+lead: "In ChatGPT, open Health, choose Accounts, add Apple Health and pick the data to share. If you're outside the US or want a file you keep, export CSV with Health.md instead."
 date: "2026-10-25"
-updated: "2026-10-27"
+updated: "2026-12-08"
 category: "Workflow guide"
 related:
   - analyze-apple-health-with-claude
   - apple-health-to-excel
   - query-apple-health-with-claude-or-codex
 draft: false
-verified: "2026-10-27"
-verified_by: "Codex (agent)"
+verified: "2026-12-08"
+verified_by: "Claude (agent)"
 verified_method: traced
 tags:
   - apple-health
@@ -20,13 +20,29 @@ tags:
   - ai
 ---
 
-To analyze Apple Health data in ChatGPT, export the dates and metrics you need as CSV from Health.md on your iPhone, then attach the files to a conversation. Begin with a synthetic sample so you can check the workflow before deciding whether to upload your own records.
+**To connect Apple Health to ChatGPT, open Health in ChatGPT, select Accounts, then Add account, choose Apple Health and pick the data categories to share; wait for it to sync.** OpenAI lists Health for eligible, logged-in ChatGPT Free, Go, Plus and Pro users in the US. Connecting Apple Health needs an iPhone; Health Connect on Android follows the same flow. Once synced, you can ask from web, iOS, Android or the desktop app. To check access on iPhone, open **Settings → Apps → Health → Data Access & Devices → ChatGPT**. Source: OpenAI's [Health in ChatGPT](https://help.openai.com/en/articles/20001036-health-in-chatgpt) help article, checked December 8, 2026.
 
-This guide uses manual file uploads. It does not configure a live Apple Health connection, convert Apple's native XML archive, or set up a CLI/MCP integration. Each new export needs a new upload in this workflow.
+To disconnect, go to **Health → Accounts**, select the ••• menu, choose **Manage**, then **Disconnect**. OpenAI says synced data is then deleted from its systems within 30 days, but information already in your conversations stays until you delete those chats.
+
+## What does OpenAI say about training and data?
+
+Per the same article, synced Health data (including Apple Health and Health Connect data) isn't used to train foundation models or target ads. Conversations that reference Health data can still be used to improve models, depending on your settings; to opt out, turn off **Improve the model for everyone** in **Settings → Data controls**. ChatGPT only sees what an app shares through Apple Health or Health Connect, and OpenAI says some proprietary scores from wearables may not transfer, so a sleep score may differ from the original app.
+
+## When should you use files instead?
+
+Use a file export when the native connection doesn't fit:
+
+- **You're outside the US.** OpenAI's article lists Health for US users.
+- **You want a file you keep** or can open in a spreadsheet. See [Apple Health to CSV](/apple-health-to-csv/) and [Apple Health to Excel](/blog/apple-health-to-excel/).
+- **You want to check exact values.** The walkthrough below has you compare the AI's answer with the source rows.
+- **You use another AI tool.** For Claude, see [Apple Health and Claude](/blog/analyze-apple-health-with-claude/). If you'd rather upload Apple's own archive, see [Apple Health XML export](/blog/apple-health-xml-export/).
+- **You're on Android.** OpenAI documents Health Connect in the same flow. If you want files, see [Health Connect export](/health-connect-export/) or [export Health Connect to Obsidian](/blog/export-health-connect-to-obsidian/).
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. A manual iPhone export does not require a Mac. You also need access to ChatGPT with file uploads; available tools and limits can vary by account and workspace.
+Get Health.md for iPhone to export the days and metrics you choose as CSV, JSON or Markdown. Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. A manual iPhone export does not require a Mac. You also need access to ChatGPT with file uploads; available tools and limits can vary by account and workspace.
+
+The rest of this guide uses manual file uploads. It does not configure a live Apple Health connection, convert Apple's native XML archive, or set up a CLI/MCP integration. Each new export needs a new upload in this workflow.
 
 ## Before uploading: review the destination
 
@@ -140,3 +156,17 @@ Review conversations, uploaded files, shared access, saved outputs, and any down
 - **You want scoped phone queries:** compare the file path with local CLI/MCP access in [Use Apple Health with AI](/health-data-for-ai/). Returned values still follow the chosen agent and model provider's settings.
 
 For Apple's native XML archive and the broader export choices, see [how to export Apple Health data](/apple-health-export/). For exact columns and spreadsheet imports, see [Apple Health to CSV](/apple-health-to-csv/).
+
+## ChatGPT and Apple Health FAQ
+
+### Is ChatGPT Health available outside the US?
+
+OpenAI's help article lists Health for eligible, logged-in users in the US. It doesn't list other regions. Outside the US, use the file route in this guide.
+
+### Why is the Health tab missing?
+
+OpenAI says to check the **Explore** menu, or the ••• menu on some web layouts, then update the app. If your account is linked to a parent or guardian, they may have turned Health off in parental controls. Region and eligibility also apply.
+
+### Can I upload an Apple Health export to ChatGPT instead?
+
+Yes. This guide shows how to attach a Health.md CSV and check it. Apple's own XML archive is a different format that needs converting first; see [Apple Health XML export](/blog/apple-health-xml-export/) for converting it.
