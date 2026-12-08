@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_metrics_expand_category">הרחבת %1$s</string>
+    <string name="a11y_metrics_collapse_category">כיווץ %1$s</string>
+    <string name="a11y_metrics_expanded">מורחב</string>
+    <string name="a11y_metrics_collapsed">מכווץ</string>
+    <string name="a11y_metrics_category_selection">כל המדדים ב%1$s</string>
+</resources>
