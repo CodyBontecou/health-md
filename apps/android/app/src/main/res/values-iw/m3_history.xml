@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">הצלחה</string>
+    <string name="m3_history_status_partial">חלקי</string>
+    <string name="m3_history_status_failed">נכשל</string>
+</resources>

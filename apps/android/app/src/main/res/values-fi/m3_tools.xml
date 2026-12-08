@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Yksityiskohtaisuus</string>
+    <string name="m3_tools_diagnostics_subsystem">Osajärjestelmä</string>
+    <string name="m3_tools_diagnostics_time_range">Aikaväli</string>
+    <string name="m3_tools_diagnostics_events">Viimeisimmät tapahtumat</string>
+    <string name="m3_tools_diagnostics_files">Paketin tiedostot</string>
+    <string name="m3_tools_direct_cli_pairing">Yhdistä tietokoneeseesi</string>
+    <string name="m3_tools_direct_cli_manual">Syötä manuaalisesti</string>
+    <string name="m3_tools_direct_cli_computer">Yhdistetty tietokone</string>
+    <string name="m3_tools_direct_cli_export">Vie</string>
+    <string name="m3_tools_clinic_title">Klinikan käyttöoikeus</string>
+    <string name="m3_tools_clinic_intro">Klinikkasi voi sponsoroida tietojen toimitusta hyväksyttyyn päätepisteeseensä. Sinä valitset, mitä jaat. Muut vientikohteet edellyttävät omaa Health.md-käyttöoikeuttasi.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Avaa puhelimesi lukitus ja yritä uudelleen. Klinikan käyttöoikeutta ei voitu lukea turvallisesti.</string>
+    <string name="m3_tools_clinic_fallback_name">Klinikka</string>
+    <string name="m3_tools_clinic_sharing">Jakaminen</string>
+    <string name="m3_tools_clinic_allow_sharing">Salli jakaminen tämän klinikan kanssa</string>
+    <string name="m3_tools_clinic_sharing_description">Vain Health.md:ssä valitsemasi mittarit ja päivät lähetetään. Ajastus käyttää tallennettua valintaasi. Jakamisen poistaminen käytöstä lopettaa tulevat lähetykset klinikalle, mutta ei poista kopioita, jotka klinikka on jo saanut.</string>
+    <string name="m3_tools_clinic_upload_token">Klinikan lähetystunnus (valinnainen)</string>
+    <string name="m3_tools_clinic_upload_token_description">Jos klinikkasi antaa henkilökohtaisen lähetystunnuksen, syötä se tähän. Se tallennetaan turvallisesti ja sitä käytetään vain tämän klinikan hyväksyttyyn päätepisteeseen.</string>
+    <string name="m3_tools_clinic_use_destination">Käytä klinikan kohdetta</string>
+    <string name="m3_tools_clinic_sync_requests">Synkronointipyynnöt</string>
+    <string name="m3_tools_clinic_allow_sync">Salli tämän klinikan synkronointipyynnöt</string>
+    <string name="m3_tools_clinic_sync_description">Klinikkasi voi lähettää ilmoituksen, jossa pyydetään uusimpia tietojasi. Mitään ei lähetetä, ennen kuin napautat sitä. Sitten eilinen ja tämä päivä jaetaan klinikan kanssa. Tämän poistaminen käytöstä estää uudet pyynnöt.</string>
+    <string name="m3_tools_clinic_invitation">Kutsu</string>
+    <string name="m3_tools_clinic_invitation_code">Kutsukoodi</string>
+    <string name="m3_tools_clinic_accept_invitation">Hyväksy kutsu</string>
+    <string name="m3_tools_clinic_not_configured">Klinikan käyttöoikeutta ei ole määritetty tässä Health.md-versiossa.</string>
+    <string name="m3_tools_clinic_enrollment_pending">Kutsusi on tallennettu turvallisesti. Yritä uudelleen viimeistelläksesi rekisteröinnin; uutta koodia ei tarvita.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Yritä rekisteröintiä uudelleen</string>
+    <string name="m3_tools_clinic_refresh">Päivitä klinikan käyttöoikeus</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Katkaise yhteys klinikkaan</string>
+    <string name="m3_tools_clinic_error">Klinikan käyttöoikeutta ei voitu päivittää. Tarkista yhteytesi tai yritä tallennettua rekisteröintiä uudelleen.</string>
+    <string name="m3_tools_clinic_disconnect_question">Katkaistaanko yhteys tähän klinikkaan?</string>
+    <string name="m3_tools_clinic_disconnect_body">Klinikan sponsoroima jakaminen loppuu. Oma ostamasi käyttöoikeus ja paikalliset terveystietosi säilyvät.</string>
+    <string name="m3_tools_clinic_disconnect">Katkaise yhteys</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Salli ensin jakaminen tämän klinikan kanssa.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">Synkronointipyynnöt eivät ole käytettävissä tässä Health.md-versiossa.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Ilmoituslupaa ei myönnetty. Salli Health.md:n ilmoitukset Asetuksissa.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Ilmoituspalvelu ei ole käytettävissä. Yritä myöhemmin uudelleen.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">Klinikkaasi ei saatu yhteyttä. Yritä myöhemmin uudelleen.</string>
+    <string name="m3_tools_clinic_sync_storage">Avaa puhelimesi lukitus ja yritä uudelleen. Pyyntöavainta ei voitu tallentaa turvallisesti.</string>
+</resources>

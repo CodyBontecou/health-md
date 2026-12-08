@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-health-connect-to-obsidian
   - apple-health-vs-health-connect-data-models
-  - local-first-health-data-architecture
+  - export-google-health-data
 draft: false
 tags:
   - samsung-health
@@ -71,6 +71,8 @@ These are things to check, not confirmed causes for every device:
 <div id="get-clean-daily-csv-through-health-connect"></div>
 
 ## Get clean daily CSV through Health Connect
+
+For how Android's built-in Scheduled export and other apps compare, see the [Health Connect export app comparison](/blog/best-health-connect-export-apps/).
 
 The path is:
 

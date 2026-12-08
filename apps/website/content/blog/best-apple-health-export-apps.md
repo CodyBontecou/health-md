@@ -32,6 +32,8 @@ Pick this if you want:
 - **Record-level CSV or GPX workout routes:** HealthExport.
 - **AI or MCP access, or Android:** Health.md for the Mac MCP helper and Health Connect on Android; Health Auto Export and HealthExport also document AI/MCP options.
 
+Claude and ChatGPT also have their own Apple Health connections for eligible users; see [Apple Health and Claude](/blog/analyze-apple-health-with-claude/) and [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/).
+
 ## Who published this and how we checked
 
 This comparison is published by Health.md. We checked each app's official App Store listing and website on **December 6, 2026**. It compares documentation, not hands-on performance. We did not install the other apps. Prices and features change; check the App Store listing before you buy. Where a source does not state something, the table says "Not stated" and we do not claim the app lacks it.
@@ -86,7 +88,7 @@ Export one day you can check in Apple Health. Compare units, timestamps and dail
 
 **Can any app convert my existing export.zip?** Health.md does not import Apple XML archives; it reads authorized data on the iPhone. See the [XML guide](/blog/apple-health-xml-export/) for converting an archive.
 
-**Which works on Android?** Of the apps here, Health.md is the one with an Android app, using [Health Connect](/health-connect-export/). The other listings we checked name Apple devices.
+**Which works on Android?** Of the apps here, Health.md is the one with an Android app, using [Health Connect](/health-connect-export/). The other listings we checked name Apple devices. For Android, see our [Health Connect export app comparison](/blog/best-health-connect-export-apps/).
 
 **Which writes to Obsidian?** Health.md writes Markdown and Obsidian Bases notes into your vault; see the [Obsidian walkthrough](/blog/export-apple-health-data-to-obsidian/). Health Auto Export lists Markdown, but we have not tested it with a vault.
 
