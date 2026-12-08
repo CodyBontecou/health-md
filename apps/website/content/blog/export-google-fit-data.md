@@ -66,7 +66,7 @@ On a computer, open CSV files in a spreadsheet and JSON files in a text editor o
 
 ## Moving to a new phone
 
-Fit data is tied to your Google account, not the phone, so signing in on the new phone is separate from any local file. Android's Health Connect backup and restore is a different thing: on Android 14 or later it saves a Health Connect backup to a cloud provider. Read Google's [backup and restore guide](https://support.google.com/android/answer/15323271?hl=en) and its coverage limits. That ZIP is distinct from Takeout and from Health.md files; Health.md does not import either.
+Fit data is tied to your Google account, not the phone, so signing in on the new phone is separate from any local file. Android's Health Connect backup and restore (compared with export apps in our [Health Connect export app comparison](/blog/best-health-connect-export-apps/)) is a different thing: on Android 14 or later it saves a Health Connect backup to a cloud provider. Read Google's [backup and restore guide](https://support.google.com/android/answer/15323271?hl=en) and its coverage limits. That ZIP is distinct from Takeout and from Health.md files; Health.md does not import either.
 
 ## Daily files going forward with Health Connect and Health.md
 
