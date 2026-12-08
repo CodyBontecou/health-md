@@ -52,4 +52,14 @@
     <string name="m3_profiles_editor_daily_inject">Lisää päivämuistiinpanoihin</string>
     <string name="m3_profiles_editor_notes_folder">Muistiinpanojen kansio</string>
     <string name="m3_profiles_editor_notes_filename">Muistiinpanon tiedostonimi</string>
+    <string name="m3_profiles_editor_create_missing">Luo, jos puuttuu</string>
+    <string name="m3_profiles_editor_markdown_sections">Markdown-osiot</string>
+    <string name="m3_profiles_editor_individual">Yksittäiset merkinnät</string>
+    <string name="m3_profiles_editor_individual_toggle">Yksittäiset merkinnät</string>
+    <string name="m3_profiles_editor_entries_folder">Merkintöjen kansio</string>
+    <string name="m3_profiles_editor_category_folders">Kategoriakansiot</string>
+    <string name="m3_profiles_editor_entry_filename">Merkinnän tiedostonimen malli</string>
+    <string name="m3_profiles_editor_entry_rules_note">Muokkaa mittarikohtaisia merkintäsääntöjä tämän automaation Yksittäiset merkinnät -sivulla.</string>
+    <string name="m3_profiles_editor_overlap">Menee päällekkäin kohteen %1$s kanssa: myöhemmät ajot korvaavat aiemmat. Valitse eri kansio tai tiedostonimen malli, jotta ne pysyvät erillään.</string>
+    <string name="m3_profiles_editor_create">Luo</string>
 </resources>
