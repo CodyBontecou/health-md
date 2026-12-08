@@ -1,0 +1,238 @@
+# CodeQL code scanning (advanced setup; replaces GitHub's "default setup", which
+# must stay disabled or GitHub rejects these SARIF uploads).
+#
+# - analyze-pr: languages that need no build (actions, javascript-typescript,
+#   python, ruby), on every PR to main, every push to main and nightly.
+# - analyze-nightly: languages that need a real build or a slow runner, nightly
+#   and on demand only, never on pull requests:
+#     swift        macOS, the same xcodebuild builds as scripts/ci/apple.sh (iOS app,
+#                  which embeds and so compiles the watchOS app, plus the macOS app)
+#     java-kotlin  Linux, assembleDebug with the Android lane's Gradle flags
+#     rust         no build
+#   C/C++ is not scanned: the only first-party C/C++ file is the generated UniFFI
+#   header apps/apple/Packages/HealthMdCoreRust/Bindings/HealthmdCoreFFI.h.
+#
+# A failed scheduled run opens (or comments on) one open `ci-nightly` issue titled
+# "CodeQL nightly is failing", as nightly.yml does; the next green run closes it.
+
+name: CodeQL
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Scheduled and manual runs share one group per ref and queue rather than pile up;
+  # a newer PR push cancels the PR's older run.
+  group: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('codeql-nightly-{0}', github.ref) || format('codeql-{0}-{1}', github.event_name, github.head_ref || github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze-pr:
+    name: Analyze (${{ matrix.language }})
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python, ruby]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+
+  analyze-nightly:
+    name: Analyze nightly (${{ matrix.language }})
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: swift
+            build-mode: manual
+            runner: macos-26
+            timeout: 90
+          - language: java-kotlin
+            build-mode: manual
+            runner: ubuntu-24.04
+            timeout: 60
+          - language: rust
+            build-mode: none
+            runner: ubuntu-latest
+            timeout: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Swift: same Xcode selection as nightly.yml's Apple lane.
+      - name: Select Xcode
+        if: ${{ matrix.language == 'swift' }}
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: latest-stable
+
+      # Built before CodeQL starts tracing, so only Swift compilation is extracted.
+      - name: Prepare the shared Rust core XCFramework
+        if: ${{ matrix.language == 'swift' }}
+        env:
+          HEALTHMD_CORE_APPLE_SCOPE: ci-arm64
+        run: make -C apps/apple prepare-healthmd-core-rust
+
+      # Java/Kotlin: same toolchain setup as nightly.yml's Android lane.
+      - name: Set up Java
+        if: ${{ matrix.language == 'java-kotlin' }}
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK command-line tools
+        if: ${{ matrix.language == 'java-kotlin' }}
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+
+      - name: Restore pinned Rust tools and Cargo work
+        if: ${{ matrix.language == 'java-kotlin' }}
+        uses: ./.github/actions/android-native-cache
+        with:
+          cache-targets: android
+
+      - name: Install pinned NDK
+        if: ${{ matrix.language == 'java-kotlin' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "ndk;27.1.12297006" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/27.1.12297006" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        if: ${{ matrix.language == 'java-kotlin' }}
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      # The xcodebuild arguments match scripts/ci/apple.sh.
+      - name: Build the iOS (with watchOS) and macOS apps
+        if: ${{ matrix.language == 'swift' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          common=(
+            -project apps/apple/HealthMd.xcodeproj
+            -derivedDataPath apps/apple/build/codeql-derived-data
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+            CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+            ONLY_ACTIVE_ARCH=YES ARCHS=arm64
+          )
+          xcodebuild build "${common[@]}" -quiet \
+            -scheme HealthMd -configuration Debug-iOS \
+            -destination 'generic/platform=iOS Simulator'
+          xcodebuild build "${common[@]}" -quiet \
+            -scheme HealthMd-macOS -configuration Debug \
+            -destination 'generic/platform=macOS'
+
+      # The Gradle flags match scripts/ci/android.sh. CodeQL needs in-process Kotlin
+      # compilation and no build cache, so every source file is compiled under its tracer.
+      - name: Build the Android apps
+        if: ${{ matrix.language == 'java-kotlin' }}
+        working-directory: apps/android
+        run: >-
+          ./gradlew -Phealthmd.ciAbi=x86_64 --max-workers=2 --console=plain
+          --no-daemon --no-build-cache -Pkotlin.compiler.execution.strategy=in-process
+          assembleDebug
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+
+  report:
+    name: Report nightly result
+    needs: [analyze-pr, analyze-nightly]
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the CodeQL ci-nightly issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: CodeQL nightly is failing
+          # Only scheduled runs and manual runs on main touch the tracking issue.
+          TRACK: ${{ github.event_name == 'schedule' || github.ref == 'refs/heads/main' }}
+        run: |
+          set -euo pipefail
+          # analyze-pr is skipped on manual runs; that is not a failure.
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success" and .value.result != "skipped") | "- `\(.key)`: \(.value.result)"' <<<"$RESULTS")
+          {
+            echo "## CodeQL nightly result"
+            echo
+            jq -r 'to_entries[] | "- `\(.key)`: \(.value.result)"' <<<"$RESULTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$TRACK" != true ]]; then
+            echo "Not on main: leaving the ci-nightly issue alone."
+            [[ -z "$failed" ]] || echo "Would report:"$'\n'"$failed"
+            exit 0
+          fi
+
+          issue=$(gh issue list --label ci-nightly --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          if [[ -n "$failed" ]]; then
+            body="CodeQL nightly run failed on \`${GITHUB_SHA:0:12}\`: $RUN_URL"$'\n\n'"$failed"
+            if [[ -n "$issue" ]]; then
+              gh issue comment "$issue" --body "$body"
+            else
+              gh issue create --label ci-nightly --title "$TITLE" \
+                --body "$body"$'\n\n'"This issue tracks the scheduled \`CodeQL\` workflow (.github/workflows/codeql.yml). Later failures comment here; the next green run closes it."
+            fi
+            echo "::error::CodeQL analyses failed; see the job summary and the ci-nightly issue"
+            exit 1
+          elif [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --body "CodeQL nightly is green again on \`${GITHUB_SHA:0:12}\`: $RUN_URL"
+            gh issue close "$issue"
+          fi

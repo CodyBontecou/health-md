@@ -1393,6 +1393,8 @@ jobs:
           (!fromJson(needs.plan.outputs.val).announcement_is_prerelease ||
            fromJson(needs.plan.outputs.val).publish_prereleases) }}
     runs-on: ubuntu-22.04
+    # Holds HOMEBREW_TAP_DEPLOY_KEY (deployment refs: healthmd-cli/v* tags).
+    environment: homebrew-tap
     permissions:
       contents: read
     concurrency:

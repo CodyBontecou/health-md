@@ -26,6 +26,11 @@ on:
         required: false
         type: boolean
         default: false
+      skip_phased_release:
+        description: 'Urgent fix only: submit without the 7-day phased release (owner rule requires it otherwise)'
+        required: false
+        default: false
+        type: boolean
       confirm:
         description: 'Type SUBMIT to confirm'
         required: true
@@ -39,12 +44,15 @@ env:
 jobs:
   submit:
     runs-on: macos-26
+    environment: app-store
     timeout-minutes: 20
     steps:
       - name: Verify confirmation
+        env:
+          INPUT_CONFIRM: ${{ github.event.inputs.confirm }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event.inputs.confirm }}" != "SUBMIT" ]]; then
+          if [[ "$INPUT_CONFIRM" != "SUBMIT" ]]; then
             echo "::error::confirm must be exactly SUBMIT"; exit 1
           fi
 
@@ -96,6 +104,33 @@ jobs:
             echo "VERSION_ID=$VERSION_INFO"
             echo "PLATFORM=${{ github.event.inputs.platform }}"
           } >> "$GITHUB_ENV"
+
+      - name: Ensure 7-day phased release
+        env:
+          SKIP_PHASED_RELEASE: ${{ inputs.skip_phased_release == true }}
+        run: |
+          set -euo pipefail
+          # Owner rule: every new App Store version gets a 7-day phased release, turned on
+          # before review (it can't be added once the version is released). Verify the record
+          # itself; `asc status` phasedRelease.configured has reported true without one.
+          if [[ "$SKIP_PHASED_RELEASE" == "true" ]]; then
+            echo "::warning::skip_phased_release=true: $PLATFORM version $VERSION_ID will release to everyone at once after approval"
+          else
+            phased_release_id() {
+              asc versions phased-release view --version-id "$VERSION_ID" --output json 2>/dev/null \
+                | jq -r '.data.id // .id // empty' 2>/dev/null || true
+            }
+            PHASED_RELEASE_ID=$(phased_release_id)
+            if [[ -z "$PHASED_RELEASE_ID" ]]; then
+              asc versions phased-release create --version-id "$VERSION_ID" --output json >/dev/null
+              PHASED_RELEASE_ID=$(phased_release_id)
+            fi
+            if [[ -z "$PHASED_RELEASE_ID" ]]; then
+              echo "::error::No phased release exists for $PLATFORM version $VERSION_ID after creating one; not submitting. Rerun, or set skip_phased_release=true for an urgent fix."
+              exit 1
+            fi
+            echo "7-day phased release $PHASED_RELEASE_ID is on for $PLATFORM version $VERSION_ID"
+          fi
 
       - name: Run validate (informational unless strict)
         env:

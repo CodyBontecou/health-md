@@ -49,7 +49,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apple-announce-release
@@ -70,6 +70,7 @@ jobs:
     # publish the release while iOS is still unsubmitted.
     runs-on: macos-26
     timeout-minutes: 15
+    environment: app-store
     outputs:
       promote: ${{ steps.gate.outputs.promote }}
     steps:
@@ -142,9 +143,14 @@ jobs:
     needs: promotion-gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Sparkle signing key and release-registry tokens (deployment ref: main).
+    environment: apple-announce
+    # Publishes the draft GitHub release and downloads its assets.
+    permissions:
+      contents: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
 
@@ -319,6 +325,8 @@ jobs:
         if: steps.meta.outputs.dry_run != 'true'
         env:
           LLM_WIKI_DISPATCH_TOKEN: ${{ secrets.LLM_WIKI_DISPATCH_TOKEN }}
+          # Dispatch payload text goes through env, never into the script source.
+          DELIVERY_KEY: ${{ steps.meta.outputs.delivery_key }}
         run: |
           if [[ -z "${LLM_WIKI_DISPATCH_TOKEN:-}" ]]; then
             echo "::notice::LLM_WIKI_DISPATCH_TOKEN is not configured; skipping launch checklist dispatch"
@@ -329,7 +337,7 @@ jobs:
             -f event_type=generate-launch-checklist \
             -F "client_payload[app]=$APP_SLUG" \
             -F "client_payload[version]=${{ steps.meta.outputs.version }}" \
-            -F "client_payload[delivery_key]=${{ steps.meta.outputs.delivery_key }}" \
+            -F "client_payload[delivery_key]=$DELIVERY_KEY" \
             -F "client_payload[asc_id]=$ASC_APP_ID" \
             -F "client_payload[repo]=${{ github.repository }}"
 
@@ -339,6 +347,7 @@ jobs:
           INTERNAL_RELEASE_API_URL: ${{ vars.INTERNAL_RELEASE_API_URL }}
           INTERNAL_RELEASE_API_TOKEN: ${{ secrets.INTERNAL_RELEASE_API_TOKEN }}
           ASCV_ID: ${{ github.event.client_payload.appStoreVersionId }}
+          DELIVERY_KEY: ${{ steps.meta.outputs.delivery_key }}
         run: |
           if [[ -z "${INTERNAL_RELEASE_API_URL:-}" || -z "${INTERNAL_RELEASE_API_TOKEN:-}" ]]; then
             echo "::error::INTERNAL_RELEASE_API_URL and INTERNAL_RELEASE_API_TOKEN are required"
@@ -357,7 +366,7 @@ jobs:
             --arg platform '${{ steps.meta.outputs.platform }}' \
             --rawfile releaseNotes "$RUNNER_TEMP/notes.md" \
             --arg publishedAt '${{ steps.release.outputs.published_at }}' \
-            --arg deliveryKey '${{ steps.meta.outputs.delivery_key }}' \
+            --arg deliveryKey "$DELIVERY_KEY" \
             --arg ascVersionId "${ASCV_ID:-}" \
             --arg source "asc-webhook" \
             --arg sourceUrl "https://github.com/${{ github.repository }}/releases/tag/${{ steps.meta.outputs.tag }}" \

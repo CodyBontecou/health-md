@@ -14,6 +14,16 @@ clean source within 90 seconds, and the complete workflow must fit 120 seconds i
 queue, checkout, toolchain setup, dependencies, caches and reporting. The final gate
 runs in the same job, avoiding another runner assignment and artifact transfers.
 
+`CI` runs on every pull request with no `paths:` filter, so as the only required
+check it always reports. It covers contracts, the shared Rust core, the CLI operations
+crate, Practice, Wake and the Obsidian consumer. It does not compile or test the native
+Apple (iOS, macOS, watchOS) or Android apps, and it does not build the website; those
+run in `nightly.yml` (nightly on main and on demand, reported to a `ci-nightly` issue,
+never a merge gate) and in the isobot runner's own pre-PR checks.
+
+Dependabot (`.github/dependabot.yml`) opens weekly PRs for GitHub Actions, npm, Gradle
+and Cargo, with minor and patch updates grouped per ecosystem and directory.
+
 See [the retained test strategy](../../docs/qa/two-minute-ci.md) for exact coverage,
 retired native/browser/build surfaces, local commands and timing evidence. No retired
 regression matrix is moved to nightly or hidden in release qualification. Compatibility
@@ -65,11 +75,32 @@ Owner configuration: both `google-play-qa` and `google-play` must also allow dep
 
 `.github/workflows/android-google-play-access-audit.yml` is a protected diagnostic for these boundaries. Its `google-play` job retains intent, records exact Internal/generated-artifact state, inserts and immediately deletes one empty Play edit without committing it, and retains a receipt. Its `google-play-qa` job exposes only public certificate digests and proves the protected keystore matches the registered upload certificate before deleting the temporary key file. It has no artifact upload, track/listing update, edit-commit, or review-submission operation.
 
-Campaign-attribution build values remain repository secrets named `CAMPAIGN_ATTRIBUTION_ENDPOINT_URL` and `CAMPAIGN_ATTRIBUTION_INGEST_TOKEN`.
+Campaign-attribution build values are `CAMPAIGN_ATTRIBUTION_ENDPOINT_URL` and `CAMPAIGN_ATTRIBUTION_INGEST_TOKEN`. Only the `google-play-qa` build jobs read them, so they belong in that environment (repository-level copies still work until they are moved).
 
 Gradle Play Publisher remains removed, and local/browser Play mutation remains unsupported. The Wear evidence, screenshot, recovery, and paired-track workflows stay in the repository as dormant implementation work for a future release; they are not invoked by, and do not gate, the phone-only release. Before any future Wear publication, restore separate QA/production environments and complete the physical Pixel Watch/Samsung, battery, lifecycle, screenshot, signer, and independent-review contract documented under `apps/android/docs/features/`.
 
 Google Play does not expose an App Store Connect-style release webhook. `.github/workflows/android-announce.yml` checks the read-only production release-summary endpoint and announces only after the exact release is `PUBLISHED`.
+
+## Secrets and environments
+
+Release, signing, store and deploy secrets live in GitHub environments, each limited to the refs its jobs run from. None has required reviewers, because isobot triggers releases unattended.
+
+| Environment | Deployment refs | Jobs |
+| --- | --- | --- |
+| `app-store` | `main`, `v*` tags | `release-ios`/`release-macos` `release`, `apple-announce` `promotion-gate`, `apple-review-state`, `apple-review-status`, `apple-submit-version`, `apple-cancel-review-submission` |
+| `apple-announce` | `main` | `apple-announce` `announce` |
+| `homebrew-tap` | `healthmd-cli/v*` tags | `cli-release` `publish-homebrew-formula` |
+| `cli-signing`, `cli-release` | `healthmd-cli/v*` tags | `cli-release` signing and finalize jobs (required reviewers) |
+| `crates-io` | `main` | `cli-publish-crates` |
+| `google-play`, `google-play-qa` | `main`, `android/v*`, `android/recovery/*` | Android release, promotion, screenshots, access audit |
+| `google-play-announce` | `main` | `android-announce` |
+| `google-play-production`, `wear-evidence-submission` | `main`, `android/v*`, `android/recovery/*` | Dormant Wear evidence and recovery workflows |
+
+An environment secret overrides a repository secret of the same name, so `secrets.NAME` keeps working while a secret moves from the repository to its environment. `HEALTHMD_ASC_APP_ID` is read in workflow-level `env:` and is not sensitive (it is the public App Store ID), so it stays a repository secret.
+
+`android-announce.yml` uses Workload Identity Federation when its environment defines `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT`, and otherwise the `PLAY_CONSOLE_KEY_JSON` key. `cli-publish-crates.yml` already supports crates.io trusted publishing (`authentication: trusted-publishing`).
+
+Every external action is pinned to a commit SHA with its tag in a comment; Dependabot updates the pins. Pass dispatch payloads and free-text inputs to scripts through `env:`, never as `${{ }}` inside `run:`.
 
 ## Apple release trigger
 
@@ -90,7 +121,7 @@ To repair a missing Developer ID ZIP on an existing draft, dispatch `release-mac
 
 Both release jobs recheck the clean, qualified checkout and pushed tag object at checkout, immediately before and after archiving, and before publication. Staged, unstaged, and non-ignored untracked files fail closed; ignored build products are allowed. The macOS workflow does not remove package references or otherwise edit the tagged project to avoid package networking. Any required project change must be committed, qualified, and released as new source. Summaries record the archived source SHA separately from the executing workflow SHA.
 
-Keep the GitHub Release as a draft while App Store review is in progress. The ASC approval webhook and `apple-announce.yml` publish it. Human publication remains a legacy fallback, not the canonical submission path. Non-Apple tags (`healthmd-cli/v*`, `android/v*`) and bot-authored publications skip resolution, qualification, and release jobs, so they do not launch duplicate Apple release qualification runs. Untagged branch dispatch is supported only with `dry_run=true`: it qualifies and archives the exact dispatch SHA and cannot upload or submit.
+Keep the GitHub Release as a draft while App Store review is in progress. The ASC approval webhook and `apple-announce.yml` publish it. Human publication remains a legacy fallback, not the canonical submission path. Non-Apple tags (`healthmd-cli/v*`, `android/v*`) and bot-authored publications skip resolution, qualification, and release jobs, so they do not launch duplicate Apple release qualification runs. Untagged branch dispatch is supported only with `dry_run=true`: it qualifies and archives the exact dispatch SHA and cannot upload or submit. The signing job runs in the `app-store` environment, which accepts only `main` and `v*` tags, so dispatch dry runs from `main`; a dry run from another branch stops at that job.
 
 The historical Apple policy tests remain available as explicit diagnostics; some still describe the retired native CI layout and are not part of the portable gate. The release-source tests exercise immutable source identity without signing or a native build (Python with `PyYAML==6.0.3`, Git, Bash, and jq):
 
@@ -198,6 +229,11 @@ repository routes health data through the Worker.
 4. Create the `v<version>` tag and a **draft** GitHub Release targeting that exact commit. Its body is the canonical customer-facing release note.
 5. Dispatch both workflows with `release_tag=v<version>`. Use `skip_asc_submit=true` when upload and validation/submission should be handled as separate phases.
 6. Confirm `asc validate` passes for `IOS` and `MAC_OS`, then submit both versions for review.
+   Every submission path here (`release-ios.yml`, `release-macos.yml`,
+   `apple-submit-version.yml`) turns on a 7-day phased release before submitting and fails
+   unless `asc versions phased-release view` returns a record. Set the
+   `skip_phased_release` input only for an urgent fix the owner wants to reach everyone at
+   once. The isobot release train submits the same way from its own runner.
 7. Leave the GitHub Release as a draft. `apple-announce.yml` publishes it after ASC approval.
 
 For a no-upload smoke test, run either workflow manually with `dry_run=true`.

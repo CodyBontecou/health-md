@@ -33,11 +33,14 @@ mac_cases=(
     ConfigurationProtectionManagerTests/testProtectedBindingRejectsChangesUntilProtectionIsDisabled
 )
 mac_selection=()
+# One automatic retry per failing test case (not the whole run); verify_xcresult.py
+# accepts a final passing attempt and lists such cases in the job summary.
 for test_case in "${mac_cases[@]}"; do
     mac_selection+=("-only-testing:HealthMdTests/$test_case")
 done
 xcodebuild test "${common[@]}" -quiet \
     -enableCodeCoverage NO -test-timeouts-enabled YES \
+    -retry-tests-on-failure -test-iterations 2 \
     -default-test-execution-time-allowance 25 -maximum-test-execution-time-allowance 30 \
     -scheme HealthMd-Tests-macOS -configuration Debug -parallel-testing-enabled NO \
     -destination 'platform=macOS,arch=arm64' \

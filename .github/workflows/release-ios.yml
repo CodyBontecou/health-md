@@ -49,6 +49,11 @@ on:
         required: false
         default: false
         type: boolean
+      skip_phased_release:
+        description: 'Urgent fix only: submit without the 7-day phased release (owner rule requires it otherwise)'
+        required: false
+        default: false
+        type: boolean
       app_info:
         description: 'App Info ID override for asc metadata apply (use when multiple ASC app infos exist, e.g. during a concurrent platform submission)'
         required: false
@@ -56,7 +61,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apple-release-ios-${{ github.event.release.tag_name || inputs.release_tag || github.ref }}
@@ -86,7 +91,7 @@ jobs:
       trigger: ${{ steps.resolve.outputs.trigger }}
     steps:
       - name: Checkout workflow source
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -128,6 +133,12 @@ jobs:
   release:
     name: Build & Submit iOS
     needs: [resolve-release-sha, qualify]
+    # Signing and App Store Connect secrets live in the app-store environment
+    # (deployment refs: main and v* tags).
+    environment: app-store
+    # Reads draft releases, generates notes and edits/uploads to the release.
+    permissions:
+      contents: write
     if: ${{ github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && github.event.release.author.type != 'Bot' && github.event.release.author.login != 'github-actions[bot]') }}
     # Keep releases available when the optional self-hosted Mac is offline. The
     # Portable CI qualifies the source; this job supplies Xcode for packaging.
@@ -144,7 +155,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ needs.resolve-release-sha.outputs.sha }}
           fetch-depth: 0
@@ -177,7 +188,7 @@ jobs:
           echo "Running in $RELEASE_MODE mode via $RELEASE_TRIGGER (tag=$RELEASE_TAG, source=$RELEASE_SHA)"
 
       - name: Setup Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
 
@@ -537,6 +548,10 @@ jobs:
 
       - name: Create ASC version and submit for review
         if: ${{ github.event.inputs.dry_run != 'true' && github.event.inputs.skip_asc_submit != 'true' }}
+        env:
+          SKIP_PHASED_RELEASE: ${{ inputs.skip_phased_release == true }}
+          # Free-text dispatch input: read from env, never interpolated into the script.
+          INPUT_APP_INFO: ${{ github.event.inputs.app_info }}
         run: |
           VERSION="${{ steps.version.outputs.marketing_version }}"
           VERSION_INFO=$(asc versions list --app "$ASC_APP_ID" --platform IOS --limit 10 --output json \
@@ -583,8 +598,8 @@ jobs:
             --build-id "${{ steps.asc_upload.outputs.build_id }}"
 
           echo "Applying canonical app-info and $VERSION metadata"
-          if [[ -n "${{ github.event.inputs.app_info }}" ]]; then
-            RESOLVED_APP_INFO="${{ github.event.inputs.app_info }}"
+          if [[ -n "${INPUT_APP_INFO:-}" ]]; then
+            RESOLVED_APP_INFO="$INPUT_APP_INFO"
           else
             # A concurrent platform submission can leave two app info records
             # (the live READY_FOR_DISTRIBUTION one plus an editable copy for
@@ -710,6 +725,28 @@ jobs:
             IAP_VERSION_IDS+=("$IAP_VERSION_ID")
           done < <(jq -c '.products[]' metadata/in-app-purchases.json)
 
+          # Owner rule: every new App Store version gets a 7-day phased release, turned on
+          # before review (it can't be added once the version is released). Verify the record
+          # itself; `asc status` phasedRelease.configured has reported true without one.
+          if [[ "$SKIP_PHASED_RELEASE" == "true" ]]; then
+            echo "::warning::skip_phased_release=true: iOS version $VERSION_ID will release to everyone at once after approval"
+          else
+            phased_release_id() {
+              asc versions phased-release view --version-id "$VERSION_ID" --output json 2>/dev/null \
+                | jq -r '.data.id // .id // empty' 2>/dev/null || true
+            }
+            PHASED_RELEASE_ID=$(phased_release_id)
+            if [[ -z "$PHASED_RELEASE_ID" ]]; then
+              asc versions phased-release create --version-id "$VERSION_ID" --output json >/dev/null
+              PHASED_RELEASE_ID=$(phased_release_id)
+            fi
+            if [[ -z "$PHASED_RELEASE_ID" ]]; then
+              echo "::error::No phased release exists for iOS version $VERSION_ID after creating one; not submitting. Rerun, or set skip_phased_release=true for an urgent fix."
+              exit 1
+            fi
+            echo "7-day phased release $PHASED_RELEASE_ID is on for iOS version $VERSION_ID"
+          fi
+
           asc validate \
             --app "$ASC_APP_ID" \
             --version-id "$VERSION_ID" \
@@ -768,6 +805,7 @@ jobs:
             echo "- **Trigger:** ${{ steps.meta.outputs.trigger }}"
             echo "- **Dry run:** ${{ github.event.inputs.dry_run || 'false' }}"
             echo "- **Skip ASC submit:** ${{ github.event.inputs.skip_asc_submit || 'false' }}"
+            echo "- **Skip phased release:** ${{ inputs.skip_phased_release || 'false' }}"
             echo ""
             echo "### Next steps"
             echo "Once ASC review approves the iOS submission, the ASC webhook will fire apple-announce.yml,"
