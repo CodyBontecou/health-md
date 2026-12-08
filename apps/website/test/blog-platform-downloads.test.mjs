@@ -77,7 +77,7 @@ test('pending F-Droid publication is not advertised as a live catalog download',
     assert.ok(!home.includes('https://f-droid.org/packages/com.healthmd.android/'), locale.code);
     assert.ok(home.includes('#distribution-status'), locale.code);
     assert.ok(home.includes(catalog.landing.static.fdroidBadgeKicker), locale.code);
-    if (locale.pending) continue; // English fallback docs: covered by the English assertions
+    if (!locale.surfaces.docs) continue;
     const doc = await readFile(new URL(`docs-src/src/content/docs/${locale.code === 'en' ? '' : locale.code + '/'}android.md`, root), 'utf8');
     assert.ok(doc.includes('id="distribution-status"'), locale.code);
     assert.ok(!doc.includes('https://f-droid.org/packages/com.healthmd.android/'), locale.code);

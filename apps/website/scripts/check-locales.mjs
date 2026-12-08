@@ -74,29 +74,21 @@ assert.deepEqual(
   'Every authored documentation guide must appear in the localized sidebar',
 );
 assert.equal(authoredSidebarSlugs.length, authoredDocSlugs.length, 'Authored sidebar entries must be unique');
+// Fully translated locales publish landing, docs, and sample assets. Pending
+// locales serve the English catalog until the i18n train delivers their file.
 const translatedLocaleCodes = ['en', 'es', 'de', 'fr', 'pt-br', 'it', 'nl', 'ja', 'ko', 'zh-hans'];
-// Chrome-only locales: landing page + switcher; everything else falls back to English.
-const pendingLocaleCodes = [
-  'ar', 'bn', 'da', 'fi', 'he', 'hi', 'hu', 'id', 'nb', 'pl',
-  'ru', 'sv', 'ta', 'th', 'tr', 'uk', 'ur', 'vi', 'zh-hant',
-];
+const pendingLocaleCodes = ['tr', 'uk', 'ur', 'vi', 'zh-hant', 'ar', 'bn', 'da', 'fi', 'he', 'hi', 'hu', 'id', 'nb', 'pl', 'ru', 'sv', 'ta', 'th'];
 const expectedLocales = [...translatedLocaleCodes, ...pendingLocaleCodes];
-assert.deepEqual(
-  enabledLocales.filter((code) => localeFor(code).pending),
-  pendingLocaleCodes,
-);
-assert.deepEqual(
-  pendingLocaleCodes.filter((code) => localeFor(code).dir === 'rtl'),
-  ['ar', 'he', 'ur'],
-  'Arabic, Hebrew and Urdu are the right-to-left locales',
-);
-assert.ok(
-  enabledLocales.filter((code) => !localeFor(code).pending).every((code) => localeFor(code).dir === 'ltr'),
-);
 assert.equal(defaultLocale, 'en');
 assert.deepEqual(enabledLocales, expectedLocales);
+assert.deepEqual(enabledLocales.filter((code) => localeFor(code).pendingTranslation), pendingLocaleCodes);
 assert.deepEqual(publishedLocales('landing').map(({ code }) => code), expectedLocales);
-assert.deepEqual(publishedLocales('docs').map(({ code }) => code), expectedLocales);
+assert.deepEqual(publishedLocales('docs').map(({ code }) => code), translatedLocaleCodes);
+assert.deepEqual(
+  enabledLocales.filter((code) => localeFor(code).dir === 'rtl'),
+  ['ur', 'ar', 'he'],
+  'Only Arabic, Hebrew and Urdu are right-to-left among the enabled locales',
+);
 assert.deepEqual(publishedLocales('legal').map(({ code }) => code), [defaultLocale]);
 assert.deepEqual(
   publishedLocales('redirect').map(({ code }) => code),
@@ -147,8 +139,9 @@ const bpmGlossaryRow = glossaryRows.find((row) => row[0] === 'bpm');
 assert.ok(bpmGlossaryRow, 'Glossary must define the human-facing heart-rate unit');
 
 const localeConfigs = enabledLocales.map(localeFor);
+const translatedConfigs = localeConfigs.filter(({ pendingTranslation }) => !pendingTranslation);
 for (const group of docsSidebar) {
-  for (const locale of localeConfigs.filter(({ pending }) => !pending)) {
+  for (const locale of translatedConfigs) {
     assert.ok(group.labels[locale.code]?.trim(), `Missing ${locale.code} documentation sidebar group label`);
     for (const entry of group.items) {
       assert.ok(entry.labels[locale.code]?.trim(), `Missing ${locale.code} documentation sidebar label for ${entry.slug || 'docs'}`);
@@ -197,14 +190,22 @@ const requiredLocalizedAssetFields = [
   'docsOgImage',
 ];
 for (const locale of localeConfigs) {
-  if (locale.pending) {
+  assert.ok(['ltr', 'rtl'].includes(locale.dir), `${locale.code} has an invalid direction`);
+  if (locale.pendingTranslation) {
+    assert.equal(locale.surfaces.landing, true, `${locale.code} must publish its landing page`);
+    assert.equal(locale.surfaces.docs, false, `${locale.code} must not publish docs before they are translated`);
+    assert.equal(locale.surfaces.legal, false, `${locale.code} must not publish legal pages before they are reviewed`);
     assert.deepEqual(locale.translatedDocSlugs, [], `${locale.code} has no translated documentation yet`);
-    assert.deepEqual(locale.assets, defaultAssets, `${locale.code} must use the English assets until localized ones exist`);
-    assert.equal(locale.surfaces.legal, false, `${locale.code} must serve the English legal pages`);
-    assert.ok(['ltr', 'rtl'].includes(locale.dir), `${locale.code} has an invalid direction`);
+    assert.deepEqual(
+      Object.keys(locale.assets).sort(),
+      [...locale.assetFallbacks].sort(),
+      `${locale.code} must explicitly approve the English fallback for every asset`,
+    );
+    for (const field of Object.keys(locale.assets)) {
+      assert.equal(locale.assets[field], defaultAssets[field], `${locale.code} ${field} must use the English asset`);
+    }
     continue;
   }
-  assert.ok(['ltr', 'rtl'].includes(locale.dir), `${locale.code} has an invalid direction`);
   assert.equal(locale.surfaces.docs, locale.surfaces.landing, `${locale.code} docs and landing publication must move together`);
   assert.deepEqual(
     [...locale.translatedDocSlugs].sort(),
@@ -264,18 +265,22 @@ const landingLocales = publishedLocales('landing');
 for (const locale of landingLocales) {
   const catalog = await loadCatalog(locale.code);
   if (locale.code !== defaultLocale) assertCatalogParity(english, catalog);
-  assert.equal(catalog.landing.runtime.intlLocale, locale.intlLocale, `${locale.code} Intl locale drift`);
-  const samplePrefix = locale.path && !locale.pending ? `/assets/samples/${locale.path}` : '/assets/samples';
-  assert.equal(
-    catalog.landing.runtime.sampleMarkdownHref,
-    `${samplePrefix}/health-data-sample.md`,
-    `${locale.code} Markdown sample route drift`,
-  );
-  assert.equal(
-    catalog.landing.runtime.sampleObsidianHref,
-    `${samplePrefix}/health-data-sample-obsidian.md`,
-    `${locale.code} Obsidian sample route drift`,
-  );
+  // A pending locale without its catalog file serves English, so only a delivered catalog is held to translation checks.
+  const translated = !locale.pendingTranslation || await hasCatalog(locale.code);
+  if (translated) assert.equal(catalog.landing.runtime.intlLocale, locale.intlLocale, `${locale.code} Intl locale drift`);
+  const samplePrefix = locale.path ? `/assets/samples/${locale.path}` : '/assets/samples';
+  if (!locale.pendingTranslation) {
+    assert.equal(
+      catalog.landing.runtime.sampleMarkdownHref,
+      `${samplePrefix}/health-data-sample.md`,
+      `${locale.code} Markdown sample route drift`,
+    );
+    assert.equal(
+      catalog.landing.runtime.sampleObsidianHref,
+      `${samplePrefix}/health-data-sample-obsidian.md`,
+      `${locale.code} Obsidian sample route drift`,
+    );
+  }
 
   const sourceStrings = new Map(stringsAt(english.landing));
   const translatedStrings = new Map(stringsAt(catalog.landing));
@@ -284,7 +289,7 @@ for (const locale of landingLocales) {
     assert.equal(typeof translation, 'string', `Missing ${locale.code} string ${key}`);
     assert.ok(translation.trim(), `Empty ${locale.code} string ${key}`);
     assert.deepEqual(placeholders(translation), placeholders(source), `Placeholder mismatch for ${locale.code}:${key}`);
-    if (locale.code !== defaultLocale && source.length >= 25 && (!locale.pending || await hasCatalog(locale.code))) {
+    if (translated && locale.code !== defaultLocale && source.length >= 25) {
       const markerCount = (source.match(englishProseMarkers) ?? []).length;
       assert.ok(
         translation !== source || markerCount < 2,
@@ -312,6 +317,10 @@ for (const locale of landingLocales) {
     `${locale.code} landing must expose its localized Markdown sample without JavaScript`,
   );
   const legalLocale = locale.surfaces.legal ? locale.code : defaultLocale;
+  assert.ok(
+    html.includes(`href="${routePath('docsHome', locale.surfaces.docs ? locale.code : defaultLocale)}`),
+    `${locale.code} landing must link to a published documentation home`,
+  );
   assert.ok(
     html.includes(`href="${routePath('privacy', legalLocale)}">${catalog.landing.static.privacy}</a>`),
     `${locale.code} landing must link to its published privacy policy`,
@@ -344,7 +353,7 @@ const requiredLocaleFiles = landingLocales.flatMap((locale) => {
       locale.assets[field].replace(/^\/docs\//, 'docs-src/public/')
     )),
   ];
-  if (locale.code !== defaultLocale && !locale.pending) {
+  if (locale.code !== defaultLocale && !locale.pendingTranslation) {
     files.push(
       `assets/samples/${locale.path}/health-data-sample.md`,
       `assets/samples/${locale.path}/health-data-sample-obsidian.md`,
@@ -416,7 +425,7 @@ const [englishSample, englishObsidianSample] = await Promise.all([
 ]);
 const englishObsidianFrontmatter = englishObsidianSample.match(/^---\n[\s\S]*?\n---/)?.[0];
 assert.ok(englishObsidianFrontmatter, 'English Obsidian sample must have frontmatter');
-for (const locale of localeConfigs.filter(({ code, pending }) => code !== defaultLocale && !pending)) {
+for (const locale of translatedConfigs.filter(({ code }) => code !== defaultLocale)) {
   const [sample, obsidianSample] = await Promise.all([
     fs.readFile(path.join(ROOT, `assets/samples/${locale.path}/health-data-sample.md`), 'utf8'),
     fs.readFile(path.join(ROOT, `assets/samples/${locale.path}/health-data-sample-obsidian.md`), 'utf8'),
@@ -498,7 +507,7 @@ function legalSectionIds(html) {
   return [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/gi)].map((match) => match[1]);
 }
 
-for (const locale of localeConfigs.filter(({ code, pending }) => code !== defaultLocale && !pending)) {
+for (const locale of translatedConfigs.filter(({ code }) => code !== defaultLocale)) {
   for (const filename of ['privacy-policy.html', 'terms-of-service.html']) {
     const [source, translation] = await Promise.all([
       fs.readFile(path.join(ROOT, filename), 'utf8'),
@@ -653,7 +662,7 @@ function likelyEnglishProseSegments(markdown) {
     .filter((line) => line.length >= 35 && (line.match(englishProseMarkers) ?? []).length >= 2);
 }
 
-for (const locale of localeConfigs.filter(({ code, pending }) => code !== defaultLocale && !pending)) {
+for (const locale of translatedConfigs.filter(({ code }) => code !== defaultLocale)) {
   for (const filename of authoredDocFiles) {
     const [source, translation] = await Promise.all([
       fs.readFile(path.join(DOCS_SOURCE_ROOT, filename), 'utf8'),

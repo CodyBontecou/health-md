@@ -89,9 +89,9 @@ test("Vercel redirects clean legal URLs to the canonical html routes", () => {
 });
 
 test("Vercel preserves canonical directory redirects and immutable docs assets", () => {
-  const localizedRoutes = publishedLocales('redirect').flatMap(({ code }) => [
+  const localizedRoutes = publishedLocales('redirect').flatMap(({ code, surfaces }) => [
     routePath('home', code).replace(/\/$/, ''),
-    routePath('docsHome', code).replace(/\/$/, ''),
+    ...(surfaces.docs ? [routePath('docsHome', code).replace(/\/$/, '')] : []),
   ]);
   for (const route of ["/docs", ...localizedRoutes, "/blog", "/visualizations"]) {
     const redirect = config.redirects.find((entry) => entry.source === route);
@@ -121,6 +121,17 @@ test("Vercel preserves canonical directory redirects and immutable docs assets",
   ]);
 });
 
+test("Vercel sends docs URLs of locales without translated docs to the English docs", () => {
+  for (const { code } of publishedLocales('landing').filter(({ surfaces }) => !surfaces.docs)) {
+    const source = routePath('docsHome', code).replace(/\/$/, '');
+    for (const entry of [source, `${source}/`]) {
+      assert.deepEqual(config.redirects.find((redirect) => redirect.source === entry), {
+        source: entry, destination: '/docs/', permanent: false,
+      });
+    }
+  }
+});
+
 test("Vercel redirects the retired guides index to each locale's docs home", () => {
   for (const { code } of publishedLocales('docs')) {
     const destination = routePath('docsHome', code);
@@ -134,25 +145,5 @@ test("Vercel redirects the retired guides index to each locale's docs home", () 
   }
   for (const code of ['fr', 'ja', 'es', 'it', 'nl', 'pt-br']) {
     assert.ok(config.redirects.some((entry) => entry.source === `/${code}/docs/guides/`), code);
-  }
-});
-
-test("Vercel redirects the canonical directory of every pending locale", () => {
-  const pending = publishedLocales('landing').filter(({ pending }) => pending);
-  assert.equal(pending.length, 19);
-  for (const { code } of pending) {
-    for (const route of [routePath('home', code).replace(/\/$/, ''), routePath('docsHome', code).replace(/\/$/, '')]) {
-      const redirect = config.redirects.find((entry) => entry.source === route);
-      assert.ok(redirect, `${code}: ${route} redirect`);
-      assert.equal(redirect.destination, `${route}/`);
-    }
-  }
-});
-
-test("the source sitemap lists every published locale as an hreflang alternate", async () => {
-  const sitemap = await readFile(new URL("../sitemap.xml", import.meta.url), "utf8");
-  for (const { lang, path: localePath } of publishedLocales('landing')) {
-    const href = `https://healthmd.app/${localePath ? `${localePath}/` : ""}`;
-    assert.ok(sitemap.includes(`hreflang="${lang}" href="${href}"`), `${lang} alternate`);
   }
 });

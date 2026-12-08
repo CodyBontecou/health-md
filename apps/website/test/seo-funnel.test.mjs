@@ -304,8 +304,7 @@ test('Mac destination guide actions reach daily counters with existing privacy a
 });
 
 test('funnel locales match the published landing locales', () => {
-  const landing = publishedLocales('landing').map(locale => locale.code);
-  assert.deepEqual([...FUNNEL_LOCALES].sort(), [...landing].sort());
+  assert.deepEqual([...FUNNEL_LOCALES].sort(), publishedLocales('landing').map(locale => locale.code).sort());
   assert.deepEqual(funnelPage('/ar/'), { page: 'home', locale: 'ar' });
   assert.deepEqual(funnelPage('/zh-hant/'), { page: 'home', locale: 'zh-hant' });
 });

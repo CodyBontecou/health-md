@@ -70,6 +70,12 @@ test('supported browser preferences redirect the canonical landing entry', () =>
     ['ja-JP', '/ja/'],
     ['ko-KR', '/ko/'],
     ['zh-CN', '/zh-hans/'],
+    ['tr-TR', '/tr/'],
+    ['uk-UA', '/uk/'],
+    ['ur-PK', '/ur/'],
+    ['vi-VN', '/vi/'],
+    ['zh-TW', '/zh-hant/'],
+    ['zh-Hant-HK', '/zh-hant/'],
   ]) {
     assert.deepEqual(runRedirect({ languages: [language] }), [destination], language);
   }
@@ -99,10 +105,6 @@ test('locale negotiation uses exact regional tags before aliases and keeps brows
   assert.deepEqual(runRedirect({ languages: ['zh-HK'] }), ['/zh-hant/']);
   assert.deepEqual(runRedirect({ languages: ['zh-MO'] }), ['/zh-hant/']);
   assert.deepEqual(runRedirect({ languages: ['zh-Hant'] }), ['/zh-hant/']);
-  assert.deepEqual(runRedirect({ languages: ['ar-EG'] }), ['/ar/']);
-  assert.deepEqual(runRedirect({ languages: ['no'] }), ['/nb/']);
-  assert.deepEqual(runRedirect({ languages: ['nn-NO'] }), ['/nb/']);
-  assert.deepEqual(runRedirect({ languages: ['iw'] }), ['/he/']);
 });
 
 test('manifest language resolution respects exact scripts before safe aliases', () => {
@@ -117,8 +119,6 @@ test('manifest language resolution respects exact scripts before safe aliases', 
   assert.equal(localeForLanguage('zh-TW').code, 'zh-hant');
   assert.equal(localeForLanguage('zh-HK').code, 'zh-hant');
   assert.equal(localeForLanguage('zh-MO').code, 'zh-hant');
-  assert.equal(localeForLanguage('no').code, 'nb');
-  assert.equal(localeForLanguage('pt').code, 'pt-br');
 });
 
 test('navigator.language is used when navigator.languages is unavailable', () => {

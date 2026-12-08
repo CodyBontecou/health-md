@@ -180,7 +180,7 @@ test("all WHOOP palette routes, sitemap entries, and translated examples are gen
       assert.equal(png.readUInt32BE(20), 630);
     }
   }
-  for (const locale of publishedLocales("docs").filter(({ pending }) => !pending)) {
+  for (const locale of publishedLocales("docs")) {
     const prefix = locale.path ? `${locale.path}/` : "";
     const guide = await read(`../docs-src/src/content/docs/${prefix}visualizations-roadmap.md`);
     assert.ok(guide.includes(`<strong>${catalog.visualizations.length}</strong>`));

@@ -18,8 +18,6 @@ const DIST = path.join(ROOT, 'dist');
 const SITE_ORIGIN = 'https://healthmd.app';
 const landingLocales = publishedLocales('landing');
 const docsLocales = publishedLocales('docs');
-// Pending locales have no translated documentation: every page is an English fallback.
-const translatedDocsLocales = docsLocales.filter(({ pending }) => !pending);
 const legalLocales = publishedLocales('legal');
 const defaultLocaleConfig = localeFor(defaultLocale);
 const authoredDocSlugSet = new Set(authoredDocSlugs);
@@ -106,6 +104,10 @@ for (const locale of landingLocales) {
   assert.ok(landing.includes('id="healthmd-locale-redirect"'));
   assert.ok(landing.includes(`aria-label="${locale.ui.languageSelector}"`));
   assert.ok(landing.includes(`aria-current="page" lang="${locale.lang}">${locale.label}</span>`));
+  assert.ok(
+    landing.includes(`href="${routePath('docsHome', locale.surfaces.docs ? locale.code : defaultLocale)}`),
+    `${locale.code} landing must link to a published documentation home`,
+  );
   const legalLocale = locale.surfaces.legal ? locale.code : defaultLocale;
   assert.ok(landing.includes(`href="${routePath('privacy', legalLocale)}">${catalog.landing.static.privacy}</a>`));
   assert.ok(landing.includes(`href="${routePath('terms', legalLocale)}">${catalog.landing.static.terms}</a>`));
@@ -159,7 +161,7 @@ for (const locale of landingLocales.filter(({ surfaces }) => !surfaces.legal)) {
   }
 }
 
-for (const locale of translatedDocsLocales) {
+for (const locale of docsLocales) {
   for (const slug of authoredDocSlugs) {
     const pathname = docsPathForSlug(slug, locale.code);
     const page = await read(distRelative(pathname));
@@ -169,7 +171,7 @@ for (const locale of translatedDocsLocales) {
     assert.ok(page.includes(`<link rel="canonical" href="${canonical}"/>`));
     assert.ok(page.includes(`<meta property="og:locale" content="${locale.ogLocale}"/>`));
     assert.ok(page.includes(`"inLanguage":"${locale.lang}"`));
-    for (const alternate of translatedDocsLocales) {
+    for (const alternate of docsLocales) {
       assert.ok(
         page.includes(`hreflang="${alternate.lang}" href="${absolute(docsPathForSlug(slug, alternate.code))}"`),
         `${pathname} is missing ${alternate.lang} hreflang`,
@@ -185,7 +187,7 @@ for (const locale of translatedDocsLocales) {
     assert.ok(page.includes(locale.assets.docsOgImage));
     const sitemapUrl = sitemapEntry(docsSitemap, canonical);
     assert.ok(sitemapUrl, `Docs sitemap must include ${canonical}`);
-    for (const alternate of translatedDocsLocales) {
+    for (const alternate of docsLocales) {
       assert.ok(
         sitemapUrl.includes(`hreflang="${alternate.lang}" href="${absolute(docsPathForSlug(slug, alternate.code))}"`),
         `Docs sitemap entry ${canonical} is missing ${alternate.lang}`,
@@ -194,16 +196,11 @@ for (const locale of translatedDocsLocales) {
     assert.ok(sitemapUrl.includes(`hreflang="x-default" href="${absolute(docsPathForSlug(slug, defaultLocale))}"`));
   }
 
-}
-
-for (const locale of docsLocales) {
   if (locale.code !== defaultLocale) {
-    const fallbackSlugs = locale.pending ? [...fallbackDocSlugs, ...authoredDocSlugs] : fallbackDocSlugs;
-    for (const slug of fallbackSlugs) {
+    for (const slug of fallbackDocSlugs) {
       const fallbackPath = docsPathForSlug(slug, locale.code);
       const englishPath = docsPathForSlug(slug, defaultLocale);
       const fallback = await read(distRelative(fallbackPath));
-      assert.match(fallback, new RegExp(`<html lang="${locale.lang}" dir="${locale.dir}"`), `${fallbackPath} must carry its locale language and direction`);
       assert.match(fallback, /<meta name="robots" content="noindex,follow"\/>/);
       assert.ok(fallback.includes(`<link rel="canonical" href="${absolute(englishPath)}"/>`));
       assert.ok(fallback.includes(`<meta property="og:url" content="${absolute(englishPath)}"/>`));
@@ -249,7 +246,7 @@ for (const locale of landingLocales.filter(({ code }) => code !== defaultLocale)
     assert.match(html, new RegExp(`<html lang="${locale.lang}"`));
     if (!/<meta name="robots" content="noindex,follow"\/?>(?:<\/meta>)?/.test(html)) indexable += 1;
   }
-  const expectedIndexable = 1 + (locale.pending ? 0 : authoredDocSlugs.length) + (locale.surfaces.legal ? 2 : 0);
+  const expectedIndexable = 1 + (locale.surfaces.docs ? authoredDocSlugs.length : 0) + (locale.surfaces.legal ? 2 : 0);
   assert.equal(indexable, expectedIndexable, `${locale.code} must expose exactly ${expectedIndexable} indexable pages`);
 }
 

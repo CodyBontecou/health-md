@@ -46,7 +46,7 @@ function localizedSitemapLinks(pathname) {
 
 const starlightLocales = Object.fromEntries(docsLocales.map((locale) => [
   locale.code === defaultLocale ? 'root' : locale.path,
-  { label: locale.label, lang: locale.lang, dir: locale.dir },
+  { label: locale.label, lang: locale.lang },
 ]));
 const localizedTitles = Object.fromEntries(docsLocales.map((locale) => [locale.lang, 'health.md']));
 
