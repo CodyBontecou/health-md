@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Profilütemezések</string>
+    <string name="a11y_profiles_empty">Még nincsenek exportprofilok.</string>
+    <string name="a11y_profiles_add">Új profil a jelenlegi beállításokból</string>
+    <string name="a11y_profiles_none_enabled">Nincs engedélyezett profilütemezés.</string>
+    <string name="a11y_profiles_edit">Ütemezés szerkesztése</string>
+    <string name="a11y_profiles_edit_named">Ütemezés szerkesztése: %1$s</string>
+    <string name="a11y_profiles_delete">Törlés</string>
+    <string name="a11y_profiles_delete_named">Profil törlése: %1$s</string>
+    <string name="a11y_profiles_schedule_named">Ütemezés: %1$s</string>
+    <string name="a11y_profiles_save">Mentés</string>
+    <string name="a11y_profiles_delete_title">Törlöd ezt: „%1$s”?</string>
+    <string name="a11y_profiles_delete_body">A mentett beállításai és az ütemezése törlődik. Az utolsó megmaradt profil nem törölhető.</string>
+    <string name="a11y_profiles_cadence_unit">Gyakoriság mértékegysége</string>
+    <string name="a11y_profiles_days">Nap</string>
+    <string name="a11y_profiles_weeks">Hét</string>
+    <string name="a11y_profiles_months">Hónap</string>
+    <string name="a11y_profiles_weekday">Hétköznap</string>
+    <string name="a11y_profiles_hour">Óra</string>
+    <string name="a11y_profiles_minute">Perc</string>
+    <string name="a11y_profiles_lookback">Visszatekintés napokban (1–30)</string>
+    <string name="a11y_profiles_every_days">N naponta</string>
+    <string name="a11y_profiles_every_weeks">N hetente</string>
+    <string name="a11y_profiles_every_months">N havonta</string>
+</resources>
