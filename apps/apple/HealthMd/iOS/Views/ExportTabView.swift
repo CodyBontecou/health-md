@@ -220,7 +220,7 @@ struct ExportTabView: View {
             actions: [.action("Done", role: .secondary)]
         )
         .sheet(isPresented: $showFilenameEditor) {
-            FilenameFormatEditor(filenameFormat: $advancedSettings.filenameFormat)
+            FilenameFormatEditor(filenameFormat: $advancedSettings.filenameFormat, filenamePrefix: $advancedSettings.filenamePrefix)
         }
         .sheet(isPresented: $showFolderStructureEditor) {
             FolderStructureEditor(

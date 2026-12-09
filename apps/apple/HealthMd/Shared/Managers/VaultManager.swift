@@ -2894,6 +2894,7 @@ final class VaultManager: ObservableObject {
         rendering.individualTracking.globalEnabled = false
         rendering.includeDataDictionary = false
         rendering.filenameFormat = "{date}"
+        rendering.filenamePrefix = ""
         rendering.folderStructure = ""
         rendering.healthSubfolder = ""
         rendering.organizeFormatsIntoFolders = false

@@ -280,7 +280,7 @@ struct ExportModal: View {
             #endif
         }
         .sheet(isPresented: $showFilenameEditor) {
-            FilenameFormatEditor(filenameFormat: $exportSettings.filenameFormat)
+            FilenameFormatEditor(filenameFormat: $exportSettings.filenameFormat, filenamePrefix: $exportSettings.filenamePrefix)
         }
         .sheet(isPresented: $showFolderStructureEditor) {
             FolderStructureEditor(
@@ -447,9 +447,11 @@ struct ExportModal: View {
 
 struct FilenameFormatEditor: View {
     @Binding var filenameFormat: String
+    @Binding var filenamePrefix: String
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var configurationProtection: ConfigurationProtectionManager
     @State private var tempFormat: String = ""
+    @State private var tempPrefix: String = ""
 
     private let placeholders: [(name: String, placeholder: String, description: String)] = [
         ("Date", "{date}", "yyyy-MM-dd"),
@@ -512,6 +514,30 @@ struct FilenameFormatEditor: View {
                             )
                             .padding(.horizontal, Spacing.md)
                             .padding(.bottom, Spacing.md)
+
+                            OutputEditorDivider()
+
+                            OutputEditorSectionHeader(
+                                "Filename prefix",
+                                caption: "Optional text added before every exported file name. Characters not allowed in file names are removed."
+                            )
+
+                            TextField(text: $tempPrefix, prompt: Text(verbatim: "hp-")) {
+                                Text("Filename prefix")
+                            }
+                            .font(Typography.bodyMono())
+                            .foregroundStyle(Color.textPrimary)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(.horizontal, Spacing.md)
+                            .padding(.vertical, Spacing.sm + 2)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(Color.bgSecondary)
+                            )
+                            .padding(.horizontal, Spacing.md)
+                            .padding(.bottom, Spacing.md)
+                            .accessibilityLabel("Filename prefix")
 
                             OutputEditorDivider()
 
@@ -581,6 +607,7 @@ struct FilenameFormatEditor: View {
 
                             Button {
                                 tempFormat = AdvancedExportSettings.defaultFilenameFormat
+                                tempPrefix = ""
                             } label: {
                                 HStack(spacing: Spacing.sm) {
                                     Image(systemName: "arrow.counterclockwise")
@@ -622,6 +649,7 @@ struct FilenameFormatEditor: View {
                     Button("Save") {
                         configurationProtection.performConfigurationChange {
                             filenameFormat = tempFormat.isEmpty ? AdvancedExportSettings.defaultFilenameFormat : tempFormat
+                            filenamePrefix = AdvancedExportSettings.sanitizedFilenamePrefix(tempPrefix)
                             dismiss()
                         }
                     }
@@ -632,6 +660,7 @@ struct FilenameFormatEditor: View {
             }
             .onAppear {
                 tempFormat = filenameFormat
+                tempPrefix = filenamePrefix
             }
         }
         .overlay(alignment: .top) {
@@ -647,7 +676,8 @@ struct FilenameFormatEditor: View {
     }
 
     private var previewFilename: String {
-        let format = tempFormat.isEmpty ? AdvancedExportSettings.defaultFilenameFormat : tempFormat
+        let format = AdvancedExportSettings.sanitizedFilenamePrefix(tempPrefix)
+            + (tempFormat.isEmpty ? AdvancedExportSettings.defaultFilenameFormat : tempFormat)
         let dateFormatter = DateFormatter()
         let date = Date()
         var result = ISOWeekDateTokens.apply(to: format, for: date, timeZone: .current)

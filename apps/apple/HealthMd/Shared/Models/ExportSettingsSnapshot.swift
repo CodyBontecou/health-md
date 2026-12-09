@@ -375,6 +375,8 @@ struct ExportSettingsSnapshot: Codable, Equatable {
     var includeMetadata: Bool
     var groupByCategory: Bool
     var filenameFormat: String
+    /// Optional prefix for exported file names. Older payloads decode as empty.
+    var filenamePrefix: String = ""
     var folderStructure: String
     /// iPhone-owned export subfolder appended to the Mac-selected destination root.
     /// Nil preserves compatibility with jobs sent by older iPhone versions.
@@ -466,6 +468,7 @@ struct ExportSettingsSnapshot: Codable, Equatable {
         case includeMetadata
         case groupByCategory
         case filenameFormat
+        case filenamePrefix
         case folderStructure
         case healthSubfolder
         case organizeFormatsIntoFolders
@@ -509,6 +512,7 @@ struct ExportSettingsSnapshot: Codable, Equatable {
         includeMetadata: Bool,
         groupByCategory: Bool,
         filenameFormat: String,
+        filenamePrefix: String = "",
         folderStructure: String,
         healthSubfolder: String? = nil,
         organizeFormatsIntoFolders: Bool,
@@ -532,6 +536,7 @@ struct ExportSettingsSnapshot: Codable, Equatable {
         self.includeMetadata = includeMetadata
         self.groupByCategory = groupByCategory
         self.filenameFormat = filenameFormat
+        self.filenamePrefix = filenamePrefix
         self.folderStructure = folderStructure
         self.healthSubfolder = healthSubfolder
         self.organizeFormatsIntoFolders = organizeFormatsIntoFolders
@@ -560,6 +565,7 @@ struct ExportSettingsSnapshot: Codable, Equatable {
         includeMetadata = try container.decode(Bool.self, forKey: .includeMetadata)
         groupByCategory = try container.decode(Bool.self, forKey: .groupByCategory)
         filenameFormat = try container.decode(String.self, forKey: .filenameFormat)
+        filenamePrefix = try container.decodeIfPresent(String.self, forKey: .filenamePrefix) ?? ""
         folderStructure = try container.decode(String.self, forKey: .folderStructure)
         healthSubfolder = try container.decodeIfPresent(String.self, forKey: .healthSubfolder)
         organizeFormatsIntoFolders = try container.decodeIfPresent(Bool.self, forKey: .organizeFormatsIntoFolders) ?? false
@@ -646,6 +652,7 @@ struct ExportSettingsSnapshot: Codable, Equatable {
         try container.encode(includeMetadata, forKey: .includeMetadata)
         try container.encode(groupByCategory, forKey: .groupByCategory)
         try container.encode(filenameFormat, forKey: .filenameFormat)
+        try container.encode(filenamePrefix, forKey: .filenamePrefix)
         try container.encode(folderStructure, forKey: .folderStructure)
         try container.encodeIfPresent(healthSubfolder, forKey: .healthSubfolder)
         try container.encode(organizeFormatsIntoFolders, forKey: .organizeFormatsIntoFolders)
@@ -707,6 +714,7 @@ struct ExportSettingsSnapshot: Codable, Equatable {
             includeMetadata: settings.includeMetadata,
             groupByCategory: settings.groupByCategory,
             filenameFormat: settings.filenameFormat,
+            filenamePrefix: settings.filenamePrefix,
             folderStructure: settings.folderStructure,
             healthSubfolder: healthSubfolder,
             organizeFormatsIntoFolders: settings.organizeFormatsIntoFolders,
@@ -903,6 +911,7 @@ struct ExportSettingsSnapshot: Codable, Equatable {
         settings.includeMetadata = includeMetadata
         settings.groupByCategory = groupByCategory
         settings.filenameFormat = filenameFormat
+        settings.filenamePrefix = AdvancedExportSettings.sanitizedFilenamePrefix(filenamePrefix)
         settings.folderStructure = folderStructure
         settings.organizeFormatsIntoFolders = organizeFormatsIntoFolders
         settings.archiveExportFiles = archiveExportFiles

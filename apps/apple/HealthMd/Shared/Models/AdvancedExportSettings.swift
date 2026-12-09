@@ -331,6 +331,15 @@ class AdvancedExportSettings: ObservableObject {
         didSet { save() }
     }
 
+    /// Optional text prepended to every exported file name. Stored sanitised.
+    @Published var filenamePrefix: String {
+        didSet {
+            let clean = Self.sanitizedFilenamePrefix(filenamePrefix)
+            if clean != filenamePrefix { filenamePrefix = clean; return }
+            save()
+        }
+    }
+
     @Published var folderStructure: String {
         didSet { save() }
     }
@@ -485,6 +494,7 @@ class AdvancedExportSettings: ObservableObject {
     private let metadataKey = "advancedExportSettings.metadata"
     private let groupByCategoryKey = "advancedExportSettings.groupByCategory"
     private let filenameFormatKey = "advancedExportSettings.filenameFormat"
+    private let filenamePrefixKey = "advancedExportSettings.filenamePrefix"
     private let folderStructureKey = "advancedExportSettings.folderStructure"
     private let organizeFormatsIntoFoldersKey = "advancedExportSettings.organizeFormatsIntoFolders"
     private let archiveExportFilesKey = "advancedExportSettings.archiveExportFiles"
@@ -538,7 +548,20 @@ class AdvancedExportSettings: ObservableObject {
     /// Formats a filename using the current format template and a given date
     /// Supported placeholders: {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}
     func formatFilename(for date: Date) -> String {
-        return applyDatePlaceholders(to: filenameFormat, for: date)
+        return applyDatePlaceholders(to: effectiveFilenameTemplate, for: date)
+    }
+
+    /// The filename template with the sanitised prefix prepended.
+    var effectiveFilenameTemplate: String {
+        Self.sanitizedFilenamePrefix(filenamePrefix) + filenameFormat
+    }
+
+    /// Removes characters that are invalid in file names (path separators, `:`, wildcards,
+    /// quotes, angle brackets, `|`), template braces, `%` and control characters; trims whitespace.
+    static func sanitizedFilenamePrefix(_ raw: String) -> String {
+        let invalid = CharacterSet(charactersIn: "/\\:*?\"<>|{}%").union(.controlCharacters).union(.newlines)
+        let cleaned = String(String.UnicodeScalarView(raw.unicodeScalars.filter { !invalid.contains($0) }))
+        return String(cleaned.trimmingCharacters(in: .whitespaces).prefix(64))
     }
 
     /// Returns the full filename (with extension) for a given format on a given date.
@@ -611,6 +634,7 @@ class AdvancedExportSettings: ObservableObject {
         includeMetadata = snapshot.includeMetadata
         groupByCategory = snapshot.groupByCategory
         filenameFormat = snapshot.filenameFormat
+        filenamePrefix = Self.sanitizedFilenamePrefix(snapshot.filenamePrefix)
         folderStructure = snapshot.folderStructure
         organizeFormatsIntoFolders = snapshot.organizeFormatsIntoFolders
         archiveExportFiles = snapshot.archiveExportFiles
@@ -657,6 +681,7 @@ class AdvancedExportSettings: ObservableObject {
         includeMetadata = snapshot.includeMetadata
         groupByCategory = snapshot.groupByCategory
         filenameFormat = snapshot.filenameFormat
+        filenamePrefix = Self.sanitizedFilenamePrefix(snapshot.filenamePrefix)
         folderStructure = snapshot.folderStructure
         organizeFormatsIntoFolders = snapshot.organizeFormatsIntoFolders
         archiveExportFiles = snapshot.archiveExportFiles
@@ -736,6 +761,7 @@ class AdvancedExportSettings: ObservableObject {
         } else {
             self.filenameFormat = Self.defaultFilenameFormat
         }
+        self.filenamePrefix = Self.sanitizedFilenamePrefix(userDefaults.string(forKey: filenamePrefixKey) ?? "")
 
         // Load folder structure
         if let savedStructure = userDefaults.string(forKey: folderStructureKey) {
@@ -1026,6 +1052,7 @@ class AdvancedExportSettings: ObservableObject {
 
         // Save filename format
         userDefaults.set(filenameFormat, forKey: filenameFormatKey)
+        userDefaults.set(filenamePrefix, forKey: filenamePrefixKey)
 
         // Save folder structure
         userDefaults.set(folderStructure, forKey: folderStructureKey)
@@ -1076,6 +1103,7 @@ class AdvancedExportSettings: ObservableObject {
         includeMetadata = true
         groupByCategory = true
         filenameFormat = Self.defaultFilenameFormat
+        filenamePrefix = ""
         folderStructure = Self.defaultFolderStructure
         organizeFormatsIntoFolders = false
         archiveExportFiles = false
