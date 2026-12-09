@@ -47,7 +47,7 @@
       <div class="legal-hero-inner">
         <p class="legal-eyebrow">法律 · 隐私</p>
         <h1 id="privacy-title">隐私保护，<br>简单明了。</h1>
-        <p class="legal-updated">最后更新: 2026-10-24</p>
+        <p class="legal-updated">最后更新: 2026-12-09</p>
         <p class="legal-lede">Health.md 帮助您传输敏感的健康数据，但不会建立 Health.md 健康数据云。您的设备读取您授权的记录，每次导出或直接响应发送到哪里，都由您决定。</p>
 
         <div class="legal-promise" role="list" aria-label="隐私原则">
@@ -196,8 +196,9 @@
 
         <section id="website">
           <h2>网站数据与外部请求</h2>
-          <p>healthmd.app 会在一次简短的分析开关请求后使用 Cloudflare Web Analytics，帮助我们了解汇总流量、性能和热门页面。对于本网站，客户端分析不会设置 Cookie，也不会与健康记录、导出文件、购买状态、直连配对或应用内设置关联。</p>
+          <p>healthmd.app 会在一次简短的分析开关请求后使用 Cloudflare Web Analytics，帮助我们了解汇总流量、性能和热门页面。Cloudflare Web Analytics 不会设置 Cookie，也不会与健康记录、导出文件、购买状态、直连配对或应用内设置关联。</p>
           <p id="website-funnel">同一分析网关允许后，部分页面还会统计浏览量、CSV示例和Obsidian入门库下载链接以及商店链接的点击次数。仅保存按固定页面、语言、来源类别、目标和链接位置分类的每日总数，不包含访客或会话标识、完整URL、来源URL或健康内容。保存期最长为13个月，速率限制计数器在24小时后删除。我们遵循Do Not Track和Global Privacy Control。 <a href="/privacy-policy.html#website-funnel">English</a>.</p>
+          <p id="website-analytics">healthmd.app 还使用自有的第一方网站分析，由 Health.md 的 Cloudflare Worker 和 D1 数据库在 <code>healthmd.app/_i/</code> 提供。它记录浏览了哪些页面、页面的可见停留时间、页面滚动深度、链接点击（对于指向其他网站的链接，仅记录目标主机名）、开始填写、已提交或显示错误的表单名称（出现错误时仅记录相关字段名称，绝不记录您输入的内容）、页面性能指标、设备类别（手机、平板或桌面），以及每次访问的大致来源（如搜索、社交媒体或电子邮件）、来源网站的主机名和首个页面上的营销活动标签（<code>utm_</code> 参数）。事件通过第一方 Cookie（<code>_ia_s</code>）中的随机会话 ID 归组，该 Cookie 在 30 分钟无活动后过期；访问来源保存在浏览器的会话存储中，您的选择保存在本地存储中。它不存储 IP 地址、User-Agent 字符串、完整 URL 或来源地址、查询参数、表单内容，也不存储任何账户、购买或健康数据，会话 ID 也不会与应用的分析关联。对于欧洲经济区、英国和瑞士的访问者，我们会先征求同意，在选择“允许”之前不记录任何内容；在其他地区默认开启。Do Not Track 和 Global Privacy Control 会在所有地区关闭此分析，您也可以随时在<a href="#website-analytics" data-ia-preferences>分析偏好设置</a>中关闭。事件和会话在 90 天后删除。Health.md 自有外链（<code>healthmd.app/_i/go/…</code>）的点击仅以不含访问者信息的每日总数统计。</p>
           <p>Cloudflare、我们的网站托管服务商和安全基础设施会根据各自条款和保留控制，处理交付和保护网站所需的常规网页请求信息，例如 IP 地址、请求的 URL、浏览器信息和时间。</p>
           <p>部分落地页、文档或可视化页面会向 <code>img.logo.dev</code>、Google Fonts、jsDelivr 或地图图块提供方等服务请求资源。这些服务会收到您的浏览器发送的常规请求信息。点击前往 App Store、Google Play、GitHub、Obsidian、支持页面或其他网站的链接后，将适用相应服务的隐私规则。</p>
           <p>网站和营销活动分析与应用中的健康数据处理相互独立。访问本网站不会让 Health.md 获得访问 Apple Health 或 Health Connect 的权限。</p>
@@ -211,6 +212,7 @@
             <li><strong>导出文件和 API 交付内容</strong>保留在您选择的目标位置，直至您使用该目标位置的控制功能将其删除。</li>
             <li><strong>已配对 Mac、CLI 和 MCP 数据</strong>保留在您的工作流创建的本地输出、作业状态、凭据存储、会话记录或其他计算机存储中。</li>
             <li><strong>产品分析和营销活动记录</strong>最多保留 13 个月；营销活动摄取速率计数器在 24 小时后删除。</li>
+            <li><strong>网站分析的事件和会话</strong>在 90 天后删除；外链点击数为不含访问者数据的每日总数。</li>
             <li><strong>计划任务、购买、支持和常规网络记录</strong>仅在提供服务、保障安全、留存记录或遵守相关服务要求所需的期限内保留，并受适用平台和提供方条款约束。</li>
           </ul>
           <p>卸载 Health.md 会根据操作系统规则删除应用本地状态，但不会删除已经导出到其他文件夹或服务的文件、已配对客户端存储的数据、您发送的消息或目标位置提供方持有的数据。</p>
