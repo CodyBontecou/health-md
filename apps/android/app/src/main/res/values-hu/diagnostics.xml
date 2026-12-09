@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnosztika</string>
+    <string name="diagnostics_entry">Helyi technikai események megtekintése, és a megosztandók kiválasztása</string>
+    <string name="diagnostics_recording">Helyi rögzítés</string>
+    <string name="diagnostics_privacy">A diagnosztikai adatok ezen az eszközön maradnak, amíg el nem mented vagy meg nem osztod őket. A működési események nem tartalmaznak egészségügyi értékeket, egészségügyi rekordazonosítókat, lekért egészségügyi dátumokat, elérési utakat, végpontokat és hitelesítő adatokat. Nem anonimek.</string>
+    <string name="diagnostics_enabled">Működési események rögzítése</string>
+    <string name="diagnostics_retention">A részletesség a részletek mennyiségét változtatja – nem jogosít egészségügyi tartalom gyűjtésére. Megőrzés: legfeljebb 7 nap / 20 MiB. Nincs automatikus feltöltés.</string>
+    <string name="diagnostics_start_private">Privát kontextus rögzítése 15 percig</string>
+    <string name="diagnostics_stop_private">Privát rögzítés leállítása</string>
+    <string name="diagnostics_private_description">A V1 privát kontextus rögzíti a partnerek nevét, ha elérhető. Nem rögzít egészségügyi adatokat, hitelesítő adatokat vagy tetszőleges hibaszöveget. A privát szakaszok 24 órán belül, az alkalmazás következő megnyitásakor lejárnak.</string>
+    <string name="diagnostics_private_until">A privát rögzítés lejár: %1$s</string>
+    <string name="diagnostics_clear">Minden diagnosztikai adat törlése</string>
+    <string name="diagnostics_clear_question">Törlöd a helyi eseményeket, az előkészített csomagokat és a mellékletek másolatait? Ez leállítja a privát rögzítést. Az exportált fájlokat és a megosztott másolatokat nem érinti.</string>
+    <string name="diagnostics_select">Események kiválasztása</string>
+    <string name="diagnostics_hour">Elmúlt óra</string>
+    <string name="diagnostics_day">Elmúlt 24 óra</string>
+    <string name="diagnostics_week">Elmúlt 7 nap</string>
+    <string name="diagnostics_operation">Művelet UUID (opcionális)</string>
+    <string name="diagnostics_include_private">Rögzített privát kontextus belefoglalása</string>
+    <string name="diagnostics_search">Eseményazonosítók vagy mezők keresése</string>
+    <string name="diagnostics_refresh">Események frissítése</string>
+    <string name="diagnostics_summary">Események: %1$d · Munkamenet-kiesések: %2$d · Érvénytelen: %3$d · Csonkolva: %4$s</string>
+    <string name="diagnostics_view_limit">A legújabb 100 egyező esemény látható. A csomag a kiválasztott pillanatképet tartalmazza, legfeljebb 10 000 eseménnyel; minden csonkolást jelzünk.</string>
+    <string name="diagnostics_attachments">Opcionális mellékletek</string>
+    <string name="diagnostics_attachment_description">Bármilyen meglévő fájlt hozzáadhatsz, akár egészségügyi exportot vagy képernyőképet is. Az eredeti bájtok változatlanul másolódnak, és NEM kerülnek megtisztításra. A forrásfájlnevek is szerepelnek. Új egészségügyi adatok lekérése nem történik. Korlát: 50 fájl / 100 MiB.</string>
+    <string name="diagnostics_choose">Fájlok kiválasztása…</string>
+    <string name="diagnostics_remove">%1$s eltávolítása</string>
+    <string name="diagnostics_prepare">Csomag előkészítése</string>
+    <string name="diagnostics_review">Előkészítés és áttekintés</string>
+    <string name="diagnostics_frozen">Rögzített pillanatkép. Események: %1$d. Egészségügyi tartalom: %2$s. A ZIP nincs titkosítva.</string>
+    <string name="diagnostics_reviewed">Áttekintettem a megosztani kívánt fájlokat</string>
+    <string name="diagnostics_share">Áttekintett ZIP megosztása</string>
+    <string name="diagnostics_save">Áttekintett ZIP mentése</string>
+    <string name="diagnostics_share_question">Megosztod ezt a diagnosztikai csomagot?</string>
+    <string name="diagnostics_share_warning">A ZIP nincs titkosítva. A belefoglalt privát kontextus és mellékletek egészségügyi adatokat vagy titkos adatokat fedhetnek fel. A nyilvános GitHub-/Discord-bejegyzések bárki számára elérhetők lehetnek. A célhely maga kezeli a másolatait; a Health.md nem tudja visszavonni őket.</string>
+    <string name="diagnostics_share_confirm">Csomag megosztása</string>
+    <string name="diagnostics_bundle_retention">A helyi csomagok 24 órán belül, az alkalmazás következő megnyitásakor lejárnak, és csak a legújabb 3 marad meg. A mentett vagy megosztott másolatokra saját megőrzési szabályok vonatkoznak.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Az előnézet 128 KiB-nál csonkolva. A teljes eredeti fájl a ZIP-ben található.]</string>
+    <string name="diagnostics_failure">A diagnosztikai művelet sikertelen. Ellenőrizd a fájlhozzáférést és a helyi tárhelyet, majd készítsd elő és tekintsd át újra.</string>
+    <string name="diagnostics_invalid_operation">A művelet azonosítójának UUID-nak kell lennie.</string>
+</resources>
