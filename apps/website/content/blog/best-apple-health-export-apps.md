@@ -26,7 +26,7 @@ tags:
 Pick this if you want:
 
 - **A one-off full archive:** Apple's built-in **Export All Health Data** (XML, free).
-- **Daily Markdown notes in Obsidian, or daily CSV/JSON files in a folder you choose:** Health.md.
+- **Daily Markdown notes in Obsidian, or daily CSV/JSON files in a folder you choose:** Health.md. For JSON to your own server, see [Does Apple Health have an API?](/blog/apple-health-api/)
 - **Built-in MQTT, Home Assistant, or cloud-drive automations:** Health Auto Export.
 - **A PDF to show a doctor, with a one-time price:** HealthSave.
 - **Record-level CSV or GPX workout routes:** HealthExport.
