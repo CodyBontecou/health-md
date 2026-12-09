@@ -8,7 +8,7 @@ category: "Workflow guide"
 related:
   - export-apple-health-heart-rate
   - export-apple-health-hrv
-  - export-apple-health-data-pdf
+  - export-apple-watch-hypertension-notifications
 platform: apple
 draft: false
 verified: "2026-11-28"
@@ -93,6 +93,8 @@ Because ECG is archive-only, it does not appear as a summary line in the Markdow
 - **Recordings must be in Apple Health and readable.** Without read permission the export cannot include them. HealthKit can make denied read access look the same as no data, so an empty result does not prove a missing recording.
 - **Integrity warnings.** The export can flag problems such as a missing voltage quantity or a count mismatch; see [query manifests and diagnostics](/docs/reference/query-manifests-and-diagnostics/). One ECG waveform failure does not remove other ECG records.
 - **Not a medical device.** The file is a copy of what Apple saved. It is not a diagnosis, not a 12-lead ECG and not real-time streaming. If you have symptoms, follow Apple's guidance and contact a doctor.
+
+For another heart alert, see [Apple Watch hypertension notifications](/blog/export-apple-watch-hypertension-notifications/), which are archive-only in Health.md.
 
 ## Privacy
 
