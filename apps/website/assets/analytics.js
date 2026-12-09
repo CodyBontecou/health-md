@@ -4,8 +4,25 @@
     'www.healthmd.app': true
   };
 
-  if (!productionHosts[window.location.hostname] || window.navigator.globalPrivacyControl === true ||
-      window.navigator.doNotTrack === '1' || window.doNotTrack === '1') {
+  if (!productionHosts[window.location.hostname]) {
+    return;
+  }
+
+  // Shared first-party analytics (github.com/CodyBontecou/isolated-analytics), served by our own Worker at /_i/ on
+  // this domain. It applies its own consent rules (opt-in prompt in the EEA, UK and Switzerland; Do Not Track and
+  // Global Privacy Control turn it off), so it does not wait for the gate below. Its preferences prompt links to
+  // this language's privacy policy.
+  var policyLocales = { de: true, es: true, fr: true, it: true, ja: true, ko: true, nl: true, 'pt-br': true, 'zh-hans': true };
+  var locale = (window.location.pathname || '/').split('/')[1];
+  if (!document.querySelector('script[src="/_i/a.js"]')) {
+    var shared = document.createElement('script');
+    shared.defer = true;
+    shared.src = '/_i/a.js';
+    shared.setAttribute('data-privacy-url', (policyLocales[locale] ? '/' + locale : '') + '/privacy-policy.html#website-analytics');
+    document.head.appendChild(shared);
+  }
+
+  if (window.navigator.globalPrivacyControl === true || window.navigator.doNotTrack === '1' || window.doNotTrack === '1') {
     return;
   }
 
