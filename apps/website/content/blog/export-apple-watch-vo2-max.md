@@ -48,7 +48,7 @@ It is also normal for days to pass without a new value. Health.md's carried-forw
 
 ## See the trend in the Health app
 
-On iPhone, open **Health**, tap **Browse**, then **Heart**, then **Cardio Fitness**. On iPad, open the sidebar first. Apple says you are notified when your cardio fitness is low for your age and sex, and again if it stays low. Check your own screen for the chart ranges your iOS version offers.
+On iPhone, open **Health**, tap **Browse**, then **Heart**, then **Cardio Fitness**. On iPad, open the sidebar first. Apple says you are notified when your cardio fitness is low for your age and sex, and again if it stays low. Check your own screen for the chart ranges your iOS version offers. For the other Apple Watch fitness trend built from your workouts, see [Training Load and its effort ratings](/blog/export-apple-watch-training-load/).
 
 ## Export the history: Apple's own route first
 
