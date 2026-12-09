@@ -2369,6 +2369,7 @@ final class VaultManager: ObservableObject {
         }
         #endif
         let tempDir = root.appendingPathComponent("TestVault", isDirectory: true)
+        if TestMode.resetsTestVault { try? FileManager.default.removeItem(at: tempDir) }
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         vaultURL = tempDir
         vaultName = "TestVault"

@@ -3347,8 +3347,11 @@ struct ContentView: View {
                     exportStatusMessage = "Successfully exported 1 files (no loose daily files + 1 ZIP archive)"
                     vaultManager.lastExportStatus = "Exported ZIP archive"
                 } else {
-                    exportStatusMessage = "Successfully exported 1 files"
-                    vaultManager.lastExportStatus = "Exported 1 files"
+                    let existing = testExportFileExists
+                    exportStatusMessage = existing
+                        ? "Overwrote existing file \(testExportFilename)"
+                        : "Successfully exported 1 files: \(testExportFilename)"
+                    vaultManager.lastExportStatus = existing ? "Overwrote existing \(testExportFilename)" : "Exported 1 files"
                 }
                 if let fileURL = createTestExportFile() {
                     vaultManager.recordExportPresentationTarget(
@@ -3364,6 +3367,18 @@ struct ContentView: View {
                 markReviewMomentAfterVisibleSuccess()
             }
         }
+    }
+
+    /// The synthetic note's name for its fixed date, from the real file-name builder.
+    private var testExportFilename: String {
+        let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 3, day: 28)) ?? Date()
+        return advancedSettings.filename(for: date, format: .markdown)
+    }
+
+    private var testExportFileExists: Bool {
+        guard !advancedSettings.archiveModeEnabled, let root = vaultManager.vaultURL else { return false }
+        let url = root.appendingPathComponent("Health", isDirectory: true).appendingPathComponent(testExportFilename)
+        return FileManager.default.fileExists(atPath: url.path)
     }
 
     private func createTestExportFile() -> URL? {
@@ -3386,7 +3401,8 @@ struct ContentView: View {
                 return fileURL
             }
 
-            let fileURL = folderURL.appendingPathComponent("2026-03-28.md")
+            // Named by the exporter's own file-name builder, so the prefix setting shows up here.
+            let fileURL = folderURL.appendingPathComponent(testExportFilename)
             // Synthetic, current-schema frontmatter so the viewer's Obsidian tab has data
             // for the bundled plugin to chart. QA can supply another synthetic note.
             #if DEBUG

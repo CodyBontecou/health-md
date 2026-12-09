@@ -538,6 +538,7 @@ struct FilenameFormatEditor: View {
                             .padding(.horizontal, Spacing.md)
                             .padding(.bottom, Spacing.md)
                             .accessibilityLabel("Filename prefix")
+                            .accessibilityIdentifier(AccessibilityID.Export.filenamePrefixField)
 
                             OutputEditorDivider()
 
@@ -574,6 +575,7 @@ struct FilenameFormatEditor: View {
                             .padding(.horizontal, Spacing.md)
                             .padding(.bottom, Spacing.md)
                             .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier(AccessibilityID.Export.filenamePreview)
                             .accessibilityLabel("Preview filename")
                             .accessibilityValue(previewFilename)
 

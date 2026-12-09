@@ -761,6 +761,7 @@ class AdvancedExportSettings: ObservableObject {
         } else {
             self.filenameFormat = Self.defaultFilenameFormat
         }
+        if TestMode.resetsFilenamePrefix { userDefaults.removeObject(forKey: filenamePrefixKey) }
         self.filenamePrefix = Self.sanitizedFilenamePrefix(userDefaults.string(forKey: filenamePrefixKey) ?? "")
 
         // Load folder structure
