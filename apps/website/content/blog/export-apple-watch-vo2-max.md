@@ -8,7 +8,7 @@ category: "Export guide"
 related:
   - export-apple-health-workouts
   - export-apple-health-heart-rate
-  - apple-health-xml-export
+  - export-apple-watch-training-load
 draft: false
 verified: "2026-11-25"
 verified_by: "Claude (agent)"
