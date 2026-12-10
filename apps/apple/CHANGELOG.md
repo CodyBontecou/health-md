@@ -12,6 +12,7 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 
 ### Added
 - Clinical Health Records are back on iPhone and iPad: allergies, conditions, immunizations, lab results, medications, procedures, vital signs, clinical notes and coverage, plus CDA documents and verifiable clinical records (Apple's shareable vaccine and lab records). They are opt-in: Apple's Health Records prompt appears only after you turn on Clinical Records or Clinical Documents in an automation's metrics, never in the general Apple Health permission request.
+- API Sync on Apple Watch: tap Sync Now to send yesterday and today (steps, active energy, exercise, stand hours, resting heart rate, HRV and blood oxygen) from your Watch straight to your API endpoint, without your iPhone. Set the endpoint on the Watch, or use Send to Apple Watch in the iPhone's API endpoint editor. Uploads that don't get through are kept for Retry, and only to the same endpoint.
 
 ## [4.0.2] - 2026-11-30
 

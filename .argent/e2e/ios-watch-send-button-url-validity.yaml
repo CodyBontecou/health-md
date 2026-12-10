@@ -1,0 +1,157 @@
+version: 1
+requires:
+  platform: ios
+# ios-watch-send-button-url-validity: in the API endpoint editor, "Send to Apple Watch" does
+# nothing while the endpoint URL is empty or invalid, and acts once the URL is valid. The
+# disabled state is not readable by await-ui-element, so the check is behavioural: tapping the
+# button with an invalid URL leaves the idle hint untouched, and tapping it with a valid URL
+# produces a result line. A simulator has no paired Watch, so the result is "Health.md isn’t
+# installed on a paired Apple Watch." (the sender's .watchAppNotInstalled outcome); nothing is
+# transmitted. The Debug-only launch argument -UITEST_WATCH_APP_INSTALLED=true makes the row
+# appear (see ios-watch-send-row-visibility). Physical Watch delivery is not covered here.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. No Health data,
+# no network. Side effects: none persisted (the sheet is cancelled).
+#
+# Coordinate exception: SwiftUI taps are points from `describe` frames, each followed by a
+# hard check; text fields keep keyboard entry into the focused URL field.
+steps:
+  - echo: Launch in UI-test mode with the Watch stand-in on
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_WATCH_APP_INSTALLED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open Automations, the Default automation, Output, set the destination to
+      API Endpoint and open New endpoint. Expect the New API endpoint sheet
+  - tap: { x: 0.405, y: 0.895 } # Automations tab (glass.tab.automations)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.4, y: 0.3 } # Default automation card (glass.automation.card)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.output
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.633 } # Output row (glass.automation.output)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Destination, Vault on this iPhone
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.765, y: 0.215 } # Destination menu
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: API Endpoint
+      timeoutMs: 5000
+  - tap: { x: 0.6, y: 0.315 } # API Endpoint menu item
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.27 } # New endpoint row
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Empty URL. Expect the hint unchanged after tapping Send to Apple Watch
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.sendToWatch
+      timeoutMs: 5000
+  - tap: { x: 0.5, y: 0.079 } # sheet grabber: dismisses the keyboard, which covers the Send to Apple Watch row
+  - await: { idle: true }
+  - tap: { x: 0.8, y: 0.716 } # Send to Apple Watch button (disabled)
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: apiEndpoint.sendToWatchResult
+      expectedText: Let Apple Watch sync to this endpoint on its own. Open Health.md on Apple Watch first.
+      textMatch: equals
+      timeoutMs: 3000
+  - echo: Invalid URL. Expect the validation message and the hint still unchanged
+  - tap: { x: 0.5, y: 0.381 } # Endpoint URL field (apiEndpoint.url)
+  - await: { idle: true }
+  - tool: keyboard
+    args:
+      text: not a url
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Enter a valid HTTP or HTTPS URL
+      timeoutMs: 5000
+  - tap: { x: 0.5, y: 0.079 } # sheet grabber: dismisses the keyboard, which covers the Send to Apple Watch row
+  - await: { idle: true }
+  - tap: { x: 0.8, y: 0.716 } # Send to Apple Watch button (still disabled)
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: apiEndpoint.sendToWatchResult
+      expectedText: Let Apple Watch sync to this endpoint on its own. Open Health.md on Apple Watch first.
+      textMatch: equals
+      timeoutMs: 3000
+  - echo: Valid URL. Expect the button to act (no Watch is paired on a simulator)
+  - tap: { x: 0.5, y: 0.381 } # Endpoint URL field (apiEndpoint.url)
+  - await: { idle: true }
+  - tool: fill
+    args:
+      text: https://api.example.com/healthmd
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Enter a valid HTTP or HTTPS URL
+      timeoutMs: 5000
+  - tap: { x: 0.5, y: 0.079 } # sheet grabber: dismisses the keyboard, which covers the Send to Apple Watch row
+  - await: { idle: true }
+  - tap: { x: 0.8, y: 0.716 } # Send to Apple Watch button (enabled)
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: apiEndpoint.sendToWatchResult
+      expectedText: Health.md isn’t installed on a paired Apple Watch.
+      textMatch: equals
+      timeoutMs: 8000

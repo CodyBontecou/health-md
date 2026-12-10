@@ -47,6 +47,18 @@ enum TestMode {
         env("UITEST_HAS_COMPLETED_ONBOARDING") != "false"
     }
 
+    /// Debug builds only: pretend a paired Apple Watch with Health.md installed is (`true`) or is
+    /// not (`false`) present, so UI tests can reach the endpoint editor's "Send to Apple Watch" row
+    /// on a simulator. nil leaves WatchConnectivity in charge.
+    static var simulatedWatchAppInstalled: Bool? {
+        #if DEBUG
+        guard isUITesting, let value = env("UITEST_WATCH_APP_INSTALLED") else { return nil }
+        return value == "true"
+        #else
+        nil
+        #endif
+    }
+
     /// Whether Notelet release notes should use their production presentation path in UI tests.
     static var showsReleaseNotes: Bool {
         env("UITEST_SHOW_RELEASE_NOTES") == "true"

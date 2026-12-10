@@ -39,6 +39,8 @@ struct GlassAPIEndpointEditorSheet: View {
     @State private var testState: TestState = .idle
     @State private var saveError: String?
     @State private var confirmDelete = false
+    @State private var watchSendState: WatchSendState = .idle
+    @ObservedObject private var watchSender = WatchSyncPhoneSender.shared
     @FocusState private var focusedField: Field?
 
     private enum Field { case name, url, token }
@@ -46,6 +48,10 @@ struct GlassAPIEndpointEditorSheet: View {
         case idle, running
         case finished(Int)
         case failed(String)
+    }
+    private enum WatchSendState: Equatable {
+        case idle, sending
+        case finished(WatchSyncPhoneSender.Outcome)
     }
 
     init(mode: Mode, onSave: @escaping (APIEndpointDraft) -> Bool, onDelete: (() -> Void)? = nil) {
@@ -148,6 +154,10 @@ struct GlassAPIEndpointEditorSheet: View {
 
                     testRow
 
+                    if watchSender.isWatchAppInstalled {
+                        watchRow
+                    }
+
                     if isEditing, case .edit(_, _, _, let usedBy) = mode, !usedBy.isEmpty {
                         Text("Changes apply to \(usedBy.joined(separator: ", ")).")
                             .glassScaledFont(13, relativeTo: .footnote)
@@ -208,7 +218,10 @@ struct GlassAPIEndpointEditorSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(GlassMetrics.sheetTopRadius)
-        .onAppear { if mode == .create { focusedField = .url } }
+        .onAppear {
+            if mode == .create { focusedField = .url }
+            watchSender.activate()
+        }
     }
 
     /// E1's header: Cancel, then the title centred, both in palette colours so
@@ -291,6 +304,62 @@ struct GlassAPIEndpointEditorSheet: View {
         .padding(.vertical, 6)
         .padding(.trailing, 6)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint == palette.text ? palette.glassStrong : tint.opacity(0.12)))
+    }
+
+    /// Gives Health.md on Apple Watch this URL and token for its own API Sync, which then
+    /// uploads straight from the Watch without the iPhone.
+    @ViewBuilder private var watchRow: some View {
+        let (tint, text): (Color, String) = {
+            switch watchSendState {
+            case .idle:
+                return (palette.sec, String(localized: "Let Apple Watch sync to this endpoint on its own. Open Health.md on Apple Watch first."))
+            case .sending:
+                return (palette.sec, String(localized: "Sending…"))
+            case .finished(.sent):
+                return (palette.ok, String(localized: "Sent. Use API Sync on Apple Watch to upload."))
+            case .finished(.watchUnreachable):
+                return (palette.coral, String(localized: "Open Health.md on Apple Watch, keep it nearby, then try again."))
+            case .finished(.watchLocked):
+                return (palette.coral, String(localized: "Unlock your Apple Watch, then try again."))
+            case .finished(.watchAppNotInstalled):
+                return (palette.coral, String(localized: "Health.md isn’t installed on a paired Apple Watch."))
+            case .finished(.rejected), .finished(.failed):
+                return (palette.coral, String(localized: "Apple Watch didn’t accept the endpoint. Try again."))
+            }
+        }()
+        HStack(spacing: 12) {
+            Text(verbatim: text)
+                .glassScaledFont(14, relativeTo: .subheadline)
+                .foregroundStyle(tint)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("apiEndpoint.sendToWatchResult")
+            Spacer(minLength: 8)
+            Button(action: sendToWatch) {
+                Text(String(localized: "Send to Apple Watch"))
+                    .glassScaledFont(14, weight: .semibold, relativeTo: .subheadline)
+                    .foregroundStyle(palette.text)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: GlassMetrics.touchTarget)
+                    .background(Capsule().fill(palette.glassStrong))
+                    .overlay(Capsule().strokeBorder(palette.line, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(draftURL == nil || watchSendState == .sending)
+            .opacity(draftURL == nil ? 0.45 : 1)
+            .accessibilityIdentifier("apiEndpoint.sendToWatch")
+        }
+        .padding(.leading, 14)
+        .padding(.vertical, 6)
+        .padding(.trailing, 6)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.glassStrong))
+    }
+
+    private func sendToWatch() {
+        guard let url = draftURL else { return }
+        watchSendState = .sending
+        Task { @MainActor in
+            watchSendState = .finished(await watchSender.send(endpoint: url.absoluteString, token: token))
+        }
     }
 
     private func field<Content: View>(

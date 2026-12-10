@@ -854,6 +854,30 @@
       ]
     },
     {
+      "id": "automation.watch-direct-api-sync",
+      "name": "Manual API sync from the watch",
+      "classification": "planned",
+      "summary": "Apple Watch Health.md can upload yesterday and today directly to the configured API endpoint with Sync Now, without the iPhone at sync time. It sends the iPhone API envelope (healthmd.api_export v1, source watchos) with Summary health_data v8 records limited to steps, active energy, exercise time, stand hours, resting heart rate, HRV SDNN and blood oxygen, using the iPhone daily rules. Failed uploads keep the exact request for an explicit retry to the same endpoint and credential only. Source and host tests pass; physical Watch acceptance with the iPhone unavailable (Wi-Fi and cellular) and receiver acceptance remain pending.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Run the watch-api-sync acceptance matrix on a physical Apple Watch with the iPhone unavailable, over Wi-Fi and cellular where supported, against an owner-controlled receiver."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Assess a Wear OS Sync Now built on Health Services daily values: map only values proven equal to these registry metrics, reuse the API envelope with a distinct source, and keep phone-only API export until then."
+        }
+      },
+      "evidence": [
+        "apps/apple/Packages/HealthMdWatchSync/Sources/HealthMdWatchSync/WatchSyncEnvelopeBuilder.swift",
+        "apps/apple/Packages/HealthMdWatchSync/Sources/HealthMdWatchSync/WatchSyncService.swift",
+        "apps/apple/HealthMdWatch/WatchSyncCaptureProvider.swift",
+        "apps/apple/HealthMdTests/Export/WatchSyncRecordParityTests.swift",
+        "apps/apple/docs/features/watch-api-sync.md"
+      ]
+    },
+    {
       "id": "automation.cancel-active-export",
       "name": "Cancel an in-progress automated export",
       "classification": "shared",
