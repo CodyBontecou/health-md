@@ -664,7 +664,7 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             renderOptions.baseDirectory = ExportPathPlanner.normalizedRelativePath(
                 settingsSnapshot.healthSubfolder ?? ""
             )
-            renderOptions.filenameTemplate = frozenSettings.filenameFormat
+            renderOptions.filenameTemplate = frozenSettings.effectiveFilenameTemplate
             renderOptions.folderTemplate = ExportPathPlanner.normalizedRelativePath(
                 frozenSettings.folderStructure
             )

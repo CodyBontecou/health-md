@@ -1,0 +1,267 @@
+version: 2
+requires:
+  platform: ios
+# ios-filename-prefix-export (#688): the optional "Filename prefix" in the Filename editor.
+# Checks that a saved prefix 'hp-' shows in the editor preview as hp-<today>.md, is still
+# set after the app is force-quit and relaunched, and that an export then writes
+# hp-2026-03-28.md and a second export of the same date reports that it overwrote the
+# existing file under the same name.
+#
+# Prerequisites: a Debug Health.md build installed on an iOS simulator. Nothing else: the
+# launch arguments start synthetic UI-test mode (no HealthKit, purchase or onboarding) with an
+# empty synthetic vault and an empty prefix. No personal data is involved.
+# Side effects: writes synthetic files into the app's own container (the UI-test TestVault)
+# and clears the prefix again at the end.
+# Note: the UI-test export is simulated (it does not read HealthKit) but names the file with
+# the exporter's own file-name builder, and its status line says whether that file existed.
+steps:
+  - echo: Launch in synthetic UI-test mode with an empty vault and prefix. Expect the Export screen
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITEST_RESET_TEST_VAULT
+          - "true"
+          - -UITEST_RESET_FILENAME_PREFIX
+          - "true"
+          - -UITestOpenClassicExport
+          - "YES"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: export.exportButton
+      timeoutMs: 15000
+  - await: { idle: true }
+  - echo: Open the Filename editor and type the prefix hp-
+  - tool: run-sequence
+    args:
+      steps:
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: export.filenameEditorButton
+      timeoutMs: 15000
+  - await: { idle: true }
+  # COORDINATE EXCEPTION: the Filename Format row is not in the runner's native tree; centre of its describe frame.
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.596
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: export.filenamePrefixField
+      timeoutMs: 10000
+  # COORDINATE EXCEPTION: the prefix field is not in the runner's native tree; centre of its describe frame.
+  - await: { idle: true }
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.552
+  - await: { idle: true }
+  - tool: keyboard
+    args: { text: "hp-" }
+  - await: { idle: true }
+  - echo: The preview shows hp- in front of the date file name
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: export.filenamePreview
+      expectedText: "hp-20"
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: export.filenamePreview
+      expectedText: ".md"
+      timeoutMs: 10000
+  - await: { idle: true }
+  # COORDINATE EXCEPTION: the Save toolbar button is not in the runner's native tree; centre of its describe frame.
+  - tool: gesture-tap
+    args:
+      x: 0.872
+      y: 0.126
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: export.filenamePrefixField
+      timeoutMs: 5000
+  - await: { idle: true }
+  - echo: Force-quit and relaunch with no resets. Expect the prefix to persist
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITestOpenClassicExport
+          - "YES"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: export.exportButton
+      timeoutMs: 15000
+  - await: { idle: true }
+  - tool: run-sequence
+    args:
+      steps:
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+        - { tool: gesture-swipe, args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.2 } }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: export.filenameEditorButton
+      timeoutMs: 15000
+  - await: { idle: true }
+  # COORDINATE EXCEPTION: the Filename Format row is not in the runner's native tree; centre of its describe frame.
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.596
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: export.filenamePrefixField
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: export.filenamePrefixField
+      expectedText: "hp-"
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: export.filenamePreview
+      expectedText: "hp-20"
+      timeoutMs: 10000
+  - await: { idle: true }
+  # COORDINATE EXCEPTION: the Save toolbar button is not in the runner's native tree; centre of its describe frame.
+  - tool: gesture-tap
+    args:
+      x: 0.872
+      y: 0.126
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: export.filenamePrefixField
+      timeoutMs: 5000
+  - await: { idle: true }
+  - echo: Export from this screen. Expect the Archive card to report the new file hp-2026-03-28.md
+  # COORDINATE EXCEPTION: the Export button is not in the runner's native tree; centre of its describe frame.
+  - tool: gesture-tap
+    args:
+      x: 0.66
+      y: 0.917
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: status.exportBadge
+      expectedText: "Exported 1 files"
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: "Exported file: hp-2026-03-28.md"
+      timeoutMs: 5000
+  - await: { idle: true }
+  - echo: Export the same date again with Export now. Expect the existing file to be detected and overwritten
+  # COORDINATE EXCEPTION: the Export now button is not in the runner's native tree; centre of its describe frame.
+  - tool: gesture-tap
+    args:
+      x: 0.817
+      y: 0.895
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.confirm
+      timeoutMs: 10000
+  - await: { idle: true }
+  # COORDINATE EXCEPTION: the sheet's confirm button is not in the runner's native tree; centre of its describe frame.
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.921
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: status.exportBadge
+      expectedText: "Overwrote existing hp-2026-03-28.md"
+      timeoutMs: 15000
+  - echo: Clean up. Relaunch with the prefix reset so the app is left without one
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITEST_RESET_TEST_VAULT
+          - "true"
+          - -UITEST_RESET_FILENAME_PREFIX
+          - "true"
+          - -UITestOpenClassicExport
+          - "YES"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: export.exportButton
+      timeoutMs: 15000

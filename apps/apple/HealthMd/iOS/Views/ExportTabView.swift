@@ -220,7 +220,7 @@ struct ExportTabView: View {
             actions: [.action("Done", role: .secondary)]
         )
         .sheet(isPresented: $showFilenameEditor) {
-            FilenameFormatEditor(filenameFormat: $advancedSettings.filenameFormat)
+            FilenameFormatEditor(filenameFormat: $advancedSettings.filenameFormat, filenamePrefix: $advancedSettings.filenamePrefix)
         }
         .sheet(isPresented: $showFolderStructureEditor) {
             FolderStructureEditor(
@@ -1188,12 +1188,12 @@ struct ExportTabView: View {
                     inlineEditorRowLabel(
                         icon: "doc.text",
                         title: "Filename Format",
-                        value: advancedSettings.filenameFormat
+                        value: advancedSettings.effectiveFilenameTemplate
                     )
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier(AccessibilityID.Export.filenameEditorButton)
-                .accessibilityLabel("Filename format: \(advancedSettings.filenameFormat)")
+                .accessibilityLabel("Filename format: \(advancedSettings.effectiveFilenameTemplate)")
                 .accessibilityHint("Double tap to customize filename format")
             }
         }
