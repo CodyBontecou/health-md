@@ -358,6 +358,9 @@ fun OnboardingScreen(
                 destinationLabel = state.destinationLabel,
                 offer = OnboardingFlow.dailyOffer(viewModel.distributionPolicy, state.hasPaidAccess),
                 trialOffer = state.trialOffer,
+                lifetimeOffer = state.lifetimeOffer,
+                choice = state.dailyChoice,
+                onChoose = viewModel::selectDailyChoice,
                 purchasesAvailable = state.purchasesAvailable,
                 isBusy = state.isPurchasing || state.isRestoring || state.isCompleting,
                 isRestoring = state.isRestoring,
@@ -367,7 +370,7 @@ fun OnboardingScreen(
                     withNotificationPrompt {
                         withBackgroundAccess {
                             viewModel.registerTrialCompletion(onComplete)
-                            context.findActivity()?.let(viewModel::startTrial)
+                            context.findActivity()?.let(viewModel::startDailyPurchase)
                         }
                     }
                 },

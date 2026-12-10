@@ -1127,6 +1127,25 @@ struct ContentView: View {
                 if let error = purchaseManager.purchaseError { return .failed(error) }
                 return .cancelled
             },
+            yearlyPrice: {
+                #if DEBUG
+                if MarketingCapture.usesStaticPurchasePrices { return "$29.99" }
+                #endif
+                return purchaseManager.product(for: .yearly)?.displayPrice
+            },
+            lifetimePrice: {
+                #if DEBUG
+                if MarketingCapture.usesStaticPurchasePrices { return "$49.99" }
+                #endif
+                return purchaseManager.product(for: .individual)?.displayPrice
+            },
+            buyLifetime: {
+                await purchaseManager.loadProductsIfNeeded()
+                await purchaseManager.purchase(.individual, source: .onboardingUnlock)
+                if purchaseManager.isUnlocked { return .started }
+                if let error = purchaseManager.purchaseError { return .failed(error) }
+                return .cancelled
+            },
             restore: {
                 await purchaseManager.restore(source: .onboardingUnlock)
                 return OnboardingRestoreOutcome.resolve(
