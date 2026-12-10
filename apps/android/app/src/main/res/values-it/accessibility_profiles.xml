@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Pianificazioni dei profili</string>
+    <string name="a11y_profiles_empty">Ancora nessun profilo di esportazione.</string>
+    <string name="a11y_profiles_add">Nuovo profilo dalle impostazioni attuali</string>
+    <string name="a11y_profiles_none_enabled">Nessuna pianificazione di profilo attiva.</string>
+    <string name="a11y_profiles_edit">Modifica pianificazione</string>
+    <string name="a11y_profiles_edit_named">Modifica pianificazione per %1$s</string>
+    <string name="a11y_profiles_delete">Elimina</string>
+    <string name="a11y_profiles_delete_named">Elimina profilo %1$s</string>
+    <string name="a11y_profiles_schedule_named">Pianificazione %1$s</string>
+    <string name="a11y_profiles_save">Salva</string>
+    <string name="a11y_profiles_delete_title">Eliminare “%1$s”?</string>
+    <string name="a11y_profiles_delete_body">Le sue impostazioni salvate e la pianificazione verranno rimosse. L\'ultimo profilo rimasto non può essere eliminato.</string>
+    <string name="a11y_profiles_cadence_unit">Unità di frequenza</string>
+    <string name="a11y_profiles_days">Giorni</string>
+    <string name="a11y_profiles_weeks">Settimane</string>
+    <string name="a11y_profiles_months">Mesi</string>
+    <string name="a11y_profiles_weekday">Giorno della settimana</string>
+    <string name="a11y_profiles_hour">Ora</string>
+    <string name="a11y_profiles_minute">Minuto</string>
+    <string name="a11y_profiles_lookback">Giorni retrospettivi (1–30)</string>
+    <string name="a11y_profiles_every_days">Ogni N giorni</string>
+    <string name="a11y_profiles_every_weeks">Ogni N settimane</string>
+    <string name="a11y_profiles_every_months">Ogni N mesi</string>
+</resources>

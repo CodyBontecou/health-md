@@ -410,4 +410,5 @@
     <string name="composer_key_conflict_open_format">Formátum megnyitása</string>
     <string name="composer_preview_on_save">Mentéskor</string>
     <string name="frontmatter_fields_ownership_note">Csak az exportált mérőszámok mezői szerepelnek a listán; a mérőszámokat a Mérőszámok alatt választhatod ki. Az itt kikapcsolt mező nem kerül a frontmatterbe, az adatai viszont a jegyzet szövegében maradnak.</string>
+    <string name="automation_summary_single">{when} {range} {metrics}[ adatainak][ mint {formats}] írása ide: {where}[ és {note}].</string>
 </resources>
