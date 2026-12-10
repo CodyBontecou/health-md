@@ -936,6 +936,13 @@
     <string name="onboarding_daily_timeline_reminder">Day 5 · Reminder before you’re charged</string>
     <string name="onboarding_daily_timeline_billing">Day 7 · Billed %1$s unless cancelled</string>
     <string name="onboarding_daily_start_trial">Start 7-day free trial</string>
+    <string name="onboarding_daily_choice_label">How to pay</string>
+    <string name="onboarding_daily_choice_trial_title">7 days free, then yearly</string>
+    <string name="onboarding_daily_choice_trial_detail">Reminder on day 5, cancel anytime.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Pay once. No subscription, nothing to cancel.</string>
+    <string name="onboarding_daily_own_it">Own it</string>
+    <string name="onboarding_daily_timeline_lifetime">Today · Charged once by Google Play, then daily notes turn on</string>
+    <string name="onboarding_daily_buy_lifetime">Buy Lifetime · %1$s</string>
     <string name="onboarding_daily_not_now">Not now, I’ll export manually</string>
     <string name="onboarding_daily_cancel_anytime">Cancel anytime in Google Play › Subscriptions.</string>
     <string name="onboarding_daily_enable">Turn on daily notes</string>

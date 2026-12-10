@@ -30,6 +30,8 @@ struct OnboardingView: View {
     @State private var week = OnboardingWeekState()
     @State private var saveState: OnboardingSaveState = .idle
     @State private var trialState: OnboardingTrialState = .idle
+    /// Trial or Lifetime on Make it daily; the trial is preselected.
+    @State private var dailyChoice: OnboardingDailyChoice = .trial
     @State private var endpointEditor: OnboardingEndpointEditorRequest?
     /// Bumped after the endpoint sheet saves or deletes, so the step re-reads it.
     @State private var endpointRevision = 0
@@ -145,7 +147,12 @@ struct OnboardingView: View {
                 savedBanner: savedBanner,
                 destinationLabel: services.destinationLabel(),
                 trialTimeline: services.trialTimeline(),
-                fullAccessIncluded: purchaseManager.isUnlocked
+                fullAccessIncluded: purchaseManager.isUnlocked,
+                trialEligible: services.trialEligible(),
+                yearlyPrice: services.yearlyPrice(),
+                lifetimePrice: services.lifetimePrice(),
+                choice: $dailyChoice,
+                isBusy: trialState.isBusy
             )
             .task { await services.prepareTrial() }
         }
@@ -263,14 +270,11 @@ struct OnboardingView: View {
                     )
                 } else {
                     OnboardingPillButton(
-                        title: trialState == .purchasing
-                            ? String(localized: "Starting…")
-                            : (services.trialEligible()
-                                ? String(localized: "Start 7-day free trial")
-                                : String(localized: "Subscribe for daily notes")),
+                        title: dailyPurchaseTitle,
                         isDisabled: trialState.isBusy,
                         action: startTrial
                     )
+                    .accessibilityIdentifier("onboarding.daily.purchase")
                     if case .failed(let message) = trialState {
                         Text(message)
                             .glassFont(.caption)
@@ -293,11 +297,13 @@ struct OnboardingView: View {
                     .disabled(trialState.isBusy)
                     .opacity(trialState == .restoring ? 0.5 : 1)
                     .accessibilityIdentifier("onboarding.daily.restore")
-                    Text("Cancel anytime in Settings › Apple ID › Subscriptions.")
-                        .glassFont(.caption)
-                        .foregroundStyle(Color.glassAdaptive(\.muted))
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
+                    if !buysLifetime {
+                        Text("Cancel anytime in Settings › Apple ID › Subscriptions.")
+                            .glassFont(.caption)
+                            .foregroundStyle(Color.glassAdaptive(\.muted))
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
             }
         }
@@ -492,10 +498,26 @@ struct OnboardingView: View {
         }
     }
 
+    /// Lifetime is bought only when the step showed the choice and the user picked it.
+    private var buysLifetime: Bool {
+        dailyChoice == .lifetime && services.lifetimePrice() != nil
+    }
+
+    private var dailyPurchaseTitle: String {
+        if trialState == .purchasing { return String(localized: "Starting…") }
+        if buysLifetime, let price = services.lifetimePrice() { return String(localized: "Buy Lifetime · \(price)") }
+        return services.trialEligible()
+            ? String(localized: "Start 7-day free trial")
+            : String(localized: "Subscribe for daily notes")
+    }
+
+    /// Starts the chosen purchase: the yearly trial (or subscription), or Lifetime outright.
+    /// Both finish setup and turn the schedule on once access is unlocked.
     private func startTrial() {
         trialState = .purchasing
+        let lifetime = buysLifetime
         Task {
-            switch await services.startTrial() {
+            switch await (lifetime ? services.buyLifetime() : services.startTrial()) {
             case .started:
                 trialState = .idle
                 finish(enableSchedule: true)
@@ -594,6 +616,12 @@ enum OnboardingTrialState: Equatable {
 enum OnboardingSaveOutcome: Equatable {
     case saved(Int)
     case failed(String)
+}
+
+/// How a user without access pays on Make it daily: the yearly trial, or Lifetime outright.
+enum OnboardingDailyChoice: Equatable {
+    case trial
+    case lifetime
 }
 
 enum OnboardingTrialOutcome: Equatable {
@@ -709,6 +737,12 @@ struct OnboardingServices {
     var trialEligible: @MainActor () -> Bool
     var prepareTrial: @MainActor () async -> Void
     var startTrial: @MainActor () async -> OnboardingTrialOutcome
+    /// The yearly plan's store price, shown on the trial choice.
+    var yearlyPrice: @MainActor () -> String? = { nil }
+    /// The individual Lifetime price; nil hides the trial-or-Lifetime choice.
+    var lifetimePrice: @MainActor () -> String? = { nil }
+    /// Buys individual Lifetime outright, with no trial.
+    var buyLifetime: @MainActor () async -> OnboardingTrialOutcome = { .cancelled }
     /// Restores an earlier App Store purchase (AppStore.sync and the legacy checks).
     var restore: @MainActor () async -> OnboardingRestoreOutcome = { .cancelled }
     var finish: @MainActor (_ enableDailySchedule: Bool) -> Void

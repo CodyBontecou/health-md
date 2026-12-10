@@ -294,8 +294,8 @@ struct PaywallView: View {
         #if DEBUG
         if MarketingCapture.usesStaticPurchasePrices {
             switch option {
-            case .individual: return "$79.99"
-            case .family: return "$129.99"
+            case .individual: return "$49.99"
+            case .family: return "$99.99"
             case .familyUpgrade: return "$49.99"
             case .weekly: return "$2.99"
             case .yearly: return "$29.99"

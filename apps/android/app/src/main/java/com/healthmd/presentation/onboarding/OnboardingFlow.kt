@@ -31,6 +31,9 @@ enum class DailyOffer {
     ENABLE,
 }
 
+/** How a Play user without access pays on "Make it daily": the yearly trial, or Lifetime outright. */
+enum class DailyChoice { TRIAL, LIFETIME }
+
 /** Pure step rules shared by the screen and its tests. */
 object OnboardingFlow {
     /** Name given to the existing default automation that onboarding configures. */
@@ -65,6 +68,18 @@ object OnboardingFlow {
     fun trialOffer(offers: List<PurchaseOffer>): PurchaseOffer? =
         offers.firstOrNull { it.plan == PurchasePlan.YEARLY && it.hasSevenDayTrial }
             ?: offers.firstOrNull { it.hasSevenDayTrial }
+
+    /** Lifetime is offered beside the trial, so buying it never needs a trial first. */
+    fun lifetimeOffer(offers: List<PurchaseOffer>): PurchaseOffer? =
+        offers.firstOrNull { it.plan == PurchasePlan.LIFETIME }
+
+    /** The two-way choice shows only when Play has priced both the trial and Lifetime. */
+    fun showsDailyChoice(trialOffer: PurchaseOffer?, lifetimeOffer: PurchaseOffer?): Boolean =
+        trialOffer != null && lifetimeOffer != null
+
+    /** The offer the primary button buys; without the choice it is always the trial. */
+    fun dailyPurchaseOffer(choice: DailyChoice, trialOffer: PurchaseOffer?, lifetimeOffer: PurchaseOffer?): PurchaseOffer? =
+        if (choice == DailyChoice.LIFETIME && showsDailyChoice(trialOffer, lifetimeOffer)) lifetimeOffer else trialOffer
 
     /** Restore sits beside the trial only where this channel can restore a store purchase. */
     fun showsRestore(offer: DailyOffer, purchasesAvailable: Boolean): Boolean =
