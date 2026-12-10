@@ -94,6 +94,8 @@ Because ECG is archive-only, it does not appear as a summary line in the Markdow
 - **Integrity warnings.** The export can flag problems such as a missing voltage quantity or a count mismatch; see [query manifests and diagnostics](/docs/reference/query-manifests-and-diagnostics/). One ECG waveform failure does not remove other ECG records.
 - **Not a medical device.** The file is a copy of what Apple saved. It is not a diagnosis, not a 12-lead ECG and not real-time streaming. If you have symptoms, follow Apple's guidance and contact a doctor.
 
+If an ECG reading showed AFib, [AFib History](/blog/export-apple-watch-afib-history/) is the weekly burden estimate for people with a diagnosis.
+
 For another heart alert, see [Apple Watch hypertension notifications](/blog/export-apple-watch-hypertension-notifications/), which are archive-only in Health.md.
 
 ## Privacy
