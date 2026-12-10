@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">Riuscito</string>
+    <string name="m3_history_status_partial">Parziale</string>
+    <string name="m3_history_status_failed">Non riuscito</string>
+</resources>

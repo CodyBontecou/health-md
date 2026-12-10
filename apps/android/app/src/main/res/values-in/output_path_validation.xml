@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Masukkan folder di dalam vault Anda dan nama file tanpa garis miring, tanda persen, atau referensi direktori induk.</string>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Livello di dettaglio</string>
+    <string name="m3_tools_diagnostics_subsystem">Sottosistema</string>
+    <string name="m3_tools_diagnostics_time_range">Intervallo di tempo</string>
+    <string name="m3_tools_diagnostics_events">Eventi recenti</string>
+    <string name="m3_tools_diagnostics_files">File del pacchetto</string>
+    <string name="m3_tools_direct_cli_pairing">Associa al computer</string>
+    <string name="m3_tools_direct_cli_manual">Inserisci manualmente</string>
+    <string name="m3_tools_direct_cli_computer">Computer associato</string>
+    <string name="m3_tools_direct_cli_export">Esporta</string>
+    <string name="m3_tools_clinic_title">Accesso clinica</string>
+    <string name="m3_tools_clinic_intro">La tua clinica può sponsorizzare l\'invio al suo endpoint approvato. Scegli tu cosa condividere. Le altre destinazioni di esportazione richiedono il tuo accesso a Health.md.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Sblocca il telefono e riprova. Non è stato possibile leggere in modo sicuro l\'accesso clinica.</string>
+    <string name="m3_tools_clinic_fallback_name">Clinica</string>
+    <string name="m3_tools_clinic_sharing">Condivisione</string>
+    <string name="m3_tools_clinic_allow_sharing">Consenti la condivisione con questa clinica</string>
+    <string name="m3_tools_clinic_sharing_description">Verranno inviati solo le metriche e le date selezionate in Health.md. La programmazione usa la selezione salvata. Disattivando la condivisione si interrompono i futuri invii alla clinica; le copie già ricevute non vengono eliminate.</string>
+    <string name="m3_tools_clinic_upload_token">Token di caricamento clinica (facoltativo)</string>
+    <string name="m3_tools_clinic_upload_token_description">Se la tua clinica fornisce un token di caricamento personale, inseriscilo qui. Viene archiviato in modo sicuro e usato solo per l\'endpoint approvato di questa clinica.</string>
+    <string name="m3_tools_clinic_use_destination">Usa destinazione clinica</string>
+    <string name="m3_tools_clinic_sync_requests">Richieste di sincronizzazione</string>
+    <string name="m3_tools_clinic_allow_sync">Consenti richieste di sincronizzazione da questa clinica</string>
+    <string name="m3_tools_clinic_sync_description">La tua clinica può inviare una notifica per richiedere i tuoi dati più recenti. Non viene inviato nulla finché non la tocchi; poi ieri e oggi vengono condivisi con questa clinica. Disattivando questa opzione si interrompono le nuove richieste.</string>
+    <string name="m3_tools_clinic_invitation">Invito</string>
+    <string name="m3_tools_clinic_invitation_code">Codice invito</string>
+    <string name="m3_tools_clinic_accept_invitation">Accetta invito</string>
+    <string name="m3_tools_clinic_not_configured">L\'accesso clinica non è configurato in questa versione di Health.md.</string>
+    <string name="m3_tools_clinic_enrollment_pending">Il tuo invito è salvato in modo sicuro. Riprova per completare la registrazione; non serve un nuovo codice.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Riprova registrazione</string>
+    <string name="m3_tools_clinic_refresh">Aggiorna accesso clinica</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Disconnetti clinica</string>
+    <string name="m3_tools_clinic_error">Impossibile aggiornare l\'accesso clinica. Controlla la connessione o riprova la registrazione salvata.</string>
+    <string name="m3_tools_clinic_disconnect_question">Disconnettere questa clinica?</string>
+    <string name="m3_tools_clinic_disconnect_body">La condivisione sponsorizzata dalla clinica verrà interrotta. Il tuo accesso acquistato e i dati sanitari locali restano disponibili.</string>
+    <string name="m3_tools_clinic_disconnect">Disconnetti</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Prima consenti la condivisione con questa clinica.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">Le richieste di sincronizzazione non sono disponibili in questa versione di Health.md.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Autorizzazione alle notifiche non concessa. Consenti le notifiche per Health.md nelle Impostazioni.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Il servizio di notifica non è disponibile. Riprova più tardi.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">Impossibile raggiungere la clinica. Riprova più tardi.</string>
+    <string name="m3_tools_clinic_sync_storage">Sblocca il telefono e riprova. Non è stato possibile archiviare in modo sicuro la chiave della richiesta.</string>
+</resources>
