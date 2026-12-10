@@ -8,7 +8,7 @@ category: "Export guide"
 related:
   - export-apple-health-steps-data
   - apple-health-xml-export
-  - export-apple-health-data-pdf
+  - export-apple-health-walking-steadiness
 draft: false
 verified: "2026-11-23"
 verified_by: "Claude (agent)"
@@ -43,7 +43,7 @@ These are the metrics Health.md writes alongside walking asymmetry. The definiti
 
 Apple documents the stair speeds as recorded on Apple Watch Series 5 or later, for a 10-foot (3-meter) flight of steps while wearing the watch, which differs from the four iPhone metrics above. See the HealthKit pages for [walking speed](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/walkingspeed), [step length](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/walkingsteplength), [double support](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/walkingdoublesupportpercentage), [stair ascent speed](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/stairascentspeed) and [stair descent speed](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/stairdescentspeed).
 
-**Walking steadiness** is a separate measure. Apple's [walking steadiness article](https://support.apple.com/en-us/102504) says Health "uses custom algorithms that assess your balance, strength, and gait," and names three levels: OK, Low and Very Low. It says you can receive a notification if your steadiness becomes low or stays low, and that it needs iPhone 8 or later carried in a pocket or holster near your waist. The HealthKit documentation says the system creates a walking steadiness sample every 7 days, and longer if there is not enough mobility data.
+**Walking steadiness** is a separate measure, covered in its own [Walking Steadiness guide](/blog/export-apple-health-walking-steadiness/). Apple's [walking steadiness article](https://support.apple.com/en-us/102504) says Health "uses custom algorithms that assess your balance, strength, and gait," and names three levels: OK, Low and Very Low. It says you can receive a notification if your steadiness becomes low or stays low, and that it needs iPhone 8 or later carried in a pocket or holster near your waist. The HealthKit documentation says the system creates a walking steadiness sample every 7 days, and longer if there is not enough mobility data.
 
 ## Why walking asymmetry is blank or "not working"
 
