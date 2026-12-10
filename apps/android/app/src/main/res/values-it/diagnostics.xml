@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostica</string>
+    <string name="diagnostics_entry">Ispeziona gli eventi tecnici locali e scegli cosa condividere</string>
+    <string name="diagnostics_recording">Registrazione locale</string>
+    <string name="diagnostics_privacy">I dati diagnostici restano su questo dispositivo finché non li salvi o li condividi. Gli eventi operativi non includono valori di salute, ID dei record di salute, date di salute richieste, percorsi, endpoint e credenziali. Non sono anonimi.</string>
+    <string name="diagnostics_enabled">Registra eventi operativi</string>
+    <string name="diagnostics_retention">Il livello di dettaglio cambia la quantità di informazioni, non autorizza a raccogliere contenuti sanitari. Conservazione: fino a 7 giorni / 20 MiB. Nessun caricamento automatico.</string>
+    <string name="diagnostics_start_private">Registra contesto privato per 15 minuti</string>
+    <string name="diagnostics_stop_private">Interrompi registrazione privata</string>
+    <string name="diagnostics_private_description">Il contesto privato V1 registra i nomi dei peer, se disponibili. Non acquisisce dati di salute, credenziali o testo di errore arbitrario. I segmenti privati scadono entro 24 ore al successivo accesso all\'app.</string>
+    <string name="diagnostics_private_until">La registrazione privata scade: %1$s</string>
+    <string name="diagnostics_clear">Cancella tutta la diagnostica</string>
+    <string name="diagnostics_clear_question">Eliminare eventi locali, pacchetti preparati e copie degli allegati? La registrazione privata verrà interrotta. I file esportati e le copie condivise non sono interessati.</string>
+    <string name="diagnostics_select">Seleziona eventi</string>
+    <string name="diagnostics_hour">Ultima ora</string>
+    <string name="diagnostics_day">Ultime 24 ore</string>
+    <string name="diagnostics_week">Ultimi 7 giorni</string>
+    <string name="diagnostics_operation">UUID operazione (facoltativo)</string>
+    <string name="diagnostics_include_private">Includi contesto privato registrato</string>
+    <string name="diagnostics_search">Cerca ID evento o campi</string>
+    <string name="diagnostics_refresh">Aggiorna eventi</string>
+    <string name="diagnostics_summary">Eventi: %1$d · Scartati nella sessione: %2$d · Non validi: %3$d · Troncato: %4$s</string>
+    <string name="diagnostics_view_limit">Vengono mostrati i 100 eventi corrispondenti più recenti. Il pacchetto include l\'istantanea selezionata, fino a 10.000 eventi; qualsiasi troncamento viene segnalato.</string>
+    <string name="diagnostics_attachments">Allegati facoltativi</string>
+    <string name="diagnostics_attachment_description">Aggiungi file esistenti, inclusi export di salute o screenshot. I byte originali vengono copiati senza modifiche e NON vengono ripuliti. I nomi dei file di origine sono inclusi. Non viene effettuata alcuna nuova lettura dei dati di salute. Limite: 50 file / 100 MiB.</string>
+    <string name="diagnostics_choose">Scegli file…</string>
+    <string name="diagnostics_remove">Rimuovi %1$s</string>
+    <string name="diagnostics_prepare">Prepara pacchetto</string>
+    <string name="diagnostics_review">Prepara e rivedi</string>
+    <string name="diagnostics_frozen">Istantanea bloccata. Eventi: %1$d. Contenuti sanitari: %2$s. Lo ZIP non è crittografato.</string>
+    <string name="diagnostics_reviewed">Ho rivisto i file che voglio condividere</string>
+    <string name="diagnostics_share">Condividi ZIP rivisto</string>
+    <string name="diagnostics_save">Salva ZIP rivisto</string>
+    <string name="diagnostics_share_question">Condividere questo pacchetto diagnostico?</string>
+    <string name="diagnostics_share_warning">Lo ZIP non è crittografato. Il contesto privato e gli allegati inclusi potrebbero esporre dati di salute o segreti. I post pubblici su GitHub/Discord possono essere accessibili a chiunque. La destinazione gestisce le proprie copie; Health.md non può richiamarle.</string>
+    <string name="diagnostics_share_confirm">Condividi questo pacchetto</string>
+    <string name="diagnostics_bundle_retention">I pacchetti locali scadono entro 24 ore al successivo accesso all\'app e vengono conservati solo i 3 più recenti. Le copie salvate o condivise hanno una propria conservazione.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Anteprima troncata a 128 KiB. Il file originale completo resta nello ZIP.]</string>
+    <string name="diagnostics_failure">Operazione di diagnostica non riuscita. Controlla l\'accesso ai file e l\'archiviazione locale, poi prepara e rivedi di nuovo.</string>
+    <string name="diagnostics_invalid_operation">L\'ID operazione deve essere un UUID.</string>
+</resources>

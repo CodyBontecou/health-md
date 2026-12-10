@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_frontmatter_add_custom_field">Aggiungi campo personalizzato</string>
+    <string name="a11y_frontmatter_add_placeholder_field">Aggiungi campo segnaposto</string>
+    <string name="a11y_frontmatter_delete_custom_field">Elimina campo personalizzato %1$s</string>
+    <string name="a11y_frontmatter_delete_placeholder_field">Elimina campo segnaposto %1$s</string>
+</resources>
