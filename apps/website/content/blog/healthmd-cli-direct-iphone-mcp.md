@@ -11,7 +11,7 @@ category: "Workflow guide"
 related:
   - query-apple-health-with-claude-or-codex
   - resumable-multi-day-health-exports
-  - local-first-health-data-architecture
+  - apple-health-mcp-servers
 draft: false
 tags:
   - healthmd
@@ -105,6 +105,8 @@ For a combined Codex configuration and pairing flow, `healthmd setup codex` is a
 Local transport does not make a remote model local. Any results passed into your agent are subject to that host and model provider's handling. The separate opt-in Health.md Cloud pilot is not used by this direct-phone path; see the [privacy policy](/privacy-policy.html#retention) for its distinct terms.
 
 This is factual data access, not medical advice. Agents should preserve units, evidence, missingness, and limitations rather than diagnosing or calling a direction better or worse.
+
+To compare this with export-file servers and other live bridges, see [Apple Health MCP servers compared](/blog/apple-health-mcp-servers/).
 
 <div class="cta-row">
 <a class="button" href="/docs/cli/#first-export-from-your-phone">Read the Apple Health and Health Connect CLI guide</a>
