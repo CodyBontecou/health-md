@@ -8,7 +8,7 @@ category: "Workflow guide"
 related:
   - export-apple-health-hrv
   - export-apple-watch-resting-heart-rate
-  - export-apple-watch-vo2-max
+  - export-apple-watch-afib-history
 platform: apple
 draft: false
 verified: "2026-11-28"
