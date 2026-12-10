@@ -1749,4 +1749,11 @@
     <string name="trial_reminder_title">L’essai Health.md se termine bientôt</string>
     <string name="trial_reminder_body">Votre essai gratuit se termine le %1$s. %2$s vous seront facturés sauf si vous résiliez avant dans Google Play.</string>
     <string name="trial_reminder_body_no_price">Votre essai gratuit se termine le %1$s. Votre abonnement commencera alors, sauf si vous résiliez avant dans Google Play.</string>
+    <string name="onboarding_daily_choice_label">Mode de paiement</string>
+    <string name="onboarding_daily_choice_trial_title">7 jours gratuits, puis annuel</string>
+    <string name="onboarding_daily_choice_trial_detail">Rappel le jour 5, résiliable à tout moment.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Payez une fois. Pas d’abonnement, rien à résilier.</string>
+    <string name="onboarding_daily_own_it">À vous pour toujours</string>
+    <string name="onboarding_daily_timeline_lifetime">Aujourd’hui · Prélèvement unique par Google Play, puis les notes quotidiennes s’activent</string>
+    <string name="onboarding_daily_buy_lifetime">Acheter à vie · %1$s</string>
 </resources>

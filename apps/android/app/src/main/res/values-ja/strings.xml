@@ -1508,4 +1508,11 @@
     <string name="trial_reminder_title">Health.mdの無料トライアルがまもなく終了します</string>
     <string name="trial_reminder_body">無料トライアルは%1$sに終了します。それまでにGoogle Playでキャンセルしない限り、%2$sが請求されます。</string>
     <string name="trial_reminder_body_no_price">無料トライアルは%1$sに終了します。それまでにGoogle Playでキャンセルしない限り、サブスクリプションが開始されます。</string>
+    <string name="onboarding_daily_choice_label">支払い方法</string>
+    <string name="onboarding_daily_choice_trial_title">7 日間無料、その後は年額</string>
+    <string name="onboarding_daily_choice_trial_detail">5 日目にリマインダー、いつでも解約できます。</string>
+    <string name="onboarding_daily_choice_lifetime_detail">一回払い。サブスクリプションなし、解約の手間もありません。</string>
+    <string name="onboarding_daily_own_it">買い切り</string>
+    <string name="onboarding_daily_timeline_lifetime">今日 · Google Play で一度だけ請求され、デイリーノートがオンになります</string>
+    <string name="onboarding_daily_buy_lifetime">永久版を購入 · %1$s</string>
 </resources>

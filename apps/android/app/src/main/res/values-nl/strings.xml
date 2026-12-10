@@ -1691,4 +1691,11 @@
     <string name="trial_reminder_title">Proefperiode van Health.md eindigt binnenkort</string>
     <string name="trial_reminder_body">Je gratis proefperiode eindigt op %1$s. Je betaalt %2$s tenzij je vóór die tijd opzegt in Google Play.</string>
     <string name="trial_reminder_body_no_price">Je gratis proefperiode eindigt op %1$s. Dan start je abonnement, tenzij je vóór die tijd opzegt in Google Play.</string>
+    <string name="onboarding_daily_choice_label">Hoe wil je betalen</string>
+    <string name="onboarding_daily_choice_trial_title">7 dagen gratis, daarna jaarlijks</string>
+    <string name="onboarding_daily_choice_trial_detail">Herinnering op dag 5, altijd opzegbaar.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Eenmalig betalen. Geen abonnement, niets op te zeggen.</string>
+    <string name="onboarding_daily_own_it">Voorgoed van jou</string>
+    <string name="onboarding_daily_timeline_lifetime">Vandaag · Eenmalig afgeschreven door Google Play, daarna worden dagelijkse notities ingeschakeld</string>
+    <string name="onboarding_daily_buy_lifetime">Levenslang kopen · %1$s</string>
 </resources>

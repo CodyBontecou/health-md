@@ -1665,4 +1665,11 @@
     <string name="trial_reminder_title">Health.md ਟ੍ਰਾਇਲ ਜਲਦੀ ਖਤਮ ਹੋ ਰਿਹਾ ਹੈ</string>
     <string name="trial_reminder_body">ਤੁਹਾਡਾ ਮੁਫ਼ਤ ਟ੍ਰਾਇਲ %1$s ਨੂੰ ਖਤਮ ਹੋਵੇਗਾ। ਜੇ ਤੁਸੀਂ ਉਸ ਤੋਂ ਪਹਿਲਾਂ Google Play ਵਿੱਚ ਰੱਦ ਨਹੀਂ ਕਰਦੇ, ਤਾਂ ਤੁਹਾਡੇ ਤੋਂ %2$s ਲਏ ਜਾਣਗੇ।</string>
     <string name="trial_reminder_body_no_price">ਤੁਹਾਡਾ ਮੁਫ਼ਤ ਟ੍ਰਾਇਲ %1$s ਨੂੰ ਖਤਮ ਹੋਵੇਗਾ। ਜੇ ਤੁਸੀਂ ਉਸ ਤੋਂ ਪਹਿਲਾਂ Google Play ਵਿੱਚ ਰੱਦ ਨਹੀਂ ਕਰਦੇ, ਤਾਂ ਤੁਹਾਡੀ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਸ਼ੁਰੂ ਹੋ ਜਾਵੇਗੀ।</string>
+    <string name="onboarding_daily_choice_label">ਭੁਗਤਾਨ ਕਿਵੇਂ ਕਰਨਾ ਹੈ</string>
+    <string name="onboarding_daily_choice_trial_title">7 ਦਿਨ ਮੁਫ਼ਤ, ਫਿਰ ਸਾਲਾਨਾ</string>
+    <string name="onboarding_daily_choice_trial_detail">ਦਿਨ 5 ਨੂੰ ਯਾਦ-ਦਹਾਨੀ, ਕਿਸੇ ਵੀ ਸਮੇਂ ਰੱਦ ਕਰੋ।</string>
+    <string name="onboarding_daily_choice_lifetime_detail">ਇੱਕ ਵਾਰ ਭੁਗਤਾਨ ਕਰੋ। ਕੋਈ ਗਾਹਕੀ ਨਹੀਂ, ਰੱਦ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ।</string>
+    <string name="onboarding_daily_own_it">ਆਪਣਾ ਬਣਾਓ</string>
+    <string name="onboarding_daily_timeline_lifetime">ਅੱਜ · Google Play ਵੱਲੋਂ ਇੱਕ ਵਾਰ ਚਾਰਜ, ਫਿਰ ਰੋਜ਼ਾਨਾ ਨੋਟਸ ਚਾਲੂ ਹੋ ਜਾਂਦੇ ਹਨ</string>
+    <string name="onboarding_daily_buy_lifetime">ਉਮਰ ਭਰ ਲਈ ਖਰੀਦੋ · %1$s</string>
 </resources>

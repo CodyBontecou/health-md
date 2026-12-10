@@ -1665,4 +1665,11 @@
     <string name="trial_reminder_title">Health.md ট্রায়াল শীঘ্রই শেষ হচ্ছে</string>
     <string name="trial_reminder_body">আপনার বিনামূল্যের ট্রায়াল %1$s-এ শেষ হবে। তার আগে Google Play-তে বাতিল না করলে আপনার কাছ থেকে %2$s নেওয়া হবে।</string>
     <string name="trial_reminder_body_no_price">আপনার বিনামূল্যের ট্রায়াল %1$s-এ শেষ হবে। তার আগে Google Play-তে বাতিল না করলে তখন আপনার সাবস্ক্রিপশন শুরু হবে।</string>
+    <string name="onboarding_daily_choice_label">কীভাবে পেমেন্ট করবেন</string>
+    <string name="onboarding_daily_choice_trial_title">৭ দিন ফ্রি, তারপর বার্ষিক</string>
+    <string name="onboarding_daily_choice_trial_detail">৫ম দিনে রিমাইন্ডার, যেকোনো সময় বাতিল করুন।</string>
+    <string name="onboarding_daily_choice_lifetime_detail">একবার পেমেন্ট করুন। কোনো সাবস্ক্রিপশন নেই, বাতিল করার কিছু নেই।</string>
+    <string name="onboarding_daily_own_it">নিজের করে নিন</string>
+    <string name="onboarding_daily_timeline_lifetime">আজ · Google Play একবার চার্জ করবে, তারপর দৈনিক নোট চালু হবে</string>
+    <string name="onboarding_daily_buy_lifetime">আজীবন কিনুন · %1$s</string>
 </resources>

@@ -437,7 +437,7 @@
     <string name="individual_tracking_suggested_badge">Javasolt</string>
     <string name="organize_by_category_title">Rendezés kategória szerint</string>
     <string name="organize_by_category_subtitle">Bejegyzések csoportosítása kategória-almappákba</string>
-    <string name="no_history_title">Nincs exportelőzmény</string>
+    <string name="no_history_title">Nincs export-\nelőzmény</string>
     <string name="no_history_subtitle">Az exportjaid itt jelennek meg</string>
     <string name="section_export_history">Exportelőzmények</string>
     <string name="history_timestamp_format">%1$s, %2$s</string>
@@ -1383,4 +1383,11 @@
     <string name="trial_reminder_title">A Health.md próbaidőszaka hamarosan lejár</string>
     <string name="trial_reminder_body">Az ingyenes próbaidőszakod ekkor ér véget: %1$s. Ekkor számlázunk: %2$s, hacsak előtte nem mondod le a Google Playben.</string>
     <string name="trial_reminder_body_no_price">Az ingyenes próbaidőszakod ekkor ér véget: %1$s. Az előfizetésed ekkor indul, hacsak előtte nem mondod le a Google Playben.</string>
+    <string name="onboarding_daily_choice_label">Fizetés módja</string>
+    <string name="onboarding_daily_choice_trial_title">7 nap ingyen, utána évente</string>
+    <string name="onboarding_daily_choice_trial_detail">Emlékeztető az 5. napon, bármikor lemondható.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Egyszeri fizetés. Nincs előfizetés, nincs mit lemondani.</string>
+    <string name="onboarding_daily_own_it">Legyen a tiéd</string>
+    <string name="onboarding_daily_timeline_lifetime">Ma · A Google Play egyszer terhel, utána bekapcsolnak a napi jegyzetek</string>
+    <string name="onboarding_daily_buy_lifetime">Lifetime vásárlása · %1$s</string>
 </resources>

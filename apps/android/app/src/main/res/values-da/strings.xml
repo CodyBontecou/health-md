@@ -1383,4 +1383,11 @@
     <string name="trial_reminder_title">Prøveperioden for Health.md udløber snart</string>
     <string name="trial_reminder_body">Din gratis prøveperiode slutter %1$s. Du bliver faktureret %2$s, medmindre du opsiger i Google Play inden da.</string>
     <string name="trial_reminder_body_no_price">Din gratis prøveperiode slutter %1$s. Dit abonnement starter da, medmindre du opsiger i Google Play inden da.</string>
+    <string name="onboarding_daily_choice_label">Sådan betaler du</string>
+    <string name="onboarding_daily_choice_trial_title">7 dage gratis, derefter årligt</string>
+    <string name="onboarding_daily_choice_trial_detail">Påmindelse på dag 5, opsig når som helst.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Betal én gang. Intet abonnement, intet at opsige.</string>
+    <string name="onboarding_daily_own_it">Køb den</string>
+    <string name="onboarding_daily_timeline_lifetime">I dag · Google Play opkræver én gang, derefter slås daglige noter til</string>
+    <string name="onboarding_daily_buy_lifetime">Køb Livstid · %1$s</string>
 </resources>

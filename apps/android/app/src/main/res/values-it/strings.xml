@@ -78,4 +78,11 @@
     <string name="widget_label_last_night">Ultima notte</string>
     <string name="widget_label_seven_day_sleep">Sonno 7 giorni</string>
     <string name="widget_label_seven_day_average">Media 7 giorni</string>
+    <string name="onboarding_daily_choice_label">Come pagare</string>
+    <string name="onboarding_daily_choice_trial_title">7 giorni gratis, poi annuale</string>
+    <string name="onboarding_daily_choice_trial_detail">Promemoria il giorno 5, disdici quando vuoi.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Paghi una volta. Nessun abbonamento, niente da disdire.</string>
+    <string name="onboarding_daily_own_it">Tuo per sempre</string>
+    <string name="onboarding_daily_timeline_lifetime">Oggi · Addebito unico tramite Google Play, poi le note giornaliere si attivano</string>
+    <string name="onboarding_daily_buy_lifetime">Acquista a vita · %1$s</string>
 </resources>

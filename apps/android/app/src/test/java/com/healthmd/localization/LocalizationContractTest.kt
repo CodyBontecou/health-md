@@ -98,6 +98,13 @@ class LocalizationContractTest {
                 .that(localized.keys)
                 .containsExactlyElementsIn(expectedNames)
         }
+        // A locale the i18n train is still filling in may miss resources, never add unknown ones.
+        TranslationLocales.inProgress(resourceRoot()).forEach { locale ->
+            val localized = parseResources(resourceFile("values-$locale"))
+            assertWithMessage("unknown resource keys in values-$locale/strings.xml (in progress)")
+                .that(localized.keys - expectedNames)
+                .isEmpty()
+        }
     }
 
     @Test
@@ -108,7 +115,8 @@ class LocalizationContractTest {
             .filter { File(it, "strings.xml").isFile }
             .map { it.name.removePrefix("values-") }
 
-        assertThat(declaredLocales).containsExactlyElementsIn(supportedLocales)
+        // Complete locales must ship; other folders are locales the i18n train is filling in.
+        assertThat(declaredLocales).containsAtLeastElementsIn(supportedLocales)
         assertThat(File(resourceRoot, "resources.properties").readText().trim())
             .isEqualTo("unqualifiedResLocale=en-US")
         val buildConfiguration = File(appModuleRoot(), "build.gradle.kts").readText()
@@ -210,10 +218,15 @@ class LocalizationContractTest {
     fun localizedTemplateTokensAndLineBreaksMatchCanonicalResources() {
         val canonical = parseResources(resourceFile("values"))
 
-        supportedLocales.forEach { locale ->
+        TranslationLocales.declared(resourceRoot()).forEach { locale ->
             val localized = parseResources(resourceFile("values-$locale"))
             canonical.forEach { (name, expected) ->
-                val actual = localized.getValue(name)
+                // Complete locales have every name (checked above); one in progress may not yet.
+                val actual = if (TranslationLocales.isComplete(locale)) {
+                    localized.getValue(name)
+                } else {
+                    localized[name] ?: return@forEach
+                }
                 val expectedText = expected.values["other"]
                     ?: expected.values.values.firstOrNull().orEmpty()
                 val expectedTokens = templateTokenRegex.findAll(expectedText)
@@ -240,7 +253,7 @@ class LocalizationContractTest {
         val canonical = parseResources(resourceFile("values"))
             .filterValues { it.translatable != false }
 
-        supportedLocales.forEach { locale ->
+        TranslationLocales.declared(resourceRoot()).forEach { locale ->
             val localized = parseResources(resourceFile("values-$locale"))
             canonical.forEach { (name, expected) ->
                 val actual = localized[name] ?: return@forEach
@@ -396,10 +409,7 @@ class LocalizationContractTest {
     )
 
     private companion object {
-        val supportedLocales = listOf(
-            "ar", "bn", "de", "es", "fr", "hi", "ja", "kk",
-            "nl", "b+pa+Guru", "pt-rBR", "ro", "ru", "uk", "b+zh+Hans",
-        )
+        val supportedLocales = TranslationLocales.complete
         val formatArgumentRegex = Regex("%(?:\\d+\\$)?[a-zA-Z]")
         val templateTokenRegex = Regex(
             "\\{\\{[#/]?[A-Za-z_]+}}|\\{[A-Za-z][A-Za-z0-9_]*}",
