@@ -35,8 +35,8 @@ Disclosure: Health.md makes one of the options below. We read each project's own
 | [davidmosiah/apple-health-mcp](https://github.com/davidmosiah/apple-health-mcp) | `export.zip`, unzipped folder or `export.xml` | As of your last export | Node.js 20+ via `npx` | Not stated | Not stated | Yes, MIT |
 | [PhilipAD/health-export-mcp](https://github.com/PhilipAD/health-export-mcp) | `.health-cache.json` written by the MetricBridge iOS app | As of the app's last write | Node.js 18+ | Not stated | See listing | Yes, MIT |
 | [HealthyApps/health-auto-export-mcp-server](https://github.com/HealthyApps/health-auto-export-mcp-server) | The Health Auto Export iOS app | Read through the app on your phone | Node.js 18+ on the computer; app on the phone | Not stated | README: app needs Premium | Yes, MIT |
-| Health.md for Mac (bundled `healthmd-mcp`) | Fresh HealthKit reads through a connected iPhone | Fresh on request when Health.md is open on the iPhone | Signed helper in the Mac app; Health.md on iPhone | iPhone and Mac | See [App Store listing](https://apps.apple.com/us/app/health-md/id6757763969) | See [docs](/docs/mcp/) |
-| Health.md portable `healthmd mcp serve` (**unqualified preview**) | Direct, paired iPhone | Fresh per request | Standalone binary | macOS, Linux, Windows | See [docs](/docs/cli-direct/) | See [docs](/docs/release-status/) |
+| Health.md for Mac (bundled `healthmd-mcp`) | A local encrypted context on the Mac, refreshed from the connected iPhone on request | As of the last refresh; an explicit refresh reads the foreground iPhone | Signed helper in the Mac app; Health.md on iPhone | iPhone and Mac | See [App Store listing](https://apps.apple.com/us/app/health-md/id6757763969) | See [docs](/docs/mcp/) |
+| Health.md portable `healthmd mcp serve` (**unqualified preview**) | Direct, paired iPhone | Read from the iPhone on every request | Standalone binary | macOS, Linux, Windows | See [docs](/docs/cli-direct/) | See [docs](/docs/release-status/) |
 | Vaultbeat (App Store) | Encrypted copy synced from the phone, per its listing | Per listing | iPhone app plus a computer-side connector | iPhone; see listing | Listing shows in-app purchases | See listing |
 | Health MCP: Private Sync (App Store) | Encrypted copy synced to the cloud, per its listing | Per listing | iPhone app; remote MCP address or desktop connector | iPhone, iOS 18+ | Listing shows Free | See listing |
 
@@ -53,11 +53,11 @@ These read a file that you create on the phone and move to the computer, so they
 
 ## Which servers talk to a live iPhone?
 
-These ask an app on the phone each time, so you can get today's numbers without re-exporting. The phone has to be reachable.
+These get data from an app on the phone without a manual export, so you can have today's numbers without re-exporting. Some ask the phone on every request; others query a local copy that they refresh from the phone on request. The phone has to be reachable.
 
 - **HealthyApps/health-auto-export-mcp-server** provides "Apple Health data via the Health Auto Export app for iOS." Its README says the app must be installed "with Premium access" and that "Your computer and mobile device must be on the same Wi-Fi network." Node.js 18 or newer; MIT.
-- **Health.md for Mac** ships a signed `healthmd-mcp` helper. It does fresh HealthKit reads through the connected iPhone, with 21 fixed tools per the [MCP reference](/docs/mcp/).
-- **Health.md portable MCP.** `healthmd mcp serve` runs on macOS, Linux and Windows and pairs directly to an iPhone. It is an **unqualified preview**: no CLI and mobile pair is qualified for stable 1.0, as the [MCP reference](/docs/mcp/) and [release status](/docs/release-status/) say. The Mac helper and the preview are separate and do not share credentials or data.
+- **Health.md for Mac** ships a signed `healthmd-mcp` helper. It queries an encrypted local context on the Mac; an explicit refresh reads the connected, foreground iPhone and replaces that scope. It has 21 fixed tools per the [MCP reference](/docs/mcp/).
+- **Health.md portable MCP.** `healthmd mcp serve` runs on macOS, Linux and Windows and pairs directly to an iPhone, which it reads on every typed request. It is an **unqualified preview**: no CLI and mobile pair is qualified for stable 1.0, as the [MCP reference](/docs/mcp/) and [release status](/docs/release-status/) say. The Mac helper and the preview are separate and do not share credentials or data.
 
 ## Which options read a synced cloud copy?
 
@@ -78,7 +78,7 @@ If one of those covers you and you only want to chat on your phone, you can stop
 ## How do you choose?
 
 - You already have an `export.zip` and want SQL over years of history: an export-file server.
-- You want today's numbers without re-exporting: a live phone bridge, such as Health.md for Mac or Health Auto Export's bridge.
+- You want today's numbers without re-exporting: a phone-backed server, such as Health.md for Mac (refresh on request) or Health Auto Export's bridge.
 - You only want to chat on your phone: the native ChatGPT or Claude connection; no MCP needed.
 - You use Android and Health Connect: Health.md's typed MCP tools need an iPhone. Health Connect is a separate path; see [Health Connect export](/health-connect-export/).
 
@@ -96,7 +96,7 @@ If one of those covers you and you only want to chat on your phone, you can stop
 
 ## What should you check with live-bridge servers?
 
-- **The phone app must be open.** Health.md needs to be in the foreground on the iPhone when fresh work starts.
+- **The phone app must be open.** Health.md must be in the foreground on the iPhone when a refresh (Mac helper) or a request (portable preview) reads it.
 - **Network.** Same Wi-Fi, or Manual IP or Tailscale for the portable preview.
 - **Tools exposed.** List the tools your build exposes; counts differ between releases.
 - **Approval prompts.** Keep export tools on prompt. The [Codex config](/docs/mcp/) uses `approval_mode = "prompt"` for export tools.
