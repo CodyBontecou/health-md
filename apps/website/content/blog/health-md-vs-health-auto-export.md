@@ -67,7 +67,7 @@ Health Auto Export documents dedicated destination integrations in its [automati
 
 Both apps depend on iOS background execution and protected health data access. A scheduled time is a target. Verify the actual output after a run; neither app should be chosen on an assumption of guaranteed background delivery. See our [scheduling limits](/docs/scheduling/) and Health Auto Export's [automation FAQ](https://help.healthyapps.dev/en/health-auto-export/faq/).
 
-Both also document MCP access. Health.md's [bundled Mac MCP](/docs/mcp/) requires the Mac app open and a connected iPhone for fresh reads. The separate portable direct MCP is an explicitly unqualified preview. Health Auto Export's [server guide](https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/) describes an iPhone server that stays in the foreground, with local network access and client setup requirements. Check the intended topology before choosing either.
+Both also document MCP access. Health.md's [bundled Mac MCP](/docs/mcp/) requires the Mac app open and a connected iPhone for fresh reads. The separate portable direct MCP is an explicitly unqualified preview. Health Auto Export's [server guide](https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/) describes an iPhone server that stays in the foreground, with local network access and client setup requirements. Check the intended topology before choosing either. For more servers sorted by where they get data, see [Apple Health MCP servers compared](/blog/apple-health-mcp-servers/).
 
 ## Pricing and where the data goes
 

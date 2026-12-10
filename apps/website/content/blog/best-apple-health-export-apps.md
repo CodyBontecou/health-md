@@ -30,7 +30,7 @@ Pick this if you want:
 - **Built-in MQTT, Home Assistant, or cloud-drive automations:** Health Auto Export.
 - **A PDF to show a doctor, with a one-time price:** HealthSave.
 - **Record-level CSV or GPX workout routes:** HealthExport.
-- **AI or MCP access, or Android:** Health.md for the Mac MCP helper and Health Connect on Android; Health Auto Export and HealthExport also document AI/MCP options.
+- **AI or MCP access, or Android:** Health.md for the Mac MCP helper and Health Connect on Android; Health Auto Export and HealthExport also document AI/MCP options. For a comparison of Apple Health MCP servers by data source, see [Apple Health MCP servers compared](/blog/apple-health-mcp-servers/).
 
 Claude and ChatGPT also have their own Apple Health connections for eligible users; see [Apple Health and Claude](/blog/analyze-apple-health-with-claude/) and [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/).
 
