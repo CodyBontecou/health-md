@@ -438,8 +438,10 @@ test("hero uses official brand marks and licensed Lucide icons", async () => {
     access(path.join(ROOT, "assets/brand-icons/apple-health.png")),
     access(path.join(ROOT, "assets/brand-icons/health-connect.png")),
   ]);
-  assert.equal((index.match(/class="outcome-logo-card/g) ?? []).length, 14);
+  assert.equal((index.match(/class="outcome-logo-card/g) ?? []).length, 15);
   assert.match(index, /lucide-square-terminal/);
+  assert.match(index, /<div class="outcome outcome-files">\s*<span class="outcome-stack outcome-stack-four"[^>]*>\s*<span class="outcome-logo-card outcome-icon-card">\s*<svg class="markdown-mark"/);
+  assert.match(styles, /\.outcome-icon-card \.markdown-mark path\s*{[\s\S]*?fill:\s*currentColor/);
   assert.match(styles, /\.outcome-icon-card\s*{[\s\S]*?background:\s*rgba\(255, 255, 255, 0\.92\);[\s\S]*?color:\s*#101012/);
   assert.doesNotMatch(index, /sk_[A-Za-z0-9_-]+/);
   assert.match(styles, /\.outcome-stack\s*{[\s\S]*?width:\s*151px;[\s\S]*?display:\s*flex;[\s\S]*?flex:\s*0 0 151px/);
