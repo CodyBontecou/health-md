@@ -1814,10 +1814,10 @@
     <string name="trial_reminder_body">Ваш бесплатный пробный период закончится %1$s. С вас спишут %2$s, если вы не отмените подписку в Google Play до этого.</string>
     <string name="trial_reminder_body_no_price">Ваш бесплатный пробный период закончится %1$s. Тогда начнётся подписка, если вы не отмените её в Google Play до этого.</string>
     <string name="onboarding_daily_choice_label">Способ оплаты</string>
-    <string name="onboarding_daily_choice_trial_title">7 дней бесплатно, затем ежегодно</string>
-    <string name="onboarding_daily_choice_trial_detail">Напоминание на 5-й день, отмена в любой момент.</string>
-    <string name="onboarding_daily_choice_lifetime_detail">Платите один раз. Без подписки, нечего отменять.</string>
-    <string name="onboarding_daily_own_it">Навсегда</string>
-    <string name="onboarding_daily_timeline_lifetime">Сегодня · Однократное списание через Google Play, затем включаются ежедневные заметки</string>
+    <string name="onboarding_daily_choice_trial_title">7 дней бесплатно, затем годовая подписка</string>
+    <string name="onboarding_daily_choice_trial_detail">Напоминание на 5-й день, отмена в любое время.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Один платёж. Без подписки, отменять нечего.</string>
+    <string name="onboarding_daily_own_it">Купить навсегда</string>
+    <string name="onboarding_daily_timeline_lifetime">Сегодня · Единоразовое списание через Google Play, затем включаются ежедневные заметки</string>
     <string name="onboarding_daily_buy_lifetime">Купить навсегда · %1$s</string>
 </resources>

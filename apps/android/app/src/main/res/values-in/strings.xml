@@ -1384,7 +1384,7 @@
     <string name="trial_reminder_body">Uji coba gratis Anda berakhir %1$s. Anda akan ditagih %2$s kecuali Anda membatalkan di Google Play sebelum itu.</string>
     <string name="trial_reminder_body_no_price">Uji coba gratis Anda berakhir %1$s. Langganan Anda dimulai saat itu kecuali Anda membatalkan di Google Play sebelumnya.</string>
     <string name="onboarding_daily_choice_label">Cara membayar</string>
-    <string name="onboarding_daily_choice_trial_title">7 hari gratis, lalu tahunan</string>
+    <string name="onboarding_daily_choice_trial_title">Gratis 7 hari, lalu tahunan</string>
     <string name="onboarding_daily_choice_trial_detail">Pengingat di hari ke-5, batalkan kapan saja.</string>
     <string name="onboarding_daily_choice_lifetime_detail">Bayar sekali. Tanpa langganan, tidak ada yang perlu dibatalkan.</string>
     <string name="onboarding_daily_own_it">Miliki selamanya</string>

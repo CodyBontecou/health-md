@@ -1384,10 +1384,10 @@
     <string name="trial_reminder_body">תקופת הניסיון החינמית מסתיימת ב-%1$s. תחויבו ב-%2$s אלא אם תבטלו ב-Google Play לפני כן.</string>
     <string name="trial_reminder_body_no_price">תקופת הניסיון החינמית מסתיימת ב-%1$s. המנוי יתחיל אז אלא אם תבטלו ב-Google Play לפני כן.</string>
     <string name="onboarding_daily_choice_label">אופן התשלום</string>
-    <string name="onboarding_daily_choice_trial_title">7 ימים חינם, ואחר כך שנתי</string>
-    <string name="onboarding_daily_choice_trial_detail">תזכורת ביום 5, אפשר לבטל בכל עת.</string>
-    <string name="onboarding_daily_choice_lifetime_detail">משלמים פעם אחת. בלי מינוי, אין מה לבטל.</string>
-    <string name="onboarding_daily_own_it">שלך לתמיד</string>
-    <string name="onboarding_daily_timeline_lifetime">היום · חיוב חד-פעמי דרך Google Play, ואז ההערות היומיות מופעלות</string>
-    <string name="onboarding_daily_buy_lifetime">רכישה לכל החיים · %1$s</string>
+    <string name="onboarding_daily_choice_trial_title">7 ימים בחינם, ואז מנוי שנתי</string>
+    <string name="onboarding_daily_choice_trial_detail">תזכורת ביום 5, ביטול בכל עת.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">תשלום חד-פעמי. בלי מנוי, בלי מה לבטל.</string>
+    <string name="onboarding_daily_own_it">לקנות ולהחזיק</string>
+    <string name="onboarding_daily_timeline_lifetime">היום · חיוב חד-פעמי דרך Google Play, ואז הערות יומיות מופעלות</string>
+    <string name="onboarding_daily_buy_lifetime">רכישת גישה לכל החיים · %1$s</string>
 </resources>

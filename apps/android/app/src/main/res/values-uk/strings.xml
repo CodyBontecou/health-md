@@ -1814,10 +1814,10 @@
     <string name="trial_reminder_body">Ваш безкоштовний пробний період закінчиться %1$s. З вас буде списано %2$s, якщо ви не скасуєте підписку в Google Play до цього.</string>
     <string name="trial_reminder_body_no_price">Ваш безкоштовний пробний період закінчиться %1$s. Тоді почнеться підписка, якщо ви не скасуєте її в Google Play до цього.</string>
     <string name="onboarding_daily_choice_label">Спосіб оплати</string>
-    <string name="onboarding_daily_choice_trial_title">7 днів безкоштовно, потім щорічно</string>
-    <string name="onboarding_daily_choice_trial_detail">Нагадування на 5-й день, скасування будь-коли.</string>
-    <string name="onboarding_daily_choice_lifetime_detail">Платите один раз. Без передплати, нічого скасовувати.</string>
-    <string name="onboarding_daily_own_it">Назавжди</string>
-    <string name="onboarding_daily_timeline_lifetime">Сьогодні · Одноразове списання через Google Play, потім вмикаються щоденні нотатки</string>
-    <string name="onboarding_daily_buy_lifetime">Купити довічно · %1$s</string>
+    <string name="onboarding_daily_choice_trial_title">7 днів безкоштовно, далі щорічна передплата</string>
+    <string name="onboarding_daily_choice_trial_detail">Нагадування на 5-й день, скасувати можна будь-коли.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Одноразова оплата. Без передплати, нічого скасовувати.</string>
+    <string name="onboarding_daily_own_it">Купити назавжди</string>
+    <string name="onboarding_daily_timeline_lifetime">Сьогодні · Google Play спише кошти один раз, після цього щоденні нотатки ввімкнуться</string>
+    <string name="onboarding_daily_buy_lifetime">Купити назавжди · %1$s</string>
 </resources>
