@@ -37,6 +37,8 @@ Apple's [Health data instructions](https://support.apple.com/guide/iphone/share-
 
 For source-record archives, read the [format guide](/docs/format/) and [canonical record reference](/docs/reference/canonical-healthkit-records/) first.
 
+To compare your weight trend with Apple Watch calories, see the [calories-vs-weight check](/blog/apple-watch-calories-active-resting-export/).
+
 ## Find weight in Apple's export.xml
 
 Apple defines [body mass](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/bodymass) as discrete measurements, and they appear in the archive as `<Record>` elements. This fictional excerpt uses only attributes that the export DTDs declare for `Record` (`type`, `sourceName`, `unit`, `creationDate`, `startDate`, `endDate`, `value`):
