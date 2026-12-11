@@ -1691,4 +1691,11 @@
     <string name="trial_reminder_title">Health.md-Testphase endet bald</string>
     <string name="trial_reminder_body">Deine kostenlose Testphase endet am %1$s. Dir werden %2$s berechnet, wenn du nicht vorher in Google Play kündigst.</string>
     <string name="trial_reminder_body_no_price">Deine kostenlose Testphase endet am %1$s. Dann beginnt dein Abo, wenn du nicht vorher in Google Play kündigst.</string>
+    <string name="onboarding_daily_choice_label">Zahlungsart</string>
+    <string name="onboarding_daily_choice_trial_title">7 Tage kostenlos, dann jährlich</string>
+    <string name="onboarding_daily_choice_trial_detail">Erinnerung an Tag 5, jederzeit kündbar.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Einmal zahlen. Kein Abo, nichts zu kündigen.</string>
+    <string name="onboarding_daily_own_it">Besitzen</string>
+    <string name="onboarding_daily_timeline_lifetime">Heute · Einmalige Abbuchung über Google Play, dann werden die täglichen Notizen aktiviert</string>
+    <string name="onboarding_daily_buy_lifetime">Lifetime kaufen · %1$s</string>
 </resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">상세 수준</string>
+    <string name="m3_tools_diagnostics_subsystem">하위 시스템</string>
+    <string name="m3_tools_diagnostics_time_range">시간 범위</string>
+    <string name="m3_tools_diagnostics_events">최근 이벤트</string>
+    <string name="m3_tools_diagnostics_files">번들 파일</string>
+    <string name="m3_tools_direct_cli_pairing">컴퓨터와 페어링</string>
+    <string name="m3_tools_direct_cli_manual">직접 입력</string>
+    <string name="m3_tools_direct_cli_computer">페어링된 컴퓨터</string>
+    <string name="m3_tools_direct_cli_export">내보내기</string>
+    <string name="m3_tools_clinic_title">클리닉 접근</string>
+    <string name="m3_tools_clinic_intro">클리닉이 승인된 엔드포인트로의 전송을 지원할 수 있습니다. 공유할 항목은 직접 선택합니다. 다른 내보내기 대상은 본인의 Health.md 이용 권한이 필요합니다.</string>
+    <string name="m3_tools_clinic_storage_unavailable">휴대전화 잠금을 해제하고 다시 시도하세요. 클리닉 접근 정보를 안전하게 읽을 수 없습니다.</string>
+    <string name="m3_tools_clinic_fallback_name">클리닉</string>
+    <string name="m3_tools_clinic_sharing">공유</string>
+    <string name="m3_tools_clinic_allow_sharing">이 클리닉과 공유 허용</string>
+    <string name="m3_tools_clinic_sharing_description">Health.md에서 선택한 지표와 날짜만 전송됩니다. 예약 실행은 저장된 선택 항목을 사용합니다. 공유를 끄면 이후 클리닉 업로드가 중단되지만, 클리닉이 이미 받은 사본은 삭제되지 않습니다.</string>
+    <string name="m3_tools_clinic_upload_token">클리닉 업로드 토큰(선택 사항)</string>
+    <string name="m3_tools_clinic_upload_token_description">클리닉에서 개인 업로드 토큰을 제공한 경우 여기에 입력하세요. 안전하게 저장되며 이 클리닉의 승인된 엔드포인트에만 사용됩니다.</string>
+    <string name="m3_tools_clinic_use_destination">클리닉 대상 사용</string>
+    <string name="m3_tools_clinic_sync_requests">동기화 요청</string>
+    <string name="m3_tools_clinic_allow_sync">이 클리닉의 동기화 요청 허용</string>
+    <string name="m3_tools_clinic_sync_description">클리닉에서 최신 데이터를 요청하는 알림을 보낼 수 있습니다. 알림을 탭하기 전에는 아무것도 전송되지 않으며, 탭하면 어제와 오늘의 데이터가 이 클리닉과 공유됩니다. 끄면 새 요청이 중단됩니다.</string>
+    <string name="m3_tools_clinic_invitation">초대</string>
+    <string name="m3_tools_clinic_invitation_code">초대 코드</string>
+    <string name="m3_tools_clinic_accept_invitation">초대 수락</string>
+    <string name="m3_tools_clinic_not_configured">이 버전의 Health.md에서는 클리닉 접근이 설정되어 있지 않습니다.</string>
+    <string name="m3_tools_clinic_enrollment_pending">초대가 안전하게 저장되었습니다. 다시 시도하여 등록을 완료하세요. 새 코드는 필요하지 않습니다.</string>
+    <string name="m3_tools_clinic_retry_enrollment">등록 다시 시도</string>
+    <string name="m3_tools_clinic_refresh">클리닉 접근 새로고침</string>
+    <string name="m3_tools_clinic_disconnect_clinic">클리닉 연결 해제</string>
+    <string name="m3_tools_clinic_error">클리닉 접근을 업데이트할 수 없습니다. 연결을 확인하거나 저장된 등록을 다시 시도하세요.</string>
+    <string name="m3_tools_clinic_disconnect_question">이 클리닉 연결을 해제할까요?</string>
+    <string name="m3_tools_clinic_disconnect_body">클리닉이 지원하는 공유가 중단됩니다. 직접 구매한 이용 권한과 기기 내 건강 데이터는 계속 사용할 수 있습니다.</string>
+    <string name="m3_tools_clinic_disconnect">연결 해제</string>
+    <string name="m3_tools_clinic_sync_sharing_required">먼저 이 클리닉과 공유를 허용하세요.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">이 버전의 Health.md에서는 동기화 요청을 사용할 수 없습니다.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">알림 권한이 허용되지 않았습니다. 설정에서 Health.md의 알림을 허용하세요.</string>
+    <string name="m3_tools_clinic_sync_wake_service">알림 서비스를 사용할 수 없습니다. 나중에 다시 시도하세요.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">클리닉에 연결할 수 없습니다. 나중에 다시 시도하세요.</string>
+    <string name="m3_tools_clinic_sync_storage">휴대전화 잠금을 해제하고 다시 시도하세요. 요청 키를 안전하게 저장할 수 없습니다.</string>
+</resources>
