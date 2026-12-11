@@ -9,7 +9,7 @@ platform: apple
 related:
   - export-apple-health-workouts
   - export-apple-health-steps-data
-  - apple-health-to-excel
+  - apple-watch-calories-active-resting-export
 draft: false
 verified: "2026-11-25"
 verified_by: "Claude (agent)"
