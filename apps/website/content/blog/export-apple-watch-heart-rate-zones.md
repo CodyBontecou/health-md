@@ -77,11 +77,11 @@ Fictional sample of the Markdown table (not real data; ranges follow the 174 bpm
 ```markdown
 | Zone | Label | Range | Time |
 |---|---|---|---|
-| Zone 1 | Recovery | 87-104 bpm | 4:10 |
-| Zone 2 | Aerobic | 105-121 bpm | 12:30 |
+| Zone 1 | Recovery | 87-103 bpm | 4:10 |
+| Zone 2 | Aerobic | 104-121 bpm | 12:30 |
 | Zone 3 | Tempo | 122-138 bpm | 18:05 |
-| Zone 4 | Threshold | 139-155 bpm | 6:40 |
-| Zone 5 | Max | 156-174 bpm | — |
+| Zone 4 | Threshold | 139-156 bpm | 6:40 |
+| Zone 5 | Max | 157-174 bpm | — |
 ```
 
 **Steps:**

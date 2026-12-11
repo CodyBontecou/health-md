@@ -12,7 +12,7 @@ Verified: 2026-12-11 by Claude (agent), method: traced. No device run.
 - [x] `heart_rate_zones` frontmatter zoneN with label, range, seconds, duration: `Export/ExportHelpers.swift` 305-312.
 - [x] Entry notes: `Managers/IndividualEntryExporter.swift` 444 (frontmatter) and 561-570 (table under "## Heart Rate Zones").
 - [x] JSON workout `timeSeries.heartRate` with timestamp and value: `Export/JSONExporter.swift` ~1148-1160. No zone output in JSON (grep of JSONExporter/CSVExporter: no zone code).
-- [x] Sample table and Python are fictional and labeled; ranges consistent with 174 reference (87-104, 105-121, 122-138, 139-155, 156-174).
+- [x] Sample table and Python are fictional and labeled; ranges match the code for a 174 reference: boundaries round(174*p) = 87, 104, 122, 139, 157, 174; upper bound = next boundary - 1, last = 174 (HealthData.swift 1359-1363) giving 87-103, 104-121, 122-138, 139-156, 157-174.
 - [x] Sample-gap and paused-time explanations follow the HealthData.swift loop; wrist-reading note is general, no numbers.
 - [x] Privacy/Cloud wording matches the other Apple Watch guides.
 - [x] No training or medical advice, no Apple formula claim.
