@@ -1632,4 +1632,11 @@
     <string name="trial_reminder_title">Health.md сынақ кезеңі жақында аяқталады</string>
     <string name="trial_reminder_body">Тегін сынақ кезеңіңіз %1$s аяқталады. Оған дейін Google Play-де бас тартпасаңыз, %2$s алынады.</string>
     <string name="trial_reminder_body_no_price">Тегін сынақ кезеңіңіз %1$s аяқталады. Оған дейін Google Play-де бас тартпасаңыз, жазылымыңыз сол кезде басталады.</string>
+    <string name="onboarding_daily_choice_label">Төлем тәсілі</string>
+    <string name="onboarding_daily_choice_trial_title">7 күн тегін, кейін жылдық</string>
+    <string name="onboarding_daily_choice_trial_detail">5-күні еске салу, кез келген уақытта бас тартуға болады.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Бір рет төлейсіз. Жазылым жоқ, бас тартатын ештеңе жоқ.</string>
+    <string name="onboarding_daily_own_it">Біржола алу</string>
+    <string name="onboarding_daily_timeline_lifetime">Бүгін · Google Play бір рет төлем алады, содан кейін күнделікті жазбалар қосылады</string>
+    <string name="onboarding_daily_buy_lifetime">Өмір бойы нұсқасын сатып алу · %1$s</string>
 </resources>

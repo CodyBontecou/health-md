@@ -437,7 +437,7 @@
     <string name="individual_tracking_suggested_badge">Ehdotettu</string>
     <string name="organize_by_category_title">Järjestä kategorioittain</string>
     <string name="organize_by_category_subtitle">Ryhmittele merkinnät kategorioiden alikansioihin</string>
-    <string name="no_history_title">Ei vientihistoriaa</string>
+    <string name="no_history_title">Ei vienti-\nhistoriaa</string>
     <string name="no_history_subtitle">Viennit näkyvät täällä</string>
     <string name="section_export_history">Vientihistoria</string>
     <string name="history_timestamp_format">%1$s klo %2$s</string>

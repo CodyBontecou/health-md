@@ -437,7 +437,7 @@
     <string name="individual_tracking_suggested_badge">Javasolt</string>
     <string name="organize_by_category_title">Rendezés kategória szerint</string>
     <string name="organize_by_category_subtitle">Bejegyzések csoportosítása kategória-almappákba</string>
-    <string name="no_history_title">Nincs exportelőzmény</string>
+    <string name="no_history_title">Nincs export-\nelőzmény</string>
     <string name="no_history_subtitle">Az exportjaid itt jelennek meg</string>
     <string name="section_export_history">Exportelőzmények</string>
     <string name="history_timestamp_format">%1$s, %2$s</string>

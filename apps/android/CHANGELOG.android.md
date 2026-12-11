@@ -13,7 +13,7 @@ section): the app hides entries newer than its own version. CI requires an entry
 ## [3.5.9] - 2026-12-10
 
 ### Added
-- On the last setup step, "Make it daily?", you can now buy Lifetime outright instead of starting the trial.
+- On the last setup step, "Make it daily?", you can now buy Lifetime outright instead of starting the trial. <!-- play -->
 
 ### Fixed
 - Choosing "Choose fields…" for a metric no longer loses the fields you picked when you save.

@@ -17,14 +17,25 @@ class RedesignLocalizationTest {
         assertThat(locales).isNotEmpty()
         locales.forEach { folder ->
             val file = File(folder, "redesign.xml")
+            // A locale the i18n train is still filling in (TranslationLocales) may miss strings
+            // or the whole file, but never adds unknown ones or changes their arguments.
+            val complete = TranslationLocales.isComplete(folder.name.removePrefix("values-"))
+            if (!complete && !file.isFile) return@forEach
             assertWithMessage("${folder.name}/redesign.xml exists").that(file.isFile).isTrue()
             val localized = strings(file)
-            assertWithMessage("keys in ${folder.name}/redesign.xml")
-                .that(localized.keys)
-                .containsExactlyElementsIn(canonical.keys)
+            if (complete) {
+                assertWithMessage("keys in ${folder.name}/redesign.xml")
+                    .that(localized.keys)
+                    .containsExactlyElementsIn(canonical.keys)
+            } else {
+                assertWithMessage("unknown keys in ${folder.name}/redesign.xml (in progress)")
+                    .that(localized.keys - canonical.keys)
+                    .isEmpty()
+            }
             canonical.forEach { (name, value) ->
+                val translated = localized[name] ?: return@forEach
                 assertWithMessage("format arguments of $name in ${folder.name}")
-                    .that(arguments(localized.getValue(name)))
+                    .that(arguments(translated))
                     .containsExactlyElementsIn(arguments(value))
             }
         }
@@ -36,8 +47,16 @@ class RedesignLocalizationTest {
             .map { File(it, "redesign.xml") }
             .filter { it.isFile }
             .forEach { file ->
+                val strings = strings(file)
+                val locale = file.parentFile.name.removePrefix("values")
+                // A locale still in progress may not have it yet; every other folder must.
+                if ("automations_subtitle" !in strings &&
+                    locale.isNotEmpty() && !TranslationLocales.isComplete(locale.removePrefix("-"))
+                ) {
+                    return@forEach
+                }
                 assertWithMessage("automations_subtitle in ${file.parentFile.name}")
-                    .that(strings(file).getValue("automations_subtitle"))
+                    .that(strings.getValue("automations_subtitle"))
                     .contains("healthmd")
             }
     }
