@@ -23,6 +23,8 @@ tags:
 
 **Apple Health has no per-metric heart-rate export.** The built-in route is **Profile → Export All Health Data**, which creates `export.zip` containing `export.xml`, where heart rate is stored as `HKQuantityTypeIdentifierHeartRate` records mixed in with every other data type. Health.md is the alternative when you want daily CSV or JSON files with only the heart metrics you pick, from Apple Health data on your iPhone, including Apple Watch readings.
 
+For Apple's zones and per-workout time in zone, see [Apple Watch heart rate zones](/blog/export-apple-watch-heart-rate-zones/).
+
 ## Choose your route
 
 | What you need | Route |

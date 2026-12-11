@@ -7,7 +7,7 @@ updated: "2026-12-09"
 category: "Export guide"
 related:
   - export-apple-health-workouts
-  - export-apple-watch-vo2-max
+  - export-apple-watch-heart-rate-zones
   - export-apple-watch-resting-heart-rate
 draft: false
 verified: "2026-12-09"
@@ -102,6 +102,8 @@ Apple's pages we read don't explain this, so we don't guess. A source-archive re
 Apple's training load page is in the Apple Watch User Guide and describes the Activity app on the watch. We found no statement about other routes.
 
 ## Keep your effort ratings as files
+
+For the per-workout heart rate side, see [Apple Watch heart rate zones and time in zone](/blog/export-apple-watch-heart-rate-zones/).
 
 If you want effort ratings as files alongside the rest of your workouts, Health.md writes your Apple Health data to a folder you choose, using the local folder export workflow. Health.md Cloud is a separate, opt-in, single-owner pilot that is not generally available, and the folder export doesn't use it.
 
