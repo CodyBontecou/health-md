@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">클리닉 대상</string>
+    <string name="m3_schedule_clinic_destination_body">이 대상은 클리닉에서 관리합니다. 클리닉 접근에서 선택하거나 공유를 관리하세요. 다른 대상은 본인의 Health.md 이용 권한이 필요합니다.</string>
+</resources>

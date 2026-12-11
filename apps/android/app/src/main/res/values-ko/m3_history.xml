@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">성공</string>
+    <string name="m3_history_status_partial">일부 성공</string>
+    <string name="m3_history_status_failed">실패</string>
+</resources>

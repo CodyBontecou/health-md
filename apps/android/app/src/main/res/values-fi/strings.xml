@@ -1383,4 +1383,11 @@
     <string name="trial_reminder_title">Health.md-kokeilu päättyy pian</string>
     <string name="trial_reminder_body">Ilmainen kokeilusi päättyy %1$s. Sinua laskutetaan %2$s, ellet peruuta tilausta Google Playssa ennen sitä.</string>
     <string name="trial_reminder_body_no_price">Ilmainen kokeilusi päättyy %1$s. Tilauksesi alkaa silloin, ellet peruuta sitä Google Playssa ennen sitä.</string>
+    <string name="onboarding_daily_choice_label">Maksutapa</string>
+    <string name="onboarding_daily_choice_trial_title">7 päivää ilmaiseksi, sitten vuositilaus</string>
+    <string name="onboarding_daily_choice_trial_detail">Muistutus päivänä 5, peruuta milloin tahansa.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Maksa kerran. Ei tilausta, ei mitään peruttavaa.</string>
+    <string name="onboarding_daily_own_it">Osta omaksi</string>
+    <string name="onboarding_daily_timeline_lifetime">Tänään · Google Play veloittaa kerran, sitten päivittäiset muistiinpanot otetaan käyttöön</string>
+    <string name="onboarding_daily_buy_lifetime">Osta ikuinen · %1$s</string>
 </resources>

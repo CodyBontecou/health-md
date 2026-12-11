@@ -1924,4 +1924,11 @@
     <string name="trial_reminder_title">الفترة التجريبية لـ Health.md تنتهي قريبًا</string>
     <string name="trial_reminder_body">تنتهي فترتك التجريبية المجانية في %1$s. سيتم تحصيل %2$s ما لم تُلغِ في Google Play قبل ذلك.</string>
     <string name="trial_reminder_body_no_price">تنتهي فترتك التجريبية المجانية في %1$s. سيبدأ اشتراكك حينها ما لم تُلغِ في Google Play قبل ذلك.</string>
+    <string name="onboarding_daily_choice_label">طريقة الدفع</string>
+    <string name="onboarding_daily_choice_trial_title">7 أيام مجانًا، ثم اشتراك سنوي</string>
+    <string name="onboarding_daily_choice_trial_detail">تذكير في اليوم 5، وألغِ في أي وقت.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">ادفع مرة واحدة. بلا اشتراك، ولا شيء لإلغائه.</string>
+    <string name="onboarding_daily_own_it">امتلكه</string>
+    <string name="onboarding_daily_timeline_lifetime">اليوم · تُحصَّل الرسوم مرة واحدة عبر Google Play، ثم تُفعَّل الملاحظات اليومية</string>
+    <string name="onboarding_daily_buy_lifetime">شراء مدى الحياة · %1$s</string>
 </resources>
