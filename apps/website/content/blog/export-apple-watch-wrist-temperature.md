@@ -32,7 +32,7 @@ Apple says Sleep Focus "must be enabled for at least 4 hours a night for about 5
 ## Where to see it
 
 - **iPhone:** per Apple's article, open **Health**, search for **Body Measurements**, then select **Wrist Temperature**. Menus differ slightly between iOS versions, so check your own iPhone.
-- **Apple Watch:** Apple's [Vitals guide](https://support.apple.com/guide/watch/apd15aa7ed96) lists wrist temperature among the overnight metrics in the Vitals app, and the [overnight vitals article](https://support.apple.com/120142) describes the app.
+- **Apple Watch:** Apple's [Vitals guide](https://support.apple.com/guide/watch/apd15aa7ed96) lists wrist temperature among the overnight metrics in the Vitals app, and the [overnight vitals article](https://support.apple.com/120142) describes the app; our [Vitals app guide](/blog/apple-watch-vitals-app/) covers what it shows and how to export the metrics behind it.
 - **Cycle Tracking:** Apple says wrist temperature can be used to provide "retrospective ovulation estimates and improve period predictions." To export logged period data, see [export Apple Health Cycle Tracking data](/blog/export-apple-health-cycle-tracking/).
 
 ## Why it says Needs More Data or nothing shows

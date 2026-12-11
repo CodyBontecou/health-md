@@ -93,7 +93,7 @@ Resting heart rate is a separate bpm value; see [resting heart rate, walking ave
 
 ## Troubleshooting
 
-Looking for another overnight Vitals metric? See the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/).
+Looking for another overnight Vitals metric? See the [Apple Watch Vitals app guide](/blog/apple-watch-vitals-app/) for the full list, or the [Apple Watch respiratory rate guide](/blog/export-apple-health-respiratory-rate/).
 
 - **Daily HRV appears but no samples:** enable Detailed Time-Series and confirm Heart Rate Variability is selected. Summary alone does not request the HRV sample array.
 - **Heart rate appears but HRV does not:** check the separate HRV selection and SDNN records in Apple Health; bpm readings are not HRV measurements.
