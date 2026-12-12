@@ -206,6 +206,7 @@ struct SettingsScreen: View {
                             systemImage: "doc.text.fill", tile: .settingsTileGray,
                             showsDivider: true
                         ) { open(.clinicianReport) }
+                        .accessibilityIdentifier("glass.settings.clinicianReport")
                         if usesTwoPanes {
                             GlassSettingsRow(
                                 title: String(localized: "App & support"),
