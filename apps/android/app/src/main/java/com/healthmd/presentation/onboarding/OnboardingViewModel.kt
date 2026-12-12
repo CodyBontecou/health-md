@@ -582,18 +582,22 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    /** Records the onboarding export result shown on Make it daily. */
+    /**
+     * Records the onboarding export result shown on Make it daily. Leaving the First note step
+     * without a save (Continue without saving, Finish, or the free export already used) is
+     * `skipped`, the same as iOS.
+     */
     fun onNotesSaved(count: Int?) {
-        if (count != null) milestones.record(MilestoneName.FIRST_NOTE_RESULT, MilestoneLabels.FIRST_NOTE_SAVED)
+        milestones.record(
+            MilestoneName.FIRST_NOTE_RESULT,
+            if (count != null) MilestoneLabels.FIRST_NOTE_SAVED else MilestoneLabels.FIRST_NOTE_SKIPPED,
+        )
         _uiState.update { it.copy(savedNoteCount = count) }
         goTo(OnboardingStep.DAILY)
     }
 
     /** "Continue without saving" on the First note step. */
-    fun continueWithoutSaving() {
-        milestones.record(MilestoneName.FIRST_NOTE_RESULT, MilestoneLabels.FIRST_NOTE_SKIPPED)
-        onNotesSaved(null)
-    }
+    fun continueWithoutSaving() = onNotesSaved(null)
 
     // endregion
 

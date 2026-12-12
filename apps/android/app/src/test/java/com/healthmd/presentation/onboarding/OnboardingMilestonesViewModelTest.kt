@@ -113,9 +113,18 @@ class OnboardingMilestonesViewModelTest {
         advanceUntilIdle()
         vm.onNotesSaved(7)
         vm.continueWithoutSaving()
-        vm.onNotesSaved(null) // Finish / free export used: not "Continue without saving"
         assertThat(milestones.events.filter { it.first == "first_note_result" })
             .containsExactly("first_note_result" to "saved", "first_note_result" to "skipped").inOrder()
+    }
+
+    @Test
+    fun leavingFirstNoteByFinishWithoutSavingIsSkipped() = runTest {
+        // Finish / free export already used: no save, so `skipped` (iOS parity).
+        val vm = viewModel()
+        advanceUntilIdle()
+        vm.onNotesSaved(null)
+        assertThat(milestones.events.filter { it.first == "first_note_result" })
+            .containsExactly("first_note_result" to "skipped")
     }
 
     @Test
