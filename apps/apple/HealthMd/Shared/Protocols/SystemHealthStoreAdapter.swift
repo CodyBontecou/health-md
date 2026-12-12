@@ -2156,11 +2156,11 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
             return []
         }
 
-        let order: SortOrder = ascending ? .forward : .reverse
+        // `limit` applies to the merged result, so the sources are queried without one.
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.correlation(type: correlationType, predicate: predicate)],
-            sortDescriptors: [SortDescriptor(\.startDate, order: order)],
-            limit: limit
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
+            limit: nil
         )
         let correlations = try await executeHealthKitQuery(
             operation: "queryBloodPressureSamples",
@@ -2170,7 +2170,7 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
         }
         let unit = HKUnit.millimeterOfMercury()
 
-        var pairedComponentUUIDs = Set<UUID>()
+        var componentUUIDs = Set<UUID>()
         var results: [BloodPressureSampleValue] = correlations.compactMap { correlation in
             guard let systolic = correlation.objects(for: systolicType)
                 .compactMap({ $0 as? HKQuantitySample })
@@ -2180,8 +2180,8 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 .first else {
                 return nil
             }
-            pairedComponentUUIDs.insert(systolic.uuid)
-            pairedComponentUUIDs.insert(diastolic.uuid)
+            componentUUIDs.insert(systolic.uuid)
+            componentUUIDs.insert(diastolic.uuid)
 
             return BloodPressureSampleValue(
                 correlationUUID: correlation.uuid,
@@ -2195,56 +2195,35 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
             )
         }
 
-        // Some apps/devices (e.g. OMRON) write systolic and diastolic as standalone
-        // quantity samples without a blood-pressure correlation. Pair those by source
-        // and start time so the readings are not dropped from the time series.
-        let systolicSamples = try await standaloneBloodPressureSamples(type: systolicType, predicate: predicate)
-            .filter { !pairedComponentUUIDs.contains($0.uuid) }
-        var diastolicPool = try await standaloneBloodPressureSamples(type: diastolicType, predicate: predicate)
-            .filter { !pairedComponentUUIDs.contains($0.uuid) }
-        for systolic in systolicSamples {
-            let bundle = systolic.sourceRevision.source.bundleIdentifier
-            let candidates = diastolicPool.enumerated().filter {
-                $0.element.sourceRevision.source.bundleIdentifier == bundle
-                    && abs($0.element.startDate.timeIntervalSince(systolic.startDate)) <= 60
+        // Standalone systolic/diastolic samples (no correlation), e.g. from OMRON.
+        func standalone(_ type: HKQuantityType) async throws -> [StandaloneBloodPressureComponent] {
+            let descriptor = HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: type, predicate: predicate)],
+                sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
+                limit: nil
+            )
+            let samples = try await executeHealthKitQuery(
+                operation: "queryBloodPressureSamples",
+                typeIdentifier: type.identifier
+            ) {
+                try await descriptor.result(for: self.store)
             }
-            guard let match = candidates.min(by: {
-                abs($0.element.startDate.timeIntervalSince(systolic.startDate))
-                    < abs($1.element.startDate.timeIntervalSince(systolic.startDate))
-            }) else { continue }
-            let diastolic = diastolicPool.remove(at: match.offset)
-            results.append(BloodPressureSampleValue(
-                correlationUUID: nil,
-                systolic: systolic.quantity.doubleValue(for: unit),
-                diastolic: diastolic.quantity.doubleValue(for: unit),
-                startDate: min(systolic.startDate, diastolic.startDate),
-                endDate: max(systolic.endDate, diastolic.endDate),
-                sourceRevision: Self.sourceRevision(from: systolic.sourceRevision),
-                device: Self.deviceProvenance(from: systolic.device),
-                metadata: Self.serializedMetadata(systolic.metadata)
-            ))
+            return samples.filter { !componentUUIDs.contains($0.uuid) }.map {
+                StandaloneBloodPressureComponent(
+                    value: $0.quantity.doubleValue(for: unit),
+                    startDate: $0.startDate,
+                    endDate: $0.endDate,
+                    sourceRevision: Self.sourceRevision(from: $0.sourceRevision),
+                    device: Self.deviceProvenance(from: $0.device),
+                    metadata: Self.serializedMetadata($0.metadata)
+                )
+            }
         }
-
-        results.sort { ascending ? $0.startDate < $1.startDate : $0.startDate > $1.startDate }
-        if let limit { results = Array(results.prefix(max(0, limit))) }
-        return results
-    }
-
-    private func standaloneBloodPressureSamples(
-        type: HKQuantityType,
-        predicate: NSPredicate?
-    ) async throws -> [HKQuantitySample] {
-        let descriptor = HKSampleQueryDescriptor(
-            predicates: [.quantitySample(type: type, predicate: predicate)],
-            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
-            limit: nil
+        results += BloodPressureSampleValue.pairStandalone(
+            systolic: try await standalone(systolicType),
+            diastolic: try await standalone(diastolicType)
         )
-        return try await executeHealthKitQuery(
-            operation: "queryBloodPressureSamples",
-            typeIdentifier: type.identifier
-        ) {
-            try await descriptor.result(for: self.store)
-        }
+        return BloodPressureSampleValue.ordered(results, ascending: ascending, limit: limit)
     }
 
     // MARK: - State of Mind Queries (iOS 18+)
