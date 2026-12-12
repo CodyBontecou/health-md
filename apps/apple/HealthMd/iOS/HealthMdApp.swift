@@ -665,6 +665,13 @@ struct HealthMdApp: App {
                 @unknown default: return
                 }
                 DiagnosticRecorder.shared.record(.nativeLifecycle, fields: [.nativeCallback: .text(callback)])
+                // Anonymous setup counts: the first foreground resolves the region and
+                // sends what an earlier launch left; going to the background sends the rest.
+                switch phase {
+                case .active: Task { await AppMilestoneRecorder.shared.start() }
+                case .background: Task { await AppMilestoneRecorder.shared.flush() }
+                default: break
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 guard !TestMode.suppressesRuntimeServices else { return }

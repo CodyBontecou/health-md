@@ -264,6 +264,59 @@ struct OnboardingWelcomeStep: View {
     }
 }
 
+/// Welcome's anonymous setup counts line (docs/analytics/app-milestones.md):
+/// a muted notice where sharing is on by default, or a compact Allow / No thanks
+/// prompt where the region needs consent. Nothing while the region is unknown.
+struct OnboardingAnalyticsConsent: View {
+    @Environment(\.glassPalette) private var palette
+    let presentation: AppMilestoneWelcomePresentation
+    let onAllow: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        switch presentation {
+        case .none:
+            EmptyView()
+        case .notice:
+            Text("Anonymous setup counts help improve Health.md. Turn off in Settings.")
+                .glassFont(.caption)
+                .foregroundStyle(palette.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("onboarding.analytics.notice")
+        case .prompt:
+            VStack(spacing: 4) {
+                Text("Share anonymous setup counts to help improve Health.md?")
+                    .glassFont(.caption)
+                    .foregroundStyle(palette.muted)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("onboarding.analytics.prompt")
+                HStack(spacing: 8) {
+                    consentButton(String(localized: "No thanks"), id: "onboarding.analytics.decline", action: onDecline)
+                    consentButton(String(localized: "Allow"), id: "onboarding.analytics.allow", action: onAllow)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private func consentButton(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .glassScaledFont(14, weight: .medium, relativeTo: .footnote)
+                .foregroundStyle(palette.sec)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 88, minHeight: GlassMetrics.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+}
+
 /// Three stacked day notes with a "Saved to your vault" toast.
 private struct WelcomeHero: View {
     @Environment(\.glassPalette) private var palette

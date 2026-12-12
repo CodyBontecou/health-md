@@ -926,6 +926,10 @@ class ExportHistoryManager: ObservableObject {
             profileName: profileName
         )
         addEntry(entry, profileID: profileID, completedDates: completedDates)
+        #if os(iOS)
+        // Once per install; recorded only while anonymous setup counts are on.
+        AppMilestoneRecorder.shared.record(.firstExport)
+        #endif
     }
 
     /// Records a failed export attempt
