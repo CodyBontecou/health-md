@@ -1,0 +1,60 @@
+version: 2
+requires:
+  platform: ios
+# Issue #727: the clinician report lists blood pressure readings that a third-party app wrote
+# as standalone systolic/diastolic samples (no HealthKit correlation) instead of "no data".
+#
+# What it checks: in synthetic UI-test mode the fixture day carries two such readings
+# (124/81 and 118/77, no correlation, no source archive). Settings > Clinician report >
+# Preview must show the Blood Pressure section with their average 121/79 mmHg and range
+# 118-124 / 77-81 mmHg. Before the fix the report had no blood pressure for such readings.
+# Pairing of real standalone HealthKit samples is covered by the unit tests
+# (BloodPressureStandalonePairingTests); the simulator cannot hold another app's samples.
+#
+# Prerequisites: a Debug HealthMd build installed on an iPhone simulator (English UI).
+# Synthetic UI-test mode: no HealthKit access, fixture data only, nothing personal.
+# Side effects: none. It previews the report and stops; nothing is exported or saved.
+steps:
+  - echo: Launch Health.md in synthetic UI-test mode with fixture Health data. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+  - await:
+      visible: { id: glass.archive.sentence }
+      timeout: 20000
+  - await: { idle: true }
+  - echo: Open Settings. Expect the Clinician report row
+  - tap:
+      id: glass.tab.settings
+  - await:
+      visible: { id: glass.settings.clinicianReport }
+      timeout: 10000
+  - echo: Open Clinician report. Expect Blood pressure selected by default
+  - tap:
+      id: glass.settings.clinicianReport
+  - await:
+      visible: { id: clinicianReport.metric.bloodPressure }
+      timeout: 10000
+  - await: { idle: true }
+  - echo: Preview the report. Expect the Blood Pressure readings, not no data
+  - tap:
+      id: clinicianReport.previewOnly
+  - await:
+      visible: { text: 121/79 mmHg }
+      timeout: 30000
+  - await:
+      visible: { text: 118–124 / 77–81 mmHg }
+      timeout: 5000
