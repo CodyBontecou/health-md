@@ -9,7 +9,7 @@ platform: apple
 related:
   - apple-health-xml-export
   - apple-health-to-excel
-  - export-apple-health-walking-asymmetry
+  - garmin-to-apple-health
 draft: false
 verified: "2026-11-28"
 verified_by: "Claude (agent)"

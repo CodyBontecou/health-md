@@ -20,22 +20,26 @@ tags:
   - iphone
 ---
 
-**How do I connect Garmin to Apple Health?** On your iPhone, open **Garmin Connect**, open your profile (the picture at the top right), choose **Connect with Apple Health** (the exact label and menu location vary by app version, sometimes under settings or connected apps), turn on the categories you want, then tap **Allow** in the iOS Health permission sheet. Keep Garmin Connect open in the foreground while data transfers. Garmin's FAQ, [Sharing Your Garmin Connect Data With Apple Health](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA), is the source for these steps; the Garmin site blocked automated reads when this guide was written, so confirm current labels against it.
+**How do I connect Garmin to Apple Health?** On your iPhone, open **Garmin Connect**, open your profile (the picture at the top right), choose **Connect with Apple Health** (the exact label and menu location vary by app version, sometimes under settings or connected apps), turn on the categories you want, then tap **Allow** in the iOS Health permission sheet. Keep Garmin Connect open in the foreground while data transfers. Garmin documents this in [Sharing Your Garmin Connect Data With Apple Health](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA) (checked 2026-12-12). Garmin's site blocked automated reads, so the menu names here come from that page as summarized in search results; confirm the current labels in the app.
 
 Sharing is one way: Garmin Connect sends data to Apple Health. It does not pull data from Apple Health or from an Apple Watch. For Garmin's own downloads (account archive, CSV, FIT files) see [Export Garmin data](/blog/export-garmin-connect-data/); this page covers the sync itself.
 
 ## What does Garmin share with Apple Health?
 
-Garmin decides which data types it writes, and that depends on your device and settings. Rather than copy a list that can change, use these checks:
+Garmin decides which data types it writes, and that depends on your device and settings. Per Garmin's [Apple Health FAQ](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA), checked 2026-12-12:
 
-| Question | Where to find the answer |
+| Topic | What Garmin's FAQ says |
 | --- | --- |
-| Which categories can Garmin Connect write? | The category toggles in Garmin Connect, and Garmin's [Apple Health FAQ](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA) |
-| Which ones did you allow on the iPhone? | iPhone **Settings → Health → Data Access & Devices → Garmin Connect** |
-| Did Garmin actually write records for a day? | Health app → category → **Show All Data**, source **Garmin Connect** |
-| Are Garmin-only scores (for example Body Battery or Training Readiness) there? | Treat them as Garmin-only unless you can see them in Apple Health. They are not guaranteed to be written |
+| Heart rate, all day | Shared |
+| Heart rate, timed activities | Only the high and low values are shared, so an activity's heart-rate graph may show "Chart Unavailable" in Apple's Activity app |
+| Earlier history | Only about two weeks before you turned sharing on comes across |
+| Direction | One way: Garmin Connect sends data to Apple Health; it does not receive data from Apple Health or an Apple Watch |
+| When data is sent | After a successful device sync, while Garmin Connect is open in the foreground |
+| Activity rings | Not filled by Garmin data |
 
-Heart rate detail, the shared data-type list and the amount of history are in Garmin's FAQ; read them there rather than assuming a Garmin dashboard value will appear in Apple Health.
+The full list of shared data types is in Garmin's FAQ, and this guide does not restate it. Garmin scores such as Body Battery or Training Readiness are Garmin features: don't expect them in Apple Health unless you can see them there under **Garmin Connect** as a source.
+
+To see what you allowed on the iPhone, go to **Settings → Health → Data Access & Devices → Garmin Connect**.
 
 ## Why isn't my Garmin data in Apple Health?
 
@@ -44,9 +48,8 @@ Work through this in order:
 1. **Garmin Connect must be open in the foreground.** Garmin says it needs to be open to send data to Apple Health. Open it, let your device sync, and leave it open for a bit.
 2. **Check permissions.** On iPhone, go to **Settings → Health → Data Access & Devices → Garmin Connect** and confirm the categories are on.
 3. **Check the toggles inside Garmin Connect.** A category that is off there is not written.
-4. **Expect limited earlier history.** Garmin limits how much past data comes across when you first turn sharing on; see its FAQ for the current window. Older days stay in Garmin, and its own downloads cover them.
+4. **Expect limited earlier history.** Per Garmin's FAQ, only about two weeks before you turned sharing on comes across. Older days stay in Garmin, and its own downloads cover them.
 5. **Update.** Update Garmin Connect and iOS, then repeat the foreground sync.
-6. **Edge-only accounts.** Garmin says Connect may not appear as an Apple Health option if only an Edge cycling computer is registered to the account.
 
 To force a sync, sync your Garmin device in Garmin Connect, then keep the app open in the foreground.
 
