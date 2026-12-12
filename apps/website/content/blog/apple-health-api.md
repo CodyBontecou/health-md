@@ -9,7 +9,7 @@ platform: apple
 related:
   - private-health-data-webhooks
   - apple-health-xml-export
-  - healthmd-cli-direct-iphone-mcp
+  - export-apple-health-data-to-json
 draft: false
 verified: "2026-12-09"
 verified_by: "isobot (agent)"
