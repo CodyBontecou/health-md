@@ -1,0 +1,50 @@
+version: 2
+requires:
+  platform: android
+# android-onboarding-first-note-preview: walks Android onboarding with synthetic Health Connect
+# data to the "Make it daily?" trial step, proving the first-note step shows the week preview
+# ("7 notes ready") before the trial offer. Recorded 2026-12-12 on the owner's Pixel 7 (Wi-Fi)
+# while investigating Android's low trial-start rate.
+#
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started LOCKED in onboarding just before the run:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
+#     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true
+# The Health Connect step is skipped on purpose: "Continue to Health Connect" opens the real
+# system permission sheet even in test mode, and granting it would expose real health data to
+# the QA app. Test mode still serves synthetic days to the first-note step.
+# Side effects: clears the QA app's data; nothing is granted, purchased, exported or scheduled.
+# Leaves the app on the Make it daily step.
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data (pm clear), just started LOCKED in onboarding with synthetic Health Connect data (uitesting true, UITEST_HEALTH_AUTHORIZED true, UITEST_PURCHASE_UNLOCKED false, UITEST_SHOW_ONBOARDING true, UITEST_STATIC_PURCHASE_PRICES true; adb commands in the header); Welcome step with Get started showing."
+steps:
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Welcome. Get started, expect the packs step
+  - tap: { text: Get started }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Packs. Continue with the default packs, expect the Health Connect step
+  - tap: { text: { matches: '^Continue$' } }
+  - await: { visible: { text: Continue to Health Connect }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Health Connect. Skip for now (no real permission grant), expect the folder step
+  - tap: { text: Skip for now }
+  - await: { visible: { text: Local folder }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Folder. Skip choosing a folder, expect the first note step
+  - tap: { text: { matches: '^Skip$' } }
+  - await: { visible: { text: Continue without saving }, timeout: 15000 }
+  - await: { idle: true }
+
+  - echo: First note with synthetic data shows the week preview. Continue without saving, expect Make it daily
+  - assert: { visible: { text: 7 notes ready. Tap a day to preview it. } }
+  - tap: { text: Continue without saving }
+  - await: { visible: { text: Make it daily? }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { id: onboarding.restore } }
