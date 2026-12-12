@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - apple-health-to-excel
   - export-myfitnesspal-data
-  - export-dexcom-data
+  - export-lose-it-data
 draft: false
 tags:
   - cronometer
