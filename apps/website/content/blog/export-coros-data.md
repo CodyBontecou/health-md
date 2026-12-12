@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-suunto-data
   - export-zepp-amazfit-data
-  - export-health-data-without-the-cloud
+  - garmin-to-apple-health
 draft: false
 tags:
   - coros

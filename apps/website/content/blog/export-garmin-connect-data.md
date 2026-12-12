@@ -59,7 +59,7 @@ Keep the original files. A report CSV, an activity file and an account archive p
 
 ## iPhone: check what Garmin shares with Apple Health
 
-Garmin documents sharing from Garmin Connect to Apple Health in [Sharing your Garmin Connect data with Apple Health](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA). Read that page for the current settings, the conditions under which data transfers, and how much history comes across; those details can change, and this guide does not restate them. Garmin controls what is shared, and it depends on your settings and device. Garmin-specific scores such as Body Battery stay in Garmin's own export.
+Garmin documents sharing from Garmin Connect to Apple Health in [Sharing your Garmin Connect data with Apple Health](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA). Read that page for the current settings, the conditions under which data transfers, and how much history comes across; those details can change, and this guide does not restate them. Garmin controls what is shared, and it depends on your settings and device. For setup and sync fixes, see [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/). Garmin-specific scores such as Body Battery stay in Garmin's own export.
 
 Apple Health can hold the same data type from several sources and shows the highest-priority one, so check **Data Sources & Access** as described in [Apple's data source guide](https://support.apple.com/guide/iphone/iph5ede58c3d/ios).
 

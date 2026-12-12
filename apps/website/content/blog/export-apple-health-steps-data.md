@@ -49,7 +49,7 @@ Apple's [step count type](https://developer.apple.com/documentation/healthkit/hk
 
 Each record is an interval count: steps over a start-to-end window. It is not one footstep and not a daily total.
 
-**Do not add up every StepCount row to get a day's steps.** The iPhone, an Apple Watch and other apps each write their own records, and those intervals can cover the same walking. In the example, both records describe 09:01 to 09:05, so adding 300 and 280 would count that stretch twice. Apple Health shows a total that [prioritizes sources](https://support.apple.com/en-us/108779), so a naive sum of the XML can be much higher than the number in the Health app.
+**Do not add up every StepCount row to get a day's steps.** The iPhone, an Apple Watch and other apps each write their own records, and those intervals can cover the same walking. In the example, both records describe 09:01 to 09:05, so adding 300 and 280 would count that stretch twice. Apple Health shows a total that [prioritizes sources](https://support.apple.com/en-us/108779), so a naive sum of the XML can be much higher than the number in the Health app. If a Garmin also writes steps, see [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) for source priority.
 
 Health.md's daily value comes from a HealthKit cumulative-sum statistics query for the selected day (see [HKStatisticsQuery](https://developer.apple.com/documentation/healthkit/hkstatisticsquery)), not from adding rows. That is why it is a better starting point for a daily total, though it is not guaranteed to match every view or app.
 
