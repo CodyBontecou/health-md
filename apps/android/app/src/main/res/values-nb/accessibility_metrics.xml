@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_metrics_expand_category">Utvid %1$s</string>
+    <string name="a11y_metrics_collapse_category">Skjul %1$s</string>
+    <string name="a11y_metrics_expanded">Utvidet</string>
+    <string name="a11y_metrics_collapsed">Skjult</string>
+    <string name="a11y_metrics_category_selection">Alle metrikker i %1$s</string>
+</resources>

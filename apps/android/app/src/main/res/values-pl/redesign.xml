@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_archive">Archiwum</string>
+    <string name="nav_automations">Automatyzacje</string>
+    <string name="export_now_title">Eksportuj teraz</string>
+    <string name="archive_filter_all">Wszystkie</string>
+    <string name="archive_filter_current_settings">Bieżące ustawienia</string>
+    <string name="archive_previous_month">Poprzedni miesiąc</string>
+    <string name="archive_next_month">Następny miesiąc</string>
+    <string name="archive_legend_complete">Kompletne</string>
+    <string name="archive_legend_partial">Częściowe</string>
+    <string name="archive_legend_missing">Brak</string>
+    <string name="archive_legend_today">Dziś</string>
+    <string name="archive_day_on_track">%1$d z %2$d na bieżąco</string>
+    <string name="archive_day_status">%1$s, %2$s</string>
+    <string name="archive_row_last_export">Ostatni eksport %1$s</string>
+    <string name="archive_action_backfill">Uzupełnij</string>
+    <string name="archive_empty_title">Tu zaczyna się Twoje archiwum</string>
+    <string name="automations_subtitle">Zapisane eksporty, które możesz zaplanować, uruchamiać z aplikacji do automatyzacji lub przez healthmd CLI.</string>
+    <string name="automations_profiles_title">Profile eksportu</string>
+    <string name="automation_sentence_daily">Codziennie o %1$s eksportuj do: %2$s.</string>
+    <string name="automation_sentence_weekly">Co tydzień w dniu %1$s o %2$s eksportuj do: %3$s.</string>
+    <string name="automation_sentence_monthly">Co miesiąc o %1$s eksportuj do: %2$s.</string>
+    <string name="automation_sentence_custom">Według własnego harmonogramu o %1$s eksportuj do: %2$s.</string>
+    <string name="automation_sentence_manual">Uruchamiaj na żądanie i eksportuj do: %1$s.</string>
+    <string name="automation_destination_selected_folder">wybranego folderu</string>
+    <string name="settings_section_destinations">Miejsca docelowe</string>
+    <string name="settings_section_data">Dane</string>
+    <string name="settings_section_app">Aplikacja</string>
+    <string name="automation_detail_destination">Miejsce docelowe</string>
+    <string name="automation_detail_formats">Formaty</string>
+    <string name="automation_detail_metrics">Metryki</string>
+    <string name="automation_detail_schedule">Harmonogram</string>
+    <string name="automation_detail_cli">Automatyzacja i CLI</string>
+    <string name="automation_detail_profile_id">ID profilu</string>
+    <string name="automation_detail_copy">Kopiuj</string>
+    <string name="automation_detail_copied">Skopiowano</string>
+    <string name="automation_detail_edit_schedule">Edytuj harmonogram</string>
+    <string name="automation_detail_select">Wybierz automatyzację, aby zobaczyć jej szczegóły.</string>
+    <string name="automation_detail_details">Szczegóły</string>
+    <string name="automation_detail_details_named">Szczegóły: %1$s</string>
+</resources>

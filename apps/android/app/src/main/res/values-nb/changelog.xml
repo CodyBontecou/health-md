@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s er oppdatert</string>
+    <string name="changelog_title">Endringslogg</string>
+    <string name="changelog_media">Medier</string>
+    <string name="changelog_added">Lagt til</string>
+    <string name="changelog_changed">Endret</string>
+    <string name="changelog_fixed">Rettet</string>
+    <string name="changelog_removed">Fjernet</string>
+    <string name="changelog_security">Sikkerhet</string>
+    <string name="changelog_show_video">Vis video</string>
+    <string name="changelog_hide_video">Skjul video</string>
+    <string name="changelog_show_gif">Vis GIF</string>
+    <string name="changelog_hide_gif">Skjul GIF</string>
+    <string name="changelog_show_image">Vis bilde</string>
+    <string name="changelog_hide_image">Skjul bilde</string>
+    <string name="changelog_badge_video">VIDEO</string>
+    <string name="changelog_badge_image">BILDE</string>
+    <string name="changelog_full">Full endringslogg</string>
+    <string name="changelog_done">Ferdig</string>
+    <string name="changelog_play">Spill av</string>
+    <string name="changelog_pause">Pause</string>
+    <string name="changelog_settings_subtitle">Les endringsloggen</string>
+</resources>

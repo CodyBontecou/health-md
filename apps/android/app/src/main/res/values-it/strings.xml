@@ -1389,4 +1389,5 @@
     <string name="trial_reminder_title">La prova di Health.md sta per terminare</string>
     <string name="trial_reminder_body">La tua prova gratuita termina %1$s. Ti verrà addebitato %2$s a meno che tu non annulli su Google Play prima di allora.</string>
     <string name="trial_reminder_body_no_price">La tua prova gratuita termina %1$s. L’abbonamento inizierà allora, a meno che tu non annulli su Google Play prima di allora.</string>
+    <string name="privacy_category_body_exports">Campi esportati: peso, altezza, IMC, massa grassa %, massa magra, massa idrica corporea, massa ossea</string>
 </resources>

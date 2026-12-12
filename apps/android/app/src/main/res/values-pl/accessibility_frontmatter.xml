@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_frontmatter_add_custom_field">Dodaj pole niestandardowe</string>
+    <string name="a11y_frontmatter_add_placeholder_field">Dodaj pole zastępcze</string>
+    <string name="a11y_frontmatter_delete_custom_field">Usuń pole niestandardowe %1$s</string>
+    <string name="a11y_frontmatter_delete_placeholder_field">Usuń pole zastępcze %1$s</string>
+</resources>
