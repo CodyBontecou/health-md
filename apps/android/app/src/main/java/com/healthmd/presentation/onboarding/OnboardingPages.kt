@@ -52,6 +52,7 @@ import com.healthmd.domain.model.SavedAPIEndpoint
 import com.healthmd.domain.model.SavedAPIEndpointRules
 import com.healthmd.presentation.endpoints.BoundEndpointRow
 import com.healthmd.domain.repository.PurchaseOffer
+import com.healthmd.domain.repository.PurchasePlan
 import com.healthmd.presentation.common.HealthConnectActionError
 import com.healthmd.presentation.common.HealthConnectErrorNotice
 import com.healthmd.presentation.paywall.periodPrice
@@ -1008,6 +1009,9 @@ internal fun DailyStep(
                 DailyOffer.TRIAL -> OnboardingPrimaryButton(
                     text = if (buysLifetime && lifetimeOffer != null) {
                         stringResource(R.string.onboarding_daily_buy_lifetime, lifetimeOffer.localizedPriceText)
+                    } else if (trialOffer != null && !trialOffer.hasSevenDayTrial) {
+                        // Not trial-eligible on Play: sell the subscription itself (iOS parity).
+                        stringResource(R.string.paywall_cta_subscribe)
                     } else {
                         stringResource(R.string.onboarding_daily_start_trial)
                     },
@@ -1094,6 +1098,8 @@ internal fun DailyStep(
                     !purchasesAvailable -> Text(stringResource(R.string.onboarding_daily_billing_unavailable), style = GeistType.copy14, color = colors.secondary)
                     trialOffer == null -> Text(stringResource(R.string.onboarding_daily_loading_price), style = GeistType.copy14, color = colors.secondary)
                     buysLifetime -> Text(stringResource(R.string.onboarding_daily_timeline_lifetime), style = GeistType.copy14, color = colors.secondary)
+                    // No trial for this Play account: state the renewing price, never a free week.
+                    !trialOffer.hasSevenDayTrial -> Text(periodPrice(trialOffer), style = GeistType.copy14, color = colors.secondary)
                     else -> {
                         Text(stringResource(R.string.onboarding_daily_timeline_today), style = GeistType.copy14, color = colors.secondary)
                         Text(stringResource(R.string.onboarding_daily_timeline_reminder), style = GeistType.copy14, color = colors.secondary)
@@ -1121,9 +1127,15 @@ private fun DailyChoiceGroup(
     ) {
         DailyChoiceCard(
             selected = choice == DailyChoice.TRIAL,
-            title = stringResource(R.string.onboarding_daily_choice_trial_title),
+            title = if (trialOffer.hasSevenDayTrial) {
+                stringResource(R.string.onboarding_daily_choice_trial_title)
+            } else {
+                stringResource(if (trialOffer.plan == PurchasePlan.WEEKLY) R.string.paywall_plan_weekly else R.string.paywall_plan_yearly)
+            },
             badge = null,
-            detail = stringResource(R.string.onboarding_daily_choice_trial_detail),
+            detail = stringResource(
+                if (trialOffer.hasSevenDayTrial) R.string.onboarding_daily_choice_trial_detail else R.string.onboarding_daily_cancel_anytime,
+            ),
             price = trialOffer.localizedPriceText,
             enabled = enabled,
             tag = OnboardingTestTags.DAILY_CHOICE_TRIAL,

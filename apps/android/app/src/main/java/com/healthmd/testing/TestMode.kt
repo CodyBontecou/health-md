@@ -32,6 +32,7 @@ object TestMode {
     const val KEY_PURCHASE_UNLOCKED = "UITEST_PURCHASE_UNLOCKED"
     const val KEY_FREE_EXPORTS_USED = "UITEST_FREE_EXPORTS_USED"
     const val KEY_STATIC_PURCHASE_PRICES = "UITEST_STATIC_PURCHASE_PRICES"
+    const val KEY_TRIAL_INELIGIBLE = "UITEST_TRIAL_INELIGIBLE"
     const val KEY_SHOW_RELEASE_NOTES = "UITEST_SHOW_RELEASE_NOTES"
     const val KEY_RELEASE_NOTES_LAST_SEEN = "UITEST_RELEASE_NOTES_LAST_SEEN"
     const val KEY_RELEASE_NOTES_CURRENT_VERSION = "UITEST_RELEASE_NOTES_CURRENT_VERSION"
@@ -49,6 +50,8 @@ object TestMode {
         val purchaseUnlocked: Boolean? = null,
         val freeExportsUsed: Int? = null,
         val staticPurchasePrices: Boolean = false,
+        /** With static prices: Play returns no free-trial offer (an earlier subscription). */
+        val trialIneligible: Boolean = false,
         /** Lets the What's new sheet present in this debuggable build (normally suppressed). */
         val showsReleaseNotes: Boolean = false,
         /** The seen version an upgrade starts from (e.g. `4.0.0`); null starts from none seen. */
@@ -113,6 +116,7 @@ object TestMode {
             purchaseUnlocked = values[KEY_PURCHASE_UNLOCKED].asFlag(),
             freeExportsUsed = values[KEY_FREE_EXPORTS_USED]?.trim()?.toIntOrNull()?.coerceAtLeast(0),
             staticPurchasePrices = values[KEY_STATIC_PURCHASE_PRICES].asFlag() == true,
+            trialIneligible = values[KEY_TRIAL_INELIGIBLE].asFlag() == true,
             showsReleaseNotes = values[KEY_SHOW_RELEASE_NOTES].asFlag() == true,
             releaseNotesLastSeenVersion = values[KEY_RELEASE_NOTES_LAST_SEEN]?.trim()?.takeIf { it.isNotEmpty() },
             releaseNotesCurrentVersion = values[KEY_RELEASE_NOTES_CURRENT_VERSION]?.trim()?.takeIf { it.isNotEmpty() },
