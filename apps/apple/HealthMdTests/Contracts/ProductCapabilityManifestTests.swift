@@ -102,6 +102,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
     }
 
     private static let sharedCapabilities: Set<String> = [
+        "analytics.app-milestones",
         "support.native-review-introduction",
         "support.local-reporting-fallback",
         "account.clinic-sponsored-access",
