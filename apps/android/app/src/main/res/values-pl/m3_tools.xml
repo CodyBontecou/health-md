@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Szczegółowość</string>
+    <string name="m3_tools_diagnostics_subsystem">Podsystem</string>
+    <string name="m3_tools_diagnostics_time_range">Zakres czasu</string>
+    <string name="m3_tools_diagnostics_events">Ostatnie zdarzenia</string>
+    <string name="m3_tools_diagnostics_files">Pliki pakietu</string>
+    <string name="m3_tools_direct_cli_pairing">Sparuj z komputerem</string>
+    <string name="m3_tools_direct_cli_manual">Wpisz ręcznie</string>
+    <string name="m3_tools_direct_cli_computer">Sparowany komputer</string>
+    <string name="m3_tools_direct_cli_export">Eksportuj</string>
+    <string name="m3_tools_clinic_title">Dostęp kliniki</string>
+    <string name="m3_tools_clinic_intro">Twoja klinika może sfinansować przesyłanie do swojego zatwierdzonego punktu końcowego. Ty wybierasz, co udostępnić. Inne miejsca docelowe eksportu wymagają własnego dostępu do Health.md.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Odblokuj telefon i spróbuj ponownie. Nie udało się bezpiecznie odczytać dostępu kliniki.</string>
+    <string name="m3_tools_clinic_fallback_name">Klinika</string>
+    <string name="m3_tools_clinic_sharing">Udostępnianie</string>
+    <string name="m3_tools_clinic_allow_sharing">Zezwól na udostępnianie tej klinice</string>
+    <string name="m3_tools_clinic_sharing_description">Wysłane zostaną tylko metryki i daty wybrane w Health.md. Harmonogram używa zapisanego wyboru. Wyłączenie udostępniania zatrzymuje kolejne przesyłania do kliniki, ale nie usuwa kopii, które klinika już otrzymała.</string>
+    <string name="m3_tools_clinic_upload_token">Token przesyłania kliniki (opcjonalnie)</string>
+    <string name="m3_tools_clinic_upload_token_description">Jeśli klinika dostarczyła osobisty token przesyłania, wpisz go tutaj. Jest przechowywany bezpiecznie i używany tylko dla zatwierdzonego punktu końcowego tej kliniki.</string>
+    <string name="m3_tools_clinic_use_destination">Użyj miejsca docelowego kliniki</string>
+    <string name="m3_tools_clinic_sync_requests">Prośby o synchronizację</string>
+    <string name="m3_tools_clinic_allow_sync">Zezwól tej klinice na prośby o synchronizację</string>
+    <string name="m3_tools_clinic_sync_description">Klinika może wysłać powiadomienie z prośbą o Twoje najnowsze dane. Nic nie zostanie wysłane, dopóki go nie stukniesz; wtedy wczoraj i dziś zostaną udostępnione tej klinice. Wyłączenie zatrzymuje nowe prośby.</string>
+    <string name="m3_tools_clinic_invitation">Zaproszenie</string>
+    <string name="m3_tools_clinic_invitation_code">Kod zaproszenia</string>
+    <string name="m3_tools_clinic_accept_invitation">Zaakceptuj zaproszenie</string>
+    <string name="m3_tools_clinic_not_configured">Dostęp kliniki nie jest skonfigurowany w tej wersji Health.md.</string>
+    <string name="m3_tools_clinic_enrollment_pending">Zaproszenie zostało bezpiecznie zapisane. Spróbuj ponownie, aby dokończyć rejestrację; nie potrzebujesz nowego kodu.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Ponów rejestrację</string>
+    <string name="m3_tools_clinic_refresh">Odśwież dostęp kliniki</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Odłącz klinikę</string>
+    <string name="m3_tools_clinic_error">Nie udało się zaktualizować dostępu kliniki. Sprawdź połączenie lub ponów zapisaną rejestrację.</string>
+    <string name="m3_tools_clinic_disconnect_question">Odłączyć tę klinikę?</string>
+    <string name="m3_tools_clinic_disconnect_body">Udostępnianie finansowane przez klinikę zostanie zatrzymane. Twój własny wykupiony dostęp i lokalne dane zdrowotne pozostaną dostępne.</string>
+    <string name="m3_tools_clinic_disconnect">Odłącz</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Najpierw zezwól na udostępnianie tej klinice.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">Prośby o synchronizację nie są dostępne w tej wersji Health.md.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Nie przyznano uprawnienia do powiadomień. Zezwól na powiadomienia dla Health.md w Ustawieniach.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Usługa powiadomień jest niedostępna. Spróbuj ponownie później.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">Nie można połączyć się z kliniką. Spróbuj ponownie później.</string>
+    <string name="m3_tools_clinic_sync_storage">Odblokuj telefon i spróbuj ponownie. Nie udało się bezpiecznie zapisać klucza prośby.</string>
+</resources>

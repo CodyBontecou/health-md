@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">Zaktualizowano %1$s</string>
+    <string name="changelog_title">Lista zmian</string>
+    <string name="changelog_media">Multimedia</string>
+    <string name="changelog_added">Dodano</string>
+    <string name="changelog_changed">Zmieniono</string>
+    <string name="changelog_fixed">Naprawiono</string>
+    <string name="changelog_removed">Usunięto</string>
+    <string name="changelog_security">Bezpieczeństwo</string>
+    <string name="changelog_show_video">Pokaż wideo</string>
+    <string name="changelog_hide_video">Ukryj wideo</string>
+    <string name="changelog_show_gif">Pokaż GIF</string>
+    <string name="changelog_hide_gif">Ukryj GIF</string>
+    <string name="changelog_show_image">Pokaż obraz</string>
+    <string name="changelog_hide_image">Ukryj obraz</string>
+    <string name="changelog_badge_video">WIDEO</string>
+    <string name="changelog_badge_image">OBRAZ</string>
+    <string name="changelog_full">Pełna lista zmian</string>
+    <string name="changelog_done">Gotowe</string>
+    <string name="changelog_play">Odtwórz</string>
+    <string name="changelog_pause">Wstrzymaj</string>
+    <string name="changelog_settings_subtitle">Przeczytaj listę zmian</string>
+</resources>

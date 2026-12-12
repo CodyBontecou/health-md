@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostyka</string>
+    <string name="diagnostics_entry">Przeglądaj lokalne zdarzenia techniczne i wybierz, co udostępnić</string>
+    <string name="diagnostics_recording">Nagrywanie lokalne</string>
+    <string name="diagnostics_privacy">Dane diagnostyczne pozostają na tym urządzeniu, dopóki ich nie zapiszesz lub nie udostępnisz. Zdarzenia operacyjne nie zawierają wartości zdrowotnych, identyfikatorów rekordów zdrowotnych, żądanych dat zdrowotnych, ścieżek, punktów końcowych ani poświadczeń. Nie są anonimowe.</string>
+    <string name="diagnostics_enabled">Rejestruj zdarzenia operacyjne</string>
+    <string name="diagnostics_retention">Poziom szczegółowości zmienia ilość detali, a nie zgodę na zbieranie treści zdrowotnych. Przechowywanie: do 7 dni / 20 MiB. Bez automatycznego przesyłania.</string>
+    <string name="diagnostics_start_private">Rejestruj kontekst prywatny przez 15 minut</string>
+    <string name="diagnostics_stop_private">Zatrzymaj rejestrowanie prywatne</string>
+    <string name="diagnostics_private_description">Kontekst prywatny V1 rejestruje nazwy urządzeń równorzędnych, jeśli są dostępne. Nie zapisuje danych zdrowotnych, poświadczeń ani dowolnego tekstu błędów. Segmenty prywatne wygasają w ciągu 24 godzin, przy następnym otwarciu aplikacji.</string>
+    <string name="diagnostics_private_until">Rejestrowanie prywatne wygasa: %1$s</string>
+    <string name="diagnostics_clear">Wyczyść całą diagnostykę</string>
+    <string name="diagnostics_clear_question">Usunąć lokalne zdarzenia, przygotowane pakiety i kopie załączników? Spowoduje to zatrzymanie rejestrowania prywatnego. Wyeksportowane pliki i udostępnione kopie nie zostaną zmienione.</string>
+    <string name="diagnostics_select">Wybierz zdarzenia</string>
+    <string name="diagnostics_hour">Ostatnia godzina</string>
+    <string name="diagnostics_day">Ostatnie 24 godziny</string>
+    <string name="diagnostics_week">Ostatnie 7 dni</string>
+    <string name="diagnostics_operation">UUID operacji (opcjonalnie)</string>
+    <string name="diagnostics_include_private">Dołącz zarejestrowany kontekst prywatny</string>
+    <string name="diagnostics_search">Szukaj identyfikatorów zdarzeń lub pól</string>
+    <string name="diagnostics_refresh">Odśwież zdarzenia</string>
+    <string name="diagnostics_summary">Zdarzenia: %1$d · Odrzucone w sesji: %2$d · Nieprawidłowe: %3$d · Obcięte: %4$s</string>
+    <string name="diagnostics_view_limit">Wyświetlanych jest 100 najnowszych pasujących zdarzeń. Pakiet zawiera wybraną migawkę, do 10 000 zdarzeń; każde obcięcie jest ujawniane.</string>
+    <string name="diagnostics_attachments">Opcjonalne załączniki</string>
+    <string name="diagnostics_attachment_description">Dodaj dowolne istniejące pliki, w tym eksporty zdrowotne lub zrzuty ekranu. Oryginalne bajty są kopiowane bez zmian i NIE są oczyszczane. Dołączane są nazwy plików źródłowych. Nie są wykonywane żadne nowe odczyty danych zdrowotnych. Limit: 50 plików / 100 MiB.</string>
+    <string name="diagnostics_choose">Wybierz pliki…</string>
+    <string name="diagnostics_remove">Usuń %1$s</string>
+    <string name="diagnostics_prepare">Przygotuj pakiet</string>
+    <string name="diagnostics_review">Przygotuj i sprawdź</string>
+    <string name="diagnostics_frozen">Zamrożona migawka. Zdarzenia: %1$d. Treść zdrowotna: %2$s. Plik ZIP nie jest zaszyfrowany.</string>
+    <string name="diagnostics_reviewed">Sprawdziłem pliki, które chcę udostępnić</string>
+    <string name="diagnostics_share">Udostępnij sprawdzony ZIP</string>
+    <string name="diagnostics_save">Zapisz sprawdzony ZIP</string>
+    <string name="diagnostics_share_question">Udostępnić ten pakiet diagnostyczny?</string>
+    <string name="diagnostics_share_warning">Plik ZIP nie jest zaszyfrowany. Dołączony kontekst prywatny i załączniki mogą ujawnić dane zdrowotne lub sekrety. Publiczne wpisy na GitHub/Discord mogą być dostępne dla każdego. Miejsce docelowe kontroluje własne kopie; Health.md nie może ich wycofać.</string>
+    <string name="diagnostics_share_confirm">Udostępnij pakiet</string>
+    <string name="diagnostics_bundle_retention">Lokalne pakiety wygasają w ciągu 24 godzin, przy następnym otwarciu aplikacji, a zachowywane są tylko 3 najnowsze. Zapisane lub udostępnione kopie mają własne zasady przechowywania.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Podgląd obcięto przy 128 KiB. Pełny oryginalny plik pozostaje w ZIP.]</string>
+    <string name="diagnostics_failure">Operacja diagnostyczna nie powiodła się. Sprawdź dostęp do plików i pamięć lokalną, a następnie przygotuj i sprawdź ponownie.</string>
+    <string name="diagnostics_invalid_operation">Identyfikator operacji musi być UUID.</string>
+</resources>
