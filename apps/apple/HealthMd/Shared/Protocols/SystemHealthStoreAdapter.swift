@@ -2156,11 +2156,11 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
             return []
         }
 
-        let order: SortOrder = ascending ? .forward : .reverse
+        // `limit` applies to the merged result, so the sources are queried without one.
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.correlation(type: correlationType, predicate: predicate)],
-            sortDescriptors: [SortDescriptor(\.startDate, order: order)],
-            limit: limit
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
+            limit: nil
         )
         let correlations = try await executeHealthKitQuery(
             operation: "queryBloodPressureSamples",
@@ -2170,7 +2170,8 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
         }
         let unit = HKUnit.millimeterOfMercury()
 
-        return correlations.compactMap { correlation in
+        var componentUUIDs = Set<UUID>()
+        var results: [BloodPressureSampleValue] = correlations.compactMap { correlation in
             guard let systolic = correlation.objects(for: systolicType)
                 .compactMap({ $0 as? HKQuantitySample })
                 .first,
@@ -2179,6 +2180,8 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 .first else {
                 return nil
             }
+            componentUUIDs.insert(systolic.uuid)
+            componentUUIDs.insert(diastolic.uuid)
 
             return BloodPressureSampleValue(
                 correlationUUID: correlation.uuid,
@@ -2191,6 +2194,36 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 metadata: Self.serializedMetadata(correlation.metadata)
             )
         }
+
+        // Standalone systolic/diastolic samples (no correlation), e.g. from OMRON.
+        func standalone(_ type: HKQuantityType) async throws -> [StandaloneBloodPressureComponent] {
+            let descriptor = HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: type, predicate: predicate)],
+                sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
+                limit: nil
+            )
+            let samples = try await executeHealthKitQuery(
+                operation: "queryBloodPressureSamples",
+                typeIdentifier: type.identifier
+            ) {
+                try await descriptor.result(for: self.store)
+            }
+            return samples.filter { !componentUUIDs.contains($0.uuid) }.map {
+                StandaloneBloodPressureComponent(
+                    value: $0.quantity.doubleValue(for: unit),
+                    startDate: $0.startDate,
+                    endDate: $0.endDate,
+                    sourceRevision: Self.sourceRevision(from: $0.sourceRevision),
+                    device: Self.deviceProvenance(from: $0.device),
+                    metadata: Self.serializedMetadata($0.metadata)
+                )
+            }
+        }
+        results += BloodPressureSampleValue.pairStandalone(
+            systolic: try await standalone(systolicType),
+            diastolic: try await standalone(diastolicType)
+        )
+        return BloodPressureSampleValue.ordered(results, ascending: ascending, limit: limit)
     }
 
     // MARK: - State of Mind Queries (iOS 18+)

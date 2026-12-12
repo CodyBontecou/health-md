@@ -111,6 +111,56 @@ nonisolated struct BloodPressureSampleValue: Sendable {
     }
 }
 
+/// One standalone systolic or diastolic quantity sample (not inside a correlation).
+nonisolated struct StandaloneBloodPressureComponent: Sendable, Equatable {
+    let value: Double
+    let startDate: Date
+    let endDate: Date
+    let sourceRevision: HealthKitSourceRevision?
+    let device: HealthKitDeviceProvenance?
+    let metadata: [String: String]
+}
+
+extension BloodPressureSampleValue {
+    /// Some apps (e.g. OMRON) write systolic and diastolic as separate quantity samples
+    /// with no blood-pressure correlation. A pair is accepted only when exactly one systolic
+    /// and exactly one diastolic share the same source bundle and start time; any group with
+    /// more candidates is ambiguous and skipped, so no false pair is ever constructed.
+    static func pairStandalone(
+        systolic: [StandaloneBloodPressureComponent],
+        diastolic: [StandaloneBloodPressureComponent]
+    ) -> [BloodPressureSampleValue] {
+        struct Key: Hashable { let bundle: String?; let start: Date }
+        func key(_ c: StandaloneBloodPressureComponent) -> Key {
+            Key(bundle: c.sourceRevision?.bundleIdentifier, start: c.startDate)
+        }
+        let systolicGroups = Dictionary(grouping: systolic, by: key)
+        let diastolicGroups = Dictionary(grouping: diastolic, by: key)
+        return systolicGroups.compactMap { key, systolics in
+            guard systolics.count == 1, let s = systolics.first,
+                  let diastolics = diastolicGroups[key], diastolics.count == 1, let d = diastolics.first else {
+                return nil
+            }
+            return BloodPressureSampleValue(
+                systolic: s.value,
+                diastolic: d.value,
+                startDate: s.startDate,
+                endDate: max(s.endDate, d.endDate),
+                sourceRevision: s.sourceRevision,
+                device: s.device,
+                metadata: s.metadata
+            )
+        }
+    }
+
+    /// Sorts, then applies `limit` to the merged result.
+    static func ordered(_ values: [BloodPressureSampleValue], ascending: Bool, limit: Int?) -> [BloodPressureSampleValue] {
+        let sorted = values.sorted { ascending ? $0.startDate < $1.startDate : $0.startDate > $1.startDate }
+        guard let limit else { return sorted }
+        return Array(sorted.prefix(max(0, limit)))
+    }
+}
+
 /// A single lap within a workout. Sourced from HKWorkoutEvent of type .lap
 /// (manually-tapped lap markers on watchOS).
 nonisolated struct WorkoutLap: Sendable, Codable, Equatable {
