@@ -20,7 +20,7 @@ tags:
   - iphone
 ---
 
-**How do I connect Garmin to Apple Health?** On your iPhone, open **Garmin Connect**, open your profile (the picture at the top right), choose **Connect with Apple Health** (the exact label and menu location vary by app version, sometimes under settings or connected apps), turn on the categories you want, then tap **Allow** in the iOS Health permission sheet. Keep Garmin Connect open in the foreground while data transfers. Garmin documents this in [Sharing Your Garmin Connect Data With Apple Health](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA) (checked 2026-12-12). Garmin's site blocked automated reads, so the menu names here come from that page as summarized in search results; confirm the current labels in the app.
+**How do I connect Garmin to Apple Health?** On your iPhone, open **Garmin Connect**, go to **More → Settings → Connect Apps → Apple Health** and choose **Connect with Apple Health** (menu labels vary by app version; some versions start from your profile picture), turn on the categories you want, then tap **Allow** in the iOS Health permission sheet. Keep Garmin Connect open in the foreground while data transfers. Garmin documents this in [Sharing Your Garmin Connect Data With Apple Health](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA) (checked 2026-12-12). Garmin's site blocked automated reads, so the menu names here come from that page as summarized in search results; confirm the current labels in the app.
 
 Sharing is one way: Garmin Connect sends data to Apple Health. It does not pull data from Apple Health or from an Apple Watch. For Garmin's own downloads (account archive, CSV, FIT files) see [Export Garmin data](/blog/export-garmin-connect-data/); this page covers the sync itself.
 
@@ -30,6 +30,8 @@ Garmin decides which data types it writes, and that depends on your device and s
 
 | Topic | What Garmin's FAQ says |
 | --- | --- |
+| Data types written | Active Energy, Body Fat Percentage, Body Mass Index, Flights Climbed, Heart Rate, Resting Energy, Sleep Analysis, Steps, Walking + Running Distance, Water, Weight, and Workouts (activities uploaded to Garmin Connect). What is actually sent also depends on your Garmin device and the categories you allow |
+| GPS tracks | A workout's GPS track is not written to Apple Health |
 | Heart rate, all day | Shared |
 | Heart rate, timed activities | Only the high and low values are shared, so an activity's heart-rate graph may show "Chart Unavailable" in Apple's Activity app |
 | Earlier history | Only about two weeks before you turned sharing on comes across |
@@ -37,7 +39,7 @@ Garmin decides which data types it writes, and that depends on your device and s
 | When data is sent | After a successful device sync, while Garmin Connect is open in the foreground |
 | Activity rings | Not filled by Garmin data |
 
-The full list of shared data types is in Garmin's FAQ, and this guide does not restate it. Garmin scores such as Body Battery or Training Readiness are Garmin features: don't expect them in Apple Health unless you can see them there under **Garmin Connect** as a source.
+Garmin scores such as Body Battery or Training Readiness are Garmin features: don't expect them in Apple Health unless you can see them there under **Garmin Connect** as a source.
 
 To see what you allowed on the iPhone, go to **Settings → Health → Data Access & Devices → Garmin Connect**.
 
