@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Nimettömät käyttöönottomäärät auttavat parantamaan Health.md:tä. Poista käytöstä asetuksissa.</string>
+    <string name="milestones_welcome_prompt">Jaetaanko nimettömiä käyttöönottomääriä Health.md:n parantamiseksi?</string>
+    <string name="milestones_allow">Salli</string>
+    <string name="milestones_decline">Ei kiitos</string>
+    <string name="milestones_settings_title">Jaa nimettömiä käyttöönottomääriä</string>
+    <string name="milestones_settings_body">Laskee, mihin käyttöönoton vaiheisiin päästään. Ei terveystietoja tai tunnisteita.</string>
+    <string name="milestones_privacy_summary">Nimettömät määrät</string>
+</resources>

@@ -38,6 +38,8 @@ object TestMode {
     const val KEY_RESET_CHANGELOG_MEDIA = "UITEST_RESET_CHANGELOG_MEDIA"
     const val KEY_CHANGELOG_FIXTURE = "UITEST_CHANGELOG_FIXTURE"
     const val KEY_COLOR_SCHEME = "UITEST_COLOR_SCHEME"
+    const val KEY_MILESTONES_REGION = "UITEST_MILESTONES_REGION"
+    const val KEY_MILESTONES_RESET = "UITEST_MILESTONES_RESET"
 
     /** One launch's deterministic configuration. Unset optional values leave stored state alone. */
     data class Scenario(
@@ -64,6 +66,13 @@ object TestMode {
         val usesChangelogFixture: Boolean = false,
         /** Forces the changelog sheet's appearance, `light` or `dark`, for screenshots. */
         val changelogColorScheme: String? = null,
+        /**
+         * Play app milestones: forces the region rule, `opt-in` or `opt-out`, instead of asking
+         * healthmd.app. Null keeps the cached or fetched rule.
+         */
+        val milestonesRegion: String? = null,
+        /** Play app milestones: clears the sharing choice, once-per-install set and queue. */
+        val resetsMilestones: Boolean = false,
     ) {
         /** The persisted onboarding flag this launch starts from. */
         val onboardingCompleted: Boolean get() = hasCompletedOnboarding && !showsOnboarding
@@ -120,6 +129,8 @@ object TestMode {
                 values[KEY_RESET_CHANGELOG_MEDIA].asFlag() != false,
             usesChangelogFixture = values[KEY_CHANGELOG_FIXTURE]?.trim()?.lowercase() == "media",
             changelogColorScheme = values[KEY_COLOR_SCHEME]?.trim()?.lowercase()?.takeIf { it == "light" || it == "dark" },
+            milestonesRegion = values[KEY_MILESTONES_REGION]?.trim()?.lowercase()?.takeIf { it == "opt-in" || it == "opt-out" },
+            resetsMilestones = values[KEY_MILESTONES_RESET].asFlag() == true,
         )
     }
 

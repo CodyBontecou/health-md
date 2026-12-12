@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">ਗੁਮਨਾਮ ਸੈੱਟਅੱਪ ਗਿਣਤੀਆਂ Health.md ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਵਿੱਚ ਮਦਦ ਕਰਦੀਆਂ ਹਨ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬੰਦ ਕਰੋ।</string>
+    <string name="milestones_welcome_prompt">Health.md ਨੂੰ ਬਿਹਤਰ ਬਣਾਉਣ ਲਈ ਗੁਮਨਾਮ ਸੈੱਟਅੱਪ ਗਿਣਤੀਆਂ ਸਾਂਝੀਆਂ ਕਰੋ?</string>
+    <string name="milestones_allow">ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <string name="milestones_decline">ਨਹੀਂ, ਧੰਨਵਾਦ</string>
+    <string name="milestones_settings_title">ਗੁਮਨਾਮ ਸੈੱਟਅੱਪ ਗਿਣਤੀਆਂ ਸਾਂਝੀਆਂ ਕਰੋ</string>
+    <string name="milestones_settings_body">ਗਿਣਦਾ ਹੈ ਕਿ ਕਿਹੜੇ ਸੈੱਟਅੱਪ ਕਦਮ ਪੂਰੇ ਹੋਏ। ਕੋਈ ਸਿਹਤ ਡਾਟਾ ਜਾਂ ਪਛਾਣਕਰਤਾ ਨਹੀਂ।</string>
+    <string name="milestones_privacy_summary">ਗੁਮਨਾਮ ਗਿਣਤੀਆਂ</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">I conteggi anonimi della configurazione aiutano a migliorare Health.md. Disattivali nelle Impostazioni.</string>
+    <string name="milestones_welcome_prompt">Condividere conteggi anonimi della configurazione per migliorare Health.md?</string>
+    <string name="milestones_allow">Consenti</string>
+    <string name="milestones_decline">No, grazie</string>
+    <string name="milestones_settings_title">Condividi conteggi anonimi della configurazione</string>
+    <string name="milestones_settings_body">Conta quali passaggi della configurazione vengono raggiunti. Nessun dato sanitario o identificativo.</string>
+    <string name="milestones_privacy_summary">Conteggi anonimi</string>
+</resources>

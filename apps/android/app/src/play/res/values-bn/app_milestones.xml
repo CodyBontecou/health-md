@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">বেনামী সেটআপ গণনা Health.md উন্নত করতে সাহায্য করে। সেটিংসে বন্ধ করুন।</string>
+    <string name="milestones_welcome_prompt">Health.md উন্নত করতে বেনামী সেটআপ গণনা শেয়ার করবেন?</string>
+    <string name="milestones_allow">অনুমতি দিন</string>
+    <string name="milestones_decline">না, ধন্যবাদ</string>
+    <string name="milestones_settings_title">বেনামী সেটআপ গণনা শেয়ার করুন</string>
+    <string name="milestones_settings_body">কোন সেটআপ ধাপগুলোতে পৌঁছানো হয়েছে তা গণনা করে। কোনো স্বাস্থ্য ডেটা বা শনাক্তকারী নেই।</string>
+    <string name="milestones_privacy_summary">বেনামী গণনা</string>
+</resources>

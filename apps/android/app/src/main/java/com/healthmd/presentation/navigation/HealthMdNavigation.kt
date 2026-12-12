@@ -920,6 +920,7 @@ fun HealthMdNavigation(
                         val debugUnlockOverride by paywallViewModel.debugUnlockOverride.collectAsStateWithLifecycle()
                         val subscriptionStatus by paywallViewModel.subscriptionStatus.collectAsStateWithLifecycle()
                         val context = LocalContext.current
+                        LaunchedEffect(Unit) { paywallViewModel.onShown(entryPoint) }
 
                         // Navigate back automatically if purchase is successful
                         LaunchedEffect(isUnlocked) {

@@ -28,6 +28,8 @@ import com.healthmd.data.settings.ExportProfileCoordinator
 import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.billing.BillingError
 import com.healthmd.domain.distribution.DistributionPolicy
+import com.healthmd.domain.milestones.AppMilestones
+import com.healthmd.domain.milestones.MilestoneName
 import com.healthmd.domain.model.ExportProfileRules
 import com.healthmd.domain.onboarding.HealthPack
 import com.healthmd.domain.repository.EntitlementRepository
@@ -37,12 +39,14 @@ import com.healthmd.domain.repository.PurchaseOffer
 import com.healthmd.domain.repository.PurchaseRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.presentation.common.HealthConnectActionError
+import com.healthmd.presentation.milestones.MilestoneLabels
 import com.healthmd.util.runCatchingCancellable
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import com.healthmd.presentation.paywall.StaticPurchasePreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,6 +141,8 @@ class OnboardingViewModel @Inject constructor(
     private val endpointCoordinator: SavedAPIEndpointCoordinator,
     private val driveAuthorization: GoogleDriveAuthorizationManager,
     private val driveDestinationStore: GoogleDriveDestinationStore,
+    /** Anonymous setup counts (Play); F-Droid binds a no-op. */
+    private val milestones: AppMilestones = AppMilestones.None,
 ) : AndroidViewModel(application) {
 
     private val healthConnectManager = HealthConnectManager(application)
@@ -152,6 +158,9 @@ class OnboardingViewModel @Inject constructor(
     private var healthRefreshJob: Job? = null
     private var previewJob: Job? = null
     private var onCompleteCallback: (() -> Unit)? = null
+    private var dailyStuckJob: Job? = null
+    /** The `purchase_tap` label of the purchase waiting for its entitlement. */
+    private var pendingPurchaseLabel: String? = null
 
     init {
         viewModelScope.launch {
@@ -229,6 +238,37 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun next() = goTo(OnboardingFlow.next(_uiState.value.step))
+
+    /**
+     * The screen shows [step]. Records `onboarding_step` (and on Make it daily what it offers)
+     * and sends the pending batch, since onboarding moved to another step. A stale call for a
+     * step that is no longer current is ignored.
+     */
+    fun onStepShown(step: OnboardingStep) {
+        if (_uiState.value.step != step) return
+        milestones.record(MilestoneName.ONBOARDING_STEP, MilestoneLabels.step(step))
+        dailyStuckJob?.cancel()
+        if (step == OnboardingStep.DAILY) {
+            milestones.record(MilestoneName.DAILY_OFFER, currentDailyOfferLabel())
+            dailyStuckJob = viewModelScope.launch {
+                delay(MilestoneLabels.DAILY_OFFER_STUCK_AFTER_MS)
+                if (_uiState.value.step == OnboardingStep.DAILY && currentDailyOfferLabel() == MilestoneLabels.DAILY_OFFER_LOADING) {
+                    milestones.record(MilestoneName.DAILY_OFFER_STUCK, MilestoneLabels.DAILY_OFFER_LOADING)
+                    milestones.flush()
+                }
+            }
+        }
+        milestones.flush()
+    }
+
+    private fun currentDailyOfferLabel(): String {
+        val state = _uiState.value
+        return MilestoneLabels.dailyOffer(
+            OnboardingFlow.dailyOffer(distributionPolicy, state.hasPaidAccess),
+            state.purchasesAvailable,
+            state.trialOffer,
+        )
+    }
 
     /** Returns false when the current step has no Back (Welcome, Make it daily). */
     fun back(): Boolean {
@@ -354,12 +394,19 @@ class OnboardingViewModel @Inject constructor(
     /** Called with the permission sheet result; any granted pack permission continues to Folder. */
     fun onPackPermissionsResult(requested: Set<String>, granted: Set<String>) {
         refreshPermissions()
+        milestones.record(MilestoneName.HEALTH_ACCESS, MilestoneLabels.healthAccess(requested, granted))
         if (requested.isNotEmpty() && granted.any { it in requested }) {
             _uiState.update { it.copy(hasPermissions = true, healthConnectActionError = null) }
             if (_uiState.value.step == OnboardingStep.HEALTH) next()
         } else {
             reportHealthConnectActionError(HealthConnectActionError.PERMISSION_DENIED)
         }
+    }
+
+    /** "Skip" on the Health Connect step. */
+    fun skipHealth() {
+        milestones.record(MilestoneName.HEALTH_ACCESS, MilestoneLabels.HEALTH_SKIPPED)
+        next()
     }
 
     fun reportHealthConnectActionError(error: HealthConnectActionError) {
@@ -446,6 +493,19 @@ class OnboardingViewModel @Inject constructor(
 
     fun clearDriveError() = _uiState.update { it.copy(driveError = null) }
 
+    /** "Continue" on the Folder step with the chosen destination. */
+    fun continueFromFolder() {
+        val state = _uiState.value
+        milestones.record(MilestoneName.DESTINATION, MilestoneLabels.destination(state.usesDrive, state.usesFolder))
+        next()
+    }
+
+    /** "Skip" on the Folder step. */
+    fun skipFolder() {
+        milestones.record(MilestoneName.DESTINATION, MilestoneLabels.DESTINATION_SKIPPED)
+        next()
+    }
+
     fun onFolderSelected(uri: Uri, advance: Boolean) {
         viewModelScope.launch {
             val context = getApplication<Application>()
@@ -473,7 +533,10 @@ class OnboardingViewModel @Inject constructor(
                     destination = if (it.usesFolder) it.destination else OnboardingDestination.LOCAL_FOLDER,
                 )
             }
-            if (advance && _uiState.value.step == OnboardingStep.FOLDER) next()
+            if (advance && _uiState.value.step == OnboardingStep.FOLDER) {
+                milestones.record(MilestoneName.DESTINATION, MilestoneLabels.destination(usesDrive = false, usesFolder = true))
+                next()
+            }
         }
     }
 
@@ -515,13 +578,21 @@ class OnboardingViewModel @Inject constructor(
             val selected = (state as? NotePreviewState.Ready)?.days?.indexOfLast { it.hasNote }
                 ?.takeIf { it >= 0 } ?: dates.lastIndex
             _uiState.update { it.copy(note = state, selectedDay = selected) }
+            MilestoneLabels.firstNote(state)?.let { milestones.record(MilestoneName.FIRST_NOTE, it) }
         }
     }
 
     /** Records the onboarding export result shown on Make it daily. */
     fun onNotesSaved(count: Int?) {
+        if (count != null) milestones.record(MilestoneName.FIRST_NOTE_RESULT, MilestoneLabels.FIRST_NOTE_SAVED)
         _uiState.update { it.copy(savedNoteCount = count) }
         goTo(OnboardingStep.DAILY)
+    }
+
+    /** "Continue without saving" on the First note step. */
+    fun continueWithoutSaving() {
+        milestones.record(MilestoneName.FIRST_NOTE_RESULT, MilestoneLabels.FIRST_NOTE_SKIPPED)
+        onNotesSaved(null)
     }
 
     // endregion
@@ -541,6 +612,9 @@ class OnboardingViewModel @Inject constructor(
     fun startDailyPurchase(activity: Activity) {
         val state = _uiState.value
         val offer = OnboardingFlow.dailyPurchaseOffer(state.dailyChoice, state.trialOffer, state.lifetimeOffer) ?: return
+        val label = MilestoneLabels.purchase(offer)
+        pendingPurchaseLabel = label
+        milestones.record(MilestoneName.PURCHASE_TAP, label)
         _uiState.update { it.copy(awaitingTrial = true, restoreAttempted = false) }
         purchaseRepository.clearError()
         viewModelScope.launch {
@@ -573,8 +647,8 @@ class OnboardingViewModel @Inject constructor(
     fun enableDailyAndFinish(onComplete: () -> Unit) {
         if (!_uiState.value.hasPaidAccess) return
         viewModelScope.launch {
-            enableDailySchedule()
-            completeOnboarding(onComplete)
+            val scheduled = enableDailySchedule()
+            completeOnboarding(onComplete, scheduled)
         }
     }
 
@@ -586,24 +660,27 @@ class OnboardingViewModel @Inject constructor(
     private fun finishTrial() {
         val callback = onCompleteCallback ?: return
         _uiState.update { it.copy(awaitingTrial = false) }
+        pendingPurchaseLabel?.let { milestones.record(MilestoneName.PURCHASE_DONE, it) }
+        pendingPurchaseLabel = null
         viewModelScope.launch {
-            enableDailySchedule()
-            completeOnboarding(callback)
+            val scheduled = enableDailySchedule()
+            completeOnboarding(callback, scheduled)
         }
     }
 
     /** "Not now": keep the Daily note manual; no schedule is enabled. */
     fun skipDaily(onComplete: () -> Unit) {
-        viewModelScope.launch { completeOnboarding(onComplete) }
+        viewModelScope.launch { completeOnboarding(onComplete, scheduled = false) }
     }
 
-    private suspend fun enableDailySchedule() {
+    /** Returns true when the daily schedule is on afterwards. */
+    private suspend fun enableDailySchedule(): Boolean {
         if (!_uiState.value.dailyScheduleReady) {
             Timber.w("Daily note schedule left off: Google Drive is not connected")
-            return
+            return false
         }
-        runCatchingCancellable {
-            val profile = profileRepository.getActiveProfile() ?: return@runCatchingCancellable
+        return runCatchingCancellable {
+            val profile = profileRepository.getActiveProfile() ?: return@runCatchingCancellable false
             val existing = entryStore.entry(profile.id)
             val entry = existing?.copy(
                 isEnabled = true,
@@ -623,16 +700,20 @@ class OnboardingViewModel @Inject constructor(
             )
             entryStore.upsert(entry)
             profileScheduler.reconcile()
-        }.onFailure { Timber.e(it, "Could not enable the Daily note schedule") }
+            true
+        }.onFailure { Timber.e(it, "Could not enable the Daily note schedule") }.getOrDefault(false)
     }
 
     /**
      * Freezes the onboarding configuration into the existing default automation, names it
      * "Daily note" (a user-chosen name is kept), and marks setup complete. No second profile.
      */
-    private suspend fun completeOnboarding(onComplete: () -> Unit) {
+    private suspend fun completeOnboarding(onComplete: () -> Unit, scheduled: Boolean) {
         if (_uiState.value.isCompleting) return
         _uiState.update { it.copy(isCompleting = true) }
+        dailyStuckJob?.cancel()
+        milestones.record(MilestoneName.ONBOARDING_DONE, MilestoneLabels.onboardingDone(scheduled))
+        milestones.flush()
         runCatchingCancellable {
             profileCoordinator.flushEdits()
             profileRepository.getActiveProfile()?.let { active ->

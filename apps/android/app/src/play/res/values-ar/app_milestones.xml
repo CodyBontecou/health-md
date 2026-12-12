@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">تساعد إحصاءات الإعداد المجهولة في تحسين Health.md. يمكنك إيقافها من الإعدادات.</string>
+    <string name="milestones_welcome_prompt">هل تشارك إحصاءات إعداد مجهولة للمساعدة في تحسين Health.md؟</string>
+    <string name="milestones_allow">سماح</string>
+    <string name="milestones_decline">لا، شكرًا</string>
+    <string name="milestones_settings_title">مشاركة إحصاءات الإعداد المجهولة</string>
+    <string name="milestones_settings_body">تحصي خطوات الإعداد التي تم الوصول إليها. بلا بيانات صحية أو معرّفات.</string>
+    <string name="milestones_privacy_summary">إحصاءات مجهولة</string>
+</resources>
