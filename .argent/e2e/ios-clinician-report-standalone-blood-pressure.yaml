@@ -1,4 +1,4 @@
-version: 2
+version: 1
 requires:
   platform: ios
 # Issue #727: the clinician report lists blood pressure readings that a third-party app wrote
@@ -13,6 +13,9 @@ requires:
 #
 # Prerequisites: a Debug HealthMd build installed on an iPhone simulator (English UI).
 # Synthetic UI-test mode: no HealthKit access, fixture data only, nothing personal.
+# Coordinate exception: SwiftUI ids are absent from the simulator runner tree, so taps are
+# gesture-tap points (centres from describe on an iPhone 6.x simulator), each preceded by a raw
+# await-ui-element on the element it hits.
 # Side effects: none. It previews the report and stops; nothing is exported or saved.
 steps:
   - echo: Launch Health.md in synthetic UI-test mode with fixture Health data. Expect Archive
@@ -32,29 +35,44 @@ steps:
           - "true"
           - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
           - 1,3
-  - await:
-      visible: { id: glass.archive.sentence }
-      timeout: 20000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.sentence
+      timeoutMs: 20000
   - await: { idle: true }
-  - echo: Open Settings. Expect the Clinician report row
-  - tap:
-      id: glass.tab.settings
-  - await:
-      visible: { id: glass.settings.clinicianReport }
-      timeout: 10000
-  - echo: Open Clinician report. Expect Blood pressure selected by default
-  - tap:
-      id: glass.settings.clinicianReport
-  - await:
-      visible: { id: clinicianReport.metric.bloodPressure }
-      timeout: 10000
+  - echo: Open Settings (point tap on glass.tab.settings). Expect the Clinician report row
+  - tool: gesture-tap
+    args: { x: 0.613, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.clinicianReport
+      timeoutMs: 10000
+  - echo: Open Clinician report (point tap on glass.settings.clinicianReport). Expect Blood pressure listed
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.821 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: clinicianReport.metric.bloodPressure
+      timeoutMs: 10000
   - await: { idle: true }
-  - echo: Preview the report. Expect the Blood Pressure readings, not no data
-  - tap:
-      id: clinicianReport.previewOnly
-  - await:
-      visible: { text: 121/79 mmHg }
-      timeout: 30000
-  - await:
-      visible: { text: 118–124 / 77–81 mmHg }
-      timeout: 5000
+  - echo: Preview the report (point tap on clinicianReport.previewOnly). Expect the Blood Pressure readings, not no data
+  - tool: gesture-tap
+    args: { x: 0.265, y: 0.922 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 121/79 mmHg
+      timeoutMs: 30000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 118–124 / 77–81 mmHg
+      timeoutMs: 5000
