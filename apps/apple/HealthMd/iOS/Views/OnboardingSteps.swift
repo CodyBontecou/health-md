@@ -211,11 +211,27 @@ private struct PackIconTile: View {
 struct OnboardingWelcomeStep: View {
     @Environment(\.glassPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.onboardingPageHeight) private var pageHeight
+
+    /// The hero's design height, and how much of the page the rest of Welcome
+    /// (title, copy, step tiles, footer) needs at default text size.
+    private static let heroHeight: CGFloat = 270
+    private static let restOfPage: CGFloat = 480
+
+    /// Full size on standard and larger iPhones; scaled down on short screens
+    /// (iPhone SE) so the step tiles stay visible above the footer at rest.
+    private var heroScale: CGFloat {
+        guard pageHeight > 0 else { return 1 }
+        let available = pageHeight - Self.restOfPage
+        return min(1, max(0.55, available / Self.heroHeight))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             WelcomeHero()
-                .frame(height: 270)
+                .frame(height: Self.heroHeight)
+                .scaleEffect(heroScale, anchor: .top)
+                .frame(height: Self.heroHeight * heroScale, alignment: .top)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
 
@@ -286,31 +302,38 @@ struct OnboardingAnalyticsConsent: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("onboarding.analytics.notice")
         case .prompt:
-            VStack(spacing: 4) {
+            // One compact row so Welcome keeps its resting layout: the question
+            // (two lines at most) with two small inline text buttons beside it.
+            HStack(alignment: .center, spacing: 12) {
                 Text("Share anonymous setup counts to help improve Health.md?")
                     .glassFont(.caption)
                     .foregroundStyle(palette.muted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("onboarding.analytics.prompt")
-                HStack(spacing: 8) {
-                    consentButton(String(localized: "No thanks"), id: "onboarding.analytics.decline", action: onDecline)
-                    consentButton(String(localized: "Allow"), id: "onboarding.analytics.allow", action: onAllow)
-                }
+                consentButton(String(localized: "No thanks"), id: "onboarding.analytics.decline",
+                              emphasized: false, action: onDecline)
+                consentButton(String(localized: "Allow"), id: "onboarding.analytics.allow",
+                              emphasized: true, action: onAllow)
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .contain)
         }
     }
 
-    private func consentButton(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+    /// A small inline text button. The visible row stays caption-height; the hit
+    /// area extends past it so the target is still about 44 pt tall.
+    private func consentButton(_ title: String, id: String, emphasized: Bool,
+                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(verbatim: title)
-                .glassScaledFont(14, weight: .medium, relativeTo: .footnote)
-                .foregroundStyle(palette.sec)
-                .padding(.horizontal, 14)
-                .frame(minWidth: 88, minHeight: GlassMetrics.touchTarget)
-                .contentShape(Rectangle())
+                .glassScaledFont(13, weight: emphasized ? .semibold : .medium, relativeTo: .caption)
+                .foregroundStyle(emphasized ? palette.accent : palette.sec)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.vertical, 6)
+                .contentShape(Rectangle().inset(by: -10))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)

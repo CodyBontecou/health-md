@@ -178,20 +178,24 @@ struct OnboardingView: View {
                     trailingSymbol: "arrow.right",
                     action: advance
                 )
-                Label {
-                    Text("No account. Your data stays on your device and in your folders.")
-                } icon: {
-                    Image(systemName: "lock")
+                // The setup-counts line sits tight under the privacy line so the
+                // footer grows as little as possible (Welcome's tiles stay visible).
+                VStack(spacing: Spacing.s1) {
+                    Label {
+                        Text("No account. Your data stays on your device and in your folders.")
+                    } icon: {
+                        Image(systemName: "lock")
+                    }
+                    .glassFont(.caption)
+                    .foregroundStyle(Color.glassAdaptive(\.muted))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    OnboardingAnalyticsConsent(
+                        presentation: milestones.welcomePresentation,
+                        onAllow: { milestones.allow() },
+                        onDecline: { milestones.decline() }
+                    )
                 }
-                .glassFont(.caption)
-                .foregroundStyle(Color.glassAdaptive(\.muted))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                OnboardingAnalyticsConsent(
-                    presentation: milestones.welcomePresentation,
-                    onAllow: { milestones.allow() },
-                    onDecline: { milestones.decline() }
-                )
 
             case .packs:
                 OnboardingPacksSummary(packCount: packs.count, metricCount: metricCount)

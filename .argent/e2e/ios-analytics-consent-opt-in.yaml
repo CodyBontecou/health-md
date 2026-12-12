@@ -1,10 +1,11 @@
 # ios-analytics-consent-opt-in: anonymous setup counts (docs/analytics/app-milestones.md) in an
-# opt-in region (EEA/UK/CH/unknown). Welcome shows a compact "Share anonymous setup counts…?"
-# prompt with No thanks / Allow; either choice closes the prompt. Nothing is recorded before a choice.
+# opt-in region (EEA/UK/CH/unknown). Welcome shows one compact row: "Share anonymous setup
+# counts…?" with inline No thanks / Allow; either choice closes it. Nothing is recorded before a choice.
 #
-# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The launch forces
-# English, UI-test mode and `-UITEST_ANALYTICS_REGION opt-in` (no region lookup). Debug/UI-test
-# builds never POST milestones; they log the batch (os.Logger category AppMilestones).
+# Prerequisites: an iPhone simulator (standard size, e.g. iPhone 18 Pro) with a Debug build of
+# Health.md installed. The launch forces English, UI-test mode and `-UITEST_ANALYTICS_REGION opt-in`
+# (no region lookup). Debug/UI-test builds never POST milestones; they log the batch (os.Logger
+# category AppMilestones).
 # Side effects: none persistent. UI-test launches keep the consent choice in memory, which is why
 # the relaunch shows the prompt again. Onboarding is not advanced; nothing is exported.
 #
@@ -58,7 +59,7 @@ steps:
         identifier: onboarding.analytics.decline
       timeoutMs: 5000
   - echo: "Tap No thanks. Expect the prompt to close"
-  - tap: { x: 0.381, y: 0.908 } # No thanks (describe id onboarding.analytics.decline @(0.381,0.908))
+  - tap: { x: 0.746, y: 0.916 } # No thanks (describe id onboarding.analytics.decline @(0.746,0.916))
   - tool: await-ui-element
     args:
       condition: hidden
@@ -98,7 +99,7 @@ steps:
         identifier: onboarding.analytics.allow
       timeoutMs: 20000
   - await: { idle: true }
-  - tap: { x: 0.629, y: 0.908 } # Allow (describe id onboarding.analytics.allow @(0.629,0.908))
+  - tap: { x: 0.897, y: 0.916 } # Allow (describe id onboarding.analytics.allow @(0.897,0.916))
   - tool: await-ui-element
     args:
       condition: hidden
