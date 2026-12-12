@@ -408,7 +408,7 @@ If you want the strictest local setup, use manual Device Folder exports, choose 
 - [Raw record v1](docs/export-contract/raw-record-v1.md) — native record and provider-payload wire contract
 - [Raw changes v1](docs/export-contract/raw-changes-v1.md) — incremental Health Connect upsertions, deletion tombstones, and chain durability
 - [First-party campaign attribution](docs/campaign-attribution.md) — Install Referrer validation, deployed Cloudflare/D1 contract, privacy, retention, and Play Data Safety checklist
-- [First-party onboarding analytics](docs/onboarding-analytics.md) — event/property allowlist, bounded queue, delivery behavior, privacy, and Data Safety notes
+- [Onboarding analytics](docs/onboarding-analytics.md) — anonymous app milestones on Google Play: Android mapping of the [contract](../../docs/analytics/app-milestones.md), consent UI, local state, and Data safety notes
 - [Android automation intents](docs/android-automation-intents.md) — Tasker/adb broadcast actions and examples
 - [Android desktop destination strategy](docs/android-desktop-destination.md) — SAF/API destinations and encrypted standalone CLI sessions
 - [Accessibility audit](docs/accessibility-android.md) — TalkBack and large-font notes

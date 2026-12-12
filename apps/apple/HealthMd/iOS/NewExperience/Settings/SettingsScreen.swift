@@ -26,6 +26,7 @@ struct SettingsScreen: View {
     @EnvironmentObject private var healthKitManager: HealthKitManager
     @ObservedObject private var purchaseManager = PurchaseManager.shared
     @ObservedObject private var clinicSponsorship = ClinicSponsorshipManager.shared
+    @ObservedObject private var milestones = AppMilestoneRecorder.shared
 
     /// Clinic access appears when the feature flag is on and this build has clinic licensing configuration.
     private var showsClinicAccess: Bool { ClinicAccessFeature.isEnabled && clinicSponsorship.status.configured }
@@ -228,7 +229,9 @@ struct SettingsScreen: View {
                             GlassSettingsRow(
                                 title: String(localized: "Privacy"),
                                 systemImage: "hand.raised.fill", tile: .settingsTileBlue,
-                                value: String(localized: "No analytics"),
+                                value: milestones.isSharing
+                                    ? String(localized: "Setup counts on")
+                                    : String(localized: "Setup counts off"),
                                 showsDivider: true
                             ) { open(.appSupport) }
                             .accessibilityIdentifier("glass.settings.privacy")

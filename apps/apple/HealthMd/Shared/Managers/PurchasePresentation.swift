@@ -1,4 +1,5 @@
-// Presentation-only purchase context. No analytics collection or persistence.
+// Presentation-only purchase context; nothing here is persisted. Anonymous app milestones
+// map it to a coarse `paywall_view` label (`AppMilestoneLabels.paywallView`).
 import Foundation
 
 nonisolated enum PaywallContext: String, CaseIterable, Sendable {

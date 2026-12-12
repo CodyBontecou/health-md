@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">A névtelen beállítási számok segítenek a Health.md fejlesztésében. A Beállításokban kikapcsolható.</string>
+    <string name="milestones_welcome_prompt">Megosztod a névtelen beállítási számokat a Health.md fejlesztéséhez?</string>
+    <string name="milestones_allow">Engedélyezés</string>
+    <string name="milestones_decline">Nem, köszönöm</string>
+    <string name="milestones_settings_title">Névtelen beállítási számok megosztása</string>
+    <string name="milestones_settings_body">Megszámolja, mely beállítási lépésekig jutnak el. Nincs egészségügyi adat vagy azonosító.</string>
+    <string name="milestones_privacy_summary">Névtelen számok</string>
+</resources>

@@ -14,6 +14,7 @@ struct GlassAppSupportScreen: View {
     @EnvironmentObject private var configurationProtection: ConfigurationProtectionManager
     @Environment(\.glassPalette) private var palette
     @StateObject private var feedbackReporter = FeedbackReporter()
+    @ObservedObject private var milestones = AppMilestoneRecorder.shared
     @State private var showMailCompose = false
     @State private var showMyselfClaim = false
     @State private var showDiagnostics = false
@@ -48,6 +49,16 @@ struct GlassAppSupportScreen: View {
                     }
                     .id(Anchor.protection)
 
+                    GlassSectionLabel(title: String(localized: "Privacy"))
+                    GlassPanel {
+                        GlassToggleRow(
+                            title: String(localized: "Share anonymous setup counts"),
+                            subtitle: String(localized: "Counts which setup steps are reached. No health data or identifiers."),
+                            isOn: shareSetupCounts
+                        )
+                        .accessibilityIdentifier("settings.analytics.toggle")
+                    }
+
                     GlassSectionLabel(title: String(localized: "Configuration"))
                     // Automations (export profiles) are managed in the Automations tab (AutomationsGlass).
                     GlassSharedSetupRows(coordinator: sharedSetupCoordinator)
@@ -59,7 +70,7 @@ struct GlassAppSupportScreen: View {
                     GlassPanel {
                         GlassSettingsRow(
                             title: String(localized: "Privacy policy"),
-                            subtitle: String(localized: "No analytics"),
+                            subtitle: String(localized: "No health data in analytics"),
                             hint: String(localized: "Double tap to open the Health.md privacy policy"),
                             systemImage: "hand.raised.fill",
                             tile: .settingsTileBlue
@@ -246,6 +257,14 @@ struct GlassAppSupportScreen: View {
             title: Text("Receipt Verification"),
             message: Text(debugResult),
             actions: [.action("Done", role: .secondary)]
+        )
+    }
+
+    /// Anonymous setup counts (docs/analytics/app-milestones.md). Off deletes the pending queue.
+    private var shareSetupCounts: Binding<Bool> {
+        Binding(
+            get: { milestones.isSharing },
+            set: { milestones.setSharing($0) }
         )
     }
 

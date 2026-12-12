@@ -49,7 +49,7 @@
       <div class="legal-hero-inner">
         <p class="legal-eyebrow">Juridisch · Privacy</p>
         <h1 id="privacy-title">Privacy,<br>in duidelijke taal.</h1>
-        <p class="legal-updated">Laatst bijgewerkt: 2026-12-09</p>
+        <p class="legal-updated">Laatst bijgewerkt: 2026-12-12</p>
         <p class="legal-lede">Health.md verplaatst gevoelige gezondheidsgegevens zonder een Health.md-cloud voor gezondheidsgegevens op te bouwen. Uw apparaat leest de dossiers waarvoor u toestemming geeft en u kiest waar elke export of rechtstreeks antwoord naartoe gaat.</p>
 
         <div class="legal-promise" role="list" aria-label="Privacybeginselen">
@@ -161,6 +161,12 @@
 
         <section id="product-analytics">
           <h2>Eigen productanalyse</h2>
+          <h3 id="app-setup-counts">Anonieme installatietellingen in de app</h3>
+          <p>Huidige versies van de apps voor iPhone, iPad en Android (Google Play) sturen anonieme installatietellingen naar <code>healthmd.app/_i/</code>, dezelfde Cloudflare Worker en D1-database van Health.md als de website-analyse. Ze laten zien welke installatiestappen mensen bereiken en waar ze stoppen. Elke installatie stuurt elke mijlpaal hooguit één keer: een installatiestap werd getoond, hoe de stappen voor gezondheid en bestemming eindigden, of het voorbeeld van de eerste notitie je eigen dagen of het voorbeeld liet zien, wat de stap ‘Dagelijks maken?’ aanbood, op welke aankoopknop werd getikt en of de aankoop is afgerond, welk scherm het aankoopscherm opende en dat een eerste export is voltooid. Een verzoek bevat alleen deze vaste mijlpaalnamen, het platform, de appversie en of je delen hebt toegestaan of dat het standaard aanstaat.</p>
+          <p>Installatietellingen bevatten geen installatie-, apparaat-, account- of advertentie-ID en geen tijdstempels, prijzen, gezondheidsgegevens of -typen, details over toestemmingen, mapnamen of bestandspaden. De server bewaart alleen een dagelijks aantal per platform, appversie, land (afgeleid van de verbinding) en mijlpaal. Hij slaat geen IP-adressen of User-Agent-tekenreeksen op, en tellingen kunnen niet aan elkaar of aan jou worden gekoppeld. Tellingen worden na 400 dagen verwijderd.</p>
+          <p>In de EER, het Verenigd Koninkrijk en Zwitserland wordt niets vastgelegd of verstuurd totdat je ‘Toestaan’ kiest op het eerste installatiescherm of in Instellingen. Elders staat delen standaard aan en vermeldt het eerste installatiescherm dat. Je kunt het altijd uitzetten in Instellingen met ‘Anonieme installatietellingen delen’; daarbij worden ook nog niet verstuurde tellingen verwijderd. De Mac-app, Apple Watch, widgets, Opdrachten, de CLI en de F-Droid-build sturen niets.</p>
+          <h3 id="earlier-app-analytics">Eerdere appversies</h3>
+          <p>De rest van deze sectie beschrijft de productanalyse in appversies die vóór november 2026 zijn uitgebracht (vóór 3.5.0). Die versies blijven deze gebeurtenissen versturen totdat de dienst wordt stopgezet.</p>
           <p><strong>Android F-Droid-build:</strong> deze verstuurt geen Health.md-telemetrie en maakt geen installatie-ID, gebeurteniswachtrij, Worker of blijvende telemetriestatus aan. Install Referrer, onboardinganalyse, Play Review, Billing, OAuth voor directe cloudproviders en Wear Data Layer worden niet meegecompileerd. Exports naar een zelf ingesteld API-endpoint en expliciete Direct CLI-sessies zijn door de gebruiker gestarte productacties, geen Health.md-telemetrie.</p>
           <p>De Apple- en Google Play-builds gebruiken een eigen Cloudflare Worker en D1-database om te begrijpen of processen voor onboarding, activering, export, planning, de betaalmuur en aankopen werken. Health.md verzamelt deze beperkte productgebeurtenissen automatisch, zonder Firebase Analytics, Google Analytics, AppsFlyer, een externe SDK voor crashrapportage of een advertentie-SDK in de app.</p>
           <p>Afhankelijk van het platform en de gebeurtenis kan een geaccepteerde payload een willekeurige UUID voor de appinstallatie, een willekeurige gebeurtenis-UUID, de gebeurtenisnaam, appversie, buildnummer, platform, experiment of variant, onboardingstap of uitdrukkelijk overslaan, begrensde aantallen gratis exports, categorie van exportbestemming, aantal formaten, globale bereiken voor het aantal meetwaarden en de datumspanne, context van de betaalmuur, product-ID, resultaat van aankoop of herstel en een algemene categorie voor toestemming of fouten bevatten.</p>
@@ -212,6 +218,7 @@
             <li><strong>Geëxporteerde bestanden en API-leveringen</strong> blijven bij de door u gekozen bestemming totdat ze via de functies van die bestemming worden verwijderd.</li>
             <li><strong>Gegevens op een gekoppelde Mac of in CLI en MCP</strong> blijven in de lokale uitvoer, taakstatus, opslag voor inloggegevens, transcriptie of andere computeropslag die door uw workflow is aangemaakt.</li>
             <li><strong>Rijen met productanalyse en campagnegegevens</strong> worden maximaal 13 maanden bewaard; tellers voor de verwerkingssnelheid van campagnes worden na 24 uur verwijderd.</li>
+            <li><strong>Installatietellingen in de app</strong> zijn dagelijkse totalen zonder ID en worden na 400 dagen verwijderd.</li>
             <li><strong>Gebeurtenissen en sessies van de websiteanalyse</strong> worden na 90 dagen verwijderd; tellingen van uitgaande links zijn dagtotalen zonder bezoekersgegevens.</li>
             <li><strong>Records voor planning, aankopen, ondersteuning en gewone netwerkactiviteiten</strong> worden alleen bewaard voor zover dat nodig is om die diensten te leveren, beveiligen en documenteren of aan vereisten ervoor te voldoen, met inachtneming van de toepasselijke platform- en providervoorwaarden.</li>
           </ul>

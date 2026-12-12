@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Anonyme opsætningstal hjælper med at forbedre Health.md. Slå fra i Indstillinger.</string>
+    <string name="milestones_welcome_prompt">Del anonyme opsætningstal for at hjælpe med at forbedre Health.md?</string>
+    <string name="milestones_allow">Tillad</string>
+    <string name="milestones_decline">Nej tak</string>
+    <string name="milestones_settings_title">Del anonyme opsætningstal</string>
+    <string name="milestones_settings_body">Tæller, hvilke opsætningstrin der nås. Ingen sundhedsdata eller id\'er.</string>
+    <string name="milestones_privacy_summary">Anonyme tal</string>
+</resources>

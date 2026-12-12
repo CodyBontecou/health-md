@@ -1,0 +1,44 @@
+version: 2
+requires:
+  platform: android
+# android-analytics-consent-settings (app milestones, docs/analytics/app-milestones.md): Settings ›
+# Privacy (App & support) has a "Share anonymous setup counts" switch. In an opt-out region it is
+# on by default and the privacy summaries read "Anonymous counts"; turning it off switches them to
+# "No analytics" (and deletes the pending queue); turning it on again restores them.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started past onboarding and unlocked, with the opt-out region forced by test mode:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HAS_COMPLETED_ONBOARDING true \
+#     --es UITEST_PURCHASE_UNLOCKED true --es UITEST_MILESTONES_REGION opt-out
+# Side effects: clears the QA app's data; leaves sharing on (explicit) in the QA app. Nothing is
+# posted. Leaves the app on App & support.
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data, just started past onboarding, unlocked, with UITEST_MILESTONES_REGION opt-out (adb commands in the header); Archive showing."
+steps:
+  - echo: Archive, opt-out region. Open Settings
+  - await: { visible: { text: { matches: '^Archive$' } }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { text: Settings }
+  - await: { visible: { text: Destinations }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Settings. The Privacy row summary reads Anonymous counts while sharing is on
+  - scroll-to: { target: { text: { matches: '^Privacy$' } } }
+  - await: { visible: { text: Anonymous counts }, timeout: 3000 }
+
+  - echo: Open Privacy (App and support). Expect the Share anonymous setup counts switch
+  - tap: { text: { matches: '^Privacy$' } }
+  - await: { visible: { text: { matches: '^App & support$' } }, timeout: 5000 }
+  - await: { idle: true }
+  - await: { visible: { id: settings.milestones.sharing }, timeout: 5000 }
+  - assert: { visible: { text: Anonymous counts } }
+
+  - echo: Turn the switch off. Expect the privacy summary to change to No analytics
+  - tap: { id: settings.milestones.sharing }
+  - await: { visible: { text: No analytics }, timeout: 5000 }
+  - await: { hidden: { text: Anonymous counts }, timeout: 3000 }
+
+  - echo: Turn the switch back on (explicit consent). Expect Anonymous counts again
+  - tap: { id: settings.milestones.sharing }
+  - await: { visible: { text: Anonymous counts }, timeout: 5000 }

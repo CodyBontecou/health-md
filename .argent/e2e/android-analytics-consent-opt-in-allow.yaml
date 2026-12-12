@@ -1,0 +1,34 @@
+version: 2
+requires:
+  platform: android
+# android-analytics-consent-opt-in-allow (app milestones, docs/analytics/app-milestones.md): in
+# an opt-in region (EEA, UK, Switzerland, unknown) nothing is recorded until the user allows it.
+# The Welcome step shows a compact "Share anonymous setup counts ...?" prompt with No thanks /
+# Allow. Allow replaces the prompt with the one-line notice (sharing on, consent "explicit").
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started in onboarding with the opt-in region forced by test mode:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_SHOW_ONBOARDING true --es UITEST_MILESTONES_REGION opt-in \
+#     --es UITEST_STATIC_PURCHASE_PRICES true
+# Side effects: clears the QA app's data and stores the "allowed" choice in the QA app. Only
+# onboarding_step packs is logged (adb logcat -s AppMilestones, consent "explicit"); welcome
+# appeared before the decision and is not recorded. Nothing is posted. Leaves the app on packs.
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data, just started in onboarding with UITEST_MILESTONES_REGION opt-in (adb commands in the header); Welcome step showing."
+steps:
+  - echo: Welcome step, opt-in region, no decision yet. Expect the Allow / No thanks prompt
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+  - await: { visible: { id: milestones.allow }, timeout: 8000 }
+  - assert: { visible: { id: milestones.decline } }
+
+  - echo: Tap Allow. Expect the prompt to give way to the one-line notice
+  - tap: { id: milestones.allow }
+  - await: { visible: { id: milestones.welcomeNotice }, timeout: 5000 }
+  - await: { hidden: { id: milestones.allow }, timeout: 3000 }
+
+  - echo: Get started. Expect the packs step
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }

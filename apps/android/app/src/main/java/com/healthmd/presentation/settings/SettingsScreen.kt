@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.presentation.drive.GoogleDriveSettingsCard
 import com.healthmd.R
+import com.healthmd.distribution.distributionPrivacySummary
 import com.healthmd.data.health.HealthConnectIntentLauncher
 import com.healthmd.data.health.HealthConnectManager
 import com.healthmd.data.health.HealthConnectReadAccess
@@ -350,7 +351,7 @@ fun SettingsScreen(
                         shape = shape,
                         title = stringResource(R.string.settings_privacy),
                         icon = Icons.Outlined.PanTool,
-                        trailing = stringResource(R.string.settings_no_analytics),
+                        trailing = distributionPrivacySummary(),
                         onClick = onNavigateToAppSupport,
                         modifier = Modifier.testTag("settings.privacy"),
                     )
