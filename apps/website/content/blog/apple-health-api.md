@@ -78,7 +78,7 @@ and the end of the same file:
 }
 ```
 
-Between them sit `failed_date_details` and `records`, where each record has a `date`, `schema` and `schema_version`. The [API Endpoint docs](/docs/api-endpoint/) and the [API and CLI reference](/docs/reference/api-and-cli/) document every field. Your endpoint should accept `POST` with `application/json` and return a `2xx` status once it has safely stored the payload.
+Between them sit `failed_date_details` and `records`, where each record has a `date`, `schema` and `schema_version`. The [API Endpoint docs](/docs/api-endpoint/) and the [API and CLI reference](/docs/reference/api-and-cli/) document every field. For daily JSON files instead of a POST, see [how to export Apple Health data to JSON](/blog/export-apple-health-data-to-json/). Your endpoint should accept `POST` with `application/json` and return a `2xx` status once it has safely stored the payload.
 
 ## What limits should you plan for?
 

@@ -96,7 +96,7 @@ Do not combine overlapping sources or repeated exports as if every row were an a
 
 </div>
 
-One separate command-line option is [applehealth2csv](https://github.com/muquit/applehealth2csv). Its documentation describes local conversion from `export.zip` or `export.xml` to CSV or JSON and shows separate metric files. Follow that project's installation and usage instructions. We last checked its documentation on October 27, 2026 and did not re-check it when refreshing this page; we have not executed the converter or verified its compatibility with every current Apple record type.
+Need JSON instead of CSV? See [exporting Apple Health data to JSON](/blog/export-apple-health-data-to-json/). One separate command-line option is [applehealth2csv](https://github.com/muquit/applehealth2csv). Its documentation describes local conversion from `export.zip` or `export.xml` to CSV or JSON and shows separate metric files. Follow that project's installation and usage instructions. We last checked its documentation on October 27, 2026 and did not re-check it when refreshing this page; we have not executed the converter or verified its compatibility with every current Apple record type.
 
 For a fresh Health.md export, authorize the metrics you need, select **CSV**, choose one completed day and a destination, then preview and export. Health.md writes daily CSV files. Use the [CSV import walkthrough](/apple-health-to-csv/) for Excel, Sheets, or Numbers, or the [Obsidian walkthrough](/blog/export-apple-health-data-to-obsidian/) for notes.
 
