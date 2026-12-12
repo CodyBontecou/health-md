@@ -20,13 +20,20 @@ object StaticPurchasePreview {
     var enabled: Boolean = false
         private set
 
-    fun configure(requested: Boolean) {
+    /** False previews an account Play no longer offers the trial to: base plans only. */
+    @Volatile
+    var trialEligible: Boolean = true
+        private set
+
+    fun configure(requested: Boolean, trialEligible: Boolean = true) {
         enabled = BuildConfig.DEBUG && requested
+        this.trialEligible = trialEligible
     }
 
-    val offers: List<PurchaseOffer> = listOf(
-        PurchaseOffer(PurchasePlan.WEEKLY.productId, "$2.99", PurchasePlan.WEEKLY, hasSevenDayTrial = true),
-        PurchaseOffer(PurchasePlan.YEARLY.productId, "$29.99", PurchasePlan.YEARLY, hasSevenDayTrial = true),
-        PurchaseOffer(PurchasePlan.LIFETIME.productId, "$49.99", PurchasePlan.LIFETIME),
-    )
+    val offers: List<PurchaseOffer>
+        get() = listOf(
+            PurchaseOffer(PurchasePlan.WEEKLY.productId, "$2.99", PurchasePlan.WEEKLY, hasSevenDayTrial = trialEligible),
+            PurchaseOffer(PurchasePlan.YEARLY.productId, "$29.99", PurchasePlan.YEARLY, hasSevenDayTrial = trialEligible),
+            PurchaseOffer(PurchasePlan.LIFETIME.productId, "$49.99", PurchasePlan.LIFETIME),
+        )
 }

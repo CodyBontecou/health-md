@@ -37,6 +37,7 @@ adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.Main
 | `UITEST_PURCHASE_UNLOCKED` | unchanged | Seeds the purchase flag and the debug entitlement override. |
 | `UITEST_FREE_EXPORTS_USED` | unchanged | Seeds the free-export counter (clamped to the free limit). |
 | `UITEST_STATIC_PURCHASE_PRICES` | `false` | Shows fixed paywall prices, the same as the `staticPurchasePrices` extra. |
+| `UITEST_TRIAL_INELIGIBLE` | `false` | With static prices: the weekly and yearly plans come without the 7-day trial, as Play returns them for an account that already had a subscription in this app. |
 | `UITEST_MILESTONES_REGION` | fetched | Play only. Forces the [app milestones](../../../../docs/analytics/app-milestones.md) region rule, `opt-in` (Welcome shows Allow / No thanks) or `opt-out` (Welcome shows the one-line notice), instead of asking healthmd.app. |
 | `UITEST_MILESTONES_RESET` | `false` | Play only. Clears the milestone sharing choice, once-per-install set and queue, so the Welcome prompt shows again. |
 

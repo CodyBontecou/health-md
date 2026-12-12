@@ -17,6 +17,7 @@ section): the app hides entries newer than its own version. CI requires an entry
 
 ### Fixed
 - Choosing "Choose fields…" for a metric no longer loses the fields you picked when you save.
+- If you've had a Health.md subscription before, "Make it daily?" now offers the yearly plan and Lifetime instead of waiting on a free trial that Google Play won't give you. <!-- play -->
 
 ## [3.5.8] - 2026-11-30
 

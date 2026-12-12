@@ -68,7 +68,7 @@ These are the same caveats as in the [Activity rings guide](/blog/export-apple-w
 
 ## How do I check calories against my own data?
 
-This is a personal sanity check, not calibration and not medical advice. Export several weeks of daily Active Energy and Resting Energy, plus weight (see the [weight export guide](/blog/export-apple-health-weight-data/)). If you log food, add Dietary Energy (kcal), or use a food-log export such as [MyFitnessPal](/blog/export-myfitnesspal-data/) or [Cronometer](/blog/export-cronometer-data/). Then in a spreadsheet:
+This is a personal sanity check, not calibration and not medical advice. Export several weeks of daily Active Energy and Resting Energy, plus weight (see the [weight export guide](/blog/export-apple-health-weight-data/)). If you log food, add Dietary Energy (kcal), or use a food-log export such as [MyFitnessPal](/blog/export-myfitnesspal-data/) or [Cronometer](/blog/export-cronometer-data/) or [Lose It!](/blog/export-lose-it-data/). Then in a spreadsheet:
 
 1. Add a Total column: Active + Resting.
 2. If you log food, subtract Total from food calories to get the implied daily balance.
