@@ -1157,7 +1157,15 @@ struct ContentView: View {
                 configurationProtection.performConfigurationChange {
                     finishOnboardingAutomation(enableDailySchedule: enableDailySchedule)
                 }
-            }
+            },
+            billingUnavailable: {
+                if !AppStore.canMakePayments { return true }
+                return purchaseManager.product(for: .yearly) == nil
+                    && !purchaseManager.isLoadingProducts
+                    && purchaseManager.productLoadError != nil
+            },
+            recordMilestone: { name, label in AppMilestoneRecorder.shared.record(name, label) },
+            flushMilestones: { Task { await AppMilestoneRecorder.shared.flush() } }
         )
     }
 

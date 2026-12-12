@@ -1,6 +1,118 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Anonymous setup counts help improve Health.md. Turn off in Settings." : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Anonyme Einrichtungszahlen helfen, Health.md zu verbessern. In den Einstellungen abschaltbar."}},
+        "es": {"stringUnit":{"state":"translated","value":"Los recuentos anónimos de configuración ayudan a mejorar Health.md. Desactívalos en Ajustes."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Des comptages anonymes de configuration aident à améliorer Health.md. Désactivables dans Réglages."}},
+        "it": {"stringUnit":{"state":"translated","value":"I conteggi anonimi della configurazione aiutano a migliorare Health.md. Disattivali in Impostazioni."}},
+        "ja": {"stringUnit":{"state":"translated","value":"匿名のセットアップ集計がHealth.mdの改善に役立ちます。設定でオフにできます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"익명 설정 집계는 Health.md 개선에 도움이 됩니다. 설정에서 끌 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Anonieme installatietellingen helpen Health.md te verbeteren. Uit te zetten in Instellingen."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Contagens anônimas de configuração ajudam a melhorar o Health.md. Desative em Ajustes."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"匿名设置计数有助于改进 Health.md。可在设置中关闭。"}}
+      }
+    },
+    "Share anonymous setup counts to help improve Health.md?" : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Anonyme Einrichtungszahlen teilen, um Health.md zu verbessern?"}},
+        "es": {"stringUnit":{"state":"translated","value":"¿Compartir recuentos anónimos de configuración para mejorar Health.md?"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Partager des comptages anonymes de configuration pour améliorer Health.md ?"}},
+        "it": {"stringUnit":{"state":"translated","value":"Condividere conteggi anonimi della configurazione per migliorare Health.md?"}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.mdの改善のため、匿名のセットアップ集計を共有しますか？"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Health.md 개선을 위해 익명 설정 집계를 공유할까요?"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Anonieme installatietellingen delen om Health.md te verbeteren?"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Compartilhar contagens anônimas de configuração para melhorar o Health.md?"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"共享匿名设置计数以帮助改进 Health.md？"}}
+      }
+    },
+    "No thanks" : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Nein danke"}},
+        "es": {"stringUnit":{"state":"translated","value":"No, gracias"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Non merci"}},
+        "it": {"stringUnit":{"state":"translated","value":"No, grazie"}},
+        "ja": {"stringUnit":{"state":"translated","value":"いいえ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"괜찮아요"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Nee, bedankt"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não, obrigado"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不用了"}}
+      }
+    },
+    "Share anonymous setup counts" : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Anonyme Einrichtungszahlen teilen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Compartir recuentos anónimos de configuración"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Partager des comptages anonymes de configuration"}},
+        "it": {"stringUnit":{"state":"translated","value":"Condividi conteggi anonimi della configurazione"}},
+        "ja": {"stringUnit":{"state":"translated","value":"匿名のセットアップ集計を共有"}},
+        "ko": {"stringUnit":{"state":"translated","value":"익명 설정 집계 공유"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Anonieme installatietellingen delen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Compartilhar contagens anônimas de configuração"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"共享匿名设置计数"}}
+      }
+    },
+    "Counts which setup steps are reached. No health data or identifiers." : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Zählt, welche Einrichtungsschritte erreicht werden. Keine Gesundheitsdaten oder Kennungen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Cuenta qué pasos de configuración se alcanzan. Sin datos de salud ni identificadores."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Compte les étapes de configuration atteintes. Aucune donnée de santé ni identifiant."}},
+        "it": {"stringUnit":{"state":"translated","value":"Conta quali passaggi della configurazione vengono raggiunti. Nessun dato sanitario o identificativo."}},
+        "ja": {"stringUnit":{"state":"translated","value":"到達したセットアップ手順を数えます。健康データや識別子は含みません。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"어떤 설정 단계에 도달했는지 집계합니다. 건강 데이터나 식별자는 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Telt welke installatiestappen worden bereikt. Geen gezondheidsgegevens of ID's."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Conta quais etapas de configuração são alcançadas. Sem dados de saúde nem identificadores."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"统计到达了哪些设置步骤。不含健康数据或标识符。"}}
+      }
+    },
+    "No health data in analytics" : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Keine Gesundheitsdaten in Analysen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Sin datos de salud en las analíticas"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aucune donnée de santé dans les analyses"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nessun dato sanitario nelle analisi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"分析に健康データは含まれません"}},
+        "ko": {"stringUnit":{"state":"translated","value":"분석에 건강 데이터 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Geen gezondheidsgegevens in analytics"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Sem dados de saúde nas análises"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"分析中不含健康数据"}}
+      }
+    },
+    "Setup counts on" : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Einrichtungszahlen an"}},
+        "es": {"stringUnit":{"state":"translated","value":"Recuentos activados"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Comptages activés"}},
+        "it": {"stringUnit":{"state":"translated","value":"Conteggi attivi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"集計オン"}},
+        "ko": {"stringUnit":{"state":"translated","value":"집계 켬"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Tellingen aan"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Contagens ativadas"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"计数已开启"}}
+      }
+    },
+    "Setup counts off" : {
+      "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Einrichtungszahlen aus"}},
+        "es": {"stringUnit":{"state":"translated","value":"Recuentos desactivados"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Comptages désactivés"}},
+        "it": {"stringUnit":{"state":"translated","value":"Conteggi disattivati"}},
+        "ja": {"stringUnit":{"state":"translated","value":"集計オフ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"집계 끔"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Tellingen uit"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Contagens desativadas"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"计数已关闭"}}
+      }
+    },
     "Obsidian" : {
       "comment" : "Exported file viewer: segment that renders the note with the Health.md Obsidian plugin. Product name; do not translate.",
       "localizations" : {
@@ -151175,19 +151287,6 @@
         "nl": {"stringUnit":{"state":"translated","value":"Nog geen activiteit"}},
         "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhuma atividade ainda"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"暂无活动"}}
-      }
-    },
-    "No analytics" : {
-      "localizations" : {
-        "de": {"stringUnit":{"state":"translated","value":"Keine Analysen"}},
-        "es": {"stringUnit":{"state":"translated","value":"Sin analíticas"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Aucune analyse"}},
-        "it": {"stringUnit":{"state":"translated","value":"Nessuna analisi"}},
-        "ja": {"stringUnit":{"state":"translated","value":"分析なし"}},
-        "ko": {"stringUnit":{"state":"translated","value":"분석 없음"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Geen analytics"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Sem análises"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"无分析"}}
       }
     },
     "No automations" : {

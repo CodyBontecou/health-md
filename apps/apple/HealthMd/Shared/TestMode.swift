@@ -270,6 +270,16 @@ enum TestMode {
         env("UITEST_ANALYTICS_TRANSPORT") ?? "noop"
     }
 
+    /// Forces the app-milestones region rule (`opt-in` or `opt-out`) without asking
+    /// healthmd.app, so QA can see the Welcome notice or the Allow/No thanks prompt
+    /// (`-UITEST_ANALYTICS_REGION opt-in`). UI-test launches only; without it a UI-test
+    /// launch never looks up the region and Welcome shows neither. Milestones in these
+    /// runs are logged, never sent (docs/analytics/app-milestones.md).
+    static var analyticsRegionOverride: AppMilestoneRegionRule? {
+        guard isUITesting, let value = env("UITEST_ANALYTICS_REGION") else { return nil }
+        return AppMilestoneRegionRule(rawValue: value)
+    }
+
     /// Simulated remote-config state. Supported values: "available" or "offline".
     /// Incremental scheduled-export status shown on the schedule page in UI tests.
     /// "incremental" renders a fixed synthetic run (Nov 18, 21, 23 2026, UTC) through the

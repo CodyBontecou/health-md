@@ -31,6 +31,15 @@ reachable. `PaywallJourneyUITests/testPaywallShown_whenQuotaExhausted` retains i
 CI selector and checks this action-level gate.
 Legacy analytics transport arguments do not enable collection in the current candidate.
 
+Anonymous [app milestones](../../../../docs/analytics/app-milestones.md) never reach production
+from a Debug or `--uitesting` launch: the batch is logged (`os.Logger`, subsystem
+`com.codybontecou.healthmd`, category `AppMilestones`) instead. A UI-test launch never asks
+healthmd.app for the region, so Welcome shows no sharing notice or prompt unless the test sets
+`UITEST_ANALYTICS_REGION` (`-UITEST_ANALYTICS_REGION opt-out` for the on-by-default notice,
+`opt-in` for the Allow / No thanks prompt). UI-test launches keep the consent choice and
+milestone queue in memory, so every launch starts undecided; other launches store them in
+`Application Support/AppMilestones/state.json` (excluded from backups).
+
 Export preview tests can use deterministic HealthKit-like fixtures:
 
 ```swift

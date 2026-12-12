@@ -11,6 +11,11 @@ private struct OnboardingPreviewHeightKey: EnvironmentKey {
     static let defaultValue: CGFloat = 280
 }
 
+private struct OnboardingPageHeightKey: EnvironmentKey {
+    /// Zero when no page layout measured it (previews, tests).
+    static let defaultValue: CGFloat = 0
+}
+
 extension EnvironmentValues {
     var onboardingReadingLayout: Bool {
         get { self[OnboardingReadingLayoutKey.self] }
@@ -20,6 +25,12 @@ extension EnvironmentValues {
     var onboardingPreviewHeight: CGFloat {
         get { self[OnboardingPreviewHeightKey.self] }
         set { self[OnboardingPreviewHeightKey.self] = newValue }
+    }
+
+    /// The onboarding page's full height, so a step can fit its resting layout.
+    var onboardingPageHeight: CGFloat {
+        get { self[OnboardingPageHeightKey.self] }
+        set { self[OnboardingPageHeightKey.self] = newValue }
     }
 }
 
@@ -78,6 +89,7 @@ struct OnboardingPageLayout<Header: View, Content: View, Footer: View>: View {
             }
             .environment(\.onboardingReadingLayout, reading)
             .environment(\.onboardingPreviewHeight, max(180, geometry.size.height * 0.45))
+            .environment(\.onboardingPageHeight, geometry.size.height)
         }
     }
 }
