@@ -42,7 +42,7 @@ starts a new set. Nothing links two milestones from the same install on the serv
 | `health_access` | `granted`, `partial`, `denied`, `skipped` | the health step ended (Health Connect / HealthKit request result, or Skip) |
 | `destination` | `folder`, `api`, `drive`, `skipped` | the destination step ended |
 | `first_note` | `real`, `sample_no_data`, `sample_no_access` | the first-note step showed real days, or the sample because there was no data / no access |
-| `first_note_result` | `saved`, `skipped` | the first-note step ended with a save, or "Continue without saving" |
+| `first_note_result` | `saved`, `skipped` | the first-note step ended with a save, or was left without one ("Continue without saving", "Finish setup" with nothing saved, free export already used) |
 | `daily_offer` | `trial`, `subscribe`, `loading`, `billing_unavailable`, `enable` | what "Make it daily?" offered when it appeared (store trial; subscription without trial; no store price yet; billing unavailable; access already active) |
 | `daily_offer_stuck` | `loading` | "Make it daily?" still had no store price 10 seconds after appearing |
 | `purchase_tap` | `trial`, `subscribe`, `lifetime` | a purchase button on "Make it daily?" was tapped |

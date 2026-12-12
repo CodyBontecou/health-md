@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.healthmd.R
+import com.healthmd.distribution.DistributionWelcomeMilestoneConsent
 import com.healthmd.data.drive.GoogleDriveDestination
 import com.healthmd.data.drive.GoogleDriveErrorId
 import com.healthmd.domain.onboarding.HealthPack
@@ -75,6 +76,8 @@ internal fun WelcomeStep(onStart: () -> Unit, onUseSharedSetup: () -> Unit) {
                 trailingIcon = Icons.AutoMirrored.Outlined.ArrowForward,
             )
             OnboardingFootnote(stringResource(R.string.onboarding_welcome_privacy), Icons.Outlined.Lock)
+            // Play only: the anonymous setup counts notice or prompt; F-Droid renders nothing.
+            DistributionWelcomeMilestoneConsent()
             OnboardingSecondaryButton(stringResource(R.string.shared_setup_use), onUseSharedSetup)
         },
     ) {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Des statistiques anonymes de configuration aident à améliorer Health.md. Désactivables dans les réglages.</string>
+    <string name="milestones_welcome_prompt">Partager des statistiques anonymes de configuration pour améliorer Health.md ?</string>
+    <string name="milestones_allow">Autoriser</string>
+    <string name="milestones_decline">Non merci</string>
+    <string name="milestones_settings_title">Partager des statistiques anonymes de configuration</string>
+    <string name="milestones_settings_body">Compte les étapes de configuration atteintes. Aucune donnée de santé ni identifiant.</string>
+    <string name="milestones_privacy_summary">Statistiques anonymes</string>
+</resources>

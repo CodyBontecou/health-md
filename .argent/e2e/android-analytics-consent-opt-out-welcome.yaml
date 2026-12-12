@@ -1,0 +1,29 @@
+version: 2
+requires:
+  platform: android
+# android-analytics-consent-opt-out-welcome (app milestones, docs/analytics/app-milestones.md):
+# in an opt-out region anonymous setup counts are on by default, so the Welcome step shows one
+# muted line ("... Turn off in Settings.") under the privacy footnote, and no Allow / No thanks
+# prompt. Get started then moves on to the packs step.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started in onboarding with the opt-out region forced by test mode:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_SHOW_ONBOARDING true --es UITEST_MILESTONES_REGION opt-out \
+#     --es UITEST_STATIC_PURCHASE_PRICES true
+# Side effects: clears the QA app's data. Milestones (onboarding_step welcome, packs) are only
+# logged (adb logcat -s AppMilestones, consent "default"); the e2e build never posts them.
+# Health Connect is not touched. Leaves the app on the packs step.
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data, just started in onboarding with UITEST_MILESTONES_REGION opt-out (adb commands in the header); Welcome step showing."
+steps:
+  - echo: Welcome step, opt-out region. Expect the one-line anonymous setup counts notice
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+  - await: { visible: { id: milestones.welcomeNotice }, timeout: 8000 }
+  - assert: { visible: { text: Turn off in Settings } }
+
+  - echo: Get started. Expect the packs step
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }

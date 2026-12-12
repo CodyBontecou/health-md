@@ -37,6 +37,10 @@ adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.Main
 | `UITEST_PURCHASE_UNLOCKED` | unchanged | Seeds the purchase flag and the debug entitlement override. |
 | `UITEST_FREE_EXPORTS_USED` | unchanged | Seeds the free-export counter (clamped to the free limit). |
 | `UITEST_STATIC_PURCHASE_PRICES` | `false` | Shows fixed paywall prices, the same as the `staticPurchasePrices` extra. |
+| `UITEST_MILESTONES_REGION` | fetched | Play only. Forces the [app milestones](../../../../docs/analytics/app-milestones.md) region rule, `opt-in` (Welcome shows Allow / No thanks) or `opt-out` (Welcome shows the one-line notice), instead of asking healthmd.app. |
+| `UITEST_MILESTONES_RESET` | `false` | Play only. Clears the milestone sharing choice, once-per-install set and queue, so the Welcome prompt shows again. |
+
+App milestones never reach production from the e2e app: each batch is logged under the logcat tag `AppMilestones` (`adb logcat -s AppMilestones`) instead of being posted.
 
 The seeded values are written once per test process, before the first screen resolves. Later changes, such as finishing onboarding or using the free export, persist normally inside the e2e app.
 
