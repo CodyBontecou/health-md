@@ -2170,7 +2170,8 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
         }
         let unit = HKUnit.millimeterOfMercury()
 
-        return correlations.compactMap { correlation in
+        var pairedComponentUUIDs = Set<UUID>()
+        var results: [BloodPressureSampleValue] = correlations.compactMap { correlation in
             guard let systolic = correlation.objects(for: systolicType)
                 .compactMap({ $0 as? HKQuantitySample })
                 .first,
@@ -2179,6 +2180,8 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 .first else {
                 return nil
             }
+            pairedComponentUUIDs.insert(systolic.uuid)
+            pairedComponentUUIDs.insert(diastolic.uuid)
 
             return BloodPressureSampleValue(
                 correlationUUID: correlation.uuid,
@@ -2190,6 +2193,57 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 device: Self.deviceProvenance(from: correlation.device),
                 metadata: Self.serializedMetadata(correlation.metadata)
             )
+        }
+
+        // Some apps/devices (e.g. OMRON) write systolic and diastolic as standalone
+        // quantity samples without a blood-pressure correlation. Pair those by source
+        // and start time so the readings are not dropped from the time series.
+        let systolicSamples = try await standaloneBloodPressureSamples(type: systolicType, predicate: predicate)
+            .filter { !pairedComponentUUIDs.contains($0.uuid) }
+        var diastolicPool = try await standaloneBloodPressureSamples(type: diastolicType, predicate: predicate)
+            .filter { !pairedComponentUUIDs.contains($0.uuid) }
+        for systolic in systolicSamples {
+            let bundle = systolic.sourceRevision.source.bundleIdentifier
+            let candidates = diastolicPool.enumerated().filter {
+                $0.element.sourceRevision.source.bundleIdentifier == bundle
+                    && abs($0.element.startDate.timeIntervalSince(systolic.startDate)) <= 60
+            }
+            guard let match = candidates.min(by: {
+                abs($0.element.startDate.timeIntervalSince(systolic.startDate))
+                    < abs($1.element.startDate.timeIntervalSince(systolic.startDate))
+            }) else { continue }
+            let diastolic = diastolicPool.remove(at: match.offset)
+            results.append(BloodPressureSampleValue(
+                correlationUUID: nil,
+                systolic: systolic.quantity.doubleValue(for: unit),
+                diastolic: diastolic.quantity.doubleValue(for: unit),
+                startDate: min(systolic.startDate, diastolic.startDate),
+                endDate: max(systolic.endDate, diastolic.endDate),
+                sourceRevision: Self.sourceRevision(from: systolic.sourceRevision),
+                device: Self.deviceProvenance(from: systolic.device),
+                metadata: Self.serializedMetadata(systolic.metadata)
+            ))
+        }
+
+        results.sort { ascending ? $0.startDate < $1.startDate : $0.startDate > $1.startDate }
+        if let limit { results = Array(results.prefix(max(0, limit))) }
+        return results
+    }
+
+    private func standaloneBloodPressureSamples(
+        type: HKQuantityType,
+        predicate: NSPredicate?
+    ) async throws -> [HKQuantitySample] {
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.startDate, order: .forward)],
+            limit: nil
+        )
+        return try await executeHealthKitQuery(
+            operation: "queryBloodPressureSamples",
+            typeIdentifier: type.identifier
+        ) {
+            try await descriptor.result(for: self.store)
         }
     }
 
