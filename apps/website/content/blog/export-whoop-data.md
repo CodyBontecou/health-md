@@ -11,7 +11,7 @@ platform: both
 category: "Workflow guide"
 related:
   - export-apple-health-data-to-obsidian
-  - export-health-connect-to-obsidian
+  - whoop-to-apple-health
   - export-oura-data
 draft: false
 tags:
@@ -63,6 +63,8 @@ WHOOP's CSVs and a Health.md daily file have different structures. Don't append 
 WHOOP writes steps to your phone's health store when you turn that on. Health.md reads them from there and saves each day as a CSV, JSON or Markdown file.
 
 ### 1. Turn on WHOOP sharing
+
+For a full walkthrough with a fix checklist, see [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/).
 
 **iPhone (Apple Health).** In WHOOP, tap **More → App Settings → Integrations → Apple Health → Connect**, then turn on all categories or pick specific ones, and tap **Allow** ([WHOOP's Apple Health guide](https://support.whoop.com/s/article/Apple-Health-Integration?language=en_US)). WHOOP lists these as exported to Apple Health: workouts, active energy, heart rate, sleep, resting heart rate, respiratory rate, blood oxygen, and **steps if enabled in WHOOP settings**. It does not export HRV, and WHOOP MG does not export ECG or Blood Pressure Insights.
 
