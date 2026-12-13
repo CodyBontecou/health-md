@@ -282,6 +282,10 @@ final class HealthKitManager: ObservableObject {
         if let hrv = HKQuantityType.quantityType(forIdentifier: .heartRateVariabilitySDNN) {
             types.insert(hrv)
         }
+        // Recovery HRV (RMSSD) exists only on iOS 27+; older systems return nil and skip it.
+        if let rmssd = HKQuantityType.quantityType(forIdentifier: .heartRateVariabilityRMSSDCompat) {
+            types.insert(rmssd)
+        }
         if let vo2Max = HKQuantityType.quantityType(forIdentifier: .vo2Max) {
             types.insert(vo2Max)
         }
@@ -3508,6 +3512,9 @@ final class HealthKitManager: ObservableObject {
         if fetchScope.includesMetric("hrv") {
             heartData.hrv = try await store.queryAverage(identifier: .heartRateVariabilitySDNN, predicate: predicate)
         }
+        if fetchScope.includesMetric("hrv_rmssd") {
+            heartData.hrvRMSSD = try await store.queryAverage(identifier: .heartRateVariabilityRMSSDCompat, predicate: predicate)
+        }
         if fetchScope.includesMetric("heart_rate_recovery") {
             heartData.heartRateRecovery = try await store.queryMostRecent(identifier: .heartRateRecoveryOneMinute, predicate: samplePredicate)
         }
@@ -3534,6 +3541,16 @@ final class HealthKitManager: ObservableObject {
                 Self.ownsCompatibilitySample(startingAt: $0.startDate, dayStart: startOfDay, dayEnd: endOfDay)
             }
             heartData.hrvSamples = hrvSamples.map {
+                TimeSample(timestamp: $0.startDate, value: $0.value, metadata: $0.metadata)
+            }
+        }
+        if includeDetailedTimeSeries && fetchScope.includesMetric("hrv_rmssd") {
+            let rmssdSamples = try await store.queryQuantitySamples(
+                identifier: .heartRateVariabilityRMSSDCompat, predicate: samplePredicate, ascending: true, limit: nil
+            ).filter {
+                Self.ownsCompatibilitySample(startingAt: $0.startDate, dayStart: startOfDay, dayEnd: endOfDay)
+            }
+            heartData.hrvRMSSDSamples = rmssdSamples.map {
                 TimeSample(timestamp: $0.startDate, value: $0.value, metadata: $0.metadata)
             }
         }

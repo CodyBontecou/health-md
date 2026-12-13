@@ -243,7 +243,9 @@ nonisolated struct HeartData: Codable, Sendable {
     var restingHeartRate: Double?
     var walkingHeartRateAverage: Double?
     var averageHeartRate: Double?
-    var hrv: Double? // in milliseconds
+    var hrv: Double? // SDNN, in milliseconds
+    /// Recovery HRV (RMSSD) daily average in milliseconds. iOS 27+ only; nil elsewhere.
+    var hrvRMSSD: Double?
     var heartRateMin: Double?
     var heartRateMax: Double?
 
@@ -251,13 +253,15 @@ nonisolated struct HeartData: Codable, Sendable {
     var heartRateSamples: [TimeSample] = []
     /// Individual HRV readings for granular export.
     var hrvSamples: [TimeSample] = []
+    /// Individual Recovery HRV (RMSSD) readings for granular export.
+    var hrvRMSSDSamples: [TimeSample] = []
 
     var heartRateRecovery: Double? // bpm
     var atrialFibrillationBurden: Double? // percentage
 
     var hasData: Bool {
         restingHeartRate != nil || walkingHeartRateAverage != nil ||
-        averageHeartRate != nil || hrv != nil ||
+        averageHeartRate != nil || hrv != nil || hrvRMSSD != nil ||
         heartRateMin != nil || heartRateMax != nil ||
         heartRateRecovery != nil || atrialFibrillationBurden != nil
     }
@@ -266,6 +270,7 @@ nonisolated struct HeartData: Codable, Sendable {
         case restingHeartRate, walkingHeartRateAverage, averageHeartRate
         case hrv, heartRateMin, heartRateMax
         case heartRateSamples, hrvSamples
+        case hrvRMSSD, hrvRMSSDSamples
         case heartRateRecovery, atrialFibrillationBurden
     }
 
@@ -274,8 +279,11 @@ nonisolated struct HeartData: Codable, Sendable {
         averageHeartRate: Double? = nil, hrv: Double? = nil,
         heartRateMin: Double? = nil, heartRateMax: Double? = nil,
         heartRateSamples: [TimeSample] = [], hrvSamples: [TimeSample] = [],
-        heartRateRecovery: Double? = nil, atrialFibrillationBurden: Double? = nil
+        heartRateRecovery: Double? = nil, atrialFibrillationBurden: Double? = nil,
+        hrvRMSSD: Double? = nil, hrvRMSSDSamples: [TimeSample] = []
     ) {
+        self.hrvRMSSD = hrvRMSSD
+        self.hrvRMSSDSamples = hrvRMSSDSamples
         self.restingHeartRate = restingHeartRate
         self.walkingHeartRateAverage = walkingHeartRateAverage
         self.averageHeartRate = averageHeartRate
@@ -298,6 +306,8 @@ nonisolated struct HeartData: Codable, Sendable {
         heartRateMax = try container.decodeIfPresent(Double.self, forKey: .heartRateMax)
         heartRateSamples = try container.decodeIfPresent([TimeSample].self, forKey: .heartRateSamples) ?? []
         hrvSamples = try container.decodeIfPresent([TimeSample].self, forKey: .hrvSamples) ?? []
+        hrvRMSSD = try container.decodeIfPresent(Double.self, forKey: .hrvRMSSD)
+        hrvRMSSDSamples = try container.decodeIfPresent([TimeSample].self, forKey: .hrvRMSSDSamples) ?? []
         heartRateRecovery = try container.decodeIfPresent(Double.self, forKey: .heartRateRecovery)
         atrialFibrillationBurden = try container.decodeIfPresent(Double.self, forKey: .atrialFibrillationBurden)
     }
@@ -1660,7 +1670,7 @@ nonisolated struct HealthData: Codable, Sendable {
     var hasAnyData: Bool {
         hasSummaryData || healthKitRecordArchive != nil
             || (timeContext.sleepDayAttribution == .morningEnds && (!sleep.stages.isEmpty
-                || !heart.heartRateSamples.isEmpty || !heart.hrvSamples.isEmpty
+                || !heart.heartRateSamples.isEmpty || !heart.hrvSamples.isEmpty || !heart.hrvRMSSDSamples.isEmpty
                 || !vitals.bloodOxygenSamples.isEmpty || !vitals.bloodGlucoseSamples.isEmpty
                 || !vitals.respiratoryRateSamples.isEmpty))
     }
@@ -1841,6 +1851,9 @@ extension HealthData {
         if !enabledMetricIDs.contains("hrv") {
             filtered.heart.hrvSamples = []
         }
+        if !enabledMetricIDs.contains("hrv_rmssd") {
+            filtered.heart.hrvRMSSDSamples = []
+        }
         if !enabledMetricIDs.contains("respiratory_rate") {
             filtered.vitals.respiratoryRateSamples = []
         }
@@ -1984,6 +1997,7 @@ extension HealthData {
         case "heart_rate_min": heart.heartRateMin = nil
         case "heart_rate_max": heart.heartRateMax = nil
         case "hrv_ms": heart.hrv = nil
+        case "hrv_rmssd_ms": heart.hrvRMSSD = nil
         case "heart_rate_recovery": heart.heartRateRecovery = nil
         case "afib_burden_percent": heart.atrialFibrillationBurden = nil
 

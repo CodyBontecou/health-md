@@ -638,6 +638,7 @@ nonisolated enum HealthMdSemanticInputAdapter {
         case "heart_rate_min": quantity = day.heart.heartRateMin
         case "heart_rate_max": quantity = day.heart.heartRateMax
         case "hrv_ms": quantity = day.heart.hrv
+        case "hrv_rmssd_ms": quantity = day.heart.hrvRMSSD
         case "heart_rate_recovery": quantity = day.heart.heartRateRecovery
         case "afib_burden_percent": quantity = day.heart.atrialFibrillationBurden.map { $0 * 100 }
         case "respiratory_rate": quantity = day.vitals.respiratoryRateAvg

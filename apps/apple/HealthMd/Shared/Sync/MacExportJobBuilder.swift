@@ -30,6 +30,7 @@ enum ConnectedExportDetailPolicy {
         if !detailPolicy.includesSelectedTimeSeries(for: .heart) {
             sanitized.heart.heartRateSamples = []
             sanitized.heart.hrvSamples = []
+            sanitized.heart.hrvRMSSDSamples = []
         }
         if !detailPolicy.includesSelectedTimeSeries(for: .vitals) {
             sanitized.vitals.bloodOxygenSamples = []

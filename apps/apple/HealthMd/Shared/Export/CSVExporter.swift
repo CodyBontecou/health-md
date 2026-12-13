@@ -427,6 +427,9 @@ extension HealthData {
             if let hrv = snapshot.heart.hrvMilliseconds {
                 csv += "\(snapshot.dateString),Heart,HRV,\(hrv),ms\n"
             }
+            if let rmssd = snapshot.heart.hrvRMSSDMilliseconds {
+                csv += "\(snapshot.dateString),Heart,Recovery HRV (RMSSD),\(rmssd),ms\n"
+            }
             if !snapshot.heart.heartRateSamples.isEmpty {
                 let isoFormatter = ExportDateFormatting.utcISO8601Formatter()
                 for sample in snapshot.heart.heartRateSamples {
@@ -437,6 +440,12 @@ extension HealthData {
                 let isoFormatter = ExportDateFormatting.utcISO8601Formatter()
                 for sample in snapshot.heart.hrvSamples {
                     csv += "\(snapshot.dateString),Heart,HRV Sample,\(sample.value),ms,\(isoFormatter.string(from: sample.timestamp))\n"
+                }
+            }
+            if !snapshot.heart.hrvRMSSDSamples.isEmpty {
+                let isoFormatter = ExportDateFormatting.utcISO8601Formatter()
+                for sample in snapshot.heart.hrvRMSSDSamples {
+                    csv += "\(snapshot.dateString),Heart,Recovery HRV (RMSSD) Sample,\(sample.value),ms,\(isoFormatter.string(from: sample.timestamp))\n"
                 }
             }
             if let v = snapshot.frontmatterMetrics["heart_rate_recovery"] {

@@ -608,7 +608,7 @@ enum HealthMdRenderInputAdapter {
     }
 
     private static let qualifiedDetailPaths: [[String]] = [
-        ["workouts"], ["sleep", "sleepStages"], ["heart", "heartRateSamples"], ["heart", "hrvSamples"],
+        ["workouts"], ["sleep", "sleepStages"], ["heart", "heartRateSamples"], ["heart", "hrvSamples"], ["heart", "hrvRMSSDSamples"],
         ["vitals", "bloodOxygenSamples"], ["vitals", "bloodGlucoseSamples"], ["vitals", "respiratoryRateSamples"], ["vitals", "bloodPressureSamples"],
         ["mindfulness", "stateOfMindEntries"], ["mindfulness", "emotionLabels"], ["mindfulness", "associations"],
     ]
@@ -744,6 +744,7 @@ enum HealthMdRenderInputAdapter {
         let definitions: [(String, String, String, String, [String], String)] = [
             ("heart", "heartRateSamples", "heart_rate", "bpm", ["average_heart_rate", "heart_rate_min", "heart_rate_max"], "Heart Rate"),
             ("heart", "hrvSamples", "hrv_sdnn", "ms", ["hrv_ms"], "HRV SDNN"),
+            ("heart", "hrvRMSSDSamples", "hrv_rmssd", "ms", ["hrv_rmssd_ms"], "Recovery HRV (RMSSD)"),
             ("vitals", "bloodOxygenSamples", "blood_oxygen", "ratio_0_1", ["blood_oxygen", "blood_oxygen_avg", "blood_oxygen_min", "blood_oxygen_max"], "Blood Oxygen"),
             ("vitals", "bloodGlucoseSamples", "blood_glucose", "mg/dL", ["blood_glucose", "blood_glucose_avg", "blood_glucose_min", "blood_glucose_max"], "Blood Glucose"),
             ("vitals", "respiratoryRateSamples", "respiratory_rate", "breaths/min", ["respiratory_rate", "respiratory_rate_avg", "respiratory_rate_min", "respiratory_rate_max"], "Respiratory Rate"),

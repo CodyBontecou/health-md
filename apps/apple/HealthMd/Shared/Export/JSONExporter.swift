@@ -659,7 +659,7 @@ extension HealthData {
 
         // Heart
         if snapshot.heart.hasData || snapshot.hasCategoryData(.heart)
-            || (wakeDateContext != nil && (!snapshot.heart.heartRateSamples.isEmpty || !snapshot.heart.hrvSamples.isEmpty)) {
+            || (wakeDateContext != nil && (!snapshot.heart.heartRateSamples.isEmpty || !snapshot.heart.hrvSamples.isEmpty || !snapshot.heart.hrvRMSSDSamples.isEmpty)) {
             var heartDict: [String: Any] = [:]
             if let hr = snapshot.heart.restingHeartRate {
                 heartDict["restingHeartRate"] = hr
@@ -679,6 +679,9 @@ extension HealthData {
             if let hrv = snapshot.heart.hrvMilliseconds {
                 heartDict["hrv"] = hrv
             }
+            if let rmssd = snapshot.heart.hrvRMSSDMilliseconds {
+                heartDict["hrvRMSSD"] = rmssd
+            }
             if let v = snapshot.frontmatterMetrics["heart_rate_recovery"] { heartDict["heartRateRecovery"] = Int(v) ?? 0 }
             if let v = snapshot.frontmatterMetrics["afib_burden_percent"] { heartDict["atrialFibrillationBurdenPercent"] = Double(v) ?? 0 }
             if !snapshot.heart.heartRateSamples.isEmpty {
@@ -690,6 +693,12 @@ extension HealthData {
             if !snapshot.heart.hrvSamples.isEmpty {
                 let isoFormatter = ExportDateFormatting.utcISO8601Formatter()
                 heartDict["hrvSamples"] = FoundationJSONLazyArray(snapshot.heart.hrvSamples) { sample -> [String: Any] in
+                    try encodedTimeSample(sample, isoFormatter: isoFormatter)
+                }
+            }
+            if !snapshot.heart.hrvRMSSDSamples.isEmpty {
+                let isoFormatter = ExportDateFormatting.utcISO8601Formatter()
+                heartDict["hrvRMSSDSamples"] = FoundationJSONLazyArray(snapshot.heart.hrvRMSSDSamples) { sample -> [String: Any] in
                     try encodedTimeSample(sample, isoFormatter: isoFormatter)
                 }
             }

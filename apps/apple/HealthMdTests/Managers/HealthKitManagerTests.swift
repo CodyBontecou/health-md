@@ -1033,6 +1033,38 @@ final class HealthKitManagerAggregationTests: XCTestCase {
     }
 
     @MainActor
+    func test_heart_recoveryHRVRMSSD_dailyAverageAndDetailedSamples() async throws {
+        let store = FakeHealthStore()
+        let rmssd = HKQuantityTypeIdentifier.heartRateVariabilityRMSSDCompat.rawValue
+        store.statisticsAverages[rmssd] = 61
+        let t = HealthKitFixtures.referenceDate.addingTimeInterval(3600)
+        store.quantitySampleResults[rmssd] = [QuantitySampleValue(value: 58, startDate: t, endDate: t)]
+        let sut = makeSUT(store: store)
+
+        let daily = try await sut.fetchHealthData(for: HealthKitFixtures.referenceDate)
+        XCTAssertEqual(try XCTUnwrap(daily.heart.hrvRMSSD), 61, accuracy: 0.1)
+        XCTAssertTrue(daily.heart.hrvRMSSDSamples.isEmpty, "samples only when detailed")
+
+        let detailed = try await sut.fetchHealthData(for: HealthKitFixtures.referenceDate, includeGranularData: true)
+        XCTAssertEqual(detailed.heart.hrvRMSSDSamples.count, 1)
+        XCTAssertEqual(detailed.heart.hrvRMSSDSamples[0].value, 58, accuracy: 0.1)
+    }
+
+    /// Older iOS has no RMSSD type: the store returns nothing and the field stays nil (omitted).
+    @MainActor
+    func test_heart_recoveryHRVRMSSD_unavailableType_leavesFieldOut() async throws {
+        let store = FakeHealthStore()
+        HealthKitFixtures.populateFullHeart(store)
+        HealthKitFixtures.populateGranularSamples(store)
+        let sut = makeSUT(store: store)
+
+        let data = try await sut.fetchHealthData(for: HealthKitFixtures.referenceDate, includeGranularData: true)
+        XCTAssertNotNil(data.heart.hrv)
+        XCTAssertNil(data.heart.hrvRMSSD)
+        XCTAssertTrue(data.heart.hrvRMSSDSamples.isEmpty)
+    }
+
+    @MainActor
     func test_heart_noSamples_allFieldsNil() async throws {
         let store = FakeHealthStore()
         let sut = makeSUT(store: store)

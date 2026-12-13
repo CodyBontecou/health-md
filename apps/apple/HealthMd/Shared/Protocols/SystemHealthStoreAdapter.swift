@@ -194,6 +194,7 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
         .restingHeartRate:              HKUnit.count().unitDivided(by: .minute()),
         .walkingHeartRateAverage:       HKUnit.count().unitDivided(by: .minute()),
         .heartRateVariabilitySDNN:      .secondUnit(with: .milli),
+        .heartRateVariabilityRMSSDCompat: .secondUnit(with: .milli),
         .vo2Max:                        HKUnits.vo2Max,
         .respiratoryRate:               HKUnit.count().unitDivided(by: .minute()),
         .oxygenSaturation:              .percent(),
@@ -2928,4 +2929,13 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
         @unknown default:     return nil
         }
     }
+}
+
+extension HKQuantityTypeIdentifier {
+    /// Recovery HRV (RMSSD), added in iOS 27. Built from its raw identifier so the app still
+    /// compiles against older SDKs; `HKQuantityType.quantityType(forIdentifier:)` returns nil
+    /// on systems that do not know it, which leaves the field out of the export.
+    static let heartRateVariabilityRMSSDCompat = HKQuantityTypeIdentifier(
+        rawValue: "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD"
+    )
 }

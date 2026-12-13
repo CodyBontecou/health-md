@@ -134,6 +134,7 @@ enum HealthMetricExportMapping {
         "resting_heart_rate": ["resting_heart_rate"],
         "walking_heart_rate": ["walking_heart_rate"],
         "hrv": ["hrv_ms"],
+        "hrv_rmssd": ["hrv_rmssd_ms"],
         "heart_rate_recovery": ["heart_rate_recovery"],
         "afib_burden": ["afib_burden_percent"],
         "respiratory_rate": ["respiratory_rate", "respiratory_rate_avg", "respiratory_rate_min", "respiratory_rate_max"],
@@ -1202,6 +1203,9 @@ enum ExportFrontmatterMetricBuilder {
         }
         if let hrv = heart.hrv {
             m["hrv_ms"] = String(format: "%.1f", hrv)
+        }
+        if let rmssd = heart.hrvRMSSD {
+            m["hrv_rmssd_ms"] = String(format: "%.1f", rmssd)
         }
         if let hrr = heart.heartRateRecovery {
             m["heart_rate_recovery"] = "\(Int(hrr))"

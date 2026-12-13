@@ -10,6 +10,7 @@ nonisolated enum WakeDateNativeFrontmatterOwners {
     static let quantity: [String: [String]] = [
         "heartRateSamples": ["average_heart_rate", "heart_rate_min", "heart_rate_max"],
         "hrvSamples": ["hrv_ms"],
+        "hrvRMSSDSamples": ["hrv_rmssd_ms"],
         "bloodOxygenSamples": ["blood_oxygen", "blood_oxygen_avg", "blood_oxygen_min", "blood_oxygen_max"],
         "bloodGlucoseSamples": ["blood_glucose", "blood_glucose_avg", "blood_glucose_min", "blood_glucose_max"],
         "respiratoryRateSamples": ["respiratory_rate", "respiratory_rate_avg", "respiratory_rate_min", "respiratory_rate_max"],

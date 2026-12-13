@@ -26,6 +26,7 @@ nonisolated struct AppleWakeDateQuantityProjection: Sendable {
         series = [
             Series(category: "heart", field: "heartRateSamples", metric: "heart_rate", unit: "bpm", label: "Heart Rate", samples: data.heart.heartRateSamples),
             Series(category: "heart", field: "hrvSamples", metric: "hrv_sdnn", unit: "ms", label: "HRV SDNN", samples: data.heart.hrvSamples),
+            Series(category: "heart", field: "hrvRMSSDSamples", metric: "hrv_rmssd", unit: "ms", label: "Recovery HRV (RMSSD)", samples: data.heart.hrvRMSSDSamples),
             Series(category: "vitals", field: "bloodOxygenSamples", metric: "blood_oxygen", unit: "ratio_0_1", label: "Blood Oxygen", samples: data.vitals.bloodOxygenSamples),
             Series(category: "vitals", field: "bloodGlucoseSamples", metric: "blood_glucose", unit: "mg/dL", label: "Blood Glucose", samples: data.vitals.bloodGlucoseSamples),
             Series(category: "vitals", field: "respiratoryRateSamples", metric: "respiratory_rate", unit: "breaths/min", label: "Respiratory Rate", samples: data.vitals.respiratoryRateSamples),
@@ -43,6 +44,7 @@ nonisolated struct AppleWakeDateQuantityProjection: Sendable {
         var aggregate = data
         aggregate.heart.heartRateSamples = []
         aggregate.heart.hrvSamples = []
+        aggregate.heart.hrvRMSSDSamples = []
         aggregate.vitals.bloodOxygenSamples = []
         aggregate.vitals.bloodGlucoseSamples = []
         aggregate.vitals.respiratoryRateSamples = []

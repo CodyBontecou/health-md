@@ -864,6 +864,9 @@ extension HealthData {
         if let hrv = snapshot.heart.hrvMilliseconds {
             markdown += "\(bullet) **HRV:** \(String(format: "%.1f", hrv)) ms\n"
         }
+        if let rmssd = snapshot.heart.hrvRMSSDMilliseconds {
+            markdown += "\(bullet) **Recovery HRV (RMSSD):** \(String(format: "%.1f", rmssd)) ms\n"
+        }
         if !snapshot.heart.heartRateSamples.isEmpty {
             markdown += "\n<details>\n<summary>Heart Rate Samples (\(snapshot.heart.heartRateSamples.count) readings)</summary>\n\n"
             markdown += "| Time | BPM |\n|------|-----|\n"
@@ -876,6 +879,14 @@ extension HealthData {
             markdown += "\n<details>\n<summary>HRV Samples (\(snapshot.heart.hrvSamples.count) readings)</summary>\n\n"
             markdown += "| Time | ms |\n|------|----|\n"
             for sample in snapshot.heart.hrvSamples {
+                markdown += "| \(snapshot.formatCalendarTime(sample.timestamp)) | \(String(format: "%.1f", sample.value)) |\n"
+            }
+            markdown += "\n</details>\n"
+        }
+        if !snapshot.heart.hrvRMSSDSamples.isEmpty {
+            markdown += "\n<details>\n<summary>Recovery HRV (RMSSD) Samples (\(snapshot.heart.hrvRMSSDSamples.count) readings)</summary>\n\n"
+            markdown += "| Time | ms |\n|------|----|\n"
+            for sample in snapshot.heart.hrvRMSSDSamples {
                 markdown += "| \(snapshot.formatCalendarTime(sample.timestamp)) | \(String(format: "%.1f", sample.value)) |\n"
             }
             markdown += "\n</details>\n"

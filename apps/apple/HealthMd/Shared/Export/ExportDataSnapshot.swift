@@ -65,11 +65,13 @@ struct ExportDataSnapshot {
         let hrvMilliseconds: Double?
         let heartRateSamples: [TimeSample]
         let hrvSamples: [TimeSample]
+        let hrvRMSSDMilliseconds: Double?
+        let hrvRMSSDSamples: [TimeSample]
 
         var hasData: Bool {
             restingHeartRate != nil || walkingHeartRateAverage != nil ||
             averageHeartRate != nil || minHeartRate != nil ||
-            maxHeartRate != nil || hrvMilliseconds != nil
+            maxHeartRate != nil || hrvMilliseconds != nil || hrvRMSSDMilliseconds != nil
         }
     }
 
@@ -357,7 +359,9 @@ extension HealthData {
                 maxHeartRate: heart.heartRateMax,
                 hrvMilliseconds: heart.hrv,
                 heartRateSamples: heart.heartRateSamples,
-                hrvSamples: heart.hrvSamples
+                hrvSamples: heart.hrvSamples,
+                hrvRMSSDMilliseconds: heart.hrvRMSSD,
+                hrvRMSSDSamples: heart.hrvRMSSDSamples
             ),
             vitals: .init(
                 respiratoryRateAvg: vitals.respiratoryRateAvg,

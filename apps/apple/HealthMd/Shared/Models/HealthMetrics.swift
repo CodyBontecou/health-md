@@ -154,6 +154,7 @@ enum HealthMetricAvailability: String, Sendable, Hashable {
     case healthKit18
     case healthKit26
     case healthKit26_2
+    case healthKit27
 
     func minimumVersion(for platform: HealthMetricPlatform) -> OperatingSystemVersion {
         let version: (Int, Int)
@@ -209,6 +210,7 @@ enum HealthMetricAvailability: String, Sendable, Hashable {
         case (.healthKit18, .visionOS): version = (2, 0)
         case (.healthKit26, _): version = (26, 0)
         case (.healthKit26_2, _): version = (26, 2)
+        case (.healthKit27, _): version = (27, 0)
         }
         return OperatingSystemVersion(majorVersion: version.0, minorVersion: version.1, patchVersion: 0)
     }
@@ -253,6 +255,8 @@ enum HealthMetricAvailability: String, Sendable, Hashable {
             if #available(iOS 26.0, macOS 26.0, macCatalyst 26.0, watchOS 26.0, visionOS 26.0, *) { return true }
         case .healthKit26_2:
             if #available(iOS 26.2, macOS 26.2, macCatalyst 26.2, watchOS 26.2, visionOS 26.2, *) { return true }
+        case .healthKit27:
+            if #available(iOS 27.0, macOS 27.0, macCatalyst 27.0, watchOS 27.0, visionOS 27.0, *) { return true }
         }
         return false
     }
@@ -273,6 +277,7 @@ enum HealthMetricAvailability: String, Sendable, Hashable {
         case .healthKit18: return "iOS 18+ / macOS 15+"
         case .healthKit26: return "iOS 26+ / macOS 26+"
         case .healthKit26_2: return "iOS 26.2+ / macOS 26.2+"
+        case .healthKit27: return "iOS 27+ / macOS 27+"
         }
     }
 }
@@ -430,6 +435,7 @@ struct HealthMetrics {
         HealthMetricDefinition(id: "resting_heart_rate", name: "Resting Heart Rate", category: .heart, unit: "bpm", healthKitIdentifier: "HKQuantityTypeIdentifierRestingHeartRate", metricType: .quantity, aggregation: .mostRecent, isArchiveOnly: false, isEnabledByDefault: true, availability: .baseline),
         HealthMetricDefinition(id: "walking_heart_rate", name: "Walking Heart Rate Average", category: .heart, unit: "bpm", healthKitIdentifier: "HKQuantityTypeIdentifierWalkingHeartRateAverage", metricType: .quantity, aggregation: .mostRecent, isArchiveOnly: false, isEnabledByDefault: true, availability: .baseline),
         HealthMetricDefinition(id: "hrv", name: "Heart Rate Variability", category: .heart, unit: "ms", healthKitIdentifier: "HKQuantityTypeIdentifierHeartRateVariabilitySDNN", metricType: .quantity, aggregation: .discreteAvg, isArchiveOnly: false, isEnabledByDefault: true, availability: .baseline),
+        HealthMetricDefinition(id: "hrv_rmssd", name: "Recovery HRV (RMSSD)", category: .heart, unit: "ms", healthKitIdentifier: "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD", metricType: .quantity, aggregation: .discreteAvg, isArchiveOnly: false, isEnabledByDefault: true, availability: .healthKit27),
         HealthMetricDefinition(id: "heart_rate_recovery", name: "Heart Rate Recovery", category: .heart, unit: "bpm", healthKitIdentifier: "HKQuantityTypeIdentifierHeartRateRecoveryOneMinute", metricType: .quantity, aggregation: .mostRecent, isArchiveOnly: false, isEnabledByDefault: true, availability: .baseline),
         HealthMetricDefinition(id: "afib_burden", name: "Atrial Fibrillation Burden", category: .heart, unit: "%", healthKitIdentifier: "HKQuantityTypeIdentifierAtrialFibrillationBurden", metricType: .quantity, aggregation: .mostRecent, isArchiveOnly: false, isEnabledByDefault: true, availability: .baseline),
         HealthMetricDefinition(id: "peripheral_perfusion_index", name: "Peripheral Perfusion Index", category: .heart, unit: "%", healthKitIdentifier: "HKQuantityTypeIdentifierPeripheralPerfusionIndex", metricType: .quantity, aggregation: .discreteAvg, isArchiveOnly: true, isEnabledByDefault: true, availability: .baseline),
