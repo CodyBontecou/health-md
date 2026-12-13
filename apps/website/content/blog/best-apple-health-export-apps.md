@@ -66,7 +66,7 @@ Health Auto Export's [App Store listing](https://apps.apple.com/us/app/health-au
 
 ## HealthSave
 
-[HealthSave](https://healthsave.app) exports CSV, JSON and PDF. Its site says free CSV and JSON exports cover up to seven calendar days, the first Doctor Visit Pack is free, and Pro, described as a one-time purchase with no subscription, adds background sync to your own server or database and further PDF packs. It says there is no HealthSave account and no HealthSave cloud. It suits people who want a doctor-ready PDF and a one-time price. The site does not describe daily Markdown notes. Check its [App Store listing](https://apps.apple.com/app/apple-store/id6759843047) for current terms.
+[HealthSave](https://healthsave.app) exports CSV, JSON and PDF. Its site says free CSV and JSON exports cover up to seven calendar days, the first Doctor Visit Pack is free, and Pro, described as a one-time purchase with no subscription, adds background sync to your own server or database and further PDF packs. It says there is no HealthSave account and no HealthSave cloud. It suits people who want a doctor-ready PDF and a one-time price. The site does not describe daily Markdown notes. For a two-app comparison see [Health.md vs HealthSave](/blog/health-md-vs-healthsave/). Check its [App Store listing](https://apps.apple.com/app/apple-store/id6759843047) for current terms.
 
 ## HealthExport (Health Export CSV)
 
