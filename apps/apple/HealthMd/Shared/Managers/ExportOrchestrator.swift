@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 
 @MainActor
 final class LocalArchiveSpool {
@@ -967,6 +968,7 @@ struct ExportOrchestrator {
         externalIntegrations: ExternalIntegrationDailyRecordProviding? = nil,
         acceptedDestination: AppleLooseDailyRangeDestination? = nil,
         skipSuccessfulEmptyDays: Bool = false,
+        scheduledFolder: Bool = false,
         onProgress: ((Int, Int, String) -> Void)?
     ) async -> ExportResult {
         // The outer caller can share the manager with other phases. A failed
@@ -1088,6 +1090,9 @@ struct ExportOrchestrator {
                     metricSelection: frozenSettings.metricSelection,
                     timeZone: sourceTimeZone
                 )
+                if scheduledFolder, isSelected, !isSummaryOnly, !isArchive, !frozenSettings.dailyNotesOnlyModeEnabled {
+                    try checkScheduledCapture(record)
+                }
                 var providerRecords: [ExternalDailyRecord] = []
                 if isSelected, !isSummaryOnly, record.hasAnyData, let externalIntegrations {
                     var providerCalendar = Calendar(identifier: .gregorian)
@@ -1162,6 +1167,8 @@ struct ExportOrchestrator {
                     wasCancelled: true,
                     completedDates: completedDates
                 )
+            } catch let failure as ScheduledCaptureFailure {
+                failures.append(FailedDateDetail(date: date, reason: failure.reason))
             } catch let error as HealthKitManager.HealthKitError {
                 if isSelected && !isSummaryOnly {
                     failures.append(FailedDateDetail(date: date, reason: failureReason(for: error)))
@@ -1385,6 +1392,31 @@ struct ExportOrchestrator {
 
     // MARK: - Background Export (caller-managed scope)
 
+    private struct ScheduledCaptureFailure: Error {
+        let reason: ExportFailureReason
+    }
+
+    // A partial archive can contain useful data and still be missing records.
+    // Keep transient failures out of the writer and the completed-date set.
+    private static func checkScheduledCapture(_ data: HealthData) throws {
+        guard let archive = data.healthKitRecordArchive else { return }
+        var interrupted = false
+        for result in archive.queryResults where result.status == .failure {
+            guard let error = result.error else { continue }
+            if error.domain == HKError.errorDomain,
+               error.code == HKError.Code.errorDatabaseInaccessible.rawValue {
+                throw ScheduledCaptureFailure(reason: .deviceLocked)
+            }
+            if error.domain == HealthKitQueryExecutionError.domain,
+               let code = Int(exactly: error.code),
+               HealthKitQueryExecutionError.Code(rawValue: code) != nil {
+                interrupted = true
+            }
+        }
+        // Prefer the actionable lock reminder when both errors occur on one day.
+        if interrupted { throw ScheduledCaptureFailure(reason: .healthKitError) }
+    }
+
     /// Export health data for a list of dates without managing security scope.
     /// Caller must start/stop vault access. Suitable for background tasks and
     /// scheduled exports where scope is managed externally.
@@ -1397,6 +1429,7 @@ struct ExportOrchestrator {
         requestedRollupDates: [Date]? = nil,
         operationSurface: AppleExportOperationSurface = .legacyOnly,
         externalIntegrations: ExternalIntegrationDailyRecordProviding? = nil,
+        scheduledFolder: Bool = false,
         onProgress: ((Int, Int, String) -> Void)? = nil
     ) async -> ExportResult {
         let context: AppleSleepCaptureContext
@@ -1420,6 +1453,7 @@ struct ExportOrchestrator {
                     requestedRollupDates: requestedRollupDates,
                     operationSurface: operationSurface,
                     externalIntegrations: externalIntegrations,
+                    scheduledFolder: scheduledFolder,
                     onProgress: onProgress
                 )
             }
@@ -1435,6 +1469,7 @@ struct ExportOrchestrator {
         requestedRollupDates: [Date]?,
         operationSurface: AppleExportOperationSurface,
         externalIntegrations: ExternalIntegrationDailyRecordProviding?,
+        scheduledFolder: Bool,
         onProgress: ((Int, Int, String) -> Void)?
     ) async -> ExportResult {
         let awakeActivityID = UUID()
@@ -1588,6 +1623,7 @@ struct ExportOrchestrator {
                 sourceTimeZone: sourceTimeZone,
                 externalIntegrations: stagesWakeDateProviders ? externalIntegrations : nil,
                 acceptedDestination: acceptedDestination,
+                scheduledFolder: scheduledFolder,
                 onProgress: onProgress
             )
         }
@@ -1639,6 +1675,9 @@ struct ExportOrchestrator {
                     metricSelection: frozenOperationSettings.metricSelection,
                     timeZone: frozenOperationSettings.exportTimeZoneOverride
                 )
+                if scheduledFolder, !settings.archiveModeEnabled, !settings.dailyNotesOnlyModeEnabled {
+                    try checkScheduledCapture(healthData)
+                }
                 let externalRecords: [ExternalDailyRecord]
                 if healthData.hasAnyData,
                    settings.writesExternalProviderSidecars,
@@ -1781,6 +1820,8 @@ struct ExportOrchestrator {
                     reason: reason,
                     errorDetails: error.localizedDescription
                 ))
+            } catch let failure as ScheduledCaptureFailure {
+                failedDateDetails.append(FailedDateDetail(date: date, reason: failure.reason))
             } catch let error as HealthKitManager.HealthKitError {
                 failedDateDetails.append(FailedDateDetail(
                     date: date,

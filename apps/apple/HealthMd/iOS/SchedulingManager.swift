@@ -3114,7 +3114,8 @@ class SchedulingManager: ObservableObject {
             healthKitManager: healthKitManager,
             vaultManager: vaultManager,
             settings: advancedSettings,
-            externalIntegrations: scheduledExternalIntegrations
+            externalIntegrations: scheduledExternalIntegrations,
+            scheduledFolder: true
         )
     }
 
@@ -3806,6 +3807,7 @@ class SchedulingManager: ObservableObject {
                 ? .legacyOnly
                 : .localVaultRangeWithoutSideEffects,
             externalIntegrations: scheduledExternalIntegrations,
+            scheduledFolder: true,
             onProgress: { [weak self] processed, total, date in
                 self?.updateNotificationExportActivity(
                     operationID: notificationOperationID,

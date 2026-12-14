@@ -218,6 +218,141 @@ final class ExportOrchestratorTests: XCTestCase {
     }
 
     @MainActor
+    func testScheduledFolderDefersTransientRecordFailuresBeforeWritingAndRecovers() async throws {
+        let date = HealthKitFixtures.referenceDate
+        let store = FakeHealthStore()
+        HealthKitFixtures.populateAllCategories(store, date: date)
+        let manager = HealthKitManager(store: store, userDefaults: makeIsolatedDefaults())
+        let (vault, files) = makeVaultManager()
+        let settings = makeExportSettings(formats: [.markdown], rollupPeriods: [])
+        settings.includeGranularData = true
+        settings.metricSelection.deselectAll()
+        settings.metricSelection.enabledMetrics = ["steps"]
+        let identifier = HKQuantityTypeIdentifier.stepCount.rawValue
+
+        func run() async -> ExportOrchestrator.ExportResult {
+            await ExportOrchestrator.exportDatesBackground(
+                [date], healthKitManager: manager, vaultManager: vault, settings: settings,
+                scheduledFolder: true
+            )
+        }
+
+        let initial = await run()
+        XCTAssertTrue(initial.didCompleteAllRequestedDates)
+        let path = try XCTUnwrap(files.files.keys.first { $0.hasSuffix(".md") })
+        let previous = files.files[path]
+        let writes = files.writeCounts[path]
+        let cases: [(NSError, ExportFailureReason)] = [
+            (NSError(domain: HKError.errorDomain, code: HKError.Code.errorDatabaseInaccessible.rawValue), .deviceLocked),
+            (HealthKitQueryExecutionError.make(.timedOut), .healthKitError),
+            (HealthKitQueryExecutionError.make(.circuitOpen), .healthKitError),
+            (HealthKitQueryExecutionError.make(.unresolvedQueryBudgetExceeded), .healthKitError)
+        ]
+        for (error, reason) in cases {
+            store.errorsForQuantityRecords[identifier] = error
+            let deferred = await run()
+            XCTAssertEqual(deferred.failedDateDetails.map(\.reason), [reason])
+            XCTAssertEqual(deferred.successCount, 0)
+            XCTAssertEqual(deferred.completedDates, [])
+            XCTAssertFalse(deferred.didCompleteAllRequestedDates)
+            XCTAssertEqual(deferred.remainingDates(from: [date]), [Calendar.current.startOfDay(for: date)])
+            XCTAssertEqual(files.files[path], previous)
+            XCTAssertEqual(files.writeCounts[path], writes)
+        }
+
+        store.errorsForQuantityRecords.removeAll()
+        let recovered = await run()
+        XCTAssertEqual(recovered.completedDates, [date])
+        XCTAssertEqual(recovered.successCount, 1)
+    }
+
+    @MainActor
+    func testScheduledFolderDoesNotRetryUndeterminedAuthorization() async {
+        let date = HealthKitFixtures.referenceDate
+        let store = FakeHealthStore()
+        HealthKitFixtures.populateAllCategories(store, date: date)
+        store.errorsForQuantityRecords[HKQuantityTypeIdentifier.stepCount.rawValue] = NSError(
+            domain: HKError.errorDomain, code: HKError.Code.errorAuthorizationNotDetermined.rawValue
+        )
+        let manager = HealthKitManager(store: store, userDefaults: makeIsolatedDefaults())
+        let (vault, _) = makeVaultManager()
+        let settings = makeExportSettings(formats: [.markdown], rollupPeriods: [])
+        settings.includeGranularData = true
+        settings.metricSelection.deselectAll()
+        settings.metricSelection.enabledMetrics = ["steps"]
+
+        let result = await ExportOrchestrator.exportDatesBackground(
+            [date], healthKitManager: manager, vaultManager: vault, settings: settings,
+            scheduledFolder: true
+        )
+        XCTAssertTrue(result.hasDegradingPartialFailures)
+        XCTAssertEqual(result.completedDates, [date])
+        XCTAssertEqual(result.successCount, 1)
+    }
+
+    @MainActor
+    func testScheduledFolderKeepsOnlyInterruptedDayPending() async throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let first = calendar.startOfDay(for: HealthKitFixtures.referenceDate)
+        let second = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: first))
+        let store = FakeHealthStore()
+        HealthKitFixtures.populateFullActivity(store, date: first)
+        let manager = HealthKitManager(store: store, userDefaults: makeIsolatedDefaults())
+        let (vault, _) = makeVaultManager()
+        let settings = makeExportSettings(formats: [.json], rollupPeriods: [])
+        settings.detailPolicy = .lossless
+        settings.metricSelection.enabledMetrics = ["steps"]
+
+        let result = await ExportOrchestrator.exportDatesBackground(
+            [first, second], healthKitManager: manager, vaultManager: vault,
+            settings: settings, scheduledFolder: true,
+            onProgress: { processed, _, _ in
+                if processed == 1 {
+                    store.errorsForQuantityRecords[HKQuantityTypeIdentifier.stepCount.rawValue] =
+                        NSError(domain: HKError.errorDomain, code: HKError.Code.errorDatabaseInaccessible.rawValue)
+                }
+            }
+        )
+
+        XCTAssertEqual(result.completedDates, [first])
+        XCTAssertEqual(result.failedDateDetails.map(\.reason), [.deviceLocked])
+        XCTAssertEqual(result.remainingDates(from: [first, second], calendar: calendar), [second])
+    }
+
+    @MainActor
+    func testPinnedScheduledFolderDefersInterruptedDayBeforeStaging() async throws {
+        let date = HealthKitFixtures.referenceDate
+        let store = FakeHealthStore()
+        HealthKitFixtures.populateFullActivity(store, date: date)
+        store.errorsForQuantityRecords[HKQuantityTypeIdentifier.stepCount.rawValue] =
+            HealthKitQueryExecutionError.make(.timedOut)
+        let manager = HealthKitManager(store: store, userDefaults: makeIsolatedDefaults())
+        let (vault, files) = makeVaultManager()
+        let settings = makeExportSettings(formats: [.json], rollupPeriods: [.range])
+        settings.executionSleepCaptureContext = AppleSleepCaptureContext(timeZone: .gmt, sleepDayAttribution: .morningEnds)
+        settings.exportTimeZoneOverride = .gmt
+        settings.detailPolicy = .lossless
+        settings.metricSelection.enabledMetrics = ["steps"]
+        var snapshot = await ExportSettingsSnapshot.forNewAppleOperation(
+            settings, healthSubfolder: "Health", calendarTimeZone: .gmt,
+            surface: .localVaultRangeWithoutSideEffects
+        )
+        snapshot.externalProviderCaptureAuthority = ExternalProviderCaptureAuthority(connections: [:])
+        XCTAssertTrue(try XCTUnwrap(snapshot.appleExportEnginePin).isWakeDate)
+
+        let result = await ExportOrchestrator.exportDatesBackground(
+            [date], healthKitManager: manager, vaultManager: vault,
+            settings: snapshot.makeAdvancedExportSettings(), frozenSettingsSnapshot: snapshot,
+            operationSurface: .localVaultRangeWithoutSideEffects, scheduledFolder: true
+        )
+
+        XCTAssertEqual(result.completedDates, [])
+        XCTAssertEqual(result.failedDateDetails.map(\.reason), [.healthKitError])
+        XCTAssertTrue(files.files.isEmpty)
+    }
+
+    @MainActor
     func testExportDatesBackground_marksNoDataDatesComplete() async {
         let firstDate = HealthKitFixtures.referenceDate
         let secondDate = Calendar.current.date(byAdding: .day, value: 1, to: firstDate)!
