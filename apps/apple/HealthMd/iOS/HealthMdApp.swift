@@ -32,6 +32,15 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         return true
     }
 
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        DiagnosticRecorder.shared.record(.nativeLifecycle, fields: [.nativeCallback: .text("ios_protected_data_available")])
+        guard !TestMode.suppressesRuntimeServices else { return }
+        Task { @MainActor in
+            await SchedulingManager.shared.waitForScheduledExportDependencies()
+            await SchedulingManager.shared.drainDeviceLockedPendingExports()
+        }
+    }
+
     func applicationDidBecomeActive(_ application: UIApplication) {
         DiagnosticRecorder.shared.record(.nativeLifecycle, fields: [.nativeCallback: .text("ios_application_did_become_active")])
         if !TestMode.suppressesRuntimeServices {
