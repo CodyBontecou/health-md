@@ -1236,6 +1236,12 @@ class SchedulingManager: ObservableObject {
 
         if didCompleteRequest {
             if let profileID = request.profileID {
+                // A retried request promotes the incremental state staged by the
+                // run that left days pending; a no-op when nothing is staged.
+                if request.scheduledKind == .completedDay,
+                   incrementalScheduledExport.commit(requestID: request.id, profileID: profileID) != nil {
+                    incrementalStatusRevision &+= 1
+                }
                 // Phase 3: profile requests advance their entry's progress
                 // state; the legacy schedule stays untouched.
                 scheduledEntryStore.recordSuccess(

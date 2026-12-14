@@ -1308,7 +1308,7 @@
     <string name="shared_setup_v2_undoing">இறக்குமதியைச் செயல்தவிர்க்கிறது…</string>
     <string name="distribution_channel_play">Google Play பதிப்பு</string>
     <string name="distribution_channel_fdroid">F-Droid பதிப்பு</string>
-    <string name="section_about">பற்றி & ஆதரவு</string>
+    <string name="section_about">பற்றி &amp; ஆதரவு</string>
     <string name="about_license_summary">Health.md என்பது AGPL-3.0-only உரிமத்தின் கீழ் உள்ள கட்டற்ற மென்பொருள்.</string>
     <string name="about_source_code">மூலக் குறியீடு</string>
     <string name="about_license">AGPL-3.0 உரிமம்</string>

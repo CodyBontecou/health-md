@@ -275,7 +275,7 @@
     <string name="schedule_pending_recovery_range">%1$s க்கான மீட்பு காத்திருக்கிறது. நிராகரித்தால் உங்கள் சுயவிவரம், நற்சான்றுகள், வரலாறு, முடிந்த கோப்புகள் இருக்கும்; அடுத்த இயக்கத்தில் அட்டவணை தொடரும்.</string>
     <string name="schedule_pending_recovery_body">திட்டமிட்ட மீட்பு காத்திருக்கிறது. நிராகரித்தால் உங்கள் சுயவிவரம், நற்சான்றுகள், வரலாறு, முடிந்த கோப்புகள் இருக்கும்; அடுத்த இயக்கத்தில் அட்டவணை தொடரும்.</string>
     <string name="schedule_background_timing">பின்னணி நேரம்</string>
-    <string name="schedule_background_timing_sub">அலாரங்கள் & நினைவூட்டல்கள் அணுகல் இல்லாவிட்டால், Android நேரத்தை இலக்காகக் கருதும்</string>
+    <string name="schedule_background_timing_sub">அலாரங்கள் &amp; நினைவூட்டல்கள் அணுகல் இல்லாவிட்டால், Android நேரத்தை இலக்காகக் கருதும்</string>
     <string name="schedule_access_note">திட்டமிட்ட ஏற்றுமதிகளுக்கு செயலில் உள்ள சோதனை, சந்தா அல்லது Lifetime அணுகல் தேவை.</string>
     <string name="profile_page_discard_title">இந்த மாற்றத்தை நிராகரிக்கவா?</string>
     <string name="profile_page_discard">மாற்றத்தை நிராகரி</string>
@@ -325,8 +325,8 @@
     <string name="settings_value_on">இயக்கத்தில்</string>
     <string name="settings_privacy">தனியுரிமை</string>
     <string name="settings_no_analytics">பகுப்பாய்வு இல்லை</string>
-    <string name="settings_help_diagnostics">உதவி & கண்டறிதல்</string>
-    <string name="settings_app_support">ஆப்ஸ் & ஆதரவு</string>
+    <string name="settings_help_diagnostics">உதவி &amp; கண்டறிதல்</string>
+    <string name="settings_app_support">ஆப்ஸ் &amp; ஆதரவு</string>
     <string name="settings_save">சேமி</string>
     <string name="settings_none_yet">இன்னும் இல்லை</string>
     <string name="app_support_safety">பாதுகாப்பு</string>
