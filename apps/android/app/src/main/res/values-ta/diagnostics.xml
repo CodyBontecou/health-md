@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">கண்டறிதல்</string>
+    <string name="diagnostics_entry">உள்ளூர் தொழில்நுட்ப நிகழ்வுகளைப் பார்த்து, எதைப் பகிர வேண்டும் எனத் தேர்வுசெய்யவும்</string>
+    <string name="diagnostics_recording">உள்ளூர் பதிவு</string>
+    <string name="diagnostics_privacy">நீங்கள் சேமிக்கும் அல்லது பகிரும் வரை கண்டறிதல் தரவு இந்தச் சாதனத்திலேயே இருக்கும். செயல்பாட்டு நிகழ்வுகளில் உடல்நல மதிப்புகள், உடல்நலப் பதிவு ஐடிகள், கோரப்பட்ட உடல்நல தேதிகள், பாதைகள், எண்ட்பாயிண்ட்கள், நற்சான்றுகள் ஆகியவை சேராது. அவை அடையாளமற்றவை அல்ல.</string>
+    <string name="diagnostics_enabled">செயல்பாட்டு நிகழ்வுகளைப் பதிவுசெய்</string>
+    <string name="diagnostics_retention">விவரத்தின் அளவை மட்டுமே மாற்றும்—உடல்நல உள்ளடக்கத்தைச் சேகரிக்க அனுமதி அல்ல. தக்கவைப்பு: 7 நாட்கள் / 20 MiB வரை. தானியங்கி பதிவேற்றங்கள் இல்லை.</string>
+    <string name="diagnostics_start_private">15 நிமிடங்களுக்கு தனிப்பட்ட சூழலைப் பதிவுசெய்</string>
+    <string name="diagnostics_stop_private">தனிப்பட்ட பதிவை நிறுத்து</string>
+    <string name="diagnostics_private_description">V1 தனிப்பட்ட சூழல் கிடைக்கும் இடங்களில் உடன்சாதனப் பெயர்களைப் பதிவுசெய்கிறது. இது உடல்நலத் தரவு, நற்சான்றுகள், தன்னிச்சையான பிழை உரை ஆகியவற்றைப் பதிவுசெய்யாது. தனிப்பட்ட பகுதிகள் அடுத்த ஆப்ஸ் அணுகலில் 24 மணிநேரத்திற்குள் காலாவதியாகும்.</string>
+    <string name="diagnostics_private_until">தனிப்பட்ட பதிவு காலாவதியாகும் நேரம்: %1$s</string>
+    <string name="diagnostics_clear">அனைத்து கண்டறிதலையும் அழி</string>
+    <string name="diagnostics_clear_question">உள்ளூர் நிகழ்வுகள், தயாரிக்கப்பட்ட தொகுப்புகள், இணைப்பு நகல்களை நீக்கவா? இது தனிப்பட்ட பதிவை நிறுத்தும். ஏற்றுமதி செய்த கோப்புகளும் பகிர்ந்த நகல்களும் பாதிக்கப்படாது.</string>
+    <string name="diagnostics_select">நிகழ்வுகளைத் தேர்ந்தெடு</string>
+    <string name="diagnostics_hour">கடந்த மணிநேரம்</string>
+    <string name="diagnostics_day">கடந்த 24 மணிநேரம்</string>
+    <string name="diagnostics_week">கடந்த 7 நாட்கள்</string>
+    <string name="diagnostics_operation">செயல்பாட்டு UUID (விருப்பம்)</string>
+    <string name="diagnostics_include_private">பதிவுசெய்த தனிப்பட்ட சூழலைச் சேர்</string>
+    <string name="diagnostics_search">நிகழ்வு ஐடிகள் அல்லது புலங்களைத் தேடு</string>
+    <string name="diagnostics_refresh">நிகழ்வுகளைப் புதுப்பி</string>
+    <string name="diagnostics_summary">நிகழ்வுகள்: %1$d · அமர்வு இழப்புகள்: %2$d · செல்லாதவை: %3$d · துண்டிக்கப்பட்டவை: %4$s</string>
+    <string name="diagnostics_view_limit">பொருந்தும் புதிய 100 நிகழ்வுகள் காட்டப்படுகின்றன. தொகுப்பில் தேர்ந்தெடுத்த ஸ்னாப்ஷாட், அதிகபட்சம் 10,000 நிகழ்வுகள் இருக்கும்; துண்டிப்பு இருந்தால் தெரிவிக்கப்படும்.</string>
+    <string name="diagnostics_attachments">விருப்ப இணைப்புகள்</string>
+    <string name="diagnostics_attachment_description">உடல்நல ஏற்றுமதிகள் அல்லது ஸ்கிரீன்ஷாட்கள் உட்பட ஏற்கனவே உள்ள கோப்புகளைச் சேர்க்கலாம். அசல் பைட்டுகள் மாற்றமின்றி நகலெடுக்கப்படும்; அவை சுத்தம் செய்யப்படாது. மூலக் கோப்புப் பெயர்கள் சேர்க்கப்படும். புதிய உடல்நலத் தரவு படிக்கப்படாது. வரம்பு: 50 கோப்புகள் / 100 MiB.</string>
+    <string name="diagnostics_choose">கோப்புகளைத் தேர்ந்தெடு…</string>
+    <string name="diagnostics_remove">%1$s ஐ அகற்று</string>
+    <string name="diagnostics_prepare">தொகுப்பைத் தயாரி</string>
+    <string name="diagnostics_review">தயாரித்து மதிப்பாய்வு செய்</string>
+    <string name="diagnostics_frozen">நிலைப்படுத்திய ஸ்னாப்ஷாட். நிகழ்வுகள்: %1$d. உடல்நல உள்ளடக்கம்: %2$s. ZIP குறியாக்கம் செய்யப்படவில்லை.</string>
+    <string name="diagnostics_reviewed">பகிர விரும்பும் கோப்புகளை மதிப்பாய்வு செய்தேன்</string>
+    <string name="diagnostics_share">மதிப்பாய்வு செய்த ZIP ஐப் பகிர்</string>
+    <string name="diagnostics_save">மதிப்பாய்வு செய்த ZIP ஐச் சேமி</string>
+    <string name="diagnostics_share_question">இந்தக் கண்டறிதல் தொகுப்பைப் பகிரவா?</string>
+    <string name="diagnostics_share_warning">ZIP குறியாக்கம் செய்யப்படவில்லை. சேர்க்கப்பட்ட தனிப்பட்ட சூழலும் இணைப்புகளும் உடல்நலத் தரவையோ ரகசியங்களையோ வெளிப்படுத்தக்கூடும். பொது GitHub/Discord இடுகைகளை யார் வேண்டுமானாலும் அணுகலாம். சேருமிடம் தன் நகல்களைத் தானே கட்டுப்படுத்தும்; Health.md அவற்றைத் திரும்பப் பெற முடியாது.</string>
+    <string name="diagnostics_share_confirm">இந்தத் தொகுப்பைப் பகிர்</string>
+    <string name="diagnostics_bundle_retention">உள்ளூர் தொகுப்புகள் அடுத்த ஆப்ஸ் அணுகலில் 24 மணிநேரத்திற்குள் காலாவதியாகும்; புதிய 3 மட்டுமே வைக்கப்படும். சேமித்த அல்லது பகிர்ந்த நகல்களுக்கு தனி தக்கவைப்பு உண்டு.</string>
+    <string name="diagnostics_preview_truncated">\n\n[முன்னோட்டம் 128 KiB இல் துண்டிக்கப்பட்டது. முழு அசல் கோப்பு ZIP இல் உள்ளது.]</string>
+    <string name="diagnostics_failure">கண்டறிதல் செயல்பாடு தோல்வியடைந்தது. கோப்பு அணுகலையும் உள்ளூர் சேமிப்பகத்தையும் சரிபார்த்து, மீண்டும் தயாரித்து மதிப்பாய்வு செய்யவும்.</string>
+    <string name="diagnostics_invalid_operation">செயல்பாட்டு ஐடி ஒரு UUID ஆக இருக்க வேண்டும்.</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s புதுப்பிக்கப்பட்டது</string>
+    <string name="changelog_title">மாற்றப்பதிவு</string>
+    <string name="changelog_media">மீடியா</string>
+    <string name="changelog_added">சேர்க்கப்பட்டது</string>
+    <string name="changelog_changed">மாற்றப்பட்டது</string>
+    <string name="changelog_fixed">சரிசெய்யப்பட்டது</string>
+    <string name="changelog_removed">அகற்றப்பட்டது</string>
+    <string name="changelog_security">பாதுகாப்பு</string>
+    <string name="changelog_show_video">வீடியோவைக் காட்டு</string>
+    <string name="changelog_hide_video">வீடியோவை மறை</string>
+    <string name="changelog_show_gif">GIF ஐக் காட்டு</string>
+    <string name="changelog_hide_gif">GIF ஐ மறை</string>
+    <string name="changelog_show_image">படத்தைக் காட்டு</string>
+    <string name="changelog_hide_image">படத்தை மறை</string>
+    <string name="changelog_badge_video">வீடியோ</string>
+    <string name="changelog_badge_image">படம்</string>
+    <string name="changelog_full">முழு மாற்றப்பதிவு</string>
+    <string name="changelog_done">முடிந்தது</string>
+    <string name="changelog_play">இயக்கு</string>
+    <string name="changelog_pause">இடைநிறுத்து</string>
+    <string name="changelog_settings_subtitle">மாற்றப்பதிவைப் படிக்கவும்</string>
+</resources>
