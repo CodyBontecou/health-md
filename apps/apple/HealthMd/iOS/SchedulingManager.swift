@@ -3237,10 +3237,10 @@ class SchedulingManager: ObservableObject {
         guard schedule.isEnabled else { return .skipped }
 
         let currentDate = now()
-        guard let occurrence = ScheduleDateMath.dueScheduledOccurrences(
+        guard let occurrence = ScheduleDateMath.legacyWakeOccurrence(
             schedule: schedule,
             now: currentDate
-        ).first else {
+        ) else {
             logger.info("Wake-up skipped: no scheduled occurrence is due")
             scheduleBackgroundTask()
             return .skipped
