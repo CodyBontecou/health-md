@@ -1,0 +1,43 @@
+version: 1
+requires:
+  platform: ios
+# ios-lock-pending-foreground-retry (issue #758): a scheduled export left pending only by a
+# locked device (one day completed, one .deviceLocked day, persisted and reloaded) is retried
+# when the app comes to the foreground, and a notification tap and the protected-data signal
+# arriving at the same moment do not write a second time. UI-test launches suppress the real
+# scheduler and HealthKit, so the Debug-only -UITEST_LOCK_PENDING_RECOVERY scenario
+# (LockPendingRecoveryProbe) runs the real SchedulingManager against an in-memory pending
+# store and a counting fake export runner, firing activation, protected-data and notification
+# triggers concurrently, then again after they finish. The status line must read one write of
+# one day with nothing left pending.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. No Health data,
+# folder or account is needed; nothing is exported or written.
+# Side effects: none (all state is in memory).
+# Scope: this proves the trigger deduplication and exact-day retry end to end in the app
+# process; the real UIKit unlock callback needs a physical locked device and is not covered.
+steps:
+  - echo: Launch in UI-test mode with the synthetic lock-pending scenario. Expect one write of one day
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_LOCK_PENDING_RECOVERY
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: uitest.lockPendingRecovery.status
+      expectedText: writes=1 days=1 pending=0
+      timeoutMs: 20000
