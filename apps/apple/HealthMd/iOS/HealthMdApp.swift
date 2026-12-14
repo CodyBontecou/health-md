@@ -436,6 +436,9 @@ struct HealthMdApp: App {
                 ContentView()
             }
             #if DEBUG
+            .overlay(alignment: .top) {
+                if TestMode.runsLockPendingRecoveryProbe { LockPendingRecoveryProbeOverlay() }
+            }
             .scrawl()
             #endif
             .environmentObject(schedulingManager)
