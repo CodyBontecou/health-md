@@ -699,11 +699,6 @@ struct ExportOrchestrator {
                     captureCalendar: captureCalendar
                 )
                 partialFailures.append(contentsOf: healthData.partialFailures)
-                if let recovery = healthData.healthKitRecordArchive?.transientRecoveryReason {
-                    // Keep the last good file and leave the day pending.
-                    failedDateDetails.append(transientRecoveryFailure(date: date, reason: recovery))
-                    continue
-                }
                 let externalRecords: [ExternalDailyRecord]
                 if healthData.hasAnyData,
                    hasProviderSideEffects,
@@ -964,6 +959,7 @@ struct ExportOrchestrator {
     private static func exportForegroundPinnedSimpleRange(
         _ dates: [Date],
         requestedRollupDates: [Date]? = nil,
+        deferTransientFailures: Bool = false,
         healthKitManager: HealthKitManager,
         vaultManager: VaultManager,
         settingsSnapshot: ExportSettingsSnapshot,
@@ -1093,7 +1089,7 @@ struct ExportOrchestrator {
                     metricSelection: frozenSettings.metricSelection,
                     timeZone: sourceTimeZone
                 )
-                if isSelected, !isSummaryOnly,
+                if deferTransientFailures, isSelected, !isSummaryOnly,
                    let recovery = record.healthKitRecordArchive?.transientRecoveryReason {
                     // Keep the last good file and leave the day pending.
                     partialFailures.append(contentsOf: record.partialFailures)
@@ -1595,6 +1591,7 @@ struct ExportOrchestrator {
             return await exportForegroundPinnedSimpleRange(
                 dates,
                 requestedRollupDates: requestedRollupDates,
+                deferTransientFailures: true,
                 healthKitManager: healthKitManager,
                 vaultManager: vaultManager,
                 settingsSnapshot: frozenSettingsSnapshot,

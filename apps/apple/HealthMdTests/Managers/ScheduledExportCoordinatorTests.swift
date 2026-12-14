@@ -310,6 +310,37 @@ final class ScheduledExportCoordinatorTests: XCTestCase {
         XCTAssertFalse(scheduler.canceledRequestIDs.contains(request.id))
     }
 
+    /// Results shaped like the orchestrator's output for a day whose lossless
+    /// capture hit a transient failure: nothing completed, day reported failed.
+    func testCompletePendingScheduledExport_transientLosslessFailureKeepsDatePendingUntilLaterSuccess() async throws {
+        for reason in [ExportFailureReason.deviceLocked, .healthKitError] {
+            let fireDate = date(year: 2026, month: 5, day: 18, hour: 8)
+            let store = InMemoryPendingExportStore()
+            let scheduler = InspectableExportNotificationScheduler()
+            let coordinator = makeCoordinator(store: store, scheduler: scheduler, now: fireDate)
+            let schedule = ExportSchedule(isEnabled: true, frequency: .daily, preferredHour: 8)
+            let request = try await coordinator.preparePendingScheduledExport(schedule: schedule, fireDate: fireDate)
+            let transient = ExportOrchestrator.ExportResult(
+                successCount: 0,
+                totalCount: 1,
+                failedDateDetails: [FailedDateDetail(date: request.dates[0], reason: reason)],
+                completedDates: []
+            )
+
+            let completion = try await coordinator.completePendingScheduledExport(request, result: transient)
+
+            XCTAssertNotEqual(completion, .clearedAfterSuccess)
+            XCTAssertEqual(try store.loadAll().map(\.id), [request.id])
+
+            let success = ExportOrchestrator.ExportResult(
+                successCount: 1, totalCount: 1, failedDateDetails: [], completedDates: request.dates
+            )
+            let later = try await coordinator.completePendingScheduledExport(request, result: success)
+            XCTAssertEqual(later, .clearedAfterSuccess)
+            XCTAssertEqual(try store.loadAll(), [])
+        }
+    }
+
     func testCompletePendingScheduledExport_nonLockFailureKeepsRequestWithoutImmediateRecoveryNotification() async throws {
         let fireDate = date(year: 2026, month: 5, day: 18, hour: 8)
         let store = InMemoryPendingExportStore()
