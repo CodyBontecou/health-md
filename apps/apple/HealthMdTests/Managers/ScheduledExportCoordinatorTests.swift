@@ -311,49 +311,27 @@ final class ScheduledExportCoordinatorTests: XCTestCase {
         XCTAssertFalse(scheduler.canceledRequestIDs.contains(request.id))
     }
 
-    func testUnlockRetryClearsOnCancellationOrMixedFailureAndRearmsOnlyOnLock() async throws {
-        let fire = date(year: 2026, month: 5, day: 18, hour: 8)
-        let store = InMemoryPendingExportStore()
-        let scheduler = InspectableExportNotificationScheduler()
-        let coordinator = makeCoordinator(store: store, scheduler: scheduler, now: fire)
-        let request = try await coordinator.preparePendingScheduledExport(
-            schedule: ExportSchedule(isEnabled: true, lookbackDays: 2), fireDate: fire
-        )
-        let locked = request.dates.map { FailedDateDetail(date: $0, reason: .deviceLocked) }
-        let mixed = [locked[0], FailedDateDetail(date: request.dates[1], reason: .healthKitError)]
-        for (details, cancelled, expected) in [
-            (locked, false, true), (locked, true, false), (locked, false, true), (mixed, false, false)
-        ] {
-            let result = ExportOrchestrator.ExportResult(
-                successCount: 0, totalCount: 2, failedDateDetails: details,
-                wasCancelled: cancelled, completedDates: []
-            )
-            try await coordinator.completePendingScheduledExport(request, result: result)
-            let stored = try XCTUnwrap(try store.loadAll().first)
-            XCTAssertEqual(stored.retryOnUnlock == true, expected)
-            XCTAssertEqual(stored.dates, request.dates)
-        }
-    }
-
-    func testCompletedNoDataDayDoesNotBlockUnlockRecoveryOfAnotherDay() async throws {
+    func testUnlockRetryTracksOnlyRemainingLockFailuresAcrossAttempts() async throws {
         let fire = date(year: 2026, month: 5, day: 18, hour: 8)
         let store = InMemoryPendingExportStore()
         let coordinator = makeCoordinator(store: store, scheduler: InspectableExportNotificationScheduler(), now: fire)
         let request = try await coordinator.preparePendingScheduledExport(
-            schedule: ExportSchedule(isEnabled: true, lookbackDays: 2), fireDate: fire
-        )
-        let result = ExportOrchestrator.ExportResult(
-            successCount: 0, totalCount: 2,
-            failedDateDetails: [
-                FailedDateDetail(date: request.dates[0], reason: .noHealthData),
-                FailedDateDetail(date: request.dates[1], reason: .deviceLocked)
-            ],
-            completedDates: [request.dates[0]]
-        )
-        try await coordinator.completePendingScheduledExport(request, result: result)
-        let retry = try XCTUnwrap(try store.loadAll().first)
-        XCTAssertEqual(retry.dates, [request.dates[1]])
-        XCTAssertEqual(retry.retryOnUnlock, true)
+            schedule: ExportSchedule(isEnabled: true, lookbackDays: 2), fireDate: fire)
+        let locked = request.dates.map { FailedDateDetail(date: $0, reason: .deviceLocked) }
+        let mixed = [locked[0], FailedDateDetail(date: request.dates[1], reason: .healthKitError)]
+        let noData = FailedDateDetail(date: request.dates[0], reason: .noHealthData)
+        for (details, cancelled, expected) in [
+            (locked, false, true), (locked, true, false), (locked, false, true),
+            (mixed, false, false), ([noData, locked[1]], false, true)
+        ] {
+            let completed = details.first?.reason == .noHealthData ? [request.dates[0]] : []
+            try await coordinator.completePendingScheduledExport(request, result: .init(
+                successCount: 0, totalCount: 2, failedDateDetails: details,
+                wasCancelled: cancelled, completedDates: completed))
+            let stored = try XCTUnwrap(try store.loadAll().first)
+            XCTAssertEqual(stored.retryOnUnlock == true, expected)
+            XCTAssertEqual(stored.dates, request.dates.filter { !completed.contains($0) })
+        }
     }
 
     /// Results shaped like the orchestrator's output for a day whose lossless

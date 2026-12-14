@@ -908,6 +908,13 @@ class SchedulingManager: ObservableObject {
         }
 
         let completion = await completePendingScheduledExport(request, result: result)
+        #if DEBUG && os(iOS) && targetEnvironment(simulator)
+        // Finish the activity without writing synthetic progress, history or review counts.
+        if TestMode.runsLockPendingRecoveryProbe && !systemSideEffectsEnabled {
+            notificationExportResult = makeNotificationExportResult(from: result, operationID: request.id)
+            return
+        }
+        #endif
         processPendingScheduledExportResult(
             result,
             request: request,

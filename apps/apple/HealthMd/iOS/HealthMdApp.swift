@@ -440,6 +440,11 @@ struct HealthMdApp: App {
             PurchaseAccessGate {
                 ContentView()
             }
+            #if DEBUG && os(iOS) && targetEnvironment(simulator)
+            .overlay(alignment: .top) {
+                if TestMode.runsLockPendingRecoveryProbe { LockPendingRecoveryProbe() }
+            }
+            #endif
             #if DEBUG
             .scrawl()
             #endif

@@ -20,6 +20,10 @@ enum TestMode {
 
     // MARK: - Scenario Configuration
 
+    #if DEBUG && os(iOS) && targetEnvironment(simulator)
+    static let runsLockPendingRecoveryProbe = isUITesting && env("UITEST_LOCK_PENDING_RECOVERY") == "true"
+    #endif
+
     /// Synthetic feedback boundaries never leave the app, and are unavailable in Release.
     static var rejectsFeedbackHandoffs: Bool {
         #if DEBUG

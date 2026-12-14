@@ -1,0 +1,19 @@
+version: 1
+requires:
+  platform: ios
+# Adapted from #761. Use a disposable Debug simulator with synthetic UI-test state.
+# Exercises scheduler entry points directly. Actual UIKit unlock delivery needs a device.
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [--uitesting, -UITEST_HAS_COMPLETED_ONBOARDING, "true",
+               -UITEST_PURCHASE_UNLOCKED, "true", -UITEST_HEALTH_AUTHORIZED, "true",
+               -UITEST_VAULT_SELECTED, "true", -UITEST_LOCK_PENDING_RECOVERY, "true"]
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector: {identifier: uitest.lockPendingRecovery.status}
+      expectedText: writes=1 exactDay=true pending=0
+      timeoutMs: 20000
