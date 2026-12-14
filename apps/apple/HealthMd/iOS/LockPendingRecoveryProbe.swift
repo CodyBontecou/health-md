@@ -49,7 +49,8 @@ final class LockPendingRecoveryProbe: ObservableObject {
         let store = Store([reloaded])
         var writes = 0
         var writtenDays = 0
-        let entryDefaults = UserDefaults(suiteName: "LockPendingRecoveryProbe.\(UUID().uuidString)")
+        // Isolated defaults: the probe must not read or write the app's own schedule, profile or destination state.
+        let isolatedDefaults = UserDefaults(suiteName: "LockPendingRecoveryProbe.\(UUID().uuidString)") ?? .standard
         let manager = SchedulingManager(
             pendingExportStore: store,
             exportNotificationScheduler: InspectableExportNotificationScheduler(),
@@ -65,7 +66,9 @@ final class LockPendingRecoveryProbe: ObservableObject {
             scheduledExportQuotaAccess: { _ in .allowed },
             scheduledExportQuotaRecorder: { _ in },
             now: { day(18, 9) },
-            scheduledEntryStore: entryDefaults.map { ScheduledExportEntryStore(userDefaults: $0) } ?? ScheduledExportEntryStore(),
+            scheduledEntryStore: ScheduledExportEntryStore(userDefaults: isolatedDefaults),
+            scheduledProfileStore: ExportProfileStore(userDefaults: isolatedDefaults),
+            scheduledDestinationStore: ProfileDestinationStore(userDefaults: isolatedDefaults),
             incrementalScheduledExport: .unavailableForTests())
 
         async let activation: Void = manager.drainPendingExportsIfNeeded(trigger: .appActive)
