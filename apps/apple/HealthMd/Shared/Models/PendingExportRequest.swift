@@ -48,6 +48,8 @@ struct PendingExportRequest: Codable, Equatable, Identifiable {
     /// completion/discard paths may). Nil means the request was armed as a
     /// not-yet-fired fallback and never ran.
     private(set) var attemptedAt: Date?
+    /// Absent on legacy requests and on failures unrelated to protected data.
+    var retryOnUnlock: Bool?
 
     /// Copy with `attemptedAt` set, preserving the already-normalized dates
     /// exactly. The designated initializer re-normalizes through its calendar
@@ -66,6 +68,7 @@ struct PendingExportRequest: Codable, Equatable, Identifiable {
         var copy = self
         copy.dates = dates
         copy.attemptedAt = timestamp
+        copy.retryOnUnlock = nil
         return copy
     }
 
@@ -172,6 +175,7 @@ struct PendingExportRequest: Codable, Equatable, Identifiable {
         // Pre-marker persisted requests decode as never-attempted; the
         // fallback-window heuristic covers those during migration.
         attemptedAt = try container.decodeIfPresent(Date.self, forKey: .attemptedAt)
+        retryOnUnlock = try container.decodeIfPresent(Bool.self, forKey: .retryOnUnlock)
     }
 
 

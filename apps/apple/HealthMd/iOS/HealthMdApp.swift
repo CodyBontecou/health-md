@@ -32,6 +32,20 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         return true
     }
 
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        resumeLockedFolderExports()
+    }
+
+    @MainActor func resumeLockedFolderExports() {
+        guard !TestMode.suppressesRuntimeServices else { return }
+        Task { @MainActor in
+            await SchedulingManager.shared.waitForScheduledExportDependencies()
+            await SchedulingManager.shared.resumeLockedFolderExportsIfReady {
+                UIApplication.shared.isProtectedDataAvailable
+            }
+        }
+    }
+
     func applicationDidBecomeActive(_ application: UIApplication) {
         DiagnosticRecorder.shared.record(.nativeLifecycle, fields: [.nativeCallback: .text("ios_application_did_become_active")])
         if !TestMode.suppressesRuntimeServices {
@@ -659,7 +673,10 @@ struct HealthMdApp: App {
                 // alone do not reliably observe their foreground transitions.
                 let callback: String
                 switch phase {
-                case .active: callback = "ios_scene_phase_active"
+                case .active:
+                    callback = "ios_scene_phase_active"
+                    // A suspended or terminated app may have missed the unlock.
+                    appDelegate.resumeLockedFolderExports()
                 case .inactive: callback = "ios_scene_phase_inactive"
                 case .background: callback = "ios_scene_phase_background"
                 @unknown default: return

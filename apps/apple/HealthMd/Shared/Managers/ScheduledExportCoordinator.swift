@@ -83,7 +83,7 @@ final class ScheduledExportCoordinator {
             return .discarded
         }
         let request = try pendingExportStore.loadAll().first { $0.id == request.id } ?? request
-        let retryRequest: PendingExportRequest
+        var retryRequest: PendingExportRequest
         let requestCalendar = frozenCalendar(for: request.originalCalendarTimeZoneIdentifier)
         if let remainingDates = result.remainingDates(from: request.dates, calendar: requestCalendar) {
             guard !remainingDates.isEmpty else {
@@ -106,6 +106,18 @@ final class ScheduledExportCoordinator {
             retryRequest = request.markingAttempted(at: now())
         }
 
+        // Never infer a lock from attemptedAt alone. Only arm exact residual
+        // days, with the original calendar and a frozen local destination.
+        if retryRequest.source == .scheduled, retryRequest.exportTarget == .localIPhoneFolder,
+           !result.wasCancelled, !result.hadTerminalRangeFailure, !result.deferredForEntitlement {
+            // A no-data day can appear in both completedDates and failedDateDetails.
+            let remaining = Set(retryRequest.dates.map { requestCalendar.startOfDay(for: $0) })
+            let failures = result.failedDateDetails.filter { remaining.contains(requestCalendar.startOfDay(for: $0.date)) }
+            if !remaining.isEmpty, failures.allSatisfy({ $0.reason == .deviceLocked }),
+               Set(failures.map { requestCalendar.startOfDay(for: $0.date) }) == remaining {
+                retryRequest.retryOnUnlock = true
+            }
+        }
         try pendingExportStore.upsert(retryRequest)
 
         if result.primaryFailureReason == .deviceLocked {

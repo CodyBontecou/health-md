@@ -106,6 +106,8 @@ struct ExportOrchestrator {
         let failedDateDetails: [FailedDateDetail]
         let partialFailures: [ExportPartialFailure]
         let wasCancelled: Bool
+        /// An inconclusive purchase check shares the lock notification but is not a protected-data failure.
+        var deferredForEntitlement = false
         /// True only for a range-level derived-output/finalizer failure. Ordinary per-date
         /// partial results retain exact completed dates for residual scheduled retries.
         let hadTerminalRangeFailure: Bool

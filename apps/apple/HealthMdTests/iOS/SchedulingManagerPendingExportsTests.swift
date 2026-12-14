@@ -10,6 +10,103 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
         return calendar
     }()
 
+    func testUnlockResumesOnlyLockedResidualDatesOnceAfterReload() async throws {
+        let request = pendingRequest(
+            id: UUID().uuidString,
+            dates: [date(year: 2026, month: 5, day: 12), date(year: 2026, month: 5, day: 13)],
+            source: .scheduled, exportTarget: .localIPhoneFolder
+        )
+        let store = TestPendingExportStore(requests: [request])
+        let scheduler = InspectableExportNotificationScheduler()
+        let first = makeManager(store: store, notificationScheduler: scheduler) { dates, _ in
+            ExportOrchestrator.ExportResult(
+                successCount: 1, totalCount: 2,
+                failedDateDetails: [FailedDateDetail(date: dates[1], reason: .deviceLocked)],
+                completedDates: [dates[0]]
+            )
+        }
+        await first.performPendingExport(requestId: request.id, source: .scheduled)
+        let data = try JSONEncoder().encode(store.loadAll())
+        let restored = try JSONDecoder().decode([PendingExportRequest].self, from: data)
+        let retryStore = TestPendingExportStore(requests: restored)
+        var runs: [[Date]] = []
+        var resume: CheckedContinuation<Void, Never>?
+        let manager = makeManager(store: retryStore, notificationScheduler: scheduler) { dates, _ in
+            runs.append(dates)
+            if runs.count == 1 {
+                await withCheckedContinuation { resume = $0 }
+            }
+            return ExportOrchestrator.ExportResult(
+                successCount: dates.count, totalCount: dates.count,
+                failedDateDetails: [], completedDates: dates
+            )
+        }
+        await manager.resumeLockedFolderExportsIfReady { false }
+        XCTAssertTrue(runs.isEmpty)
+        var finished = false
+        let retry = Task { @MainActor in
+            await manager.resumeLockedFolderExportsIfReady { true }
+            finished = true
+        }
+        while resume == nil && !finished { await Task.yield() }
+        XCTAssertNotNil(resume)
+        await manager.resumeLockedFolderExportsIfReady { true }
+        await manager.drainPendingExportsIfNeeded()
+        await manager.performPendingExport(requestId: request.id, source: .scheduled)
+        resume?.resume()
+        await retry.value
+        await manager.resumeLockedFolderExportsIfReady { true }
+        XCTAssertEqual(runs, [[request.dates[1]]])
+        XCTAssertTrue(try retryStore.loadAll().isEmpty)
+        XCTAssertTrue(scheduler.canceledRequestIDs.contains(request.id))
+    }
+
+    func testFailedNotificationPreservesExactUnlockRetry() async throws {
+        let request = pendingRequest(
+            id: UUID().uuidString,
+            dates: [date(year: 2026, month: 5, day: 12), date(year: 2026, month: 5, day: 13)],
+            source: .scheduled, exportTarget: .localIPhoneFolder
+        )
+        let store = TestPendingExportStore(requests: [request])
+        let scheduler = SuspendingRecoveryNotificationScheduler()
+        scheduler.afterImmediate = { _ in throw CocoaError(.fileWriteUnknown) }
+        let manager = makeManager(store: store, notificationScheduler: scheduler) { dates, _ in
+            ExportOrchestrator.ExportResult(
+                successCount: 1, totalCount: 2,
+                failedDateDetails: [FailedDateDetail(date: dates[1], reason: .deviceLocked)],
+                completedDates: [dates[0]]
+            )
+        }
+        await manager.performPendingExport(requestId: request.id, source: .scheduled)
+        let saved = try store.loadAll()
+        XCTAssertEqual(saved.map(\.id), [request.id])
+        XCTAssertEqual(saved.first?.dates, [request.dates[1]])
+        XCTAssertEqual(saved.first?.retryOnUnlock, true)
+    }
+
+    func testUnlockIgnoresUnarmedUnrelatedAndNonFolderRequests() async throws {
+        let day = date(year: 2026, month: 5, day: 12)
+        let local = pendingRequest(id: UUID().uuidString, dates: [day], source: .scheduled,
+                                   exportTarget: .localIPhoneFolder)
+        let legacy = try JSONDecoder().decode(PendingExportRequest.self, from: JSONEncoder().encode(
+            local.markingAttempted(at: day)
+        ))
+        var remote = pendingRequest(id: UUID().uuidString, dates: [day], source: .scheduled,
+                                    exportTarget: .apiEndpoint).markingAttempted(at: day)
+        remote.retryOnUnlock = true
+        let shortcut = pendingRequest(id: UUID().uuidString, dates: [day], source: .shortcut)
+        let fallback = pendingRequest(id: UUID().uuidString, dates: [day], source: .scheduled,
+                                      exportTarget: .localIPhoneFolder)
+        let requests = [legacy, remote, shortcut, fallback]
+        let store = TestPendingExportStore(requests: requests)
+        let manager = makeManager(store: store, notificationScheduler: InspectableExportNotificationScheduler()) { _, _ in
+            XCTFail("Unlock must not start unrelated work")
+            return ExportOrchestrator.ExportResult(successCount: 0, totalCount: 0, failedDateDetails: [])
+        }
+        await manager.resumeLockedFolderExportsIfReady { true }
+        XCTAssertEqual(try store.loadAll(), requests.sorted { $0.id.uuidString < $1.id.uuidString })
+    }
+
     func testPerformPendingExportWithRequestIDExportsStoredDatesAndClearsOnSuccess() async throws {
         let request = pendingRequest(
             id: "11111111-1111-1111-1111-111111111111",
@@ -234,7 +331,7 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
         let request = pendingRequest(
             id: "adadadad-adad-adad-adad-adadadadadad",
             dates: [date(year: 2026, month: 5, day: 12)],
-            source: .scheduled
+            source: .scheduled, exportTarget: .localIPhoneFolder
         )
         let store = TestPendingExportStore(requests: [request])
         let notificationScheduler = InspectableExportNotificationScheduler()
@@ -259,6 +356,7 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
 
         XCTAssertEqual(exportRunCount, 0)
         let preserved = try XCTUnwrap(try store.loadAll().first)
+        XCTAssertNil(preserved.retryOnUnlock)
         XCTAssertEqual(preserved.id, request.id)
         XCTAssertEqual(preserved.dates, request.dates)
         XCTAssertNotNil(notificationScheduler.immediateRequests[request.id],
@@ -1700,7 +1798,7 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
 
     private func makeManager(
         store: TestPendingExportStore,
-        notificationScheduler: InspectableExportNotificationScheduler,
+        notificationScheduler: ExportNotificationScheduling,
         schedule: ExportSchedule? = nil,
         now: Date? = nil,
         quotaAccess: @MainActor @escaping (UUID?) async -> ScheduledExportAccessDecision = { _ in .allowed },

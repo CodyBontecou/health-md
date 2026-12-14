@@ -81,9 +81,11 @@ class SchedulingManager: ObservableObject {
     // test processes on older iOS runtimes when the last release happened off
     // the main actor during app-host teardown. Matches AdvancedExportSettings.
     nonisolated deinit {}
-    enum PendingExportDrainTrigger {
-        case notificationTap
-        case appActive
+    enum PendingExportDrainTrigger: String {
+        case notificationTap = "notification"
+        case appActive = "app_open"
+        // Use the existing coarse diagnostic category without logging device state.
+        case protectedDataAvailable = "schedule"
     }
 
     typealias PendingShortcutExportRunner = @MainActor (
@@ -663,6 +665,26 @@ class SchedulingManager: ObservableObject {
         await runPendingExport(request, trigger: .notificationTap)
     }
 
+    /// A protected-data signal is not a general app-open drain. It must
+    /// never start a shortcut, remote delivery or a new scheduled occurrence.
+    @MainActor func resumeLockedFolderExportsIfReady(_ available: () -> Bool) async {
+        guard available() else { return }
+        let requests: [PendingExportRequest]
+        do {
+            requests = try pendingExportStore.loadAll().sorted(by: pendingExportSort)
+        } catch {
+            logger.error("Failed to load pending folder exports: \(error.localizedDescription)")
+            return
+        }
+
+        for request in requests where request.source == .scheduled
+            && request.exportTarget == .localIPhoneFolder
+            && request.attemptedAt != nil && request.retryOnUnlock == true {
+            guard !Task.isCancelled, available() else { return }
+            await runPendingScheduledExport(request, trigger: .protectedDataAvailable)
+        }
+    }
+
     /// Drains persisted pending requests when the app becomes active.
     @MainActor func drainPendingExportsIfNeeded(trigger: PendingExportDrainTrigger = .appActive) async {
         defer { refreshPendingRecoveryProfiles() }
@@ -803,7 +825,10 @@ class SchedulingManager: ObservableObject {
         guard beginPendingExport(request) else { return }
         defer { finishPendingExport(request) }
 
-        guard isPendingExportRequestStillStored(request) else { return }
+        // Another trigger may have reduced the stored dates while this
+        // drain was awaiting an earlier request. Never replay a stale copy.
+        guard let current = loadPendingExportRequest(id: request.id, source: .scheduled),
+              current.dates == request.dates, current.retryOnUnlock == request.retryOnUnlock else { return }
 
         // Mark the request attempted before the run: if the process dies
         // mid-run, bulk fallback cancellation must still classify the stored
@@ -817,7 +842,7 @@ class SchedulingManager: ObservableObject {
         // the user without a recovery notification.
         exportNotificationScheduler.cancelArmedPendingExportNotification(id: request.id)
 
-        DiagnosticRecorder.shared.record(.triggerReceived, fields: [.operationId: .text(request.id.uuidString.lowercased()), .trigger: .text(trigger == .notificationTap ? "notification" : "app_open")])
+        DiagnosticRecorder.shared.record(.triggerReceived, fields: [.operationId: .text(request.id.uuidString.lowercased()), .trigger: .text(trigger.rawValue)])
         logger.info("Draining pending scheduled export request \(request.id.uuidString)")
         let target = scheduledTarget(for: request)
         // Phase 3: profile requests run against their profile's destinations;
@@ -1817,11 +1842,13 @@ class SchedulingManager: ObservableObject {
             // No quota is recorded: only a successful run is counted.
             diagnosticFields[.reason] = .text("retry")
             logger.notice("Scheduled export deferred — entitlement could not be confirmed (\(self.scheduledExportAccessDiagnostic(), privacy: .public))")
-            return scheduledFailureResult(
+            var deferred = scheduledFailureResult(
                 dates: dates,
                 reason: .deviceLocked,
                 message: Self.entitlementUnresolvedMessage
             )
+            deferred.deferredForEntitlement = true
+            return deferred
         }
 
         let result: ExportOrchestrator.ExportResult
@@ -3934,12 +3961,12 @@ class SchedulingManager: ObservableObject {
             )
         } catch {
             logger.error("Failed to complete pending scheduled export: \(error.localizedDescription)")
-            if result.primaryFailureReason == .deviceLocked {
-                await sendExportReminderNotification()
+            // Posting the notification can fail after the exact residual was
+            // persisted. Never recreate the window or overwrite that checkpoint.
+            if let stored = loadPendingExportRequest(id: request.id, source: .scheduled),
+               stored.attemptedAt == nil {
+                markPendingExportRequestAttempted(stored)
             }
-            // The stored request stays as this run's preserved retry; mark it
-            // attempted so a later bulk fallback cancel cannot destroy it.
-            markPendingExportRequestAttempted(request)
             return nil
         }
     }
@@ -3950,7 +3977,7 @@ class SchedulingManager: ObservableObject {
     /// through `ScheduledExportCoordinator`'s retry creation.
     @MainActor private func markPendingExportRequestAttempted(_ request: PendingExportRequest) {
         defer { refreshPendingRecoveryProfiles() }
-        guard request.attemptedAt == nil else { return }
+        guard request.attemptedAt == nil || request.retryOnUnlock == true else { return }
         if request.source == .scheduled {
             guard shouldRetainScheduledRequest(request), isPendingExportRequestStillStored(request) else { return }
         }
