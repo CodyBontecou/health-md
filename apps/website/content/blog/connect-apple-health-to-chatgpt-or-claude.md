@@ -31,7 +31,7 @@ tags:
 - **US, iPhone, Claude Pro, Max or Ultra:** the native iPhone connection is the easiest route. See [Apple Health and Claude](/blog/analyze-apple-health-with-claude/).
 - **Outside the US, or Claude's free plan:** both native connections are US-only, and Anthropic's requires a paid plan. Upload files instead ([details below](#section-what-if-i-m-outside-the-us-or-on-a-free-plan)).
 - **You want desktop or agent queries:** use an MCP server. See [Apple Health MCP servers compared](/blog/apple-health-mcp-servers/).
-- **You want a file you keep and can check:** export CSV, JSON or Markdown with Health.md and upload it to either assistant.
+- **You want a file you keep and can check:** export CSV, JSON or Markdown with Health.md and upload it to either assistant. To compare export apps by job, see the [best apps to export Apple Health data](/blog/best-apple-health-export-apps/).
 - **Android:** see [the Android section](#section-what-about-android-and-health-connect).
 
 ## Who published this, and how did we check?
