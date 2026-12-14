@@ -121,6 +121,8 @@ For a bounded first question, see [Query Apple Health with Claude or Codex](/blo
 
 A local transport does not make a remote model local. Results you pass to a hosted model follow that provider's rules, so review it before returning health values. Health.md's local folder export workflow writes files to a folder you choose. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available, and the MCP helper does not use it; see the [privacy policy](/privacy-policy.html#retention). For other options, read each project's own statements linked above.
 
+Want the native ChatGPT and Claude connections too? See [every way to give ChatGPT or Claude your Apple Health data](/blog/connect-apple-health-to-chatgpt-or-claude/).
+
 ## FAQ
 
 ### Does Apple make an official Apple Health MCP server?

@@ -7,7 +7,7 @@ updated: "2026-12-08"
 category: "Workflow guide"
 related:
   - analyze-apple-health-with-claude
-  - apple-health-to-excel
+  - connect-apple-health-to-chatgpt-or-claude
   - query-apple-health-with-claude-or-codex
 draft: false
 verified: "2026-12-08"
@@ -35,6 +35,7 @@ Use a file export when the native connection doesn't fit:
 - **You're outside the US.** OpenAI's article lists Health for US users.
 - **You want a file you keep** or can open in a spreadsheet. See [Apple Health to CSV](/apple-health-to-csv/) and [Apple Health to Excel](/blog/apple-health-to-excel/).
 - **You want to check exact values.** The walkthrough below has you compare the AI's answer with the source rows.
+- **You're comparing ChatGPT with Claude.** See [every way to give ChatGPT or Claude your Apple Health data](/blog/connect-apple-health-to-chatgpt-or-claude/).
 - **You use another AI tool.** For Claude, see [Apple Health and Claude](/blog/analyze-apple-health-with-claude/). If you'd rather upload Apple's own archive, see [Apple Health XML export](/blog/apple-health-xml-export/).
 - **You're on Android.** OpenAI documents Health Connect in the same flow. If you want files, see [Health Connect export](/health-connect-export/) or [export Health Connect to Obsidian](/blog/export-health-connect-to-obsidian/).
 
