@@ -76,7 +76,7 @@ Yes, but both can write sleep, heart rate and workouts to Apple Health, so the s
 
 Step totals differ by source too; see [how overlapping step records work](/blog/export-apple-health-steps-data/). For a night that crosses midnight, see [sleep date examples](/docs/sleep-date-attribution/#sleep-date-examples).
 
-Wearing something else? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/), [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) and [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/).
+Wearing something else? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/), [Connect Withings to Apple Health](/blog/withings-to-apple-health/), [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) and [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/).
 
 ## What about Android: Oura and Health Connect?
 
