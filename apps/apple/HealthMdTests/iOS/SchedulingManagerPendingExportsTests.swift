@@ -722,6 +722,130 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
         XCTAssertEqual(manager.notificationExportResult?.status, .failure(reason: ExportFailureReason.deviceLocked.shortDescription))
     }
 
+    // MARK: - Protected data available (unlock) recovery
+
+    private struct NotificationPostFailure: Error {}
+
+    /// Runs a two-day request whose first run completes day 10 and fails day 11
+    /// with `reason`, then returns it as persisted and reloaded from JSON.
+    private func reloadedRequestAfterPartialRun(
+        reason: ExportFailureReason,
+        notificationError: Error? = nil
+    ) async throws -> (PendingExportRequest, InspectableExportNotificationScheduler) {
+        let day10 = date(year: 2026, month: 5, day: 10)
+        let day11 = date(year: 2026, month: 5, day: 11)
+        let request = pendingRequest(
+            id: "abababab-abab-abab-abab-abababababab",
+            dates: [day10, day11],
+            source: .scheduled
+        )
+        let store = TestPendingExportStore(requests: [request])
+        let scheduler = InspectableExportNotificationScheduler()
+        scheduler.immediateNotificationError = notificationError
+        let manager = makeManager(store: store, notificationScheduler: scheduler) { _, _ in
+            ExportOrchestrator.ExportResult(
+                successCount: 1,
+                totalCount: 2,
+                failedDateDetails: [FailedDateDetail(date: day11, reason: reason)],
+                completedDates: [day10]
+            )
+        }
+        await manager.performPendingExport(requestId: request.id, source: .scheduled)
+        let stored = try XCTUnwrap(try store.loadAll().first)
+        XCTAssertEqual(stored.dates, [day11])
+        let reloaded = try JSONDecoder().decode(
+            PendingExportRequest.self,
+            from: JSONEncoder().encode(stored)
+        )
+        return (reloaded, scheduler)
+    }
+
+    func testProtectedDataAvailableExportsOnlyDeviceLockedDayOfReloadedRequest() async throws {
+        let (reloaded, _) = try await reloadedRequestAfterPartialRun(reason: .deviceLocked)
+        let store = TestPendingExportStore(requests: [reloaded])
+        let scheduler = InspectableExportNotificationScheduler()
+        var runs: [PendingExportRun] = []
+        let manager = makeManager(store: store, notificationScheduler: scheduler) { dates, source in
+            runs.append(PendingExportRun(dates: dates, source: source))
+            return ExportOrchestrator.ExportResult(successCount: dates.count, totalCount: dates.count, failedDateDetails: [])
+        }
+
+        await manager.drainDeviceLockedPendingExports()
+
+        XCTAssertEqual(runs, [PendingExportRun(dates: [date(year: 2026, month: 5, day: 11)], source: .scheduled)])
+        XCTAssertEqual(try store.loadAll(), [])
+    }
+
+    func testProtectedDataAvailableLeavesNonLockFailuresPending() async throws {
+        let (reloaded, _) = try await reloadedRequestAfterPartialRun(reason: .fileWriteError)
+        let store = TestPendingExportStore(requests: [reloaded])
+        var runs: [PendingExportRun] = []
+        let manager = makeManager(store: store, notificationScheduler: InspectableExportNotificationScheduler()) { dates, source in
+            runs.append(PendingExportRun(dates: dates, source: source))
+            return ExportOrchestrator.ExportResult(successCount: dates.count, totalCount: dates.count, failedDateDetails: [])
+        }
+
+        await manager.drainDeviceLockedPendingExports()
+
+        XCTAssertEqual(runs, [])
+        XCTAssertEqual(try store.loadAll(), [reloaded])
+    }
+
+    func testProtectedDataAvailableIgnoresShortcutRequests() async throws {
+        let request = pendingRequest(
+            id: "cdcdcdcd-cdcd-cdcd-cdcd-cdcdcdcdcdcd",
+            dates: [date(year: 2026, month: 5, day: 10)],
+            source: .shortcut
+        )
+        let store = TestPendingExportStore(requests: [request])
+        var runs: [PendingExportRun] = []
+        let manager = makeManager(store: store, notificationScheduler: InspectableExportNotificationScheduler()) { dates, source in
+            runs.append(PendingExportRun(dates: dates, source: source))
+            return ExportOrchestrator.ExportResult(successCount: dates.count, totalCount: dates.count, failedDateDetails: [])
+        }
+
+        await manager.drainDeviceLockedPendingExports()
+
+        XCTAssertEqual(runs, [])
+        XCTAssertEqual(try store.loadAll(), [request])
+    }
+
+    func testOverlappingActivationAndProtectedDataTriggersWriteOnce() async throws {
+        let (reloaded, _) = try await reloadedRequestAfterPartialRun(reason: .deviceLocked)
+        let store = TestPendingExportStore(requests: [reloaded])
+        var runs: [PendingExportRun] = []
+        var continuation: CheckedContinuation<Void, Never>?
+        let manager = makeManager(store: store, notificationScheduler: InspectableExportNotificationScheduler()) { dates, source in
+            runs.append(PendingExportRun(dates: dates, source: source))
+            await withCheckedContinuation { continuation = $0 }
+            return ExportOrchestrator.ExportResult(successCount: dates.count, totalCount: dates.count, failedDateDetails: [])
+        }
+
+        let activation = Task { @MainActor in await manager.drainPendingExportsIfNeeded(trigger: .appActive) }
+        for _ in 0..<10 where continuation == nil { await Task.yield() }
+        XCTAssertNotNil(continuation, "activation drain should be suspended mid-run")
+        // Overlapping triggers while the first run is in flight.
+        await manager.drainDeviceLockedPendingExports()
+        await manager.performPendingExport(requestId: reloaded.id, source: .scheduled)
+        continuation?.resume()
+        await activation.value
+        // Triggers arriving after completion find nothing left to write.
+        await manager.drainDeviceLockedPendingExports()
+        await manager.drainPendingExportsIfNeeded(trigger: .appActive)
+
+        XCTAssertEqual(runs.count, 1)
+        XCTAssertEqual(try store.loadAll(), [])
+    }
+
+    func testRemainingDatesStayPendingWhenRecoveryNotificationFailsToPost() async throws {
+        let (reloaded, _) = try await reloadedRequestAfterPartialRun(
+            reason: .deviceLocked,
+            notificationError: NotificationPostFailure()
+        )
+        XCTAssertEqual(reloaded.dates, [date(year: 2026, month: 5, day: 11)])
+        XCTAssertTrue(reloaded.isPendingSolelyForDeviceLock)
+    }
+
     func testNotificationTapDoesNotDoubleRunRequestAlreadyBeingDrained() async throws {
         let request = pendingRequest(
             id: "88888888-8888-8888-8888-888888888888",

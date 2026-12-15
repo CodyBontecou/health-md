@@ -48,6 +48,16 @@ struct PendingExportRequest: Codable, Equatable, Identifiable {
     /// completion/discard paths may). Nil means the request was armed as a
     /// not-yet-fired fallback and never ran.
     private(set) var attemptedAt: Date?
+    /// Residual days whose last failure was solely a locked device (protected
+    /// data unavailable). Lets an unlock retry exactly these days and leave
+    /// every other failure alone. Empty for legacy and never-locked requests.
+    private(set) var deviceLockedDates: [Date] = []
+
+    /// True when every remaining day is pending only because the device was locked.
+    var isPendingSolelyForDeviceLock: Bool {
+        guard source == .scheduled, !dates.isEmpty else { return false }
+        return Set(dates).isSubset(of: Set(deviceLockedDates))
+    }
 
     /// Copy with `attemptedAt` set, preserving the already-normalized dates
     /// exactly. The designated initializer re-normalizes through its calendar
@@ -61,11 +71,13 @@ struct PendingExportRequest: Codable, Equatable, Identifiable {
     /// request's frozen timezone authority before using this method.
     func replacingResidualDates(
         _ dates: [Date],
-        attemptedAt timestamp: Date
+        attemptedAt timestamp: Date,
+        deviceLockedDates: [Date]? = nil
     ) -> PendingExportRequest {
         var copy = self
         copy.dates = dates
         copy.attemptedAt = timestamp
+        copy.deviceLockedDates = (deviceLockedDates ?? self.deviceLockedDates).filter(dates.contains)
         return copy
     }
 
@@ -172,6 +184,7 @@ struct PendingExportRequest: Codable, Equatable, Identifiable {
         // Pre-marker persisted requests decode as never-attempted; the
         // fallback-window heuristic covers those during migration.
         attemptedAt = try container.decodeIfPresent(Date.self, forKey: .attemptedAt)
+        deviceLockedDates = try container.decodeIfPresent([Date].self, forKey: .deviceLockedDates) ?? []
     }
 
 

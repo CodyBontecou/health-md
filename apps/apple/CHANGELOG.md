@@ -13,6 +13,10 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 ### Changed
 - Blood pressure shows no data despite Health permission (OMRON source)
 
+### Fixed
+- Scheduled exports no longer mark a day as done or overwrite its file with partial data when Apple Health is briefly unavailable, and they try that day again on the next run.
+- Scheduled exports to a folder no longer get stuck as pending when they were due while your iPhone was locked; they now complete once you unlock it.
+
 ## [4.1.0]
 
 ### Added
