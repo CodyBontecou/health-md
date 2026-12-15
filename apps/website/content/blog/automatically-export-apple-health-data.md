@@ -138,3 +138,5 @@ iOS treats the time as a target, and a locked iPhone blocks Health reads. Unlock
 ### Does Health.md upload my data?
 
 Folder exports are written only to the folder you choose. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; see the retention section of the [privacy policy](/privacy-policy.html#retention).
+
+Using a WHOOP? See [how to export WHOOP data and get daily files](/blog/export-whoop-data/): WHOOP has no scheduled export, but what it shares to Apple Health can be scheduled here.

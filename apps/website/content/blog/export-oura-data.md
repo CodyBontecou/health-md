@@ -137,3 +137,5 @@ Yes, as daily CSV rows from the Oura records shared to Apple Health or Health Co
 ### Does Oura send Readiness or Sleep Scores to Apple Health?
 
 No. Oura's Apple Health and Health Connect pages do not list Readiness Score or Sleep Score as shared types. Sleep records are shared, but the scores stay in Oura.
+
+Using a WHOOP instead? See [how to export WHOOP data](/blog/export-whoop-data/) for its CSV steps, gaps and daily files.
