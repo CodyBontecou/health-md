@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">Klinik hedefi</string>
+    <string name="m3_schedule_clinic_destination_body">Bu hedefi kliniğiniz yönetir. Seçmek veya paylaşımı yönetmek için Klinik erişimi\'ni kullanın. Diğer hedefler için kendi Health.md erişiminiz gerekir.</string>
+</resources>
