@@ -72,7 +72,8 @@ struct GlassOutputScreen: View {
                     title: String(localized: "Destination"),
                     selection: $target,
                     options: [.localIPhoneFolder, .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway],
-                    label: Self.targetTitle
+                    label: Self.targetTitle,
+                    identifier: "glass.output.destination"
                 )
                 destinationBinding
                 GlassTemplateField(title: String(localized: "Subfolder"), text: subfolder)

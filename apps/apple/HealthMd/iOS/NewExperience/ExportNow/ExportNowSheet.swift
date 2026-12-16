@@ -114,6 +114,8 @@ struct ExportNowSheet: View {
     @State private var showPreview = false
     /// The profile whose MetricsG is pushed from the metrics row.
     @State private var metricsProfileID: UUID?
+    /// The profile whose OutputG is pushed from the "Will write" destination.
+    @State private var outputProfileID: UUID?
     /// Display-only All Time range; the export itself resolves again when it starts.
     @State private var allTimeDisplayRange: NativeExportDateRangeResolver.ResolvedRange?
     /// Why the last All Time lookup failed, for the request it answers.
@@ -226,6 +228,15 @@ struct ExportNowSheet: View {
                 if let profileCoordinator,
                    let profile = profileCoordinator.profileStore.profiles.first(where: { $0.id == profileID }) {
                     GlassMetricsScreen(coordinator: profileCoordinator, profile: profile)
+                        .glassTheme()
+                }
+            }
+            .navigationDestination(item: $outputProfileID) { profileID in
+                // OutputG saves the target to the profile; the active profile's target
+                // becomes the export's, so the destination line follows it on Back.
+                if let profileCoordinator,
+                   let profile = profileCoordinator.profileStore.profiles.first(where: { $0.id == profileID }) {
+                    GlassOutputScreen(coordinator: profileCoordinator, profile: profile)
                         .glassTheme()
                 }
             }
@@ -378,12 +389,44 @@ struct ExportNowSheet: View {
                 .opacity(allTimeLoading || allTimeErrorMessage != nil ? 0.4 : 1)
                 .accessibilityIdentifier("glass.exportNow.preview")
             }
-            Text(destinationLabel).glassFont(.monoBody).foregroundStyle(palette.muted)
+            destinationRow
             Text(summaryText).glassFont(.body).foregroundStyle(palette.text)
         }
         .padding(GlassMetrics.panelPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface(cornerRadius: GlassMetrics.panelSmallRadius)
+    }
+
+    /// The destination under "Will write". With an active profile it opens that profile's
+    /// Output page, where the destination (this device, a connected Mac, …) is chosen.
+    @ViewBuilder
+    private var destinationRow: some View {
+        let label = Text(destinationLabel).glassFont(.monoBody)
+        if let profileID = profileCoordinator?.profileStore.activeProfileID {
+            Button { outputProfileID = profileID } label: {
+                HStack(spacing: 6) {
+                    label.foregroundStyle(palette.muted)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 8)
+                    Text(verbatim: String(localized: "Change") + " →")
+                        .glassFont(.caption)
+                        .foregroundStyle(palette.accent)
+                }
+                .frame(minHeight: GlassMetrics.touchTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(String(localized: "Destination"))
+            .accessibilityValue(destinationLabel)
+            .accessibilityHint(String(localized: "Choose where this export writes"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("glass.exportNow.destination")
+        } else {
+            label.foregroundStyle(palette.muted)
+                .accessibilityIdentifier("glass.exportNow.destination")
+        }
     }
 
     private var allTimeProgress: some View {
