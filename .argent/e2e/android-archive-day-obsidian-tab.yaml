@@ -6,14 +6,26 @@ requires:
 #
 # Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e in UI test mode
 # (apps/android/docs/testing/argent-test-mode.md) with an export folder chosen through the
-# system picker (there is no synthetic folder) and one Markdown day exported, so the Archive
-# shows a complete day, then open that day from the Archive. Argent cannot pass launch extras:
+# system picker (Settings > Vault on this device > Folder; there is no synthetic folder, because
+# exports write through the Storage Access Framework) and yesterday exported once (Automations >
+# Default > Run now > Export yesterday), so the Archive shows a complete day with a Markdown file.
+# The test starts from the Archive and opens that day itself; it does not need the day page open.
+# Argent cannot pass launch extras, so start the app just before the run:
 #   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
 #     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true
+# The Source and Obsidian segments exist only for a Markdown day file up to 512 KB. If step 3
+# fails, the emulator has no exported Markdown day (the setup above was skipped), not a bad label.
 # Side effects: none (read-only; the day file is only opened). Synthetic data only.
-executionPrerequisite: "QA app com.healthmd.android.e2e in UI test mode with an export folder selected and a Markdown day already exported; its day page open."
+executionPrerequisite: "QA app com.healthmd.android.e2e in UI test mode (adb command in the header) with an export folder selected and yesterday already exported as Markdown; Archive showing, possibly under the Recover missed scheduled exports dialog."
 steps:
-  - echo: Day page of the exported day is open. Expect the Source and Obsidian segments
+  - echo: Archive is showing. Dismiss the recovery prompt if shown
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 8000 }
+  - await: { idle: true }
+  - echo: Open the exported day. Expect the Source and Obsidian segments
+  - tap: { text: Read the whole note }
   - await: { visible: { text: Obsidian }, timeout: 10000 }
   - await: { visible: { text: Source }, timeout: 5000 }
   - echo: Switch to Obsidian. Expect the plugin subtitle from the offline web view
