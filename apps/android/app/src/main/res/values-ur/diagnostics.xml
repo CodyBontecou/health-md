@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">تشخیص</string>
+    <string name="diagnostics_entry">مقامی تکنیکی واقعات دیکھیں اور منتخب کریں کہ کیا شیئر کرنا ہے</string>
+    <string name="diagnostics_recording">مقامی ریکارڈنگ</string>
+    <string name="diagnostics_privacy">تشخیصی ڈیٹا اس آلے پر ہی رہتا ہے جب تک آپ اسے محفوظ یا شیئر نہ کریں۔ آپریشنل واقعات میں صحت کی قدریں، صحت کے ریکارڈ IDs، طلب کردہ صحت کی تاریخیں، راستے، اینڈ پوائنٹس اور اسناد شامل نہیں ہوتیں۔ یہ گمنام نہیں ہیں۔</string>
+    <string name="diagnostics_enabled">آپریشنل واقعات ریکارڈ کریں</string>
+    <string name="diagnostics_retention">تفصیل کی سطح صرف تفصیل بدلتی ہے، صحت کا مواد جمع کرنے کی اجازت نہیں دیتی۔ ذخیرہ: زیادہ سے زیادہ 7 دن / 20 MiB۔ کوئی خودکار اپ لوڈ نہیں۔</string>
+    <string name="diagnostics_start_private">15 منٹ کے لیے نجی سیاق ریکارڈ کریں</string>
+    <string name="diagnostics_stop_private">نجی ریکارڈنگ روکیں</string>
+    <string name="diagnostics_private_description">V1 نجی سیاق میں دستیاب ہونے پر پیئرز کے نام ریکارڈ ہوتے ہیں۔ اس میں صحت کا ڈیٹا، اسناد یا من مانی خرابی کا متن شامل نہیں ہوتا۔ نجی حصے ایپ کے اگلے استعمال پر 24 گھنٹوں کے اندر ختم ہو جاتے ہیں۔</string>
+    <string name="diagnostics_private_until">نجی ریکارڈنگ ختم ہونے کا وقت: %1$s</string>
+    <string name="diagnostics_clear">تمام تشخیصی ڈیٹا صاف کریں</string>
+    <string name="diagnostics_clear_question">مقامی واقعات، تیار کردہ بنڈلز اور منسلکات کی کاپیاں حذف کریں؟ اس سے نجی ریکارڈنگ رک جائے گی۔ ایکسپورٹ کی گئی فائلیں اور شیئر کی گئی کاپیاں متاثر نہیں ہوں گی۔</string>
+    <string name="diagnostics_select">واقعات منتخب کریں</string>
+    <string name="diagnostics_hour">پچھلا گھنٹہ</string>
+    <string name="diagnostics_day">پچھلے 24 گھنٹے</string>
+    <string name="diagnostics_week">پچھلے 7 دن</string>
+    <string name="diagnostics_operation">آپریشن UUID (اختیاری)</string>
+    <string name="diagnostics_include_private">ریکارڈ شدہ نجی سیاق شامل کریں</string>
+    <string name="diagnostics_search">واقعہ IDs یا فیلڈز تلاش کریں</string>
+    <string name="diagnostics_refresh">واقعات ریفریش کریں</string>
+    <string name="diagnostics_summary">واقعات: %1$d · سیشن ڈراپس: %2$d · غیر درست: %3$d · مختصر کردہ: %4$s</string>
+    <string name="diagnostics_view_limit">سب سے نئے 100 مماثل واقعات دکھائے جا رہے ہیں۔ بنڈل میں منتخب اسنیپ شاٹ شامل ہے، زیادہ سے زیادہ 10,000 واقعات؛ کوئی بھی تراش واضح کی جاتی ہے۔</string>
+    <string name="diagnostics_attachments">اختیاری منسلکات</string>
+    <string name="diagnostics_attachment_description">کوئی بھی موجودہ فائلیں شامل کریں، بشمول صحت کی ایکسپورٹس یا اسکرین شاٹس۔ اصل بائٹس بغیر تبدیلی کے کاپی ہوتے ہیں اور صاف نہیں کیے جاتے۔ اصل فائل نام شامل ہوتے ہیں۔ صحت کا کوئی نیا ڈیٹا نہیں پڑھا جاتا۔ حد: 50 فائلیں / 100 MiB۔</string>
+    <string name="diagnostics_choose">فائلیں منتخب کریں…</string>
+    <string name="diagnostics_remove">%1$s ہٹائیں</string>
+    <string name="diagnostics_prepare">بنڈل تیار کریں</string>
+    <string name="diagnostics_review">تیار کریں اور جائزہ لیں</string>
+    <string name="diagnostics_frozen">منجمد اسنیپ شاٹ۔ واقعات: %1$d۔ صحت کا مواد: %2$s۔ ZIP خفیہ کردہ نہیں ہے۔</string>
+    <string name="diagnostics_reviewed">میں نے شیئر کی جانے والی فائلوں کا جائزہ لے لیا ہے</string>
+    <string name="diagnostics_share">جائزہ شدہ ZIP شیئر کریں</string>
+    <string name="diagnostics_save">جائزہ شدہ ZIP محفوظ کریں</string>
+    <string name="diagnostics_share_question">یہ تشخیصی بنڈل شیئر کریں؟</string>
+    <string name="diagnostics_share_warning">ZIP خفیہ کردہ نہیں ہے۔ شامل نجی سیاق اور منسلکات سے صحت کا ڈیٹا یا رازی معلومات ظاہر ہو سکتی ہیں۔ عوامی GitHub/Discord پوسٹس تک کوئی بھی رسائی حاصل کر سکتا ہے۔ منزل اپنی کاپیوں کو خود کنٹرول کرتی ہے؛ Health.md انہیں واپس نہیں لے سکتا۔</string>
+    <string name="diagnostics_share_confirm">یہ بنڈل شیئر کریں</string>
+    <string name="diagnostics_bundle_retention">مقامی بنڈلز ایپ کے اگلے استعمال پر 24 گھنٹوں کے اندر ختم ہو جاتے ہیں، اور صرف تازہ ترین 3 رکھے جاتے ہیں۔ محفوظ یا شیئر کی گئی کاپیوں کی اپنی مدتِ ذخیرہ ہوتی ہے۔</string>
+    <string name="diagnostics_preview_truncated">\n\n[پیش نظارہ 128 KiB پر مختصر کر دیا گیا۔ مکمل اصل فائل ZIP میں موجود ہے۔]</string>
+    <string name="diagnostics_failure">تشخیصی عمل ناکام ہو گیا۔ فائل تک رسائی اور مقامی اسٹوریج چیک کریں، پھر دوبارہ تیار کریں اور جائزہ لیں۔</string>
+    <string name="diagnostics_invalid_operation">آپریشن ID لازماً UUID ہونی چاہیے۔</string>
+</resources>
