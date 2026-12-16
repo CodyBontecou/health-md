@@ -42,9 +42,9 @@ Fit history and Google Health (formerly Fitbit) data are separate products in Ta
 - **Migration for Fit users.** The same post says: "We'll invite Google Fit users to migrate their data into Google Health app later this year."
 - **Fit APIs.** Google's [Android Developers migration FAQ](https://developer.android.com/health-and-fitness/guides/health-connect/migrate/migration-faq) says the Google Fit APIs, including the Fit REST API, will be deprecated in 2026. Developers can no longer sign up for them as of May 1, 2024.
 
-- **Has the invitation started?** Google's May 7 post says only "later this year". Google's sources checked on December 16, 2026 do not announce that invitations have started.
+- **Has the invitation started?** Google's May 7 post says only "later this year". neither that post nor the Android Developers FAQ, both checked on December 16, 2026, says invitations have started.
 
-**Not announced in Google's sources checked on December 16, 2026:** a migration invitation date, which Fit data types will move, and a shutdown date for the Fit app. Google's Android Developers FAQ says the Fit APIs will no longer be available after a migration period, which concerns developer APIs, not the Fit app. Google's help article [Changes in the Google Health app](https://support.google.com/googlehealth/answer/17068213) could not be loaded on that date, so this guide takes no status from it. Check the Google Health app and Google's help center for the invitation. Download a Takeout archive *before* acting on any migration prompt, and keep the original ZIP.
+**Not announced in Google's May 7, 2026 post or the Android Developers migration FAQ, both checked on December 16, 2026:** a migration invitation date, which Fit data types will move, and a shutdown date for the Fit app. Google's Android Developers FAQ says the Fit APIs will no longer be available after a migration period, which concerns developer APIs, not the Fit app. Google's help article [Changes in the Google Health app](https://support.google.com/googlehealth/answer/17068213) could not be loaded on that date, so this guide takes no status from it. Check the Google Health app and Google's help center for the invitation. Download a Takeout archive *before* acting on any migration prompt, and keep the original ZIP.
 
 ## Download your Fit archive with Google Takeout
 
@@ -104,11 +104,11 @@ Core Health.md folder exports require no Health.md account and create no Health.
 
 ### Is Google Fit shutting down?
 
-Google says the Fit APIs will be deprecated in 2026 and, in its May 7, 2026 post, that Fit users will be invited to migrate to Google Health "later this year". In the sources checked on November 20, 2026, Google has not published a shutdown date for the Fit app.
+Google says the Fit APIs will be deprecated in 2026 and, in its May 7, 2026 post, that Fit users will be invited to migrate to Google Health "later this year". Google's May 7, 2026 post and Android Developers migration FAQ, checked on December 16, 2026, give no shutdown date for the Fit app.
 
 ### Will my Fit history move to Google Health automatically?
 
-Google has said it will invite Fit users to migrate their data. Google's sources checked on December 16, 2026 do not announce when or which data types. Download a Takeout archive first.
+Google has said it will invite Fit users to migrate their data. Google's May 7, 2026 post and Android Developers migration FAQ, checked on December 16, 2026, do not say when or which data types. Download a Takeout archive first.
 
 ### Can I export Google Fit to CSV?
 
@@ -120,4 +120,4 @@ No. Google's help says downloading does not delete data from its servers.
 
 ### Can I import data into Google Health?
 
-Google's sources checked on December 16, 2026 document no import of Takeout files or other files into Google Health. What Google has announced is an invitation for Fit users to migrate their data, with no date given. Health.md does not import into Google Health either.
+We found no documented way to import files into Google Health. The only route Google has announced is the migration invitation for Fit users, which its May 7, 2026 post says is coming "later this year" with no date given. Health.md does not import into Google Health either.
