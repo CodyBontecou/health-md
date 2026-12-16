@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">Sikeres</string>
+    <string name="m3_history_status_partial">Részleges</string>
+    <string name="m3_history_status_failed">Sikertelen</string>
+</resources>

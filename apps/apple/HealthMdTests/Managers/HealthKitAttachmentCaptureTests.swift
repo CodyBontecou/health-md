@@ -290,6 +290,57 @@ final class HealthKitAttachmentCaptureTests: XCTestCase {
         })
     }
 
+    func testTransientFailureClassification() {
+        let interval = HealthKitQueryInterval(startDate: Date(timeIntervalSince1970: 0), endDate: Date(timeIntervalSince1970: 86_400))
+        func result(
+            _ status: HealthKitQueryResultStatus,
+            error: HealthKitQueryError? = nil,
+            identifier: String = "q",
+            description: String? = nil
+        ) -> HealthKitQueryResult {
+            HealthKitQueryResult(
+                identifier: identifier, operation: "op", metricIDs: [], interval: interval,
+                status: status, recordCount: 0, error: error, statusDescription: description
+            )
+        }
+        func archive(_ results: [HealthKitQueryResult]) -> HealthKitRecordArchive {
+            HealthKitRecordArchive(
+                captureStatus: .partial,
+                dailyOwnership: HealthKitDailyOwnershipMetadata(
+                    ownerDate: "2026-03-15",
+                    intervalStart: interval.startDate, intervalEnd: interval.endDate,
+                    calendarTimeZoneIdentifier: "UTC"
+                ),
+                queryManifest: HealthKitQueryManifest(results: results)
+            )
+        }
+        let locked = HealthKitQueryError(domain: "com.apple.healthkit", code: 6, description: "locked")
+        XCTAssertEqual(archive([result(.failure, error: locked)]).transientRecoveryReason, .deviceLocked)
+        for code in [HealthKitQueryExecutionError.Code.timedOut, .circuitOpen, .unresolvedQueryBudgetExceeded] {
+            let error = HealthKitQueryError(error: HealthKitQueryExecutionError.make(code))
+            XCTAssertEqual(archive([result(.failure, error: error)]).transientRecoveryReason, .queryTimeout)
+        }
+        XCTAssertEqual(
+            archive([result(.failure, description: "Database inaccessible")]).transientRecoveryReason, .deviceLocked)
+        // A locked failure wins over a timeout on the same day.
+        let timeout = HealthKitQueryError(error: HealthKitQueryExecutionError.make(.timedOut))
+        XCTAssertEqual(
+            archive([result(.failure, error: timeout), result(.failure, error: locked)]).transientRecoveryReason,
+            .deviceLocked)
+
+        // Permanent limits, empty/skipped/unsupported/cancelled/successful queries and
+        // optional informational omissions never request a retry.
+        let denied = HealthKitQueryError(domain: "com.apple.healthkit", code: 5, description: "Authorization not determined")
+        let plan = HealthKitQueryError(domain: "WorkoutKit.ImportError", code: 3, description: "plan", isRecoverable: true)
+        XCTAssertNil(archive([
+            result(.failure, error: denied),
+            result(.failure, error: plan, identifier: "W:workoutPlan"),
+            result(.success), result(.skipped), result(.unsupported),
+            result(.cancelled, error: locked),
+        ]).transientRecoveryReason)
+        XCTAssertNil(archive([]).transientRecoveryReason)
+    }
+
     func testEmptyAttachmentDataIsSuccessfulAndKeepsEmptyChecksum() throws {
         let start = Date(timeIntervalSince1970: 1_820_150_000)
         let parent = record(

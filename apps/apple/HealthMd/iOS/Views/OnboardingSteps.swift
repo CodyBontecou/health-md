@@ -1089,6 +1089,19 @@ struct OnboardingDailyStep: View {
     let destinationLabel: String
     let trialTimeline: [String]
     let fullAccessIncluded: Bool
+    var trialEligible: Bool = true
+    var yearlyPrice: String? = nil
+    var lifetimePrice: String? = nil
+    var choice: Binding<OnboardingDailyChoice> = .constant(.trial)
+    var isBusy: Bool = false
+
+    /// Lifetime sits beside the trial once the App Store has priced both.
+    private var showsChoice: Bool { !fullAccessIncluded && yearlyPrice != nil && lifetimePrice != nil }
+
+    private var timeline: [String] {
+        guard showsChoice, choice.wrappedValue == .lifetime else { return trialTimeline }
+        return [String(localized: "Today · Charged once by the App Store, then daily notes turn on")]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -1108,6 +1121,32 @@ struct OnboardingDailyStep: View {
                 .foregroundStyle(palette.sec)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if showsChoice, let yearlyPrice, let lifetimePrice {
+                VStack(spacing: 10) {
+                    OnboardingDailyChoiceCard(
+                        title: trialEligible ? String(localized: "7 days free, then yearly") : String(localized: "Yearly"),
+                        detail: trialEligible ? String(localized: "Reminder on day 5, cancel anytime.") : String(localized: "Renews yearly, cancel anytime."),
+                        price: yearlyPrice,
+                        badge: nil,
+                        isSelected: choice.wrappedValue == .trial,
+                        action: { choice.wrappedValue = .trial }
+                    )
+                    .accessibilityIdentifier("onboarding.daily.choice.trial")
+                    OnboardingDailyChoiceCard(
+                        title: String(localized: "Lifetime"),
+                        detail: String(localized: "Pay once. No subscription, nothing to cancel."),
+                        price: lifetimePrice,
+                        badge: String(localized: "Own it"),
+                        isSelected: choice.wrappedValue == .lifetime,
+                        action: { choice.wrappedValue = .lifetime }
+                    )
+                    .accessibilityIdentifier("onboarding.daily.choice.lifetime")
+                }
+                .disabled(isBusy)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("How to pay"))
+            }
+
             OnboardingCard(radius: 20, padding: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     (Text("Every morning at ") + Text("8:00").bold() + Text(", write ") + Text("yesterday's").bold()
@@ -1117,7 +1156,7 @@ struct OnboardingDailyStep: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if !fullAccessIncluded {
                         VStack(alignment: .leading, spacing: 6) {
-                            ForEach(trialTimeline, id: \.self) { line in
+                            ForEach(timeline, id: \.self) { line in
                                 Text(verbatim: line)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -1128,5 +1167,67 @@ struct OnboardingDailyStep: View {
                 }
             }
         }
+    }
+}
+
+/// One radio card on Make it daily: the yearly trial or Lifetime, with its store price.
+private struct OnboardingDailyChoiceCard: View {
+    @Environment(\.glassPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
+    let title: String
+    let detail: String
+    let price: String
+    let badge: String?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? palette.accent : palette.sec)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    let titleLine = textSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    titleLine {
+                        Text(title)
+                            .glassScaledFont(16, weight: .semibold)
+                            .foregroundStyle(palette.text)
+                        if let badge {
+                            Text(badge)
+                                .glassFont(.caption)
+                                .foregroundStyle(palette.bg)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(palette.accent, in: Capsule())
+                        }
+                    }
+                    Text(detail)
+                        .glassScaledFont(14, relativeTo: .subheadline)
+                        .foregroundStyle(palette.sec)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(price)
+                    .glassScaledFont(16, weight: .bold)
+                    .monospacedDigit()
+                    .foregroundStyle(palette.text)
+                    .fixedSize()
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(palette.glassStrong))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(isSelected ? palette.accent : palette.line, lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }

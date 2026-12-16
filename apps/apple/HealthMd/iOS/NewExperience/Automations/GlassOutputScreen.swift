@@ -90,6 +90,12 @@ struct GlassOutputScreen: View {
                     text: $draft.filenameFormat,
                     tokens: Self.dateTokens
                 )
+                GlassTemplateField(
+                    title: String(localized: "Filename prefix"),
+                    text: filenamePrefix,
+                    placeholder: String(localized: "None"),
+                    identifier: "glass.output.filenamePrefix"
+                )
                 GlassToggleRow(
                     title: String(localized: "Format folders"),
                     isOn: $draft.organizeFormatsIntoFolders
@@ -386,6 +392,15 @@ struct GlassOutputScreen: View {
         }
     }
 
+    /// Edits the prefix through the same sanitiser the exporter applies, so invalid
+    /// file-name characters never reach the stored profile.
+    private var filenamePrefix: Binding<String> {
+        Binding(
+            get: { draft.filenamePrefix },
+            set: { draft.filenamePrefix = AdvancedExportSettings.sanitizedFilenamePrefix($0) }
+        )
+    }
+
     private var subfolder: Binding<String> {
         Binding(
             get: { draft.healthSubfolder ?? "" },
@@ -404,7 +419,7 @@ struct GlassOutputScreen: View {
     private var invalidReason: String? {
         driveInvalidReason ?? AutomationOutputPathValidation.invalidReason(
             folders: [draft.healthSubfolder ?? "", draft.folderStructure],
-            filename: draft.filenameFormat
+            filename: draft.filenamePrefix + draft.filenameFormat
         )
     }
 

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Profil zamanlamaları</string>
+    <string name="a11y_profiles_empty">Henüz dışa aktarma profili yok.</string>
+    <string name="a11y_profiles_add">Mevcut ayarlardan yeni profil</string>
+    <string name="a11y_profiles_none_enabled">Etkin profil zamanlaması yok.</string>
+    <string name="a11y_profiles_edit">Zamanlamayı düzenle</string>
+    <string name="a11y_profiles_edit_named">%1$s zamanlamasını düzenle</string>
+    <string name="a11y_profiles_delete">Sil</string>
+    <string name="a11y_profiles_delete_named">%1$s profilini sil</string>
+    <string name="a11y_profiles_schedule_named">%1$s zamanlaması</string>
+    <string name="a11y_profiles_save">Kaydet</string>
+    <string name="a11y_profiles_delete_title">“%1$s” silinsin mi?</string>
+    <string name="a11y_profiles_delete_body">Kayıtlı ayarları ve zamanlaması kaldırılır. Kalan son profil silinemez.</string>
+    <string name="a11y_profiles_cadence_unit">Sıklık birimi</string>
+    <string name="a11y_profiles_days">Gün</string>
+    <string name="a11y_profiles_weeks">Hafta</string>
+    <string name="a11y_profiles_months">Ay</string>
+    <string name="a11y_profiles_weekday">Haftanın günü</string>
+    <string name="a11y_profiles_hour">Saat</string>
+    <string name="a11y_profiles_minute">Dakika</string>
+    <string name="a11y_profiles_lookback">Geriye dönük gün (1–30)</string>
+    <string name="a11y_profiles_every_days">Her N günde bir</string>
+    <string name="a11y_profiles_every_weeks">Her N haftada bir</string>
+    <string name="a11y_profiles_every_months">Her N ayda bir</string>
+</resources>

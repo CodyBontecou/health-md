@@ -43,10 +43,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import com.healthmd.presentation.paywall.StaticPurchasePreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -81,13 +83,16 @@ data class OnboardingUiState(
     val savedNoteCount: Int? = null,
     val hasPaidAccess: Boolean = false,
     val trialOffer: PurchaseOffer? = null,
+    val lifetimeOffer: PurchaseOffer? = null,
+    /** Trial or Lifetime on Make it daily; the trial is preselected. */
+    val dailyChoice: DailyChoice = DailyChoice.TRIAL,
     val purchasesAvailable: Boolean = false,
     val isPurchasing: Boolean = false,
     val isRestoring: Boolean = false,
     /** True when [purchaseError] came from Restore rather than the trial. */
     val restoreAttempted: Boolean = false,
     val purchaseError: BillingError? = null,
-    /** Set while a started trial waits for the store entitlement to arrive. */
+    /** Set while a started trial or Lifetime purchase waits for the store entitlement to arrive. */
     val awaitingTrial: Boolean = false,
     val isCompleting: Boolean = false,
 ) {
@@ -194,8 +199,11 @@ class OnboardingViewModel @Inject constructor(
         }
         if (distributionPolicy.purchasesAvailable) {
             viewModelScope.launch {
-                purchaseRepository.offers.collect { offers ->
-                    _uiState.update { it.copy(trialOffer = OnboardingFlow.trialOffer(offers)) }
+                val offers = if (StaticPurchasePreview.enabled) flowOf(StaticPurchasePreview.offers) else purchaseRepository.offers
+                offers.collect { offers ->
+                    _uiState.update {
+                        it.copy(trialOffer = OnboardingFlow.trialOffer(offers), lifetimeOffer = OnboardingFlow.lifetimeOffer(offers))
+                    }
                 }
             }
             viewModelScope.launch {
@@ -520,9 +528,19 @@ class OnboardingViewModel @Inject constructor(
 
     // region Make it daily
 
-    /** Starts the store trial. The schedule is enabled once the entitlement arrives. */
-    fun startTrial(activity: Activity) {
-        val offer = _uiState.value.trialOffer ?: return
+    fun selectDailyChoice(choice: DailyChoice) {
+        if (_uiState.value.awaitingTrial) return
+        purchaseRepository.clearError()
+        _uiState.update { it.copy(dailyChoice = choice, restoreAttempted = false) }
+    }
+
+    /**
+     * Starts the chosen purchase: the yearly trial, or Lifetime outright. The schedule is enabled
+     * once the entitlement arrives, the same way for both.
+     */
+    fun startDailyPurchase(activity: Activity) {
+        val state = _uiState.value
+        val offer = OnboardingFlow.dailyPurchaseOffer(state.dailyChoice, state.trialOffer, state.lifetimeOffer) ?: return
         _uiState.update { it.copy(awaitingTrial = true, restoreAttempted = false) }
         purchaseRepository.clearError()
         viewModelScope.launch {

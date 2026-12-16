@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Adjon meg egy mappát a tárolón belül, és egy fájlnevet perjelek, százalékjelek és szülőkönyvtár-hivatkozások nélkül.</string>
+</resources>

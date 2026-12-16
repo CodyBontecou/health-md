@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">Tujuan klinik</string>
+    <string name="m3_schedule_clinic_destination_body">Klinik Anda mengelola tujuan ini. Gunakan Akses klinik untuk memilihnya atau mengelola berbagi. Tujuan lain memerlukan akses Health.md Anda sendiri.</string>
+</resources>

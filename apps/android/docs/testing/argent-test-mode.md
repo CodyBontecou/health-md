@@ -37,6 +37,7 @@ adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.Main
 | `UITEST_PURCHASE_UNLOCKED` | unchanged | Seeds the purchase flag and the debug entitlement override. |
 | `UITEST_FREE_EXPORTS_USED` | unchanged | Seeds the free-export counter (clamped to the free limit). |
 | `UITEST_STATIC_PURCHASE_PRICES` | `false` | Shows fixed paywall prices, the same as the `staticPurchasePrices` extra. |
+| `UITEST_TRIAL_INELIGIBLE` | `false` | With static prices: the weekly and yearly plans come without the 7-day trial, as Play returns them for an account that already had a subscription in this app. |
 
 The seeded values are written once per test process, before the first screen resolves. Later changes, such as finishing onboarding or using the free export, persist normally inside the e2e app.
 

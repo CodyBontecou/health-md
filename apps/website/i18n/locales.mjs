@@ -106,6 +106,48 @@ const englishUi = Object.freeze({
   docsOgImageAlt: 'Health.md documentation — export, query, automate, and build',
 });
 
+// Landing-only locales awaiting translation: the landing page and language
+// switcher are published; docs and legal pages fall back to English.
+function pendingLocale({ code, lang, intlLocale, ogLocale, label, dir = 'ltr', exact, aliases, appleLang, googleLang }) {
+  return defineLocale({
+    code,
+    path: code,
+    lang,
+    intlLocale,
+    ogLocale,
+    label,
+    dir,
+    browser: { exact, aliases },
+    marketplace: {
+      appleUrl: `https://apps.apple.com/app/health-md/id6757763969?l=${appleLang}`,
+      googleUrl: `https://play.google.com/store/apps/details?id=com.healthmd.android&hl=${googleLang}`,
+    },
+    assets: englishAssets,
+    assetFallbacks: Object.keys(englishAssets),
+    pendingTranslation: true,
+    translatedDocSlugs: [],
+    surfaces: { landing: true, docs: false, legal: false, redirect: true },
+    ui: englishUi,
+  });
+}
+
+const pendingLocaleConfigs = [
+  { code: 'ar', lang: 'ar', intlLocale: 'ar', ogLocale: 'ar_AR', label: 'العربية', dir: 'rtl', exact: ['ar'], aliases: ['ar'], appleLang: 'ar', googleLang: 'ar' },
+  { code: 'bn', lang: 'bn', intlLocale: 'bn-BD', ogLocale: 'bn_BD', label: 'বাংলা', exact: ['bn'], aliases: ['bn'], appleLang: 'bn', googleLang: 'bn' },
+  { code: 'da', lang: 'da', intlLocale: 'da-DK', ogLocale: 'da_DK', label: 'Dansk', exact: ['da', 'da-dk'], aliases: ['da'], appleLang: 'da', googleLang: 'da' },
+  { code: 'fi', lang: 'fi', intlLocale: 'fi-FI', ogLocale: 'fi_FI', label: 'Suomi', exact: ['fi', 'fi-fi'], aliases: ['fi'], appleLang: 'fi', googleLang: 'fi' },
+  { code: 'he', lang: 'he', intlLocale: 'he-IL', ogLocale: 'he_IL', label: 'עברית', dir: 'rtl', exact: ['he', 'he-il', 'iw'], aliases: ['he', 'iw'], appleLang: 'he', googleLang: 'iw' },
+  { code: 'hi', lang: 'hi', intlLocale: 'hi-IN', ogLocale: 'hi_IN', label: 'हिन्दी', exact: ['hi', 'hi-in'], aliases: ['hi'], appleLang: 'hi', googleLang: 'hi' },
+  { code: 'hu', lang: 'hu', intlLocale: 'hu-HU', ogLocale: 'hu_HU', label: 'Magyar', exact: ['hu', 'hu-hu'], aliases: ['hu'], appleLang: 'hu', googleLang: 'hu' },
+  { code: 'id', lang: 'id', intlLocale: 'id-ID', ogLocale: 'id_ID', label: 'Bahasa Indonesia', exact: ['id', 'id-id', 'in'], aliases: ['id', 'in'], appleLang: 'id', googleLang: 'id' },
+  { code: 'nb', lang: 'nb', intlLocale: 'nb-NO', ogLocale: 'nb_NO', label: 'Norsk bokmål', exact: ['nb', 'nb-no', 'no', 'no-no'], aliases: ['nb', 'no', 'nn'], appleLang: 'nb', googleLang: 'no' },
+  { code: 'pl', lang: 'pl', intlLocale: 'pl-PL', ogLocale: 'pl_PL', label: 'Polski', exact: ['pl', 'pl-pl'], aliases: ['pl'], appleLang: 'pl', googleLang: 'pl' },
+  { code: 'ru', lang: 'ru', intlLocale: 'ru-RU', ogLocale: 'ru_RU', label: 'Русский', exact: ['ru', 'ru-ru'], aliases: ['ru'], appleLang: 'ru', googleLang: 'ru' },
+  { code: 'sv', lang: 'sv', intlLocale: 'sv-SE', ogLocale: 'sv_SE', label: 'Svenska', exact: ['sv', 'sv-se'], aliases: ['sv'], appleLang: 'sv', googleLang: 'sv' },
+  { code: 'ta', lang: 'ta', intlLocale: 'ta-IN', ogLocale: 'ta_IN', label: 'தமிழ்', exact: ['ta', 'ta-in'], aliases: ['ta'], appleLang: 'ta', googleLang: 'ta' },
+  { code: 'th', lang: 'th', intlLocale: 'th-TH', ogLocale: 'th_TH', label: 'ไทย', exact: ['th', 'th-th'], aliases: ['th'], appleLang: 'th', googleLang: 'th' },
+];
+
 export const locales = Object.freeze({
   en: defineLocale({
     code: 'en',
@@ -576,6 +618,7 @@ export const locales = Object.freeze({
     surfaces: { landing: true, docs: false, legal: false, redirect: true },
     ui: englishUi,
   }),
+  ...Object.fromEntries(pendingLocaleConfigs.map((config) => [config.code, pendingLocale(config)])),
 });
 
 export const enabledLocales = Object.freeze(Object.keys(locales));

@@ -1587,6 +1587,15 @@ struct ExportProfileEditorSheet: View {
                 )
                 rowDivider
                 GlassTemplateField(
+                    title: String(localized: "Filename prefix"),
+                    text: Binding(
+                        get: { draft.filenamePrefix },
+                        set: { draft.filenamePrefix = AdvancedExportSettings.sanitizedFilenamePrefix($0) }
+                    ),
+                    placeholder: String(localized: "None")
+                )
+                rowDivider
+                GlassTemplateField(
                     title: String(localized: "Folder template", comment: "Profile editor folder template field"),
                     text: $draft.folderStructure,
                     tokens: Self.dateTokens

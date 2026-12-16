@@ -557,6 +557,20 @@ main {
   stroke-linejoin: round;
 }
 
+.outcome-icon-card .markdown-mark {
+  width: 28px;
+  height: 18px;
+}
+
+.outcome-icon-card .markdown-mark rect {
+  stroke-width: 10;
+}
+
+.outcome-icon-card .markdown-mark path {
+  fill: currentColor;
+  stroke: none;
+}
+
 .outcome-label {
   width: max-content;
   font-size: 16px;
@@ -1090,6 +1104,11 @@ html:lang(zh-Hans) .hero-intro p {
   .outcome-icon-card svg {
     width: 22px;
     height: 22px;
+  }
+
+  .outcome-icon-card .markdown-mark {
+    width: 22px;
+    height: 14px;
   }
 
   .route-lines {

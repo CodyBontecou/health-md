@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Skriv inn en mappe i hvelvet ditt og et filnavn uten skråstreker, prosenttegn eller referanser til overordnet mappe.</string>
+</resources>

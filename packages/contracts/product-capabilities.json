@@ -1427,6 +1427,26 @@
       ]
     },
     {
+      "id": "export.filename-prefix",
+      "name": "Optional filename prefix",
+      "classification": "planned",
+      "summary": "An optional, sanitised prefix is prepended to every exported file name; empty (the default) leaves names unchanged. Apple ships it in the export settings; it is not yet part of Shared Setup v2, and the date placeholder grammar is unchanged.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "planned",
+          "target": "Add the same optional filename prefix setting to Android export settings and the file-name builder, then carry it in a later Shared Setup version."
+        }
+      },
+      "evidence": [
+        "apps/apple/HealthMd/Shared/Models/AdvancedExportSettings.swift",
+        "apps/apple/HealthMd/iOS/Components/ExportModal.swift"
+      ]
+    },
+    {
       "id": "automation.composer-field-checks",
       "name": "Composer field checks match the daily note",
       "classification": "shared",

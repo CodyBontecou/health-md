@@ -43,12 +43,15 @@ class TestModeTest {
                 TestMode.KEY_PURCHASE_UNLOCKED to "false",
                 TestMode.KEY_FREE_EXPORTS_USED to " 1 ",
                 TestMode.KEY_STATIC_PURCHASE_PRICES to "yes",
+                TestMode.KEY_TRIAL_INELIGIBLE to "1",
             ),
         )!!
         assertThat(scenario.onboardingCompleted).isFalse()
         assertThat(scenario.purchaseUnlocked).isFalse()
         assertThat(scenario.freeExportsUsed).isEqualTo(1)
         assertThat(scenario.staticPurchasePrices).isTrue()
+        assertThat(scenario.trialIneligible).isTrue()
+        assertThat(TestMode.parse(mapOf(TestMode.EXTRA_ENABLED to "true"))!!.trialIneligible).isFalse()
 
         val notCompleted = TestMode.parse(
             mapOf(TestMode.EXTRA_ENABLED to "true", TestMode.KEY_HAS_COMPLETED_ONBOARDING to "false"),

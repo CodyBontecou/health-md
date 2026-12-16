@@ -37,6 +37,15 @@ enum TestMode {
         #endif
     }
 
+    /// Debug builds only: run the synthetic lock-pending recovery scenario (`-UITEST_LOCK_PENDING_RECOVERY true`).
+    static var runsLockPendingRecoveryProbe: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_LOCK_PENDING_RECOVERY") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Whether the real first-run onboarding flow should remain visible in UI tests.
     static var showsOnboarding: Bool {
         env("UITEST_SHOW_ONBOARDING") == "true"
@@ -45,6 +54,25 @@ enum TestMode {
     /// Deterministic persisted onboarding state for this UI-test launch.
     static var hasCompletedOnboarding: Bool {
         env("UITEST_HAS_COMPLETED_ONBOARDING") != "false"
+    }
+
+    /// Debug builds only: start the synthetic UI-test vault empty (`-UITEST_RESET_TEST_VAULT true`),
+    /// so a journey never inherits files written by an earlier run.
+    static var resetsTestVault: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_RESET_TEST_VAULT") == "true"
+        #else
+        false
+        #endif
+    }
+
+    /// Debug builds only: start from an empty filename prefix (`-UITEST_RESET_FILENAME_PREFIX true`).
+    static var resetsFilenamePrefix: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_RESET_FILENAME_PREFIX") == "true"
+        #else
+        false
+        #endif
     }
 
     /// Whether Notelet release notes should use their production presentation path in UI tests.

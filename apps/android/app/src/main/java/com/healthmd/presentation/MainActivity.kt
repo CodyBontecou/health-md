@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
         StaticPurchasePreview.configure(
             intent.getBooleanExtra(StaticPurchasePreview.EXTRA, false) ||
                 TestMode.scenario?.staticPurchasePrices == true,
+            trialEligible = TestMode.scenario?.trialIneligible != true,
         )
         com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
             intent.getStringExtra(com.healthmd.presentation.settings.SubscriptionStatusPreview.EXTRA),

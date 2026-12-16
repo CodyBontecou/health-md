@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_advanced_group_notes">Notater og oppføringer</string>
+    <string name="m3_advanced_group_detail">Tidsseriedata</string>
+</resources>
