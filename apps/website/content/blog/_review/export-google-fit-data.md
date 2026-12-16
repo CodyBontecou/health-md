@@ -1,6 +1,6 @@
 # Google Fit export claim verification
 
-Verified 2026-11-20 by Claude (agent), method: traced. Google blog and Android Developers FAQ were fetched on this date; the Google Fit help pages (support.google.com) returned a bot check and could not be re-fetched, so their claims rest on the 2026-10-30 ledger and the brief's summary of those pages. No account, device, actual export, spreadsheet or visual QA.
+Verified 2026-12-16 by Claude (agent), method: traced. Google blog and Android Developers FAQ were fetched on this date; the Google Fit help pages (support.google.com) returned a bot check and could not be re-fetched, so their claims rest on the 2026-10-30 ledger and the brief's summary of those pages. No account, device, actual export, spreadsheet or visual QA.
 
 ## Claims
 
@@ -13,3 +13,11 @@ Verified 2026-11-20 by Claude (agent), method: traced. Google blog and Android D
 - [x] Fit vs Google Health separate Takeout products: consistent with the Fitbit guide, which cites https://support.google.com/googlehealth/answer/14236615?hl=en (not re-fetched).
 - [x] Health.md claims: Health Connect source, CSV/JSON/Markdown, folder export, no Takeout import, no Google account connection; traced from existing Android guide and prior ledger (HealthConnectDataProvider). Cloud pilot wording per site rules. Sample CSV unchanged and not presented as Takeout.
 - [x] Inbound links added in export-fitbit-data.md and export-health-connect-to-obsidian.md; build-blog.mjs hub link unchanged; no protected pages edited. apple-health-to-excel not linked.
+
+## 2026-12-16 refresh claims
+
+- [x] Google blog re-fetched 2026-12-16: "We'll invite Google Fit users to migrate their data into Google Health app later this year."; rollout May 19; no Fit shutdown mentioned. Basis for the dated "invitation start not announced" status.
+- [x] Android Developers FAQ re-fetched 2026-12-16: Fit APIs incl. REST deprecated in 2026; sign-ups closed May 1, 2024; Fit APIs "will no longer be available for use" after the migration period (developer APIs, no Fit app date).
+- [x] Limitation, not fetched: support.google.com pages (googlehealth 17068213 and 14236615, accounts 3024190) returned a bot check on 2026-12-16. The guide says 17068213 could not be loaded and takes no status from it. The archive_browser.html description reuses wording already in export-fitbit-data.md from the Takeout help ("explains the file formats and how to open them"). "Documents no import into Google Health" is phrased as sources checked, which rests on the pages we could read; reviewer should re-check 14236615.
+- [x] Opening route claims (Takeout with Google Health selected; More → Export for a TCX file) follow export-google-health-data.md. Health.md claims unchanged: no Takeout reading, no history migration, no Google account connection, no import into Google Health.
+- [x] Separate-products section moved up with unchanged wording. Google Health guide already links back in its body; hub cluster already lists both guides.

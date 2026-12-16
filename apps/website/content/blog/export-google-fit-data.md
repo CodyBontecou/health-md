@@ -1,10 +1,10 @@
 ---
-title: "Export Google Fit data: Takeout and Google Health move"
-description: "Download Google Fit data with Takeout (select only Fit) before the Google Health move, then get daily CSV, JSON or Markdown files on Android."
-lead: "Google is turning the Fitbit app into Google Health and has said Fit users will be invited to migrate later. Download a Takeout archive first, then use Health Connect for daily files."
+title: "Export Google Fit and Google Health data: Takeout, status"
+description: "Google Fit or Google Health app? Use Takeout for either, see the Fit-to-Google Health migration status as of December 16, 2026, then get daily CSV on Android."
+lead: "Which app holds your data decides the download: Takeout with Fit selected, or Takeout with Google Health selected. Then use Health Connect for daily files."
 date: "2026-10-30"
-updated: "2026-11-20"
-verified: "2026-11-20"
+updated: "2026-12-16"
+verified: "2026-12-16"
 verified_by: "Claude (agent)"
 verified_method: traced
 platform: android
@@ -21,23 +21,30 @@ tags:
   - csv
 ---
 
-To export Google Fit data now, open [Google Takeout](https://takeout.google.com/), choose **Deselect all**, select only **Fit**, and create the export. That gives you an account archive you can keep. Google has said the Fitbit app is becoming the **Google Health** app and that it will invite Fit users to migrate their data later; that migration is a separate step from Google. On Android, Health Connect plus Health.md gives you daily CSV, JSON or Markdown files for new days, not old history.
+Which Google app holds your data decides the route. In the **Google Fit** app, open [Google Takeout](https://takeout.google.com/), choose **Deselect all**, select only **Fit**, and create the export. In the **Google Health** app (formerly Fitbit), select **Google Health** in Takeout instead, or use **More → Export** on a single workout for a TCX file; the [full Google Health export guide](/blog/export-google-health-data/) has the steps. Neither route needs Health.md.
 
-> **Quick answer (checked November 20, 2026)**
+> **Quick answer (checked December 16, 2026)**
 >
-> - **Full archive now:** Google Takeout with only **Fit** selected.
+> - **Using the Google Health app (formerly Fitbit)?** → Takeout with Google Health selected; one workout → TCX; full steps in the [Google Health export guide](/blog/export-google-health-data/).
+> - **Full Fit archive now:** Google Takeout with only **Fit** selected.
 > - **The move to Google Health:** wait until Google offers it, and download a Takeout archive first.
 > - **Ongoing daily files on Android:** Health Connect plus Health.md, for new days going forward.
 
+## Fit and Google Health are separate Takeout products
+
+Fit history and Google Health (formerly Fitbit) data are separate products in Takeout, so select the one that matches the app you use, or both if you used both. For the Google Health side, follow the [Google Health export guide](/blog/export-google-health-data/) or the [Fitbit and Google Health export guide](/blog/export-fitbit-data/), which covers Takeout, TCX workouts and CSV.
+
 **You do not need Health.md for Google's own download.** Health.md does not read a Takeout ZIP, migrate Fit history or connect to a Google account.
 
-## What's changing with Google Fit (as of November 20, 2026)
+## What's changing with Google Fit (as of December 16, 2026)
 
 - **Fitbit app to Google Health.** Google's [May 7, 2026 announcement](https://blog.google/products-and-platforms/products/google-health/google-health-app/) says the Google Health app "starts rolling out to all users on May 19".
 - **Migration for Fit users.** The same post says: "We'll invite Google Fit users to migrate their data into Google Health app later this year."
 - **Fit APIs.** Google's [Android Developers migration FAQ](https://developer.android.com/health-and-fitness/guides/health-connect/migrate/migration-faq) says the Google Fit APIs, including the Fit REST API, will be deprecated in 2026. Developers can no longer sign up for them as of May 1, 2024.
 
-**Not announced in the sources checked:** the migration invitation date, which Fit data types will move, and a shutdown date for the Fit app. Check the Google Health app and Google's help center for the invitation. Download a Takeout archive *before* acting on any migration prompt, and keep the original ZIP.
+- **Has the invitation started?** Google's May 7 post says only "later this year". Google's sources checked on December 16, 2026 do not announce that invitations have started.
+
+**Not announced in Google's sources checked on December 16, 2026:** a migration invitation date, which Fit data types will move, and a shutdown date for the Fit app. Google's Android Developers FAQ says the Fit APIs will no longer be available after a migration period, which concerns developer APIs, not the Fit app. Google's help article [Changes in the Google Health app](https://support.google.com/googlehealth/answer/17068213) could not be loaded on that date, so this guide takes no status from it. Check the Google Health app and Google's help center for the invitation. Download a Takeout archive *before* acting on any migration prompt, and keep the original ZIP.
 
 ## Download your Fit archive with Google Takeout
 
@@ -54,11 +61,11 @@ These steps follow Google's [Fit download help](https://support.google.com/fit/a
 
 Archives can take minutes to days. Google's help says they expire after about 7 days and can be downloaded up to 5 times. Downloading does not delete your data from Google's servers.
 
-Inside the archive, open `archive_browser.html`. This guide does not promise specific Fit filenames or columns; inspect the folder and `archive_browser.html` to see what your account produced.
+Inside the archive, open `archive_browser.html` (see below). This guide does not promise specific Fit filenames or columns; inspect the folder and `archive_browser.html` to see what your account produced.
 
-## Fit and Google Health are separate Takeout products
+## What is archive_browser.html in my Takeout ZIP?
 
-Fit history and Google Health (formerly Fitbit) data are separate products in Takeout. For the Google Health side, follow the [Google Health export guide](/blog/export-google-health-data/) or the [Fitbit and Google Health export guide](/blog/export-fitbit-data/), which covers Takeout, TCX workouts and CSV.
+It is the index page Takeout puts in every archive. Google's [Takeout help](https://support.google.com/accounts/answer/3024190?hl=en) says it explains the file formats and how to open them. Open it in a web browser after unzipping to see what your archive contains. Then continue below.
 
 ## Open the archive in a spreadsheet
 
@@ -97,11 +104,11 @@ Core Health.md folder exports require no Health.md account and create no Health.
 
 ### Is Google Fit shutting down?
 
-Google says the Fit APIs will be deprecated in 2026 and that Fit users will be invited to migrate to Google Health later this year. In the sources checked on November 20, 2026, Google has not published a shutdown date for the Fit app.
+Google says the Fit APIs will be deprecated in 2026 and, in its May 7, 2026 post, that Fit users will be invited to migrate to Google Health "later this year". In the sources checked on November 20, 2026, Google has not published a shutdown date for the Fit app.
 
 ### Will my Fit history move to Google Health automatically?
 
-Google has said it will invite Fit users to migrate their data. It has not said, in the sources checked, when or which data types. Download a Takeout archive first.
+Google has said it will invite Fit users to migrate their data. Google's sources checked on December 16, 2026 do not announce when or which data types. Download a Takeout archive first.
 
 ### Can I export Google Fit to CSV?
 
@@ -110,3 +117,7 @@ Takeout gives an archive; inspect it and `archive_browser.html` for the formats 
 ### Does exporting delete my data?
 
 No. Google's help says downloading does not delete data from its servers.
+
+### Can I import data into Google Health?
+
+Google's sources checked on December 16, 2026 document no import of Takeout files or other files into Google Health. What Google has announced is an invitation for Fit users to migrate their data, with no date given. Health.md does not import into Google Health either.
