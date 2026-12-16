@@ -23,7 +23,7 @@ tags:
 
 **How do I connect Strava to Apple Health? In the Strava app, tap the settings icon on the You tab, go to Manage Apps and Devices → Health, tap the plus icon, allow the categories on the Health Access page, then turn on Send to Health.** That sends Strava activities *to* Apple Health. Strava reading Apple Watch workouts *from* Apple Health (Automatic Uploads) is a separate setting with its own limits. I checked Strava's [Apple Health and Strava](https://support.strava.com/en-us/articles/15402024-apple-health-and-strava) article on 2026-12-16; if Strava changes its menus, trust Strava over this page.
 
-Using Garmin? See [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/). Strava's own downloads (archive, GPX, TCX, CSV) are covered in [Export Strava data](/blog/export-strava-data/).
+Using Garmin? See [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/). Logging food in MyFitnessPal? See [Connect MyFitnessPal to Apple Health](/blog/myfitnesspal-to-apple-health/). Strava's own downloads (archive, GPX, TCX, CSV) are covered in [Export Strava data](/blog/export-strava-data/).
 
 ## Strava and Apple Health: which direction is which?
 

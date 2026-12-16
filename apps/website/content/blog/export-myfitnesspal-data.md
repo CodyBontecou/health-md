@@ -56,7 +56,7 @@ The printable report is a separate option from downloadable CSV. Diary sharing i
 
 ## Check the iPhone sharing limits
 
-Follow MyFitnessPal's [Apple Health connection guide](https://support.myfitnesspal.com/hc/en-us/articles/360032271092-Apple-Health-connection-and-syncing): open **More** or the profile icon, then **Settings → Sharing & Privacy → HealthKit Sharing**. Authorize the categories you intend to share; later changes are made in the iPhone's Health access settings.
+Follow MyFitnessPal's [Apple Health connection guide](https://support.myfitnesspal.com/hc/en-us/articles/360032271092-Apple-Health-connection-and-syncing): open **More** or the profile icon, then **Settings → Sharing & Privacy → HealthKit Sharing**. Authorize the categories you intend to share; later changes are made in the iPhone's Health access settings. For setup and sync fixes, see [Connect MyFitnessPal to Apple Health](/blog/myfitnesspal-to-apple-health/).
 
 The documented directions matter:
 
