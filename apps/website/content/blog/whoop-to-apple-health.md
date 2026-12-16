@@ -59,7 +59,7 @@ Yes, but both can write heart rate, sleep and workouts to Apple Health, so the s
 - **Source priority.** For each data type, Apple Health shows the source at the top of its priority list. In the Health app, open a category, go to **Data Sources & Access** and reorder the sources as described in [Apple's data source guide](https://support.apple.com/guide/iphone/iph5ede58c3d/ios). Put the device you want to treat as the record for that metric first; you can choose differently for sleep than for workouts.
 - **Duplicate workouts.** WHOOP notes that duplicate workouts can appear in Apple Health when several sources write them. Don't add them up by hand.
 
-Garmin or Fitbit instead? See [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) and [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/). Wearing an Oura ring? See [Connect Oura to Apple Health](/blog/oura-to-apple-health/).
+Garmin or Fitbit instead? See [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) and [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/). Wearing an Oura ring? See [Connect Oura to Apple Health](/blog/oura-to-apple-health/). Using Strava? See [Connect Strava to Apple Health](/blog/strava-to-apple-health/).
 
 ## Why is WHOOP not syncing to Apple Health?
 

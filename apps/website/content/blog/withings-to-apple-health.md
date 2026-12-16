@@ -30,6 +30,8 @@ Quick answer:
 - The sync is not automatic on iOS; you refresh it by hand (see the checklist).
 - Withings' own CSV and PDF download stays free. See [Export Withings data](/blog/export-withings-data/).
 
+Using Strava? See [Connect Strava to Apple Health](/blog/strava-to-apple-health/).
+
 ## Do you need Withings+ for Apple Health?
 
 Only if your account was created on or after October 13, 2026. Withings' notice says users "will need an active Withings+ subscription in order to export their Withings data to third party apps" in that case, that accounts existing before the date are not affected, and that "you always have direct access to your data no matter what your subscription status."
