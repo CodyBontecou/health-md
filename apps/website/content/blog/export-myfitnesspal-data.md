@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-cronometer-data
   - export-apple-health-weight-data
-  - export-health-data-without-the-cloud
+  - myfitnesspal-to-apple-health
 draft: false
 tags:
   - myfitnesspal
