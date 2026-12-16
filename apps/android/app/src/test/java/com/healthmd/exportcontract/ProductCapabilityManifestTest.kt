@@ -104,6 +104,39 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun obsidianPluginPreviewIsAvailableOnAndroidAndAgreesWithApple() {
+        val id = "viewer.obsidian-plugin-preview"
+        val inventory = Json.parseToJsonElement(manifestFile().readText()).jsonObject
+        val capability = inventory.getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == id }
+        val platforms = capability.getValue("platforms").jsonObject
+        val android = platforms.getValue("android").jsonObject
+        val apple = platforms.getValue("apple").jsonObject
+
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        assertEquals("available", android.getValue("state").jsonPrimitive.content)
+        assertEquals("available", apple.getValue("state").jsonPrimitive.content)
+        assertEquals(
+            apple.getValue("state").jsonPrimitive.content,
+            android.getValue("state").jsonPrimitive.content,
+        )
+        // An available capability carries no leftover planned target or unavailable reason.
+        assertTrue(android["target"] == null)
+        assertTrue(android["reason"] == null)
+
+        val androidStates = inventory.getValue("capabilities").jsonArray.associate {
+            val capabilityObject = it.jsonObject
+            capabilityObject.getValue("id").jsonPrimitive.content to
+                capabilityObject.getValue("platforms").jsonObject.getValue("android")
+                    .jsonObject.getValue("state").jsonPrimitive.content
+        }
+        assertTrue(id !in idsWithState(androidStates, "planned"))
+        assertTrue(id !in idsWithState(androidStates, "unavailable"))
+        assertTrue(id in idsWithState(androidStates, "available"))
+        assertTrue(id in sharedCapabilities)
+    }
+
+    @Test
     fun productOnlyAutomationInventoryHasConcreteAndroidTargetWithoutMetricAuthority() {
         val supplemental = File(manifestFile().parentFile, "product-automation-capabilities-v1.json")
         val inventory = Json.parseToJsonElement(supplemental.readText()).jsonObject
