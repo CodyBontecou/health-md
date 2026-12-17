@@ -11,7 +11,7 @@ platform: apple
 category: "Workflow guide"
 related:
   - export-garmin-connect-data
-  - export-apple-health-steps-data
+  - peloton-to-apple-health
   - export-apple-health-workouts
 draft: false
 tags:
