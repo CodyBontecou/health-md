@@ -696,6 +696,11 @@ struct HealthMdApp: App {
                     directCLIService.applicationWillResignActive()
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: .resetMacConnectionState)) { _ in
+                iPhoneExportRequestHandler.resetLingeringState(syncService: syncService)
+                syncService.disconnect()
+                syncService.forgetSavedManualIPConnection()
+            }
             .onChange(of: syncService.connectionState) { _, state in
                 switch state {
                 case .connected:

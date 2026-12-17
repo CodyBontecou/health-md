@@ -29,7 +29,13 @@ final class IPhoneExportRequestHandler: ObservableObject {
     var contextCaptureCompletedForTesting: (() throws -> Void)?
     #endif
 
-    private var activeRequestID: UUID?
+    private var activeRequestID: UUID? {
+        didSet { activeRequestStartedAt = activeRequestID == nil ? nil : Date() }
+    }
+    private var activeRequestStartedAt: Date?
+    /// An in-memory active request older than this has lost its owner; it is cleared
+    /// instead of answering `export_in_progress` forever.
+    static let staleActiveRequestLifetime: TimeInterval = 30 * 60
     private var automationIngressInFlight: Set<UUID> = []
     private var pendingRequests: [UUID: PendingRequest] = [:]
     private var streamAbortMessages: [UUID: String] = [:]
@@ -71,6 +77,11 @@ final class IPhoneExportRequestHandler: ObservableObject {
         let isExactDurableReplay = activeRequestID == request.jobID
             && pendingRequests[request.jobID]?.request == request
             && IPhoneCorpusExportRecoveryManager.shared.journal(jobID: request.jobID) != nil
+        if activeRequestID != nil, !isExactDurableReplay,
+           let started = activeRequestStartedAt,
+           Date().timeIntervalSince(started) > Self.staleActiveRequestLifetime {
+            resetLingeringState(syncService: syncService)
+        }
         guard activeRequestID == nil || isExactDurableReplay else {
             syncService.send(.iphoneExportRejected(IPhoneExportFailure(
                 jobID: request.jobID,
@@ -679,6 +690,17 @@ final class IPhoneExportRequestHandler: ObservableObject {
     }
 
     @discardableResult
+    /// Clears in-memory request state so a lingering `export_in_progress` cannot
+    /// block new requests. Durable journals and user settings are untouched.
+    func resetLingeringState(syncService: SyncService? = nil) {
+        activeRequestID = nil
+        pendingRequests.removeAll()
+        streamAbortMessages.removeAll()
+        activeCorpusSessionID = nil
+        activeCorpusTransferID = nil
+        syncService?.isSyncing = false
+    }
+
     func complete(with payload: MacExportResultPayload) -> Bool {
         guard payload.hasConsistentFileAccounting else { return false }
         guard let pending = pendingRequests.removeValue(forKey: payload.jobID) else { return false }
