@@ -2,6 +2,45 @@
 import Foundation
 import Combine
 
+/// A Lifetime owner must never keep paying for a subscription: neither store
+/// cancels it on purchase, so the app prompts the person to cancel.
+nonisolated enum LifetimeCancelPolicy {
+    enum Prompt: Equatable, Sendable {
+        /// Shown right after a Lifetime purchase or restore: open the cancel flow.
+        case afterPurchase
+        /// One-time dismissible notice at launch.
+        case launchNotice
+    }
+
+    static let noticeShownKey = "lifetimeCancelNoticeShown"
+
+    static func ownsLifetime(productID: String?) -> Bool {
+        guard let productID,
+              let option = HealthMdPurchaseOption.allCases.first(where: { $0.productID == productID }) else { return false }
+        return !option.isSubscription
+    }
+
+    static func needsCancel(unlockedProductID: String?, renewingSubscriptionProductID: String?) -> Bool {
+        ownsLifetime(productID: unlockedProductID) && renewingSubscriptionProductID != nil
+    }
+
+    static func canOfferSubscriptions(unlockedProductID: String?) -> Bool {
+        !ownsLifetime(productID: unlockedProductID)
+    }
+
+    /// Prompt for a refresh: a purchase or restore always opens the cancel flow;
+    /// a plain launch refresh shows the notice once.
+    static func prompt(
+        unlockedProductID: String?, renewingSubscriptionProductID: String?,
+        afterPurchase: Bool, noticeAlreadyShown: Bool
+    ) -> Prompt? {
+        guard needsCancel(unlockedProductID: unlockedProductID,
+                          renewingSubscriptionProductID: renewingSubscriptionProductID) else { return nil }
+        if afterPurchase { return .afterPurchase }
+        return noticeAlreadyShown ? nil : .launchNotice
+    }
+}
+
 nonisolated enum HealthMdPurchaseOption: String, CaseIterable, Identifiable, Sendable {
     case individual, family, familyUpgrade
     case weekly, yearly, familyWeekly, familyYearly
@@ -76,6 +115,45 @@ import Security
 #if os(iOS)
 import UIKit
 #endif
+
+/// A Lifetime owner must never keep paying for a subscription: neither store
+/// cancels it on purchase, so the app prompts the person to cancel.
+nonisolated enum LifetimeCancelPolicy {
+    enum Prompt: Equatable, Sendable {
+        /// Shown right after a Lifetime purchase or restore: open the cancel flow.
+        case afterPurchase
+        /// One-time dismissible notice at launch.
+        case launchNotice
+    }
+
+    static let noticeShownKey = "lifetimeCancelNoticeShown"
+
+    static func ownsLifetime(productID: String?) -> Bool {
+        guard let productID,
+              let option = HealthMdPurchaseOption.allCases.first(where: { $0.productID == productID }) else { return false }
+        return !option.isSubscription
+    }
+
+    static func needsCancel(unlockedProductID: String?, renewingSubscriptionProductID: String?) -> Bool {
+        ownsLifetime(productID: unlockedProductID) && renewingSubscriptionProductID != nil
+    }
+
+    static func canOfferSubscriptions(unlockedProductID: String?) -> Bool {
+        !ownsLifetime(productID: unlockedProductID)
+    }
+
+    /// Prompt for a refresh: a purchase or restore always opens the cancel flow;
+    /// a plain launch refresh shows the notice once.
+    static func prompt(
+        unlockedProductID: String?, renewingSubscriptionProductID: String?,
+        afterPurchase: Bool, noticeAlreadyShown: Bool
+    ) -> Prompt? {
+        guard needsCancel(unlockedProductID: unlockedProductID,
+                          renewingSubscriptionProductID: renewingSubscriptionProductID) else { return nil }
+        if afterPurchase { return .afterPurchase }
+        return noticeAlreadyShown ? nil : .launchNotice
+    }
+}
 
 nonisolated enum HealthMdPurchaseOption: String, CaseIterable, Identifiable, Sendable {
     // Preserve the shipped non-consumable IDs for every existing owner.
@@ -224,6 +302,9 @@ final class PurchaseManager: ObservableObject {
     @Published private(set) var unlockedProductID: String? = nil
     @Published private(set) var unlockedOwnershipDescription: String? = nil
     @Published private(set) var isPurchasing: Bool = false
+    /// An auto-renewing subscription that is still owned (and will bill again).
+    @Published private(set) var renewingSubscriptionProductID: String? = nil
+    @Published private(set) var cancelPrompt: LifetimeCancelPolicy.Prompt? = nil
     @Published private(set) var isRestoring: Bool = false
     @Published private(set) var purchaseError: String? = nil
 
@@ -781,8 +862,10 @@ final class PurchaseManager: ObservableObject {
         // follow the same path as direct purchases.
         if let entitlement = await currentStoreKitEntitlement() {
             recordUnlockedEntitlement(entitlement)
+            await refreshRenewingSubscription()
             return
         }
+        renewingSubscriptionProductID = nil
 
         // 1b. Restore-only fallback: after an explicit AppStore.sync(), also scan
         // StoreKit transaction history for our non-consumables. This helps with
@@ -1165,6 +1248,8 @@ final class PurchaseManager: ObservableObject {
             }
         }
 
+        if option.isSubscription && !canOfferSubscriptions { return }
+
         var selectedProduct = product(for: option)
         if selectedProduct == nil && Self.usesLiveStoreKit {
             await loadProduct()
@@ -1209,6 +1294,7 @@ final class PurchaseManager: ObservableObject {
                 // Reconcile all current entitlements: an expired/upgraded subscription
                 // must never become a permanent unlock via a purchase callback.
                 await refreshStatus()
+                if !option.isSubscription { await refreshRenewingSubscription(afterPurchase: true) }
 
             case .pending:
                 // Ask to Buy or parental approval pending — the transaction listener
@@ -1224,6 +1310,50 @@ final class PurchaseManager: ObservableObject {
         } catch {
             purchaseError = error.localizedDescription
         }
+    }
+
+    // MARK: - Lifetime + renewing subscription
+
+    var ownsLifetime: Bool { LifetimeCancelPolicy.ownsLifetime(productID: unlockedProductID) }
+
+    /// Lifetime owners never see subscription offers.
+    var canOfferSubscriptions: Bool { LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: unlockedProductID) }
+
+    /// True when buying Lifetime now would leave a subscription billing.
+    var hasRenewingSubscription: Bool { renewingSubscriptionProductID != nil }
+
+    func setRenewingSubscriptionForTesting(_ productID: String?) { renewingSubscriptionProductID = productID }
+
+    /// Reads whether a subscription is still owned and set to renew.
+    private func refreshRenewingSubscription(afterPurchase: Bool = false) async {
+        var renewing: String?
+        if Self.usesLiveStoreKit {
+            for await result in Transaction.currentEntitlements {
+                guard case .verified(let tx) = result,
+                      tx.productType == .autoRenewable, tx.revocationDate == nil,
+                      let expiry = tx.expirationDate, expiry > Date() else { continue }
+                if let status = await tx.subscriptionStatus,
+                   case .verified(let renewal) = status.renewalInfo, !renewal.willAutoRenew { continue }
+                renewing = tx.productID
+                break
+            }
+        }
+        applyRenewingSubscription(renewing, afterPurchase: afterPurchase)
+    }
+
+    func applyRenewingSubscription(_ productID: String?, afterPurchase: Bool = false) {
+        renewingSubscriptionProductID = productID
+        let shown = UserDefaults.standard.bool(forKey: LifetimeCancelPolicy.noticeShownKey)
+        let prompt = LifetimeCancelPolicy.prompt(
+            unlockedProductID: unlockedProductID, renewingSubscriptionProductID: productID,
+            afterPurchase: afterPurchase, noticeAlreadyShown: shown)
+        if let prompt { cancelPrompt = prompt }
+    }
+
+    /// The person saw the prompt (or went to cancel); the launch notice stays quiet afterwards.
+    func consumeCancelPrompt() {
+        cancelPrompt = nil
+        UserDefaults.standard.set(true, forKey: LifetimeCancelPolicy.noticeShownKey)
     }
 
     // MARK: - Restore
@@ -1279,6 +1409,7 @@ final class PurchaseManager: ObservableObject {
         // where a valid non-consumable has synced to history but not currentEntitlements.
         await refreshStatus(includeHistoricalFallback: true)
         if isUnlocked {
+            await refreshRenewingSubscription(afterPurchase: true)
             return
         }
 

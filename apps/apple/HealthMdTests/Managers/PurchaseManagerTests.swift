@@ -785,3 +785,57 @@ private final class LockableKeychainStore: KeychainStoring, @unchecked Sendable 
         try base.removeOrThrow(key: key)
     }
 }
+
+// MARK: - Lifetime owners and renewing subscriptions
+
+@MainActor
+final class LifetimeCancelPromptTests: XCTestCase {
+    private let lifetime = HealthMdPurchaseOption.individual.productID
+    private let yearly = HealthMdPurchaseOption.yearly.productID
+
+    func testSubscriberBuyingLifetimeIsPromptedToCancel() {
+        XCTAssertEqual(
+            LifetimeCancelPolicy.prompt(unlockedProductID: lifetime, renewingSubscriptionProductID: yearly,
+                                        afterPurchase: true, noticeAlreadyShown: true),
+            .afterPurchase)
+    }
+
+    func testLaunchNoticeShowsOnceForLifetimeWithRenewingSubscription() {
+        XCTAssertEqual(
+            LifetimeCancelPolicy.prompt(unlockedProductID: lifetime, renewingSubscriptionProductID: yearly,
+                                        afterPurchase: false, noticeAlreadyShown: false),
+            .launchNotice)
+        XCTAssertNil(
+            LifetimeCancelPolicy.prompt(unlockedProductID: lifetime, renewingSubscriptionProductID: yearly,
+                                        afterPurchase: false, noticeAlreadyShown: true))
+    }
+
+    func testNoPromptWithoutLifetimeOrWithoutRenewingSubscription() {
+        XCTAssertNil(LifetimeCancelPolicy.prompt(unlockedProductID: yearly, renewingSubscriptionProductID: yearly,
+                                                 afterPurchase: true, noticeAlreadyShown: false))
+        XCTAssertNil(LifetimeCancelPolicy.prompt(unlockedProductID: lifetime, renewingSubscriptionProductID: nil,
+                                                 afterPurchase: true, noticeAlreadyShown: false))
+    }
+
+    func testLifetimeOwnerNeverSeesSubscriptionOffers() {
+        XCTAssertFalse(LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: lifetime))
+        XCTAssertFalse(LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: HealthMdPurchaseOption.family.productID))
+        XCTAssertTrue(LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: yearly))
+        XCTAssertTrue(LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: nil))
+    }
+
+    func testManagerPublishesPromptAndConsumesItOnce() {
+        let suite = UserDefaults.standard
+        suite.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
+        let manager = PurchaseManager(keychain: FakeKeychainStore(), defaults: FakeUserDefaults())
+        LifecycleHarness.retain(manager)
+        manager.setUnlockedProductID(lifetime)
+        manager.applyRenewingSubscription(yearly)
+        XCTAssertEqual(manager.cancelPrompt, .launchNotice)
+        XCTAssertFalse(manager.canOfferSubscriptions)
+        manager.consumeCancelPrompt()
+        manager.applyRenewingSubscription(yearly)
+        XCTAssertNil(manager.cancelPrompt)
+        suite.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
+    }
+}

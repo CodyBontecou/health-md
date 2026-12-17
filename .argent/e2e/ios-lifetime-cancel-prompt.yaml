@@ -1,0 +1,48 @@
+version: 1
+requires:
+  platform: ios
+# ios-lifetime-cancel-prompt: a Lifetime owner whose subscription still renews (issue #777)
+# sees a one-time notice with a "Cancel subscription" button at launch; the button opens
+# Apple's manage-subscriptions sheet. UITEST_LIFETIME_RENEWING_SUB seeds the state, so no
+# StoreKit purchase is needed. Android counterpart: android-lifetime-cancel-prompt.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed.
+# Side effects: none. The Apple manage-subscriptions sheet needs a signed-in sandbox
+# account to fully load; this test only checks the notice and that it can be dismissed.
+steps:
+  - echo: Launch as a Lifetime owner with a renewing subscription. Expect the notice
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_LIFETIME_RENEWING_SUB
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Your subscription is still renewing
+      timeoutMs: 20000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Cancel subscription
+      timeoutMs: 5000
+  - echo: Dismiss with Not now. Expect the notice to go away
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Not now
+      timeoutMs: 5000

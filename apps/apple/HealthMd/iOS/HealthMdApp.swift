@@ -415,6 +415,13 @@ struct HealthMdApp: App {
             if TestMode.purchaseUnlocked {
                 PurchaseManager.shared.setUnlocked(true)
             }
+            if TestMode.lifetimeRenewingSubscription {
+                // Lifetime owner whose subscription still renews: shows the launch notice once.
+                UserDefaults.standard.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
+                PurchaseManager.shared.setUnlocked(true)
+                PurchaseManager.shared.setUnlockedProductID(HealthMdPurchaseOption.individual.productID)
+                PurchaseManager.shared.applyRenewingSubscription(HealthMdPurchaseOption.yearly.productID)
+            }
             PurchaseManager.shared.setFreeExportsUsed(TestMode.freeExportsUsed)
 
             // Sync: set connection/Mac-export state without Multipeer.
