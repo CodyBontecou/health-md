@@ -10,7 +10,7 @@ verified_method: traced
 platform: both
 category: "Workflow guide"
 related:
-  - export-clue-data
+  - oura-to-health-connect
   - oura-to-apple-health
   - export-whoop-data
 draft: false
@@ -75,7 +75,7 @@ Pick a completed day, then inspect the relevant records and their source in Appl
 
 ### On Android
 
-In Oura, open the menu, then **Settings → Data Sharing → Health Connect**, and use the toggles to choose the relevant sharing categories. Check that Oura may write the desired types and that an actual record for your chosen day exists in Health Connect. Health.md needs separate read access to those types.
+In Oura, open the menu, then **Settings → Data Sharing → Health Connect**, and use the toggles to choose the relevant sharing categories. Check that Oura may write the desired types and that an actual record for your chosen day exists in Health Connect. Health.md needs separate read access to those types. For the full setup, what syncs and a fix checklist, see [Connect Oura to Health Connect](/blog/oura-to-health-connect/).
 
 Oura's current instructions say its Google Fit integration is no longer available. Follow the Health Connect route rather than an old Google Fit tutorial. The [Fitbit export guide](/blog/export-fitbit-data/) covers the same shift for Fitbit tools that used the retired Fitbit Web API. The shared store can contain records from multiple apps; this workflow does not promise an Oura-only source filter.
 
