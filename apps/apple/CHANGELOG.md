@@ -8,6 +8,11 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.2] - 2026-12-17
+
+### Changed
+- Update vulnerable dependencies in apps/wake/package-lock.json
+
 ## [4.1.1] - 2026-12-12
 
 ### Changed
