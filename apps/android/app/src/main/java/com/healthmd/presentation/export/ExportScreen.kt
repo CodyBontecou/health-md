@@ -1807,7 +1807,7 @@ private fun ExportWillWriteCard(
                 Text(destination, style = GeistType.copy13Mono, color = colors.primary, modifier = Modifier.weight(1f))
                 Icon(
                     Icons.Outlined.ChevronRight,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.export_folder_change),
                     tint = colors.secondary,
                     modifier = Modifier.padding(horizontal = Spacing.xs),
                 )

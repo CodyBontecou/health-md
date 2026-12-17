@@ -26,6 +26,8 @@ adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.Main
 
 `-S` restarts the process. Test mode activates on the first launch intent that carries `uitesting` and stays active until the process ends, so a later `launch-app` that only brings the app forward keeps the scenario. Values may be strings (`--es`) or primitives (`--ez`, `--ei`); `true/false`, `1/0` and `yes/no` are accepted.
 
+A launch without the `uitesting` extra (Argent's `launch:` on Android, or tapping the launcher icon of the e2e app) opens the same synthetic mode with health authorized, purchase unlocked and onboarding completed, so a standalone test starts from known state on every run. Passing `uitesting` explicitly, true or false, always wins.
+
 ## Scenario keys
 
 | Key | Default | Effect |

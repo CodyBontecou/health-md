@@ -3,18 +3,17 @@ requires:
   platform: android
 # android-export-now-destination (parity with ios-export-now-destination, #802/#803): the
 # destination under "Will write" in the Export now sheet is tappable and opens the active
-# profile's Output page; Back returns to the sheet. Nothing is changed or exported.
+# profile's Output page; Back returns to the sheet.
 #
-# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e with its data cleared,
-# started UNLOCKED in UI test mode just before the run:
-#   adb shell pm clear com.healthmd.android.e2e
-#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
-#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true
-# Side effects: clears the QA app's data; leaves the app on the Default automation page.
-executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data (pm clear), just started UNLOCKED in UI test mode (adb commands in the header); Archive showing its empty setup card."
+# Prerequisites: the isolated QA app com.healthmd.android.e2e (playE2e) installed. The test
+# launches it itself: a launch without extras opens the e2e app in its synthetic test mode
+# (unlocked, onboarded, folder "QA Notes" selected when none is stored; see
+# apps/android/docs/testing/argent-test-mode.md). Run on freshly installed or cleared data.
+# Side effects: none; nothing is changed or exported.
 steps:
-  - echo: Unlocked QA app with cleared data. Expect Archive's empty setup card
-  - await: { visible: { text: Your archive starts here }, timeout: 8000 }
+  - echo: Launch the QA app (synthetic data, unlocked, onboarded, folder "QA Notes" selected). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - await: { visible: { text: Automations }, timeout: 15000 }
   - await: { idle: true }
 
   - echo: Open the Export now sheet via Automations › Default › Run now. Expect the Will write card
@@ -29,13 +28,13 @@ steps:
   - await: { idle: true }
 
   - echo: Tap the destination under Will write. Expect the active profile's Output page
-  # Cleared data: no folder yet, so the destination reads its unselected subtitle.
-  - tap: { text: Choose a local or provider-backed folder }
-  - await: { visible: { text: Output }, timeout: 8000 }
-  - await: { visible: { text: Where }, timeout: 5000 }
+  - tap: { text: QA Notes/ }
+  - await: { visible: { text: Where }, timeout: 8000 }
   - await: { visible: { text: Destination }, timeout: 5000 }
+  - await: { hidden: { text: WILL WRITE }, timeout: 5000 }
 
   - echo: Back. Expect the Export now sheet again
   - tool: button
     args: { button: back }
   - await: { visible: { text: WILL WRITE }, timeout: 8000 }
+  - assert: { visible: { text: QA Notes/ } }

@@ -152,6 +152,21 @@ fun HealthMdNavigation(
         android.widget.Toast.makeText(appContext, R.string.automation_run_now_switch_failed, android.widget.Toast.LENGTH_LONG).show()
     }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
+    // Export now's destination row opens the profile's Output page; leaving that page by Back
+    // returns to the sheet (iOS parity), whichever screen the sheet was opened over.
+    var reopenExportNowAfterOutput by rememberSaveable { mutableStateOf(false) }
+    var outputPageShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(navBackStackEntry, reopenExportNowAfterOutput) {
+        if (!reopenExportNowAfterOutput) return@LaunchedEffect
+        val route = navBackStackEntry?.destination?.route
+        if (route == AutomationRoutes.PAGE) {
+            outputPageShown = true
+        } else if (outputPageShown && route != null) {
+            reopenExportNowAfterOutput = false
+            outputPageShown = false
+            navController.navigate(SubRoutes.EXPORT_NOW) { launchSingleTop = true }
+        }
+    }
     val currentDestination = navBackStackEntry?.destination
     // Export now is a sheet over the screen it opened from; navigation follows that screen.
     val currentRoute = currentDestination?.route.let { route ->
@@ -448,9 +463,15 @@ fun HealthMdNavigation(
                     ExportNowSheet(onDismiss = closeSheet) {
                     ExportScreen(
                         asSheet = true,
-                        // The sheet stays below the Output page, so Back returns to it.
+                        // The sheet closes behind the Output page and reopens when Back leaves it.
                         onOpenDestination = activeProfileId?.let { id ->
-                            { navController.navigate(AutomationRoutes.page(id, AutomationPage.OUTPUT)) { launchSingleTop = true } }
+                            {
+                                reopenExportNowAfterOutput = true
+                                navController.navigate(AutomationRoutes.page(id, AutomationPage.OUTPUT)) {
+                                    popUpTo(route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
                         },
                         profileSelector = { ExportProfileSelector() },
                         backfillDate = entry.arguments?.getString("date")

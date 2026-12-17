@@ -131,4 +131,21 @@ class TestModeTest {
         assertThat(entitlements.isUnlocked.value).isFalse()
         assertThat(settings.getFreeExportsUsed()).isEqualTo(1)
     }
+
+    @Test
+    fun plainQaLaunchIsSyntheticUnlockedAndOnboarded() {
+        val scenario = TestMode.parse(TestMode.withDefaultQaLaunch(emptyMap()))!!
+        assertThat(scenario.healthAuthorized).isTrue()
+        assertThat(scenario.purchaseUnlocked).isTrue()
+        assertThat(scenario.onboardingCompleted).isTrue()
+        assertThat(scenario.exportFolderName).isEqualTo(TestMode.QA_FOLDER_NAME)
+    }
+
+    @Test
+    fun explicitUitestingValueIsNeverOverridden() {
+        val off = mapOf(TestMode.EXTRA_ENABLED to "false")
+        assertThat(TestMode.parse(TestMode.withDefaultQaLaunch(off))).isNull()
+        val onboarding = mapOf(TestMode.EXTRA_ENABLED to "true", TestMode.KEY_SHOW_ONBOARDING to "true")
+        assertThat(TestMode.parse(TestMode.withDefaultQaLaunch(onboarding))!!.showsOnboarding).isTrue()
+    }
 }
