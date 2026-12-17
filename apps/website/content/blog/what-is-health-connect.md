@@ -21,7 +21,7 @@ tags:
 
 **Health Connect is Android's on-device store for health and fitness data. Apps you approve can write data to it and read data from it, so your apps can share information in one place. You choose which app may read or write each data type; it is a data and permissions layer, not a fitness tracker.**
 
-*Last checked December 17, 2026, against the Android developer documentation listed in [Sources](#sources). Google's Android Help pages did not load from our build environment on that date, so this page does not quote them. Where only Google's help pages could answer, we say so.*
+*Last checked December 17, 2026, against the Android developer documentation listed in [Sources](#section-sources). Google's Android Help pages did not load from our build environment on that date, so this page does not quote them. Where only Google's help pages could answer, we say so.*
 
 ## What does Health Connect do, and not do?
 
