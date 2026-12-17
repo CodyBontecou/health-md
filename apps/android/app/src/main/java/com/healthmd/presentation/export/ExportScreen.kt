@@ -73,6 +73,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.outlined.Launch
@@ -189,6 +190,8 @@ fun ExportScreen(
     onReviewFrontmatterConflict: (String) -> Unit = {},
     onNavigateToSchedule: () -> Unit = {},
     onNavigateToUpgrade: () -> Unit = onNavigateToPaywall,
+    /** Sheet only: opens the active profile's Output page; null leaves the destination as plain text. */
+    onOpenDestination: (() -> Unit)? = null,
     sleepDayAttribution: SleepDayAttribution = SleepDayAttribution.DEFAULT,
     /** Set when Export now opens over the Archive; shows Back and the screen title. */
     onBack: (() -> Unit)? = null,
@@ -1038,6 +1041,7 @@ fun ExportScreen(
                 summary = willWriteSummary(uiState, requestedExportDays),
                 canPreview = canPreview,
                 onPreview = previewClick,
+                onOpenDestination = onOpenDestination,
             )
             if (ExportNowFlow.showsLargeExportBanner(requestedExportDays, uiState.settings.exportMode)) {
                 ExportNowBanner(
@@ -1769,6 +1773,7 @@ private fun ExportWillWriteCard(
     summary: String,
     canPreview: Boolean,
     onPreview: () -> Unit,
+    onOpenDestination: (() -> Unit)? = null,
 ) {
     val colors = com.healthmd.presentation.theme.LocalGeistColors.current
     Column(
@@ -1790,7 +1795,26 @@ private fun ExportWillWriteCard(
                 Text(stringResource(R.string.export_preview_button), style = GeistType.button14)
             }
         }
-        Text(destination, style = GeistType.copy13Mono, color = colors.primary)
+        if (onOpenDestination != null) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = GeistSizes.minimumTouchTarget)
+                    .clickable(role = Role.Button, onClick = onOpenDestination)
+                    .testTag("export.now.destination"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(destination, style = GeistType.copy13Mono, color = colors.primary, modifier = Modifier.weight(1f))
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.secondary,
+                    modifier = Modifier.padding(horizontal = Spacing.xs),
+                )
+            }
+        } else {
+            Text(destination, style = GeistType.copy13Mono, color = colors.primary)
+        }
         Spacer(Modifier.height(Spacing.xxs))
         Text(summary, style = GeistType.copy14, color = colors.secondary)
     }

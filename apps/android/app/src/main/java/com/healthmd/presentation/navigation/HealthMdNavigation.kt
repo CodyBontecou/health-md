@@ -64,6 +64,7 @@ import com.healthmd.presentation.schedule.rememberProfileAutosave
 import com.healthmd.presentation.schedule.guardedBack
 import com.healthmd.presentation.schedule.AutomationsScreen
 import com.healthmd.presentation.schedule.AutomationDetailPane
+import com.healthmd.presentation.schedule.AutomationPage
 import com.healthmd.presentation.schedule.AutomationRoutes
 import com.healthmd.presentation.schedule.automationProfilePages
 import com.healthmd.presentation.schedule.composer.AutomationComposerScreen
@@ -441,9 +442,16 @@ fun HealthMdNavigation(
                             navController.navigate(NavDestination.ARCHIVE.route) { launchSingleTop = true }
                         }
                     }
+                    val destinationProfiles: ExportProfilesViewModel = hiltViewModel()
+                    val destinationProfilesState by destinationProfiles.uiState.collectAsStateWithLifecycle()
+                    val activeProfileId = destinationProfilesState.rows.firstOrNull { it.isActive }?.profile?.id
                     ExportNowSheet(onDismiss = closeSheet) {
                     ExportScreen(
                         asSheet = true,
+                        // The sheet stays below the Output page, so Back returns to it.
+                        onOpenDestination = activeProfileId?.let { id ->
+                            { navController.navigate(AutomationRoutes.page(id, AutomationPage.OUTPUT)) { launchSingleTop = true } }
+                        },
                         profileSelector = { ExportProfileSelector() },
                         backfillDate = entry.arguments?.getString("date")
                             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
