@@ -34,6 +34,7 @@ import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.PurchaseOffer
+import com.healthmd.domain.repository.PurchasePlan
 import com.healthmd.domain.repository.PurchaseRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.presentation.common.HealthConnectActionError
@@ -200,7 +201,10 @@ class OnboardingViewModel @Inject constructor(
         if (distributionPolicy.purchasesAvailable) {
             viewModelScope.launch {
                 val offers = if (StaticPurchasePreview.enabled) flowOf(StaticPurchasePreview.offers) else purchaseRepository.offers
-                offers.collect { offers ->
+                combine(offers, purchaseRepository.subscriptionStatus) { all, status ->
+                    // Lifetime owners never see subscription offers.
+                    com.healthmd.domain.billing.LifetimeCancelPolicy.offersFor(status, all) { it.plan != PurchasePlan.LIFETIME }
+                }.collect { offers ->
                     _uiState.update {
                         it.copy(trialOffer = OnboardingFlow.trialOffer(offers), lifetimeOffer = OnboardingFlow.lifetimeOffer(offers))
                     }
@@ -542,6 +546,7 @@ class OnboardingViewModel @Inject constructor(
         val state = _uiState.value
         val offer = OnboardingFlow.dailyPurchaseOffer(state.dailyChoice, state.trialOffer, state.lifetimeOffer) ?: return
         _uiState.update { it.copy(awaitingTrial = true, restoreAttempted = false) }
+        if (offer.plan == PurchasePlan.LIFETIME) com.healthmd.domain.billing.LifetimeCancelPending.mark()
         purchaseRepository.clearError()
         viewModelScope.launch {
             val launched = runCatchingCancellable { purchaseRepository.launchPurchase(activity, offer.plan) }
@@ -562,6 +567,7 @@ class OnboardingViewModel @Inject constructor(
     fun restorePurchases() {
         if (!_uiState.value.purchasesAvailable || _uiState.value.isRestoring) return
         purchaseRepository.clearError()
+        com.healthmd.domain.billing.LifetimeCancelPending.mark()
         _uiState.update { it.copy(awaitingTrial = false, restoreAttempted = true) }
         viewModelScope.launch {
             runCatchingCancellable { purchaseRepository.restorePurchase() }

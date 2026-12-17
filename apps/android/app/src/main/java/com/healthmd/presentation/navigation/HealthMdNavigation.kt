@@ -966,6 +966,7 @@ fun HealthMdNavigation(
                                 }
                             },
                             offers = offers,
+                            warnBeforeLifetime = paywallViewModel.warnBeforeLifetime.collectAsStateWithLifecycle().value,
                             onPlanPurchase = { plan ->
                                 (context as? android.app.Activity)?.let { paywallViewModel.launchPurchaseFlow(it, plan) }
                             },
@@ -1004,6 +1005,10 @@ fun HealthMdNavigation(
                 },
                 onDismiss = markReleaseNotesSeen,
             )
+        }
+
+        if (settingsViewModel.distributionPolicy.purchasesAvailable) {
+            com.healthmd.presentation.paywall.LifetimeCancelHost()
         }
 
         ConfigurationProtectionToast(

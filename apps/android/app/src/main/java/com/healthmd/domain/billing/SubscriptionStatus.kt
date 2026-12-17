@@ -32,6 +32,8 @@ sealed interface SubscriptionStatus {
         val periodEndMillis: Long? = null,
         /** Permanent access remains independent of this owned subscription. */
         val hasIncludedAccess: Boolean = false,
+        /** The one-time Lifetime product is owned beside this subscription (it still bills). */
+        val ownsLifetime: Boolean = false,
     ) : SubscriptionStatus
 
     /** The one-time Lifetime product is owned: nothing renews and nothing can be cancelled. */
@@ -71,9 +73,12 @@ object SubscriptionLapse {
         active: ActivePurchase?,
         rememberedPlan: PurchasePlan?,
         hasIncludedAccess: Boolean,
+        ownsLifetime: Boolean = false,
     ): SubscriptionStatus = when {
         active?.plan == PurchasePlan.LIFETIME -> SubscriptionStatus.Lifetime
-        active != null -> SubscriptionStatus.Subscribed(active.plan, active.isAutoRenewing, hasIncludedAccess = hasIncludedAccess)
+        active != null -> SubscriptionStatus.Subscribed(
+            active.plan, active.isAutoRenewing, hasIncludedAccess = hasIncludedAccess, ownsLifetime = ownsLifetime,
+        )
         hasIncludedAccess -> SubscriptionStatus.IncludedAccess
         rememberedPlan != null && rememberedPlan != PurchasePlan.LIFETIME ->
             SubscriptionStatus.Ended(rememberedPlan)
@@ -185,4 +190,51 @@ object PlaySubscriptionLinks {
     )
 
     private fun encode(value: String): String = java.net.URLEncoder.encode(value, Charsets.UTF_8.name())
+}
+
+/**
+ * A Lifetime owner must never keep paying for a subscription, and neither store cancels one when
+ * Lifetime is bought. Pure rules for warning before the purchase, sending the person to Play's
+ * cancel page after it, and the one-time launch notice.
+ */
+object LifetimeCancelPolicy {
+    fun ownsLifetime(status: SubscriptionStatus): Boolean =
+        status == SubscriptionStatus.Lifetime || (status is SubscriptionStatus.Subscribed && status.ownsLifetime)
+
+    /** Lifetime owners are never offered a subscription. */
+    fun canOfferSubscriptions(status: SubscriptionStatus): Boolean = !ownsLifetime(status)
+
+    fun <T> offersFor(status: SubscriptionStatus, offers: List<T>, isSubscription: (T) -> Boolean): List<T> =
+        if (canOfferSubscriptions(status)) offers else offers.filterNot(isSubscription)
+
+    private fun renewing(status: SubscriptionStatus): Boolean =
+        status is SubscriptionStatus.Subscribed && status.isAutoRenewing
+
+    /** Buying Lifetime now would leave a renewing subscription behind: warn first. */
+    fun needsWarningBeforeLifetime(status: SubscriptionStatus): Boolean = renewing(status) && !ownsLifetime(status)
+
+    /** Lifetime is owned and a subscription will still renew. */
+    fun needsCancel(status: SubscriptionStatus): Boolean = renewing(status) && ownsLifetime(status)
+
+    enum class Action { NONE, OPEN_PLAY, SHOW_NOTICE }
+
+    /**
+     * What to do for [status]. [purchaseOrRestorePending] is set when this session started a
+     * Lifetime purchase or restore: Play's page opens right away, regardless of the one-time
+     * notice. Otherwise the notice shows once ([noticeAlreadyShown]).
+     */
+    fun action(status: SubscriptionStatus, purchaseOrRestorePending: Boolean, noticeAlreadyShown: Boolean): Action = when {
+        !needsCancel(status) -> Action.NONE
+        purchaseOrRestorePending -> Action.OPEN_PLAY
+        noticeAlreadyShown -> Action.NONE
+        else -> Action.SHOW_NOTICE
+    }
+}
+
+/** In-memory marker: this session started a Lifetime purchase or a restore. */
+object LifetimeCancelPending {
+    private val _pending = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val pending: kotlinx.coroutines.flow.StateFlow<Boolean> = _pending
+    fun mark() { _pending.value = true }
+    fun clear() { _pending.value = false }
 }

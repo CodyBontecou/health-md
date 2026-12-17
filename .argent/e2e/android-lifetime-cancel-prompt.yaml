@@ -1,0 +1,34 @@
+# android-lifetime-cancel-prompt: a Lifetime owner whose subscription still renews gets a one-time
+# notice with a "Cancel subscription" button that opens Google Play's subscription page (#777).
+# The status is the debug preview "yearly_lifetime" (Lifetime plus a renewing Yearly), so no Play
+# account or purchase is needed; the preview changes only what the app shows, never access.
+#
+# Prerequisite: the isolated QA app com.healthmd.android.e2e (playE2e) with cleared data (the
+# notice is shown once, so the flag must be fresh), started unlocked with the preview:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es previewSubscriptionStatus yearly_lifetime
+# Side effects: clears the QA app's data; nothing is purchased. Ends in Google Play (or its
+# browser fallback). Not yet replayed: needs an emulator run.
+version: 2
+requires:
+  platform: android
+steps:
+- echo: Launch with Lifetime and a renewing Yearly. Expect the one-time notice
+- await:
+    visible:
+      text: Your subscription is still renewing
+    timeout: 15000
+- await:
+    visible:
+      text: Cancel subscription
+    timeout: 8000
+- echo: Tap Cancel subscription. Expect the notice to close as Play's subscription page opens
+- tap:
+    text: Cancel subscription
+- await:
+    hidden:
+      text: Your subscription is still renewing
+    timeout: 8000
+executionPrerequisite: QA app com.healthmd.android.e2e with cleared data, started unlocked with previewSubscriptionStatus yearly_lifetime (adb commands in the header).

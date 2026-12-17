@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthmd.BuildConfig
 import com.healthmd.domain.billing.BillingError
+import com.healthmd.domain.billing.LifetimeCancelPending
+import com.healthmd.domain.billing.LifetimeCancelPolicy
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.PurchaseOffer
@@ -66,9 +68,19 @@ class PaywallViewModel @Inject constructor(
     /** The owned or just-ended plan, so Manage subscriptions opens that plan's Play page. */
     val subscriptionStatus: StateFlow<com.healthmd.domain.billing.SubscriptionStatus> = purchaseRepository.subscriptionStatus
 
+    /** Lifetime owners never see subscription offers. */
     val offers: StateFlow<List<PurchaseOffer>> =
-        if (StaticPurchasePreview.enabled) MutableStateFlow(StaticPurchasePreview.offers).asStateFlow()
-        else purchaseRepository.offers
+        combine(
+            if (StaticPurchasePreview.enabled) MutableStateFlow(StaticPurchasePreview.offers) else purchaseRepository.offers,
+            purchaseRepository.subscriptionStatus,
+        ) { all, status ->
+            LifetimeCancelPolicy.offersFor(status, all) { it.plan != PurchasePlan.LIFETIME }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** A renewing subscription would outlive a Lifetime purchase: the paywall warns first. */
+    val warnBeforeLifetime: StateFlow<Boolean> = purchaseRepository.subscriptionStatus
+        .map(LifetimeCancelPolicy::needsWarningBeforeLifetime)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun refreshAccess() {
         entitlementRepository.refresh()
@@ -98,6 +110,7 @@ class PaywallViewModel @Inject constructor(
 
     fun launchPurchaseFlow(activity: Activity, plan: PurchasePlan = PurchasePlan.LIFETIME) {
         if (!purchasesAvailable) return
+        if (plan == PurchasePlan.LIFETIME) LifetimeCancelPending.mark()
         viewModelScope.launch {
             try {
                 if (!purchaseRepository.launchPurchase(activity, plan)) {
@@ -111,6 +124,7 @@ class PaywallViewModel @Inject constructor(
 
     fun restorePurchases() {
         if (!purchasesAvailable) return
+        LifetimeCancelPending.mark()
         viewModelScope.launch {
             try {
                 if (purchaseRepository.restorePurchase()) {

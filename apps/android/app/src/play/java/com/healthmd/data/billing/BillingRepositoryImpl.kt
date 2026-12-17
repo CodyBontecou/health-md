@@ -13,6 +13,7 @@ import com.healthmd.BuildConfig
 import com.healthmd.domain.billing.BillingError
 import com.healthmd.domain.billing.FreemiumPolicy
 import com.healthmd.domain.billing.ActivePurchase
+import com.healthmd.domain.billing.LifetimeCancelPolicy
 import com.healthmd.domain.billing.SubscriptionLapse
 import com.healthmd.domain.billing.SubscriptionStatus
 import com.healthmd.domain.billing.PlaySubscriptionVerifier
@@ -731,7 +732,11 @@ class BillingRepositoryImpl(
         if (SubscriptionLapse.shouldApplyPurchaseUpdate(_subscriptionStatus.value, snapshot.activePurchase, fullSnapshot)) {
             // A delta cannot remove known Lifetime ownership or report a lapse.
             activeSubscriptionToken = snapshot.activeSubscriptionToken
-            updateSubscriptionStatus(snapshot.activePurchase)
+            updateSubscriptionStatus(
+                snapshot.activePurchase,
+                ownsLifetime = snapshot.hasLifetime ||
+                    (!fullSnapshot && LifetimeCancelPolicy.ownsLifetime(_subscriptionStatus.value)),
+            )
         }
         if (fullSnapshot || snapshot.hasAccess) {
             _isUnlocked.value = loadCachedUnlockState() || snapshot.hasAccess
@@ -749,7 +754,7 @@ class BillingRepositoryImpl(
         return snapshot.hasAccess
     }
 
-    private fun updateSubscriptionStatus(active: ActivePurchase?) {
+    private fun updateSubscriptionStatus(active: ActivePurchase?, ownsLifetime: Boolean = false) {
         val previous = prefs.getString(KEY_REMEMBERED_SUBSCRIPTION, null)
             ?.let { id -> PurchasePlan.entries.firstOrNull { it.productId == id } }
         val remembered = SubscriptionLapse.rememberedPlan(previous, active)
@@ -766,6 +771,7 @@ class BillingRepositoryImpl(
             // subscription stays manageable without the "features will stop" retention sheet.
             hasIncludedAccess = prefs.getBoolean(KEY_LEGACY_UNLOCK_GRANTED, false) ||
                 (active?.plan != PurchasePlan.LIFETIME && prefs.getBoolean(KEY_IS_UNLOCKED, false)),
+            ownsLifetime = ownsLifetime,
         )
         localStatus = status
         _subscriptionStatus.value = withPeriodEnd(status)

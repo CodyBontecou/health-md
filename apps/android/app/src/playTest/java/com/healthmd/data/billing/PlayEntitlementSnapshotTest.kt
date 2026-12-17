@@ -104,4 +104,14 @@ class PlayEntitlementSnapshotTest {
         val text = playEntitlementSnapshot(listOf(purchase(PurchasePlan.YEARLY))).toString()
         assertThat(text).doesNotContain("test-token")
     }
+
+    @Test fun lifetimePlusRenewingYearlyKeepsTheRenewingSubscriptionAndFlagsLifetime() {
+        val snapshot = playEntitlementSnapshot(listOf(purchase(PurchasePlan.YEARLY), purchase(PurchasePlan.LIFETIME)))
+        val status = com.healthmd.domain.billing.SubscriptionLapse.status(
+            snapshot.activePurchase, null, hasIncludedAccess = true, ownsLifetime = snapshot.hasLifetime,
+        )
+        assertThat(status).isInstanceOf(com.healthmd.domain.billing.SubscriptionStatus.Subscribed::class.java)
+        assertThat(com.healthmd.domain.billing.LifetimeCancelPolicy.needsCancel(status)).isTrue()
+        assertThat(com.healthmd.domain.billing.LifetimeCancelPolicy.canOfferSubscriptions(status)).isFalse()
+    }
 }
