@@ -28,7 +28,7 @@ Which Google app holds your data decides the route. In the **Google Fit** app, o
 > - **Using the Google Health app (formerly Fitbit)?** → Takeout with Google Health selected; one workout → TCX; full steps in the [Google Health export guide](/blog/export-google-health-data/).
 > - **Full Fit archive now:** Google Takeout with only **Fit** selected.
 > - **The move to Google Health:** wait until Google offers it, and download a Takeout archive first.
-> - **Ongoing daily files on Android:** Health Connect plus Health.md, for new days going forward.
+> - **Ongoing daily files on Android:** Health Connect (new to it? See [what it is](/blog/what-is-health-connect/)) plus Health.md, for new days going forward.
 
 ## Fit and Google Health are separate Takeout products
 

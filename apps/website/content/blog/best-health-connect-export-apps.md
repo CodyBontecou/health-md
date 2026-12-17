@@ -23,6 +23,8 @@ tags:
 
 **Health Connect's only built-in export is Scheduled export, a ZIP backup (Android 14 and later) meant for restoring data, not a CSV.** To export Health Connect data to CSV or Google Sheets you need an app that reads Health Connect, such as Health Data Export (CSV or Google Sheets) or Health.md (CSV, JSON, Markdown or Obsidian Bases files in a folder you choose). Which one is best depends on the file you want at the end.
 
+New to Health Connect? See [what it is and whether you need it](/blog/what-is-health-connect/).
+
 Pick this if you want:
 
 - **A backup you can restore on a new phone:** Android's built-in Scheduled export.
