@@ -1,5 +1,7 @@
 package com.healthmd.presentation.export
 
+import com.healthmd.domain.milestones.AppMilestones
+import com.healthmd.domain.milestones.MilestoneName
 import android.app.Activity
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -202,6 +204,8 @@ class ExportViewModel @Inject constructor(
     private val googleDriveExportOrchestrator: GoogleDriveExportOrchestrator,
     private val googleDriveSelectionStore: GoogleDriveSelectionStore,
     private val googleDriveDestinationStore: GoogleDriveDestinationStore,
+    /** Anonymous setup counts (Play); F-Droid binds a no-op. */
+    private val milestones: AppMilestones = AppMilestones.None,
     /** Attached by the export screen so manual runs can prompt Health Connect route consent. */
     val routeConsentCoordinator: ExerciseRouteConsentCoordinator = ExerciseRouteConsentCoordinator(),
 ) : ViewModel() {
@@ -713,6 +717,12 @@ class ExportViewModel @Inject constructor(
         // The original result remains available above for canonical API envelope/accounting work.
         val presentationResult = result.withoutProducerDiagnostics()
 
+        // `first_export` counts an install's first success: an earlier successful entry in the
+        // history (an upgrade from a version without milestones) rules it out.
+        val firstSuccess = presentationResult.successCount > 0 && runCatchingCancellable {
+            exportHistoryRepository.getAllEntries().first().none { it.successCount > 0 }
+        }.getOrDefault(false)
+
         // Record in history
         exportHistoryRepository.insertEntry(
             ExportHistoryEntry(
@@ -746,6 +756,7 @@ class ExportViewModel @Inject constructor(
             )
         )
         manualRunRecorded = true
+        if (firstSuccess) milestones.record(MilestoneName.FIRST_EXPORT)
 
         // Successful manual export actions consume one free-tier use.
         var postExportMilestone: Int? = null

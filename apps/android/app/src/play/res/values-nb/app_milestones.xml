@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Anonyme oppsettstall hjelper oss å forbedre Health.md. Slå av i Innstillinger.</string>
+    <string name="milestones_welcome_prompt">Dele anonyme oppsettstall for å hjelpe med å forbedre Health.md?</string>
+    <string name="milestones_allow">Tillat</string>
+    <string name="milestones_decline">Nei takk</string>
+    <string name="milestones_settings_title">Del anonyme oppsettstall</string>
+    <string name="milestones_settings_body">Teller hvilke oppsettstrinn som nås. Ingen helsedata eller identifikatorer.</string>
+    <string name="milestones_privacy_summary">Anonyme tall</string>
+</resources>

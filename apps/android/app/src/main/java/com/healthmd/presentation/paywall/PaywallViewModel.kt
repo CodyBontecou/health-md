@@ -6,11 +6,15 @@ import androidx.lifecycle.viewModelScope
 import com.healthmd.BuildConfig
 import com.healthmd.domain.billing.BillingError
 import com.healthmd.domain.distribution.DistributionPolicy
+import com.healthmd.domain.milestones.AppMilestones
+import com.healthmd.domain.milestones.MilestoneName
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.PurchaseOffer
 import com.healthmd.domain.repository.PurchaseRepository
 import com.healthmd.domain.repository.PurchasePlan
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.presentation.milestones.MilestoneLabels
+import com.healthmd.presentation.navigation.PaywallEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +34,8 @@ class PaywallViewModel @Inject constructor(
     private val purchaseRepository: PurchaseRepository,
     private val settingsRepository: SettingsRepository,
     val distributionPolicy: DistributionPolicy,
+    /** Anonymous setup counts (Play); F-Droid binds a no-op. */
+    private val milestones: AppMilestones = AppMilestones.None,
 ) : ViewModel() {
 
     val isUnlocked: StateFlow<Boolean> = combine(
@@ -96,8 +102,14 @@ class PaywallViewModel @Inject constructor(
         }
     }
 
+    /** The full paywall appeared, opened from [entryPoint] (null: anywhere else). */
+    fun onShown(entryPoint: PaywallEntryPoint?) {
+        milestones.record(MilestoneName.PAYWALL_VIEW, MilestoneLabels.paywallEntry(entryPoint))
+    }
+
     fun launchPurchaseFlow(activity: Activity, plan: PurchasePlan = PurchasePlan.LIFETIME) {
         if (!purchasesAvailable) return
+        milestones.record(MilestoneName.PAYWALL_TAP, MilestoneLabels.paywallPlan(plan))
         viewModelScope.launch {
             try {
                 if (!purchaseRepository.launchPurchase(activity, plan)) {

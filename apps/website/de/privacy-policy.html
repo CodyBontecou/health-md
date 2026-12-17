@@ -47,7 +47,7 @@
       <div class="legal-hero-inner">
         <p class="legal-eyebrow">Rechtliches · Datenschutz</p>
         <h1 id="privacy-title">Datenschutz,<br>klar erklärt.</h1>
-        <p class="legal-updated">Zuletzt aktualisiert: 2026-12-09</p>
+        <p class="legal-updated">Zuletzt aktualisiert: 2026-12-12</p>
         <p class="legal-lede">Health.md überträgt sensible Gesundheitsdaten, ohne eine Health.md-Cloud für Gesundheitsdaten aufzubauen. Dein Gerät liest die von dir freigegebenen Datensätze, und du entscheidest, wohin jeder Export oder jede direkte Antwort gesendet wird.</p>
 
         <div class="legal-promise" role="list" aria-label="Datenschutzgrundsätze">
@@ -159,6 +159,12 @@
 
         <section id="product-analytics">
           <h2>Eigene Produktanalyse</h2>
+          <h3 id="app-setup-counts">Anonyme Einrichtungszählungen in der App</h3>
+          <p>Aktuelle Versionen der Apps für iPhone, iPad und Android (Google Play) senden anonyme Einrichtungszählungen an <code>healthmd.app/_i/</code>, denselben Cloudflare Worker und dieselbe D1-Datenbank von Health.md wie die Website-Analyse. Sie zeigen, welche Einrichtungsschritte erreicht werden und wo abgebrochen wird. Jede Installation sendet jeden Meilenstein höchstens einmal: ein Einrichtungsschritt wurde angezeigt, wie die Schritte für Gesundheitsdaten und Speicherort endeten, ob die Vorschau der ersten Notiz Ihre eigenen Tage oder das Beispiel zeigte, was der Schritt „Täglich?“ anbot, welche Kauftaste getippt wurde und ob der Kauf abgeschlossen wurde, welcher Bildschirm den Kaufbildschirm geöffnet hat und dass ein erster Export abgeschlossen wurde. Eine Anfrage enthält nur diese festen Meilensteinnamen, die Plattform, die App-Version und ob Sie das Teilen erlaubt haben oder es standardmäßig aktiv ist.</p>
+          <p>Einrichtungszählungen enthalten keine Installations-, Geräte-, Konto- oder Werbekennung und keine Zeitstempel, Preise, Gesundheitsdaten oder -typen, Berechtigungsdetails, Ordnernamen oder Dateipfade. Der Server speichert nur eine tägliche Zahl pro Plattform, App-Version, Land (aus der Verbindung abgeleitet) und Meilenstein. Er speichert keine IP-Adressen oder User-Agent-Angaben, und Zählungen lassen sich weder miteinander noch mit Ihnen verknüpfen. Zählungen werden nach 400 Tagen gelöscht.</p>
+          <p>Im EWR, im Vereinigten Königreich und in der Schweiz wird nichts erfasst oder gesendet, bis Sie auf dem ersten Einrichtungsbildschirm oder in den Einstellungen „Erlauben“ wählen. Anderswo ist das Teilen standardmäßig aktiv, und der erste Einrichtungsbildschirm weist darauf hin. Sie können es jederzeit in den Einstellungen unter „Anonyme Einrichtungszählungen teilen“ ausschalten; dabei werden auch noch nicht gesendete Zählungen gelöscht. Die Mac-App, die Apple Watch, Widgets, Kurzbefehle, die CLI und die F-Droid-Version senden keine.</p>
+          <h3 id="earlier-app-analytics">Frühere App-Versionen</h3>
+          <p>Der übrige Abschnitt beschreibt die Produktanalyse in App-Versionen, die vor November 2026 veröffentlicht wurden (vor 3.5.0). Diese Versionen senden die Ereignisse weiter, bis der Dienst eingestellt wird.</p>
           <p><strong>Android-F-Droid-Version:</strong> Sie übermittelt keine Health.md-Telemetrie und erzeugt weder eine Telemetrie-Installationskennung noch eine Ereigniswarteschlange, einen Worker oder gespeicherte Telemetriedaten. Install Referrer, Onboarding-Analyse, Play Review, Billing, OAuth für direkte Cloud-Anbieter und Wear Data Layer sind nicht einkompiliert. Exporte an einen selbst konfigurierten API-Endpunkt und ausdrückliche Direct-CLI-Sitzungen sind nutzergesteuerte Produktaktionen, keine Health.md-Telemetrie.</p>
           <p>Die Apple- und Google-Play-Versionen verwenden einen eigenen Cloudflare Worker und eine D1-Datenbank, um zu verstehen, ob Onboarding, Aktivierung, Export, Zeitplanung, Paywall und Kaufabläufe funktionieren. Health.md erhebt diese begrenzten Produktereignisse automatisch, ohne Firebase Analytics, Google Analytics, AppsFlyer, ein Absturzberichts-SDK eines Drittanbieters oder ein Werbe-SDK in der App.</p>
           <p>Je nach Plattform und Ereignis kann eine akzeptierte Payload eine zufällige App-Installations-UUID, eine zufällige Ereignis-UUID, den Ereignisnamen, App-Version, Build-Nummer, Plattform, Experiment oder Variante, Onboarding-Schritt oder ausdrückliches Überspringen, begrenzte Anzahlen kostenloser Exporte, Exportzielkategorie, Anzahl der Formate, grobe Klassen für Metrikanzahl und Datumsspanne, Paywall-Kontext, Produktkennung, Ergebnis von Kauf oder Wiederherstellung und eine allgemeine Autorisierungs- oder Fehlerkategorie enthalten.</p>
@@ -210,6 +216,7 @@
             <li><strong>Exportierte Dateien und API-Übermittlungen</strong> verbleiben am gewählten Ziel, bis sie über dessen Steuerungsmöglichkeiten gelöscht werden.</li>
             <li><strong>Daten auf gekoppelten Macs sowie in CLI und MCP</strong> verbleiben in der lokalen Ausgabe, im Auftragsstatus, Anmeldedatenspeicher, Transkript oder anderem Computerspeicher, den dein Workflow erstellt.</li>
             <li><strong>Produktanalyse- und Kampagnendatensätze</strong> werden höchstens 13 Monate aufbewahrt; Zähler für die Kampagnen-Eingangsrate werden nach 24 Stunden gelöscht.</li>
+            <li><strong>Einrichtungszählungen in der App</strong> sind tägliche Summen ohne Kennung und werden nach 400 Tagen gelöscht.</li>
             <li><strong>Ereignisse und Sitzungen der Websiteanalyse</strong> werden nach 90 Tagen gelöscht; Zählungen ausgehender Links sind Tagessummen ohne Besucherdaten.</li>
             <li><strong>Zeitplanungs-, Kauf-, Support- und gewöhnliche Netzwerkdatensätze</strong> werden nur so lange aufbewahrt, wie es für Bereitstellung, Schutz, Dokumentation oder Einhaltung der Anforderungen dieser Dienste erforderlich ist, vorbehaltlich der Bedingungen der jeweiligen Plattform und Anbieter.</li>
           </ul>
