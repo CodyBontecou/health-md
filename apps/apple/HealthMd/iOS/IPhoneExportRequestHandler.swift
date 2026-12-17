@@ -689,7 +689,6 @@ final class IPhoneExportRequestHandler: ObservableObject {
         }
     }
 
-    @discardableResult
     /// Clears in-memory request state so a lingering `export_in_progress` cannot
     /// block new requests. Durable journals and user settings are untouched.
     func resetLingeringState(syncService: SyncService? = nil) {
@@ -701,6 +700,7 @@ final class IPhoneExportRequestHandler: ObservableObject {
         syncService?.isSyncing = false
     }
 
+    @discardableResult
     func complete(with payload: MacExportResultPayload) -> Bool {
         guard payload.hasConsistentFileAccounting else { return false }
         guard let pending = pendingRequests.removeValue(forKey: payload.jobID) else { return false }
