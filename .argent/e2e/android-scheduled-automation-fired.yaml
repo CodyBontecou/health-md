@@ -9,7 +9,10 @@ requires:
 #   QA app com.healthmd.android.e2e with full access (fdroidE2e build, or playE2e with access),
 #   NOT in UI test mode, Health Connect read access granted, a folder chosen for Default.
 #   Default › Schedule: "Run on a schedule" on, Daily, Preferred time a few minutes ahead,
-#   Look back 1 day. Allow exact timing:
+#   Look back 1 day. Launched by package, the app stays outside test mode only while it is
+#   onboarded with a real folder; a brand-new app or the synthetic "QA Notes" folder (left by
+#   the android-export-now-destination tests) starts test mode, which skips alarms.
+#   Allow exact timing:
 #     adb shell appops set com.healthmd.android.e2e SCHEDULE_EXACT_ALARM allow
 #   Check the alarm: adb shell dumpsys alarm | grep -A2 PROFILE_SCHEDULE_ALARM  (origWhen = time)
 #   Then: adb shell input keyevent HOME; adb shell am kill com.healthmd.android.e2e

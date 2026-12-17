@@ -3,6 +3,7 @@ package com.healthmd.testing
 import com.healthmd.domain.billing.FreemiumPolicy
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.SettingsRepository
+import kotlinx.coroutines.flow.first
 
 /**
  * Writes a [TestMode.Scenario]'s starting state into the e2e app's own storage, once per test
@@ -19,6 +20,10 @@ object TestModeSeeder {
         if (scenario.showsReleaseNotes) {
             // The seen-version key keeps its `versionName+versionCode` shape; "" means none seen.
             settings.setLastPresentedReleaseVersion(scenario.releaseNotesLastSeenVersion?.let { "$it+0" } ?: "")
+        }
+        scenario.exportFolderName?.let {
+            // Never replace a folder a person (or an earlier run) really chose.
+            if (settings.exportFolderUri.first() == null) settings.saveExportFolderUri(TestMode.syntheticFolderUri(it))
         }
         scenario.purchaseUnlocked?.let { unlocked ->
             settings.setPurchased(unlocked)
