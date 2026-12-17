@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_advanced_group_notes">筆記與項目</string>
+    <string name="m3_advanced_group_detail">時間序列資料</string>
+</resources>

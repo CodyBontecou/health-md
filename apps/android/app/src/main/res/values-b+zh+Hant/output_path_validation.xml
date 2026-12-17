@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">請輸入保管庫內的資料夾，以及不含斜線、百分號或上層目錄參照的檔名。</string>
+</resources>

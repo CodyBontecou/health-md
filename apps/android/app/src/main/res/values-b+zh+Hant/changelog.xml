@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s 已更新</string>
+    <string name="changelog_title">更新日誌</string>
+    <string name="changelog_media">媒體</string>
+    <string name="changelog_added">新增</string>
+    <string name="changelog_changed">變更</string>
+    <string name="changelog_fixed">修正</string>
+    <string name="changelog_removed">移除</string>
+    <string name="changelog_security">安全性</string>
+    <string name="changelog_show_video">顯示影片</string>
+    <string name="changelog_hide_video">隱藏影片</string>
+    <string name="changelog_show_gif">顯示 GIF</string>
+    <string name="changelog_hide_gif">隱藏 GIF</string>
+    <string name="changelog_show_image">顯示圖片</string>
+    <string name="changelog_hide_image">隱藏圖片</string>
+    <string name="changelog_badge_video">影片</string>
+    <string name="changelog_badge_image">圖片</string>
+    <string name="changelog_full">完整更新日誌</string>
+    <string name="changelog_done">完成</string>
+    <string name="changelog_play">播放</string>
+    <string name="changelog_pause">暫停</string>
+    <string name="changelog_settings_subtitle">閱讀更新日誌</string>
+</resources>
