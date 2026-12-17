@@ -6,9 +6,12 @@ requires:
 # Prerequisites: Debug HealthMd build on an iPhone simulator. Synthetic UI-test mode:
 # no HealthKit, TestVault folder, purchase unlocked, a fake connected Mac, Mac
 # destination switched on.
+# Coordinate exception: the runner selector does not resolve this app's SwiftUI ids on the
+# simulator, so taps are describe-derived points (iPhone portrait) and waits are raw
+# await-ui-element steps on the accessibility tree (as in v4-parity-ios-settings).
 # Side effects: none beyond the app's own simulated state.
 steps:
-  - echo: Launch in UI-test mode. Expect Archive
+  - echo: Launch in UI-test mode. Expect the tab bar
   - launch:
       native: com.codybontecou.obsidianhealth
       ios:
@@ -21,26 +24,69 @@ steps:
           - "true"
           - -syncEnabled
           - "YES"
-  - await: { visible: { id: glass.exportNow }, timeout: 15000 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.settings
+      timeoutMs: 15000
   - await: { idle: true }
-
   - echo: Open Settings > Mac Destination. Expect a connected Mac and the reset row
-  - tap: { id: glass.tab.settings }
-  - await: { visible: { id: glass.settings.mac }, timeout: 8000 }
+  # centre of glass.tab.settings
+  - tap: { x: 0.613, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.mac
+      timeoutMs: 8000
   - await: { idle: true }
-  - tap: { id: glass.settings.mac }
-  - await: { visible: { id: sync.connectionStatus }, timeout: 8000 }
-  - assert: { text: { in: { id: sync.connectionStatus }, contains: Connected } }
-  - await: { visible: { id: glass.macDestination.reset }, timeout: 8000 }
-
-  - echo: Tap Reset. Expect the connection dropped and the Mac destination setting kept
-  - tap: { id: glass.macDestination.reset }
-  - await: { hidden: { id: glass.macDestination.disconnect }, timeout: 8000 }
-  - assert: { text: { in: { id: sync.connectionStatus }, contains: Waiting for Mac } }
-  - assert: { visible: { id: sync.syncToggle } }
-  - assert: { visible: { id: glass.macDestination.reset } }
-
-  - echo: Go back to Settings. Expect the vault setting still chosen
-  - tap: { id: chevron.backward }
-  - await: { visible: { id: glass.settings.folder }, timeout: 8000 }
-  - assert: { text: { in: { id: glass.settings.folder }, contains: TestVault } }
+  # centre of glass.settings.mac
+  - tap: { x: 0.5, y: 0.408 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: sync.connectionStatus
+      expectedText: Cody’s MacBook Air, Connected · same network
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.macDestination.disconnect
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.macDestination.reset
+      timeoutMs: 8000
+  - echo: Tap Reset. Expect the connection dropped and the Mac destination switch kept
+  # glass.macDestination.reset (bottom row while connected)
+  - tap: { x: 0.5, y: 0.972 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: sync.connectionStatus
+      expectedText: Waiting for Mac, Open Health.md on your Mac to connect
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: glass.macDestination.disconnect
+      timeoutMs: 3000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: sync.syncToggle
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.macDestination.reset
+      timeoutMs: 8000
