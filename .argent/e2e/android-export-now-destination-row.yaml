@@ -1,0 +1,30 @@
+version: 2
+requires:
+  platform: android
+# android-export-now-destination-row (#803): with a folder selected, the destination row under
+# "Will write" keeps its text ("QA Notes/") and shows a chevron, whose accessibility label is
+# "Change".
+#
+# Prerequisites: as android-export-now-destination (the app is launched by the test; a plain
+# launch of the QA app selects the synthetic folder "QA Notes" when none is stored).
+# Side effects: none; nothing is changed or exported.
+steps:
+  - echo: Launch the QA app (synthetic data, unlocked, onboarded, folder "QA Notes" selected). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - await: { visible: { text: Automations }, timeout: 15000 }
+  - await: { idle: true }
+
+  - echo: Open the Export now sheet via Automations › Default › Run now. Expect the Will write card
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Run now }
+  - await: { visible: { text: WILL WRITE }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: The destination row keeps its text and shows the chevron
+  - assert: { visible: { text: QA Notes/ } }
+  - assert: { visible: { text: Change } }
