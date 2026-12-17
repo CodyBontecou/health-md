@@ -817,6 +817,22 @@ final class LifetimeCancelPromptTests: XCTestCase {
                                                  afterPurchase: true, noticeAlreadyShown: false))
     }
 
+    func testWarnsBeforeLifetimePurchaseOnlyWhileASubscriptionRenews() {
+        XCTAssertTrue(LifetimeCancelPolicy.warnsBeforePurchase(.individual, renewingSubscriptionProductID: yearly))
+        XCTAssertTrue(LifetimeCancelPolicy.warnsBeforePurchase(.familyUpgrade, renewingSubscriptionProductID: yearly))
+        XCTAssertFalse(LifetimeCancelPolicy.warnsBeforePurchase(.individual, renewingSubscriptionProductID: nil))
+        XCTAssertFalse(LifetimeCancelPolicy.warnsBeforePurchase(.yearly, renewingSubscriptionProductID: yearly))
+    }
+
+    func testSubscriptionPurchaseIsRefusedForLifetimeOwner() async {
+        let manager = PurchaseManager(keychain: FakeKeychainStore(), defaults: FakeUserDefaults())
+        LifecycleHarness.retain(manager)
+        manager.setUnlockedProductID(lifetime)
+        await manager.purchase(.yearly)
+        XCTAssertFalse(manager.isPurchasing)
+        XCTAssertNil(manager.purchaseError)
+    }
+
     func testLifetimeOwnerNeverSeesSubscriptionOffers() {
         XCTAssertFalse(LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: lifetime))
         XCTAssertFalse(LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: HealthMdPurchaseOption.family.productID))

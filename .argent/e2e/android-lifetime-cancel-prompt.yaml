@@ -10,7 +10,7 @@
 #     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
 #     --es previewSubscriptionStatus yearly_lifetime
 # Side effects: clears the QA app's data; nothing is purchased. Ends in Google Play (or its
-# browser fallback). Not yet replayed: needs an emulator run.
+# browser fallback). Argent's Android launch cannot pass extras, so this is a fragment: start the app with the adb command above first (a standalone launch shows no notice).
 version: 2
 requires:
   platform: android

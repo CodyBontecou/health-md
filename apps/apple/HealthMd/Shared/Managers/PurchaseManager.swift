@@ -24,6 +24,11 @@ nonisolated enum LifetimeCancelPolicy {
         ownsLifetime(productID: unlockedProductID) && renewingSubscriptionProductID != nil
     }
 
+    /// Buying a one-time unlock while a subscription still renews: warn before the purchase.
+    static func warnsBeforePurchase(_ option: HealthMdPurchaseOption, renewingSubscriptionProductID: String?) -> Bool {
+        !option.isSubscription && renewingSubscriptionProductID != nil
+    }
+
     static func canOfferSubscriptions(unlockedProductID: String?) -> Bool {
         !ownsLifetime(productID: unlockedProductID)
     }
@@ -136,6 +141,11 @@ nonisolated enum LifetimeCancelPolicy {
 
     static func needsCancel(unlockedProductID: String?, renewingSubscriptionProductID: String?) -> Bool {
         ownsLifetime(productID: unlockedProductID) && renewingSubscriptionProductID != nil
+    }
+
+    /// Buying a one-time unlock while a subscription still renews: warn before the purchase.
+    static func warnsBeforePurchase(_ option: HealthMdPurchaseOption, renewingSubscriptionProductID: String?) -> Bool {
+        !option.isSubscription && renewingSubscriptionProductID != nil
     }
 
     static func canOfferSubscriptions(unlockedProductID: String?) -> Bool {

@@ -115,8 +115,10 @@ class PaywallViewModel @Inject constructor(
             try {
                 if (!purchaseRepository.launchPurchase(activity, plan)) {
                     Timber.w("Purchase flow failed to launch")
+                    LifetimeCancelPending.clear()
                 }
             } catch (error: Exception) {
+                LifetimeCancelPending.clear()
                 Timber.e(error, "Error launching purchase flow")
             }
         }
@@ -131,8 +133,10 @@ class PaywallViewModel @Inject constructor(
                     Timber.d("Purchases restored successfully")
                 } else {
                     Timber.w("Failed to restore purchases")
+                    LifetimeCancelPending.clear()
                 }
             } catch (error: Exception) {
+                LifetimeCancelPending.clear()
                 Timber.e(error, "Error restoring purchases")
             }
         }
