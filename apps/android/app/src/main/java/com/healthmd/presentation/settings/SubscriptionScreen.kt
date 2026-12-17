@@ -94,6 +94,9 @@ fun SubscriptionScreen(
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var showsBeforeYouGo by rememberSaveable { mutableStateOf(false) }
+    // Saved state survives process death while Play's sheet is open; the cancel step then still
+    // shows once the status reads Lifetime. Holds the subscription plan name being replaced.
+    var switchedFromPlan by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Each resume (first open, or back from Google Play) re-reads ownership once, so a cancel
     // shows on the way back. The verified-date read runs only while this screen is resumed.
@@ -156,10 +159,47 @@ fun SubscriptionScreen(
             }
         }
 
+        if (ui.showsSwitchToLifetime) {
+            OutlinedButton(
+                onClick = {
+                    viewModel.clearError()
+                    val plan = (status as? SubscriptionStatus.Subscribed)?.plan
+                    viewModel.switchToLifetime(context.findActivity()) { launched ->
+                        if (launched && plan != null) switchedFromPlan = plan.name
+                    }
+                },
+                enabled = !isPurchasing,
+                modifier = Modifier.fillMaxWidth().testTag("subscription.switchToLifetime"),
+            ) { Text(stringResource(R.string.m3_subscription_switch_to_lifetime)) }
+        }
+
         billingErrorText(error)?.let {
             Text(it, style = GeistType.copy14, color = LocalGeistColors.current.error, modifier = Modifier.padding(horizontal = GeistSpacing.space2))
         }
         SubscriptionLinks(isRestoring = isRestoring, onRestore = viewModel::restore, context = context)
+    }
+
+    val replacedPlan = switchedFromPlan
+    if (replacedPlan != null && status == SubscriptionStatus.Lifetime) {
+        // No double billing: Lifetime is bought, so send them to the old subscription's Play page.
+        val plan = com.healthmd.domain.repository.PurchasePlan.values().firstOrNull { it.name == replacedPlan }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { switchedFromPlan = null },
+            title = { Text(stringResource(R.string.m3_subscription_lifetime_cancel_title)) },
+            text = { Text(stringResource(R.string.m3_subscription_lifetime_cancel_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        switchedFromPlan = null
+                        openPlaySubscriptions(context, com.healthmd.domain.billing.PlaySubscriptionLinks.manage(plan, context.packageName))
+                    },
+                    modifier = Modifier.testTag("subscription.cancelOldPlan"),
+                ) { Text(stringResource(R.string.m3_subscription_lifetime_cancel_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { switchedFromPlan = null }) { Text(stringResource(R.string.m3_subscription_lifetime_cancel_later)) }
+            },
+        )
     }
 
     if (showsBeforeYouGo && ui.action == SubscriptionAction.MANAGE_OR_CANCEL) {

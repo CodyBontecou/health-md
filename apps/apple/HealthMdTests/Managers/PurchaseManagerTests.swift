@@ -18,6 +18,23 @@ final class PurchaseManagerTests: XCTestCase {
         return manager
     }
 
+    func testSubscribersSwitchToMatchingLifetimeAndLifetimeOwnersAreNotOffered() {
+        let cases: [(String, HealthMdPurchaseOption?)] = [
+            (HealthMdPurchaseOption.weekly.productID, .individual),
+            (HealthMdPurchaseOption.yearly.productID, .individual),
+            (HealthMdPurchaseOption.familyWeekly.productID, .family),
+            (HealthMdPurchaseOption.familyYearly.productID, .family),
+            (HealthMdPurchaseOption.individual.productID, nil),
+            (HealthMdPurchaseOption.family.productID, nil),
+        ]
+        for (productID, expected) in cases {
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: productID)
+            XCTAssertEqual(manager.lifetimeSwitchOption, expected, productID)
+        }
+        XCTAssertNil(makeManager().lifetimeSwitchOption)
+    }
+
     func testLegacyCutoffIsUnchangedAndStrict() {
         let cutoff = PurchaseManager.grandfatherCutoffDate
         XCTAssertTrue(PurchaseManager.isLegacyUnlock(originalPurchaseDate: cutoff.addingTimeInterval(-1)))

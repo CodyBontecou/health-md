@@ -41,6 +41,7 @@ final class PurchaseManager: ObservableObject {
     var isIndividualUnlocked: Bool { false }
     var isFamilyUnlocked: Bool { false }
     var canBuyFamilyUpgrade: Bool { false }
+    var lifetimeSwitchOption: HealthMdPurchaseOption? { nil }
     var activePlanTitle: String { "Full access active" }
     var canShowPermanentAccessNotice: Bool { false }
 
@@ -529,6 +530,19 @@ final class PurchaseManager: ObservableObject {
     /// even if they do not have the original individual purchase.
     var canBuyFamilyUpgrade: Bool {
         (isIndividualUnlocked || isLegacyUser) && !isFamilyUnlocked
+    }
+
+    /// The Lifetime plan an active subscriber can switch to: individual plans
+    /// map to Lifetime, Family plans to Family Lifetime. Nil for everyone else,
+    /// so Lifetime owners and non-subscribers are never offered a switch.
+    var lifetimeSwitchOption: HealthMdPurchaseOption? {
+        guard isUnlocked, let productID = unlockedProductID,
+              let option = Self.purchaseOption(for: productID) else { return nil }
+        switch option {
+        case .weekly, .yearly: return .individual
+        case .familyWeekly, .familyYearly: return .family
+        case .individual, .family, .familyUpgrade: return nil
+        }
     }
 
     func product(for option: HealthMdPurchaseOption) -> Product? {

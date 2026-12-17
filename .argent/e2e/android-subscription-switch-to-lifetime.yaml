@@ -1,0 +1,16 @@
+version: 1
+requires:
+  platform: android
+# android-subscription-switch-to-lifetime: an active subscriber sees "Switch to Lifetime" on
+# Settings > Subscription. Debug preview only (no purchase, nothing bought): the preview has no real
+# Play product, so this proves the offer is shown, not the purchase or the cancel prompt (the
+# prompt appears once the status reads Lifetime after a real Play test purchase).
+# NOT RUN when written: no emulator run of this flow was possible in the authoring session.
+#
+# Prerequisite: debug build opened on the Subscription screen with
+#   adb shell am start -n com.healthmd.android/com.healthmd.presentation.MainActivity --es previewSubscriptionStatus yearly
+executionPrerequisite: "Debug build launched with previewSubscriptionStatus=yearly (see header) and the Subscription screen open (Settings > Subscription)."
+steps:
+  - echo: Subscriber preview on the Subscription screen. Expect the Switch to Lifetime button
+  - await: { visible: { text: Switch to Lifetime }, timeout: 8000 }
+  - await: { visible: { text: Manage or cancel }, timeout: 5000 }

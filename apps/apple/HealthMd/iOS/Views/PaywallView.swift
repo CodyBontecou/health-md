@@ -44,7 +44,14 @@ struct PaywallView: View {
         isManagingPurchase && purchaseManager.canBuyFamilyUpgrade
     }
 
+    private var canShowLifetimeSwitch: Bool {
+        isManagingPurchase && purchaseManager.lifetimeSwitchOption != nil
+    }
+
     private var currentPlanDetail: String {
+        if canShowLifetimeSwitch {
+            return String(localized: "Switch to Lifetime to pay once and stop subscription billing. We'll then show you how to cancel your subscription so you aren't charged twice.")
+        }
         if purchaseManager.isFamilyUnlocked {
             return String(localized: "Family Sharing is enabled for this Apple ID.")
         }
@@ -222,6 +229,16 @@ struct PaywallView: View {
                 tone: .success
             )
         }
+        if let option = purchaseManager.lifetimeSwitchOption, isManagingPurchase {
+            PaywallPlanCard(
+                title: option.displayTitle,
+                badge: option.badge,
+                subtitle: option.displaySubtitle,
+                price: purchaseButtonPriceLabel(for: option),
+                isSelected: true,
+                isLoading: isPurchaseOptionLoading(option)
+            )
+        }
         if canShowFamilyUpgradeOffer {
             PaywallPlanCard(
                 title: String(localized: "Upgrade to Family Lifetime"),
@@ -236,6 +253,19 @@ struct PaywallView: View {
 
     private var purchaseBar: some View {
         VStack(spacing: 8) {
+            if let option = purchaseManager.lifetimeSwitchOption {
+                Button { switchToLifetime(option) } label: {
+                    HStack(spacing: 8) {
+                        if purchaseManager.purchasingOption == option {
+                            ProgressView().tint(glassPalette.accentInk)
+                        }
+                        Text(String(localized: "Switch to \(option.displayTitle)"))
+                    }
+                }
+                .buttonStyle(GlassPrimaryButtonStyle())
+                .disabled(isPurchaseButtonDisabled(for: option))
+                .accessibilityIdentifier(AccessibilityID.Paywall.switchToLifetimeButton)
+            }
             if canShowFamilyUpgradeOffer {
                 Button { purchase(.familyUpgrade) } label: {
                     HStack(spacing: 8) {
@@ -373,6 +403,19 @@ struct PaywallView: View {
     private func purchase(_ option: HealthMdPurchaseOption) {
         Task {
             await purchaseManager.purchase(option, source: .paywall(context))
+        }
+    }
+
+    /// Buys the matching Lifetime, then opens Apple's subscription sheet so the
+    /// now-redundant subscription can be cancelled (no double billing).
+    private func switchToLifetime(_ option: HealthMdPurchaseOption) {
+        Task {
+            await purchaseManager.purchase(option, source: .paywall(context))
+            if purchaseManager.lifetimeSwitchOption == nil,
+               let id = purchaseManager.unlockedProductID,
+               id == option.productID {
+                showManageSubscriptions = true
+            }
         }
     }
 
