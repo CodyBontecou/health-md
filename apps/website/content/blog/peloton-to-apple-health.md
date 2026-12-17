@@ -46,7 +46,7 @@ Per Peloton's [Apple Health support article](https://support.onepeloton.com/s/ar
 
 Peloton's [Apple Watch Integration](https://www.onepeloton.com/blog/apple-watch-integration) page gives the Watch route: in the phone app go to **More → Apple Watch → Set Up → Connect to Health App**, tap **Turn on All** in Health, return to Peloton and press **Done**, then open Peloton on the Watch and allow notifications.
 
-To switch single categories on or off later, use the iPhone's **Settings → Privacy & Security → Health → Peloton**, or Peloton's Apple Health screen, which has an option to open the Health app. Apple's [Health app sharing guide](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) covers Health permissions in general.
+To switch single categories on or off later, open the Health app, tap your profile picture (on iOS 27.3 or later with Apple Intelligence: **Browse → Profile**), tap **Apps** under **Privacy**, choose Peloton and turn categories on or off. Peloton's Apple Health screen also has an option to open the Health app. This is Apple's [Manage Health data](https://support.apple.com/en-us/108779) path, checked 2026-12-17.
 
 ## What does Peloton send to Apple Health, and what does it read?
 
@@ -69,7 +69,7 @@ Per Peloton, the Watch sends a notification when you start a class on the Guide,
 
 ## Why isn't Peloton syncing to Apple Health? Fix list
 
-1. **Permissions.** Settings → Privacy & Security → Health → Peloton: make sure the categories are on, including Allow Peloton to Write.
+1. **Permissions.** Health app → profile picture → Apps → Peloton (see above): make sure the categories are on, including Allow Peloton to Write.
 2. **App version.** Update the Peloton app, as Peloton's article does before connecting.
 3. **Account.** Check you are signed in to the Peloton account that did the workout.
 4. **Reconnect.** Open Peloton → Apple Health and connect again; then reopen the app so it syncs.

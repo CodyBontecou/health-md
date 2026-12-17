@@ -12,7 +12,8 @@ Limitation: support.onepeloton.com article pages returned a "Loading / CSS Error
 - [x] Backfill, deduplication, cadence/power, Strive Score/output in Apple Health, Android Health Connect, account data request, language restrictions: not sourced; page says so or omits them.
 - [x] MacRumors GymKit (13 Feb 2024) and Pelobuddy (Feb 2025): labelled as reports; articles not fetched; no links given.
 - [x] Strava "Peloton and Strava" link: not fetched; named in text only, no link.
-- [x] Settings > Privacy & Security > Health > Peloton and Health app Browse > Activity > Workouts > Source: general iOS navigation, not from a fetched Apple page (Apple page fetch was inconclusive).
+- [x] Health app > profile (or Browse > Profile on iOS 27.3+ with Apple Intelligence) > Privacy > Apps > app > turn categories on/off: https://support.apple.com/en-us/108779 (fetched 2026-12-17). The page doesn't distinguish read from write there, and the Settings > Privacy & Security route was removed as unsourced.
+- [x] Health app Browse > Activity > Workouts > Source: general iOS navigation, not from a fetched Apple page.
 - [x] Background App Refresh and "start from the Peloton prompt": labelled as checks, not documented.
 - [x] Health.md behaviour: matches /blog/export-apple-health-workouts/ and /apple-health-export/.
 - [x] Privacy wording per site rules.
