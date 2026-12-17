@@ -391,7 +391,7 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
             )
         }
         if let selection = exportRequest.canonicalSelection,
-           !selection.metricIDs.isSubset(of: HealthMetrics.availableMetricIDsInCurrentBuild) {
+           !Set(selection.metricIDs).isSubset(of: HealthMetrics.availableMetricIDsInCurrentBuild) {
             // Rejected before anything is persisted, so it can never be replayed.
             return .unavailable(
                 "The selection contains metric identifiers this Health.md build does not support.",
@@ -648,7 +648,7 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
         }
         for (jobID, record) in records where !record.state.isTerminal && record.paused {
             let invalid = record.request.canonicalSelection.map {
-                !$0.metricIDs.isSubset(of: HealthMetrics.availableMetricIDsInCurrentBuild)
+                !Set($0.metricIDs).isSubset(of: HealthMetrics.availableMetricIDsInCurrentBuild)
             } ?? false
             let stale = now().timeIntervalSince(record.updatedAt) > Self.stalePausedJobLifetime
             let looping = record.corpusSessionID == nil
