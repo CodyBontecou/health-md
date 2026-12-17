@@ -158,13 +158,14 @@ fun HealthMdNavigation(
     var outputPageShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(navBackStackEntry, reopenExportNowAfterOutput) {
         if (!reopenExportNowAfterOutput) return@LaunchedEffect
-        val route = navBackStackEntry?.destination?.route
-        if (route == AutomationRoutes.PAGE) {
-            outputPageShown = true
-        } else if (outputPageShown && route != null) {
-            reopenExportNowAfterOutput = false
-            outputPageShown = false
-            navController.navigate(SubRoutes.EXPORT_NOW) { launchSingleTop = true }
+        when (ExportNowOutputReturn.next(outputPageShown, navBackStackEntry?.destination?.route)) {
+            ExportNowOutputReturn.Step.WAIT -> Unit
+            ExportNowOutputReturn.Step.OUTPUT_SHOWN -> outputPageShown = true
+            ExportNowOutputReturn.Step.REOPEN -> {
+                reopenExportNowAfterOutput = false
+                outputPageShown = false
+                navController.navigate(SubRoutes.EXPORT_NOW) { launchSingleTop = true }
+            }
         }
     }
     val currentDestination = navBackStackEntry?.destination
@@ -1536,4 +1537,16 @@ private fun SettingsAppSupport(
             }
         },
     )
+}
+
+/** When Export now's destination row opened the Output page, decides when Back reopens the sheet. */
+internal object ExportNowOutputReturn {
+    enum class Step { WAIT, OUTPUT_SHOWN, REOPEN }
+
+    /** [route] is the current destination: the Output page shows first, and leaving it reopens. */
+    fun next(outputPageShown: Boolean, route: String?): Step = when {
+        route == AutomationRoutes.PAGE -> Step.OUTPUT_SHOWN
+        outputPageShown && route != null -> Step.REOPEN
+        else -> Step.WAIT
+    }
 }
