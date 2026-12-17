@@ -91,9 +91,13 @@ final class ScheduledExportCoordinator {
                 exportNotificationScheduler.cancelPendingExportNotification(id: request.id)
                 return .clearedAfterSuccess
             }
+            let lockedDays = Set(result.failedDateDetails
+                .filter { $0.reason == .deviceLocked }
+                .map { requestCalendar.startOfDay(for: $0.date) })
             retryRequest = request.replacingResidualDates(
                 remainingDates,
-                attemptedAt: now()
+                attemptedAt: now(),
+                deviceLockedDates: remainingDates.filter { lockedDays.contains($0) }
             )
         } else if result.didCompleteAllRequestedDates {
             try pendingExportStore.clearCompletedRequests(ids: [request.id])
@@ -103,7 +107,7 @@ final class ScheduledExportCoordinator {
             // Legacy aggregate-only partial results cannot identify which days
             // remain, so conservatively retain the original request — marked
             // attempted so bulk fallback cancellation cannot destroy it.
-            retryRequest = request.markingAttempted(at: now())
+            retryRequest = request.replacingResidualDates(request.dates, attemptedAt: now(), deviceLockedDates: [])
         }
 
         try pendingExportStore.upsert(retryRequest)

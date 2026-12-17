@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Profilscheman</string>
+    <string name="a11y_profiles_empty">Inga exportprofiler än.</string>
+    <string name="a11y_profiles_add">Ny profil från nuvarande inställningar</string>
+    <string name="a11y_profiles_none_enabled">Inga profilscheman är aktiverade.</string>
+    <string name="a11y_profiles_edit">Redigera schema</string>
+    <string name="a11y_profiles_edit_named">Redigera schema för %1$s</string>
+    <string name="a11y_profiles_delete">Ta bort</string>
+    <string name="a11y_profiles_delete_named">Ta bort profilen %1$s</string>
+    <string name="a11y_profiles_schedule_named">Schemalägg %1$s</string>
+    <string name="a11y_profiles_save">Spara</string>
+    <string name="a11y_profiles_delete_title">Ta bort ”%1$s”?</string>
+    <string name="a11y_profiles_delete_body">Dess sparade inställningar och schema tas bort. Den sista återstående profilen kan inte tas bort.</string>
+    <string name="a11y_profiles_cadence_unit">Intervallenhet</string>
+    <string name="a11y_profiles_days">Dagar</string>
+    <string name="a11y_profiles_weeks">Veckor</string>
+    <string name="a11y_profiles_months">Månader</string>
+    <string name="a11y_profiles_weekday">Veckodag</string>
+    <string name="a11y_profiles_hour">Timme</string>
+    <string name="a11y_profiles_minute">Minut</string>
+    <string name="a11y_profiles_lookback">Dagar bakåt (1–30)</string>
+    <string name="a11y_profiles_every_days">Var N:e dag</string>
+    <string name="a11y_profiles_every_weeks">Var N:e vecka</string>
+    <string name="a11y_profiles_every_months">Var N:e månad</string>
+</resources>

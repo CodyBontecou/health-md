@@ -25,6 +25,7 @@ class FileExportManager(private val context: Context) {
      * Get the display name for a folder URI.
      */
     fun getFolderDisplayName(uriString: String): String? {
+        com.healthmd.testing.TestMode.syntheticFolderName(uriString)?.let { return it }
         return try {
             val uri = Uri.parse(uriString)
             val docUri = DocumentsContract.buildDocumentUriUsingTree(

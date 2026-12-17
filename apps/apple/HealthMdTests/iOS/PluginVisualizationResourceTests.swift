@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 
 final class PluginVisualizationResourceTests: XCTestCase {
-    private let pinnedPluginRevision = "3cd58b04a28ef83ed143ae1598e2108bf931356c"
+    private let pinnedPluginRevision = "e22c22ab29ea0ba3d6c01504187f5d80f757a362"
     func testOnboardingResourcesMatchPinnedWebsitePluginAndSamples() throws {
         let root = try repositoryRoot()
         let website = root.appendingPathComponent("apps/website")

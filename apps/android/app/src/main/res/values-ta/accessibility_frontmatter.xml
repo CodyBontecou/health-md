@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_frontmatter_add_custom_field">தனிப்பயன் புலத்தைச் சேர்</string>
+    <string name="a11y_frontmatter_add_placeholder_field">இடஒதுக்கீட்டு புலத்தைச் சேர்</string>
+    <string name="a11y_frontmatter_delete_custom_field">தனிப்பயன் புலம் %1$s ஐ நீக்கு</string>
+    <string name="a11y_frontmatter_delete_placeholder_field">இடஒதுக்கீட்டு புலம் %1$s ஐ நீக்கு</string>
+</resources>

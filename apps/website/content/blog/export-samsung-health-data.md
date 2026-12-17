@@ -34,7 +34,7 @@ tags:
 | One workout as GPX | Varies by Samsung Health version. Samsung's download page does not document GPX, and this guide has not confirmed an in-app GPX option, so do not assume your version has one. Health.md does not export GPX. |
 | Daily spreadsheet or Obsidian files (steps, sleep, heart rate) | Share supported records with Health Connect, then export with Health.md. |
 
-Health Connect can contain records from several apps. A Health.md Health Connect export can therefore include other sources; review coverage before treating it as Samsung-only. The shared records are also a different representation from Samsung's downloaded files.
+New to Health Connect? See [what it is and whether you need it](/blog/what-is-health-connect/). Health Connect can contain records from several apps. A Health.md Health Connect export can therefore include other sources; review coverage before treating it as Samsung-only. The shared records are also a different representation from Samsung's downloaded files.
 
 ## Download Samsung's own data
 

@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-samsung-health-data
   - best-health-connect-export-apps
-  - export-garmin-connect-data
+  - what-is-health-connect
 draft: false
 tags:
   - healthmd

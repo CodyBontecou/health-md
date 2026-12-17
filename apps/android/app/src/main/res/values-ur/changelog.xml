@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s اپ ڈیٹ ہو گئی</string>
+    <string name="changelog_title">تبدیلیوں کی فہرست</string>
+    <string name="changelog_media">میڈیا</string>
+    <string name="changelog_added">شامل کیا گیا</string>
+    <string name="changelog_changed">تبدیل کیا گیا</string>
+    <string name="changelog_fixed">درست کیا گیا</string>
+    <string name="changelog_removed">ہٹا دیا گیا</string>
+    <string name="changelog_security">سکیورٹی</string>
+    <string name="changelog_show_video">ویڈیو دکھائیں</string>
+    <string name="changelog_hide_video">ویڈیو چھپائیں</string>
+    <string name="changelog_show_gif">GIF دکھائیں</string>
+    <string name="changelog_hide_gif">GIF چھپائیں</string>
+    <string name="changelog_show_image">تصویر دکھائیں</string>
+    <string name="changelog_hide_image">تصویر چھپائیں</string>
+    <string name="changelog_badge_video">ویڈیو</string>
+    <string name="changelog_badge_image">تصویر</string>
+    <string name="changelog_full">مکمل تبدیلیوں کی فہرست</string>
+    <string name="changelog_done">مکمل</string>
+    <string name="changelog_play">چلائیں</string>
+    <string name="changelog_pause">روکیں</string>
+    <string name="changelog_settings_subtitle">تبدیلیوں کی فہرست پڑھیں</string>
+</resources>

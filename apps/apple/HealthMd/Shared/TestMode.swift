@@ -37,6 +37,15 @@ enum TestMode {
         #endif
     }
 
+    /// Debug builds only: run the synthetic lock-pending recovery scenario (`-UITEST_LOCK_PENDING_RECOVERY true`).
+    static var runsLockPendingRecoveryProbe: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_LOCK_PENDING_RECOVERY") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Whether the real first-run onboarding flow should remain visible in UI tests.
     static var showsOnboarding: Bool {
         env("UITEST_SHOW_ONBOARDING") == "true"

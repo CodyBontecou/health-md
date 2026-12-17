@@ -24,6 +24,8 @@ tags:
 
 Sharing is one way: Garmin Connect sends data to Apple Health. It does not pull data from Apple Health or from an Apple Watch. For Garmin's own downloads (account archive, CSV, FIT files) see [Export Garmin data](/blog/export-garmin-connect-data/); this page covers the sync itself.
 
+Using Fitbit instead? See [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/). Wearing WHOOP? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/). Wearing an Oura ring? See [Connect Oura to Apple Health](/blog/oura-to-apple-health/). Using Strava? See [Connect Strava to Apple Health](/blog/strava-to-apple-health/).
+
 ## What does Garmin share with Apple Health?
 
 Garmin decides which data types it writes, and that depends on your device and settings. Per Garmin's [Apple Health FAQ](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA), checked 2026-12-12:

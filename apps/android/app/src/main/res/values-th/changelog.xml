@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">อัปเดต %1$s แล้ว</string>
+    <string name="changelog_title">บันทึกการเปลี่ยนแปลง</string>
+    <string name="changelog_media">สื่อ</string>
+    <string name="changelog_added">เพิ่ม</string>
+    <string name="changelog_changed">เปลี่ยนแปลง</string>
+    <string name="changelog_fixed">แก้ไข</string>
+    <string name="changelog_removed">นำออก</string>
+    <string name="changelog_security">ความปลอดภัย</string>
+    <string name="changelog_show_video">แสดงวิดีโอ</string>
+    <string name="changelog_hide_video">ซ่อนวิดีโอ</string>
+    <string name="changelog_show_gif">แสดง GIF</string>
+    <string name="changelog_hide_gif">ซ่อน GIF</string>
+    <string name="changelog_show_image">แสดงรูปภาพ</string>
+    <string name="changelog_hide_image">ซ่อนรูปภาพ</string>
+    <string name="changelog_badge_video">วิดีโอ</string>
+    <string name="changelog_badge_image">รูปภาพ</string>
+    <string name="changelog_full">บันทึกการเปลี่ยนแปลงทั้งหมด</string>
+    <string name="changelog_done">เสร็จสิ้น</string>
+    <string name="changelog_play">เล่น</string>
+    <string name="changelog_pause">หยุดชั่วคราว</string>
+    <string name="changelog_settings_subtitle">อ่านบันทึกการเปลี่ยนแปลง</string>
+</resources>
