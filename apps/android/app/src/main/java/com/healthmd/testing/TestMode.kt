@@ -47,6 +47,7 @@ object TestMode {
 
     /** Authority of the seeded display-name-only folder; nothing can be written to it. */
     const val SYNTHETIC_FOLDER_AUTHORITY = "com.healthmd.testmode"
+    private const val SYNTHETIC_FOLDER_PREFIX = "content://$SYNTHETIC_FOLDER_AUTHORITY/"
 
     /** One launch's deterministic configuration. Unset optional values leave stored state alone. */
     data class Scenario(
@@ -108,20 +109,36 @@ object TestMode {
      * Activates test mode from a launch intent's extras. Returns the scenario only when this call
      * activated it, so the caller seeds persisted state once per process.
      */
-    fun configure(extras: Bundle?, available: Boolean = BuildConfig.TEST_MODE_AVAILABLE): Scenario? {
+    fun configure(
+        extras: Bundle?,
+        available: Boolean = BuildConfig.TEST_MODE_AVAILABLE,
+        plainLaunchIsQa: Boolean = false,
+    ): Scenario? {
         if (!available || isActive) return null
         @Suppress("DEPRECATION") // Typed getters would reject a mix of --es and --ez values.
         val values = extras?.keySet()?.associateWith { key -> extras.get(key)?.toString() }.orEmpty()
-        return parse(withDefaultQaLaunch(values), available)?.also { scenario = it }
+        return parse(if (plainLaunchIsQa) withDefaultQaLaunch(values) else values, available)
+            ?.also { scenario = it }
     }
 
     /**
-     * The isolated e2e app opens in a synthetic, unlocked, onboarded state when it is launched
-     * without the `uitesting` extra, so a test whose runner can only launch the app by package
-     * (Argent's `launch:` passes no Android extras) starts from known state on every run, with a
-     * synthetic folder selected when none is stored. An
-     * explicit `uitesting` value, true or false, is always honored.
+     * Whether a launch without the `uitesting` extra is a QA launch. Argent's `launch:` passes no
+     * Android extras, so a test that launches the e2e app by package starts in the synthetic
+     * state when the app is brand new (onboarding not completed) or already holds the synthetic
+     * folder a QA launch seeded. An e2e app set up with real state (a real folder, onboarded)
+     * keeps running outside test mode, as tests such as android-scheduled-automation-fired need.
      */
+    fun isPlainQaLaunch(
+        extras: Bundle?,
+        onboardingCompleted: Boolean,
+        storedFolderUri: String?,
+    ): Boolean = extras?.containsKey(EXTRA_ENABLED) != true &&
+        shouldDefaultToQa(onboardingCompleted, storedFolderUri)
+
+    internal fun shouldDefaultToQa(onboardingCompleted: Boolean, storedFolderUri: String?): Boolean =
+        !onboardingCompleted || storedFolderUri?.startsWith(SYNTHETIC_FOLDER_PREFIX) == true
+
+    /** A synthetic, unlocked, onboarded launch with the synthetic folder [QA_FOLDER_NAME]. */
     internal fun withDefaultQaLaunch(values: Map<String, String?>): Map<String, String?> =
         if (EXTRA_ENABLED in values) values else mapOf(
             EXTRA_ENABLED to "true",

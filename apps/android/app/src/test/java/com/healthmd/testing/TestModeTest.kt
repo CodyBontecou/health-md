@@ -142,6 +142,17 @@ class TestModeTest {
     }
 
     @Test
+    fun plainLaunchIsQaOnlyForBrandNewOrSyntheticFolderState() {
+        val synthetic = "content://com.healthmd.testmode/tree/QA%20Notes"
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = false, storedFolderUri = null)).isTrue()
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = true, storedFolderUri = synthetic)).isTrue()
+        // Real state (onboarded with a real folder, or none) stays outside test mode.
+        val real = "content://com.android.externalstorage.documents/tree/primary%3ANotes"
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = true, storedFolderUri = real)).isFalse()
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = true, storedFolderUri = null)).isFalse()
+    }
+
+    @Test
     fun explicitUitestingValueIsNeverOverridden() {
         val off = mapOf(TestMode.EXTRA_ENABLED to "false")
         assertThat(TestMode.parse(TestMode.withDefaultQaLaunch(off))).isNull()
