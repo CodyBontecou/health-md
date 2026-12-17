@@ -125,6 +125,16 @@ enum TestMode {
         env("UITEST_PURCHASE_UNLOCKED") == "true"
     }
 
+    /// Debug UI tests: the subscription product the unlocked user holds (a `HealthMdPurchaseOption`
+    /// raw value such as `yearly`), so plan management shows the subscriber's Switch to Lifetime.
+    static var subscriptionOptionRawValue: String? {
+        #if DEBUG
+        isUITesting ? env("UITEST_SUBSCRIPTION_OPTION") : nil
+        #else
+        nil
+        #endif
+    }
+
     /// Number of free exports already consumed (0-5).
     static var freeExportsUsed: Int {
         Int(env("UITEST_FREE_EXPORTS_USED") ?? "0") ?? 0

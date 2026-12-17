@@ -414,6 +414,10 @@ struct HealthMdApp: App {
             // Purchase: set unlock/quota state without StoreKit
             if TestMode.purchaseUnlocked {
                 PurchaseManager.shared.setUnlocked(true)
+                if let raw = TestMode.subscriptionOptionRawValue,
+                   let option = HealthMdPurchaseOption(rawValue: raw) {
+                    PurchaseManager.shared.setUnlockedProductID(option.productID)
+                }
             }
             PurchaseManager.shared.setFreeExportsUsed(TestMode.freeExportsUsed)
 
