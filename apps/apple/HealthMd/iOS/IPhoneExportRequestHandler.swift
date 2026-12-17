@@ -27,6 +27,11 @@ final class IPhoneExportRequestHandler: ObservableObject {
     var contextManifestForTesting: ((ConnectedCorpusExportManifest) async throws -> Void)?
     var contextCaptureLeasePassedForTesting: (() throws -> Void)?
     var contextCaptureCompletedForTesting: (() throws -> Void)?
+    func beginActiveRequestForTesting(_ id: UUID, startedAt: Date) {
+        activeRequestID = id
+        activeRequestStartedAt = startedAt
+    }
+    var hasActiveRequest: Bool { activeRequestID != nil }
     #endif
 
     private var activeRequestID: UUID? {
@@ -77,11 +82,7 @@ final class IPhoneExportRequestHandler: ObservableObject {
         let isExactDurableReplay = activeRequestID == request.jobID
             && pendingRequests[request.jobID]?.request == request
             && IPhoneCorpusExportRecoveryManager.shared.journal(jobID: request.jobID) != nil
-        if activeRequestID != nil, !isExactDurableReplay,
-           let started = activeRequestStartedAt,
-           Date().timeIntervalSince(started) > Self.staleActiveRequestLifetime {
-            resetLingeringState(syncService: syncService)
-        }
+        if !isExactDurableReplay { clearStaleActiveRequest(syncService: syncService) }
         guard activeRequestID == nil || isExactDurableReplay else {
             syncService.send(.iphoneExportRejected(IPhoneExportFailure(
                 jobID: request.jobID,
@@ -687,6 +688,17 @@ final class IPhoneExportRequestHandler: ObservableObject {
                 message: "Failed to prepare HealthKit data on iPhone."
             )
         }
+    }
+
+    /// Clears an active request that has outlived `staleActiveRequestLifetime`.
+    /// Called when a Mac connects and before admitting a new request.
+    @discardableResult
+    func clearStaleActiveRequest(now: Date = Date(), syncService: SyncService? = nil) -> Bool {
+        guard activeRequestID != nil,
+              let started = activeRequestStartedAt,
+              now.timeIntervalSince(started) > Self.staleActiveRequestLifetime else { return false }
+        resetLingeringState(syncService: syncService)
+        return true
     }
 
     /// Clears in-memory request state so a lingering `export_in_progress` cannot

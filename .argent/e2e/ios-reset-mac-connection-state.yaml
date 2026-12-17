@@ -1,0 +1,46 @@
+version: 2
+requires:
+  platform: ios
+# Settings > Mac Destination > "Reset Mac connection and export state" (#770): the
+# reset drops the (synthetic) Mac connection and leaves user settings in place.
+# Prerequisites: Debug HealthMd build on an iPhone simulator. Synthetic UI-test mode:
+# no HealthKit, TestVault folder, purchase unlocked, a fake connected Mac, Mac
+# destination switched on.
+# Side effects: none beyond the app's own simulated state.
+steps:
+  - echo: Launch in UI-test mode. Expect Archive
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -syncEnabled
+          - "YES"
+  - await: { visible: { id: glass.exportNow }, timeout: 15000 }
+  - await: { idle: true }
+
+  - echo: Open Settings > Mac Destination. Expect a connected Mac and the reset row
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.mac }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: glass.settings.mac }
+  - await: { visible: { id: sync.connectionStatus }, timeout: 8000 }
+  - assert: { text: { in: { id: sync.connectionStatus }, contains: Connected } }
+  - await: { visible: { id: glass.macDestination.reset }, timeout: 8000 }
+
+  - echo: Tap Reset. Expect the connection dropped and the Mac destination setting kept
+  - tap: { id: glass.macDestination.reset }
+  - await: { hidden: { id: glass.macDestination.disconnect }, timeout: 8000 }
+  - assert: { text: { in: { id: sync.connectionStatus }, contains: Waiting for Mac } }
+  - assert: { visible: { id: sync.syncToggle } }
+  - assert: { visible: { id: glass.macDestination.reset } }
+
+  - echo: Go back to Settings. Expect the vault setting still chosen
+  - tap: { id: chevron.backward }
+  - await: { visible: { id: glass.settings.folder }, timeout: 8000 }
+  - assert: { text: { in: { id: glass.settings.folder }, contains: TestVault } }

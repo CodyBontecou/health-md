@@ -704,6 +704,7 @@ struct HealthMdApp: App {
             .onChange(of: syncService.connectionState) { _, state in
                 switch state {
                 case .connected:
+                    iPhoneExportRequestHandler.clearStaleActiveRequest(syncService: syncService)
                     corpusRecoveryManager.handlePeerConnected()
                 case .disconnected:
                     corpusRecoveryManager.handlePeerDisconnected()
