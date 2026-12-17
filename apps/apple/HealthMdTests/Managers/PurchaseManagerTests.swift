@@ -35,6 +35,20 @@ final class PurchaseManagerTests: XCTestCase {
         XCTAssertNil(makeManager().lifetimeSwitchOption)
     }
 
+    func testCancelStepIsOfferedOnlyAfterTheMatchingLifetimeIsGranted() {
+        for (sub, lifetime) in [(HealthMdPurchaseOption.weekly, HealthMdPurchaseOption.individual),
+                                (.yearly, .individual), (.familyWeekly, .family), (.familyYearly, .family)] {
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: sub.productID)
+            // Purchase cancelled or pending: still a subscriber, no prompt.
+            XCTAssertFalse(manager.shouldOfferCancelAfterSwitch(to: lifetime), sub.rawValue)
+            // Lifetime granted: no more switch offer, cancel step offered.
+            manager.recordStoreKitEntitlementForTesting(productID: lifetime.productID)
+            XCTAssertNil(manager.lifetimeSwitchOption)
+            XCTAssertTrue(manager.shouldOfferCancelAfterSwitch(to: lifetime), sub.rawValue)
+        }
+    }
+
     func testLegacyCutoffIsUnchangedAndStrict() {
         let cutoff = PurchaseManager.grandfatherCutoffDate
         XCTAssertTrue(PurchaseManager.isLegacyUnlock(originalPurchaseDate: cutoff.addingTimeInterval(-1)))

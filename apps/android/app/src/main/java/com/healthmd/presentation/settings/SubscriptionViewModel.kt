@@ -254,3 +254,15 @@ internal fun formatPeriodEnd(millis: Long, locale: java.util.Locale, zone: java.
 /** Play's page for the managed subscription, or its subscription list. */
 internal fun subscriptionManageUrl(ui: SubscriptionUi, packageName: String): String =
     PlaySubscriptionLinks.manage(ui.managedPlan, packageName)
+
+/**
+ * The Play subscription page to open for the cancel step after a Lifetime purchase: the plan the
+ * user replaced ([replacedPlanName], remembered across process death) once the status reads
+ * Lifetime. Null until then, and when nothing was replaced.
+ */
+internal data class LifetimeCancelStep(val plan: PurchasePlan?)
+
+internal fun lifetimeCancelStep(replacedPlanName: String?, status: SubscriptionStatus): LifetimeCancelStep? {
+    if (replacedPlanName == null || status != SubscriptionStatus.Lifetime) return null
+    return LifetimeCancelStep(PurchasePlan.values().firstOrNull { it.name == replacedPlanName && it != PurchasePlan.LIFETIME })
+}

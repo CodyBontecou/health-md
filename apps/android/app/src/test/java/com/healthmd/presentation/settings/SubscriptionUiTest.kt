@@ -134,5 +134,7 @@ class SubscriptionUiTest {
         val off = subscriptionUi(SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, isAutoRenewing = false))
         assertThat(off.showsBillingDate).isFalse()
         assertThat(off.showsAccessUntil).isTrue()
+        // Auto-renew off must read "Access until", never "Next billing date".
+        assertThat(subscriptionUi(SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, true)).showsAccessUntil).isFalse()
     }
 }

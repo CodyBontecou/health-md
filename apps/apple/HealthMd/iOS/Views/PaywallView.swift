@@ -411,9 +411,7 @@ struct PaywallView: View {
     private func switchToLifetime(_ option: HealthMdPurchaseOption) {
         Task {
             await purchaseManager.purchase(option, source: .paywall(context))
-            if purchaseManager.lifetimeSwitchOption == nil,
-               let id = purchaseManager.unlockedProductID,
-               id == option.productID {
+            if purchaseManager.shouldOfferCancelAfterSwitch(to: option) {
                 showManageSubscriptions = true
             }
         }

@@ -179,10 +179,10 @@ fun SubscriptionScreen(
         SubscriptionLinks(isRestoring = isRestoring, onRestore = viewModel::restore, context = context)
     }
 
-    val replacedPlan = switchedFromPlan
-    if (replacedPlan != null && status == SubscriptionStatus.Lifetime) {
+    val cancelStep = lifetimeCancelStep(switchedFromPlan, status)
+    if (cancelStep != null) {
         // No double billing: Lifetime is bought, so send them to the old subscription's Play page.
-        val plan = com.healthmd.domain.repository.PurchasePlan.values().firstOrNull { it.name == replacedPlan }
+        val plan = cancelStep.plan
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { switchedFromPlan = null },
             title = { Text(stringResource(R.string.m3_subscription_lifetime_cancel_title)) },

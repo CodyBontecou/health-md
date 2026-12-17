@@ -42,6 +42,7 @@ final class PurchaseManager: ObservableObject {
     var isFamilyUnlocked: Bool { false }
     var canBuyFamilyUpgrade: Bool { false }
     var lifetimeSwitchOption: HealthMdPurchaseOption? { nil }
+    func shouldOfferCancelAfterSwitch(to option: HealthMdPurchaseOption) -> Bool { false }
     var activePlanTitle: String { "Full access active" }
     var canShowPermanentAccessNotice: Bool { false }
 
@@ -543,6 +544,13 @@ final class PurchaseManager: ObservableObject {
         case .familyWeekly, .familyYearly: return .family
         case .individual, .family, .familyUpgrade: return nil
         }
+    }
+
+    /// After a Lifetime switch purchase: offer the cancel step (Apple's manage-subscriptions
+    /// sheet) only once the purchased Lifetime is the recorded entitlement, so a cancelled or
+    /// failed purchase never prompts and a subscriber is never left double-billed.
+    func shouldOfferCancelAfterSwitch(to option: HealthMdPurchaseOption) -> Bool {
+        lifetimeSwitchOption == nil && unlockedProductID == option.productID && !option.isSubscription
     }
 
     func product(for option: HealthMdPurchaseOption) -> Product? {
