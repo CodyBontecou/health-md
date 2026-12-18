@@ -635,7 +635,7 @@ struct OnboardingHealthStep: View {
                 }
             }
 
-            OnboardingFlowLayout(spacing: 8) {
+            GlassFlowLayout(spacing: 8) {
                 ForEach(OnboardingMetricPack.allCases.filter(packs.contains)) { pack in
                     let tint = pack.tint(scheme)
                     Label {
@@ -674,34 +674,6 @@ struct OnboardingHealthStep: View {
 }
 
 /// Wraps chips onto as many rows as they need.
-struct OnboardingFlowLayout: Layout {
-    var spacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? .infinity
-        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxX: CGFloat = 0
-        for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if x > 0 && x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
-            x += size.width + spacing
-            maxX = max(maxX, x - spacing)
-            rowHeight = max(rowHeight, size.height)
-        }
-        return CGSize(width: min(maxX, width), height: y + rowHeight)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
-        for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + size.width > bounds.maxX { x = bounds.minX; y += rowHeight + spacing; rowHeight = 0 }
-            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-            x += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
-        }
-    }
-}
-
 // MARK: - 3 · Folder
 
 /// The saved endpoint onboarding's Daily note automation sends to.
@@ -1108,7 +1080,7 @@ struct OnboardingFirstNoteStep: View {
                             .font(.system(size: 14))
                             .foregroundStyle(palette.sec)
                     }
-                    OnboardingFlowLayout(spacing: 6) {
+                    GlassFlowLayout(spacing: 6) {
                         ForEach(day.chips, id: \.self) { chip in
                             (Text(verbatim: chip.label + " ").foregroundColor(palette.sec)
                              + Text(verbatim: chip.value).foregroundColor(palette.text).bold())

@@ -49,16 +49,18 @@ struct GlassMacDestinationScreen: View {
 
                 GlassPanel {
                     Link(destination: macAppURL) {
-                        GlassRow(title: String(localized: "Get Health.md for Mac")) {
+                        // "App Store" sits under the title rather than beside it, so the title
+                        // keeps one line on a phone.
+                        GlassRow(
+                            title: String(localized: "Get Health.md for Mac"),
+                            subtitle: String(localized: "Mac App Store")
+                        ) {
                             GlassIconTile(systemImage: "desktopcomputer", color: .settingsTileBlue)
                         } trailing: {
-                            HStack(spacing: 8) {
-                                Text("App Store").glassFont(.body).foregroundStyle(palette.muted)
-                                Image(systemName: "arrow.up.right")
-                                    .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
-                                    .foregroundStyle(palette.muted)
-                                    .accessibilityHidden(true)
-                            }
+                            Image(systemName: "arrow.up.right")
+                                .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
+                                .foregroundStyle(palette.muted)
+                                .accessibilityHidden(true)
                         }
                     }
                     .buttonStyle(.plain)
@@ -70,7 +72,7 @@ struct GlassMacDestinationScreen: View {
                         NotificationCenter.default.post(name: .resetMacConnectionState, object: nil)
                     } label: {
                         GlassRow(
-                            title: String(localized: "Reset Mac connection and export state"),
+                            title: String(localized: "Reset Mac connection"),
                             subtitle: String(localized: "Clears pending exports and the saved Mac connection. Your settings are kept.")
                         ) {
                             GlassIconTile(systemImage: "arrow.counterclockwise", color: .settingsTileBlue)
@@ -230,30 +232,34 @@ struct GlassMacDestinationScreen: View {
             GlassSectionLabel(title: String(localized: "Connect by IP"))
             GlassPanel {
                 VStack(alignment: .leading, spacing: 0) {
-                    labelledField(String(localized: "Mac IP or Tailscale address")) {
+                    GlassLabeledField(label: String(localized: "Mac IP or Tailscale address")) {
                         TextField(String("100.64.0.12"), text: $manualMacHost)
+                            .glassFont(.monoBody)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .keyboardType(.URL)
                             .accessibilityLabel(String(localized: "Mac IP or Tailscale address"))
                     }
-                    labelledField(String(localized: "Port"), showsDivider: true) {
+                    GlassLabeledField(
+                        label: String(localized: "Port"),
+                        helper: ManualConnectionPort.parse(manualMacPort) == nil
+                            ? String(localized: "Enter a port from 1 to 65535.") : nil,
+                        helperIsError: true,
+                        showsDivider: true
+                    ) {
                         TextField(String(SyncService.manualIPPort), text: $manualMacPort)
+                            .glassFont(.monoBody)
                             .keyboardType(.numberPad)
                             .accessibilityLabel(String(localized: "Port"))
-                        if ManualConnectionPort.parse(manualMacPort) == nil {
-                            Text("Enter a port from 1 to 65535.")
-                                .glassFont(.rowSubtitle)
-                                .foregroundStyle(palette.coral)
-                        }
                     }
-                    labelledField(String(localized: "Pairing code"), showsDivider: true) {
+                    GlassLabeledField(label: String(localized: "Pairing code"), showsDivider: true) {
                         SecureField(
                             syncService.hasSavedManualIPConnection
                                 ? String(localized: "Pairing code (not required)")
                                 : String(localized: "From Mac → Manual IP"),
                             text: $manualPairingCode
                         )
+                        .glassFont(.body)
                         .keyboardType(.numberPad)
                         .accessibilityLabel(String(localized: "Pairing code"))
                     }
@@ -285,32 +291,6 @@ struct GlassMacDestinationScreen: View {
             Text("On the Mac, open Mac Destination, enable Manual IP Connections and generate a pairing code.")
                 .glassFont(.rowSubtitle)
                 .foregroundStyle(palette.muted)
-        }
-    }
-
-    /// MacDestG's field: caption above, input below.
-    private func labelledField<Field: View>(
-        _ label: String,
-        showsDivider: Bool = false,
-        @ViewBuilder field: () -> Field
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).glassFont(.caption).foregroundStyle(palette.muted)
-                .accessibilityHidden(true)
-            field()
-                .textFieldStyle(.plain)
-                .glassFont(.body)
-                .foregroundStyle(palette.text)
-                .frame(minHeight: 28)
-        }
-        .padding(.horizontal, GlassMetrics.panelPadding)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) {
-            if showsDivider {
-                Rectangle().fill(palette.line).frame(height: 1)
-                    .padding(.horizontal, GlassMetrics.panelPadding)
-            }
         }
     }
 

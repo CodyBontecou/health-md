@@ -119,7 +119,12 @@ steps:
     args:
       x: 0.803
       y: 0.163
-  - await: { visible: { text: "ISO 8601 (2026-01-13)" } }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.formatCustom.dateFormat
+      expectedText: "ISO 8601 (2026-01-13)"
   - await: { idle: true }
   - tool: await-ui-element
     args:
@@ -130,7 +135,7 @@ steps:
       textMatch: equals
 
   - echo: Open the Date format menu and choose EU Dash. Expect a DD-MM-YYYY preview
-  - tap: { text: "ISO 8601 (2026-01-13)" }
+  - tap: { id: glass.formatCustom.dateFormat }
   - tap: { text: "EU Dash (13-01-2026)" }
   - tool: await-ui-element
     args:
@@ -141,7 +146,7 @@ steps:
       textMatch: equals
 
   - echo: Choose Custom pattern. Expect the field seeded with {day}-{month}-{year} and the same DD-MM-YYYY preview
-  - tap: { text: "EU Dash (13-01-2026)" }
+  - tap: { id: glass.formatCustom.dateFormat }
   - tap: { text: Custom pattern }
   - tool: await-ui-element
     args:
@@ -203,7 +208,12 @@ steps:
     args:
       x: 0.5
       y: 0.316
-  - await: { visible: { text: "ISO 8601 (2026-01-13)" } }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.formatCustom.dateFormat
+      expectedText: "ISO 8601 (2026-01-13)"
   - tool: await-ui-element
     args:
       condition: hidden

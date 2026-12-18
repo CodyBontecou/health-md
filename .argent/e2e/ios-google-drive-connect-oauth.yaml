@@ -78,8 +78,9 @@ steps:
       timeoutMs: 8000
   - await: { idle: true }
   - echo: "Output: open the Destination menu. Expect a Google Drive option"
-  - tap:
-      text: Vault on this iPhone
+  # The Destination menu's label is SwiftUI text the runner tree does not carry, so this is a
+  # point tap at the row's describe centre.
+  - tap: { x: 0.71, y: 0.215 } # Destination menu (glass.output.destination)
   - tool: await-ui-element
     args:
       condition: visible
@@ -97,20 +98,19 @@ steps:
         identifier: glass.output.connectGoogleDrive
       timeoutMs: 8000
   - await: { idle: true }
-  # GoogleDriveProfileBindingValidation reports configuration_missing before anything else, so
-  # this folder prompt appears only when the build carries a usable client configuration.
+  # With a usable client configuration and no folder bound, the Drive folder row reads
+  # "Not chosen" and no configuration_missing banner shows (the banner only appears for a
+  # missing configuration or a problem with a bound folder).
   - tool: await-ui-element
     args:
       condition: text
       selector:
-        role: StaticText
-        text: Select a Google Drive folder
-      expectedText: Select a Google Drive folder
-      textMatch: equals
+        identifier: glass.output.googleDriveFolder
+      expectedText: Not chosen
       timeoutMs: 5000
   - echo: Tap Connect & Choose Folder. Expect the sensitive-data disclosure with
       Continue to Google
-  - tap: { x: 0.5005, y: 0.3335 } # Connect & Choose Folder (glass.output.connectGoogleDrive, frame 0.080,0.306,0.841,0.055)
+  - tap: { x: 0.5, y: 0.345 } # Connect & Choose Folder (glass.output.connectGoogleDrive, centre from describe)
   - tool: await-ui-element
     args:
       condition: visible
@@ -130,6 +130,9 @@ steps:
       selector:
         text: Wants to Use
       timeoutMs: 15000
+    # The system alert ignores a tap while it animates in (a replay on 2026-12-17 left it open);
+    # the runner cannot read springboard's tree to await idle, so give it a fixed settle.
+    delayMs: 1500
   - echo: "System alert: Health.md wants to use accounts.google.com. Tap Continue.
       Expect Google's sign-in page for Health.md (test)"
   - tap: { x: 0.684, y: 0.5935 } # Continue on the system sign-in alert (springboard, frame 0.510,0.566,0.348,0.055)
