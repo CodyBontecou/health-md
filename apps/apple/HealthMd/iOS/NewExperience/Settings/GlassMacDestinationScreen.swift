@@ -65,6 +65,21 @@ struct GlassMacDestinationScreen: View {
                     .accessibilityIdentifier("glass.macDestination.getMacApp")
                 }
 
+                GlassPanel {
+                    Button {
+                        NotificationCenter.default.post(name: .resetMacConnectionState, object: nil)
+                    } label: {
+                        GlassRow(
+                            title: String(localized: "Reset Mac connection and export state"),
+                            subtitle: String(localized: "Clears pending exports and the saved Mac connection. Your settings are kept.")
+                        ) {
+                            GlassIconTile(systemImage: "arrow.counterclockwise", color: .settingsTileBlue)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("glass.macDestination.reset")
+                }
+
                 if let error = syncService.lastError {
                     GlassBanner(
                         title: String(localized: "Connection Error"),
