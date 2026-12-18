@@ -26,7 +26,7 @@ tags:
 
 Garmin documents a connection from Garmin Connect into Health Connect for **Android 14 or later**. It is one-way: records go from Garmin Connect to Health Connect, and sharing happens after a successful sync of your Garmin device with Garmin Connect. Available records depend on the device, app version and permissions.
 
-Because Garmin does not read data back, weight from another scale app or workouts recorded in another app will not flow into Garmin Connect through Health Connect. Some third-party guides tell you to enable **Read and Write** for Garmin; Garmin's own description is one-way, so write is the permission that matters.
+Because Garmin does not read data back, weight from another scale app or workouts recorded in another app will not flow into Garmin Connect through Health Connect.
 
 ## How do I connect Garmin Connect to Health Connect?
 
@@ -43,7 +43,7 @@ Because Garmin does not read data back, weight from another scale app or workout
 | Steps | Yes, as an example | Garmin Connect, after a device sync |
 | Heart rate | Yes, as an example | Garmin Connect, after a device sync |
 | Sleep stages | Yes, as an example | Garmin Connect, after a device sync |
-| Weight | Yes, as an example | Garmin Connect (weight you log in or sync to Garmin) |
+| Weight | Yes, as an example | Garmin Connect, after a device sync |
 | Body Battery, Training Readiness, HRV Status, stress scores, GPS routes | Not listed by Garmin | Not listed |
 
 Garmin's FAQ gives these as examples; this page does not claim more than Garmin publishes, and "not listed" does not mean a feature is blocked. If a value matters to you, check whether it actually appears in Health Connect for a completed day. For the scores and activity files, see [Export Garmin data](/blog/export-garmin-connect-data/).
@@ -55,7 +55,7 @@ Garmin's FAQ gives these as examples; this page does not claim more than Garmin 
 3. **Not live.** Expect data after each sync, not in real time.
 4. **Write permission.** In Health Connect, open the Garmin Connect app entry and confirm the category (for example Sleep or Heart rate) is allowed.
 5. **Older history.** Garmin does not document a backfill of past data, so don't assume earlier days will appear.
-6. **Duplicates.** If Google Health/Fitbit, Samsung Health or another app also writes steps or sleep, totals can double. Health Connect lets you order the apps that write a data type; see Google's [Health Connect help](https://support.google.com/android/answer/12201227) and your phone's Health Connect **Data and access** screens for the app priority setting, and turn off writing for the app you don't want.
+6. **Duplicates.** If Google Health/Fitbit, Samsung Health or another app also writes steps or sleep, totals can double. Health Connect lets you order the apps that write a data type; see Google's [Manage your Health Connect data](https://support.google.com/android/answer/12990553) page, section "Data sources and priority", and turn off writing for the app you don't want.
 7. **Still stuck?** Use Garmin's support page, since device and app-version differences are theirs to document.
 
 ## Can Health Connect send data back to Garmin?
@@ -112,6 +112,7 @@ The local folder export needs no Health.md account and creates no Health.md serv
 
 - [Garmin: Sharing Your Garmin Connect Data With Health Connect](https://support.garmin.com/en-US/?faq=JToBEy0jfe6pIygark2Ui5) (via our existing ledger, 2026-10-30)
 - [Google Android Help: Get started with Health Connect](https://support.google.com/android/answer/12201227)
+- [Google Android Help: Manage your Health Connect data](https://support.google.com/android/answer/12990553)
 - [Android Developers: read older data](https://developer.android.com/health-and-fitness/health-connect/read-data#read-older-data)
 
 Health.md publishes this page and makes one of the apps mentioned.
