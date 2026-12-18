@@ -76,8 +76,54 @@ class OnboardingFlowTest {
         val weekly = PurchaseOffer("w", "$2.99", PurchasePlan.WEEKLY)
         val yearly = PurchaseOffer("y", "$29.99", PurchasePlan.YEARLY, hasSevenDayTrial = true)
         assertThat(OnboardingFlow.trialOffer(listOf(weekly, yearly))).isEqualTo(yearly)
-        assertThat(OnboardingFlow.trialOffer(listOf(weekly))).isNull()
         assertThat(OnboardingFlow.trialOffer(emptyList())).isNull()
+    }
+
+    @Test
+    fun aTrialIneligibleAccountIsSoldTheBasePlanInsteadOfWaitingForATrial() {
+        // Play omits the trial offer for an account that already had a subscription in this app.
+        // Make it daily must still be payable: yearly base plan first, then weekly.
+        val weekly = PurchaseOffer("w", "$2.99", PurchasePlan.WEEKLY)
+        val yearly = PurchaseOffer("y", "$29.99", PurchasePlan.YEARLY)
+        val lifetime = PurchaseOffer("l", "$49.99", PurchasePlan.LIFETIME)
+        val offers = listOf(weekly, yearly, lifetime)
+        val subscription = OnboardingFlow.trialOffer(offers)
+
+        assertThat(subscription).isEqualTo(yearly)
+        assertThat(subscription!!.hasSevenDayTrial).isFalse()
+        assertThat(OnboardingFlow.trialOffer(listOf(weekly, lifetime))).isEqualTo(weekly)
+        assertThat(OnboardingFlow.trialOffer(listOf(lifetime))).isNull()
+        // Lifetime stays on offer beside the subscription.
+        val life = OnboardingFlow.lifetimeOffer(offers)
+        assertThat(OnboardingFlow.showsDailyChoice(subscription, life)).isTrue()
+        assertThat(OnboardingFlow.dailyPurchaseOffer(DailyChoice.TRIAL, subscription, life)).isEqualTo(yearly)
+        assertThat(OnboardingFlow.dailyPurchaseOffer(DailyChoice.LIFETIME, subscription, life)).isEqualTo(lifetime)
+    }
+
+    @Test
+    fun lifetimeIsOfferedBesideTheTrialWithoutStartingIt() {
+        val weekly = PurchaseOffer("w", "$2.99", PurchasePlan.WEEKLY, hasSevenDayTrial = true)
+        val yearly = PurchaseOffer("y", "$29.99", PurchasePlan.YEARLY, hasSevenDayTrial = true)
+        val lifetime = PurchaseOffer("l", "$49.99", PurchasePlan.LIFETIME)
+        val offers = listOf(weekly, yearly, lifetime)
+        val trial = OnboardingFlow.trialOffer(offers)
+        val life = OnboardingFlow.lifetimeOffer(offers)
+
+        assertThat(life).isEqualTo(lifetime)
+        assertThat(OnboardingFlow.showsDailyChoice(trial, life)).isTrue()
+        assertThat(OnboardingFlow.dailyPurchaseOffer(DailyChoice.TRIAL, trial, life)).isEqualTo(yearly)
+        assertThat(OnboardingFlow.dailyPurchaseOffer(DailyChoice.LIFETIME, trial, life)).isEqualTo(lifetime)
+    }
+
+    @Test
+    fun withoutBothPricesTheStepKeepsTheTrialOnly() {
+        val yearly = PurchaseOffer("y", "$29.99", PurchasePlan.YEARLY, hasSevenDayTrial = true)
+        val lifetime = PurchaseOffer("l", "$49.99", PurchasePlan.LIFETIME)
+        assertThat(OnboardingFlow.lifetimeOffer(listOf(yearly))).isNull()
+        assertThat(OnboardingFlow.showsDailyChoice(yearly, null)).isFalse()
+        assertThat(OnboardingFlow.showsDailyChoice(null, lifetime)).isFalse()
+        // A stale Lifetime selection never buys Lifetime once the choice is hidden.
+        assertThat(OnboardingFlow.dailyPurchaseOffer(DailyChoice.LIFETIME, yearly, null)).isEqualTo(yearly)
     }
 
     @Test

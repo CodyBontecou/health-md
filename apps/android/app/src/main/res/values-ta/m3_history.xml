@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">வெற்றி</string>
+    <string name="m3_history_status_partial">பகுதியளவு</string>
+    <string name="m3_history_status_failed">தோல்வி</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">Miejsce docelowe kliniki</string>
+    <string name="m3_schedule_clinic_destination_body">Tym miejscem docelowym zarządza Twoja klinika. Użyj opcji Dostęp kliniki, aby je wybrać lub zarządzać udostępnianiem. Inne miejsca docelowe wymagają własnego dostępu do Health.md.</string>
+</resources>

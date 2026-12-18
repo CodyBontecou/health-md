@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Részletesség</string>
+    <string name="m3_tools_diagnostics_subsystem">Alrendszer</string>
+    <string name="m3_tools_diagnostics_time_range">Időtartomány</string>
+    <string name="m3_tools_diagnostics_events">Legutóbbi események</string>
+    <string name="m3_tools_diagnostics_files">Csomag fájljai</string>
+    <string name="m3_tools_direct_cli_pairing">Párosítás a számítógéppel</string>
+    <string name="m3_tools_direct_cli_manual">Megadás kézzel</string>
+    <string name="m3_tools_direct_cli_computer">Párosított számítógép</string>
+    <string name="m3_tools_direct_cli_export">Exportálás</string>
+    <string name="m3_tools_clinic_title">Klinikai hozzáférés</string>
+    <string name="m3_tools_clinic_intro">A klinikája támogathatja az adatok továbbítását a jóváhagyott végpontjára. Ön dönti el, mit oszt meg. A többi exportálási célhelyhez saját Health.md-hozzáférés szükséges.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Oldja fel a telefonját, és próbálja újra. A klinikai hozzáférést nem sikerült biztonságosan beolvasni.</string>
+    <string name="m3_tools_clinic_fallback_name">Klinika</string>
+    <string name="m3_tools_clinic_sharing">Megosztás</string>
+    <string name="m3_tools_clinic_allow_sharing">Megosztás engedélyezése ezzel a klinikával</string>
+    <string name="m3_tools_clinic_sharing_description">Csak a Health.md-ben kiválasztott mérőszámok és dátumok kerülnek elküldésre. Az ütemezés a mentett kijelölést használja. A megosztás kikapcsolása leállítja a jövőbeli klinikai feltöltéseket, de nem törli a klinika által már megkapott másolatokat.</string>
+    <string name="m3_tools_clinic_upload_token">Klinikai feltöltési token (nem kötelező)</string>
+    <string name="m3_tools_clinic_upload_token_description">Ha a klinikája személyes feltöltési tokent adott, írja be ide. Biztonságosan tárolódik, és csak a klinika jóváhagyott végpontjához használatos.</string>
+    <string name="m3_tools_clinic_use_destination">Klinikai célhely használata</string>
+    <string name="m3_tools_clinic_sync_requests">Szinkronizálási kérések</string>
+    <string name="m3_tools_clinic_allow_sync">Szinkronizálási kérések engedélyezése ettől a klinikától</string>
+    <string name="m3_tools_clinic_sync_description">A klinikája értesítést küldhet a legfrissebb adatai kéréséhez. Addig nem kerül semmi elküldésre, amíg rá nem koppint; ezután a tegnapi és a mai nap adatai megosztásra kerülnek a klinikával. Kikapcsolva nem érkeznek új kérések.</string>
+    <string name="m3_tools_clinic_invitation">Meghívó</string>
+    <string name="m3_tools_clinic_invitation_code">Meghívókód</string>
+    <string name="m3_tools_clinic_accept_invitation">Meghívó elfogadása</string>
+    <string name="m3_tools_clinic_not_configured">A klinikai hozzáférés nincs beállítva a Health.md ezen verziójában.</string>
+    <string name="m3_tools_clinic_enrollment_pending">A meghívója biztonságosan el van mentve. A regisztráció befejezéséhez próbálja újra; nincs szükség új kódra.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Regisztráció újrapróbálása</string>
+    <string name="m3_tools_clinic_refresh">Klinikai hozzáférés frissítése</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Klinika leválasztása</string>
+    <string name="m3_tools_clinic_error">Nem sikerült frissíteni a klinikai hozzáférést. Ellenőrizze a kapcsolatot, vagy próbálja újra a mentett regisztrációt.</string>
+    <string name="m3_tools_clinic_disconnect_question">Leválasztja ezt a klinikát?</string>
+    <string name="m3_tools_clinic_disconnect_body">A klinika által támogatott megosztás leáll. A saját vásárolt hozzáférése és a helyi egészségügyi adatai megmaradnak.</string>
+    <string name="m3_tools_clinic_disconnect">Leválasztás</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Először engedélyezze a megosztást ezzel a klinikával.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">A szinkronizálási kérések nem érhetők el a Health.md ezen verziójában.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Az értesítési engedély nem lett megadva. Engedélyezze a Health.md értesítéseit a Beállításokban.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Az értesítési szolgáltatás nem érhető el. Próbálja újra később.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">A klinika nem érhető el. Próbálja újra később.</string>
+    <string name="m3_tools_clinic_sync_storage">Oldja fel a telefonját, és próbálja újra. A kérés kulcsát nem sikerült biztonságosan tárolni.</string>
+</resources>

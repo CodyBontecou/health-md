@@ -43,12 +43,15 @@ class TestModeTest {
                 TestMode.KEY_PURCHASE_UNLOCKED to "false",
                 TestMode.KEY_FREE_EXPORTS_USED to " 1 ",
                 TestMode.KEY_STATIC_PURCHASE_PRICES to "yes",
+                TestMode.KEY_TRIAL_INELIGIBLE to "1",
             ),
         )!!
         assertThat(scenario.onboardingCompleted).isFalse()
         assertThat(scenario.purchaseUnlocked).isFalse()
         assertThat(scenario.freeExportsUsed).isEqualTo(1)
         assertThat(scenario.staticPurchasePrices).isTrue()
+        assertThat(scenario.trialIneligible).isTrue()
+        assertThat(TestMode.parse(mapOf(TestMode.EXTRA_ENABLED to "true"))!!.trialIneligible).isFalse()
 
         val notCompleted = TestMode.parse(
             mapOf(TestMode.EXTRA_ENABLED to "true", TestMode.KEY_HAS_COMPLETED_ONBOARDING to "false"),
@@ -127,5 +130,33 @@ class TestModeTest {
         assertThat(settings.isPurchased.first()).isFalse()
         assertThat(entitlements.isUnlocked.value).isFalse()
         assertThat(settings.getFreeExportsUsed()).isEqualTo(1)
+    }
+
+    @Test
+    fun plainQaLaunchIsSyntheticUnlockedAndOnboarded() {
+        val scenario = TestMode.parse(TestMode.withDefaultQaLaunch(emptyMap()))!!
+        assertThat(scenario.healthAuthorized).isTrue()
+        assertThat(scenario.purchaseUnlocked).isTrue()
+        assertThat(scenario.onboardingCompleted).isTrue()
+        assertThat(scenario.exportFolderName).isEqualTo(TestMode.QA_FOLDER_NAME)
+    }
+
+    @Test
+    fun plainLaunchIsQaOnlyForBrandNewOrSyntheticFolderState() {
+        val synthetic = "content://com.healthmd.testmode/tree/QA%20Notes"
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = false, storedFolderUri = null)).isTrue()
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = true, storedFolderUri = synthetic)).isTrue()
+        // Real state (onboarded with a real folder, or none) stays outside test mode.
+        val real = "content://com.android.externalstorage.documents/tree/primary%3ANotes"
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = true, storedFolderUri = real)).isFalse()
+        assertThat(TestMode.shouldDefaultToQa(onboardingCompleted = true, storedFolderUri = null)).isFalse()
+    }
+
+    @Test
+    fun explicitUitestingValueIsNeverOverridden() {
+        val off = mapOf(TestMode.EXTRA_ENABLED to "false")
+        assertThat(TestMode.parse(TestMode.withDefaultQaLaunch(off))).isNull()
+        val onboarding = mapOf(TestMode.EXTRA_ENABLED to "true", TestMode.KEY_SHOW_ONBOARDING to "true")
+        assertThat(TestMode.parse(TestMode.withDefaultQaLaunch(onboarding))!!.showsOnboarding).isTrue()
     }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">設定檔排程</string>
+    <string name="a11y_profiles_empty">尚無匯出設定檔。</string>
+    <string name="a11y_profiles_add">依目前設定建立新設定檔</string>
+    <string name="a11y_profiles_none_enabled">未啟用任何設定檔排程。</string>
+    <string name="a11y_profiles_edit">編輯排程</string>
+    <string name="a11y_profiles_edit_named">編輯 %1$s 的排程</string>
+    <string name="a11y_profiles_delete">刪除</string>
+    <string name="a11y_profiles_delete_named">刪除設定檔 %1$s</string>
+    <string name="a11y_profiles_schedule_named">排程 %1$s</string>
+    <string name="a11y_profiles_save">儲存</string>
+    <string name="a11y_profiles_delete_title">要刪除「%1$s」嗎?</string>
+    <string name="a11y_profiles_delete_body">其已儲存的設定和排程將被移除。無法刪除最後一個設定檔。</string>
+    <string name="a11y_profiles_cadence_unit">頻率單位</string>
+    <string name="a11y_profiles_days">天</string>
+    <string name="a11y_profiles_weeks">週</string>
+    <string name="a11y_profiles_months">月</string>
+    <string name="a11y_profiles_weekday">星期</string>
+    <string name="a11y_profiles_hour">時</string>
+    <string name="a11y_profiles_minute">分</string>
+    <string name="a11y_profiles_lookback">回溯天數(1–30)</string>
+    <string name="a11y_profiles_every_days">每 N 天</string>
+    <string name="a11y_profiles_every_weeks">每 N 週</string>
+    <string name="a11y_profiles_every_months">每 N 個月</string>
+</resources>

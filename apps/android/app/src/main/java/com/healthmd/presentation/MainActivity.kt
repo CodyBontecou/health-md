@@ -34,6 +34,7 @@ import com.healthmd.widget.refresh.HealthWidgetLifecycleCoordinator
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
@@ -93,7 +94,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        TestMode.configure(intent.extras)?.let { scenario ->
+        val plainQaLaunch = BuildConfig.TEST_MODE_AVAILABLE && runBlocking {
+            TestMode.isPlainQaLaunch(
+                intent.extras,
+                onboardingCompleted = settingsRepository.hasCompletedOnboarding.first(),
+                storedFolderUri = settingsRepository.exportFolderUri.first(),
+            )
+        }
+        TestMode.configure(intent.extras, plainLaunchIsQa = plainQaLaunch)?.let { scenario ->
             // Seed before navigation resolves its start route; only the isolated e2e app gets here.
             runBlocking { TestModeSeeder.seed(scenario, settingsRepository, entitlementRepository.get()) }
             if (scenario.resetsChangelogMediaPreference) {
@@ -103,6 +111,7 @@ class MainActivity : ComponentActivity() {
         StaticPurchasePreview.configure(
             intent.getBooleanExtra(StaticPurchasePreview.EXTRA, false) ||
                 TestMode.scenario?.staticPurchasePrices == true,
+            trialEligible = TestMode.scenario?.trialIneligible != true,
         )
         com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
             intent.getStringExtra(com.healthmd.presentation.settings.SubscriptionStatusPreview.EXTRA),

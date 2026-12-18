@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">கிளினிக் இலக்கு</string>
+    <string name="m3_schedule_clinic_destination_body">இந்த இலக்கை உங்கள் கிளினிக் நிர்வகிக்கிறது. அதைத் தேர்ந்தெடுக்க அல்லது பகிர்வை நிர்வகிக்க கிளினிக் அணுகலைப் பயன்படுத்தவும். பிற இலக்குகளுக்கு உங்கள் சொந்த Health.md அணுகல் தேவை.</string>
+</resources>

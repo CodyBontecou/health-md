@@ -72,7 +72,8 @@ struct GlassOutputScreen: View {
                     title: String(localized: "Destination"),
                     selection: $target,
                     options: [.localIPhoneFolder, .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway],
-                    label: Self.targetTitle
+                    label: Self.targetTitle,
+                    identifier: "glass.output.destination"
                 )
                 destinationBinding
                 GlassTemplateField(title: String(localized: "Subfolder"), text: subfolder)
@@ -89,6 +90,12 @@ struct GlassOutputScreen: View {
                     title: String(localized: "Filename"),
                     text: $draft.filenameFormat,
                     tokens: Self.dateTokens
+                )
+                GlassTemplateField(
+                    title: String(localized: "Filename prefix"),
+                    text: filenamePrefix,
+                    placeholder: String(localized: "None"),
+                    identifier: "glass.output.filenamePrefix"
                 )
                 GlassToggleRow(
                     title: String(localized: "Format folders"),
@@ -386,6 +393,15 @@ struct GlassOutputScreen: View {
         }
     }
 
+    /// Edits the prefix through the same sanitiser the exporter applies, so invalid
+    /// file-name characters never reach the stored profile.
+    private var filenamePrefix: Binding<String> {
+        Binding(
+            get: { draft.filenamePrefix },
+            set: { draft.filenamePrefix = AdvancedExportSettings.sanitizedFilenamePrefix($0) }
+        )
+    }
+
     private var subfolder: Binding<String> {
         Binding(
             get: { draft.healthSubfolder ?? "" },
@@ -404,7 +420,7 @@ struct GlassOutputScreen: View {
     private var invalidReason: String? {
         driveInvalidReason ?? AutomationOutputPathValidation.invalidReason(
             folders: [draft.healthSubfolder ?? "", draft.folderStructure],
-            filename: draft.filenameFormat
+            filename: draft.filenamePrefix + draft.filenameFormat
         )
     }
 

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s güncellendi</string>
+    <string name="changelog_title">Değişiklik günlüğü</string>
+    <string name="changelog_media">Medya</string>
+    <string name="changelog_added">Eklendi</string>
+    <string name="changelog_changed">Değişti</string>
+    <string name="changelog_fixed">Düzeltildi</string>
+    <string name="changelog_removed">Kaldırıldı</string>
+    <string name="changelog_security">Güvenlik</string>
+    <string name="changelog_show_video">Videoyu göster</string>
+    <string name="changelog_hide_video">Videoyu gizle</string>
+    <string name="changelog_show_gif">GIF\'i göster</string>
+    <string name="changelog_hide_gif">GIF\'i gizle</string>
+    <string name="changelog_show_image">Görseli göster</string>
+    <string name="changelog_hide_image">Görseli gizle</string>
+    <string name="changelog_badge_video">VİDEO</string>
+    <string name="changelog_badge_image">GÖRSEL</string>
+    <string name="changelog_full">Tüm değişiklik günlüğü</string>
+    <string name="changelog_done">Bitti</string>
+    <string name="changelog_play">Oynat</string>
+    <string name="changelog_pause">Duraklat</string>
+    <string name="changelog_settings_subtitle">Değişiklik günlüğünü oku</string>
+</resources>

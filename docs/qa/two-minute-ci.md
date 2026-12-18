@@ -31,7 +31,10 @@ because source-only checkouts deliberately omit linked media.
 Each group has a 90-second process deadline. The aggregate command has a 110-second
 limit. Dependency installation is inside the groups. Source checkout, toolchain setup,
 cache restoration/saving and final reporting count against the 120-second workflow
-limit, measured from creation (including queue time). The final gate rejects absent,
+limit, measured from creation (including queue time). When another workflow calls CI
+(the Android/Apple release qualification jobs), the clock starts when the CI job is
+queued, so the caller's earlier jobs are not counted; queue time still is. If that job
+cannot be identified, the stricter run-creation clock applies. The final gate rejects absent,
 stale, dirty-source, skipped, failed or over-budget group receipts.
 
 There is no extra gate job, runner handoff or artifact transfer between groups.
@@ -56,6 +59,18 @@ claim. No health data is introduced into Wake.
 
 Explicit diagnostic commands and historical test sources remain available. None is
 moved to a mandatory nightly or revived as a hidden release regression matrix.
+The retained native/web/Rust lanes (`scripts/ci/{android,apple,web,rust}.sh`) run in
+the informational `.github/workflows/nightly.yml` (nightly on main and by manual
+dispatch). It never runs on PRs and gates neither merges nor releases; a failure opens
+or comments on one issue labeled `ci-nightly`, and the next green run closes it.
+
+Retries: a failing test is retried once on CI, never the whole group. Vitest
+(`--retry=1` when `CI=true`) covers Practice and Wake, Playwright `retries` covers the
+Practice browser tests, the Gradle test-retry plugin (added only by
+`apps/android/scripts/ci-gradle.init.gradle`, only when `CI=true`) covers the Android
+JVM tests, and `xcodebuild -retry-tests-on-failure -test-iterations 2` covers the
+macOS smoke tests. `verify_junit.py` and `verify_xcresult.py` accept a pass on the
+retry and list those tests in the job summary.
 Store signing, packaging, artifact provenance and publication remain separate release
 operations. The component reusable workflow interfaces invoke this same portable gate.
 

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_nav_report_requires_access">Jelentés mentéséhez vagy megosztásához saját Health.md-hozzáférés szükséges.</string>
+</resources>

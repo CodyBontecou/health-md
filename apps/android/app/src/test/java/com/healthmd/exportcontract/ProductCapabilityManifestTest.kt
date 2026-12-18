@@ -50,6 +50,7 @@ class ProductCapabilityManifestTest {
                 "automation.watch-direct-api-sync",
                 "direct.cli_agent_push_wake",
                 "export.custom-date-property-pattern",
+                "export.filename-prefix",
                 "export.range-summary",
                 "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
@@ -136,6 +137,7 @@ class ProductCapabilityManifestTest {
 
     private companion object {
         val sharedCapabilities = setOf(
+            "analytics.app-milestones",
             "support.native-review-introduction",
             "support.local-reporting-fallback",
         "account.clinic-sponsored-access",
@@ -205,6 +207,7 @@ class ProductCapabilityManifestTest {
             "direct.cli_agent_push_wake",
             "export.coverage-calendar",
             "export.custom-date-property-pattern",
+            "export.filename-prefix",
             "export.scheduled-incremental-days",
             "export.range-summary",
             "setup.share-portable-configuration",

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Tingkat detail</string>
+    <string name="m3_tools_diagnostics_subsystem">Subsistem</string>
+    <string name="m3_tools_diagnostics_time_range">Rentang waktu</string>
+    <string name="m3_tools_diagnostics_events">Peristiwa terbaru</string>
+    <string name="m3_tools_diagnostics_files">File bundel</string>
+    <string name="m3_tools_direct_cli_pairing">Pasangkan dengan komputer Anda</string>
+    <string name="m3_tools_direct_cli_manual">Masukkan secara manual</string>
+    <string name="m3_tools_direct_cli_computer">Komputer yang dipasangkan</string>
+    <string name="m3_tools_direct_cli_export">Ekspor</string>
+    <string name="m3_tools_clinic_title">Akses klinik</string>
+    <string name="m3_tools_clinic_intro">Klinik Anda dapat mensponsori pengiriman ke endpoint yang disetujuinya. Anda yang memilih apa yang dibagikan. Tujuan ekspor lain memerlukan akses Health.md Anda sendiri.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Buka kunci ponsel Anda dan coba lagi. Akses klinik tidak dapat dibaca dengan aman.</string>
+    <string name="m3_tools_clinic_fallback_name">Klinik</string>
+    <string name="m3_tools_clinic_sharing">Berbagi</string>
+    <string name="m3_tools_clinic_allow_sharing">Izinkan berbagi dengan klinik ini</string>
+    <string name="m3_tools_clinic_sharing_description">Hanya metrik dan tanggal yang Anda pilih di Health.md yang akan dikirim. Penjadwalan menggunakan pilihan tersimpan Anda. Mematikan berbagi menghentikan unggahan klinik berikutnya; salinan yang sudah diterima klinik tidak dihapus.</string>
+    <string name="m3_tools_clinic_upload_token">Token unggah klinik (opsional)</string>
+    <string name="m3_tools_clinic_upload_token_description">Jika klinik Anda menyediakan token unggah pribadi, masukkan di sini. Token disimpan dengan aman dan hanya digunakan untuk endpoint klinik ini yang telah disetujui.</string>
+    <string name="m3_tools_clinic_use_destination">Gunakan tujuan klinik</string>
+    <string name="m3_tools_clinic_sync_requests">Permintaan sinkronisasi</string>
+    <string name="m3_tools_clinic_allow_sync">Izinkan permintaan sinkronisasi dari klinik ini</string>
+    <string name="m3_tools_clinic_sync_description">Klinik Anda dapat mengirim notifikasi yang meminta data terbaru Anda. Tidak ada yang dikirim sampai Anda mengetuknya; lalu data kemarin dan hari ini dibagikan dengan klinik ini. Mematikan ini menghentikan permintaan baru.</string>
+    <string name="m3_tools_clinic_invitation">Undangan</string>
+    <string name="m3_tools_clinic_invitation_code">Kode undangan</string>
+    <string name="m3_tools_clinic_accept_invitation">Terima undangan</string>
+    <string name="m3_tools_clinic_not_configured">Akses klinik belum dikonfigurasi di versi Health.md ini.</string>
+    <string name="m3_tools_clinic_enrollment_pending">Undangan Anda tersimpan dengan aman. Coba lagi untuk menyelesaikan pendaftaran; Anda tidak memerlukan kode baru.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Coba daftar lagi</string>
+    <string name="m3_tools_clinic_refresh">Segarkan akses klinik</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Putuskan klinik</string>
+    <string name="m3_tools_clinic_error">Tidak dapat memperbarui akses klinik. Periksa koneksi Anda, atau coba lagi pendaftaran yang tersimpan.</string>
+    <string name="m3_tools_clinic_disconnect_question">Putuskan klinik ini?</string>
+    <string name="m3_tools_clinic_disconnect_body">Berbagi yang disponsori klinik akan berhenti. Akses yang Anda beli sendiri dan data kesehatan lokal tetap tersedia.</string>
+    <string name="m3_tools_clinic_disconnect">Putuskan</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Izinkan berbagi dengan klinik ini terlebih dahulu.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">Permintaan sinkronisasi tidak tersedia di versi Health.md ini.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Izin notifikasi tidak diberikan. Izinkan notifikasi untuk Health.md di Pengaturan.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Layanan notifikasi tidak tersedia. Coba lagi nanti.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">Klinik Anda tidak dapat dijangkau. Coba lagi nanti.</string>
+    <string name="m3_tools_clinic_sync_storage">Buka kunci ponsel Anda dan coba lagi. Kunci permintaan tidak dapat disimpan dengan aman.</string>
+</resources>

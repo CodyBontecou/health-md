@@ -1079,6 +1079,41 @@ final class AdvancedExportSettingsNestedPersistenceTests: XCTestCase {
         XCTAssertEqual(reloaded.formatFolderPath(for: date, format: .json), "JSON/2026")
     }
 
+    func testFilenamePrefixAppliesSanitisesPersistsAndSurvivesSnapshot() throws {
+        let suiteName = "healthmd.tests.filename-prefix.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 9))!
+        let settings = LifecycleHarness.retain(AdvancedExportSettings(userDefaults: defaults))
+
+        XCTAssertEqual(settings.filenamePrefix, "")
+        XCTAssertEqual(settings.filename(for: date, format: .markdown), "2026-12-09.md")
+
+        settings.filenamePrefix = "hp-"
+        XCTAssertEqual(settings.filename(for: date, format: .markdown), "hp-2026-12-09.md")
+
+        settings.filenamePrefix = " a/b:c\\*?\"<>|{date}% "
+        XCTAssertEqual(settings.filenamePrefix, "abcdate")
+        XCTAssertEqual(AdvancedExportSettings.sanitizedFilenamePrefix("/:"), "")
+
+        settings.filenamePrefix = "hp-"
+        let reloaded = LifecycleHarness.retain(AdvancedExportSettings(userDefaults: defaults))
+        XCTAssertEqual(reloaded.filenamePrefix, "hp-")
+
+        let snapshot = ExportSettingsSnapshot.from(settings)
+        let data = try JSONEncoder().encode(snapshot)
+        XCTAssertEqual(try JSONDecoder().decode(ExportSettingsSnapshot.self, from: data).filenamePrefix, "hp-")
+        settings.filenamePrefix = ""
+        var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        legacy.removeValue(forKey: "filenamePrefix")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacy)
+        XCTAssertEqual(try JSONDecoder().decode(ExportSettingsSnapshot.self, from: legacyData).filenamePrefix, "")
+
+        settings.reset()
+        XCTAssertEqual(settings.filenamePrefix, "")
+    }
+
     func testTwoDigitYearPlaceholderFormatsFilenameAndFolderPath() throws {
         let suiteName = "healthmd.tests.two-digit-year-placeholder.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))

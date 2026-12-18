@@ -37,6 +37,15 @@ enum TestMode {
         #endif
     }
 
+    /// Debug builds only: run the synthetic lock-pending recovery scenario (`-UITEST_LOCK_PENDING_RECOVERY true`).
+    static var runsLockPendingRecoveryProbe: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_LOCK_PENDING_RECOVERY") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Whether the real first-run onboarding flow should remain visible in UI tests.
     static var showsOnboarding: Bool {
         env("UITEST_SHOW_ONBOARDING") == "true"
@@ -56,6 +65,25 @@ enum TestMode {
         return value == "true"
         #else
         nil
+        #endif
+    }
+
+    /// Debug builds only: start the synthetic UI-test vault empty (`-UITEST_RESET_TEST_VAULT true`),
+    /// so a journey never inherits files written by an earlier run.
+    static var resetsTestVault: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_RESET_TEST_VAULT") == "true"
+        #else
+        false
+        #endif
+    }
+
+    /// Debug builds only: start from an empty filename prefix (`-UITEST_RESET_FILENAME_PREFIX true`).
+    static var resetsFilenamePrefix: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_RESET_FILENAME_PREFIX") == "true"
+        #else
+        false
         #endif
     }
 
@@ -261,6 +289,16 @@ enum TestMode {
     /// Simulated pricing analytics transport. Supported values: "noop" or "offline".
     static var analyticsTransport: String {
         env("UITEST_ANALYTICS_TRANSPORT") ?? "noop"
+    }
+
+    /// Forces the app-milestones region rule (`opt-in` or `opt-out`) without asking
+    /// healthmd.app, so QA can see the Welcome notice or the Allow/No thanks prompt
+    /// (`-UITEST_ANALYTICS_REGION opt-in`). UI-test launches only; without it a UI-test
+    /// launch never looks up the region and Welcome shows neither. Milestones in these
+    /// runs are logged, never sent (docs/analytics/app-milestones.md).
+    static var analyticsRegionOverride: AppMilestoneRegionRule? {
+        guard isUITesting, let value = env("UITEST_ANALYTICS_REGION") else { return nil }
+        return AppMilestoneRegionRule(rawValue: value)
     }
 
     /// Simulated remote-config state. Supported values: "available" or "offline".

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_nav_report_requires_access">Du trenger din egen Health.md-tilgang for å lagre eller dele en rapport.</string>
+</resources>

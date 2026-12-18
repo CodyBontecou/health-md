@@ -180,6 +180,9 @@ fun OnboardingScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // Anonymous setup counts (Play): each step records once when it appears.
+    LaunchedEffect(state.step) { viewModel.onStepShown(state.step) }
+
     // Make it daily has no Back: the export already happened. Other steps step back in place.
     BackHandler(enabled = state.step != OnboardingStep.WELCOME) {
         viewModel.back()
@@ -304,7 +307,7 @@ fun OnboardingScreen(
                 actionError = state.healthConnectActionError,
                 onDismissError = viewModel::clearHealthConnectActionError,
                 onConnect = connectHealth,
-                onSkip = viewModel::next,
+                onSkip = viewModel::skipHealth,
                 onBack = { viewModel.back() },
             )
             OnboardingStep.FOLDER -> FolderStep(
@@ -330,8 +333,8 @@ fun OnboardingScreen(
                 onPickFolder = { pickFolder(true) },
                 onAddEndpoint = endpointsViewModel::openNew,
                 onEditEndpoint = { state.apiEndpoint?.let { endpointsViewModel.openEdit(it.id) } },
-                onContinue = viewModel::next,
-                onSkip = viewModel::next,
+                onContinue = viewModel::continueFromFolder,
+                onSkip = viewModel::skipFolder,
                 onBack = { viewModel.back() },
             )
             OnboardingStep.FIRST_NOTE -> FirstNoteStep(
@@ -350,7 +353,7 @@ fun OnboardingScreen(
                         FirstNoteAction.Finish, FirstNoteAction.FreeUsed -> viewModel.onNotesSaved(null)
                     }
                 },
-                onContinueWithoutSaving = { viewModel.onNotesSaved(null) },
+                onContinueWithoutSaving = viewModel::continueWithoutSaving,
                 onBack = { viewModel.back() },
             )
             OnboardingStep.DAILY -> DailyStep(
@@ -358,6 +361,9 @@ fun OnboardingScreen(
                 destinationLabel = state.destinationLabel,
                 offer = OnboardingFlow.dailyOffer(viewModel.distributionPolicy, state.hasPaidAccess),
                 trialOffer = state.trialOffer,
+                lifetimeOffer = state.lifetimeOffer,
+                choice = state.dailyChoice,
+                onChoose = viewModel::selectDailyChoice,
                 purchasesAvailable = state.purchasesAvailable,
                 isBusy = state.isPurchasing || state.isRestoring || state.isCompleting,
                 isRestoring = state.isRestoring,
@@ -367,7 +373,7 @@ fun OnboardingScreen(
                     withNotificationPrompt {
                         withBackgroundAccess {
                             viewModel.registerTrialCompletion(onComplete)
-                            context.findActivity()?.let(viewModel::startTrial)
+                            context.findActivity()?.let(viewModel::startDailyPurchase)
                         }
                     }
                 },

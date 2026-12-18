@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Detaljnivå</string>
+    <string name="m3_tools_diagnostics_subsystem">Delsystem</string>
+    <string name="m3_tools_diagnostics_time_range">Tidsrom</string>
+    <string name="m3_tools_diagnostics_events">Siste hendelser</string>
+    <string name="m3_tools_diagnostics_files">Filer i pakken</string>
+    <string name="m3_tools_direct_cli_pairing">Koble til datamaskinen din</string>
+    <string name="m3_tools_direct_cli_manual">Skriv inn manuelt</string>
+    <string name="m3_tools_direct_cli_computer">Tilkoblet datamaskin</string>
+    <string name="m3_tools_direct_cli_export">Eksporter</string>
+    <string name="m3_tools_clinic_title">Klinikktilgang</string>
+    <string name="m3_tools_clinic_intro">Klinikken din kan sponse levering til sitt godkjente endepunkt. Du velger hva som deles. Andre eksportdestinasjoner krever din egen Health.md-tilgang.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Lås opp telefonen og prøv igjen. Klinikktilgangen kunne ikke leses på en sikker måte.</string>
+    <string name="m3_tools_clinic_fallback_name">Klinikk</string>
+    <string name="m3_tools_clinic_sharing">Deling</string>
+    <string name="m3_tools_clinic_allow_sharing">Tillat deling med denne klinikken</string>
+    <string name="m3_tools_clinic_sharing_description">Bare målingene og datoene du velger i Health.md, sendes. Planlegging bruker det lagrede utvalget ditt. Hvis du slår av deling, stoppes fremtidige opplastinger til klinikken, men kopier klinikken allerede har mottatt, slettes ikke.</string>
+    <string name="m3_tools_clinic_upload_token">Opplastingstoken for klinikk (valgfritt)</string>
+    <string name="m3_tools_clinic_upload_token_description">Hvis klinikken din gir deg et personlig opplastingstoken, skriver du det inn her. Det lagres sikkert og brukes bare for denne klinikkens godkjente endepunkt.</string>
+    <string name="m3_tools_clinic_use_destination">Bruk klinikkens destinasjon</string>
+    <string name="m3_tools_clinic_sync_requests">Synkroniseringsforespørsler</string>
+    <string name="m3_tools_clinic_allow_sync">Tillat synkroniseringsforespørsler fra denne klinikken</string>
+    <string name="m3_tools_clinic_sync_description">Klinikken din kan sende et varsel som ber om de nyeste dataene dine. Ingenting sendes før du trykker på det. Da deles i går og i dag med klinikken. Hvis du slår dette av, stoppes nye forespørsler.</string>
+    <string name="m3_tools_clinic_invitation">Invitasjon</string>
+    <string name="m3_tools_clinic_invitation_code">Invitasjonskode</string>
+    <string name="m3_tools_clinic_accept_invitation">Godta invitasjon</string>
+    <string name="m3_tools_clinic_not_configured">Klinikktilgang er ikke konfigurert i denne versjonen av Health.md.</string>
+    <string name="m3_tools_clinic_enrollment_pending">Invitasjonen din er lagret sikkert. Prøv igjen for å fullføre registreringen. Du trenger ikke en ny kode.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Prøv registrering på nytt</string>
+    <string name="m3_tools_clinic_refresh">Oppdater klinikktilgang</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Koble fra klinikk</string>
+    <string name="m3_tools_clinic_error">Kunne ikke oppdatere klinikktilgangen. Sjekk tilkoblingen din, eller prøv den lagrede registreringen på nytt.</string>
+    <string name="m3_tools_clinic_disconnect_question">Koble fra denne klinikken?</string>
+    <string name="m3_tools_clinic_disconnect_body">Klinikksponset deling stopper. Din egen kjøpte tilgang og lokale helsedata forblir tilgjengelige.</string>
+    <string name="m3_tools_clinic_disconnect">Koble fra</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Tillat deling med denne klinikken først.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">Synkroniseringsforespørsler er ikke tilgjengelige i denne versjonen av Health.md.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Varseltillatelse ble ikke gitt. Tillat varsler for Health.md i Innstillinger.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Varslingstjenesten er ikke tilgjengelig. Prøv igjen senere.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">Fikk ikke kontakt med klinikken din. Prøv igjen senere.</string>
+    <string name="m3_tools_clinic_sync_storage">Lås opp telefonen og prøv igjen. Forespørselsnøkkelen kunne ikke lagres sikkert.</string>
+</resources>

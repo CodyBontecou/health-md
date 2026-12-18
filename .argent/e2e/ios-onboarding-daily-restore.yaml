@@ -6,7 +6,8 @@ requires:
 # while the purchase is locked the step shows Restore Purchase (onboarding.daily.restore)
 # beside the subscribe offer. Android counterpart: android-onboarding-daily-restore.
 #
-# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The UI-test
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The launch forces
+# English so the text checks hold on a simulator set to another language. The UI-test
 # launch arguments show first-run onboarding, report Apple Health as authorized, keep the
 # purchase locked and use synthetic HealthKit preview fixtures; analytics stay offline.
 # Side effects: none persistent beyond UI-test state. No folder is chosen, nothing is
@@ -28,6 +29,10 @@ steps:
       ios:
         app: com.codybontecou.obsidianhealth
         args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
           - --uitesting
           - -UITEST_SHOW_ONBOARDING
           - "true"

@@ -3,7 +3,7 @@ title: "Export Strava data: bulk archive, GPX and CSV"
 description: "Export Strava data from strava.com only: Settings → My Account → Download your account, then an emailed link. Also GPX, TCX and spreadsheet steps."
 lead: "Strava exports are website-only. Request the full archive from Settings, export one activity as GPX, original or TCX, then open activities.csv in a spreadsheet."
 date: "2026-10-30"
-updated: "2026-11-20"
+updated: "2026-12-16"
 verified: "2026-11-20"
 verified_by: "Claude (agent)"
 verified_method: traced
@@ -11,7 +11,7 @@ platform: both
 category: "Workflow guide"
 related:
   - export-apple-health-workouts
-  - apple-health-to-excel
+  - strava-to-apple-health
   - export-nike-run-club-data
 draft: false
 tags:
@@ -86,6 +86,8 @@ A daily health file is not a copy of Strava's archive. A recorded activity, its 
 Health.md does not connect to your Strava account, import the Strava archive, or create GPX, FIT or TCX files. It reads records Strava has already shared to Apple Health or Health Connect and saves them as daily CSV, JSON or Markdown. Sharing into the health store and reading from it are separate permissions.
 
 ### iPhone: Strava to Apple Health
+
+For setup in both directions and a fix list, see [Connect Strava to Apple Health](/blog/strava-to-apple-health/).
 
 Follow [Strava's Apple Health instructions](https://support.strava.com/en-us/articles/15402024-apple-health-and-strava) (dated September 21, 2026; checked November 20, 2026): open **You → settings → Manage Apps and Devices → Health**, connect and authorize the required sharing categories, then enable **Send to Health**.
 

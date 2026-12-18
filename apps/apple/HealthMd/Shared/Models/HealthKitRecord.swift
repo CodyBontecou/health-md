@@ -98,6 +98,14 @@ struct HealthKitRecordArchive: Codable, Equatable, Sendable {
 
     var queryResults: [HealthKitQueryResult] { queryManifest.results }
 
+    /// Reason a day's capture must stay pending for recovery, if any query
+    /// failed transiently. Nil for complete, permanently limited or empty days.
+    var transientRecoveryReason: HealthKitTransientRecoveryReason? {
+        let transient = queryResults.filter(\.isTransientFailure)
+        guard !transient.isEmpty else { return nil }
+        return transient.contains(where: \.isDeviceLockedFailure) ? .deviceLocked : .queryTimeout
+    }
+
     /// The archive itself is exportable evidence, even when every selected query
     /// succeeded with zero records. Empty, unsupported, skipped, warning-only,
     /// and partial manifests must not disappear as “no health data.”
@@ -1620,6 +1628,11 @@ struct HealthKitQueryInterval: Codable, Equatable, Sendable {
     }
 }
 
+enum HealthKitTransientRecoveryReason: Sendable {
+    case deviceLocked
+    case queryTimeout
+}
+
 enum HealthKitQueryResultStatus: String, Codable, CaseIterable, Sendable {
     case success
     case failure
@@ -1700,6 +1713,28 @@ struct HealthKitQueryResult: Codable, Equatable, Sendable {
         (identifier.hasSuffix(":workoutPlan") || identifier.hasSuffix(":workoutPlan:dataRepresentation"))
             && error?.domain == "WorkoutKit.ImportError"
             && (error?.isRecoverable ?? false)
+    }
+
+    /// A failed query whose cause is temporary: protected HealthKit data while
+    /// the device is locked (`HKError.errorDatabaseInaccessible`, code 6) or a
+    /// query-execution timeout/back-off. Permanent permission limits, empty
+    /// results and informational omissions are never transient.
+    var isTransientFailure: Bool {
+        guard status == .failure, !isInformationalWorkoutPlanOmission else { return false }
+        if let error {
+            if error.domain == HealthKitQueryExecutionError.domain {
+                return HealthKitQueryExecutionError.Code(rawValue: Int(error.code)) != nil
+            }
+            if error.domain == "com.apple.healthkit", error.code == 6 { return true }
+            if error.domain == "HKErrorDomain", error.code == 6 { return true }
+        }
+        return statusDescription?.lowercased().contains("database inaccessible") == true
+            || error?.description.lowercased().contains("database inaccessible") == true
+    }
+
+    /// True for the device-locked flavour of a transient failure.
+    var isDeviceLockedFailure: Bool {
+        isTransientFailure && error?.domain != HealthKitQueryExecutionError.domain
     }
 
     fileprivate func filteringMetricIDs(to enabledMetricIDs: Set<String>) -> HealthKitQueryResult {

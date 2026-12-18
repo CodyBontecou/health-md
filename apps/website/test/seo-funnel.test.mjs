@@ -124,8 +124,32 @@ test('the existing analytics gate must explicitly allow both beacon and funnel; 
     };
     vm.runInNewContext(gateScript, context);
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(scripts.length, value === true ? 2 : 0);
-    if (value === true) assert.ok(scripts.some(s => s.type === 'module' && s.src === '/assets/seo-funnel.js'));
+    const gated = scripts.filter(s => s.src !== '/_i/a.js');
+    assert.equal(gated.length, value === true ? 2 : 0);
+    if (value === true) assert.ok(gated.some(s => s.type === 'module' && s.src === '/assets/seo-funnel.js'));
+  }
+});
+
+test('shared first-party analytics loads on production hosts regardless of the gate, with the localized privacy link', async () => {
+  for (const [hostname, pathname, expected] of [
+    ['healthmd.app', '/apple-health-to-csv/', '/privacy-policy.html#website-analytics'],
+    ['www.healthmd.app', '/de/', '/de/privacy-policy.html#website-analytics'],
+    ['healthmd.app', '/tr/', '/privacy-policy.html#website-analytics'],
+    ['localhost', '/', null],
+  ]) {
+    const scripts = [];
+    const context = { window: { location: { hostname, pathname }, navigator: { globalPrivacyControl: true } },
+      document: { querySelector: () => null, createElement: () => ({ attributes: {}, setAttribute(k, v) { this.attributes[k] = v; } }), head: { appendChild(script) { scripts.push(script); } } },
+      fetch: () => Promise.resolve({ ok: true, json: async () => ({ track: true }) }),
+    };
+    vm.runInNewContext(gateScript, context);
+    await new Promise(resolve => setImmediate(resolve));
+    const shared = scripts.find(s => s.src === '/_i/a.js');
+    if (expected === null) { assert.equal(shared, undefined); continue; }
+    assert.ok(shared?.defer, hostname + pathname);
+    assert.equal(shared.attributes['data-privacy-url'], expected);
+    // GPC is set: the shared client gets loaded (it honors GPC itself) but the gate's beacon and funnel do not.
+    assert.equal(scripts.length, 1);
   }
 });
 

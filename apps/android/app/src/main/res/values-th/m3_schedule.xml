@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">ปลายทางของคลินิก</string>
+    <string name="m3_schedule_clinic_destination_body">คลินิกของคุณจัดการปลายทางนี้ ใช้การเข้าถึงของคลินิกเพื่อเลือกปลายทางนี้หรือจัดการการแชร์ ปลายทางอื่นต้องใช้สิทธิ์เข้าถึง Health.md ของคุณเอง</string>
+</resources>

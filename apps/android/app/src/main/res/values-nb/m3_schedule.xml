@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">Klinikkens destinasjon</string>
+    <string name="m3_schedule_clinic_destination_body">Klinikken din administrerer denne destinasjonen. Bruk Klinikktilgang for å velge den eller administrere deling. Andre destinasjoner krever din egen Health.md-tilgang.</string>
+</resources>

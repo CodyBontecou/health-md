@@ -10,8 +10,8 @@ verified_method: traced
 platform: both
 category: "Workflow guide"
 related:
-  - export-clue-data
-  - export-health-connect-to-obsidian
+  - oura-to-health-connect
+  - oura-to-apple-health
   - export-whoop-data
 draft: false
 tags:
@@ -69,13 +69,13 @@ Oura's Readiness Score and Sleep Score are not listed as outgoing types on those
 
 ### On iPhone
 
-In Oura, open the menu, then **Settings → Data sharing → Apple Health**, and turn on **Connect to Health**. Review which categories Oura may write in Apple Health's app permissions. Health.md needs its own read authorization; granting Oura access does not grant Health.md access.
+In Oura, open the menu, then **Settings → Data sharing → Apple Health**, and turn on **Connect to Health**. Review which categories Oura may write in Apple Health's app permissions. Health.md needs its own read authorization; granting Oura access does not grant Health.md access. For the full setup, what syncs and a fix checklist, see [Connect Oura to Apple Health](/blog/oura-to-apple-health/).
 
 Pick a completed day, then inspect the relevant records and their source in Apple Health. Other apps and devices can contribute to the same metric. A daily Health.md total should not be described as Oura-only or expected to equal Oura's dashboard automatically.
 
 ### On Android
 
-In Oura, open the menu, then **Settings → Data Sharing → Health Connect**, and use the toggles to choose the relevant sharing categories. Check that Oura may write the desired types and that an actual record for your chosen day exists in Health Connect. Health.md needs separate read access to those types.
+In Oura, open the menu, then **Settings → Data Sharing → Health Connect**, and use the toggles to choose the relevant sharing categories. Check that Oura may write the desired types and that an actual record for your chosen day exists in Health Connect. Health.md needs separate read access to those types. For the full setup, what syncs and a fix checklist, see [Connect Oura to Health Connect](/blog/oura-to-health-connect/).
 
 Oura's current instructions say its Google Fit integration is no longer available. Follow the Health Connect route rather than an old Google Fit tutorial. The [Fitbit export guide](/blog/export-fitbit-data/) covers the same shift for Fitbit tools that used the retired Fitbit Web API. The shared store can contain records from multiple apps; this workflow does not promise an Oura-only source filter.
 
@@ -137,3 +137,5 @@ Yes, as daily CSV rows from the Oura records shared to Apple Health or Health Co
 ### Does Oura send Readiness or Sleep Scores to Apple Health?
 
 No. Oura's Apple Health and Health Connect pages do not list Readiness Score or Sleep Score as shared types. Sleep records are shared, but the scores stay in Oura.
+
+Using a WHOOP instead? See [how to export WHOOP data](/blog/export-whoop-data/) for its CSV steps, gaps and daily files.

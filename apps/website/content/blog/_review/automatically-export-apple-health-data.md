@@ -1,8 +1,8 @@
 # Automatically export Apple Health data claim verification
 
-Verified: 2026-12-07 by Claude (agent), method: traced.
+Verified: 2026-12-14 by Claude (agent), method: traced.
 
-Traced against in-repo docs and Apple support pages. No device or app run. No prices quoted. No competitor app installed.
+Traced against in-repo docs and Apple support pages. No device or app run. Competitor facts re-checked 2026-12-14 from listings and docs only; no competitor app installed.
 
 ## Claims
 
@@ -21,3 +21,17 @@ Traced against in-repo docs and Apple support pages. No device or app run. No pr
 - [x] Android has different permissions: `scheduling.md`, `android.md`.
 - [x] Health Auto Export Home Assistant, MQTT, cloud-drive automations: https://help.healthyapps.dev/en/health-auto-export/automations/ (also `_review/best-apple-health-export-apps.md`).
 - [x] Privacy: folder exports go to the chosen folder; Cloud pilot opt-in/separate/not generally available: `privacy-policy.html#retention`.
+
+### Competitors (checked 2026-12-14, listings and docs only)
+
+- [x] Health Auto Export: integrations iCloud Drive, Google Drive, Dropbox, REST API, Home Assistant, MQTT; formats PDF, CSV, JSON, Markdown, FIT, GPX; "Automatically export data to your own or any of the integrated platforms" listed under Premium; free download, Basic one-time purchase, Premium subscription or lifetime, 7-day Premium trial: https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069 . No exact Premium prices quoted on the page.
+- [x] Health Auto Export automation types (REST API, MQTT, Home Assistant, iCloud Drive, Google Drive, Dropbox): https://help.healthyapps.dev/en/health-auto-export/automations/ . That page states no Premium requirement; the Premium claim rests on the App Store listing only.
+- [x] Health Exporter & Shortcuts: $2.99, "No subscriptions. No in-app purchases."; JSON, Markdown, optional GPX routes; actions Export Health Data, Export Workouts, Export Medications; custom start/end dates, unattended runs (v1.6.0/1.7.0 notes): https://apps.apple.com/us/app/health-exporter-shortcuts/id6759006922
+- [x] vitalina: PDF/CSV/JSON; Export Health Data action; free ranges up to 14 days; each automated run counts toward 5 free exports; Pro one-time purchase: https://vitalina.app/tutorial/shortcuts
+- [x] DIY Shortcuts: opinion ("manual to build, awkward for many metrics"), labelled as such; no Apple source claimed.
+
+### Triggers
+
+- [x] HealthKit can't be read while locked; locked execution doesn't unlock Health; Health Export Needs Attention: `shortcuts.md`, `scheduling.md`. "When waking up" Sleep Focus and app-open triggers are Apple Shortcuts personal-automation triggers (event-trigger page above); the article gives them as patterns, not as tested.
+- [x] Dropped: the claim that re-running Export Yesterday rewrites the same day's file. Docs don't state it for Shortcuts, so the article says only that app-open triggers can fire several times a day.
+- [x] No claim of exact run time or reading Health data while locked.

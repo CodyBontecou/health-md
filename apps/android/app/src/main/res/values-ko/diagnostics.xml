@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">진단</string>
+    <string name="diagnostics_entry">로컬 기술 이벤트를 확인하고 공유할 항목을 선택하세요</string>
+    <string name="diagnostics_recording">로컬 기록</string>
+    <string name="diagnostics_privacy">진단 정보는 저장하거나 공유하기 전까지 이 기기에만 보관됩니다. 운영 이벤트에는 건강 수치, 건강 기록 ID, 요청된 건강 날짜, 경로, 엔드포인트, 자격 증명이 포함되지 않습니다. 단, 익명은 아닙니다.</string>
+    <string name="diagnostics_enabled">운영 이벤트 기록</string>
+    <string name="diagnostics_retention">상세 수준은 기록의 자세한 정도만 바꾸며, 건강 콘텐츠 수집을 허용하는 것이 아닙니다. 보관: 최대 7일 / 20 MiB. 자동 업로드는 없습니다.</string>
+    <string name="diagnostics_start_private">15분간 비공개 컨텍스트 기록</string>
+    <string name="diagnostics_stop_private">비공개 기록 중지</string>
+    <string name="diagnostics_private_description">V1 비공개 컨텍스트는 가능한 경우 피어 이름을 기록합니다. 건강 페이로드, 자격 증명, 임의의 오류 텍스트는 기록하지 않습니다. 비공개 구간은 24시간 이내 앱에 다음번 접근할 때 만료됩니다.</string>
+    <string name="diagnostics_private_until">비공개 기록 만료: %1$s</string>
+    <string name="diagnostics_clear">모든 진단 정보 지우기</string>
+    <string name="diagnostics_clear_question">로컬 이벤트, 준비된 번들, 첨부 파일 사본을 삭제할까요? 비공개 기록도 중지됩니다. 내보낸 파일과 공유된 사본에는 영향이 없습니다.</string>
+    <string name="diagnostics_select">이벤트 선택</string>
+    <string name="diagnostics_hour">최근 1시간</string>
+    <string name="diagnostics_day">최근 24시간</string>
+    <string name="diagnostics_week">최근 7일</string>
+    <string name="diagnostics_operation">작업 UUID(선택 사항)</string>
+    <string name="diagnostics_include_private">기록된 비공개 컨텍스트 포함</string>
+    <string name="diagnostics_search">이벤트 ID 또는 필드 검색</string>
+    <string name="diagnostics_refresh">이벤트 새로고침</string>
+    <string name="diagnostics_summary">이벤트: %1$d · 세션 누락: %2$d · 유효하지 않음: %3$d · 잘림: %4$s</string>
+    <string name="diagnostics_view_limit">일치하는 최신 이벤트 100개를 표시합니다. 번들에는 선택한 스냅샷의 최대 10,000개 이벤트가 포함되며, 잘린 경우 안내됩니다.</string>
+    <string name="diagnostics_attachments">선택 첨부 파일</string>
+    <string name="diagnostics_attachment_description">건강 내보내기나 스크린샷 등 기존 파일을 추가할 수 있습니다. 원본 바이트는 그대로 복사되며 정리되지 않습니다. 원본 파일 이름이 포함됩니다. 새로운 건강 데이터 읽기는 수행되지 않습니다. 제한: 파일 50개 / 100 MiB.</string>
+    <string name="diagnostics_choose">파일 선택…</string>
+    <string name="diagnostics_remove">%1$s 제거</string>
+    <string name="diagnostics_prepare">번들 준비</string>
+    <string name="diagnostics_review">준비 및 검토</string>
+    <string name="diagnostics_frozen">고정된 스냅샷. 이벤트: %1$d. 건강 콘텐츠: %2$s. ZIP은 암호화되지 않습니다.</string>
+    <string name="diagnostics_reviewed">공유할 파일을 검토했습니다</string>
+    <string name="diagnostics_share">검토한 ZIP 공유</string>
+    <string name="diagnostics_save">검토한 ZIP 저장</string>
+    <string name="diagnostics_share_question">이 진단 번들을 공유할까요?</string>
+    <string name="diagnostics_share_warning">ZIP은 암호화되지 않습니다. 포함된 비공개 컨텍스트와 첨부 파일에 건강 데이터나 비밀 정보가 노출될 수 있습니다. 공개 GitHub/Discord 게시물은 누구나 볼 수 있습니다. 공유 대상이 자체 사본을 관리하며, Health.md는 이를 회수할 수 없습니다.</string>
+    <string name="diagnostics_share_confirm">이 번들 공유</string>
+    <string name="diagnostics_bundle_retention">로컬 번들은 24시간 이내 앱에 다음번 접근할 때 만료되며 최신 3개만 보관됩니다. 저장되거나 공유된 사본은 별도로 보관됩니다.</string>
+    <string name="diagnostics_preview_truncated">\n\n[미리보기가 128 KiB에서 잘렸습니다. 전체 원본 파일은 ZIP에 있습니다.]</string>
+    <string name="diagnostics_failure">진단 작업에 실패했습니다. 파일 접근 권한과 로컬 저장소를 확인한 후 다시 준비하고 검토하세요.</string>
+    <string name="diagnostics_invalid_operation">작업 ID는 UUID여야 합니다.</string>
+</resources>
