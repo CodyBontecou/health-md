@@ -6,7 +6,9 @@ import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.health.HealthConnectManager
 import com.healthmd.data.health.HealthConnectReadAccessState
 import com.healthmd.domain.model.DataTypeSelection
+import com.healthmd.domain.model.ExportFormat
 import com.healthmd.export.FakeBillingRepository
+import com.healthmd.export.FakeExportHistoryRepository
 import com.healthmd.export.FakeSettingsRepository
 import io.mockk.mockk
 import java.time.LocalDate
@@ -133,8 +135,43 @@ class TestModeTest {
     }
 
     @Test
+    fun `archive day fixture seeds an exported day in the synthetic folder`() = runTest {
+        val settings = FakeSettingsRepository(initialFolderUri = "content://${TestMode.SYNTHETIC_FOLDER_AUTHORITY}/tree/QA%20Notes")
+        val history = FakeExportHistoryRepository()
+        val scenario = TestMode.parse(
+            mapOf(
+                TestMode.EXTRA_ENABLED to "true",
+                TestMode.KEY_EXPORT_FOLDER_NAME to TestMode.QA_FOLDER_NAME,
+                TestMode.KEY_ARCHIVE_DAY_FIXTURE to ArchiveDayFixture.BASES,
+            ),
+        )!!
+        assertThat(scenario.archiveDayFixture).isEqualTo("bases")
+
+        TestModeSeeder.seed(scenario, settings, FakeBillingRepository(), history, today = LocalDate.of(2026, 12, 18))
+
+        val entry = history.getAllEntries().first().single()
+        assertThat(entry.dateRangeStart).isEqualTo(LocalDate.of(2026, 12, 17))
+        assertThat(entry.isFullSuccess).isTrue()
+        assertThat(settings.getExportSettings().exportFormats).containsExactly(ExportFormat.OBSIDIAN_BASES)
+        // Seeding twice (an app restart) keeps one entry.
+        TestModeSeeder.seed(scenario, settings, FakeBillingRepository(), history, today = LocalDate.of(2026, 12, 18))
+        assertThat(history.getAllEntries().first()).hasSize(1)
+    }
+
+    @Test
+    fun `archive day fixture notes cover markdown, health-viz and bases`() {
+        assertThat(TestMode.parse(mapOf(TestMode.EXTRA_ENABLED to "true", TestMode.KEY_ARCHIVE_DAY_FIXTURE to "nope"))!!
+            .archiveDayFixture).isNull()
+        assertThat(ArchiveDayFixture.note("markdown", "2026-12-17")).doesNotContain("health-viz")
+        assertThat(ArchiveDayFixture.note("health-viz", "2026-12-17")).contains("```health-viz")
+        assertThat(ArchiveDayFixture.note("bases", "2026-12-17")).contains("```base")
+        assertThat(ArchiveDayFixture.note("markdown", "2026-12-17")).contains("date: 2026-12-17")
+    }
+
+    @Test
     fun plainQaLaunchIsSyntheticUnlockedAndOnboarded() {
         val scenario = TestMode.parse(TestMode.withDefaultQaLaunch(emptyMap()))!!
+        assertThat(scenario.archiveDayFixture).isEqualTo(ArchiveDayFixture.HEALTH_VIZ)
         assertThat(scenario.healthAuthorized).isTrue()
         assertThat(scenario.purchaseUnlocked).isTrue()
         assertThat(scenario.onboardingCompleted).isTrue()

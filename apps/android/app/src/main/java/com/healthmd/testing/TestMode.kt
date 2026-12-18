@@ -39,8 +39,16 @@ object TestMode {
     const val KEY_RESET_CHANGELOG_MEDIA = "UITEST_RESET_CHANGELOG_MEDIA"
     const val KEY_CHANGELOG_FIXTURE = "UITEST_CHANGELOG_FIXTURE"
     const val KEY_COLOR_SCHEME = "UITEST_COLOR_SCHEME"
+    const val KEY_MILESTONES_REGION = "UITEST_MILESTONES_REGION"
+    const val KEY_MILESTONES_RESET = "UITEST_MILESTONES_RESET"
     /** Seeds an export folder that only has a display name, so no system picker is needed. */
     const val KEY_EXPORT_FOLDER_NAME = "UITEST_EXPORT_FOLDER_NAME"
+
+    /**
+     * Seeds yesterday as exported in the synthetic folder with a synthetic day file
+     * (`markdown`, `health-viz` or `bases`, see [ArchiveDayFixture]); needs the synthetic folder.
+     */
+    const val KEY_ARCHIVE_DAY_FIXTURE = "UITEST_ARCHIVE_DAY_FIXTURE"
 
     /** The folder a plain QA launch selects when none is stored yet. */
     const val QA_FOLDER_NAME = "QA Notes"
@@ -76,8 +84,17 @@ object TestMode {
         val usesChangelogFixture: Boolean = false,
         /** Forces the changelog sheet's appearance, `light` or `dark`, for screenshots. */
         val changelogColorScheme: String? = null,
+        /**
+         * Play app milestones: forces the region rule, `opt-in` or `opt-out`, instead of asking
+         * healthmd.app. Null keeps the cached or fetched rule.
+         */
+        val milestonesRegion: String? = null,
+        /** Play app milestones: clears the sharing choice, once-per-install set and queue. */
+        val resetsMilestones: Boolean = false,
         /** Name of a synthetic export folder to select when none is stored (display only; exports to it fail). */
         val exportFolderName: String? = null,
+        /** A synthetic exported day for the Archive (see [KEY_ARCHIVE_DAY_FIXTURE]). */
+        val archiveDayFixture: String? = null,
     ) {
         /** The persisted onboarding flag this launch starts from. */
         val onboardingCompleted: Boolean get() = hasCompletedOnboarding && !showsOnboarding
@@ -145,6 +162,7 @@ object TestMode {
             KEY_HEALTH_AUTHORIZED to "true",
             KEY_PURCHASE_UNLOCKED to "true",
             KEY_EXPORT_FOLDER_NAME to QA_FOLDER_NAME,
+            KEY_ARCHIVE_DAY_FIXTURE to ArchiveDayFixture.HEALTH_VIZ,
         )
 
     /** Pure parser, separated from [Bundle] for unit tests. Does not activate test mode. */
@@ -166,13 +184,19 @@ object TestMode {
                 values[KEY_RESET_CHANGELOG_MEDIA].asFlag() != false,
             usesChangelogFixture = values[KEY_CHANGELOG_FIXTURE]?.trim()?.lowercase() == "media",
             changelogColorScheme = values[KEY_COLOR_SCHEME]?.trim()?.lowercase()?.takeIf { it == "light" || it == "dark" },
+            milestonesRegion = values[KEY_MILESTONES_REGION]?.trim()?.lowercase()?.takeIf { it == "opt-in" || it == "opt-out" },
+            resetsMilestones = values[KEY_MILESTONES_RESET].asFlag() == true,
             exportFolderName = values[KEY_EXPORT_FOLDER_NAME]?.trim()?.takeIf { it.isNotEmpty() },
+            archiveDayFixture = values[KEY_ARCHIVE_DAY_FIXTURE]?.trim()?.takeIf(ArchiveDayFixture::isKnown),
         )
     }
 
     /** The folder URI [exportFolderName] seeds. */
     fun syntheticFolderUri(name: String): String =
         "content://$SYNTHETIC_FOLDER_AUTHORITY/tree/" + android.net.Uri.encode(name)
+
+    /** Whether [uriString] is the seeded display-name-only folder (no active scenario needed). */
+    fun isSyntheticFolderUri(uriString: String): Boolean = uriString.startsWith(SYNTHETIC_FOLDER_PREFIX)
 
     /** The display name of a seeded synthetic folder URI, or null for any other URI. */
     fun syntheticFolderName(uriString: String): String? {
