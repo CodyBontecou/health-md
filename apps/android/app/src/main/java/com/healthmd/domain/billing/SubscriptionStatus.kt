@@ -110,6 +110,19 @@ data class VerifiedPlaySubscription(
     val autoRenewing: Boolean,
 )
 
+/**
+ * Stops a Play subscription from renewing once Lifetime is also owned, through the server that
+ * holds the Play Developer API credentials (`purchases.subscriptionsv2.cancel`: the person keeps
+ * the period already paid for). True only when the server confirms; any failure returns false
+ * and the in-app prompt to cancel in Google Play stays the fallback. Never throws.
+ */
+fun interface PlaySubscriptionCanceller {
+    suspend fun cancel(subscriptionToken: String, lifetimePurchaseToken: String): Boolean
+}
+
+/** Progress of the automatic cancel after a Lifetime purchase or restore. */
+enum class LifetimeAutoCancel { NONE, IN_PROGRESS, CANCELLED, FAILED }
+
 /** Reads one subscription's period from the server. Null on any failure; never throws. */
 fun interface PlaySubscriptionVerifier {
     suspend fun verify(purchaseToken: String): VerifiedPlaySubscription?
@@ -223,8 +236,15 @@ object LifetimeCancelPolicy {
      * Lifetime purchase or restore: Play's page opens right away, regardless of the one-time
      * notice. Otherwise the notice shows once ([noticeAlreadyShown]).
      */
-    fun action(status: SubscriptionStatus, purchaseOrRestorePending: Boolean, noticeAlreadyShown: Boolean): Action = when {
+    fun action(
+        status: SubscriptionStatus,
+        purchaseOrRestorePending: Boolean,
+        noticeAlreadyShown: Boolean,
+        autoCancel: LifetimeAutoCancel = LifetimeAutoCancel.NONE,
+    ): Action = when {
         !needsCancel(status) -> Action.NONE
+        // The server is cancelling (or has cancelled) it: no prompt unless that failed.
+        autoCancel == LifetimeAutoCancel.IN_PROGRESS || autoCancel == LifetimeAutoCancel.CANCELLED -> Action.NONE
         purchaseOrRestorePending -> Action.OPEN_PLAY
         noticeAlreadyShown -> Action.NONE
         else -> Action.SHOW_NOTICE

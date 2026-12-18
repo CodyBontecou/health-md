@@ -41,6 +41,7 @@ class LifetimeCancelViewModel @Inject constructor(
     val status: StateFlow<SubscriptionStatus> =
         combine(preview, purchaseRepository.subscriptionStatus) { previewed, real -> previewed ?: real }
             .stateIn(viewModelScope, SharingStarted.Eagerly, preview.value ?: purchaseRepository.subscriptionStatus.value)
+    val autoCancel: StateFlow<com.healthmd.domain.billing.LifetimeAutoCancel> = purchaseRepository.lifetimeAutoCancel
     val noticeShown = MutableStateFlow(preview.value == null && prefs.getBoolean(KEY_SHOWN, false))
 
     init {
@@ -67,7 +68,8 @@ fun LifetimeCancelHost(viewModel: LifetimeCancelViewModel = hiltViewModel()) {
     val pending by LifetimeCancelPending.pending.collectAsState()
     val uriHandler = LocalUriHandler.current
     val url = PlaySubscriptionLinks.forStatus(status, LocalContext.current.packageName)
-    val action = LifetimeCancelPolicy.action(status, pending, shown)
+    val autoCancel by viewModel.autoCancel.collectAsStateWithLifecycle()
+    val action = LifetimeCancelPolicy.action(status, pending, shown, autoCancel)
 
     LaunchedEffect(action) {
         if (action == LifetimeCancelPolicy.Action.OPEN_PLAY) {

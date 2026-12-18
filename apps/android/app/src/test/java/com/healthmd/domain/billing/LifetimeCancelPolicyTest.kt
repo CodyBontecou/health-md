@@ -48,4 +48,14 @@ class LifetimeCancelPolicyTest {
         }
         assertThat(LifetimeCancelPolicy.offersFor(SubscriptionStatus.Free, offers) { it.plan != PurchasePlan.LIFETIME }).hasSize(3)
     }
+
+    @Test fun noPromptWhileTheServerCancelsOrAfterItDidAndPromptReturnsIfItFailed() {
+        fun action(autoCancel: LifetimeAutoCancel, pending: Boolean = true) =
+            LifetimeCancelPolicy.action(renewingWithLifetime, pending, noticeAlreadyShown = false, autoCancel = autoCancel)
+        assertThat(action(LifetimeAutoCancel.IN_PROGRESS)).isEqualTo(LifetimeCancelPolicy.Action.NONE)
+        assertThat(action(LifetimeAutoCancel.CANCELLED)).isEqualTo(LifetimeCancelPolicy.Action.NONE)
+        assertThat(action(LifetimeAutoCancel.FAILED)).isEqualTo(LifetimeCancelPolicy.Action.OPEN_PLAY)
+        assertThat(action(LifetimeAutoCancel.NONE)).isEqualTo(LifetimeCancelPolicy.Action.OPEN_PLAY)
+        assertThat(action(LifetimeAutoCancel.FAILED, pending = false)).isEqualTo(LifetimeCancelPolicy.Action.SHOW_NOTICE)
+    }
 }
