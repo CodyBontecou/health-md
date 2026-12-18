@@ -106,7 +106,7 @@ The local folder export needs no Health.md account; files go only to the folder 
 
 ## Sources
 
-Checked 2026-12-18 only as recorded in this site's ledgers (Google pages block automated fetches):
+Google pages block automated fetches; Google-sourced facts are as recorded in this site's ledgers (last read 2026-11-18):
 
 - [Google Health help: Health Connect](https://support.google.com/googlehealth/answer/14506680?hl=en)
 - [Google Health connection notice](https://support.google.com/googlehealth/answer/14236613?hl=en)
