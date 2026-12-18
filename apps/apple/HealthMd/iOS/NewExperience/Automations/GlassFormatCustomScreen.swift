@@ -375,7 +375,6 @@ struct GlassWorkoutTableToggleRow: View {
             .accessibilityIdentifier(Self.identifier)
     }
 }
-#endif
 
 /// The Markdown template's own page: custom template text and a preview. Style, bullets,
 /// heading level, summary and emoji are set on the page that opens this one, so they aren't
@@ -449,3 +448,4 @@ struct GlassMarkdownTemplatePage: View {
         }
     }
 }
+#endif
