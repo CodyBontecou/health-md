@@ -22,3 +22,4 @@ Public Garmin support pages were read in a rendered browser because text fetch r
 - [x] Archive "mostly JSON and FIT", All Activities CSV as summary table, FIT original, TCX/GPX: Garmin export FAQ (already cited) and brief; archive delivery time undocumented, so not stated. Account Data Management: https://www.garmin.com/en-US/account/datamanagement/.
 - [x] iPhone Health.md steps (read access, folder, CSV, one known day, reads any Apple Health source) trace to maintained iPhone docs /docs/iphone-first-export/ and /apple-health-export/. iPhone CSV uses same daily layout as linked /apple-health-to-csv/. No Garmin import/API/history-recovery claim. Platform both: App Store button in iPhone section, Play button in Android section.
 - [x] Inbound links added in export-apple-health-workouts and export-coros-data.
+- [x] 2026-12-18: one sentence linking /blog/garmin-to-health-connect/ added to the Android route; restates no new Garmin claims.
