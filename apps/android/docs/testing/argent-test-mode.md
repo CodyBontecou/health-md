@@ -42,7 +42,7 @@ A launch without the `uitesting` extra (Argent's `launch:` on Android, or tappin
 | `UITEST_TRIAL_INELIGIBLE` | `false` | With static prices: the weekly and yearly plans come without the 7-day trial, as Play returns them for an account that already had a subscription in this app. |
 | `UITEST_MILESTONES_REGION` | fetched | Play only. Forces the [app milestones](../../../../docs/analytics/app-milestones.md) region rule, `opt-in` (Welcome shows Allow / No thanks) or `opt-out` (Welcome shows the one-line notice), instead of asking healthmd.app. |
 | `UITEST_MILESTONES_RESET` | `false` | Play only. Clears the milestone sharing choice, once-per-install set and queue, so the Welcome prompt shows again. |
-| `UITEST_ARCHIVE_DAY_FIXTURE` | none | `markdown`, `health-viz` or `bases`. With the synthetic export folder, seeds yesterday and today as exported and serves a synthetic Markdown day file (`ArchiveDayFixture`) to the Archive and day page, so the Obsidian tab can be opened without the system picker. `bases` also selects the Obsidian Bases format. |
+| `UITEST_ARCHIVE_DAY_FIXTURE` | none (`health-viz` on a plain launch without extras) | `markdown`, `health-viz` or `bases`. With the synthetic export folder, seeds yesterday and today as exported and serves a synthetic Markdown day file (`ArchiveDayFixture`) to the Archive and day page, so the Obsidian tab can be opened without the system picker. `bases` also selects the Obsidian Bases format. |
 
 App milestones never reach production from the e2e app: each batch is logged under the logcat tag `AppMilestones` (`adb logcat -s AppMilestones`) instead of being posted.
 

@@ -162,6 +162,7 @@ object TestMode {
             KEY_HEALTH_AUTHORIZED to "true",
             KEY_PURCHASE_UNLOCKED to "true",
             KEY_EXPORT_FOLDER_NAME to QA_FOLDER_NAME,
+            KEY_ARCHIVE_DAY_FIXTURE to ArchiveDayFixture.HEALTH_VIZ,
         )
 
     /** Pure parser, separated from [Bundle] for unit tests. Does not activate test mode. */

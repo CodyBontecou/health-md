@@ -171,6 +171,7 @@ class TestModeTest {
     @Test
     fun plainQaLaunchIsSyntheticUnlockedAndOnboarded() {
         val scenario = TestMode.parse(TestMode.withDefaultQaLaunch(emptyMap()))!!
+        assertThat(scenario.archiveDayFixture).isEqualTo(ArchiveDayFixture.HEALTH_VIZ)
         assertThat(scenario.healthAuthorized).isTrue()
         assertThat(scenario.purchaseUnlocked).isTrue()
         assertThat(scenario.onboardingCompleted).isTrue()
