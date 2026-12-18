@@ -99,7 +99,7 @@ struct GlassAPIEndpointEditorSheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    field(String(localized: "Name")) {
+                    field(String(localized: "Name"), highlighted: focusedField == .name) {
                         TextField("", text: $name, prompt: prompt(String(localized: "My API")))
                             .textInputAutocapitalization(.words)
                             .focused($focusedField, equals: .name)
@@ -128,7 +128,8 @@ struct GlassAPIEndpointEditorSheet: View {
                           hint: HostDevice.current.pick(
                               iPhone: String(localized: "Stored in the iPhone Keychain, never in your notes."),
                               iPad: String(localized: "Stored in the iPad Keychain, never in your notes.")
-                          )) {
+                          ),
+                          highlighted: focusedField == .token) {
                         HStack(spacing: 0) {
                             Group {
                                 if showsToken {
@@ -148,6 +149,10 @@ struct GlassAPIEndpointEditorSheet: View {
                                     .frame(width: GlassMetrics.touchTarget, height: GlassMetrics.touchTarget)
                             }
                             .buttonStyle(.plain)
+                            // Full touch target, drawn into the field's own padding so the
+                            // token box stays as tall as the other inputs.
+                            .padding(.vertical, -10)
+                            .padding(.trailing, -10)
                             .accessibilityLabel(showsToken ? String(localized: "Hide token") : String(localized: "Show token"))
                         }
                     }
@@ -226,24 +231,43 @@ struct GlassAPIEndpointEditorSheet: View {
 
     /// E1's header: Cancel, then the title centred, both in palette colours so
     /// they read in light and dark (the system bar title did not).
+    /// When Cancel and the title no longer fit on one line (large Dynamic Type), the title
+    /// moves under Cancel instead of running into it.
     private var header: some View {
-        ZStack {
-            Text(isEditing ? String(localized: "Edit API endpoint") : String(localized: "New API endpoint"))
-                .glassScaledFont(17, weight: .bold, relativeTo: .headline)
-                .foregroundStyle(palette.text)
-                .accessibilityAddTraits(.isHeader)
-            HStack {
-                Button(String(localized: "Cancel")) { dismiss() }
-                    .glassScaledFont(16, relativeTo: .callout)
-                    .foregroundStyle(palette.sec)
-                    .frame(minWidth: GlassMetrics.touchTarget, minHeight: GlassMetrics.touchTarget)
-                    .buttonStyle(.plain)
-                Spacer()
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                cancelButton
+                Spacer(minLength: 0)
+                headerTitle.fixedSize()
+                Spacer(minLength: 0)
+                // Balances Cancel so the title stays centred.
+                cancelButton.hidden().accessibilityHidden(true)
             }
+            VStack(alignment: .leading, spacing: 4) {
+                cancelButton
+                headerTitle.fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 20)
         .padding(.top, 18)
         .padding(.bottom, 8)
+    }
+
+    private var headerTitle: some View {
+        Text(isEditing ? String(localized: "Edit API endpoint") : String(localized: "New API endpoint"))
+            .glassScaledFont(17, weight: .bold, relativeTo: .headline)
+            .foregroundStyle(palette.text)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var cancelButton: some View {
+        Button(String(localized: "Cancel")) { dismiss() }
+            .glassScaledFont(16, relativeTo: .callout)
+            .foregroundStyle(palette.sec)
+            .fixedSize()
+            .frame(minWidth: GlassMetrics.touchTarget, minHeight: GlassMetrics.touchTarget)
+            .buttonStyle(.plain)
     }
 
     private func prompt(_ text: String) -> Text {
@@ -375,14 +399,7 @@ struct GlassAPIEndpointEditorSheet: View {
                 .foregroundStyle(palette.sec)
             content()
                 .glassScaledFont(16, relativeTo: .callout)
-                .foregroundStyle(palette.text)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.glassStrong))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(highlighted ? palette.accent : palette.line, lineWidth: highlighted ? 2 : 1)
-                )
+                .glassInputChrome(isFocused: highlighted)
             if let hint {
                 Text(verbatim: hint)
                     .glassScaledFont(12, relativeTo: .caption)

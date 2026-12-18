@@ -1,0 +1,231 @@
+# ios-glass-inputs-and-menus: the second round of Glass fixes after the Output redesign.
+# Formats & detail lists Detail by Category as Glass menu rows (accent value, chevron, dividers);
+# Format > Markdown body > Edit template opens a Glass page with only the custom template text
+# (bordered editor) or a preview, not the classic page that repeated the parent's options;
+# Schedule > Weekly shows Day as a Glass menu row; the Automations intro keeps
+# "healthmd export --profile" on one line; destination fields (here the Agent Data gateway) are
+# bordered inputs with red helper text for an invalid value.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The UI-test
+# launch arguments unlock the app and select a synthetic TestVault; no Health data is read and
+# no export runs.
+# Side effects (UI-test store only): the Default automation's Markdown template is switched to
+# Custom and back to Standard; opening Schedule saves a paused daily schedule (the sheet
+# autosaves its draft), so later runs show "Paused"; the gateway URL is typed but never saved.
+#
+# Coordinate exceptions: on this iOS 27 simulator the runner tree carries none of the app's
+# SwiftUI ids or labels (as in ios-output-screen-layout), so checks stay raw
+# `tool: await-ui-element` steps and taps on SwiftUI controls are points taken from `describe`
+# frames. Each point tap names its target and is followed by a hard check.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Launch Health.md in UI-test mode (onboarded, unlocked, synthetic TestVault). Expect the tab bar
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open the Automations tab. Expect New automation and the intro with the CLI command
+  # Automations tab (glass.tab.automations)
+  - tap: { x: 0.405, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: "Shortcuts, or call with"
+      timeoutMs: 5000
+  - await: { idle: true }
+  - echo: Open the Default automation. Expect its Formats & detail row
+  # Default automation card (glass.automation.card)
+  - tap: { x: 0.5, y: 0.27 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.formats
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open Formats & detail and scroll to Detail by Category. Expect Sleep as a menu row reading Default
+  # Formats & detail row (glass.automation.formats)
+  - tap: { x: 0.5, y: 0.579 }
+  - await: { idle: true }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.3, durationMs: 400, momentum: false }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: export-detail-sleep
+      expectedText: Default
+      timeoutMs: 5000
+  - echo: Back, then open Format and its Markdown body tab. Expect the Edit template row
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.formatCustom
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Format row (glass.automation.formatCustom)
+  - tap: { x: 0.5, y: 0.689 }
+  - tool: await-ui-element
+    args:
+      condition: exists
+      selector:
+        identifier: glass.formatCustom.frontmatterOwnership
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Markdown body segment of the Glass tab control
+  - tap: { x: 0.5, y: 0.164 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: "Edit template, Preview, or write your own"
+      timeoutMs: 5000
+  - echo: Open Edit template. Expect the Glass page offering a custom template (Standard is chosen)
+  # Edit template row
+  - tap: { x: 0.5, y: 0.862 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.formatCustom.useCustomTemplate
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Write a custom template. Expect the bordered template editor
+  # Write a custom template button (glass.formatCustom.useCustomTemplate)
+  - tap: { x: 0.5, y: 0.278 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: format.template.editor
+      timeoutMs: 5000
+  - echo: Back, then restore the Standard template. Expect the row subtitle to follow
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: "Edit template, Your custom template text"
+      timeoutMs: 5000
+  # Standard segment of the Template control
+  - tap: { x: 0.189, y: 0.299 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: "Edit template, Preview, or write your own"
+      timeoutMs: 5000
+  - echo: Back, then open Schedule. Expect Re-export everything
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.schedule
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Schedule row (glass.automation.schedule)
+  - tap: { x: 0.5, y: 0.854 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.schedule.reexportEverything
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Choose Weekly. Expect the Day menu row reading Monday
+  # Weekly segment of the Repeat control
+  - tap: { x: 0.5, y: 0.335 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.schedule.weekday
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.schedule.weekday
+      expectedText: Monday
+      timeoutMs: 5000
+  - echo: Restore Daily. Expect the Day row gone
+  # Daily segment of the Repeat control
+  - tap: { x: 0.223, y: 0.335 }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: glass.schedule.weekday
+      timeoutMs: 5000
+  - echo: Back to the Automations list, then open Settings. Expect the Agent Data gateway row
+  - tap: { id: chevron.backward }
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Settings tab (glass.tab.settings)
+  - tap: { x: 0.613, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.gateway
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open Agent Data gateway and type an invalid URL. Expect the red helper text
+  # Agent Data gateway row (glass.settings.gateway)
+  - tap: { x: 0.5, y: 0.596 }
+  - await: { idle: true }
+  # Gateway URL field
+  - tap: { x: 0.5, y: 0.325 }
+  - tool: keyboard
+    args:
+      text: not a url
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: "Enter a valid HTTP or HTTPS URL"
+      timeoutMs: 5000
+  - echo: Back without saving. Expect the gateway still Off
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.settings.gateway
+      expectedText: Off
+      timeoutMs: 5000
