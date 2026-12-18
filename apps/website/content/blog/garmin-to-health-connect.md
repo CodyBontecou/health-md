@@ -72,9 +72,9 @@ Health Connect is Android's on-device health data store. Health Sync is a separa
 2. Open a category such as Steps or Sleep and pick a completed day.
 3. Check that Garmin Connect is listed as the source; other apps can write to the same type.
 
-Next: [Export Garmin data from Health Connect as daily files](#export). Compare options in [best Health Connect export apps](/blog/best-health-connect-export-apps/) and learn the basics in [What is Health Connect?](/blog/what-is-health-connect/).
+Next comes the export. Compare options in [best Health Connect export apps](/blog/best-health-connect-export-apps/) and learn the basics in [What is Health Connect?](/blog/what-is-health-connect/).
 
-## How do I export Garmin data from Health Connect as daily files? {#export}
+## How do I export Garmin data from Health Connect as daily files?
 
 Health.md for Android reads what Garmin Connect wrote to Health Connect and saves daily CSV, JSON or Markdown to a folder you choose. It reads with its own permission; Garmin's write access doesn't grant it.
 
