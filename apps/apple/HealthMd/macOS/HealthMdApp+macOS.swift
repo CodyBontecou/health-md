@@ -373,6 +373,10 @@ struct HealthMdApp: App {
                 .onChange(of: vaultManager.destinationState) { _, _ in
                     scheduleMacDestinationStatusPublication()
                 }
+                .onReceive(NotificationCenter.default.publisher(for: .resetMacConnectionState)) { _ in
+                    iphoneExportRequestCoordinator.resetLingeringJobs()
+                    syncService.disconnect()
+                }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     vaultManager.refreshVaultAccess()
                 }

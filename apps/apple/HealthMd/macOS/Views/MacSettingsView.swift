@@ -96,6 +96,14 @@ struct MacGeneralSettingsView: View {
                 MacGlassRow(title: String(localized: "Show in menu bar")) {
                     MacGlassOnOffButton(title: String(localized: "Show in menu bar"), isOn: $showsMenuBarExtra)
                 }
+                MacGlassDivider()
+                MacGlassRow(title: String(localized: "Reset Mac connection and export state")) {
+                    Button(String(localized: "Reset…")) {
+                        NotificationCenter.default.post(name: .resetMacConnectionState, object: nil)
+                    }
+                    .buttonStyle(MacGlassRowButtonStyle(tone: .coral))
+                    .accessibilityHint("Clears pending exports and the iPhone connection. Your settings are kept.")
+                }
             }
         }
         .onAppear { launchesAtLogin = SchedulingManager.shared.isLoginItemEnabled }

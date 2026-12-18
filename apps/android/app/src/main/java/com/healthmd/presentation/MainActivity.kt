@@ -72,6 +72,9 @@ class MainActivity : ComponentActivity() {
     lateinit var entitlementRepository: dagger.Lazy<EntitlementRepository>
 
     @Inject
+    lateinit var exportHistoryRepository: dagger.Lazy<com.healthmd.domain.repository.ExportHistoryRepository>
+
+    @Inject
     lateinit var exportScheduler: ExportScheduler
 
     @Inject
@@ -103,7 +106,14 @@ class MainActivity : ComponentActivity() {
         }
         TestMode.configure(intent.extras, plainLaunchIsQa = plainQaLaunch)?.let { scenario ->
             // Seed before navigation resolves its start route; only the isolated e2e app gets here.
-            runBlocking { TestModeSeeder.seed(scenario, settingsRepository, entitlementRepository.get()) }
+            runBlocking {
+                TestModeSeeder.seed(
+                    scenario,
+                    settingsRepository,
+                    entitlementRepository.get(),
+                    exportHistoryRepository.get(),
+                )
+            }
             if (scenario.resetsChangelogMediaPreference) {
                 com.healthmd.presentation.release.ChangelogMediaPreference.clear(this)
             }

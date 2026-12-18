@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.healthmd.data.storage.FileExportManager
+import com.healthmd.testing.ArchiveDayFixture
+import com.healthmd.testing.TestMode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
@@ -20,6 +22,7 @@ class ArchiveDayFileReader @Inject constructor(
     private val fileExportManager: FileExportManager,
 ) {
     suspend fun read(ref: ArchiveFileRef): ArchiveDayFile? = withContext(Dispatchers.IO) {
+        fixtureFile(ref)?.let { return@withContext it }
         try {
             val uri = fileExportManager.findDocumentAtRelativePath(ref.folderUri, ref.relativePath)
                 ?: return@withContext null
@@ -67,6 +70,21 @@ class ArchiveDayFileReader @Inject constructor(
         }
     }
 
+    /** UI test mode only: the synthetic day file for the seeded synthetic folder (no SAF read). */
+    private fun fixtureFile(ref: ArchiveFileRef): ArchiveDayFile? {
+        val fixture = TestMode.scenario?.archiveDayFixture ?: return null
+        if (TestMode.syntheticFolderName(ref.folderUri) == null) return null
+        val date = DATE.find(ref.relativePath)?.value ?: java.time.LocalDate.now().minusDays(1).toString()
+        val source = ArchiveDayFixture.note(fixture, date) ?: return null
+        return ArchiveDayFile(
+            documentUri = ref.folderUri,
+            name = ref.relativePath.substringAfterLast('/'),
+            mimeType = "text/markdown",
+            source = source,
+            byteCount = source.toByteArray().size.toLong(),
+        )
+    }
+
     /** Whether this app still holds a persisted grant on the folder tree. */
     fun hasFolderAccess(folderUri: String): Boolean = try {
         val uri = Uri.parse(folderUri)
@@ -77,4 +95,8 @@ class ArchiveDayFileReader @Inject constructor(
 
     fun folderDisplayName(folderUri: String): String? =
         runCatching { fileExportManager.getFolderDisplayName(folderUri) }.getOrNull()
+
+    private companion object {
+        val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
+    }
 }

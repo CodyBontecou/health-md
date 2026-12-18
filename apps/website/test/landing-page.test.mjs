@@ -289,7 +289,12 @@ test("privacy policy discloses automatic pseudonymous analytics and strict healt
   assert.match(privacyPolicy, /Failed lookups remain unknown, not organic/);
   assert.match(privacyPolicy, /credentials or tokens/);
   assert.doesNotMatch(publicCopy, /\bno analytics\b/i);
-  assert.doesNotMatch(privacyPolicy, /opt out|turn(?:ing)? (?:it|analytics) off|reset (?:the )?(?:random )?analytics identifier/i);
+  // Setup counts (3.5.0+) can be switched off in Settings; the earlier pseudonymous analytics cannot, so only the
+  // setup-counts subsection may describe turning sharing off.
+  const setupCounts = privacyPolicy.slice(privacyPolicy.indexOf('id="app-setup-counts"'), privacyPolicy.indexOf('id="earlier-app-analytics"'));
+  assert.ok(setupCounts.length > 0, 'privacy policy keeps the setup-counts subsection before earlier app analytics');
+  assert.match(setupCounts, /turn it off at any time in Settings with “Share anonymous setup counts”/);
+  assert.doesNotMatch(privacyPolicy.replace(setupCounts, ''), /opt out|turn(?:ing)? (?:it|analytics) off|reset (?:the )?(?:random )?analytics identifier/i);
 });
 
 test("landing experience follows the reference's single-screen desktop composition", () => {
