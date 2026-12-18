@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Hitungan penyiapan anonim membantu meningkatkan Health.md. Matikan di Setelan.</string>
+    <string name="milestones_welcome_prompt">Bagikan hitungan penyiapan anonim untuk membantu meningkatkan Health.md?</string>
+    <string name="milestones_allow">Izinkan</string>
+    <string name="milestones_decline">Tidak, terima kasih</string>
+    <string name="milestones_settings_title">Bagikan hitungan penyiapan anonim</string>
+    <string name="milestones_settings_body">Menghitung langkah penyiapan yang tercapai. Tanpa data kesehatan atau pengenal.</string>
+    <string name="milestones_privacy_summary">Hitungan anonim</string>
+</resources>

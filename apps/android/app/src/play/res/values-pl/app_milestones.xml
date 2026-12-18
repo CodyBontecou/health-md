@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">Anonimowe statystyki konfiguracji pomagają ulepszać Health.md. Możesz je wyłączyć w Ustawieniach.</string>
+    <string name="milestones_welcome_prompt">Udostępniać anonimowe statystyki konfiguracji, aby pomóc ulepszać Health.md?</string>
+    <string name="milestones_allow">Zezwól</string>
+    <string name="milestones_decline">Nie, dziękuję</string>
+    <string name="milestones_settings_title">Udostępnij anonimowe statystyki konfiguracji</string>
+    <string name="milestones_settings_body">Zlicza, do których kroków konfiguracji dotarłeś. Bez danych zdrowotnych i identyfikatorów.</string>
+    <string name="milestones_privacy_summary">Anonimowe statystyki</string>
+</resources>

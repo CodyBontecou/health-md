@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">Anonim kurulum sayıları Health.md\'yi geliştirmeye yardımcı olur. Ayarlar\'dan kapatabilirsiniz.</string>
+    <string name="milestones_welcome_prompt">Health.md\'yi geliştirmek için anonim kurulum sayıları paylaşılsın mı?</string>
+    <string name="milestones_allow">İzin Ver</string>
+    <string name="milestones_decline">Hayır, teşekkürler</string>
+    <string name="milestones_settings_title">Anonim kurulum sayılarını paylaş</string>
+    <string name="milestones_settings_body">Hangi kurulum adımlarına ulaşıldığını sayar. Sağlık verisi veya tanımlayıcı içermez.</string>
+    <string name="milestones_privacy_summary">Anonim sayılar</string>
+</resources>

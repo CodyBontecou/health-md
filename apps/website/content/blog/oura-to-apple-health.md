@@ -80,7 +80,7 @@ Wearing something else? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple
 
 ## What about Android: Oura and Health Connect?
 
-Oura has a separate Health Connect integration with a different list of types, including HRV and distance as exported data. See Oura's [Health Connect article](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration) and [Export Oura data](/blog/export-oura-data/).
+Oura has a separate Health Connect integration with a different list of types, including HRV and distance as exported data. See our guide to [connecting Oura to Health Connect](/blog/oura-to-health-connect/) and Oura's [Health Connect article](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration) and [Export Oura data](/blog/export-oura-data/).
 
 ## How do I check that one day really arrived?
 

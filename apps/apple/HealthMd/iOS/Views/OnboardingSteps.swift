@@ -211,11 +211,27 @@ private struct PackIconTile: View {
 struct OnboardingWelcomeStep: View {
     @Environment(\.glassPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.onboardingPageHeight) private var pageHeight
+
+    /// The hero's design height, and how much of the page the rest of Welcome
+    /// (title, copy, step tiles, footer) needs at default text size.
+    private static let heroHeight: CGFloat = 270
+    private static let restOfPage: CGFloat = 480
+
+    /// Full size on standard and larger iPhones; scaled down on short screens
+    /// (iPhone SE) so the step tiles stay visible above the footer at rest.
+    private var heroScale: CGFloat {
+        guard pageHeight > 0 else { return 1 }
+        let available = pageHeight - Self.restOfPage
+        return min(1, max(0.55, available / Self.heroHeight))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             WelcomeHero()
-                .frame(height: 270)
+                .frame(height: Self.heroHeight)
+                .scaleEffect(heroScale, anchor: .top)
+                .frame(height: Self.heroHeight * heroScale, alignment: .top)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
 
@@ -261,6 +277,66 @@ struct OnboardingWelcomeStep: View {
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.glassStrong))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.line, lineWidth: 1))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Welcome's anonymous setup counts line (docs/analytics/app-milestones.md):
+/// a muted notice where sharing is on by default, or a compact Allow / No thanks
+/// prompt where the region needs consent. Nothing while the region is unknown.
+struct OnboardingAnalyticsConsent: View {
+    @Environment(\.glassPalette) private var palette
+    let presentation: AppMilestoneWelcomePresentation
+    let onAllow: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        switch presentation {
+        case .none:
+            EmptyView()
+        case .notice:
+            Text("Anonymous setup counts help improve Health.md. Turn off in Settings.")
+                .glassFont(.caption)
+                .foregroundStyle(palette.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("onboarding.analytics.notice")
+        case .prompt:
+            // One compact row so Welcome keeps its resting layout: the question
+            // (two lines at most) with two small inline text buttons beside it.
+            HStack(alignment: .center, spacing: 12) {
+                Text("Share anonymous setup counts to help improve Health.md?")
+                    .glassFont(.caption)
+                    .foregroundStyle(palette.muted)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("onboarding.analytics.prompt")
+                consentButton(String(localized: "No thanks"), id: "onboarding.analytics.decline",
+                              emphasized: false, action: onDecline)
+                consentButton(String(localized: "Allow"), id: "onboarding.analytics.allow",
+                              emphasized: true, action: onAllow)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    /// A small inline text button. The visible row stays caption-height; the hit
+    /// area extends past it so the target is still about 44 pt tall.
+    private func consentButton(_ title: String, id: String, emphasized: Bool,
+                               action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .glassScaledFont(13, weight: emphasized ? .semibold : .medium, relativeTo: .caption)
+                .foregroundStyle(emphasized ? palette.accent : palette.sec)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.vertical, 6)
+                .contentShape(Rectangle().inset(by: -10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 }
 

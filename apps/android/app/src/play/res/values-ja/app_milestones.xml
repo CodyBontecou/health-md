@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">匿名のセットアップ集計は Health.md の改善に役立ちます。設定でオフにできます。</string>
+    <string name="milestones_welcome_prompt">Health.md の改善のため、匿名のセットアップ集計を共有しますか？</string>
+    <string name="milestones_allow">許可</string>
+    <string name="milestones_decline">許可しない</string>
+    <string name="milestones_settings_title">匿名のセットアップ集計を共有</string>
+    <string name="milestones_settings_body">どのセットアップ手順まで進んだかを数えます。健康データや識別子は含みません。</string>
+    <string name="milestones_privacy_summary">匿名の集計</string>
+</resources>
