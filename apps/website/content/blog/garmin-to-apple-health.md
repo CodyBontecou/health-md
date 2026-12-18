@@ -90,7 +90,7 @@ Limits: Health.md does not read Garmin's archive or FIT files, is not a connecti
 
 ## On Android?
 
-Garmin shares with Health Connect on Android 14 or later. See the [Garmin export guide](/blog/export-garmin-connect-data/) and the [Health Connect export page](/health-connect-export/).
+Garmin shares with Health Connect on Android 14 or later. For setup, what syncs and fixes, see [Connect Garmin to Health Connect](/blog/garmin-to-health-connect/). See the [Garmin export guide](/blog/export-garmin-connect-data/) and the [Health Connect export page](/health-connect-export/).
 
 ## Where does the data go?
 
