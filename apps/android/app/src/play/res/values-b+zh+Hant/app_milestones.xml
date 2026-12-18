@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">匿名設定次數統計有助於改進 Health.md。您可隨時在「設定」中關閉。</string>
+    <string name="milestones_welcome_prompt">要分享匿名設定次數統計，協助改進 Health.md 嗎？</string>
+    <string name="milestones_allow">允許</string>
+    <string name="milestones_decline">不用了</string>
+    <string name="milestones_settings_title">分享匿名設定次數統計</string>
+    <string name="milestones_settings_body">僅統計到達了哪些設定步驟，不含健康資料或識別資訊。</string>
+    <string name="milestones_privacy_summary">匿名次數統計</string>
+</resources>
