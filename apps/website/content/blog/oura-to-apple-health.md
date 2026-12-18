@@ -22,7 +22,7 @@ tags:
 
 **Does Oura sync with Apple Health? Yes, for Gen2 rings and for Gen3 or later with an active membership, on iPhone.** In the Oura app, tap the menu (upper left) → **Settings** → under **Data sharing** tap **Apple Health**, then turn on **Connect to Health** (and **Save Mindful Minutes to Health** if you want them). This is from Oura's [Apple Health Integration](https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration) article, which Oura shows as last updated December 2, 2026 and which I checked on 2026-12-15. Readiness and sleep scores and HRV are not on Oura's list of data sent to Apple Health.
 
-For Oura's own account download and PDF reports, see [Export Oura data](/blog/export-oura-data/); this page covers the Apple Health sync itself.
+For Oura's own account download and PDF reports, see [download your Oura data as CSV](/blog/export-oura-data/); this page covers the Apple Health sync itself.
 
 ## How do I connect Oura to Apple Health?
 
