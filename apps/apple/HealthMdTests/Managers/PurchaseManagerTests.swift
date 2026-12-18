@@ -840,6 +840,20 @@ final class LifetimeCancelPromptTests: XCTestCase {
         XCTAssertTrue(LifetimeCancelPolicy.canOfferSubscriptions(unlockedProductID: nil))
     }
 
+    func testLaunchSeedShowsNoticeOnceAndHidesSubscriptionOffers() {
+        let defaults = UserDefaults(suiteName: "lifetime-seed-\(UUID().uuidString)")!
+        let manager = PurchaseManager(keychain: FakeKeychainStore(), defaults: FakeUserDefaults())
+        LifecycleHarness.retain(manager)
+        manager.seedLifetimeWithRenewingSubscriptionForTesting(defaults: defaults)
+        XCTAssertTrue(manager.ownsLifetime)
+        XCTAssertTrue(manager.hasRenewingSubscription)
+        XCTAssertFalse(manager.canOfferSubscriptions)
+        XCTAssertEqual(manager.cancelPrompt, .launchNotice)
+        manager.consumeCancelPrompt()
+        XCTAssertNil(manager.cancelPrompt)
+        UserDefaults.standard.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
+    }
+
     func testManagerPublishesPromptAndConsumesItOnce() {
         let suite = UserDefaults.standard
         suite.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)

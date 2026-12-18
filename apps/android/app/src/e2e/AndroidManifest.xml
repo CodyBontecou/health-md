@@ -5,6 +5,16 @@
     <!-- The isolated Direct CLI E2E variant must not register widget hosts or react to widget
          broadcasts while instrumentation owns the foreground activity. -->
     <application android:networkSecurityConfig="@xml/receiver_qa_network_security" tools:replace="android:networkSecurityConfig">
+        <!-- QA link that seeds the subscription preview (healthmd-qa://preview?status=yearly_lifetime),
+             so an Argent test can set the state without launch extras. -->
+        <activity android:name="com.healthmd.presentation.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthmd-qa" android:host="preview" />
+            </intent-filter>
+        </activity>
         <activity android:name="com.healthmd.receiverqa.ReceiverCoverageQaActivity" android:exported="true" />
         <activity
             android:name=".widget.setup.WidgetSetupActivity"

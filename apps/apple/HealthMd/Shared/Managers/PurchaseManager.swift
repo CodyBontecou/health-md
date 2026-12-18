@@ -2,48 +2,17 @@
 import Foundation
 import Combine
 
-/// A Lifetime owner must never keep paying for a subscription: neither store
-/// cancels it on purchase, so the app prompts the person to cancel.
+/// Release macOS builds sell nothing, so no Mac can own Lifetime or a subscription. The Mac
+/// prompt (App Store subscriptions page after a Lifetime purchase/restore, plus the launch
+/// notice) is wired to this manager anyway so it follows the iOS rules if purchases ever ship.
 nonisolated enum LifetimeCancelPolicy {
     enum Prompt: Equatable, Sendable {
-        /// Shown right after a Lifetime purchase or restore: open the cancel flow.
         case afterPurchase
-        /// One-time dismissible notice at launch.
         case launchNotice
     }
 
     static let noticeShownKey = "lifetimeCancelNoticeShown"
-
-    static func ownsLifetime(productID: String?) -> Bool {
-        guard let productID,
-              let option = HealthMdPurchaseOption.allCases.first(where: { $0.productID == productID }) else { return false }
-        return !option.isSubscription
-    }
-
-    static func needsCancel(unlockedProductID: String?, renewingSubscriptionProductID: String?) -> Bool {
-        ownsLifetime(productID: unlockedProductID) && renewingSubscriptionProductID != nil
-    }
-
-    /// Buying a one-time unlock while a subscription still renews: warn before the purchase.
-    static func warnsBeforePurchase(_ option: HealthMdPurchaseOption, renewingSubscriptionProductID: String?) -> Bool {
-        !option.isSubscription && renewingSubscriptionProductID != nil
-    }
-
-    static func canOfferSubscriptions(unlockedProductID: String?) -> Bool {
-        !ownsLifetime(productID: unlockedProductID)
-    }
-
-    /// Prompt for a refresh: a purchase or restore always opens the cancel flow;
-    /// a plain launch refresh shows the notice once.
-    static func prompt(
-        unlockedProductID: String?, renewingSubscriptionProductID: String?,
-        afterPurchase: Bool, noticeAlreadyShown: Bool
-    ) -> Prompt? {
-        guard needsCancel(unlockedProductID: unlockedProductID,
-                          renewingSubscriptionProductID: renewingSubscriptionProductID) else { return nil }
-        if afterPurchase { return .afterPurchase }
-        return noticeAlreadyShown ? nil : .launchNotice
-    }
+    static let subscriptionsURL = URL(string: "https://apps.apple.com/account/subscriptions")!
 }
 
 nonisolated enum HealthMdPurchaseOption: String, CaseIterable, Identifiable, Sendable {
@@ -72,6 +41,7 @@ final class PurchaseManager: ObservableObject {
     static let grandfatherCutoffDate = Date.distantPast
 
     @Published private(set) var isUnlocked = true
+    @Published private(set) var cancelPrompt: LifetimeCancelPolicy.Prompt? = nil
     @Published private(set) var isLegacyUser = false
     @Published private(set) var unlockedProductID: String? = nil
     @Published private(set) var unlockedOwnershipDescription: String? = nil
@@ -81,6 +51,8 @@ final class PurchaseManager: ObservableObject {
     var canExportFree: Bool { true }
     var canExport: Bool { true }
     func canExport(jobID: UUID) -> Bool { true }
+    func consumeCancelPrompt() { cancelPrompt = nil }
+    func applyRenewingSubscription(_ productID: String?, afterPurchase: Bool = false) {}
 
     var isIndividualUnlocked: Bool { false }
     var isFamilyUnlocked: Bool { false }
@@ -132,6 +104,8 @@ nonisolated enum LifetimeCancelPolicy {
     }
 
     static let noticeShownKey = "lifetimeCancelNoticeShown"
+    /// The App Store subscriptions page, used where `manageSubscriptionsSheet` is unavailable (macOS).
+    static let subscriptionsURL = URL(string: "https://apps.apple.com/account/subscriptions")!
 
     static func ownsLifetime(productID: String?) -> Bool {
         guard let productID,
@@ -1333,6 +1307,15 @@ final class PurchaseManager: ObservableObject {
     var hasRenewingSubscription: Bool { renewingSubscriptionProductID != nil }
 
     func setRenewingSubscriptionForTesting(_ productID: String?) { renewingSubscriptionProductID = productID }
+
+    /// UI-test seed (`UITEST_LIFETIME_RENEWING_SUB`): a Lifetime owner whose Yearly still
+    /// renews, with the launch notice unseen so it appears once.
+    func seedLifetimeWithRenewingSubscriptionForTesting(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
+        setUnlocked(true)
+        setUnlockedProductID(HealthMdPurchaseOption.individual.productID)
+        applyRenewingSubscription(HealthMdPurchaseOption.yearly.productID)
+    }
 
     /// Reads whether a subscription is still owned and set to renew.
     private func refreshRenewingSubscription(afterPurchase: Bool = false) async {

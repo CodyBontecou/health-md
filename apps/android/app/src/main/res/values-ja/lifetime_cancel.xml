@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">サブスクリプションも解約してください</string>
+    <string name="lifetime_warning_body">更新されるサブスクリプションがすでにあります。Lifetimeを購入しても解約されず、課金が続きます。購入後、Health.mdが解約のためGoogle Playへご案内します。</string>
+    <string name="lifetime_warning_continue">続ける</string>
+    <string name="lifetime_notice_title">サブスクリプションはまだ更新されます</string>
+    <string name="lifetime_notice_body">Lifetimeをお持ちなので、サブスクリプションは不要です。解約するまでGoogle Playの課金は続きます。</string>
+    <string name="lifetime_notice_cancel">サブスクリプションを解約</string>
+    <string name="lifetime_notice_dismiss">今はしない</string>
+</resources>

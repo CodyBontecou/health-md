@@ -36,10 +36,12 @@ class OnboardingDailyChoiceViewModelTest {
     private val yearly = PurchaseOffer(PurchasePlan.YEARLY.productId, "$29.99", PurchasePlan.YEARLY, hasSevenDayTrial = true)
     private val lifetime = PurchaseOffer(PurchasePlan.LIFETIME.productId, "$49.99", PurchasePlan.LIFETIME)
     private val unlocked = MutableStateFlow(false)
+    private val status = MutableStateFlow<com.healthmd.domain.billing.SubscriptionStatus>(com.healthmd.domain.billing.SubscriptionStatus.Free)
     private val purchaseError = MutableStateFlow<BillingError?>(null)
     private val purchaseRepository = mockk<PurchaseRepository>(relaxed = true) {
         every { isAvailable } returns true
         every { offers } returns MutableStateFlow(listOf(yearly, lifetime))
+        every { subscriptionStatus } returns status
         every { isPurchasing } returns MutableStateFlow(false)
         every { isRestoring } returns MutableStateFlow(false)
         every { purchaseError } returns this@OnboardingDailyChoiceViewModelTest.purchaseError
@@ -83,6 +85,17 @@ class OnboardingDailyChoiceViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { purchaseRepository.launchPurchase(any(), PurchasePlan.YEARLY) }
+    }
+
+    @Test
+    fun aRenewingSubscriberIsWarnedBeforeBuyingLifetimeAndOnlyThen() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.warnBeforeLifetime).isFalse()
+
+        status.value = com.healthmd.domain.billing.SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, isAutoRenewing = true)
+        advanceUntilIdle()
+        assertThat(vm.uiState.value.warnBeforeLifetime).isTrue()
     }
 
     @Test

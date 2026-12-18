@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Hãy hủy cả gói đăng ký của bạn</string>
+    <string name="lifetime_warning_body">Bạn đã có một gói đăng ký tự động gia hạn. Mua Lifetime không hủy gói đó, nên bạn vẫn bị tính phí. Sau khi mua, Health.md đưa bạn đến Google Play để hủy.</string>
+    <string name="lifetime_warning_continue">Tiếp tục</string>
+    <string name="lifetime_notice_title">Gói đăng ký của bạn vẫn đang gia hạn</string>
+    <string name="lifetime_notice_body">Bạn đã sở hữu Lifetime nên không cần gói đăng ký nữa. Google Play vẫn tính phí cho đến khi bạn hủy.</string>
+    <string name="lifetime_notice_cancel">Hủy gói đăng ký</string>
+    <string name="lifetime_notice_dismiss">Để sau</string>
+</resources>

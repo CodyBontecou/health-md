@@ -57,6 +57,7 @@ struct MacContentView: View {
                 .navigationTitle((selection ?? .home).title)
         }
         .glassTheme()
+        .modifier(MacLifetimeCancelPrompt())
         .feedbackFailureSheet($supportReporter.failure)
         .onReceive(NotificationCenter.default.publisher(for: MacSidebarNavigation.didRequest)) { _ in
             consumeNavigationRequest()
@@ -90,6 +91,31 @@ struct MacContentView: View {
         case .settings:
             MacDetailSettingsView()
         }
+    }
+}
+
+/// A Lifetime owner whose subscription still renews: opens the App Store subscriptions page
+/// after a Lifetime purchase or restore, and shows a one-time notice with "Cancel subscription".
+private struct MacLifetimeCancelPrompt: ViewModifier {
+    @ObservedObject private var purchaseManager = PurchaseManager.shared
+    @State private var showNotice = false
+
+    func body(content: Content) -> some View {
+        content
+            .alert(String(localized: "Your subscription is still renewing"), isPresented: $showNotice) {
+                Button(String(localized: "Cancel subscription")) { NSWorkspace.shared.open(LifetimeCancelPolicy.subscriptionsURL) }
+                Button(String(localized: "Not now"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "You own Health.md Lifetime, so you don't need a subscription. Cancel it to stop being charged."))
+            }
+            .onChange(of: purchaseManager.cancelPrompt) { _, prompt in
+                guard let prompt else { return }
+                purchaseManager.consumeCancelPrompt()
+                switch prompt {
+                case .afterPurchase: NSWorkspace.shared.open(LifetimeCancelPolicy.subscriptionsURL)
+                case .launchNotice: showNotice = true
+                }
+            }
     }
 }
 

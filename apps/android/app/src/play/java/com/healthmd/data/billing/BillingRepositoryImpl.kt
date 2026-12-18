@@ -684,6 +684,7 @@ class BillingRepositoryImpl(
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> {
                 Timber.d("User cancelled purchase")
+                com.healthmd.domain.billing.LifetimeCancelPending.clear()
             }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
                 _purchaseError.value = null
@@ -693,6 +694,7 @@ class BillingRepositoryImpl(
                 }
             }
             else -> {
+                com.healthmd.domain.billing.LifetimeCancelPending.clear()
                 _purchaseError.value = errorForResponse(
                     responseCode = billingResult.responseCode,
                     fallback = BillingError.PURCHASE_FAILED,

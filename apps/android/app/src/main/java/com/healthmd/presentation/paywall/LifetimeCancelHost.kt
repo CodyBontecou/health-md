@@ -24,7 +24,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import androidx.lifecycle.viewModelScope
 
 @HiltViewModel
 class LifetimeCancelViewModel @Inject constructor(
@@ -32,10 +37,16 @@ class LifetimeCancelViewModel @Inject constructor(
     @ApplicationContext context: Context,
 ) : ViewModel() {
     private val prefs = context.getSharedPreferences("lifetime_cancel_notice", Context.MODE_PRIVATE)
+    private val preview = com.healthmd.presentation.settings.SubscriptionStatusPreview.live
     val status: StateFlow<SubscriptionStatus> =
-        com.healthmd.presentation.settings.SubscriptionStatusPreview.status?.let { MutableStateFlow(it) }
-            ?: purchaseRepository.subscriptionStatus
-    val noticeShown = MutableStateFlow(prefs.getBoolean(KEY_SHOWN, false))
+        combine(preview, purchaseRepository.subscriptionStatus) { previewed, real -> previewed ?: real }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, preview.value ?: purchaseRepository.subscriptionStatus.value)
+    val noticeShown = MutableStateFlow(preview.value == null && prefs.getBoolean(KEY_SHOWN, false))
+
+    init {
+        // A previewed state always starts with the notice unseen, so a QA replay needs no reset.
+        viewModelScope.launch { preview.collect { if (it != null) noticeShown.value = false } }
+    }
 
     fun markNoticeShown() {
         prefs.edit().putBoolean(KEY_SHOWN, true).apply()

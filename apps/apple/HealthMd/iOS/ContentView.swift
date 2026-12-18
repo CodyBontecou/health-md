@@ -1154,6 +1154,7 @@ struct ContentView: View {
                     error: purchaseManager.purchaseError
                 )
             },
+            renewingSubscriptionProductID: { purchaseManager.renewingSubscriptionProductID },
             finish: { enableDailySchedule in
                 configurationProtection.performConfigurationChange {
                     finishOnboardingAutomation(enableDailySchedule: enableDailySchedule)

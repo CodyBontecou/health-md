@@ -226,6 +226,13 @@ class MainActivity : ComponentActivity() {
         }
         // Claim links must never enter Shared Setup's document importer. Reject noncanonical
         // variants here as well; presenting a disclosure never authorizes a proof upload.
+        if (BuildConfig.TEST_MODE_AVAILABLE && intent?.data?.scheme == "healthmd-qa") {
+            // e2e build only (declared in src/e2e/AndroidManifest.xml): seed the subscription preview.
+            com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
+                intent.data?.getQueryParameter("status"),
+            )
+            return
+        }
         if (intent?.data?.scheme == "healthmd") {
             if (BuildConfig.MYSELF_CLAIM_ENABLED && !handledMyselfClaimIntent && com.healthmd.myselfclaim.MyselfClaimLinks.accepts(
                     intent.action, intent.dataString, BuildConfig.DISTRIBUTION_CHANNEL == "play",

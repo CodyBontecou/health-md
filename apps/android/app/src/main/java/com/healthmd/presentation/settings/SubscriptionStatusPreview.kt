@@ -28,8 +28,17 @@ object SubscriptionStatusPreview {
     var switchOffer: YearlySwitchOffer? = null
         private set
 
+    private val liveStatus = kotlinx.coroutines.flow.MutableStateFlow<SubscriptionStatus?>(null)
+
+    /**
+     * The preview as a flow, so a debug-only `healthmd-qa://preview?status=...` link (e2e build)
+     * can seed a state after launch; Argent's Android `launch` cannot pass intent extras.
+     */
+    val live: kotlinx.coroutines.flow.StateFlow<SubscriptionStatus?> = liveStatus
+
     fun configure(requested: String?) {
         status = if (BuildConfig.DEBUG) parse(requested) else null
+        liveStatus.value = status
         switchOffer = if (BuildConfig.DEBUG && requested?.trim()?.lowercase()?.startsWith("weekly_offer") == true) {
             YearlySwitchOffer(introductoryFormattedPrice = "$19.99", recurringFormattedPrice = "$29.99")
         } else {

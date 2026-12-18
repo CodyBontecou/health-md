@@ -92,6 +92,8 @@ data class OnboardingUiState(
     /** Trial or Lifetime on Make it daily; the trial is preselected. */
     val dailyChoice: DailyChoice = DailyChoice.TRIAL,
     val purchasesAvailable: Boolean = false,
+    /** A renewing subscription is owned: warn before Lifetime is bought. */
+    val warnBeforeLifetime: Boolean = false,
     val isPurchasing: Boolean = false,
     val isRestoring: Boolean = false,
     /** True when [purchaseError] came from Restore rather than the trial. */
@@ -212,10 +214,15 @@ class OnboardingViewModel @Inject constructor(
                 val offers = if (StaticPurchasePreview.enabled) flowOf(StaticPurchasePreview.offers) else purchaseRepository.offers
                 combine(offers, purchaseRepository.subscriptionStatus) { all, status ->
                     // Lifetime owners never see subscription offers.
-                    com.healthmd.domain.billing.LifetimeCancelPolicy.offersFor(status, all) { it.plan != PurchasePlan.LIFETIME }
-                }.collect { offers ->
+                    com.healthmd.domain.billing.LifetimeCancelPolicy.offersFor(status, all) { it.plan != PurchasePlan.LIFETIME } to
+                        com.healthmd.domain.billing.LifetimeCancelPolicy.needsWarningBeforeLifetime(status)
+                }.collect { (offers, warn) ->
                     _uiState.update {
-                        it.copy(trialOffer = OnboardingFlow.trialOffer(offers), lifetimeOffer = OnboardingFlow.lifetimeOffer(offers))
+                        it.copy(
+                            trialOffer = OnboardingFlow.trialOffer(offers),
+                            lifetimeOffer = OnboardingFlow.lifetimeOffer(offers),
+                            warnBeforeLifetime = warn,
+                        )
                     }
                 }
             }
@@ -629,7 +636,10 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             val launched = runCatchingCancellable { purchaseRepository.launchPurchase(activity, offer.plan) }
                 .getOrDefault(false)
-            if (!launched) _uiState.update { it.copy(awaitingTrial = false) }
+            if (!launched) {
+                com.healthmd.domain.billing.LifetimeCancelPending.clear()
+                _uiState.update { it.copy(awaitingTrial = false) }
+            }
         }
     }
 
@@ -649,7 +659,11 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(awaitingTrial = false, restoreAttempted = true) }
         viewModelScope.launch {
             runCatchingCancellable { purchaseRepository.restorePurchase() }
-                .onFailure { Timber.e(it, "Onboarding restore failed") }
+                .onSuccess { restored -> if (!restored) com.healthmd.domain.billing.LifetimeCancelPending.clear() }
+                .onFailure {
+                    com.healthmd.domain.billing.LifetimeCancelPending.clear()
+                    Timber.e(it, "Onboarding restore failed")
+                }
         }
     }
 

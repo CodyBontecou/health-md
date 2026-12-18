@@ -98,21 +98,12 @@ fun PaywallScreen(
         if (plan == PurchasePlan.LIFETIME && warnBeforeLifetime) pendingLifetime = true else onPlanPurchase(plan)
     }
     if (pendingLifetime) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { pendingLifetime = false },
-            title = { Text(stringResource(R.string.lifetime_warning_title)) },
-            text = { Text(stringResource(R.string.lifetime_warning_body)) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    pendingLifetime = false
-                    onPlanPurchase(PurchasePlan.LIFETIME)
-                }) { Text(stringResource(R.string.lifetime_warning_continue)) }
+        LifetimeWarningDialog(
+            onConfirm = {
+                pendingLifetime = false
+                onPlanPurchase(PurchasePlan.LIFETIME)
             },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingLifetime = false }) {
-                    Text(stringResource(R.string.lifetime_notice_dismiss))
-                }
-            },
+            onDismiss = { pendingLifetime = false },
         )
     }
 
@@ -422,4 +413,24 @@ private fun DebugPurchaseControls(
             )
         }
     }
+}
+
+/** Shown before Lifetime is bought while a subscription still renews (paywall and onboarding). */
+@Composable
+fun LifetimeWarningDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.lifetime_warning_title)) },
+        text = { Text(stringResource(R.string.lifetime_warning_body)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.lifetime_warning_continue))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.lifetime_notice_dismiss))
+            }
+        },
+    )
 }

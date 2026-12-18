@@ -39,10 +39,12 @@ steps:
       selector:
         text: Cancel subscription
       timeoutMs: 5000
-  - echo: Dismiss with Not now. Expect the notice to go away
+  - echo: Tap Cancel subscription. Expect the notice to close as Apple's manage-subscriptions sheet opens
+  - tap:
+      text: Cancel subscription
   - tool: await-ui-element
     args:
-      condition: visible
+      condition: hidden
       selector:
-        text: Not now
-      timeoutMs: 5000
+        text: Your subscription is still renewing
+      timeoutMs: 8000
