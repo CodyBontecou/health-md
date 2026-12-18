@@ -363,7 +363,7 @@ struct PaywallView: View {
 
     private func isPurchaseOptionAvailable(_ option: HealthMdPurchaseOption) -> Bool {
         // Lifetime owners never see subscription offers.
-        if option.isSubscription && !purchaseManager.canOfferSubscriptions { return false }
+        if !LifetimeCancelPolicy.isOffered(option, unlockedProductID: purchaseManager.unlockedProductID) { return false }
         if TestMode.isUITesting { return true }
         #if DEBUG
         if MarketingCapture.usesStaticPurchasePrices { return true }

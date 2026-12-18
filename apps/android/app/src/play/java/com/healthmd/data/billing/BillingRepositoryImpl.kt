@@ -536,6 +536,9 @@ class BillingRepositoryImpl(
 
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 val hasPremium = processPurchases(result.purchasesList, fullSnapshot = true) || loadCachedUnlockState()
+                // A restore is a complete answer: with no renewing subscription beside Lifetime
+                // there is nothing to cancel, so the restore's marker must not outlive it.
+                if (!LifetimeCancelPolicy.needsCancel(localStatus)) LifetimeCancelPending.clear()
 
                 if (hasPremium) {
                     Timber.d("Purchase restored successfully")
@@ -777,6 +780,11 @@ class BillingRepositoryImpl(
             // A delta names only the new purchase; the full snapshot shows a still-renewing
             // subscription beside Lifetime, which the cancel prompt and server cancel act on.
             scope.launch { requestBillingRefresh() }
+        }
+        // A full snapshot that owns Lifetime with nothing renewing beside it has settled: a marker
+        // left from this purchase or restore must not open Play or send tokens on a later event.
+        if (fullSnapshot && snapshot.hasLifetime && !LifetimeCancelPolicy.needsCancel(localStatus)) {
+            LifetimeCancelPending.clear()
         }
         cancelSubscriptionForLifetimeIfNeeded()
         return snapshot.hasAccess

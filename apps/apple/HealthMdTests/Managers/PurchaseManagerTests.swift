@@ -793,6 +793,17 @@ final class LifetimeCancelPromptTests: XCTestCase {
     private let lifetime = HealthMdPurchaseOption.individual.productID
     private let yearly = HealthMdPurchaseOption.yearly.productID
 
+    // The one-time notice flag lives in UserDefaults.standard; every test starts and ends unseen.
+    override func setUp() {
+        super.setUp()
+        UserDefaults.standard.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
+        super.tearDown()
+    }
+
     func testSubscriberBuyingLifetimeIsPromptedToCancel() {
         XCTAssertEqual(
             LifetimeCancelPolicy.prompt(unlockedProductID: lifetime, renewingSubscriptionProductID: yearly,
@@ -824,13 +835,62 @@ final class LifetimeCancelPromptTests: XCTestCase {
         XCTAssertFalse(LifetimeCancelPolicy.warnsBeforePurchase(.yearly, renewingSubscriptionProductID: yearly))
     }
 
-    func testSubscriptionPurchaseIsRefusedForLifetimeOwner() async {
+    func testSubscriptionPurchaseIsRefusedForLifetimeOwnerButLifetimeIsNot() async {
         let manager = PurchaseManager(keychain: FakeKeychainStore(), defaults: FakeUserDefaults())
         LifecycleHarness.retain(manager)
         manager.setUnlockedProductID(lifetime)
+        // Without a catalog, a purchase that gets past the guard reports "Product unavailable".
+        await manager.purchase(.individual)
+        XCTAssertNotNil(manager.purchaseError, "a non-subscription option reaches the purchase path")
+        manager.resetPurchaseErrorForTesting()
         await manager.purchase(.yearly)
-        XCTAssertFalse(manager.isPurchasing)
-        XCTAssertNil(manager.purchaseError)
+        XCTAssertNil(manager.purchaseError, "the guard stops a subscription before the purchase path")
+    }
+
+    func testPaywallOffersNoSubscriptionToLifetimeOwners() {
+        for option in HealthMdPurchaseOption.allCases where option.isSubscription {
+            XCTAssertFalse(LifetimeCancelPolicy.isOffered(option, unlockedProductID: lifetime))
+            XCTAssertTrue(LifetimeCancelPolicy.isOffered(option, unlockedProductID: nil))
+        }
+        XCTAssertTrue(LifetimeCancelPolicy.isOffered(.familyUpgrade, unlockedProductID: lifetime))
+    }
+
+    func testLifetimeWinsEntitlementSelectionOverEverySubscription() {
+        let subscriptions = [yearly, HealthMdPurchaseOption.weekly.productID,
+                             HealthMdPurchaseOption.familyYearly.productID, HealthMdPurchaseOption.familyWeekly.productID]
+        for subscription in subscriptions {
+            let chosen = PurchaseManager.preferredEntitlementProductID(from: [subscription, lifetime])
+            XCTAssertEqual(chosen, lifetime)
+            XCTAssertTrue(LifetimeCancelPolicy.ownsLifetime(productID: chosen))
+        }
+    }
+
+    func testRenewingSubscriptionIsDetectedFromEntitlementStates() {
+        let now = Date()
+        func state(_ id: String, auto: Bool = true, revoked: Bool = false, days: Double = 30, renew: Bool? = true)
+            -> LifetimeCancelPolicy.EntitlementState {
+            .init(productID: id, isAutoRenewable: auto, isRevoked: revoked,
+                  expirationDate: now.addingTimeInterval(days * 86_400), willAutoRenew: renew)
+        }
+        typealias P = LifetimeCancelPolicy
+        XCTAssertEqual(P.renewingSubscriptionProductID(in: [state(lifetime, auto: false), state(yearly)], now: now), yearly)
+        XCTAssertEqual(P.renewingSubscriptionProductID(in: [state(yearly, renew: nil)], now: now), yearly)
+        XCTAssertNil(P.renewingSubscriptionProductID(in: [state(yearly, renew: false)], now: now))
+        XCTAssertNil(P.renewingSubscriptionProductID(in: [state(yearly, revoked: true)], now: now))
+        XCTAssertNil(P.renewingSubscriptionProductID(in: [state(yearly, days: -1)], now: now))
+        XCTAssertNil(P.renewingSubscriptionProductID(in: [state(lifetime, auto: false)], now: now))
+    }
+
+    func testPurchaseOrRestoreHookOpensCancelFlowEvenAfterTheNoticeWasShown() {
+        UserDefaults.standard.set(true, forKey: LifetimeCancelPolicy.noticeShownKey)
+        let manager = PurchaseManager(keychain: FakeKeychainStore(), defaults: FakeUserDefaults())
+        LifecycleHarness.retain(manager)
+        manager.setUnlockedProductID(lifetime)
+        manager.applyRenewingSubscription(yearly)
+        XCTAssertNil(manager.cancelPrompt, "a plain refresh stays quiet once the notice was shown")
+        manager.applyRenewingSubscription(yearly, afterPurchase: true)
+        XCTAssertEqual(manager.cancelPrompt, .afterPurchase)
+        UserDefaults.standard.removeObject(forKey: LifetimeCancelPolicy.noticeShownKey)
     }
 
     func testLifetimeOwnerNeverSeesSubscriptionOffers() {

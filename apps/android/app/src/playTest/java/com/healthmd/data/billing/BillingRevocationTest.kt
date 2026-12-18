@@ -255,6 +255,20 @@ class BillingRevocationTest {
         com.healthmd.domain.billing.LifetimeCancelPending.clear()
     }
 
+    @Test fun markerIsClearedWhenARestoreOrFullSnapshotFindsNothingRenewingBesideLifetime() = runTest {
+        var calls = 0
+        for (owned in listOf(listOf(PurchasePlan.YEARLY), listOf(PurchasePlan.LIFETIME), emptyList())) {
+            com.healthmd.domain.billing.LifetimeCancelPending.mark()
+            val fixture = fixture(backgroundScope, cached = false, purchases = owned.map { purchase(it) },
+                canceller = { _, _ -> calls++; true })
+            fixture.repository.restorePurchase()
+            runCurrent()
+            assertThat(com.healthmd.domain.billing.LifetimeCancelPending.pending.value).isFalse()
+        }
+        // Nothing renewed beside Lifetime, so no token was ever sent.
+        assertThat(calls).isEqualTo(0)
+    }
+
     @Test fun noServerCancelWithoutThisSessionsPurchaseOrRestore() = runTest {
         com.healthmd.domain.billing.LifetimeCancelPending.clear()
         var calls = 0
