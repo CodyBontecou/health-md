@@ -81,7 +81,7 @@ Oura's article doesn't say whether older data is backfilled, so don't assume it.
 
 ## Can I use Oura with Samsung Health, Google Health (Fitbit) or another app?
 
-Only via Health Connect, and only for the types each app reads. Check that app's own documentation; this page doesn't claim any app reads a specific Oura type. See [Export Samsung Health data](/blog/export-samsung-health-data/) and [What is Health Connect?](/blog/what-is-health-connect/).
+Only via Health Connect, and only for the types each app reads. Check that app's own documentation; this page doesn't claim any app reads a specific Oura type. See [Export Samsung Health data](/blog/export-samsung-health-data/) and [What is Health Connect?](/blog/what-is-health-connect/). For Google Health (Fitbit), see [Connect Fitbit to Health Connect](/blog/fitbit-to-health-connect/).
 
 ## How do I check that one day really arrived?
 
