@@ -55,7 +55,7 @@ Garmin's FAQ gives these as examples; this page does not claim more than Garmin 
 3. **Not live.** Expect data after each sync, not in real time.
 4. **Write permission.** In Health Connect, open the Garmin Connect app entry and confirm the category (for example Sleep or Heart rate) is allowed.
 5. **Older history.** Garmin does not document a backfill of past data, so don't assume earlier days will appear.
-6. **Duplicates.** If Google Health/Fitbit, Samsung Health or another app also writes steps or sleep, totals can double. Health Connect lets you order the apps that write a data type; see Google's [Manage your Health Connect data](https://support.google.com/android/answer/12990553) page, section "Data sources and priority", and turn off writing for the app you don't want.
+6. **Duplicates.** If Google Health/Fitbit, Samsung Health or another app also writes steps or sleep, totals can double. Health Connect lets you order the apps that write a data type; see Google's [Manage your Health Connect data](https://support.google.com/android/answer/12990553) page, section "Data sources and priority", and turn off writing for the app you don't want. For the Google Health (Fitbit) side, see [Connect Fitbit to Health Connect](/blog/fitbit-to-health-connect/).
 7. **Still stuck?** Use Garmin's support page, since device and app-version differences are theirs to document.
 
 ## Can Health Connect send data back to Garmin?
