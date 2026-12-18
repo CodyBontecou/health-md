@@ -4,19 +4,15 @@ requires:
 # android-archive-day-obsidian-tab: the Archive day file view's Obsidian tab (issue #578)
 # renders the exported note with the bundled Health.md Visualizations plugin, offline.
 #
-# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e in UI test mode
-# (apps/android/docs/testing/argent-test-mode.md) with an export folder chosen through the
-# system picker (Settings > Vault on this device > Folder; there is no synthetic folder, because
-# exports write through the Storage Access Framework) and yesterday exported once (Automations >
-# Default > Run now > Export yesterday), so the Archive shows a complete day with a Markdown file.
-# The test starts from the Archive and opens that day itself; it does not need the day page open.
-# Argent cannot pass launch extras, so start the app just before the run:
+# Self-contained: UI test mode seeds the synthetic export folder and an exported day through
+# UITEST_ARCHIVE_DAY_FIXTURE (markdown | health-viz | bases; apps/android/docs/testing/argent-test-mode.md),
+# so no system folder picker or manual export is needed. Argent cannot pass launch extras, so
+# start the isolated QA app just before the run (uninstall first if INSTALL_FAILED_UPDATE_INCOMPATIBLE):
 #   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
-#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true
-# The Source and Obsidian segments exist only for a Markdown day file up to 512 KB. If step 3
-# fails, the emulator has no exported Markdown day (the setup above was skipped), not a bad label.
-# Side effects: none (read-only; the day file is only opened). Synthetic data only.
-executionPrerequisite: "QA app com.healthmd.android.e2e in UI test mode (adb command in the header) with an export folder selected and yesterday already exported as Markdown; Archive showing, possibly under the Recover missed scheduled exports dialog."
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_ARCHIVE_DAY_FIXTURE health-viz
+# Side effects: seeds the e2e app's own history and export settings; the day file is only read.
+executionPrerequisite: "QA app com.healthmd.android.e2e just started in UI test mode with UITEST_ARCHIVE_DAY_FIXTURE (adb command in the header); Archive showing, possibly under the Recover missed scheduled exports dialog."
 steps:
   - echo: Archive is showing. Dismiss the recovery prompt if shown
   - when: { visible: { text: Not now } }
