@@ -1,10 +1,10 @@
 ---
-title: "Export Oura data: account download or daily CSV files"
-description: "Oura doesn't name its export's file format. Request the download, or get daily CSV, JSON or Markdown files from Oura records in Apple Health or Health Connect."
-lead: "Oura's own download preserves account data. Health.md offers a separate route for selected records already shared to Apple Health or Health Connect on your phone."
+title: "Export Oura data: CSV download (no membership needed) or daily files"
+description: "Oura exports your data as CSV from the Membership Hub, with or without a membership; it can take up to 10 days. Or get daily CSV, JSON or Markdown files from Oura records in Apple Health or Health Connect."
+lead: "Oura's own CSV download is a one-off account dump. Health.md offers a separate, ongoing route: daily files from selected records already shared to Apple Health or Health Connect on your phone."
 date: "2026-10-30"
-updated: "2026-11-19"
-verified: "2026-11-19"
+updated: "2026-12-18"
+verified: "2026-12-18"
 verified_by: "Claude (agent)"
 verified_method: traced
 platform: both
@@ -21,18 +21,24 @@ tags:
   - csv
 ---
 
-**What format is the Oura export?** Oura's help page does not name the file format of the Membership Hub download, so open it and check the file extensions before you import anything. What Oura does document: you request the download in Membership Hub, it can take up to 10 days, and Oura emails you when it is ready. Durations are given in total seconds, and field meanings follow its API V2 documentation. The download works with or without an active membership. If you need spreadsheet rows, Health.md can write one CSV, JSON or Markdown file per day from the Oura records your phone's health store already holds.
+**Oura exports your data as CSV through the Membership Hub, with or without an active membership** ([Oura Membership](https://support.ouraring.com/hc/en-us/articles/4409086524819)). Log in to the Membership Hub, select **Export data**, then **Request your data**; Oura emails you when the export is ready, which can take up to 10 days, and time values are in total seconds ([Export & Share Your Oura Data](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data)). If you want ongoing daily CSV, JSON or Markdown files instead of a one-off dump, Health.md can write them from the Oura records your phone's Apple Health or Health Connect already holds.
 
-That is how Oura's [Export & Share Your Oura Data](https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data) page reads as of November 19, 2026. **You do not need Health.md for Oura's own download or reports.**
+Both Oura pages were checked on December 18, 2026. **You do not need Health.md for Oura's own download or reports.**
+
+## What changed in late 2026?
+
+- **Oura on the Web is discontinued.** Oura's Membership page says it was discontinued as of October 5, 2026. Your data stays in the Oura app and can be downloaded through the Membership Hub. Older tutorials that point to cloud.ouraring.com for CSV downloads no longer apply.
+- **The Oura API needs a membership on newer rings.** Oura's [API page](https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API) (updated October 1, 2026) says Gen3 and later users without active Oura Membership can't access their data through the Oura API, while all users can still download their data files through the Membership Hub.
+- **Without a membership the app is limited.** Per the Oura Membership page, you only see the three daily scores (Readiness, Activity and Sleep) in the Oura app. The CSV download is still available.
 
 ## Choose the output before choosing an app
 
-| Output | Format | What's in it | Who makes it |
-| --- | --- | --- | --- |
-| Membership Hub account download | Not named by Oura; check the file extensions | Your Oura account data; durations in seconds, fields per API V2 | Oura |
-| Shareable Report | Printable PDF summary | Sleep, Cycle Insights or Menopause Insights; fixed timeframe and data types | Oura app |
-| Health.md daily files | CSV, JSON or Markdown, one file per day | Only the records shared to Apple Health or Health Connect that you select | Health.md, on your phone |
-| Oura API V2 | JSON responses | Oura data models such as daily sleep, readiness and activity; needs an OAuth application | Developers' own code |
+| Output | Format | Needs active membership? | What's in it | Who makes it |
+| --- | --- | --- | --- | --- |
+| Membership Hub account download | CSV (per Oura's Membership page) | No | Your Oura account data; durations in seconds, fields per API V2 | Oura |
+| Shareable Report | Printable PDF summary | Gen2: no. Gen3 or later: yes | Sleep, Cycle Insights or Menopause Insights; fixed timeframe and data types | Oura app |
+| Health.md daily files | CSV, JSON or Markdown, one file per day | Depends on Oura having shared records: Apple Health and Health Connect sharing need Gen2, or Gen3 or later with membership | Only the records shared to Apple Health or Health Connect that you select | Health.md, on your phone |
+| Oura API V2 | JSON responses | Gen3 or later: yes | Oura data models such as daily sleep, readiness and activity; needs an OAuth application | Developers' own code |
 
 Health.md reads authorized records from Apple Health on iPhone or Health Connect on Android. It does not import Oura's downloaded archive or connect this workflow directly to your Oura account. A shared-store export is not a backup of everything in Oura, and it does not include Oura's Readiness or Sleep Scores.
 
@@ -46,12 +52,13 @@ These steps follow Oura's [export instructions](https://support.ouraring.com/hc/
 4. Wait for Oura's email. Preparation can take up to 10 days.
 5. Return to the Membership Hub and download the export.
 
-The account download is available without active membership. Health.md does not convert these files.
+The CSV download is available without active membership. Health.md does not convert these files. Oura says the data is in CSV; this guide does not document the download's internal contents.
 
 ### Before you import it
 
-- Check the file extensions and open one file in a text editor before choosing a spreadsheet import setting.
+- Confirm the files are CSV and check the header row in a text editor before choosing a spreadsheet import setting.
 - Check the units. Oura gives durations in total seconds, not hours and minutes; divide by 3600 for hours.
+- To open a CSV in Excel, use **Data → From Text/CSV** ([Excel guide](/blog/apple-health-to-excel/)); in Google Sheets, use **File → Import** ([Sheets guide](/blog/apple-health-to-google-sheets/)).
 - Keep the original download untouched and work on a copy.
 - Look up field meanings in the [Oura API V2 documentation](https://cloud.ouraring.com/v2/docs), which Oura's help page names as the description of its data models.
 
@@ -63,7 +70,7 @@ In the Oura app, open the menu in the upper-left corner, select **Reports**, the
 
 Oura lists both its [Apple Health integration](https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration) and [Android Health Connect integration](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration) for **Gen2**, or **Gen3 and later with an active membership**. The account download's membership rule does not make every integration available without membership.
 
-The shared types differ by platform. As of November 19, 2026, Oura's Apple Health page lists active energy, heart rate, height, mindful minutes, respiratory rate, sleep, steps, weight, workouts and workout routes as written to Apple Health. Its Health Connect page lists active calories burned, distance, exercise, steps, height, weight, sleep, heart rate and heart rate variability. Heart rate variability is on the Health Connect list but not the Apple Health list. Check the current list for your phone and inspect an actual record. Do not infer that a type Oura reads from another app is also a type it writes out.
+The shared types differ by platform. As of December 18, 2026, Oura's Apple Health page lists active energy, heart rate, height, mindful minutes, respiratory rate, sleep, steps, weight, workouts and workout routes as written to Apple Health. Its Health Connect page lists active calories burned, distance, exercise, steps, height, weight, sleep, heart rate and heart rate variability. Heart rate variability is on the Health Connect list but not the Apple Health list (for HRV Apple Health does hold, see [Export HRV data](/blog/export-apple-health-hrv/)). Oura's integration pages were rechecked on December 18, 2026 and the lists are unchanged. Check the current list for your phone and inspect an actual record. Do not infer that a type Oura reads from another app is also a type it writes out.
 
 Oura's Readiness Score and Sleep Score are not listed as outgoing types on those integration pages. Do not expect them to appear just because sleep or heart-rate records were shared. Sharing selected records does not reproduce Oura's scores or algorithms.
 
@@ -124,15 +131,19 @@ The optional single-owner Health.md Cloud pilot retains only API exports intenti
 
 ### What file format does Oura export your data in?
 
-Oura's help page does not specify the file format of the Membership Hub download, so check the file extensions after you download it. Oura does document that durations are in total seconds and that field meanings follow its API V2 data models. If you need a format you choose, Health.md writes daily CSV, JSON or Markdown files from Oura records shared to Apple Health or Health Connect.
+CSV. Oura's [Membership page](https://support.ouraring.com/hc/en-us/articles/4409086524819) says you can export all of your Oura data in CSV format through the Membership Hub, and Oura's [health data privacy post](https://ouraring.com/blog/health-data-privacy/) says the same. Durations are in total seconds. If you want daily files you choose the format of, Health.md writes CSV, JSON or Markdown from Oura records shared to Apple Health or Health Connect.
 
 ### Can I export my Oura data without an active membership?
 
-Yes. Oura says the Membership Hub download is available with or without active membership. It can take up to 10 days, and Oura emails you when it is ready. The Apple Health and Health Connect integrations are different: Oura lists them for Gen2, or Gen3 and later with active membership.
+Yes for the Membership Hub CSV download, which can take up to 10 days; Oura emails you when it is ready. No for the Oura API on Gen3 and later rings, which needs an active membership. The Apple Health and Health Connect integrations also need Gen2, or Gen3 and later with active membership.
+
+### Can I still download Oura data from Oura on the Web?
+
+No. Oura says Oura on the Web was discontinued as of October 5, 2026. Use the Membership Hub: Export data, then Request your data.
 
 ### Can I get Oura data into Excel or Google Sheets?
 
-Yes, as daily CSV rows from the Oura records shared to Apple Health or Health Connect, exported with Health.md. Then follow the [Google Sheets guide](/blog/apple-health-to-google-sheets/) or the [Excel guide](/blog/apple-health-to-excel/). For Oura's own download, check its file extensions first and convert durations from seconds.
+Yes, as daily CSV rows from the Oura records shared to Apple Health or Health Connect, exported with Health.md. Then follow the [Google Sheets guide](/blog/apple-health-to-google-sheets/) or the [Excel guide](/blog/apple-health-to-excel/). For Oura's own CSV download, use the Excel or Sheets import steps above and convert durations from seconds.
 
 ### Does Oura send Readiness or Sleep Scores to Apple Health?
 
