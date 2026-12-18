@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">Số liệu thiết lập ẩn danh giúp cải thiện Health.md. Tắt trong Cài đặt.</string>
+    <string name="milestones_welcome_prompt">Chia sẻ số liệu thiết lập ẩn danh để giúp cải thiện Health.md?</string>
+    <string name="milestones_allow">Cho phép</string>
+    <string name="milestones_decline">Không, cảm ơn</string>
+    <string name="milestones_settings_title">Chia sẻ số liệu thiết lập ẩn danh</string>
+    <string name="milestones_settings_body">Đếm các bước thiết lập đã đạt được. Không có dữ liệu sức khỏe hay mã định danh.</string>
+    <string name="milestones_privacy_summary">Số liệu ẩn danh</string>
+</resources>
