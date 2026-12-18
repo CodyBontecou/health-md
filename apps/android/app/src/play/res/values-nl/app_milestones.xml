@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Anonieme installatietellingen helpen Health.md te verbeteren. Uitzetten in Instellingen.</string>
+    <string name="milestones_welcome_prompt">Anonieme installatietellingen delen om Health.md te helpen verbeteren?</string>
+    <string name="milestones_allow">Toestaan</string>
+    <string name="milestones_decline">Nee, bedankt</string>
+    <string name="milestones_settings_title">Anonieme installatietellingen delen</string>
+    <string name="milestones_settings_body">Telt welke installatiestappen worden bereikt. Geen gezondheidsgegevens of ID\'s.</string>
+    <string name="milestones_privacy_summary">Anonieme tellingen</string>
+</resources>

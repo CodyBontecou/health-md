@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Lịch trình hồ sơ</string>
+    <string name="a11y_profiles_empty">Chưa có hồ sơ xuất nào.</string>
+    <string name="a11y_profiles_add">Hồ sơ mới từ cài đặt hiện tại</string>
+    <string name="a11y_profiles_none_enabled">Chưa bật lịch trình hồ sơ nào.</string>
+    <string name="a11y_profiles_edit">Sửa lịch trình</string>
+    <string name="a11y_profiles_edit_named">Sửa lịch trình của %1$s</string>
+    <string name="a11y_profiles_delete">Xóa</string>
+    <string name="a11y_profiles_delete_named">Xóa hồ sơ %1$s</string>
+    <string name="a11y_profiles_schedule_named">Lịch trình %1$s</string>
+    <string name="a11y_profiles_save">Lưu</string>
+    <string name="a11y_profiles_delete_title">Xóa “%1$s”?</string>
+    <string name="a11y_profiles_delete_body">Cài đặt và lịch trình đã lưu của hồ sơ sẽ bị xóa. Không thể xóa hồ sơ cuối cùng.</string>
+    <string name="a11y_profiles_cadence_unit">Đơn vị tần suất</string>
+    <string name="a11y_profiles_days">Ngày</string>
+    <string name="a11y_profiles_weeks">Tuần</string>
+    <string name="a11y_profiles_months">Tháng</string>
+    <string name="a11y_profiles_weekday">Thứ trong tuần</string>
+    <string name="a11y_profiles_hour">Giờ</string>
+    <string name="a11y_profiles_minute">Phút</string>
+    <string name="a11y_profiles_lookback">Số ngày truy xuất (1–30)</string>
+    <string name="a11y_profiles_every_days">Mỗi N ngày</string>
+    <string name="a11y_profiles_every_weeks">Mỗi N tuần</string>
+    <string name="a11y_profiles_every_months">Mỗi N tháng</string>
+</resources>

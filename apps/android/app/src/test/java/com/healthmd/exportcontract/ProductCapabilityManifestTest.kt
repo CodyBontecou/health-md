@@ -168,6 +168,7 @@ class ProductCapabilityManifestTest {
 
     private companion object {
         val sharedCapabilities = setOf(
+            "analytics.app-milestones",
             "support.native-review-introduction",
             "support.local-reporting-fallback",
             "account.clinic-sponsored-access",

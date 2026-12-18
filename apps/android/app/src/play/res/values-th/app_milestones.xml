@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">จำนวนขั้นตอนการตั้งค่าแบบไม่ระบุตัวตนช่วยปรับปรุง Health.md ปิดได้ในการตั้งค่า</string>
+    <string name="milestones_welcome_prompt">แชร์จำนวนขั้นตอนการตั้งค่าแบบไม่ระบุตัวตนเพื่อช่วยปรับปรุง Health.md ไหม</string>
+    <string name="milestones_allow">อนุญาต</string>
+    <string name="milestones_decline">ไม่เป็นไร</string>
+    <string name="milestones_settings_title">แชร์จำนวนขั้นตอนการตั้งค่าแบบไม่ระบุตัวตน</string>
+    <string name="milestones_settings_body">นับว่าผู้ใช้ไปถึงขั้นตอนการตั้งค่าใดบ้าง ไม่มีข้อมูลสุขภาพหรือตัวระบุ</string>
+    <string name="milestones_privacy_summary">จำนวนแบบไม่ระบุตัวตน</string>
+</resources>

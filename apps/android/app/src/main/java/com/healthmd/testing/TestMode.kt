@@ -39,6 +39,17 @@ object TestMode {
     const val KEY_RESET_CHANGELOG_MEDIA = "UITEST_RESET_CHANGELOG_MEDIA"
     const val KEY_CHANGELOG_FIXTURE = "UITEST_CHANGELOG_FIXTURE"
     const val KEY_COLOR_SCHEME = "UITEST_COLOR_SCHEME"
+    const val KEY_MILESTONES_REGION = "UITEST_MILESTONES_REGION"
+    const val KEY_MILESTONES_RESET = "UITEST_MILESTONES_RESET"
+    /** Seeds an export folder that only has a display name, so no system picker is needed. */
+    const val KEY_EXPORT_FOLDER_NAME = "UITEST_EXPORT_FOLDER_NAME"
+
+    /** The folder a plain QA launch selects when none is stored yet. */
+    const val QA_FOLDER_NAME = "QA Notes"
+
+    /** Authority of the seeded display-name-only folder; nothing can be written to it. */
+    const val SYNTHETIC_FOLDER_AUTHORITY = "com.healthmd.testmode"
+    private const val SYNTHETIC_FOLDER_PREFIX = "content://$SYNTHETIC_FOLDER_AUTHORITY/"
 
     /** One launch's deterministic configuration. Unset optional values leave stored state alone. */
     data class Scenario(
@@ -67,6 +78,15 @@ object TestMode {
         val usesChangelogFixture: Boolean = false,
         /** Forces the changelog sheet's appearance, `light` or `dark`, for screenshots. */
         val changelogColorScheme: String? = null,
+        /**
+         * Play app milestones: forces the region rule, `opt-in` or `opt-out`, instead of asking
+         * healthmd.app. Null keeps the cached or fetched rule.
+         */
+        val milestonesRegion: String? = null,
+        /** Play app milestones: clears the sharing choice, once-per-install set and queue. */
+        val resetsMilestones: Boolean = false,
+        /** Name of a synthetic export folder to select when none is stored (display only; exports to it fail). */
+        val exportFolderName: String? = null,
     ) {
         /** The persisted onboarding flag this launch starts from. */
         val onboardingCompleted: Boolean get() = hasCompletedOnboarding && !showsOnboarding
@@ -98,12 +118,43 @@ object TestMode {
      * Activates test mode from a launch intent's extras. Returns the scenario only when this call
      * activated it, so the caller seeds persisted state once per process.
      */
-    fun configure(extras: Bundle?, available: Boolean = BuildConfig.TEST_MODE_AVAILABLE): Scenario? {
-        if (!available || isActive || extras == null) return null
+    fun configure(
+        extras: Bundle?,
+        available: Boolean = BuildConfig.TEST_MODE_AVAILABLE,
+        plainLaunchIsQa: Boolean = false,
+    ): Scenario? {
+        if (!available || isActive) return null
         @Suppress("DEPRECATION") // Typed getters would reject a mix of --es and --ez values.
-        val values = extras.keySet().associateWith { key -> extras.get(key)?.toString() }
-        return parse(values, available)?.also { scenario = it }
+        val values = extras?.keySet()?.associateWith { key -> extras.get(key)?.toString() }.orEmpty()
+        return parse(if (plainLaunchIsQa) withDefaultQaLaunch(values) else values, available)
+            ?.also { scenario = it }
     }
+
+    /**
+     * Whether a launch without the `uitesting` extra is a QA launch. Argent's `launch:` passes no
+     * Android extras, so a test that launches the e2e app by package starts in the synthetic
+     * state when the app is brand new (onboarding not completed) or already holds the synthetic
+     * folder a QA launch seeded. An e2e app set up with real state (a real folder, onboarded)
+     * keeps running outside test mode, as tests such as android-scheduled-automation-fired need.
+     */
+    fun isPlainQaLaunch(
+        extras: Bundle?,
+        onboardingCompleted: Boolean,
+        storedFolderUri: String?,
+    ): Boolean = extras?.containsKey(EXTRA_ENABLED) != true &&
+        shouldDefaultToQa(onboardingCompleted, storedFolderUri)
+
+    internal fun shouldDefaultToQa(onboardingCompleted: Boolean, storedFolderUri: String?): Boolean =
+        !onboardingCompleted || storedFolderUri?.startsWith(SYNTHETIC_FOLDER_PREFIX) == true
+
+    /** A synthetic, unlocked, onboarded launch with the synthetic folder [QA_FOLDER_NAME]. */
+    internal fun withDefaultQaLaunch(values: Map<String, String?>): Map<String, String?> =
+        if (EXTRA_ENABLED in values) values else mapOf(
+            EXTRA_ENABLED to "true",
+            KEY_HEALTH_AUTHORIZED to "true",
+            KEY_PURCHASE_UNLOCKED to "true",
+            KEY_EXPORT_FOLDER_NAME to QA_FOLDER_NAME,
+        )
 
     /** Pure parser, separated from [Bundle] for unit tests. Does not activate test mode. */
     fun parse(values: Map<String, String?>, available: Boolean = true): Scenario? {
@@ -124,7 +175,21 @@ object TestMode {
                 values[KEY_RESET_CHANGELOG_MEDIA].asFlag() != false,
             usesChangelogFixture = values[KEY_CHANGELOG_FIXTURE]?.trim()?.lowercase() == "media",
             changelogColorScheme = values[KEY_COLOR_SCHEME]?.trim()?.lowercase()?.takeIf { it == "light" || it == "dark" },
+            milestonesRegion = values[KEY_MILESTONES_REGION]?.trim()?.lowercase()?.takeIf { it == "opt-in" || it == "opt-out" },
+            resetsMilestones = values[KEY_MILESTONES_RESET].asFlag() == true,
+            exportFolderName = values[KEY_EXPORT_FOLDER_NAME]?.trim()?.takeIf { it.isNotEmpty() },
         )
+    }
+
+    /** The folder URI [exportFolderName] seeds. */
+    fun syntheticFolderUri(name: String): String =
+        "content://$SYNTHETIC_FOLDER_AUTHORITY/tree/" + android.net.Uri.encode(name)
+
+    /** The display name of a seeded synthetic folder URI, or null for any other URI. */
+    fun syntheticFolderName(uriString: String): String? {
+        if (!isActive) return null
+        val uri = android.net.Uri.parse(uriString)
+        return if (uri.authority == SYNTHETIC_FOLDER_AUTHORITY) uri.lastPathSegment else null
     }
 
     /** Unit-test hooks; production code never leaves test mode inside a process. */
