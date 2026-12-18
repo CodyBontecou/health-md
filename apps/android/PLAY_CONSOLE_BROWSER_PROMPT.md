@@ -78,7 +78,7 @@ Inspect the current answers against this intended state; do not submit a questio
 Do not infer answers from the listing description. Compare Console with:
 
 - `docs/campaign-attribution.md`
-- `docs/onboarding-analytics.md`
+- `docs/onboarding-analytics.md` and the app milestones contract `../../docs/analytics/app-milestones.md` (App activity › App interactions: collected, not shared, optional, Analytics, encrypted in transit)
 - the hosted privacy policy
 - the current Android manifest and implementation
 

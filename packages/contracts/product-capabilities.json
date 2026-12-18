@@ -131,20 +131,40 @@
       "id": "apple.ads-purchase-attribution",
       "name": "Apple Ads purchase attribution",
       "classification": "unavailable",
-      "summary": "Custom app analytics and advertising attribution are intentionally removed from the unpublished Apple and Android candidates.",
+      "summary": "Apple Ads attribution and the install-linked app analytics of versions before 3.5.0 are removed from current Apple and Android builds. Anonymous setup counts are a separate capability (analytics.app-milestones).",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "unavailable",
-          "reason": "Custom in-app analytics and advertising attribution are intentionally removed. Essential app services remain."
+          "reason": "Install-linked analytics and advertising attribution are removed. Only anonymous, identifier-free setup counts remain (analytics.app-milestones)."
         },
         "android": {
           "state": "unavailable",
-          "reason": "Custom in-app analytics and advertising attribution are intentionally removed. Essential app services remain."
+          "reason": "Install-linked analytics and advertising attribution are removed. Only anonymous, identifier-free setup counts remain (analytics.app-milestones)."
         }
       },
       "evidence": [
         "apps/apple/docs/experiments/apple-ads-purchase-attribution.md",
+        "apps/android/docs/onboarding-analytics.md"
+      ]
+    },
+    {
+      "id": "analytics.app-milestones",
+      "name": "Anonymous setup counts",
+      "classification": "shared",
+      "summary": "iPhone/iPad and Google Play Android send each onboarding, paywall and first-export milestone at most once per install as an anonymous daily count: no install, device or account identifier, timestamps, prices or health data. Website consent rule (opt-in in the EEA, UK and Switzerland, default-on with notice elsewhere) and a Settings switch. macOS, watchOS, widgets, CLI and the F-Droid build send none.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "available"
+        }
+      },
+      "evidence": [
+        "docs/analytics/app-milestones.md",
+        "apps/apple/HealthMd/Shared/Analytics/AppMilestones.swift",
         "apps/android/docs/onboarding-analytics.md"
       ]
     },

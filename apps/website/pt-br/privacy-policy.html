@@ -47,7 +47,7 @@
       <div class="legal-hero-inner">
         <p class="legal-eyebrow">Legal · Privacidade</p>
         <h1 id="privacy-title">Privacidade,<br>em linguagem simples.</h1>
-        <p class="legal-updated">Última atualização: 2026-12-09</p>
+        <p class="legal-updated">Última atualização: 2026-12-12</p>
         <p class="legal-lede">O Health.md movimenta dados de saúde sensíveis sem criar uma nuvem de dados de saúde do Health.md. Seu dispositivo lê os registros que você autoriza, e você escolhe para onde vai cada exportação ou resposta direta.</p>
 
         <div class="legal-promise" role="list" aria-label="Princípios de privacidade">
@@ -161,6 +161,12 @@
 
         <section id="product-analytics">
           <h2>Análises próprias do produto</h2>
+          <h3 id="app-setup-counts">Contagens anônimas de configuração no app</h3>
+          <p>As versões atuais dos apps para iPhone, iPad e Android (Google Play) enviam contagens anônimas de configuração para <code>healthmd.app/_i/</code>, o mesmo Cloudflare Worker e o mesmo banco de dados D1 do Health.md usados nas análises do site. Elas mostram quais etapas da configuração as pessoas alcançam e onde param. Cada instalação envia cada marco no máximo uma vez: uma etapa da configuração foi exibida, como terminaram as etapas de saúde e de destino, se a prévia da primeira nota mostrou seus próprios dias ou o exemplo, o que a etapa “Fazer todos os dias?” ofereceu, qual botão de compra foi tocado e se a compra foi concluída, qual tela abriu a tela de compra e que uma primeira exportação terminou. Uma solicitação contém apenas esses nomes fixos de marcos, a plataforma, a versão do app e se você permitiu o compartilhamento ou se ele está ativado por padrão.</p>
+          <p>As contagens de configuração não contêm identificadores de instalação, dispositivo, conta ou publicidade, nem carimbos de data e hora, preços, dados ou tipos de saúde, detalhes de permissões, nomes de pastas ou caminhos de arquivos. O servidor mantém apenas uma contagem diária por plataforma, versão do app, país (obtido da conexão) e marco. Ele não armazena endereços IP nem strings User-Agent, e as contagens não podem ser vinculadas entre si nem a você. As contagens são excluídas após 400 dias.</p>
+          <p>No EEE, no Reino Unido e na Suíça, nada é registrado ou enviado até você escolher “Permitir” na primeira tela de configuração ou nos Ajustes. Em outros lugares, o compartilhamento fica ativado por padrão e a primeira tela de configuração informa isso. Você pode desativá-lo a qualquer momento nos Ajustes em “Compartilhar contagens anônimas de configuração”, o que também exclui as contagens ainda não enviadas. O app para Mac, o Apple Watch, os widgets, os Atalhos, a CLI e o build do F-Droid não enviam nenhuma.</p>
+          <h3 id="earlier-app-analytics">Versões anteriores do app</h3>
+          <p>O restante desta seção descreve as análises do produto das versões do app lançadas antes de novembro de 2026 (anteriores à 3.5.0). Essas versões continuam enviando esses eventos até que o serviço seja desativado.</p>
           <p><strong>Build Android do F-Droid:</strong> não envia telemetria do Health.md nem cria identificador de instalação, fila de eventos, Worker ou estado persistente de telemetria. Install Referrer, análise da introdução, Play Review, Billing, OAuth de provedores diretos e Wear Data Layer não são compilados. Exportações para um endpoint de API configurado pelo usuário e sessões explícitas do Direct CLI são ações do produto iniciadas pelo usuário, não telemetria do Health.md.</p>
           <p>Os builds da Apple e do Google Play usam um Cloudflare Worker próprio e um banco de dados D1 para entender se os fluxos de introdução, ativação, exportação, agendamento, tela de compra e compra funcionam. O Health.md coleta automaticamente esses eventos limitados do produto sem Firebase Analytics, Google Analytics, AppsFlyer, SDK de terceiros para relatórios de falhas nem SDK de publicidade no aplicativo.</p>
           <p>Dependendo da plataforma e do evento, um payload aceito pode conter um UUID aleatório de instalação do aplicativo, UUID aleatório do evento, nome do evento, versão do aplicativo, número da compilação, plataforma, experimento ou variante, etapa da introdução ou ação explícita de ignorá-la, contagens limitadas de exportações gratuitas, categoria do destino da exportação, quantidade de formatos, faixas gerais de contagem de métricas e intervalo de datas, contexto da tela de compra, identificador do produto, resultado de compra ou restauração e categoria ampla de autorização ou erro.</p>
@@ -212,6 +218,7 @@
             <li><strong>Os arquivos exportados e as entregas à API</strong> permanecem no destino escolhido por você até serem excluídos pelos controles desse destino.</li>
             <li><strong>Os dados de Mac, CLI e MCP emparelhados</strong> permanecem no resultado local, estado da tarefa, armazenamento de credenciais, transcrição ou outro armazenamento do computador criado pelo seu fluxo de trabalho.</li>
             <li><strong>As linhas de análises do produto e de campanhas</strong> são mantidas por no máximo 13 meses; os contadores da taxa de ingestão de campanhas são excluídos após 24 horas.</li>
+            <li><strong>As contagens de configuração no app</strong> são totais diários sem identificador e são excluídas após 400 dias.</li>
             <li><strong>Eventos e sessões da análise do site</strong> são excluídos após 90 dias; as contagens de links de saída são totais diários sem dados de visitantes.</li>
             <li><strong>Os registros de agendamento, compra, suporte e rede comum</strong> são mantidos somente conforme necessário para fornecer, proteger, documentar ou cumprir requisitos desses serviços, sujeitos aos termos aplicáveis da plataforma e do provedor.</li>
           </ul>
