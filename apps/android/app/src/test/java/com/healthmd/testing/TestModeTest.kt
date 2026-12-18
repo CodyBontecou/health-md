@@ -136,7 +136,7 @@ class TestModeTest {
 
     @Test
     fun `archive day fixture seeds an exported day in the synthetic folder`() = runTest {
-        val settings = FakeSettingsRepository(initialFolderUri = TestMode.syntheticFolderUri(TestMode.QA_FOLDER_NAME))
+        val settings = FakeSettingsRepository(initialFolderUri = "content://${TestMode.SYNTHETIC_FOLDER_AUTHORITY}/tree/QA%20Notes")
         val history = FakeExportHistoryRepository()
         val scenario = TestMode.parse(
             mapOf(
