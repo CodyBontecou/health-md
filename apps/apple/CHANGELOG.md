@@ -10,8 +10,15 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 
 ## [4.1.2] - 2026-12-17
 
+### Added
+- Settings on iPhone and Mac now has a Reset Mac connection and export state option that clears stuck exports without touching your other settings.
+- On Android, archived days now have an Obsidian tab so you can see how a day's note looks in Obsidian.
+
 ### Changed
 - Update vulnerable dependencies in apps/wake/package-lock.json
+
+### Fixed
+- Fixed a crash on iPhone that could happen when the Mac app connected after earlier exports had failed.
 
 ## [4.1.1] - 2026-12-12
 

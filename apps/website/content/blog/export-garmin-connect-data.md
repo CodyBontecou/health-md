@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-apple-health-workouts
   - export-health-connect-to-obsidian
-  - export-strava-data
+  - garmin-to-health-connect
 draft: false
 tags:
   - garmin
@@ -90,7 +90,7 @@ On an **Android 14 or later** phone:
 2. Enable the Garmin Connect connection in Health Connect and allow Garmin Connect to **write** the categories you want. Follow Garmin's support page and [Google's connection instructions](https://support.google.com/android/answer/12201227) for your phone's screens.
 3. In Health Connect, inspect the relevant category, day and contributing app. Verify that Garmin Connect records are actually present.
 
-Garmin does not read data back through this connection. Health Connect sharing is not a Garmin account migration or a route for importing someone else's files into Garmin.
+For the full setup and fix list, see [Connect Garmin to Health Connect](/blog/garmin-to-health-connect/). Garmin does not read data back through this connection. Health Connect sharing is not a Garmin account migration or a route for importing someone else's files into Garmin.
 
 If the phone does not meet Garmin's Android requirement, use Garmin's native download options above. A direct Garmin account connection is unavailable in this workflow; keep Health Connect selected as your source in Health.md.
 
