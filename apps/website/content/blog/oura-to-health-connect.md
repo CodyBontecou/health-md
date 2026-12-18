@@ -28,7 +28,7 @@ On Android 14 and later Health Connect is part of system settings; Google's [Get
 
 Per Oura, the integration is available for Gen2 devices, and for Gen3 or later devices with an active membership, on Android only. Oura also says its Google Fit integration is no longer available, so use Health Connect rather than an old Google Fit tutorial.
 
-This differs from Oura's account data download, which works with or without a membership (see [Export Oura data](/blog/export-oura-data/)). A lapsed membership on a Gen3 or later ring means the integration is no longer eligible.
+This differs from Oura's account data download, which works with or without a membership (see [download your Oura data as CSV](/blog/export-oura-data/)). A lapsed membership on a Gen3 or later ring means the integration is no longer eligible.
 
 ## How do I connect Oura to Health Connect?
 
@@ -81,7 +81,7 @@ Oura's article doesn't say whether older data is backfilled, so don't assume it.
 
 ## Can I use Oura with Samsung Health, Google Health (Fitbit) or another app?
 
-Only via Health Connect, and only for the types each app reads. Check that app's own documentation; this page doesn't claim any app reads a specific Oura type. See [Export Samsung Health data](/blog/export-samsung-health-data/) and [What is Health Connect?](/blog/what-is-health-connect/).
+Only via Health Connect, and only for the types each app reads. Check that app's own documentation; this page doesn't claim any app reads a specific Oura type. See [Export Samsung Health data](/blog/export-samsung-health-data/) and [What is Health Connect?](/blog/what-is-health-connect/). For Google Health (Fitbit), see [Connect Fitbit to Health Connect](/blog/fitbit-to-health-connect/).
 
 ## How do I check that one day really arrived?
 

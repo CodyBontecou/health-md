@@ -84,6 +84,8 @@ Google's [connection notice](https://support.google.com/googlehealth/answer/1423
 
 ### Android: Google Health → Health Connect → Health.md
 
+For setup, what syncs and fixes, see [Connect Fitbit (Google Health) to Health Connect](/blog/fitbit-to-health-connect/).
+
 1. In Google Health, set up sharing with Health Connect and allow Google Health to **write** the categories you want. Google's steps are in its [Health Connect help](https://support.google.com/googlehealth/answer/14506680?hl=en).
 2. Open Health Connect and check the records and source for a completed day.
 3. In Health.md, grant **read** access to those categories, pick a local folder, then choose CSV, JSON or Markdown and export that day.

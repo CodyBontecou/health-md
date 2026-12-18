@@ -285,6 +285,13 @@ struct WatchDashboardView: View {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
             .disabled(viewModel.isLoading)
+
+            NavigationLink {
+                WatchSyncView()
+            } label: {
+                Label("API Sync", systemImage: "arrow.up.circle")
+            }
+            .accessibilityIdentifier("watch.dashboard.apiSync")
         }
     }
 }
