@@ -1,8 +1,12 @@
 package com.healthmd.testing
 
 import com.healthmd.domain.billing.FreemiumPolicy
+import com.healthmd.domain.model.ExportHistoryEntry
+import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.repository.EntitlementRepository
+import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.SettingsRepository
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
 /**
@@ -15,6 +19,8 @@ object TestModeSeeder {
         scenario: TestMode.Scenario,
         settings: SettingsRepository,
         entitlements: EntitlementRepository,
+        history: ExportHistoryRepository? = null,
+        today: LocalDate = LocalDate.now(),
     ) {
         settings.setOnboardingCompleted(scenario.onboardingCompleted)
         if (scenario.showsReleaseNotes) {
@@ -32,6 +38,37 @@ object TestModeSeeder {
         scenario.freeExportsUsed?.let { used ->
             settings.resetFreeExports()
             repeat(used.coerceAtMost(FreemiumPolicy.FREE_EXPORT_LIMIT)) { settings.recordFreeExportUse() }
+        }
+        scenario.archiveDayFixture?.let { fixture -> seedArchiveDay(fixture, settings, history, today) }
+    }
+
+    /**
+     * Makes the Archive show yesterday and today as exported to the synthetic folder, so the day
+     * page opens a file ([ArchiveDayFixture]) without a system folder picker.
+     */
+    private suspend fun seedArchiveDay(
+        fixture: String,
+        settings: SettingsRepository,
+        history: ExportHistoryRepository?,
+        today: LocalDate,
+    ) {
+        if (settings.exportFolderUri.first()?.let(TestMode::isSyntheticFolderUri) != true) return
+        val format = ArchiveDayFixture.format(fixture)
+        settings.updateExportSettings(
+            settings.getExportSettings().copy(exportFormat = format, exportFormats = setOf(format)),
+        )
+        if (history != null && history.getAllEntries().first().isEmpty()) {
+            history.insertEntry(
+                ExportHistoryEntry(
+                    timestamp = System.currentTimeMillis(),
+                    source = ExportSource.MANUAL,
+                    dateRangeStart = today.minusDays(1),
+                    dateRangeEnd = today,
+                    successCount = 2,
+                    totalCount = 2,
+                    fileCount = 2,
+                ),
+            )
         }
     }
 }
