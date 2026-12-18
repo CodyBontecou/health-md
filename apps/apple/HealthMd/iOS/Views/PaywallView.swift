@@ -92,7 +92,10 @@ struct PaywallView: View {
         // A container keeps child identifiers (restore, purchase, dismiss) addressable.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Paywall.view)
-        .task { await purchaseManager.loadProductsIfNeeded() }
+        .task {
+            await purchaseManager.loadProductsIfNeeded()
+            await purchaseManager.refreshSubscriptionRenewal()
+        }
         .onAppear {
             // Plan management for owners (Settings while unlocked) is not a paywall view.
             guard !isManagingPurchase else { return }
@@ -227,6 +230,12 @@ struct PaywallView: View {
             systemImage: purchaseManager.isFamilyUnlocked ? "person.3.fill" : "checkmark.seal.fill",
             tone: .success
         )
+        if let renewal = purchaseManager.subscriptionRenewal, purchaseManager.lifetimeSwitchOption != nil {
+            Text(renewal.label())
+                .glassFont(.caption)
+                .foregroundStyle(glassPalette.muted)
+                .accessibilityIdentifier(AccessibilityID.Paywall.renewalLabel)
+        }
         if purchaseManager.canShowPermanentAccessNotice {
             GlassBanner(
                 title: String(localized: "Your existing permanent access remains valid"),

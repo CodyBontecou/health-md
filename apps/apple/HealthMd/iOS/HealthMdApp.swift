@@ -417,6 +417,9 @@ struct HealthMdApp: App {
                 if let raw = TestMode.subscriptionOptionRawValue,
                    let option = HealthMdPurchaseOption(rawValue: raw) {
                     PurchaseManager.shared.setUnlockedProductID(option.productID)
+                    PurchaseManager.shared.setSubscriptionRenewalForTesting(SubscriptionRenewal(
+                        willAutoRenew: TestMode.subscriptionAutoRenews,
+                        date: Date().addingTimeInterval(30 * 24 * 3600)))
                 }
             }
             PurchaseManager.shared.setFreeExportsUsed(TestMode.freeExportsUsed)

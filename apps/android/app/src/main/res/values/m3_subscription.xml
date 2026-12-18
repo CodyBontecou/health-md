@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">Weekly</string>
     <string name="m3_subscription_value_yearly">Yearly</string>
     <string name="m3_subscription_value_lifetime">Lifetime · one-time purchase</string>
-    <string name="m3_subscription_row_billing_date">Next billing date</string>
+    <string name="m3_subscription_row_billing_date">Renews</string>
     <string name="m3_subscription_value_billing_date">Shown in Google Play</string>
-    <string name="m3_subscription_row_access_until">Access until</string>
+    <string name="m3_subscription_row_access_until">Ends</string>
     <string name="m3_subscription_row_billed_by">Billed by</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Includes</string>

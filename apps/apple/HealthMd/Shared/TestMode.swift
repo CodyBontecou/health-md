@@ -135,6 +135,15 @@ enum TestMode {
         #endif
     }
 
+    /// Debug UI tests: `false` seeds a subscriber whose auto-renew is off ("Ends <date>").
+    static var subscriptionAutoRenews: Bool {
+        #if DEBUG
+        isUITesting ? env("UITEST_SUBSCRIPTION_AUTORENEW") != "false" : true
+        #else
+        true
+        #endif
+    }
+
     /// Number of free exports already consumed (0-5).
     static var freeExportsUsed: Int {
         Int(env("UITEST_FREE_EXPORTS_USED") ?? "0") ?? 0

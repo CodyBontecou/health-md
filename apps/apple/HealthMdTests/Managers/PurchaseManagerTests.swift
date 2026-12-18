@@ -49,6 +49,16 @@ final class PurchaseManagerTests: XCTestCase {
         }
     }
 
+    func testRenewalLabelSaysRenewsOnlyWhenAutoRenewIsOn() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let locale = Locale(identifier: "en_US")
+        let on = SubscriptionRenewal(willAutoRenew: true, date: date).label(locale: locale)
+        let off = SubscriptionRenewal(willAutoRenew: false, date: date).label(locale: locale)
+        XCTAssertTrue(on.hasPrefix("Renews "), on)
+        XCTAssertTrue(off.hasPrefix("Ends "), off)
+        XCTAssertFalse(off.contains("Renews"))
+    }
+
     func testLegacyCutoffIsUnchangedAndStrict() {
         let cutoff = PurchaseManager.grandfatherCutoffDate
         XCTAssertTrue(PurchaseManager.isLegacyUnlock(originalPurchaseDate: cutoff.addingTimeInterval(-1)))

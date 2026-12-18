@@ -43,6 +43,7 @@ final class PurchaseManager: ObservableObject {
     var canBuyFamilyUpgrade: Bool { false }
     var lifetimeSwitchOption: HealthMdPurchaseOption? { nil }
     func shouldOfferCancelAfterSwitch(to option: HealthMdPurchaseOption) -> Bool { false }
+    func refreshSubscriptionRenewal() async {}
     var activePlanTitle: String { "Full access active" }
     var canShowPermanentAccessNotice: Bool { false }
 
@@ -78,6 +79,20 @@ import Security
 #if os(iOS)
 import UIKit
 #endif
+
+/// The renewal state of the active auto-renewable subscription, as StoreKit reports it.
+struct SubscriptionRenewal: Equatable, Sendable {
+    let willAutoRenew: Bool
+    let date: Date
+
+    /// "Renews <date>" only while it will auto-renew; "Ends <date>" once auto-renew is off.
+    func label(locale: Locale = .current) -> String {
+        let formatted = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
+        return willAutoRenew
+            ? String(localized: "Renews \(formatted)")
+            : String(localized: "Ends \(formatted)")
+    }
+}
 
 nonisolated enum HealthMdPurchaseOption: String, CaseIterable, Identifiable, Sendable {
     // Preserve the shipped non-consumable IDs for every existing owner.
@@ -226,6 +241,7 @@ final class PurchaseManager: ObservableObject {
     @Published private(set) var unlockedProductID: String? = nil
     @Published private(set) var unlockedOwnershipDescription: String? = nil
     @Published private(set) var isPurchasing: Bool = false
+    @Published private(set) var subscriptionRenewal: SubscriptionRenewal? = nil
     @Published private(set) var isRestoring: Bool = false
     @Published private(set) var purchaseError: String? = nil
 
@@ -544,6 +560,32 @@ final class PurchaseManager: ObservableObject {
         case .familyWeekly, .familyYearly: return .family
         case .individual, .family, .familyUpgrade: return nil
         }
+    }
+
+    /// Test-only: the renewal state plan management shows without StoreKit.
+    func setSubscriptionRenewalForTesting(_ renewal: SubscriptionRenewal?) {
+        subscriptionRenewal = renewal
+    }
+
+    /// Reads whether the current auto-renewable subscription will renew (`RenewalInfo.willAutoRenew`)
+    /// and when it ends or renews. Display only; never affects access.
+    func refreshSubscriptionRenewal() async {
+        guard Self.usesLiveStoreKit else { return }
+        var found: SubscriptionRenewal?
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result,
+                  transaction.productType == .autoRenewable,
+                  transaction.revocationDate == nil,
+                  let expiration = transaction.expirationDate else { continue }
+            var willAutoRenew = true
+            if let status = await transaction.subscriptionStatus,
+               case .verified(let renewal) = status.renewalInfo {
+                willAutoRenew = renewal.willAutoRenew
+            }
+            found = SubscriptionRenewal(willAutoRenew: willAutoRenew, date: expiration)
+            break
+        }
+        subscriptionRenewal = found
     }
 
     /// After a Lifetime switch purchase: offer the cancel step (Apple's manage-subscriptions

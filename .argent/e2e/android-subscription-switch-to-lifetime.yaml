@@ -14,29 +14,28 @@ requires:
 #     --es UITEST_PURCHASE_UNLOCKED false --es UITEST_STATIC_PURCHASE_PRICES true \
 #     --es previewSubscriptionStatus yearly
 # Side effects: none. Leaves the app on the Subscription screen.
-# If a step fails, the screenshot step before each assertion records what was on screen.
-executionPrerequisite: QA app com.healthmd.android.e2e just started in UI test mode with the adb
-  command in the header (yearly preview); Archive showing, possibly under the "Recover missed
-  scheduled exports?" dialog.
+
+executionPrerequisite: QA app com.healthmd.android.e2e (fresh install) just started in UI test mode with
+  the adb command in the header (yearly preview); first-run Archive showing ("Your archive starts here").
 steps:
-  - echo: Preview-yearly QA app on Archive. Dismiss the missed-exports recovery prompt if it shows
-  - when: { visible: { text: Not now } }
-    steps:
-      - tap: { text: Not now }
-  - await: { visible: { text: Next run }, timeout: 8000 }
+  - echo: Fresh preview-yearly QA app on the first-run Archive (no automation yet, so no "Next run")
+  - await: { visible: { text: Your archive starts here }, timeout: 10000 }
   - await: { idle: true }
 
-  - echo: Open Settings, then the plan card (it reads "... · restore or manage")
+  - echo: Open Settings, then the plan card (reads "... · restore or manage")
   - tap: { text: Settings }
   - await: { visible: { text: { matches: 'restore or manage$' } }, timeout: 8000 }
   - await: { idle: true }
   - tap: { text: { matches: 'restore or manage$' } }
 
-  - echo: On Subscription. Expect the yearly subscriber's primary action, then scroll to the switch button
+  - echo: On Subscription. Expect the yearly subscriber, then scroll to the switch button
   - await: { visible: { text: Health.md Yearly }, timeout: 8000 }
   - await: { idle: true }
   - tool: screenshot
     args: { scale: 0.5 }
   - await: { visible: { text: Manage or cancel }, timeout: 5000 }
+  - await: { visible: { text: Renews }, timeout: 5000 }
   - scroll-to: { target: { text: Switch to Lifetime } }
   - await: { visible: { text: Switch to Lifetime }, timeout: 5000 }
+  - echo: A subscriber is offered no subscription plans, only the switch
+  - assert: { hidden: { text: See plans } }

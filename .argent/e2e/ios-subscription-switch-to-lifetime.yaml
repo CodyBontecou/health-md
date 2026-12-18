@@ -4,7 +4,6 @@
 # management then offers the matching Lifetime. The purchase grant and the cancel step are
 # covered by PurchaseManagerTests (lifetimeSwitchOption, shouldOfferCancelAfterSwitch).
 #
-# NOT RUN: written without a simulator replay. Taps are text-based; check them on first run.
 version: 2
 requires:
   platform: ios
@@ -24,12 +23,55 @@ steps:
           - "true"
           - -UITEST_SUBSCRIPTION_OPTION
           - yearly
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.attention
+      timeoutMs: 20000
   - await: { idle: true }
-  - echo: Open Settings, then the plan row (Yearly active · restore or manage)
-  - tap: { text: Settings }
-  - await: { visible: { text: { matches: 'Yearly active' } }, timeout: 8000 }
-  - tap: { text: { matches: 'Yearly active' } }
-  - echo: Plan management. Expect the Switch to Lifetime button and no subscription plans
-  - await: { visible: { text: { matches: '^Switch to Lifetime' } }, timeout: 8000 }
+  - echo: Open Settings (the floating tab bar has no selectable id, so a point tap on glass.tab.settings)
+  - tap: { x: 0.613, y: 0.896 }
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.plan
+      timeoutMs: 10000
+  - echo: Open the plan row. Expect the Yearly subscriber's plan management
+  - tap: { x: 0.5, y: 0.201 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: paywall.switchToLifetimeButton
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: paywall.subtitle
+      expectedText: "Yearly active"
+      textMatch: contains
+      timeoutMs: 8000
+  - echo: Only the matching Lifetime is offered (the button names Lifetime, not Family Lifetime), no plan list
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: paywall.switchToLifetimeButton
+      expectedText: "Switch to Lifetime"
+      textMatch: equals
+      timeoutMs: 8000
+  - echo: The date label says Renews to match the seeded auto-renew state
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: paywall.renewalLabel
+      expectedText: "Renews"
+      textMatch: contains
+      timeoutMs: 8000
   - tool: screenshot
     args: { scale: 0.5 }
