@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_frontmatter_add_custom_field">حسب ضرورت فیلڈ شامل کریں</string>
+    <string name="a11y_frontmatter_add_placeholder_field">پلیس ہولڈر فیلڈ شامل کریں</string>
+    <string name="a11y_frontmatter_delete_custom_field">حسب ضرورت فیلڈ %1$s حذف کریں</string>
+    <string name="a11y_frontmatter_delete_placeholder_field">پلیس ہولڈر فیلڈ %1$s حذف کریں</string>
+</resources>

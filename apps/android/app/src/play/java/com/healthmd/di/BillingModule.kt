@@ -26,6 +26,7 @@ object BillingModule {
         context,
         settingsRepository,
         subscriptionVerifier = com.healthmd.data.billing.PlaySubscriptionStatusApi(),
+        subscriptionCanceller = com.healthmd.data.billing.PlaySubscriptionCancelApi(),
     )
 
     @Provides

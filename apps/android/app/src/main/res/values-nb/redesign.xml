@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">Åpne Format</string>
     <string name="composer_preview_on_save">Ved lagring</string>
     <string name="frontmatter_fields_ownership_note">Bare felt fra metrikkene du eksporterer, vises her. Velg metrikker i Metrikker. Et felt som er slått av her, utelates fra frontmatter, og dataene blir værende i notatteksten.</string>
+    <string name="day_page_view_source">Kilde</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Gjengitt av Health.md Visualizations-pluginen for Obsidian.</string>
+    <string name="obsidian_preview_no_data">Denne filen har ingen Health.md-data å visualisere.</string>
+    <string name="obsidian_preview_unavailable">Visualiseringer er ikke tilgjengelige.</string>
+    <string name="obsidian_preview_rollup_only">Dette diagrammet krever Health.md-oppsummeringer.</string>
+    <string name="obsidian_preview_multi_day_only">Dette diagrammet sammenligner flere dager, og dette notatet har bare én.</string>
+    <string name="obsidian_preview_needs_samples">Dette diagrammet trenger prøverader som dette notatet ikke inneholder.</string>
 </resources>

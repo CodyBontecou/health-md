@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">گمنام سیٹ اَپ شمار Health.md کو بہتر بنانے میں مدد کرتے ہیں۔ ترتیبات میں بند کریں۔</string>
+    <string name="milestones_welcome_prompt">Health.md کو بہتر بنانے کے لیے گمنام سیٹ اَپ شمار شیئر کریں؟</string>
+    <string name="milestones_allow">اجازت دیں</string>
+    <string name="milestones_decline">نہیں، شکریہ</string>
+    <string name="milestones_settings_title">گمنام سیٹ اَپ شمار شیئر کریں</string>
+    <string name="milestones_settings_body">گنتی کرتا ہے کہ کون سے سیٹ اَپ مراحل مکمل ہوئے۔ کوئی صحت کا ڈیٹا یا شناخت کنندہ نہیں۔</string>
+    <string name="milestones_privacy_summary">گمنام شمار</string>
+</resources>

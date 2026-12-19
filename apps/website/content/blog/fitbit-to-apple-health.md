@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-fitbit-data
   - garmin-to-apple-health
-  - export-apple-health-steps-data
+  - fitbit-to-health-connect
 draft: false
 tags:
   - fitbit
@@ -82,9 +82,9 @@ Health.md reads Apple Health on the iPhone and writes one CSV, JSON or Markdown 
 
 See [Apple Health to CSV](/apple-health-to-csv/), [steps](/blog/export-apple-health-steps-data/), [sleep](/blog/export-apple-health-sleep-data/) and [Apple Health to Obsidian](/blog/export-apple-health-data-to-obsidian/).
 
-Limits: Health.md doesn't read Takeout files and doesn't call a Fitbit or Google API. The file holds every Apple Health source, not Fitbit-only data, and a record that never reached Apple Health can't be exported. Garmin user? See [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/). Wearing WHOOP? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/). Wearing an Oura ring? See [Connect Oura to Apple Health](/blog/oura-to-apple-health/).
+Limits: Health.md doesn't read Takeout files and doesn't call a Fitbit or Google API. The file holds every Apple Health source, not Fitbit-only data, and a record that never reached Apple Health can't be exported. Garmin user? See [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/). Wearing WHOOP? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/). Wearing an Oura ring? See [Connect Oura to Apple Health](/blog/oura-to-apple-health/). Using Strava? See [Connect Strava to Apple Health](/blog/strava-to-apple-health/).
 
-**On Android?** See the Health Connect section of [Export Fitbit data](/blog/export-fitbit-data/).
+**On Android?** See the Health Connect section of [Export Fitbit data](/blog/export-fitbit-data/), or [connect Fitbit to Health Connect](/blog/fitbit-to-health-connect/).
 
 ## Where does the data go?
 

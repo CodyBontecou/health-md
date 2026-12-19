@@ -677,6 +677,114 @@ final class CLIRawControlSafetyTests: XCTestCase {
     }
 
     @MainActor
+    private func makeConnectedService(installationID: UUID = UUID()) -> (SyncService, () -> [IPhoneExportRequest]) {
+        let service = SyncService()
+        service.connectionState = .connected
+        service.remoteCapabilities = .current(platform: .iOS, installationID: installationID)
+        var sent: [IPhoneExportRequest] = []
+        service.testMessageSendObserver = { message in
+            if case .iphoneExportRequest(let request) = message { sent.append(request) }
+        }
+        return (service, { sent })
+    }
+
+    @MainActor
+    func testUnknownMetricIdentifiersAreRejectedWithoutPersistingAJob() async {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("unknown-metric-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (service, sent) = makeConnectedService()
+        let coordinator = MacIPhoneExportRequestCoordinator(rootURL: root)
+
+        let response = await coordinator.requestExport(
+            makeContextRequest(selection: CanonicalHealthDataSelection(
+                metricIDs: ["not_a_real_metric"], sourceIDs: ["apple_health"], detailLevel: .summary
+            )),
+            syncService: service, destinationStatus: makeDestinationStatus()
+        )
+
+        XCTAssertEqual(response.failureReason, "unsupported_canonical_selection")
+        XCTAssertNil(coordinator.activeJobID)
+        XCTAssertTrue(sent().isEmpty)
+        let restored = MacIPhoneExportRequestCoordinator(rootURL: root)
+        XCTAssertNil(restored.activeJobID, "a rejected request must leave no replayable job")
+    }
+
+    @MainActor
+    func testPersistedPausedJobWithUnsupportedIdentifierIsDiscardedOnReconnect() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("paused-invalid-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let installationID = UUID()
+        let (service, sent) = makeConnectedService(installationID: installationID)
+        let coordinator = MacIPhoneExportRequestCoordinator(rootURL: root)
+        let response = await coordinator.requestExport(
+            makeContextRequest(), syncService: service, destinationStatus: makeDestinationStatus()
+        )
+        let jobID = try XCTUnwrap(response.jobID)
+        coordinator.handlePeerDisconnectForResume()
+        // Simulate a job persisted by a build that accepted these identifiers.
+        let recordURL = root.appendingPathComponent(jobID.uuidString, isDirectory: true)
+            .appendingPathComponent("record.json")
+        let json = try String(contentsOf: recordURL, encoding: .utf8)
+            .replacingOccurrences(of: "\"steps\"", with: "\"heartbeat_series_zz\"")
+        try json.write(to: recordURL, atomically: true, encoding: .utf8)
+
+        let restored = MacIPhoneExportRequestCoordinator(rootURL: root)
+        let (reconnected, resent) = makeConnectedService(installationID: installationID)
+        restored.resumePausedJobsAfterHello(
+            syncService: reconnected, destinationStatus: makeDestinationStatus()
+        )
+
+        XCTAssertEqual(sent().count, 1)
+        XCTAssertTrue(resent().isEmpty, "an invalid paused job must never be replayed")
+        XCTAssertNil(restored.activeJobID)
+        XCTAssertNotEqual(restored.jobResponse(jobID: jobID).status, .preparing)
+    }
+
+    @MainActor
+    func testPausedJobIsReplayedAtMostTwiceWithoutAcknowledgement() async throws {
+        let installationID = UUID()
+        let (service, _) = makeConnectedService(installationID: installationID)
+        let coordinator = MacIPhoneExportRequestCoordinator()
+        let response = await coordinator.requestExport(
+            makeContextRequest(), syncService: service, destinationStatus: makeDestinationStatus()
+        )
+        let jobID = try XCTUnwrap(response.jobID)
+        var replays = 0
+        for _ in 0..<4 {
+            coordinator.handlePeerDisconnectForResume()
+            let (again, resent) = makeConnectedService(installationID: installationID)
+            coordinator.resumePausedJobsAfterHello(
+                syncService: again, destinationStatus: makeDestinationStatus()
+            )
+            replays += resent().count
+        }
+        XCTAssertEqual(replays, MacIPhoneExportRequestCoordinator.maxUnacknowledgedReplays)
+        XCTAssertNil(coordinator.activeJobID, "the crash-looping job must be failed, not left active")
+        XCTAssertNotEqual(coordinator.jobResponse(jobID: jobID).status, .preparing)
+    }
+
+    @MainActor
+    func testResetClearsPendingExportStateWithoutTouchingSettings() async throws {
+        let (service, _) = makeConnectedService()
+        let coordinator = MacIPhoneExportRequestCoordinator()
+        UserDefaults.standard.set(true, forKey: "reset-test-setting")
+        defer { UserDefaults.standard.removeObject(forKey: "reset-test-setting") }
+        let response = await coordinator.requestExport(
+            makeContextRequest(), syncService: service, destinationStatus: makeDestinationStatus()
+        )
+        let jobID = try XCTUnwrap(response.jobID)
+        XCTAssertNotNil(coordinator.activeJobID)
+
+        XCTAssertEqual(coordinator.resetLingeringJobs(), 1)
+
+        XCTAssertNil(coordinator.activeJobID)
+        XCTAssertEqual(coordinator.jobResponse(jobID: jobID).failureReason, "job_not_found")
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: "reset-test-setting"))
+    }
+
+    @MainActor
     private func makeContextRequest(
         jobID: UUID? = nil,
         selection: CanonicalHealthDataSelection? = nil

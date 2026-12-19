@@ -22,7 +22,7 @@ tags:
 
 **Does Oura sync with Apple Health? Yes, for Gen2 rings and for Gen3 or later with an active membership, on iPhone.** In the Oura app, tap the menu (upper left) → **Settings** → under **Data sharing** tap **Apple Health**, then turn on **Connect to Health** (and **Save Mindful Minutes to Health** if you want them). This is from Oura's [Apple Health Integration](https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration) article, which Oura shows as last updated December 2, 2026 and which I checked on 2026-12-15. Readiness and sleep scores and HRV are not on Oura's list of data sent to Apple Health.
 
-For Oura's own account download and PDF reports, see [Export Oura data](/blog/export-oura-data/); this page covers the Apple Health sync itself.
+For Oura's own account download and PDF reports, see [download your Oura data as CSV](/blog/export-oura-data/); this page covers the Apple Health sync itself.
 
 ## How do I connect Oura to Apple Health?
 
@@ -76,11 +76,11 @@ Yes, but both can write sleep, heart rate and workouts to Apple Health, so the s
 
 Step totals differ by source too; see [how overlapping step records work](/blog/export-apple-health-steps-data/). For a night that crosses midnight, see [sleep date examples](/docs/sleep-date-attribution/#sleep-date-examples).
 
-Wearing something else? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/), [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) and [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/).
+Wearing something else? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/), [Connect Withings to Apple Health](/blog/withings-to-apple-health/), [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) and [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/). Using Strava? See [Connect Strava to Apple Health](/blog/strava-to-apple-health/).
 
 ## What about Android: Oura and Health Connect?
 
-Oura has a separate Health Connect integration with a different list of types, including HRV and distance as exported data. See Oura's [Health Connect article](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration) and [Export Oura data](/blog/export-oura-data/).
+Oura has a separate Health Connect integration with a different list of types, including HRV and distance as exported data. See our guide to [connecting Oura to Health Connect](/blog/oura-to-health-connect/) and Oura's [Health Connect article](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration) and [Export Oura data](/blog/export-oura-data/).
 
 ## How do I check that one day really arrived?
 

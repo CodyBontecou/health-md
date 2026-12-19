@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">اپنے والٹ کے اندر ایک فولڈر اور ایسا فائل نام درج کریں جس میں سلیش، فیصد کے نشان یا پیرنٹ ڈائریکٹری کے حوالے نہ ہوں۔</string>
+</resources>

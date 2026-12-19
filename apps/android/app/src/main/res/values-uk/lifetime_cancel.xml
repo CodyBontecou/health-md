@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Скасуйте також підписку</string>
+    <string name="lifetime_warning_body">У вас уже є підписка, що продовжується. Купівля Lifetime її не скасовує, тож кошти й далі списуватимуться. Після купівлі Health.md перенаправить вас до Google Play, щоб її скасувати.</string>
+    <string name="lifetime_warning_continue">Продовжити</string>
+    <string name="lifetime_notice_title">Підписка все ще продовжується</string>
+    <string name="lifetime_notice_body">У вас є Lifetime, тож підписка більше не потрібна. Google Play списуватиме кошти, доки ви її не скасуєте.</string>
+    <string name="lifetime_notice_cancel">Скасувати підписку</string>
+    <string name="lifetime_notice_dismiss">Не зараз</string>
+</resources>

@@ -104,4 +104,28 @@ class PlayEntitlementSnapshotTest {
         val text = playEntitlementSnapshot(listOf(purchase(PurchasePlan.YEARLY))).toString()
         assertThat(text).doesNotContain("test-token")
     }
+
+    @Test fun lifetimePlusRenewingYearlyKeepsTheRenewingSubscriptionAndFlagsLifetime() {
+        val snapshot = playEntitlementSnapshot(listOf(purchase(PurchasePlan.YEARLY), purchase(PurchasePlan.LIFETIME)))
+        val status = com.healthmd.domain.billing.SubscriptionLapse.status(
+            snapshot.activePurchase, null, hasIncludedAccess = true, ownsLifetime = snapshot.hasLifetime,
+        )
+        assertThat(status).isInstanceOf(com.healthmd.domain.billing.SubscriptionStatus.Subscribed::class.java)
+        assertThat(com.healthmd.domain.billing.LifetimeCancelPolicy.needsCancel(status)).isTrue()
+        assertThat(com.healthmd.domain.billing.LifetimeCancelPolicy.canOfferSubscriptions(status)).isFalse()
+        // Settings still shows the renewing subscription with its Manage/Cancel action.
+        val ui = com.healthmd.presentation.settings.subscriptionUi(status)
+        assertThat(ui.action).isIn(listOf(
+            com.healthmd.presentation.settings.SubscriptionAction.MANAGE_OR_CANCEL,
+            com.healthmd.presentation.settings.SubscriptionAction.MANAGE_IN_PLAY,
+        ))
+        assertThat(ui.managedPlan).isEqualTo(PurchasePlan.YEARLY)
+        assertThat(com.healthmd.presentation.settings.subscriptionManageUrl(ui, "com.healthmd.android"))
+            .contains("sku=health_md_premium_yearly")
+        // Lifetime owners are offered no subscription plan.
+        val offered = com.healthmd.domain.billing.LifetimeCancelPolicy.offersFor(
+            status, PurchasePlan.values().toList(),
+        ) { it != PurchasePlan.LIFETIME }
+        assertThat(offered).containsExactly(PurchasePlan.LIFETIME)
+    }
 }

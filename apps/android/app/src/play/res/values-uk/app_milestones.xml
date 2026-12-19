@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Анонімна статистика налаштування допомагає покращувати Health.md. Вимкнути можна в налаштуваннях.</string>
+    <string name="milestones_welcome_prompt">Ділитися анонімною статистикою налаштування, щоб допомогти покращити Health.md?</string>
+    <string name="milestones_allow">Дозволити</string>
+    <string name="milestones_decline">Ні, дякую</string>
+    <string name="milestones_settings_title">Ділитися анонімною статистикою налаштування</string>
+    <string name="milestones_settings_body">Рахує, до яких кроків налаштування доходять. Без даних про здоров’я та ідентифікаторів.</string>
+    <string name="milestones_privacy_summary">Анонімна статистика</string>
+</resources>

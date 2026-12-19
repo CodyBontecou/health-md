@@ -34,10 +34,16 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,6 +115,12 @@ fun DayPageScreen(
         }
     }
 
+    // The Obsidian view needs the whole file (not the line preview) and is Markdown only.
+    val canRenderObsidian = file != null && file.byteCount <= ArchiveDayFile.MAXIMUM_BYTES &&
+        file.name.endsWith(".md", ignoreCase = true)
+    var displayMode by rememberSaveable { mutableStateOf(DayFileDisplayMode.Source) }
+    val showObsidian = canRenderObsidian && displayMode == DayFileDisplayMode.Obsidian
+
     Column(Modifier.fillMaxSize().background(colors.background100)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = GeistSpacing.space1, vertical = GeistSpacing.space2),
@@ -133,7 +146,7 @@ fun DayPageScreen(
                 modifier = Modifier
                     .widthIn(max = GeistSizes.readableContentMaxWidth)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .then(if (showObsidian) Modifier else Modifier.verticalScroll(rememberScrollState()))
                     .padding(horizontal = GeistSpacing.space4, vertical = GeistSpacing.space2),
                 verticalArrangement = Arrangement.spacedBy(GeistSpacing.space4),
             ) {
@@ -152,7 +165,19 @@ fun DayPageScreen(
                             color = colors.secondary,
                         )
                     }
-                    DayPageFileCard(lane, file, emptyMessage(lane, isLoading))
+                    if (canRenderObsidian) {
+                        DayFileModePicker(displayMode, onSelect = { displayMode = it })
+                    }
+                    if (showObsidian && file != null) {
+                        ObsidianNotePreviewView(
+                            source = file.source,
+                            isDark = colors.isDark,
+                            background = colors.background100,
+                            modifier = Modifier.fillMaxWidth().weight(1f).testTag("exportedFile.obsidian"),
+                        )
+                    } else {
+                        DayPageFileCard(lane, file, emptyMessage(lane, isLoading))
+                    }
                 }
             }
         }
@@ -231,6 +256,32 @@ private fun DayPageTabs(state: DayPageUiState, onSelect: (ArchiveProfile) -> Uni
                 ),
                 shape = RoundedCornerShape(GeistRadii.small),
             )
+        }
+    }
+}
+
+/** How the day file is shown: its source lines, or the Obsidian plugin's rendering (iOS `displayMode`). */
+private enum class DayFileDisplayMode { Source, Obsidian }
+
+@Composable
+private fun DayFileModePicker(selected: DayFileDisplayMode, onSelect: (DayFileDisplayMode) -> Unit) {
+    val colors = LocalGeistColors.current
+    val options = listOf(
+        DayFileDisplayMode.Source to stringResource(R.string.day_page_view_source),
+        DayFileDisplayMode.Obsidian to stringResource(R.string.day_page_view_obsidian),
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (mode, label) ->
+            SegmentedButton(
+                selected = selected == mode,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = colors.secondaryContainer,
+                    activeContentColor = colors.onSecondaryContainer,
+                ),
+                modifier = Modifier.testTag("exportedFile.displayMode.${mode.name.lowercase()}"),
+            ) { Text(label, style = GeistType.button14) }
         }
     }
 }
