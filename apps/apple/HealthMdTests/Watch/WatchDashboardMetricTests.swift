@@ -69,3 +69,39 @@ struct WatchDashboardMetricTests {
         }
     }
 }
+
+struct SleepIntervalUnionTests {
+    private let window = (start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 100_000))
+    private func iv(_ s: Double, _ e: Double) -> (start: Date, end: Date) {
+        (Date(timeIntervalSince1970: s), Date(timeIntervalSince1970: e))
+    }
+
+    @Test
+    func singleSourceIsCountedOnce() {
+        #expect(WatchHealthSnapshotProvider.unionSeconds(of: [iv(0, 3_600)], within: window) == 3_600)
+    }
+
+    @Test
+    func fullyOverlappingSourcesCountOnce() {
+        let total = WatchHealthSnapshotProvider.unionSeconds(of: [iv(0, 28_800), iv(0, 28_800)], within: window)
+        #expect(total == 28_800)
+    }
+
+    @Test
+    func partialOverlapIsTheUnion() {
+        let total = WatchHealthSnapshotProvider.unionSeconds(of: [iv(0, 3_600), iv(1_800, 7_200)], within: window)
+        #expect(total == 7_200)
+    }
+
+    @Test
+    func disjointSourcesAreStillSummed() {
+        let total = WatchHealthSnapshotProvider.unionSeconds(of: [iv(0, 3_600), iv(7_200, 10_800)], within: window)
+        #expect(total == 7_200)
+    }
+
+    @Test
+    func samplesAreClippedToTheWindow() {
+        let total = WatchHealthSnapshotProvider.unionSeconds(of: [iv(-1_000, 500), iv(99_900, 120_000)], within: window)
+        #expect(total == 600)
+    }
+}

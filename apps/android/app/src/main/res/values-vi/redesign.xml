@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">Mở Định dạng</string>
     <string name="composer_preview_on_save">Khi lưu</string>
     <string name="frontmatter_fields_ownership_note">Chỉ liệt kê các trường của những chỉ số bạn xuất; hãy chọn chỉ số trong Chỉ số. Trường bị tắt ở đây sẽ không nằm trong frontmatter, và dữ liệu của nó vẫn nằm trong phần nội dung ghi chú.</string>
+    <string name="day_page_view_source">Nguồn</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Được hiển thị bởi plugin Health.md Visualizations cho Obsidian.</string>
+    <string name="obsidian_preview_no_data">Tệp này không có dữ liệu Health.md để trực quan hóa.</string>
+    <string name="obsidian_preview_unavailable">Không có trực quan hóa.</string>
+    <string name="obsidian_preview_rollup_only">Biểu đồ này cần bản tóm tắt tổng hợp của Health.md.</string>
+    <string name="obsidian_preview_multi_day_only">Biểu đồ này so sánh nhiều ngày; ghi chú này chỉ có một ngày.</string>
+    <string name="obsidian_preview_needs_samples">Biểu đồ này cần các hàng mẫu mà ghi chú này không có.</string>
 </resources>

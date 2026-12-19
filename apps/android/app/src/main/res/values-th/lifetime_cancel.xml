@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">ยกเลิกการสมัครสมาชิกของคุณด้วย</string>
+    <string name="lifetime_warning_body">คุณมีการสมัครสมาชิกที่ต่ออายุอัตโนมัติอยู่แล้ว การซื้อ Lifetime ไม่ได้ยกเลิกให้ คุณจึงยังถูกเรียกเก็บเงินต่อไป หลังซื้อ Health.md จะพาคุณไปที่ Google Play เพื่อยกเลิก</string>
+    <string name="lifetime_warning_continue">ดำเนินการต่อ</string>
+    <string name="lifetime_notice_title">การสมัครสมาชิกของคุณยังต่ออายุอยู่</string>
+    <string name="lifetime_notice_body">คุณมี Lifetime แล้ว จึงไม่จำเป็นต้องสมัครสมาชิก Google Play จะเรียกเก็บเงินต่อจนกว่าคุณจะยกเลิก</string>
+    <string name="lifetime_notice_cancel">ยกเลิกการสมัครสมาชิก</string>
+    <string name="lifetime_notice_dismiss">ไว้ภายหลัง</string>
+</resources>

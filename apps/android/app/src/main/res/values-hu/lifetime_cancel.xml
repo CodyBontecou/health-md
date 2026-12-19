@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Mondd le az előfizetésedet is</string>
+    <string name="lifetime_warning_body">Már van egy megújuló előfizetésed. A Lifetime megvásárlása nem mondja le, így továbbra is terhelnek. A vásárlás után a Health.md a Google Play-re visz, hogy lemondhasd.</string>
+    <string name="lifetime_warning_continue">Tovább</string>
+    <string name="lifetime_notice_title">Az előfizetésed még megújul</string>
+    <string name="lifetime_notice_body">Birtoklod a Lifetime-ot, így nincs szükséged előfizetésre. A Google Play a lemondásig tovább terhel.</string>
+    <string name="lifetime_notice_cancel">Előfizetés lemondása</string>
+    <string name="lifetime_notice_dismiss">Most nem</string>
+</resources>

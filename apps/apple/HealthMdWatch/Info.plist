@@ -18,8 +18,13 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Health.md reads Apple Health data on Apple Watch to show your metrics in watch widgets and complications.</string>
+	<string>Health.md reads Apple Health data on Apple Watch to show your metrics in watch widgets and complications, and to send them to an API endpoint you set up when you tap Sync Now.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Health.md on Apple Watch does not write health data; this permission is included only to satisfy HealthKit requirements.</string>
 	<key>WKCompanionAppBundleIdentifier</key>

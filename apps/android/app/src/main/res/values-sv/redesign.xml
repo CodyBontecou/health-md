@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">Öppna Format</string>
     <string name="composer_preview_on_save">Vid sparande</string>
     <string name="frontmatter_fields_ownership_note">Bara fält för de mätvärden du exporterar visas. Välj mätvärden under Mätvärden. Ett fält som är avstängt här utelämnas från frontmatter, och dess data finns kvar i anteckningens text.</string>
+    <string name="day_page_view_source">Källa</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Renderas av pluginet Health.md Visualizations för Obsidian.</string>
+    <string name="obsidian_preview_no_data">Den här filen har inga Health.md-data att visualisera.</string>
+    <string name="obsidian_preview_unavailable">Visualiseringar är inte tillgängliga.</string>
+    <string name="obsidian_preview_rollup_only">Det här diagrammet kräver sammanfattningar från Health.md.</string>
+    <string name="obsidian_preview_multi_day_only">Det här diagrammet jämför flera dagar, men anteckningen har bara en.</string>
+    <string name="obsidian_preview_needs_samples">Det här diagrammet kräver provrader som den här anteckningen inte innehåller.</string>
 </resources>

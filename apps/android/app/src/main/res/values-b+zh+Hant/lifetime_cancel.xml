@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">也請取消你的訂閱</string>
+    <string name="lifetime_warning_body">你已有一個會自動續訂的訂閱。購買 Lifetime 不會取消它，你仍會被繼續扣款。購買後，Health.md 會帶你前往 Google Play 取消訂閱。</string>
+    <string name="lifetime_warning_continue">繼續</string>
+    <string name="lifetime_notice_title">你的訂閱仍在續訂</string>
+    <string name="lifetime_notice_body">你已擁有 Lifetime，不再需要訂閱。在你取消之前，Google Play 會持續扣款。</string>
+    <string name="lifetime_notice_cancel">取消訂閱</string>
+    <string name="lifetime_notice_dismiss">暫不</string>
+</resources>

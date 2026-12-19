@@ -202,33 +202,42 @@ struct GlassCLIDestinationScreen: View {
             )
             GlassSectionLabel(title: String(localized: "Or enter code"))
             GlassPanel {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
                     if directCLITransport == DirectTransportKind.manualIP.rawValue {
-                        TextField("Mac IP or Tailscale address", text: $directCLIHost)
-                            .accessibilityLabel(Text("Mac IP or Tailscale address"))
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                        TextField("Port", text: $directCLIPort)
-                            .keyboardType(.numberPad)
-                            .accessibilityLabel(Text("Port"))
-                        if ManualConnectionPort.parse(directCLIPort) == nil {
-                            Text("Enter a port from 1 to 65535.")
-                                .glassFont(.rowSubtitle)
-                                .foregroundStyle(palette.coral)
+                        GlassLabeledField(label: String(localized: "Mac IP or Tailscale address")) {
+                            TextField(String("100.64.0.12"), text: $directCLIHost)
+                                .glassFont(.monoBody)
+                                .accessibilityLabel(Text("Mac IP or Tailscale address"))
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .keyboardType(.URL)
+                        }
+                        GlassLabeledField(
+                            label: String(localized: "Port"),
+                            helper: ManualConnectionPort.parse(directCLIPort) == nil
+                                ? String(localized: "Enter a port from 1 to 65535.") : nil,
+                            helperIsError: true,
+                            showsDivider: true
+                        ) {
+                            TextField(String(localized: "Port"), text: $directCLIPort)
+                                .glassFont(.monoBody)
+                                .keyboardType(.numberPad)
+                                .accessibilityLabel(Text("Port"))
                         }
                     }
-                    SecureField("20-digit pairing code", text: $pairingCode)
-                        .keyboardType(.numberPad)
-                        .focused($pairingCodeFocused)
-                    Text("Six-digit codes still work with older CLI versions.")
-                        .glassScaledFont(12, relativeTo: .caption)
-                        .foregroundStyle(palette.muted)
+                    GlassLabeledField(
+                        label: String(localized: "Pairing code"),
+                        helper: String(localized: "Six-digit codes still work with older CLI versions."),
+                        showsDivider: directCLITransport == DirectTransportKind.manualIP.rawValue
+                    ) {
+                        SecureField("20-digit pairing code", text: $pairingCode)
+                            .glassFont(.monoBody)
+                            .keyboardType(.numberPad)
+                            .focused($pairingCodeFocused)
+                            .accessibilityLabel(Text("Pairing code"))
+                    }
                 }
-                .textFieldStyle(.plain)
-                .glassFont(.body)
-                .foregroundStyle(palette.text)
-                .padding(GlassMetrics.panelPadding)
+                .padding(.vertical, 4)
                 .configurationChangesProtected()
                 Button("Pair with healthmd") {
                     configurationProtection.performConfigurationChange { connect() }

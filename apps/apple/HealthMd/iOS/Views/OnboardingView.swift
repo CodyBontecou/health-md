@@ -17,6 +17,8 @@ struct OnboardingView: View {
     @Binding var showFolderPicker: Bool
     @ObservedObject var vaultManager: VaultManager
     @ObservedObject private var purchaseManager = PurchaseManager.shared
+    /// Anonymous setup counts: the Welcome notice/prompt reads its consent state.
+    @ObservedObject private var milestones = AppMilestoneRecorder.shared
     @EnvironmentObject var sharedSetupCoordinator: SharedSetupCoordinator
     var services: OnboardingServices = .preview
     let onComplete: () -> Void
@@ -30,6 +32,7 @@ struct OnboardingView: View {
     @State private var week = OnboardingWeekState()
     @State private var saveState: OnboardingSaveState = .idle
     @State private var trialState: OnboardingTrialState = .idle
+    @State private var showLifetimeWarning = false
     /// Trial or Lifetime on Make it daily; the trial is preselected.
     @State private var dailyChoice: OnboardingDailyChoice = .trial
     @State private var endpointEditor: OnboardingEndpointEditorRequest?
@@ -40,6 +43,8 @@ struct OnboardingView: View {
     @State private var driveError: String?
     /// Bumped after a Drive connection attempt, so the step re-reads the binding.
     @State private var driveRevision = 0
+    /// Whether this visit's Apple Health request already produced a health_access milestone.
+    @State private var healthAccessRecorded = false
 
     private var metricCount: Int { OnboardingMetricPack.metricIDs(for: packs).count }
 
@@ -89,6 +94,11 @@ struct OnboardingView: View {
         }
         .glassTheme()
         .onAppear(perform: restorePacksFromSelection)
+        .onChange(of: step, initial: true) { _, newStep in
+            services.recordMilestone(.onboardingStep, newStep.milestoneLabel)
+            // Each step change sends what is queued (docs/analytics/app-milestones.md).
+            services.flushMilestones()
+        }
         .sheet(item: $endpointEditor, onDismiss: { endpointRevision += 1 }) { request in
             endpointEditorSheet(request)
         }
@@ -100,6 +110,12 @@ struct OnboardingView: View {
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {
             Text(GoogleDrivePrivacyDisclosure.message)
+        }
+        .alert(String(localized: "Cancel your subscription"), isPresented: $showLifetimeWarning) {
+            Button(String(localized: "Buy Lifetime"), action: startTrial)
+            Button(String(localized: "Not now"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "You already have a subscription. Buying Lifetime does not cancel it, so you would keep being charged. After you buy, Health.md will take you to your subscriptions so you can cancel."))
         }
         .alert(
             String(localized: "Unable to Connect Apple Health"),
@@ -155,6 +171,7 @@ struct OnboardingView: View {
                 isBusy: trialState.isBusy
             )
             .task { await services.prepareTrial() }
+            .task { await recordDailyOffer() }
         }
     }
 
@@ -168,15 +185,24 @@ struct OnboardingView: View {
                     trailingSymbol: "arrow.right",
                     action: advance
                 )
-                Label {
-                    Text("No account. Your data stays on your device and in your folders.")
-                } icon: {
-                    Image(systemName: "lock")
+                // The setup-counts line sits tight under the privacy line so the
+                // footer grows as little as possible (Welcome's tiles stay visible).
+                VStack(spacing: Spacing.s1) {
+                    Label {
+                        Text("No account. Your data stays on your device and in your folders.")
+                    } icon: {
+                        Image(systemName: "lock")
+                    }
+                    .glassFont(.caption)
+                    .foregroundStyle(Color.glassAdaptive(\.muted))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    OnboardingAnalyticsConsent(
+                        presentation: milestones.welcomePresentation,
+                        onAllow: { milestones.allow() },
+                        onDecline: { milestones.decline() }
+                    )
                 }
-                .glassFont(.caption)
-                .foregroundStyle(Color.glassAdaptive(\.muted))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
 
             case .packs:
                 OnboardingPacksSummary(packCount: packs.count, metricCount: metricCount)
@@ -188,7 +214,7 @@ struct OnboardingView: View {
 
             case .health:
                 if healthKitManager.isAuthorized && !isRequestingHealthAuthorization {
-                    OnboardingPillButton(title: String(localized: "Continue"), trailingSymbol: "arrow.right", action: advance)
+                    OnboardingPillButton(title: String(localized: "Continue"), trailingSymbol: "arrow.right", action: continueAuthorized)
                 }
                 OnboardingPillButton(
                     title: isRequestingHealthAuthorization
@@ -200,7 +226,7 @@ struct OnboardingView: View {
                     accessibilityHint: String(localized: "Opens Apple Health permission selection"),
                     action: requestHealthAuthorization
                 )
-                OnboardingQuietButton(title: String(localized: "Skip for now"), action: advance)
+                OnboardingQuietButton(title: String(localized: "Skip for now"), action: skipHealth)
 
             case .folder:
                 if destination == .api && apiEndpoint == nil {
@@ -209,7 +235,7 @@ struct OnboardingView: View {
                         trailingSymbol: "plus",
                         action: { endpointEditor = OnboardingEndpointEditorRequest(endpointID: nil) }
                     )
-                    OnboardingQuietButton(title: String(localized: "Skip for now"), action: advance)
+                    OnboardingQuietButton(title: String(localized: "Skip for now"), action: skipDestination)
                 } else if usesConnectedDrive && driveFolder == nil {
                     OnboardingPillButton(
                         title: isConnectingDrive
@@ -220,7 +246,7 @@ struct OnboardingView: View {
                         accessibilityHint: String(localized: "Opens Google sign-in and the Drive folder picker"),
                         action: { showDriveDisclosure = true }
                     )
-                    OnboardingQuietButton(title: String(localized: "Skip for now"), action: advance)
+                    OnboardingQuietButton(title: String(localized: "Skip for now"), action: skipDestination)
                 } else if destination != .api && !usesConnectedDrive && vaultManager.vaultURL == nil {
                     OnboardingPillButton(
                         title: String(localized: "Choose a folder"),
@@ -228,7 +254,7 @@ struct OnboardingView: View {
                         accessibilityHint: String(localized: "Opens the folder picker"),
                         action: { showFolderPicker = true }
                     )
-                    OnboardingQuietButton(title: String(localized: "Skip for now"), action: advance)
+                    OnboardingQuietButton(title: String(localized: "Skip for now"), action: skipDestination)
                 } else {
                     OnboardingPillButton(
                         title: String(localized: "Show my notes"),
@@ -258,6 +284,7 @@ struct OnboardingView: View {
                         .accessibilityIdentifier("onboarding.save.error")
                     OnboardingQuietButton(title: String(localized: "Continue without saving")) {
                         saveState = .idle
+                        services.recordMilestone(.firstNoteResult, "skipped")
                         advance()
                     }
                 }
@@ -272,7 +299,7 @@ struct OnboardingView: View {
                     OnboardingPillButton(
                         title: dailyPurchaseTitle,
                         isDisabled: trialState.isBusy,
-                        action: startTrial
+                        action: requestPurchase
                     )
                     .accessibilityIdentifier("onboarding.daily.purchase")
                     if case .failed(let message) = trialState {
@@ -412,6 +439,7 @@ struct OnboardingView: View {
             defer { isRequestingHealthAuthorization = false }
             do {
                 let outcome = try await healthKitManager.requestAuthorization(forMetricIDs: metricIDs)
+                recordHealthAccess(AppMilestoneLabels.healthAccess(requestCompleted: outcome != .unavailable))
                 if outcome == .unavailable {
                     healthAuthorizationError = String(localized: "Apple Health is not available on this device. You can skip this step and connect on a supported device later.")
                     return
@@ -419,6 +447,7 @@ struct OnboardingView: View {
                 week.invalidate()
                 if healthKitManager.isAuthorized { advance() }
             } catch {
+                recordHealthAccess(AppMilestoneLabels.healthAccess(requestCompleted: false))
                 healthAuthorizationError = error.localizedDescription
             }
         }
@@ -462,7 +491,48 @@ struct OnboardingView: View {
 
     private func confirmDestination() {
         services.selectDestination(destination)
+        services.recordMilestone(.destination, destination.rawValue)
         advance()
+    }
+
+    private func skipDestination() {
+        services.recordMilestone(.destination, "skipped")
+        advance()
+    }
+
+    /// HealthKit hides read grants, so a completed request counts as granted and
+    /// only a failed request (or no Health on the device) as denied. Recorded once per visit.
+    private func recordHealthAccess(_ label: String) {
+        guard !healthAccessRecorded else { return }
+        healthAccessRecorded = true
+        services.recordMilestone(.healthAccess, label)
+    }
+
+    private func skipHealth() {
+        recordHealthAccess("skipped")
+        advance()
+    }
+
+    /// Access granted earlier (setup replay or a request in this visit): the step ends granted.
+    private func continueAuthorized() {
+        recordHealthAccess("granted")
+        advance()
+    }
+
+    /// Records what Make it daily? offered when it appeared, then whether the store
+    /// price is still missing 10 seconds later.
+    private func recordDailyOffer() async {
+        let label = AppMilestoneLabels.dailyOffer(
+            fullAccess: purchaseManager.isUnlocked,
+            billingUnavailable: services.billingUnavailable(),
+            hasStorePrice: services.yearlyPrice() != nil,
+            trialEligible: services.trialEligible()
+        )
+        services.recordMilestone(.dailyOffer, label)
+        guard label == "loading" else { return }
+        try? await Task.sleep(for: .seconds(10))
+        guard !Task.isCancelled, !purchaseManager.isUnlocked, services.yearlyPrice() == nil else { return }
+        services.recordMilestone(.dailyOfferStuck, "loading")
     }
 
     private func loadWeekIfNeeded() async {
@@ -477,11 +547,16 @@ struct OnboardingView: View {
             return
         }
         week.apply(days)
+        services.recordMilestone(.firstNote, week.hasRealData
+            ? "real"
+            : (healthKitManager.isAuthorized ? "sample_no_data" : "sample_no_access"))
     }
 
     private func saveWeek() {
         guard canSaveWeek else {
+            // "Finish setup": the step ends without a save.
             saveState = .idle
+            services.recordMilestone(.firstNoteResult, "skipped")
             advance()
             return
         }
@@ -491,6 +566,7 @@ struct OnboardingView: View {
             switch outcome {
             case .saved(let count):
                 saveState = .saved(count)
+                services.recordMilestone(.firstNoteResult, "saved")
                 advance()
             case .failed(let message):
                 saveState = .failed(message)
@@ -511,14 +587,30 @@ struct OnboardingView: View {
             : String(localized: "Subscribe for daily notes")
     }
 
+    /// A subscriber buying Lifetime is warned first; the subscription needs cancelling.
+    private func requestPurchase() {
+        if buysLifetime,
+           LifetimeCancelPolicy.warnsBeforePurchase(.individual, renewingSubscriptionProductID: services.renewingSubscriptionProductID()) {
+            showLifetimeWarning = true
+        } else {
+            startTrial()
+        }
+    }
+
     /// Starts the chosen purchase: the yearly trial (or subscription), or Lifetime outright.
     /// Both finish setup and turn the schedule on once access is unlocked.
     private func startTrial() {
         trialState = .purchasing
         let lifetime = buysLifetime
+        let milestoneLabel = AppMilestoneLabels.onboardingPurchase(
+            buysLifetime: lifetime,
+            trialEligible: services.trialEligible()
+        )
+        services.recordMilestone(.purchaseTap, milestoneLabel)
         Task {
             switch await (lifetime ? services.buyLifetime() : services.startTrial()) {
             case .started:
+                services.recordMilestone(.purchaseDone, milestoneLabel)
                 trialState = .idle
                 finish(enableSchedule: true)
             case .cancelled:
@@ -544,6 +636,8 @@ struct OnboardingView: View {
     }
 
     private func finish(enableSchedule: Bool) {
+        services.recordMilestone(.onboardingDone, enableSchedule ? "scheduled" : "manual")
+        services.flushMilestones()
         services.finish(enableSchedule)
         onComplete()
     }
@@ -568,6 +662,18 @@ enum OnboardingStep: Int, CaseIterable {
     /// Back stops at the first note: after the free export, the trial offer is final.
     var previous: OnboardingStep? {
         self == .daily ? nil : OnboardingStep(rawValue: rawValue - 1)
+    }
+
+    /// The `onboarding_step` milestone label.
+    var milestoneLabel: String {
+        switch self {
+        case .welcome: return OnboardingStepLabel.welcome.rawValue
+        case .packs: return OnboardingStepLabel.packs.rawValue
+        case .health: return OnboardingStepLabel.health.rawValue
+        case .folder: return OnboardingStepLabel.folder.rawValue
+        case .firstNote: return OnboardingStepLabel.firstNote.rawValue
+        case .daily: return OnboardingStepLabel.daily.rawValue
+        }
     }
 }
 
@@ -745,7 +851,14 @@ struct OnboardingServices {
     var buyLifetime: @MainActor () async -> OnboardingTrialOutcome = { .cancelled }
     /// Restores an earlier App Store purchase (AppStore.sync and the legacy checks).
     var restore: @MainActor () async -> OnboardingRestoreOutcome = { .cancelled }
+    /// The subscription that still renews, if any (warns before Lifetime is bought).
+    var renewingSubscriptionProductID: @MainActor () -> String? = { nil }
     var finish: @MainActor (_ enableDailySchedule: Bool) -> Void
+    /// True when the App Store can't sell here (payments disabled, or products failed to load).
+    var billingUnavailable: @MainActor () -> Bool = { false }
+    /// Anonymous setup counts. Inert for previews and marketing capture.
+    var recordMilestone: @MainActor (AppMilestoneName, String) -> Void = { _, _ in }
+    var flushMilestones: @MainActor () -> Void = {}
 
     /// Inert services for previews and marketing capture.
     static let preview = OnboardingServices(

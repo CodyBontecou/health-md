@@ -346,6 +346,7 @@ struct ContentView: View {
                 releaseQuickLookAccess()
             }
         }
+        .modifier(LifetimeCancelPromptModifier())
         .sheet(isPresented: $showPaywall) {
             PaywallView(context: currentPaywallContext, profileCoordinator: profileCoordinator)
                 .presentationDetents([.large])
@@ -1153,11 +1154,20 @@ struct ContentView: View {
                     error: purchaseManager.purchaseError
                 )
             },
+            renewingSubscriptionProductID: { purchaseManager.renewingSubscriptionProductID },
             finish: { enableDailySchedule in
                 configurationProtection.performConfigurationChange {
                     finishOnboardingAutomation(enableDailySchedule: enableDailySchedule)
                 }
-            }
+            },
+            billingUnavailable: {
+                if !AppStore.canMakePayments { return true }
+                return purchaseManager.product(for: .yearly) == nil
+                    && !purchaseManager.isLoadingProducts
+                    && purchaseManager.productLoadError != nil
+            },
+            recordMilestone: { name, label in AppMilestoneRecorder.shared.record(name, label) },
+            flushMilestones: { Task { await AppMilestoneRecorder.shared.flush() } }
         )
     }
 
@@ -3518,6 +3528,45 @@ private extension View {
             }
             .onChange(of: agentDataGatewaySettings.endpointURLString) { _, _ in
                 profileCoordinator?.agentDataGatewayDidChange()
+            }
+    }
+}
+
+/// Lifetime owners who still have a renewing subscription: opens Apple's cancel
+/// flow right after a Lifetime purchase or restore, and shows a one-time notice
+/// with a "Cancel subscription" button on a later launch.
+private struct LifetimeCancelPromptModifier: ViewModifier {
+    @ObservedObject private var purchaseManager = PurchaseManager.shared
+    @State private var showNotice = false
+    @State private var showManage = false
+
+    func body(content: Content) -> some View {
+        content
+            .manageSubscriptionsSheet(isPresented: $showManage)
+            .alert(
+                String(localized: "Your subscription is still renewing"),
+                isPresented: $showNotice
+            ) {
+                Button(String(localized: "Cancel subscription")) { showManage = true }
+                    .accessibilityIdentifier("lifetime-cancel-subscription-button")
+                Button(String(localized: "Not now"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "You own Health.md Lifetime, so you don't need a subscription. Cancel it to stop being charged."))
+            }
+            .onChange(of: purchaseManager.cancelPrompt) { _, prompt in
+                guard let prompt else { return }
+                purchaseManager.consumeCancelPrompt()
+                switch prompt {
+                case .afterPurchase: showManage = true
+                case .launchNotice: showNotice = true
+                }
+            }
+            .onAppear {
+                // A refresh may have finished before this view appeared.
+                if let prompt = purchaseManager.cancelPrompt {
+                    purchaseManager.consumeCancelPrompt()
+                    if prompt == .afterPurchase { showManage = true } else { showNotice = true }
+                }
             }
     }
 }
