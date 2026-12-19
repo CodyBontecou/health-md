@@ -40,7 +40,7 @@ tags:
 
 **You need it if you want two apps to share health data on your phone, or if an app asks for it.** For example, a ring or watch app can write sleep and heart rate to Health Connect, and another app can read it once you allow that. Oura's own help describes an [Android Health Connect integration](https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration), and Samsung documents [sharing Samsung Health data through Health Connect](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect). If your apps work fine on their own, you do not have to set anything up.
 
-See the source-app guides for [Samsung Health](/blog/export-samsung-health-data/), [Google Fit](/blog/export-google-fit-data/), [Oura](/blog/export-oura-data/) (or [connect Oura to Health Connect](/blog/oura-to-health-connect/)) and [Fitbit](/blog/export-fitbit-data/).
+See the source-app guides to [export Samsung Health data (download, PDF records or daily CSV)](/blog/export-samsung-health-data/), [Google Fit](/blog/export-google-fit-data/), [Oura](/blog/export-oura-data/) (or [connect Oura to Health Connect](/blog/oura-to-health-connect/)) and [Fitbit](/blog/export-fitbit-data/); for Garmin, see [connect Garmin to Health Connect](/blog/garmin-to-health-connect/).
 
 ## Is Health Connect safe, free, and removable?
 
@@ -97,7 +97,7 @@ More: [Health Connect export page](/health-connect-export/) and [Health Connect 
 
 ## How does Health Connect compare with Google Fit and Samsung Health?
 
-**Google Fit and Samsung Health are apps that record and show data; Health Connect is the shared store between apps.** Google Fit can share its data to Health Connect; the [Google Fit export guide](/blog/export-google-fit-data/) covers that move. Samsung Health can write to Health Connect when you allow it, and the [Samsung Health guide](/blog/export-samsung-health-data/) shows the path. Coming from an iPhone? Health Connect is roughly Android's counterpart to Apple Health, but the data models differ: see [Apple Health vs Health Connect](/blog/apple-health-vs-health-connect-data-models/).
+**Google Fit and Samsung Health are apps that record and show data; Health Connect is the shared store between apps.** Google Fit can share its data to Health Connect; the [Google Fit export guide](/blog/export-google-fit-data/) covers that move. Samsung Health can write to Health Connect when you allow it, and the guide to [export Samsung Health data (download, PDF records or daily CSV)](/blog/export-samsung-health-data/) shows the path. Coming from an iPhone? Health Connect is roughly Android's counterpart to Apple Health, but the data models differ: see [Apple Health vs Health Connect](/blog/apple-health-vs-health-connect-data-models/).
 
 ## FAQ
 

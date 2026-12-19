@@ -56,6 +56,18 @@ enum TestMode {
         env("UITEST_HAS_COMPLETED_ONBOARDING") != "false"
     }
 
+    /// Debug builds only: pretend a paired Apple Watch with Health.md installed is (`true`) or is
+    /// not (`false`) present, so UI tests can reach the endpoint editor's "Send to Apple Watch" row
+    /// on a simulator. nil leaves WatchConnectivity in charge.
+    static var simulatedWatchAppInstalled: Bool? {
+        #if DEBUG
+        guard isUITesting, let value = env("UITEST_WATCH_APP_INSTALLED") else { return nil }
+        return value == "true"
+        #else
+        nil
+        #endif
+    }
+
     /// Debug builds only: start the synthetic UI-test vault empty (`-UITEST_RESET_TEST_VAULT true`),
     /// so a journey never inherits files written by an earlier run.
     static var resetsTestVault: Bool {
@@ -123,6 +135,11 @@ enum TestMode {
     /// Whether the in-app purchase is unlocked.
     static var purchaseUnlocked: Bool {
         env("UITEST_PURCHASE_UNLOCKED") == "true"
+    }
+
+    /// Seeds a Lifetime owner with a still-renewing subscription (cancel notice).
+    static var lifetimeRenewingSubscription: Bool {
+        env("UITEST_LIFETIME_RENEWING_SUB") == "true"
     }
 
     /// Number of free exports already consumed (0-5).

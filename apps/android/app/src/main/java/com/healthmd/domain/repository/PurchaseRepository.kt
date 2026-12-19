@@ -39,6 +39,9 @@ interface PurchaseRepository {
      */
     val yearlySwitchOffer: StateFlow<YearlySwitchOffer?> get() = NO_SWITCH_OFFER
 
+    /** Automatic server-side cancel of a renewing subscription after Lifetime (Play only). */
+    val lifetimeAutoCancel: StateFlow<com.healthmd.domain.billing.LifetimeAutoCancel> get() = NO_AUTO_CANCEL
+
     fun refresh()
 
     /**
@@ -60,6 +63,7 @@ interface PurchaseRepository {
 
     companion object {
         private val UNKNOWN_STATUS = MutableStateFlow<SubscriptionStatus>(SubscriptionStatus.Unknown)
+        private val NO_AUTO_CANCEL = MutableStateFlow(com.healthmd.domain.billing.LifetimeAutoCancel.NONE)
         private val NO_SWITCH_OFFER = MutableStateFlow<YearlySwitchOffer?>(null)
     }
 }

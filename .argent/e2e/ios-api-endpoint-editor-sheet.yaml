@@ -1,0 +1,162 @@
+# ios-api-endpoint-editor-sheet: the "New API endpoint" sheet opened from an automation's Output
+# page uses the shared Glass input chrome: Name, Endpoint URL and Bearer token are filled,
+# bordered fields; the focused field gets the accent border; an invalid URL shows red helper text
+# under its field and keeps Save disabled; Cancel closes the sheet without saving.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The UI-test
+# launch arguments unlock the app and select a synthetic TestVault; no Health data is read and
+# no export runs.
+# Side effects: none kept. Destination is switched to API Endpoint and back to Vault on this
+# iPhone (API Endpoint with no endpoint chosen is never autosaved); the endpoint is cancelled.
+#
+# Coordinate exceptions: on this iOS 27 simulator the runner tree carries none of the app's
+# SwiftUI ids or labels (as in ios-output-screen-layout), so checks stay raw
+# `tool: await-ui-element` steps and taps on SwiftUI controls are points taken from `describe`
+# frames. The recorder derived `id: glass.archive`, `role: AXScrollArea` and `id: BackButton`
+# for some of them, which would hit the wrong element. Each point tap names its target and is
+# followed by a hard check.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Launch Health.md in UI-test mode (onboarded, unlocked, synthetic TestVault). Expect the tab bar
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open the Automations tab, then the Default automation. Expect its Output row
+  # Automations tab (glass.tab.automations)
+  - tap: { x: 0.405, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Default automation card (glass.automation.card)
+  - tap: { x: 0.5, y: 0.27 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.output
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open Output and choose API Endpoint. Expect the New endpoint row
+  # Output row (glass.automation.output)
+  - tap: { x: 0.5, y: 0.6315 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.destination
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Destination menu (glass.output.destination); the delay lets the page settle before the menu opens
+  - tool: gesture-tap
+    args: { x: 0.71, y: 0.215 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: API Endpoint
+      timeoutMs: 5000
+  # API Endpoint item of the open Destination menu
+  - tap: { x: 0.609, y: 0.321 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - await: { idle: true }
+  - echo: Open New endpoint. Expect the sheet with the Endpoint URL field focused
+  # New endpoint row
+  - tap: { x: 0.5, y: 0.271 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Type an invalid URL. Expect the red helper text and Save still present (disabled)
+  - tool: keyboard
+    args:
+      text: not a url
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Enter a valid HTTP or HTTPS URL
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: exists
+      selector:
+        identifier: apiEndpoint.save
+      timeoutMs: 3000
+  - echo: Focus the Bearer token field. Expect it visible with focus moved off the URL
+  # Bearer token field (apiEndpoint.token), placed below the URL helper text
+  - tap: { x: 0.4, y: 0.492 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.token
+      timeoutMs: 3000
+  - echo: Cancel. Expect the sheet gone and the Output page back with New endpoint
+  # Cancel button in the sheet's toolbar (the recorder named the Output back button under it)
+  - tap: { x: 0.112, y: 0.117 }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - await: { idle: true }
+  - echo: Restore Vault on this iPhone. Expect the Destination menu to read it
+  # Destination menu (glass.output.destination), value now API Endpoint
+  - tool: gesture-tap
+    args: { x: 0.776, y: 0.215 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Vault on this iPhone
+      timeoutMs: 5000
+  # Vault on this iPhone item of the open Destination menu
+  - tap: { x: 0.609, y: 0.225 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.destination
+      expectedText: Vault on this iPhone
+      timeoutMs: 5000

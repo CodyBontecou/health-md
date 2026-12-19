@@ -305,11 +305,10 @@ enum HealthWidgetSnapshotProvider {
                     .compactMap { $0 as? HKCategorySample }
                     .filter { isAsleep($0.value) }
 
-                let totalSeconds = sleepSamples.reduce(0) { partial, sample in
-                    let overlapStart = max(sample.startDate, start)
-                    let overlapEnd = min(sample.endDate, end)
-                    return partial + max(0, overlapEnd.timeIntervalSince(overlapStart))
-                }
+                let totalSeconds = unionSeconds(
+                    of: sleepSamples.map { (start: $0.startDate, end: $0.endDate) },
+                    within: (start: start, end: end)
+                )
 
                 guard totalSeconds > 0 else {
                     continuation.resume(returning: SleepSummary())
@@ -324,6 +323,29 @@ enum HealthWidgetSnapshotProvider {
             }
             store.execute(query)
         }
+    }
+
+
+    /// Total seconds covered by the union of the intervals, clipped to `window`.
+    /// Overlapping samples (e.g. Apple's sleep tracking plus a third-party app
+    /// writing the same night) count each moment once.
+    static func unionSeconds(of intervals: [(start: Date, end: Date)], within window: (start: Date, end: Date)) -> TimeInterval {
+        let clipped = intervals
+            .map { (start: max($0.start, window.start), end: min($0.end, window.end)) }
+            .filter { $0.end > $0.start }
+            .sorted { $0.start < $1.start }
+        var total: TimeInterval = 0
+        var current: (start: Date, end: Date)?
+        for interval in clipped {
+            if let c = current, interval.start <= c.end {
+                current = (c.start, max(c.end, interval.end))
+            } else {
+                if let c = current { total += c.end.timeIntervalSince(c.start) }
+                current = interval
+            }
+        }
+        if let c = current { total += c.end.timeIntervalSince(c.start) }
+        return total
     }
 
     private static func isAsleep(_ value: Int) -> Bool {

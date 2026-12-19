@@ -94,45 +94,96 @@ struct GlassSegmentedControl<Value: Hashable>: View {
     var accessibilityIdentifierPrefix: String?
 
     @Environment(\.glassPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private enum Arrangement { case row, fittedRow, column }
 
     var body: some View {
-        // ExportNowG, CLIDestG, DiagnosticsG: the selected segment is a raised neutral
-        // pill with bold text; the accent stays for chips and primary actions.
-        HStack(spacing: 2) {
+        if dynamicTypeSize.isAccessibilitySize {
+            // At accessibility sizes the segments stay side by side only while every label fits
+            // whole; otherwise the choices stack one per line instead of truncating ("Stan…").
+            ViewThatFits(in: .horizontal) {
+                segmentsView(.fittedRow)
+                segmentsView(.column)
+            }
+        } else {
+            segmentsView(.row)
+        }
+    }
+
+    private func segmentsView(_ arrangement: Arrangement) -> some View {
+        let shape = arrangement == .column
+            ? AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            : AnyShape(Capsule())
+        let layout = arrangement == .column
+            ? AnyLayout(VStackLayout(spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 2))
+        return layout {
             ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
-                let isSelected = segment.value == selection
-                Button {
-                    selection = segment.value
-                } label: {
-                    Text(segment.title)
-                        .glassFont(.caption)
-                        .fontWeight(isSelected ? .bold : .medium)
-                        .foregroundStyle(palette.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, 6)
-                        .frame(maxWidth: .infinity, minHeight: GlassMetrics.segmentedHeight)
-                        .background {
-                            if isSelected {
-                                Capsule()
-                                    .fill(palette.glassStrong)
-                                    .overlay(alignment: .top) {
-                                        Capsule().strokeBorder(palette.hi, lineWidth: 1)
-                                            .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .center))
-                                    }
-                                    .shadow(color: .black.opacity(0.18), radius: 1.5, y: 1)
-                            }
-                        }
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-                .accessibilityIdentifier(accessibilityIdentifierPrefix.map { "\($0).\(index)" } ?? "")
+                segmentButton(index: index, segment: segment, arrangement: arrangement)
             }
         }
         .padding(3)
-        .background(Capsule().fill(palette.surface))
-        .overlay(Capsule().strokeBorder(palette.line, lineWidth: 1))
+        .background(shape.fill(palette.surface))
+        .overlay { border(arrangement == .column, cornerRadius: 20, color: palette.line) }
+    }
+
+    /// The control's own inset border: a capsule for a row, a rounded rectangle for a column.
+    @ViewBuilder private func border(_ isColumn: Bool, cornerRadius: CGFloat, color: Color) -> some View {
+        if isColumn {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).strokeBorder(color, lineWidth: 1)
+        } else {
+            Capsule().strokeBorder(color, lineWidth: 1)
+        }
+    }
+
+    private func segmentButton(index: Int, segment: Segment, arrangement: Arrangement) -> some View {
+        // ExportNowG, CLIDestG, DiagnosticsG: the selected segment is a raised neutral
+        // pill with bold text; the accent stays for chips and primary actions.
+        let isSelected = segment.value == selection
+        let shape = arrangement == .column
+            ? AnyShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+            : AnyShape(Capsule())
+        return Button {
+            selection = segment.value
+        } label: {
+            Group {
+                switch arrangement {
+                case .row:
+                    Text(segment.title).lineLimit(1).minimumScaleFactor(0.8)
+                case .fittedRow:
+                    // Full width, unscaled: the row is only used when this fits.
+                    Text(segment.title).lineLimit(1).fixedSize()
+                case .column:
+                    Text(segment.title).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .glassFont(.caption)
+            .fontWeight(isSelected ? .bold : .medium)
+            .foregroundStyle(palette.text)
+            .padding(.horizontal, arrangement == .column ? 14 : 6)
+            .padding(.vertical, arrangement == .column ? 6 : 0)
+            .frame(
+                maxWidth: .infinity,
+                minHeight: GlassMetrics.segmentedHeight,
+                alignment: arrangement == .column ? .leading : .center
+            )
+            .background {
+                if isSelected {
+                    shape
+                        .fill(palette.glassStrong)
+                        .overlay(alignment: .top) {
+                            border(arrangement == .column, cornerRadius: 17, color: palette.hi)
+                                .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .center))
+                        }
+                        .shadow(color: .black.opacity(0.18), radius: 1.5, y: 1)
+                }
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(accessibilityIdentifierPrefix.map { "\($0).\(index)" } ?? "")
     }
 }
 
@@ -195,6 +246,8 @@ struct StatusBadge: View {
 /// Original logo from https://developers.google.com/workspace/drive/api/guides/branding.
 struct GoogleDriveConnectionButton: View {
     let title: LocalizedStringKey
+    /// True while Google's sign-in is open: the button shows progress in place of its logo.
+    var isBusy = false
     let action: () -> Void
 
     /// Google's mobile Picker opens a folder on tap and selects it only on a long press,
@@ -209,13 +262,17 @@ struct GoogleDriveConnectionButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image("GoogleDriveLogo")
-                    .renderingMode(.original)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 24, height: 24)
-                    .accessibilityHidden(true)
-                Text(title)
+                if isBusy {
+                    ProgressView().frame(width: 24, height: 24)
+                } else {
+                    Image("GoogleDriveLogo")
+                        .renderingMode(.original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .accessibilityHidden(true)
+                }
+                Text(isBusy ? "Waiting for Google…" : title)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
             }
