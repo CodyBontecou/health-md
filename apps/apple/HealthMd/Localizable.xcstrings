@@ -272327,6 +272327,84 @@
           }
         }
       }
+    },
+    "Cancel your subscription" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Abo kündigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Cancela tu suscripción"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Annulez votre abonnement"}},
+        "it": {"stringUnit":{"state":"translated","value":"Annulla il tuo abbonamento"}},
+        "ja": {"stringUnit":{"state":"translated","value":"サブスクリプションをキャンセル"}},
+        "ko": {"stringUnit":{"state":"translated","value":"구독 취소하기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Zeg je abonnement op"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Cancele sua assinatura"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"取消你的订阅"}}
+      }
+    },
+    "You already have a subscription. Buying Lifetime does not cancel it, so you would keep being charged. After you buy, Health.md will take you to your subscriptions so you can cancel." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Du hast bereits ein Abonnement. Der Kauf von Lifetime kündigt es nicht, du würdest also weiter belastet. Nach dem Kauf führt dich Health.md zu deinen Abonnements, damit du es kündigen kannst."}},
+        "es": {"stringUnit":{"state":"translated","value":"Ya tienes una suscripción. Comprar Lifetime no la cancela, así que seguirían cobrándote. Tras la compra, Health.md te llevará a tus suscripciones para que la canceles."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vous avez déjà un abonnement. L’achat de Lifetime ne l’annule pas : vous continueriez à être débité. Après l’achat, Health.md vous mènera à vos abonnements pour l’annuler."}},
+        "it": {"stringUnit":{"state":"translated","value":"Hai già un abbonamento. Acquistare Lifetime non lo annulla, quindi continueresti a essere addebitato. Dopo l’acquisto, Health.md ti porterà ai tuoi abbonamenti per annullarlo."}},
+        "ja": {"stringUnit":{"state":"translated","value":"すでにサブスクリプションをお持ちです。Lifetimeを購入しても自動では解約されず、課金が続きます。購入後、Health.mdが解約のためサブスクリプション画面を開きます。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미 구독 중입니다. Lifetime을 구매해도 구독이 자동으로 취소되지 않아 계속 결제됩니다. 구매 후 Health.md가 구독 화면으로 안내하니 거기서 취소하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je hebt al een abonnement. Lifetime kopen zegt het niet op, dus er blijft geld worden afgeschreven. Na de aankoop brengt Health.md je naar je abonnementen om het op te zeggen."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você já tem uma assinatura. Comprar o Lifetime não a cancela, então você continuaria sendo cobrado. Depois da compra, o Health.md levará você às suas assinaturas para cancelá-la."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你已有订阅。购买 Lifetime 不会自动取消订阅，你仍会被继续扣费。购买后，Health.md 会带你前往订阅页面以便取消。"}}
+      }
+    },
+    "Not now" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Jetzt nicht"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ahora no"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Pas maintenant"}},
+        "it": {"stringUnit":{"state":"translated","value":"Non ora"}},
+        "ja": {"stringUnit":{"state":"translated","value":"今はしない"}},
+        "ko": {"stringUnit":{"state":"translated","value":"나중에"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Niet nu"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Agora não"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"暂不"}}
+      }
+    },
+    "Your subscription is still renewing" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Dein Abo verlängert sich weiterhin"}},
+        "es": {"stringUnit":{"state":"translated","value":"Tu suscripción sigue renovándose"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Votre abonnement se renouvelle toujours"}},
+        "it": {"stringUnit":{"state":"translated","value":"Il tuo abbonamento si rinnova ancora"}},
+        "ja": {"stringUnit":{"state":"translated","value":"サブスクリプションはまだ更新されます"}},
+        "ko": {"stringUnit":{"state":"translated","value":"구독이 계속 갱신됩니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je abonnement wordt nog verlengd"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Sua assinatura ainda está renovando"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的订阅仍在续订"}}
+      }
+    },
+    "You own Health.md Lifetime, so you don't need a subscription. Cancel it to stop being charged." : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Du besitzt Health.md Lifetime und brauchst kein Abo. Kündige es, damit nichts mehr abgebucht wird."}},
+        "es": {"stringUnit":{"state":"translated","value":"Tienes Health.md Lifetime, así que no necesitas una suscripción. Cancélala para dejar de pagar."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vous possédez Health.md Lifetime, l’abonnement est donc inutile. Annulez-le pour ne plus être débité."}},
+        "it": {"stringUnit":{"state":"translated","value":"Possiedi Health.md Lifetime, quindi non ti serve un abbonamento. Annullalo per non essere più addebitato."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.md Lifetimeをお持ちなので、サブスクリプションは不要です。課金を止めるには解約してください。"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Health.md Lifetime을 보유하고 있어 구독이 필요 없습니다. 결제를 멈추려면 구독을 취소하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je bezit Health.md Lifetime en hebt geen abonnement nodig. Zeg het op om geen kosten meer te betalen."}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você tem o Health.md Lifetime, então não precisa de assinatura. Cancele-a para parar de ser cobrado."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你已拥有 Health.md Lifetime，无需订阅。取消订阅即可停止扣费。"}}
+      }
+    },
+    "Cancel subscription" : {
+      "localizations" : {
+        "de": {"stringUnit":{"state":"translated","value":"Abo kündigen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Cancelar suscripción"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Annuler l’abonnement"}},
+        "it": {"stringUnit":{"state":"translated","value":"Annulla abbonamento"}},
+        "ja": {"stringUnit":{"state":"translated","value":"サブスクリプションをキャンセル"}},
+        "ko": {"stringUnit":{"state":"translated","value":"구독 취소"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Abonnement opzeggen"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Cancelar assinatura"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"取消订阅"}}
+      }
     }
   },
   "version" : "1.0"

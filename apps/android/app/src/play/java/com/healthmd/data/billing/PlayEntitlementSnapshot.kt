@@ -17,6 +17,8 @@ internal data class PlayEntitlementSnapshot(
      * switch and the proof for the server date read. Held in memory only, never logged.
      */
     val activeSubscriptionToken: String? = null,
+    /** Purchase token of the Lifetime product when owned: proof for the server-side cancel. */
+    val lifetimePurchaseToken: String? = null,
 ) {
     override fun toString(): String =
         "PlayEntitlementSnapshot(hasAccess=$hasAccess, hasLifetime=$hasLifetime, activePurchase=$activePurchase)"
@@ -44,5 +46,7 @@ internal fun playEntitlementSnapshot(purchases: List<Purchase>): PlayEntitlement
         unacknowledgedTokens = completed.filterNot { it.isAcknowledged }.map { it.purchaseToken }.distinct(),
         activePurchase = active,
         activeSubscriptionToken = activeToken,
+        lifetimePurchaseToken = completed.firstOrNull { PurchasePlan.LIFETIME.productId in it.products }
+            ?.purchaseToken?.takeIf { it.isNotBlank() },
     )
 }

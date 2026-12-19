@@ -415,6 +415,9 @@ struct HealthMdApp: App {
             if TestMode.purchaseUnlocked {
                 PurchaseManager.shared.setUnlocked(true)
             }
+            if TestMode.lifetimeRenewingSubscription {
+                PurchaseManager.shared.seedLifetimeWithRenewingSubscriptionForTesting()
+            }
             PurchaseManager.shared.setFreeExportsUsed(TestMode.freeExportsUsed)
 
             // Sync: set connection/Mac-export state without Multipeer.

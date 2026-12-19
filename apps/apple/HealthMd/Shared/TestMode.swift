@@ -137,6 +137,11 @@ enum TestMode {
         env("UITEST_PURCHASE_UNLOCKED") == "true"
     }
 
+    /// Seeds a Lifetime owner with a still-renewing subscription (cancel notice).
+    static var lifetimeRenewingSubscription: Bool {
+        env("UITEST_LIFETIME_RENEWING_SUB") == "true"
+    }
+
     /// Number of free exports already consumed (0-5).
     static var freeExportsUsed: Int {
         Int(env("UITEST_FREE_EXPORTS_USED") ?? "0") ?? 0

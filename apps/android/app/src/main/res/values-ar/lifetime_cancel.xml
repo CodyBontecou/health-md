@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">ألغِ اشتراكك أيضًا</string>
+    <string name="lifetime_warning_body">لديك اشتراك يتجدد بالفعل. شراء Lifetime لا يلغيه، لذا ستستمر في الدفع. بعد الشراء، ينقلك Health.md إلى Google Play لإلغائه.</string>
+    <string name="lifetime_warning_continue">متابعة</string>
+    <string name="lifetime_notice_title">اشتراكك لا يزال يتجدد</string>
+    <string name="lifetime_notice_body">أنت تملك Lifetime، لذا لم تعد بحاجة إلى اشتراك. يواصل Google Play خصم رسومه حتى تلغيه.</string>
+    <string name="lifetime_notice_cancel">إلغاء الاشتراك</string>
+    <string name="lifetime_notice_dismiss">ليس الآن</string>
+</resources>
