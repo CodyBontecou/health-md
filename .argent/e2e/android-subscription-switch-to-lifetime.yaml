@@ -1,25 +1,22 @@
 version: 1
 requires:
   platform: android
-# android-subscription-switch-to-lifetime: an active subscriber sees "Switch to Lifetime" on
-# Settings > Subscription. Nothing is bought. An emulator cannot fake a Play subscription, so the
-# isolated QA app (e2e build, debuggable) is started with the debug status preview
-# (SubscriptionStatusPreview, read from the launch intent in MainActivity; it changes only what the
-# Subscription screen shows). The purchase and the cancel prompt are covered without an emulator by
-# SubscriptionSwitchToLifetimeTest (unit tests).
+# android-subscription-switch-to-lifetime: an active yearly subscriber (auto-renew on) sees the
+# date row "Renews" and "Switch to Lifetime", and no "See plans". Nothing is bought. An emulator
+# cannot fake a Play subscription, so the QA app (debuggable) starts with the debug status preview
+# (SubscriptionStatusPreview; it changes only what the Subscription screen shows). The purchase and
+# cancel prompt are covered by SubscriptionSwitchToLifetimeTest.
 #
-# Prerequisite (fragment). Argent cannot pass launch extras:
-#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
-#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true \
-#     --es UITEST_PURCHASE_UNLOCKED false --es UITEST_STATIC_PURCHASE_PRICES true \
-#     --es previewSubscriptionStatus yearly
-# Side effects: none. Leaves the app on the Subscription screen.
-
-executionPrerequisite: QA app com.healthmd.android.e2e (fresh install) just started in UI test mode with
-  the adb command in the header (yearly preview); first-run Archive showing ("Your archive starts here").
+# Self-contained: the first step starts the QA app (com.healthmd.android.e2e, playE2e build) on
+# cleared data in UI test mode with the preview seed, via scripts/subscription-preview-android-yearly.mjs
+# (Argent's launch step cannot pass intent extras). Needs ANDROID_SERIAL, like the whats-new flows.
+# Side effects: clears the QA app's data. Nothing is bought.
+executionPrerequisite: The isolated QA app com.healthmd.android.e2e (playE2e build of this branch) is
+  installed on the target device; ANDROID_SERIAL names it. The test starts the app itself.
 steps:
-  - echo: Fresh preview-yearly QA app on the first-run Archive (no automation yet, so no "Next run")
-  - await: { visible: { text: Your archive starts here }, timeout: 10000 }
+  - echo: Start the QA app on cleared data with the yearly subscriber preview
+  - script: { path: scripts/subscription-preview-android-yearly.mjs, timeout: 60000 }
+  - await: { visible: { text: Settings }, timeout: 20000 }
   - await: { idle: true }
 
   - echo: Open Settings, then the plan card (reads "... · restore or manage")
