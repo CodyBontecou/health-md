@@ -378,7 +378,7 @@ class WearSyncStatusStore @Inject constructor(@ApplicationContext context: Conte
         confirmed
     }
     fun recordAck(ack: WearSnapshotAck) = recordAck(nodeId = null, ack)
-    fun recordAck(nodeId: String?, ack: WearSnapshotAck) = synchronized(transitionLock) {
+    fun recordAck(nodeId: String?, ack: WearSnapshotAck): Unit = synchronized(transitionLock) {
         val sent = prefs.getLong("sentSequence", -1L)
         val clearSequence = prefs.getLong("clearSequence", -1L)
         val clearedThrough = prefs.getLong("clearedThroughSequence", -1L)
