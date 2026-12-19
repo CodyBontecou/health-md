@@ -454,9 +454,10 @@ struct AutomationsScreen: View {
         .accessibilityIdentifier("glass.automations")
     }
 
-    /// "… or call with `healthmd export --profile`." with the command in mono.
+    /// "… or call with `healthmd export --profile`." with the command in mono. Non-breaking
+    /// spaces and a word joiner after "--" keep the command on one line.
     private var introText: AttributedString {
-        let command = "healthmd export --profile"
+        let command = "healthmd\u{00A0}export\u{00A0}--\u{2060}profile"
         var text = AttributedString(String(localized: "Saved exports you can schedule, run from Shortcuts, or call with \(command)."))
         if let range = text.range(of: command) {
             text[range].font = .system(.footnote, design: .monospaced)
@@ -586,10 +587,18 @@ struct AutomationsScreen: View {
                 Color.clear.frame(width: GlassMetrics.switchSize.width, height: GlassMetrics.switchSize.height)
             }
             AutomationSentenceView(sentence: facts.sentence(profile), style: .body)
-            HStack {
-                AutomationRecentStrip(days: facts.recentDays(profile, ledger: ledgerStore.ledger))
-                Spacer(minLength: 8)
-                Text(facts.statusLine(profile)).glassFont(.caption).foregroundStyle(palette.muted)
+            // The status moves under the recent-days strip when both no longer fit on one line
+            // (large Dynamic Type), instead of breaking mid-word beside it.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    AutomationRecentStrip(days: facts.recentDays(profile, ledger: ledgerStore.ledger))
+                    Spacer(minLength: 8)
+                    cardStatus(profile).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    AutomationRecentStrip(days: facts.recentDays(profile, ledger: ledgerStore.ledger))
+                    cardStatus(profile).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -597,6 +606,10 @@ struct AutomationsScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface()
         .contentShape(Rectangle())
+    }
+
+    private func cardStatus(_ profile: ExportProfile) -> some View {
+        Text(facts.statusLine(profile)).glassFont(.caption).foregroundStyle(palette.muted)
     }
 
     /// Onboarding v2's no-access state: the daily schedule is off and says why,
@@ -966,7 +979,7 @@ struct AutomationDetailScreen: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            GlassSectionLabel(title: title).padding(.horizontal, 20)
+            GlassSectionLabel(title: title)
             content()
         }
     }

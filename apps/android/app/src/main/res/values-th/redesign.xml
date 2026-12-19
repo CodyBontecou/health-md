@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">เปิดรูปแบบ</string>
     <string name="composer_preview_on_save">เมื่อบันทึก</string>
     <string name="frontmatter_fields_ownership_note">แสดงเฉพาะฟิลด์ของเมตริกที่คุณส่งออก เลือกเมตริกได้ในเมตริก ฟิลด์ที่ปิดไว้ที่นี่จะไม่อยู่ใน Frontmatter และข้อมูลจะอยู่ในเนื้อหาบันทึกแทน</string>
+    <string name="day_page_view_source">ต้นฉบับ</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">แสดงผลโดยปลั๊กอิน Health.md Visualizations สำหรับ Obsidian</string>
+    <string name="obsidian_preview_no_data">ไฟล์นี้ไม่มีข้อมูล Health.md ให้แสดงเป็นภาพ</string>
+    <string name="obsidian_preview_unavailable">ไม่สามารถใช้การแสดงภาพข้อมูลได้</string>
+    <string name="obsidian_preview_rollup_only">แผนภูมินี้ต้องใช้สรุปรวมของ Health.md</string>
+    <string name="obsidian_preview_multi_day_only">แผนภูมินี้เปรียบเทียบหลายวัน แต่โน้ตนี้มีเพียงวันเดียว</string>
+    <string name="obsidian_preview_needs_samples">แผนภูมินี้ต้องใช้แถวข้อมูลตัวอย่างที่โน้ตนี้ไม่มี</string>
 </resources>

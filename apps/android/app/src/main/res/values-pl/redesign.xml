@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">Otwórz Format</string>
     <string name="composer_preview_on_save">Po zapisaniu</string>
     <string name="frontmatter_fields_ownership_note">Wyświetlane są tylko pola eksportowanych metryk; metryki wybierzesz w sekcji Metryki. Pole wyłączone tutaj nie trafia do frontmatter, a jego dane pozostają w treści notatki.</string>
+    <string name="day_page_view_source">Źródło</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Wyrenderowano przez wtyczkę Health.md Visualizations dla Obsidian.</string>
+    <string name="obsidian_preview_no_data">Ten plik nie zawiera danych Health.md do wizualizacji.</string>
+    <string name="obsidian_preview_unavailable">Wizualizacje są niedostępne.</string>
+    <string name="obsidian_preview_rollup_only">Ten wykres wymaga zbiorczych podsumowań Health.md.</string>
+    <string name="obsidian_preview_multi_day_only">Ten wykres porównuje kilka dni, a ta notatka obejmuje jeden.</string>
+    <string name="obsidian_preview_needs_samples">Ten wykres wymaga wierszy z próbkami, których ta notatka nie zawiera.</string>
 </resources>

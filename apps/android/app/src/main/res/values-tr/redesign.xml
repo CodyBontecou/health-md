@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">Biçim\'i aç</string>
     <string name="composer_preview_on_save">Kaydedince</string>
     <string name="frontmatter_fields_ownership_note">Yalnızca dışa aktardığınız metriklerin alanları listelenir; metrikleri Metrikler\'de seçin. Burada kapatılan alan frontmatter\'a girmez, verisi not gövdesinde kalır.</string>
+    <string name="day_page_view_source">Kaynak</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Obsidian için Health.md Visualizations eklentisi tarafından oluşturuldu.</string>
+    <string name="obsidian_preview_no_data">Bu dosyada görselleştirilecek Health.md verisi yok.</string>
+    <string name="obsidian_preview_unavailable">Görselleştirmeler kullanılamıyor.</string>
+    <string name="obsidian_preview_rollup_only">Bu grafik için Health.md özet toplamları gerekir.</string>
+    <string name="obsidian_preview_multi_day_only">Bu grafik birkaç günü karşılaştırır; bu notta yalnızca bir gün var.</string>
+    <string name="obsidian_preview_needs_samples">Bu grafik için bu notta bulunmayan örnek satırlar gerekir.</string>
 </resources>
