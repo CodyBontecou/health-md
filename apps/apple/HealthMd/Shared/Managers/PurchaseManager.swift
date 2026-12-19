@@ -738,6 +738,10 @@ final class PurchaseManager: ObservableObject {
     /// - Parameter allowsServerVerification: `false` skips the legacy receipt
     ///   POSTs (step 4), for background callers with a limited time budget.
     func refreshStatus(includeHistoricalFallback: Bool = false, allowsServerVerification: Bool = true) async {
+        #if DEBUG
+        // Simulated UI-test purchases are not StoreKit transactions; a live read would erase them.
+        if TestMode.simulatesPurchases { return }
+        #endif
         while let running = inFlightRefresh {
             await running.task.value
             // A waiter can resume before the refresh's own caller does; clear the
@@ -1228,6 +1232,14 @@ final class PurchaseManager: ObservableObject {
                 return
             }
         }
+
+        #if DEBUG
+        if TestMode.simulatesPurchases {
+            setUnlockedProductID(option.productID)
+            subscriptionRenewal = nil
+            return
+        }
+        #endif
 
         var selectedProduct = product(for: option)
         if selectedProduct == nil && Self.usesLiveStoreKit {

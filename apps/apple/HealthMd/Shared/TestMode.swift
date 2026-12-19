@@ -147,6 +147,16 @@ enum TestMode {
         #endif
     }
 
+    /// Debug UI tests: buying a plan records its entitlement locally instead of calling StoreKit,
+    /// so a flow can follow Switch to Lifetime without a sandbox account. Not a StoreKit transaction.
+    static var simulatesPurchases: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_SIMULATE_PURCHASES") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Debug UI tests: `false` seeds a subscriber whose auto-renew is off ("Ends <date>").
     static var subscriptionAutoRenews: Bool {
         #if DEBUG
