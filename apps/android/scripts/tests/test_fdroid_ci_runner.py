@@ -100,12 +100,15 @@ class FdroidRecipeTest(unittest.TestCase):
             self.assertIn(f"      - {path}\n", recipe)
         self.assertIn("""prebuild: sed -i -e '/include(":wear")/d' settings.gradle.kts""", recipe)
         # Rust build scripts (cargo-ndk install, proc-macro2, serde) need a host C linker.
-        self.assertIn("apt-get install -y build-essential\n", recipe)
+        # The fdroiddata reviewer asked for Debian's rustup package instead of a rustup srclib.
+        self.assertIn("apt-get install -y build-essential rustup\n", recipe)
+        self.assertNotIn("srclibs:", recipe)
+        self.assertIn("rustup default 1.88.0", recipe)
         # The buildserver release no longer ships OpenJDK 17; take it from bookworm.
         self.assertIn("apt-get install -y -t bookworm openjdk-17-jdk-headless", recipe)
-        # fdroidserver runs Gradle with its original PATH, so the rustup toolchain the build
-        # step installs must be reachable from /usr/local/bin for prepareRust*.
-        self.assertIn("ln -s /home/vagrant/.cargo/bin/{cargo,cargo-ndk,rustc,rustup} /usr/local/bin/", recipe)
+        # Debian's rustup puts cargo/rustc on the PATH; cargo-ndk, installed with cargo,
+        # must still be linked into /usr/local/bin for the PATH Gradle runs with.
+        self.assertIn("ln -s /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/", recipe)
         # The Wear module shares the application ID and declares versionCode 1_000_039, so
         # checkupdates must read the phone app's build file explicitly.
         self.assertIn("UpdateCheckData: apps/android/app/build.gradle.kts|", recipe)
