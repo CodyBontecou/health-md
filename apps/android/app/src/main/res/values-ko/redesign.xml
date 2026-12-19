@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">형식 열기</string>
     <string name="composer_preview_on_save">저장 시</string>
     <string name="frontmatter_fields_ownership_note">내보내는 지표의 필드만 표시됩니다. 지표는 지표에서 선택하세요. 여기서 끈 필드는 프론트매터에서 제외되며, 데이터는 노트 본문에 남습니다.</string>
+    <string name="day_page_view_source">소스</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Obsidian용 Health.md Visualizations 플러그인으로 렌더링되었습니다.</string>
+    <string name="obsidian_preview_no_data">이 파일에는 시각화할 Health.md 데이터가 없습니다.</string>
+    <string name="obsidian_preview_unavailable">시각화를 사용할 수 없습니다.</string>
+    <string name="obsidian_preview_rollup_only">이 차트에는 Health.md 롤업 요약이 필요합니다.</string>
+    <string name="obsidian_preview_multi_day_only">이 차트는 여러 날을 비교하지만, 이 노트에는 하루치만 있습니다.</string>
+    <string name="obsidian_preview_needs_samples">이 차트에는 이 노트에 포함되지 않은 샘플 행이 필요합니다.</string>
 </resources>
