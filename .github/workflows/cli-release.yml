@@ -565,7 +565,7 @@ jobs:
             --archives release \
             --manifests release
       - name: Attest exact signed candidate set
-        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             release/*.tar.xz
@@ -923,7 +923,7 @@ jobs:
             --bundle global/sha256.sum.sigstore.json \
             global/sha256.sum
       - name: Attest exact post-signing global assets
-        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             global/healthmd-cli-installer.sh
