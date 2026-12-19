@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">開啟格式</string>
     <string name="composer_preview_on_save">儲存時</string>
     <string name="frontmatter_fields_ownership_note">僅列出您所匯出指標的欄位;請在「指標」中選擇指標。在此關閉的欄位不會出現在 frontmatter 中,其資料仍保留在筆記內文。</string>
+    <string name="day_page_view_source">來源</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">由 Obsidian 的 Health.md Visualizations 外掛程式算繪。</string>
+    <string name="obsidian_preview_no_data">此檔案沒有可視覺化的 Health.md 資料。</string>
+    <string name="obsidian_preview_unavailable">無法使用視覺化功能。</string>
+    <string name="obsidian_preview_rollup_only">此圖表需要 Health.md 彙總摘要。</string>
+    <string name="obsidian_preview_multi_day_only">此圖表會比較多天的資料,但這則筆記只有一天。</string>
+    <string name="obsidian_preview_needs_samples">此圖表需要樣本資料列,但這則筆記未包含。</string>
 </resources>
