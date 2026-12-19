@@ -39,6 +39,8 @@ struct GlassAPIEndpointEditorSheet: View {
     @State private var testState: TestState = .idle
     @State private var saveError: String?
     @State private var confirmDelete = false
+    @State private var watchSendState: WatchSendState = .idle
+    @ObservedObject private var watchSender = WatchSyncPhoneSender.shared
     @FocusState private var focusedField: Field?
 
     private enum Field { case name, url, token }
@@ -46,6 +48,10 @@ struct GlassAPIEndpointEditorSheet: View {
         case idle, running
         case finished(Int)
         case failed(String)
+    }
+    private enum WatchSendState: Equatable {
+        case idle, sending
+        case finished(WatchSyncPhoneSender.Outcome)
     }
 
     init(mode: Mode, onSave: @escaping (APIEndpointDraft) -> Bool, onDelete: (() -> Void)? = nil) {
@@ -93,7 +99,7 @@ struct GlassAPIEndpointEditorSheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    field(String(localized: "Name")) {
+                    field(String(localized: "Name"), highlighted: focusedField == .name) {
                         TextField("", text: $name, prompt: prompt(String(localized: "My API")))
                             .textInputAutocapitalization(.words)
                             .focused($focusedField, equals: .name)
@@ -122,7 +128,8 @@ struct GlassAPIEndpointEditorSheet: View {
                           hint: HostDevice.current.pick(
                               iPhone: String(localized: "Stored in the iPhone Keychain, never in your notes."),
                               iPad: String(localized: "Stored in the iPad Keychain, never in your notes.")
-                          )) {
+                          ),
+                          highlighted: focusedField == .token) {
                         HStack(spacing: 0) {
                             Group {
                                 if showsToken {
@@ -142,11 +149,19 @@ struct GlassAPIEndpointEditorSheet: View {
                                     .frame(width: GlassMetrics.touchTarget, height: GlassMetrics.touchTarget)
                             }
                             .buttonStyle(.plain)
+                            // Full touch target, drawn into the field's own padding so the
+                            // token box stays as tall as the other inputs.
+                            .padding(.vertical, -10)
+                            .padding(.trailing, -10)
                             .accessibilityLabel(showsToken ? String(localized: "Hide token") : String(localized: "Show token"))
                         }
                     }
 
                     testRow
+
+                    if watchSender.isWatchAppInstalled {
+                        watchRow
+                    }
 
                     if isEditing, case .edit(_, _, _, let usedBy) = mode, !usedBy.isEmpty {
                         Text("Changes apply to \(usedBy.joined(separator: ", ")).")
@@ -208,29 +223,51 @@ struct GlassAPIEndpointEditorSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(GlassMetrics.sheetTopRadius)
-        .onAppear { if mode == .create { focusedField = .url } }
+        .onAppear {
+            if mode == .create { focusedField = .url }
+            watchSender.activate()
+        }
     }
 
     /// E1's header: Cancel, then the title centred, both in palette colours so
     /// they read in light and dark (the system bar title did not).
+    /// When Cancel and the title no longer fit on one line (large Dynamic Type), the title
+    /// moves under Cancel instead of running into it.
     private var header: some View {
-        ZStack {
-            Text(isEditing ? String(localized: "Edit API endpoint") : String(localized: "New API endpoint"))
-                .glassScaledFont(17, weight: .bold, relativeTo: .headline)
-                .foregroundStyle(palette.text)
-                .accessibilityAddTraits(.isHeader)
-            HStack {
-                Button(String(localized: "Cancel")) { dismiss() }
-                    .glassScaledFont(16, relativeTo: .callout)
-                    .foregroundStyle(palette.sec)
-                    .frame(minWidth: GlassMetrics.touchTarget, minHeight: GlassMetrics.touchTarget)
-                    .buttonStyle(.plain)
-                Spacer()
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                cancelButton
+                Spacer(minLength: 0)
+                headerTitle.fixedSize()
+                Spacer(minLength: 0)
+                // Balances Cancel so the title stays centred.
+                cancelButton.hidden().accessibilityHidden(true)
             }
+            VStack(alignment: .leading, spacing: 4) {
+                cancelButton
+                headerTitle.fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 20)
         .padding(.top, 18)
         .padding(.bottom, 8)
+    }
+
+    private var headerTitle: some View {
+        Text(isEditing ? String(localized: "Edit API endpoint") : String(localized: "New API endpoint"))
+            .glassScaledFont(17, weight: .bold, relativeTo: .headline)
+            .foregroundStyle(palette.text)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var cancelButton: some View {
+        Button(String(localized: "Cancel")) { dismiss() }
+            .glassScaledFont(16, relativeTo: .callout)
+            .foregroundStyle(palette.sec)
+            .fixedSize()
+            .frame(minWidth: GlassMetrics.touchTarget, minHeight: GlassMetrics.touchTarget)
+            .buttonStyle(.plain)
     }
 
     private func prompt(_ text: String) -> Text {
@@ -293,6 +330,62 @@ struct GlassAPIEndpointEditorSheet: View {
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint == palette.text ? palette.glassStrong : tint.opacity(0.12)))
     }
 
+    /// Gives Health.md on Apple Watch this URL and token for its own API Sync, which then
+    /// uploads straight from the Watch without the iPhone.
+    @ViewBuilder private var watchRow: some View {
+        let (tint, text): (Color, String) = {
+            switch watchSendState {
+            case .idle:
+                return (palette.sec, String(localized: "Let Apple Watch sync to this endpoint on its own. Open Health.md on Apple Watch first."))
+            case .sending:
+                return (palette.sec, String(localized: "Sending…"))
+            case .finished(.sent):
+                return (palette.ok, String(localized: "Sent. Use API Sync on Apple Watch to upload."))
+            case .finished(.watchUnreachable):
+                return (palette.coral, String(localized: "Open Health.md on Apple Watch, keep it nearby, then try again."))
+            case .finished(.watchLocked):
+                return (palette.coral, String(localized: "Unlock your Apple Watch, then try again."))
+            case .finished(.watchAppNotInstalled):
+                return (palette.coral, String(localized: "Health.md isn’t installed on a paired Apple Watch."))
+            case .finished(.rejected), .finished(.failed):
+                return (palette.coral, String(localized: "Apple Watch didn’t accept the endpoint. Try again."))
+            }
+        }()
+        HStack(spacing: 12) {
+            Text(verbatim: text)
+                .glassScaledFont(14, relativeTo: .subheadline)
+                .foregroundStyle(tint)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("apiEndpoint.sendToWatchResult")
+            Spacer(minLength: 8)
+            Button(action: sendToWatch) {
+                Text(String(localized: "Send to Apple Watch"))
+                    .glassScaledFont(14, weight: .semibold, relativeTo: .subheadline)
+                    .foregroundStyle(palette.text)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: GlassMetrics.touchTarget)
+                    .background(Capsule().fill(palette.glassStrong))
+                    .overlay(Capsule().strokeBorder(palette.line, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(draftURL == nil || watchSendState == .sending)
+            .opacity(draftURL == nil ? 0.45 : 1)
+            .accessibilityIdentifier("apiEndpoint.sendToWatch")
+        }
+        .padding(.leading, 14)
+        .padding(.vertical, 6)
+        .padding(.trailing, 6)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.glassStrong))
+    }
+
+    private func sendToWatch() {
+        guard let url = draftURL else { return }
+        watchSendState = .sending
+        Task { @MainActor in
+            watchSendState = .finished(await watchSender.send(endpoint: url.absoluteString, token: token))
+        }
+    }
+
     private func field<Content: View>(
         _ label: String,
         hint: String? = nil,
@@ -306,14 +399,7 @@ struct GlassAPIEndpointEditorSheet: View {
                 .foregroundStyle(palette.sec)
             content()
                 .glassScaledFont(16, relativeTo: .callout)
-                .foregroundStyle(palette.text)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(palette.glassStrong))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(highlighted ? palette.accent : palette.line, lineWidth: highlighted ? 2 : 1)
-                )
+                .glassInputChrome(isFocused: highlighted)
             if let hint {
                 Text(verbatim: hint)
                     .glassScaledFont(12, relativeTo: .caption)

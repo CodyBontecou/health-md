@@ -415,6 +415,9 @@ struct HealthMdApp: App {
             if TestMode.purchaseUnlocked {
                 PurchaseManager.shared.setUnlocked(true)
             }
+            if TestMode.lifetimeRenewingSubscription {
+                PurchaseManager.shared.seedLifetimeWithRenewingSubscriptionForTesting()
+            }
             PurchaseManager.shared.setFreeExportsUsed(TestMode.freeExportsUsed)
 
             // Sync: set connection/Mac-export state without Multipeer.
@@ -677,6 +680,13 @@ struct HealthMdApp: App {
                 @unknown default: return
                 }
                 DiagnosticRecorder.shared.record(.nativeLifecycle, fields: [.nativeCallback: .text(callback)])
+                // Anonymous setup counts: the first foreground resolves the region and
+                // sends what an earlier launch left; going to the background sends the rest.
+                switch phase {
+                case .active: Task { await AppMilestoneRecorder.shared.start() }
+                case .background: Task { await AppMilestoneRecorder.shared.flush() }
+                default: break
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 guard !TestMode.suppressesRuntimeServices else { return }
@@ -696,9 +706,15 @@ struct HealthMdApp: App {
                     directCLIService.applicationWillResignActive()
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: .resetMacConnectionState)) { _ in
+                iPhoneExportRequestHandler.resetLingeringState(syncService: syncService)
+                syncService.disconnect()
+                syncService.forgetSavedManualIPConnection()
+            }
             .onChange(of: syncService.connectionState) { _, state in
                 switch state {
                 case .connected:
+                    iPhoneExportRequestHandler.clearStaleActiveRequest(syncService: syncService)
                     corpusRecoveryManager.handlePeerConnected()
                 case .disconnected:
                     corpusRecoveryManager.handlePeerDisconnected()

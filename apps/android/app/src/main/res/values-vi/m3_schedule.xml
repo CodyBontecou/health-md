@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">Đích của phòng khám</string>
+    <string name="m3_schedule_clinic_destination_body">Phòng khám của bạn quản lý đích này. Dùng Quyền truy cập phòng khám để chọn đích hoặc quản lý chia sẻ. Các đích khác cần quyền truy cập Health.md của chính bạn.</string>
+</resources>

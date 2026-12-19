@@ -1,0 +1,108 @@
+# ios-analytics-consent-opt-in: anonymous setup counts (docs/analytics/app-milestones.md) in an
+# opt-in region (EEA/UK/CH/unknown). Welcome shows one compact row: "Share anonymous setup
+# counts…?" with inline No thanks / Allow; either choice closes it. Nothing is recorded before a choice.
+#
+# Prerequisites: an iPhone simulator (standard size, e.g. iPhone 18 Pro) with a Debug build of
+# Health.md installed. The launch forces English, UI-test mode and `-UITEST_ANALYTICS_REGION opt-in`
+# (no region lookup). Debug/UI-test builds never POST milestones; they log the batch (os.Logger
+# category AppMilestones).
+# Side effects: none persistent. UI-test launches keep the consent choice in memory, which is why
+# the relaunch shows the prompt again. Onboarding is not advanced; nothing is exported.
+#
+# Coordinate exception: on this iOS 27 simulator the runner tree carries none of the app's SwiftUI
+# ids or labels (every recorded check warned that it does NOT hold against the runner tree, and the
+# recorder could only derive a bare AXButton role for the taps), so checks stay raw
+# `tool: await-ui-element` steps (they read the accessibility tree, where the ids exist) and taps
+# are points from `describe`. Each point tap names its target and is followed by a hidden check on
+# the same id that a visible check proved first.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Launch first-run onboarding with the region forced to opt-in. Expect
+      Welcome with the Allow / No thanks prompt
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+          - --uitesting
+          - -UITEST_SHOW_ONBOARDING
+          - "true"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "false"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITEST_ANALYTICS_REGION
+          - opt-in
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Get started
+      timeoutMs: 20000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: onboarding.analytics.decline
+      timeoutMs: 5000
+  - echo: "Tap No thanks. Expect the prompt to close"
+  - tap: { x: 0.746, y: 0.916 } # No thanks (describe id onboarding.analytics.decline @(0.746,0.916))
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: onboarding.analytics.decline
+      timeoutMs: 5000
+  - echo: Relaunch (UI-test consent is in memory, so undecided again). Expect the
+      prompt; tap Allow; expect it to close
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+          - --uitesting
+          - -UITEST_SHOW_ONBOARDING
+          - "true"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "false"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITEST_ANALYTICS_REGION
+          - opt-in
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: onboarding.analytics.allow
+      timeoutMs: 20000
+  - await: { idle: true }
+  - tap: { x: 0.897, y: 0.916 } # Allow (describe id onboarding.analytics.allow @(0.897,0.916))
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: onboarding.analytics.allow
+      timeoutMs: 5000

@@ -1,0 +1,34 @@
+version: 2
+requires:
+  platform: android
+# android-analytics-consent-opt-in-decline (app milestones, docs/analytics/app-milestones.md): in
+# an opt-in region "No thanks" on the Welcome prompt keeps sharing off: the prompt disappears and
+# no notice replaces it. Nothing is recorded or logged afterwards.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started in onboarding with the opt-in region forced by test mode:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_SHOW_ONBOARDING true --es UITEST_MILESTONES_REGION opt-in \
+#     --es UITEST_STATIC_PURCHASE_PRICES true
+# Side effects: clears the QA app's data and stores the "declined" choice in the QA app; no
+# AppMilestones log lines. Leaves the app on the packs step.
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data, just started in onboarding with UITEST_MILESTONES_REGION opt-in (adb commands in the header); Welcome step showing."
+steps:
+  - echo: Welcome step, opt-in region. Expect the Allow / No thanks prompt
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+  - await: { visible: { id: milestones.decline }, timeout: 8000 }
+  - assert: { visible: { text: Share anonymous setup counts } }
+
+  - echo: Tap No thanks. Expect the prompt to disappear and no notice in its place
+  - tap: { id: milestones.decline }
+  - await: { hidden: { id: milestones.decline }, timeout: 5000 }
+  - await: { hidden: { text: Share anonymous setup counts }, timeout: 3000 }
+  # The notice id resolves in the opt-out and Allow tests; here it must stay absent.
+  - assert: { hidden: { id: milestones.welcomeNotice } }
+
+  - echo: Get started. Expect the packs step
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }

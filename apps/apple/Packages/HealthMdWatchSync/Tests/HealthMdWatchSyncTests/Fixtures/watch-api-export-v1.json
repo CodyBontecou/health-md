@@ -1,0 +1,65 @@
+{
+  "daily_record_schema" : "healthmd.health_data",
+  "daily_record_schema_version" : 8,
+  "date_range" : {
+    "end" : "2026-03-16",
+    "start" : "2026-03-15"
+  },
+  "exported_at" : "2026-03-16T12:00:00.000Z",
+  "failed_date_details" : [
+    {
+      "date" : "2026-03-16T00:00:00Z",
+      "errorDetails" : "Apple Watch had no data for the synced metrics on this day.",
+      "reason" : "no_health_data"
+    }
+  ],
+  "record_count" : 1,
+  "records" : [
+    {
+      "activity" : {
+        "activeCalories" : 512.5,
+        "exerciseMinutes" : 32,
+        "standHours" : 9,
+        "steps" : 8412
+      },
+      "date" : "2026-03-15",
+      "heart" : {
+        "hrv" : 48.25,
+        "restingHeartRate" : 54
+      },
+      "raw_capture_status" : "not_requested",
+      "schema" : "healthmd.health_data",
+      "schema_version" : 8,
+      "time_context" : {
+        "calendar_timezone" : "UTC",
+        "timestamp_timezone" : "UTC"
+      },
+      "type" : "health-data",
+      "unit_system" : "metric",
+      "units" : {
+        "active_calories" : "kcal",
+        "blood_oxygen" : "percent",
+        "blood_oxygen_avg" : "percent",
+        "blood_oxygen_max" : "percent",
+        "blood_oxygen_min" : "percent",
+        "exercise_minutes" : "min",
+        "hrv_ms" : "ms",
+        "resting_heart_rate" : "bpm",
+        "stand_hours" : "hours",
+        "steps" : "steps"
+      },
+      "vitals" : {
+        "bloodOxygen" : 0.975,
+        "bloodOxygenAvg" : 0.975,
+        "bloodOxygenMax" : 0.99,
+        "bloodOxygenMaxPercent" : 99,
+        "bloodOxygenMin" : 0.94,
+        "bloodOxygenMinPercent" : 94,
+        "bloodOxygenPercent" : 97.5
+      }
+    }
+  ],
+  "schema" : "healthmd.api_export",
+  "schema_version" : 1,
+  "source" : "watchos"
+}

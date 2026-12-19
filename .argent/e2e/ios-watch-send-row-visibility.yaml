@@ -1,0 +1,204 @@
+version: 1
+requires:
+  platform: ios
+# ios-watch-send-row-visibility: the API endpoint editor shows "Send to Apple Watch" only when
+# a paired Apple Watch with Health.md installed is present (WatchSyncPhoneSender
+# .isWatchAppInstalled). A simulator has no Watch, so the Debug-only launch argument
+# -UITEST_WATCH_APP_INSTALLED (TestMode.simulatedWatchAppInstalled; honoured only with
+# --uitesting) stands in for WatchConnectivity: "true" = installed, "false" = absent.
+# Real WatchConnectivity pairing is NOT exercised; that stays in the physical Watch matrix
+# (apps/apple/docs/features/watch-api-sync.md#acceptance).
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The UI-test
+# launch arguments reset automations and saved endpoints, unlock the app and select a synthetic
+# TestVault; no Health data is needed. Nothing is sent anywhere.
+# Side effects: none persisted (the editor is cancelled; the Default automation's destination
+# may be switched to API Endpoint until the next UI-test launch resets it).
+#
+# Coordinate exception: the runner tree carries none of the app's SwiftUI ids, so SwiftUI taps
+# are points taken from `describe` frames, each followed by a hard check on the destination.
+steps:
+  - echo: "Installed Watch: the row appears (result text and button)"
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_WATCH_APP_INSTALLED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open Automations, the Default automation, Output, set the destination to
+      API Endpoint and open New endpoint. Expect the New API endpoint sheet
+  - tap: { x: 0.405, y: 0.895 } # Automations tab (glass.tab.automations)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.4, y: 0.3 } # Default automation card (glass.automation.card)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.output
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.633 } # Output row (glass.automation.output)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Destination, Vault on this iPhone
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.765, y: 0.215 } # Destination menu
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: API Endpoint
+      timeoutMs: 5000
+  - tap: { x: 0.6, y: 0.315 } # API Endpoint menu item
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.27 } # New endpoint row
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.sendToWatch
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.sendToWatchResult
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: apiEndpoint.sendToWatchResult
+      expectedText: Let Apple Watch sync to this endpoint on its own. Open Health.md on Apple Watch first.
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: "No Watch: relaunch with the stand-in off. Expect the editor without the row"
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_WATCH_APP_INSTALLED
+          - "false"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open Automations, the Default automation, Output, set the destination to
+      API Endpoint and open New endpoint. Expect the New API endpoint sheet
+  - tap: { x: 0.405, y: 0.895 } # Automations tab (glass.tab.automations)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.4, y: 0.3 } # Default automation card (glass.automation.card)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.output
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.633 } # Output row (glass.automation.output)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Destination, Vault on this iPhone
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.765, y: 0.215 } # Destination menu
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: API Endpoint
+      timeoutMs: 5000
+  - tap: { x: 0.6, y: 0.315 } # API Endpoint menu item
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.27 } # New endpoint row
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.test
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: apiEndpoint.sendToWatch
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: apiEndpoint.sendToWatchResult
+      timeoutMs: 5000

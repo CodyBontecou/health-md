@@ -47,7 +47,7 @@
       <div class="legal-hero-inner">
         <p class="legal-eyebrow">Legal · Privacy</p>
         <h1 id="privacy-title">Privacy,<br>in plain language.</h1>
-        <p class="legal-updated">Last updated: 2026-12-09</p>
+        <p class="legal-updated">Last updated: 2026-12-12</p>
         <p class="legal-lede">Health.md is local-first. Your device reads the records you authorize; you choose where exports or direct responses go. A separate, optional single-owner cloud pilot stores exports intentionally sent to it.</p>
 
         <div class="legal-promise" role="list" aria-label="Privacy principles">
@@ -158,6 +158,12 @@
 
         <section id="product-analytics">
           <h2>First-Party Product Analytics</h2>
+          <h3 id="app-setup-counts">In-app setup counts</h3>
+          <p>Current versions of the iPhone, iPad, and Google Play Android apps send anonymous setup counts to <code>healthmd.app/_i/</code>, the same Health.md Cloudflare Worker and D1 database as the website analytics. They show which setup steps people reach and where they stop. Each installation sends each milestone at most once: a setup step was shown, how the Health and destination steps ended, whether the first-note preview showed your own days or the sample, what the “Make it daily?” step offered, which purchase button was tapped and whether the purchase completed, which screen opened the purchase screen, and that a first export finished. A request contains only these fixed milestone names, the platform, the app version, and whether you allowed sharing or it is on by default.</p>
+          <p>Setup counts contain no installation, device, account, or advertising identifier, and no timestamps, prices, health data or health types, permission details, folder names, or file paths. The server keeps only a daily count per platform, app version, country (derived from the connection), and milestone. It does not store IP addresses or User-Agent strings, and counts cannot be linked to each other or to you. Counts are deleted after 400 days.</p>
+          <p>In the EEA, the United Kingdom, and Switzerland, nothing is recorded or sent until you choose Allow on the first setup screen or in Settings. Elsewhere sharing is on by default, and the first setup screen says so. You can turn it off at any time in Settings with “Share anonymous setup counts”, which also deletes counts that have not been sent yet. The Mac app, Apple Watch, widgets, Shortcuts, the CLI, and the F-Droid build send none.</p>
+          <h3 id="earlier-app-analytics">Earlier app versions</h3>
+          <p>The rest of this section describes the product analytics in app versions released before November 2026 (before 3.5.0). Those versions keep sending these events until the service is retired.</p>
           <p><strong>Android F-Droid build:</strong> it performs no Health.md telemetry and does not create a telemetry installation identifier, event queue, worker, or persisted telemetry state. Install Referrer, onboarding analytics, Play review, Billing, direct cloud-provider OAuth, and Wear Data Layer code are not compiled into that build. Exports to an API endpoint you configure and explicit Direct CLI sessions are user-directed product actions, not Health.md telemetry.</p>
           <p>The Apple and Google Play builds use a first-party Cloudflare Worker and D1 database to understand whether onboarding, activation, export, scheduling, paywall, and purchase flows work. Health.md collects these limited product events automatically without Firebase Analytics, Google Analytics, AppsFlyer, a third-party crash-reporting SDK, or an advertising SDK in the app.</p>
           <p>Depending on the platform and event, an accepted payload can contain a random app-install UUID, random event UUID, event name, app version, build number, platform, experiment or variant, onboarding step or explicit skip, bounded free-export counts, export-target category, format count, coarse metric-count and date-span buckets, paywall context, product identifier, purchase or restore outcome, and broad authorization or error category.</p>
@@ -209,6 +215,7 @@
             <li><strong>Exported files and API deliveries</strong> remain with the destination you chose until deleted under that destination's controls. The optional Health.md Cloud pilot retains every accepted revision without an age cutoff, subject to its account storage quota. The pilot runs on an unbacked VM: disk, key or VM loss can permanently destroy exports. Account deletion disables access immediately and a background job then erases stored ciphertext and metadata; completion is not instantaneous.</li>
             <li><strong>Paired Mac and direct CLI/MCP data</strong> remains in local output, job state, credential store, transcript, or other computer storage created by your workflow. Separately authorized cloud MCP calls read retained API exports and may put returned values into the agent provider's systems.</li>
             <li><strong>Product analytics and campaign rows</strong> are retained for no more than 13 months; campaign ingest-rate counters are deleted after 24 hours.</li>
+            <li><strong>In-app setup counts</strong> are daily totals with no identifier and are deleted after 400 days.</li>
             <li><strong>Website analytics</strong> events and sessions are deleted after 90 days; outbound-link counts are daily totals with no visitor data.</li>
             <li><strong>Scheduling, purchase, support, and ordinary network records</strong> are retained only as needed to provide, secure, document, or comply with requirements for those services, subject to the applicable platform and provider terms.</li>
           </ul>

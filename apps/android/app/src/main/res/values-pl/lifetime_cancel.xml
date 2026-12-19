@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Anuluj też swoją subskrypcję</string>
+    <string name="lifetime_warning_body">Masz już subskrypcję, która się odnawia. Zakup Lifetime jej nie anuluje, więc nadal byłbyś obciążany. Po zakupie Health.md przeniesie Cię do Google Play, abyś mógł ją anulować.</string>
+    <string name="lifetime_warning_continue">Dalej</string>
+    <string name="lifetime_notice_title">Twoja subskrypcja nadal się odnawia</string>
+    <string name="lifetime_notice_body">Masz Lifetime, więc subskrypcja nie jest już potrzebna. Google Play pobiera opłaty, dopóki jej nie anulujesz.</string>
+    <string name="lifetime_notice_cancel">Anuluj subskrypcję</string>
+    <string name="lifetime_notice_dismiss">Nie teraz</string>
+</resources>

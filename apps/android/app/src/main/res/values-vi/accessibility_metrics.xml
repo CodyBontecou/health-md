@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_metrics_expand_category">Mở rộng %1$s</string>
+    <string name="a11y_metrics_collapse_category">Thu gọn %1$s</string>
+    <string name="a11y_metrics_expanded">Đã mở rộng</string>
+    <string name="a11y_metrics_collapsed">Đã thu gọn</string>
+    <string name="a11y_metrics_category_selection">Tất cả chỉ số trong %1$s</string>
+</resources>

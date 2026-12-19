@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">فارمیٹ کھولیں</string>
     <string name="composer_preview_on_save">محفوظ کرنے پر</string>
     <string name="frontmatter_fields_ownership_note">صرف وہ فیلڈز درج ہیں جو آپ کے ایکسپورٹ کیے جانے والے میٹرکس کی ہیں؛ میٹرکس میں میٹرکس منتخب کریں۔ یہاں بند کی گئی فیلڈ فرنٹ میٹر سے باہر رہتی ہے، اور اس کا ڈیٹا نوٹ کے متن میں رہتا ہے۔</string>
+    <string name="day_page_view_source">ماخذ</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Obsidian کے لیے Health.md Visualizations پلگ اِن کے ذریعے پیش کیا گیا۔</string>
+    <string name="obsidian_preview_no_data">اس فائل میں تصور کے لیے Health.md کا کوئی ڈیٹا نہیں ہے۔</string>
+    <string name="obsidian_preview_unavailable">بصری خاکے دستیاب نہیں ہیں۔</string>
+    <string name="obsidian_preview_rollup_only">اس چارٹ کے لیے Health.md کے مجموعی خلاصے درکار ہیں۔</string>
+    <string name="obsidian_preview_multi_day_only">یہ چارٹ کئی دنوں کا موازنہ کرتا ہے؛ اس نوٹ میں ایک ہی دن ہے۔</string>
+    <string name="obsidian_preview_needs_samples">اس چارٹ کے لیے نمونہ قطاریں درکار ہیں جو اس نوٹ میں شامل نہیں ہیں۔</string>
 </resources>

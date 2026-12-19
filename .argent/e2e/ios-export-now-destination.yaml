@@ -82,8 +82,11 @@ steps:
   - await: { idle: true }
   - echo: Open the Destination picker (shows Vault on this iPhone). Expect the
       Connected Mac option
-  - tap:
-      text: Vault on this iPhone
+  # Point = centre of glass.output.destination from describe. The menu's value is
+  # SwiftUI text the runner tree doesn't carry, so the text tap can't find it.
+  - tool: gesture-tap
+    args: { x: 0.71, y: 0.233 }
+    delayMs: 1000
   - tool: await-ui-element
     args:
       condition: visible

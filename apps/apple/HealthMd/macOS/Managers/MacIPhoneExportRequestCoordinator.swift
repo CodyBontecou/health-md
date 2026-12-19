@@ -268,6 +268,9 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
         /// Stable installation binding for durable protocol-v2 recovery.
         var sourceInstallationID: UUID? = nil
         var destinationInstallationID: UUID? = nil
+        /// Times the Mac re-sent this job after a reconnect without the iPhone
+        /// acknowledging it. Breaks a replay loop when handling it kills the iPhone.
+        var unacknowledgedReplays: Int? = nil
     }
 
     private struct PendingWaiter {
@@ -276,6 +279,11 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
         var timeoutToken: UUID
         var timeoutTask: Task<Void, Never>
     }
+
+    /// A paused job is re-sent after reconnects at most this many times without an
+    /// acknowledgement, and never after it has been paused this long.
+    static let maxUnacknowledgedReplays = 2
+    static let stalePausedJobLifetime: TimeInterval = 30 * 60
 
     @Published private(set) var activeJobID: UUID?
     @Published private(set) var latestProgress: IPhoneExportPreparationProgress?
@@ -379,6 +387,14 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
            syncService.remoteCapabilities?.supportsCanonicalHealthDataSelection != true {
             return .unavailable(
                 "The connected iPhone cannot apply canonical export selection.",
+                reason: "unsupported_canonical_selection"
+            )
+        }
+        if let selection = exportRequest.canonicalSelection,
+           !Set(selection.metricIDs).isSubset(of: HealthMetrics.availableMetricIDsInCurrentBuild) {
+            // Rejected before anything is persisted, so it can never be replayed.
+            return .unavailable(
+                "The selection contains metric identifiers this Health.md build does not support.",
                 reason: "unsupported_canonical_selection"
             )
         }
@@ -630,6 +646,22 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
             && matchesBoundPeer(record, syncService: syncService) {
             sendRemoteCancellation(jobID: jobID, syncService: syncService)
         }
+        for (jobID, record) in records where !record.state.isTerminal && record.paused {
+            let invalid = record.request.canonicalSelection.map {
+                !Set($0.metricIDs).isSubset(of: HealthMetrics.availableMetricIDsInCurrentBuild)
+            } ?? false
+            let stale = now().timeIntervalSince(record.updatedAt) > Self.stalePausedJobLifetime
+            let looping = record.corpusSessionID == nil
+                && (record.unacknowledgedReplays ?? 0) >= Self.maxUnacknowledgedReplays
+            guard !(invalid || stale || looping) else {
+                _ = finish(jobID: jobID, response: .unavailable(
+                    "The paused export was discarded instead of being re-sent to the iPhone.",
+                    reason: invalid ? "unsupported_canonical_selection" : "stale_paused_job",
+                    jobID: jobID
+                ))
+                continue
+            }
+        }
         for (jobID, var record) in records where !record.state.isTerminal && record.paused {
             guard matchesBoundPeer(record, syncService: syncService),
                   record.request.responseMode != .contextStore
@@ -642,6 +674,7 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
             record.paused = false
             record.state = .sent
             record.updatedAt = now()
+            record.unacknowledgedReplays = (record.unacknowledgedReplays ?? 0) + 1
             let persisted = update(record)
             if contextAutomationOwnsJob?(jobID) == true && !persisted { continue }
             activeJobID = jobID
@@ -689,6 +722,7 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
         }
         record.state = record.corpusSessionID == nil ? .accepted : .transferring
         record.paused = false
+        record.unacknowledgedReplays = nil
         record.updatedAt = now()
         do {
             // All-available corpus admission depends on this exact pinned set.
@@ -1287,6 +1321,27 @@ final class MacIPhoneExportRequestCoordinator: ObservableObject {
             detachWaiter(jobID: jobID, timedOut: false)
         }
         latestProgress = nil
+    }
+
+    /// User-initiated reset: drops every unfinished durable job and the active
+    /// marker. Terminal results and all user settings are untouched.
+    @discardableResult
+    func resetLingeringJobs() -> Int {
+        let lingering = records.values.filter { !$0.state.isTerminal }
+        for record in lingering {
+            let jobID = record.request.jobID
+            finishWaiter(jobID: jobID, response: .unavailable(
+                "The export was reset.", reason: "reset_by_user", jobID: jobID
+            ))
+            removeSpoolArtifact(record)
+            records.removeValue(forKey: jobID)
+            if let directory = jobDirectory(jobID: jobID) {
+                try? fileManager.removeItem(at: directory)
+            }
+        }
+        latestProgress = nil
+        refreshActiveJobID()
+        return lingering.count
     }
 
     /// Retained for source compatibility; a disconnect now pauses rather than

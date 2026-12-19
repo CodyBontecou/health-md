@@ -62,6 +62,23 @@ enum ScheduleDateMath {
         .sorted { $0.fireDate < $1.fireDate }
     }
 
+    /// Legacy background wakes handle one occurrence. Keep the first candidate
+    /// for the runner's existing skip and re-arm logic unless a successful
+    /// completed-day run is masking a later Today Refresh.
+    static func legacyWakeOccurrence(
+        schedule: ExportSchedule,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> DueScheduledOccurrence? {
+        let due = dueScheduledOccurrences(schedule: schedule, now: now, calendar: calendar)
+        guard let first = due.first else { return nil }
+        guard first.kind == .completedDay,
+              let lastSuccess = schedule.lastExportDate, lastSuccess >= first.fireDate,
+              let refresh = due.first(where: { $0.kind == .todayRefresh && $0.fireDate > first.fireDate })
+        else { return first }
+        return refresh
+    }
+
     /// Returns whether a scheduled occurrence is eligible to run now.
     /// Occurrences in the future are not due, and occurrences at/before the
     /// current schedule's enable timestamp predate the user's opt-in.

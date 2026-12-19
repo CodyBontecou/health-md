@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">診斷</string>
+    <string name="diagnostics_entry">檢視本機技術事件並選擇要分享的內容</string>
+    <string name="diagnostics_recording">本機記錄</string>
+    <string name="diagnostics_privacy">診斷資料在您儲存或分享之前會保留在此裝置上。營運事件不包含健康數值、健康記錄 ID、所要求的健康日期、路徑、端點及憑證。這些資料並非匿名。</string>
+    <string name="diagnostics_enabled">記錄營運事件</string>
+    <string name="diagnostics_retention">詳細程度只會改變細節,並不代表可收集健康內容。保留期限:最多 7 天 / 20 MiB。不會自動上傳。</string>
+    <string name="diagnostics_start_private">記錄私密情境 15 分鐘</string>
+    <string name="diagnostics_stop_private">停止私密記錄</string>
+    <string name="diagnostics_private_description">V1 私密情境會在可用時記錄對等端名稱,但不會擷取健康資料內容、憑證或任意錯誤文字。私密片段會在 24 小時內、下次存取 App 時到期。</string>
+    <string name="diagnostics_private_until">私密記錄到期時間:%1$s</string>
+    <string name="diagnostics_clear">清除所有診斷資料</string>
+    <string name="diagnostics_clear_question">要刪除本機事件、已備妥的套件及附件副本嗎?這會停止私密記錄。已匯出的檔案和已分享的副本不受影響。</string>
+    <string name="diagnostics_select">選擇事件</string>
+    <string name="diagnostics_hour">過去 1 小時</string>
+    <string name="diagnostics_day">過去 24 小時</string>
+    <string name="diagnostics_week">過去 7 天</string>
+    <string name="diagnostics_operation">操作 UUID(選填)</string>
+    <string name="diagnostics_include_private">包含已記錄的私密情境</string>
+    <string name="diagnostics_search">搜尋事件 ID 或欄位</string>
+    <string name="diagnostics_refresh">重新整理事件</string>
+    <string name="diagnostics_summary">事件:%1$d · 工作階段捨棄:%2$d · 無效:%3$d · 已截斷:%4$s</string>
+    <string name="diagnostics_view_limit">顯示最新的 100 筆相符事件。套件包含所選快照,最多 10,000 筆事件;任何截斷都會揭露。</string>
+    <string name="diagnostics_attachments">選用附件</string>
+    <string name="diagnostics_attachment_description">可新增任何現有檔案,包括健康匯出檔或螢幕截圖。原始位元組會原封不動複製,且不會經過清除處理。會包含來源檔名。不會進行新的健康資料讀取。上限:50 個檔案 / 100 MiB。</string>
+    <string name="diagnostics_choose">選擇檔案⋯</string>
+    <string name="diagnostics_remove">移除 %1$s</string>
+    <string name="diagnostics_prepare">準備套件</string>
+    <string name="diagnostics_review">準備並檢閱</string>
+    <string name="diagnostics_frozen">已凍結的快照。事件:%1$d。健康內容:%2$s。ZIP 未加密。</string>
+    <string name="diagnostics_reviewed">我已檢閱要分享的檔案</string>
+    <string name="diagnostics_share">分享已檢閱的 ZIP</string>
+    <string name="diagnostics_save">儲存已檢閱的 ZIP</string>
+    <string name="diagnostics_share_question">要分享此診斷套件嗎?</string>
+    <string name="diagnostics_share_warning">ZIP 未加密。包含的私密情境和附件可能洩露健康資料或機密。在 GitHub/Discord 公開張貼的內容可能任何人都能存取。目的地會自行掌控其副本,Health.md 無法收回。</string>
+    <string name="diagnostics_share_confirm">分享此套件</string>
+    <string name="diagnostics_bundle_retention">本機套件會在 24 小時內、下次存取 App 時到期,且僅保留最新的 3 個。已儲存或已分享的副本有各自的保留規則。</string>
+    <string name="diagnostics_preview_truncated">\n\n[預覽已於 128 KiB 處截斷。完整的原始檔案仍保留在 ZIP 中。]</string>
+    <string name="diagnostics_failure">診斷操作失敗。請檢查檔案存取權限和本機儲存空間,然後重新準備並檢閱。</string>
+    <string name="diagnostics_invalid_operation">操作 ID 必須為 UUID。</string>
+</resources>
