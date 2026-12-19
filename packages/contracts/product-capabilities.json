@@ -131,20 +131,40 @@
       "id": "apple.ads-purchase-attribution",
       "name": "Apple Ads purchase attribution",
       "classification": "unavailable",
-      "summary": "Custom app analytics and advertising attribution are intentionally removed from the unpublished Apple and Android candidates.",
+      "summary": "Apple Ads attribution and the install-linked app analytics of versions before 3.5.0 are removed from current Apple and Android builds. Anonymous setup counts are a separate capability (analytics.app-milestones).",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "unavailable",
-          "reason": "Custom in-app analytics and advertising attribution are intentionally removed. Essential app services remain."
+          "reason": "Install-linked analytics and advertising attribution are removed. Only anonymous, identifier-free setup counts remain (analytics.app-milestones)."
         },
         "android": {
           "state": "unavailable",
-          "reason": "Custom in-app analytics and advertising attribution are intentionally removed. Essential app services remain."
+          "reason": "Install-linked analytics and advertising attribution are removed. Only anonymous, identifier-free setup counts remain (analytics.app-milestones)."
         }
       },
       "evidence": [
         "apps/apple/docs/experiments/apple-ads-purchase-attribution.md",
+        "apps/android/docs/onboarding-analytics.md"
+      ]
+    },
+    {
+      "id": "analytics.app-milestones",
+      "name": "Anonymous setup counts",
+      "classification": "shared",
+      "summary": "iPhone/iPad and Google Play Android send each onboarding, paywall and first-export milestone at most once per install as an anonymous daily count: no install, device or account identifier, timestamps, prices or health data. Website consent rule (opt-in in the EEA, UK and Switzerland, default-on with notice elsewhere) and a Settings switch. macOS, watchOS, widgets, CLI and the F-Droid build send none.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "available"
+        }
+      },
+      "evidence": [
+        "docs/analytics/app-milestones.md",
+        "apps/apple/HealthMd/Shared/Analytics/AppMilestones.swift",
         "apps/android/docs/onboarding-analytics.md"
       ]
     },
@@ -854,6 +874,30 @@
       ]
     },
     {
+      "id": "automation.watch-direct-api-sync",
+      "name": "Manual API sync from the watch",
+      "classification": "planned",
+      "summary": "Apple Watch Health.md can upload yesterday and today directly to the configured API endpoint with Sync Now, without the iPhone at sync time. It sends the iPhone API envelope (healthmd.api_export v1, source watchos) with Summary health_data v8 records limited to steps, active energy, exercise time, stand hours, resting heart rate, HRV SDNN and blood oxygen, using the iPhone daily rules. Failed uploads keep the exact request for an explicit retry to the same endpoint and credential only. Source and host tests pass; physical Watch acceptance with the iPhone unavailable (Wi-Fi and cellular) and receiver acceptance remain pending.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Run the watch-api-sync acceptance matrix on a physical Apple Watch with the iPhone unavailable, over Wi-Fi and cellular where supported, against an owner-controlled receiver."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Assess a Wear OS Sync Now built on Health Services daily values: map only values proven equal to these registry metrics, reuse the API envelope with a distinct source, and keep phone-only API export until then."
+        }
+      },
+      "evidence": [
+        "apps/apple/Packages/HealthMdWatchSync/Sources/HealthMdWatchSync/WatchSyncEnvelopeBuilder.swift",
+        "apps/apple/Packages/HealthMdWatchSync/Sources/HealthMdWatchSync/WatchSyncService.swift",
+        "apps/apple/HealthMdWatch/WatchSyncCaptureProvider.swift",
+        "apps/apple/HealthMdTests/Export/WatchSyncRecordParityTests.swift",
+        "apps/apple/docs/features/watch-api-sync.md"
+      ]
+    },
+    {
       "id": "automation.cancel-active-export",
       "name": "Cancel an in-progress automated export",
       "classification": "shared",
@@ -1494,7 +1538,7 @@
     {
       "id": "viewer.obsidian-plugin-preview",
       "name": "Obsidian plugin preview of exported notes",
-      "classification": "planned",
+      "classification": "shared",
       "summary": "The in-app viewer for an exported Markdown or Bases note adds an Obsidian tab beside Preview and Source. It renders the note with the Health.md Visualizations Obsidian plugin's own parser, renderers and stylesheet, bundled from the pinned plugin revision, so a regenerated bundle carries plugin changes into the app. The note's own health-viz blocks render as written; a note without them shows the plugin's single-day views that its data supports. Rendering is local and offline (no map tiles).",
       "profiles": [],
       "platforms": {
@@ -1502,8 +1546,7 @@
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Add an Obsidian tab to the Archive day file view that loads the same generated plugin bundle and obsidian-note-preview page from app assets in an offline WebView."
+          "state": "available"
         }
       },
       "evidence": [
@@ -1511,7 +1554,9 @@
         "apps/apple/HealthMd/iOS/Resources/PluginVisualization/obsidian-note-preview.html",
         "apps/apple/HealthMdTests/Views/ExportedMarkdownViewerTests.swift",
         "apps/website/scripts/build-plugin-visualizations.mjs",
-        "apps/android/app/src/main/java/com/healthmd/presentation/archive/ArchiveDayFile.kt"
+        "apps/android/app/src/main/java/com/healthmd/presentation/archive/ObsidianNotePreview.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/archive/DayPageScreen.kt",
+        "apps/android/app/build.gradle.kts"
       ]
     }
   ]

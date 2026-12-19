@@ -165,6 +165,8 @@ For a fresh start, keep your Takeout archive as your Fitbit record, export the w
 
 ## Ongoing daily files on Android: Health Connect → Health.md
 
+On Android? Read [Connect Fitbit (Google Health) to Health Connect](/blog/fitbit-to-health-connect/) for what syncs and fixes.
+
 This route gives you new, selected daily files on your phone. It reads records Google Health has shared with Health Connect. It does not use a Fitbit API, and it cannot recover data that was never shared.
 
 ### Connect Google Health to Health Connect

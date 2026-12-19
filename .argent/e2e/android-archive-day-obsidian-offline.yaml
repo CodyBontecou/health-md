@@ -1,0 +1,24 @@
+version: 2
+requires:
+  platform: android
+# android-archive-day-obsidian-offline: with the device offline, the Obsidian tab still renders the
+# note from the bundled assets (the WebView blocks network loads and bundles no map tiles).
+#
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed; launched by the test itself in UI
+# test mode with the default health-viz archive day fixture (no picker, no manual export).
+# Side effects: simulates offline through the emulator proxy during the run and resets it at the end.
+steps:
+  - tool: network-conditions
+    args: { offline: true }
+  - echo: Launch offline. Expect Archive with today exported
+  - launch: com.healthmd.android.e2e
+  - await: { visible: { text: Read the whole note }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Read the whole note }
+  - await: { visible: { text: Obsidian }, timeout: 10000 }
+  - tap: { text: Obsidian }
+  - echo: Offline. The bundled plugin still renders the note
+  - await: { visible: { text: Rendered by the Health.md Visualizations plugin for Obsidian. }, timeout: 15000 }
+  - assert: { visible: { text: Sleep quality bars } }
+  - tool: network-conditions
+    args: {}

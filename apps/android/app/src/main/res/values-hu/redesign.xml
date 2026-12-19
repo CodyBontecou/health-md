@@ -411,4 +411,12 @@
     <string name="composer_preview_on_save">Mentéskor</string>
     <string name="frontmatter_fields_ownership_note">Csak az exportált mérőszámok mezői szerepelnek a listán; a mérőszámokat a Mérőszámok alatt választhatod ki. Az itt kikapcsolt mező nem kerül a frontmatterbe, az adatai viszont a jegyzet szövegében maradnak.</string>
     <string name="automation_summary_single">{when} {range} {metrics}[ adatainak][ mint {formats}] írása ide: {where}[ és {note}].</string>
+    <string name="day_page_view_source">Forrás</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">A Health.md Visualizations bővítmény jeleníti meg az Obsidianhoz.</string>
+    <string name="obsidian_preview_no_data">Ebben a fájlban nincs megjeleníthető Health.md-adat.</string>
+    <string name="obsidian_preview_unavailable">A vizualizációk nem érhetők el.</string>
+    <string name="obsidian_preview_rollup_only">Ehhez a diagramhoz Health.md összesítő összegzések kellenek.</string>
+    <string name="obsidian_preview_multi_day_only">Ez a diagram több napot hasonlít össze, ez a jegyzet viszont csak egyet tartalmaz.</string>
+    <string name="obsidian_preview_needs_samples">Ehhez a diagramhoz mintasorok kellenek, amelyeket ez a jegyzet nem tartalmaz.</string>
 </resources>

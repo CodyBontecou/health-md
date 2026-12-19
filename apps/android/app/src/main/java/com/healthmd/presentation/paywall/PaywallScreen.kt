@@ -53,6 +53,8 @@ fun PaywallScreen(
     onDismiss: (() -> Unit)?,
     offers: List<PurchaseOffer> = emptyList(),
     onPlanPurchase: (PurchasePlan) -> Unit = { onPurchase() },
+    /** A renewing subscription is owned: say so before Lifetime is bought. */
+    warnBeforeLifetime: Boolean = false,
     onRetry: () -> Unit = {},
     subtitle: String,
     isPurchasing: Boolean = false,
@@ -91,11 +93,25 @@ fun PaywallScreen(
         }
     }
 
+    var pendingLifetime by remember { mutableStateOf(false) }
+    val guardedPlanPurchase: (PurchasePlan) -> Unit = { plan ->
+        if (plan == PurchasePlan.LIFETIME && warnBeforeLifetime) pendingLifetime = true else onPlanPurchase(plan)
+    }
+    if (pendingLifetime) {
+        LifetimeWarningDialog(
+            onConfirm = {
+                pendingLifetime = false
+                onPlanPurchase(PurchasePlan.LIFETIME)
+            },
+            onDismiss = { pendingLifetime = false },
+        )
+    }
+
     // Store channels use the carousel; included-access channels keep the single-page summary.
     if (carousel && purchasesAvailable && !fullAccessIncluded) {
         PaywallCarousel(
             offers = offers,
-            onPlanPurchase = onPlanPurchase,
+            onPlanPurchase = guardedPlanPurchase,
             onRestore = onRestore,
             onRetry = onRetry,
             onDismiss = onDismiss,
@@ -397,4 +413,24 @@ private fun DebugPurchaseControls(
             )
         }
     }
+}
+
+/** Shown before Lifetime is bought while a subscription still renews (paywall and onboarding). */
+@Composable
+fun LifetimeWarningDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.lifetime_warning_title)) },
+        text = { Text(stringResource(R.string.lifetime_warning_body)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.lifetime_warning_continue))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.lifetime_notice_dismiss))
+            }
+        },
+    )
 }

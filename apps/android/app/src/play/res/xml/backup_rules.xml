@@ -12,4 +12,6 @@
     <!-- Attribution and onboarding analytics IDs/delivery state belong to this installation only. -->
     <exclude domain="file" path="datastore/campaign_attribution.preferences_pb" />
     <exclude domain="file" path="datastore/onboarding_analytics.preferences_pb" />
+    <!-- App milestones: the once-per-install set and queue (docs/analytics/app-milestones.md). -->
+    <exclude domain="sharedpref" path="app_milestones.xml" />
 </full-backup-content>

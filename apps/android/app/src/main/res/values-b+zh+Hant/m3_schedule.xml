@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_schedule_clinic_destination_title">診所目的地</string>
+    <string name="m3_schedule_clinic_destination_body">此目的地由你的診所管理。請使用「診所存取」來選取或管理分享。其他目的地需要你自己的 Health.md 存取權限。</string>
+</resources>

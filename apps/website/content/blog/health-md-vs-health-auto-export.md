@@ -59,7 +59,7 @@ With either app, export one date you can check in Apple Health. Compare the sele
 
 ## For automation and AI: check the destination and device requirements
 
-For a step-by-step daily setup, see [how to automatically export Apple Health data](/blog/automatically-export-apple-health-data/).
+For a pick-by-destination table and the trigger that works on a locked iPhone, see [how to automatically export Apple Health data](/blog/automatically-export-apple-health-data/).
 
 Health.md supports [profile schedules](/docs/scheduling/) and [Shortcuts](/docs/shortcuts/). Its API destination sends JSON directly to an endpoint you configure. A folder synchronized by a storage provider is a different setup from a dedicated service integration.
 

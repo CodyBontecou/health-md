@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Annulla anche il tuo abbonamento</string>
+    <string name="lifetime_warning_body">Hai già un abbonamento che si rinnova. Acquistare Lifetime non lo annulla, quindi continueresti a essere addebitato. Dopo l’acquisto, Health.md ti porta su Google Play per annullarlo.</string>
+    <string name="lifetime_warning_continue">Continua</string>
+    <string name="lifetime_notice_title">Il tuo abbonamento si rinnova ancora</string>
+    <string name="lifetime_notice_body">Possiedi Lifetime, quindi non ti serve più un abbonamento. Google Play continua ad addebitarlo finché non lo annulli.</string>
+    <string name="lifetime_notice_cancel">Annulla abbonamento</string>
+    <string name="lifetime_notice_dismiss">Non ora</string>
+</resources>

@@ -1,0 +1,44 @@
+version: 2
+requires:
+  platform: android
+# android-archive-day-obsidian-theme: the Archive day file's Obsidian tab renders the note's own
+# health-viz blocks (Sleep quality bars, Vitals rings) from the bundled plugin, in light and in
+# dark mode, and keeps them when the system theme switches while the tab is open.
+#
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed. The test launches it itself: a plain
+# launch opens UI test mode with the synthetic "QA Notes" folder and the default health-viz archive
+# day fixture (apps/android/docs/testing/argent-test-mode.md); no picker, no manual export.
+# Not checked here: the page background colour (Argent reads the accessibility tree, not pixels).
+# markdown and bases fixtures need launch extras, which Argent cannot pass; see the PR summary.
+# Side effects: switches the device appearance to light at the start and leaves it light.
+steps:
+  - tool: system-settings
+    args:
+      settings:
+        appearance: light
+  - echo: Launch the QA app in light mode. Expect Archive with today exported
+  - launch: com.healthmd.android.e2e
+  - await: { visible: { text: Read the whole note }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Read the whole note }
+  - await: { visible: { text: Obsidian }, timeout: 10000 }
+  - tap: { text: Obsidian }
+  - echo: Light. The note's health-viz blocks render
+  - await: { visible: { text: Sleep quality bars }, timeout: 15000 }
+  - assert: { visible: { text: Vitals rings } }
+  - echo: Switch the system to dark. The Obsidian view still shows the blocks
+  - tool: system-settings
+    args:
+      settings:
+        appearance: dark
+  - await: { idle: true }
+  - await: { visible: { text: Sleep quality bars }, timeout: 15000 }
+  - assert: { visible: { text: Vitals rings } }
+  - assert: { visible: { text: Rendered by the Health.md Visualizations plugin for Obsidian. } }
+  - echo: Back to light
+  - tool: system-settings
+    args:
+      settings:
+        appearance: light
+  - await: { idle: true }
+  - await: { visible: { text: Sleep quality bars }, timeout: 15000 }

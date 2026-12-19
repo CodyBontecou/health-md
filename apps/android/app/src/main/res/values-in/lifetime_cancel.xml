@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Batalkan juga langganan Anda</string>
+    <string name="lifetime_warning_body">Anda sudah punya langganan yang diperpanjang otomatis. Membeli Lifetime tidak membatalkannya, sehingga Anda tetap ditagih. Setelah membeli, Health.md membawa Anda ke Google Play untuk membatalkannya.</string>
+    <string name="lifetime_warning_continue">Lanjutkan</string>
+    <string name="lifetime_notice_title">Langganan Anda masih diperpanjang</string>
+    <string name="lifetime_notice_body">Anda memiliki Lifetime, jadi tidak perlu langganan lagi. Google Play terus menagihnya sampai Anda membatalkan.</string>
+    <string name="lifetime_notice_cancel">Batalkan langganan</string>
+    <string name="lifetime_notice_dismiss">Nanti saja</string>
+</resources>
