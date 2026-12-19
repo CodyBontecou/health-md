@@ -46,8 +46,6 @@ struct GlassOutputScreen: View {
         let endpointID: UUID?
     }
 
-    private static let dateTokens = ["{date}", "{year}", "{month}", "{day}", "{weekday}", "{monthName}", "{quarter}", "{week}", "{weekYear}"]
-
     init(coordinator: ExportProfileCoordinator, profile: ExportProfile) {
         self.coordinator = coordinator
         _destinationStore = ObservedObject(wrappedValue: coordinator.destinationStore)
@@ -72,34 +70,31 @@ struct GlassOutputScreen: View {
                     title: String(localized: "Destination"),
                     selection: $target,
                     options: [.localIPhoneFolder, .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway],
-                    label: Self.targetTitle
+                    label: Self.targetTitle,
+                    identifier: "glass.output.destination"
                 )
                 destinationBinding
-                GlassTemplateField(title: String(localized: "Subfolder"), text: subfolder)
-                GlassTemplateField(
-                    title: String(localized: "Folder organization"),
-                    text: $draft.folderStructure,
-                    tokens: Self.dateTokens,
-                    placeholder: String(localized: "Flat")
-                )
-                Button(String(localized: "By Year and Week")) {
-                    draft.folderStructure = ISOWeekDateTokens.folderTemplate
+                ForEach(GlassOutputField.allCases) { field in
+                    let value = field.value(in: draft)
+                    GlassValueLinkRow(
+                        title: field.title,
+                        value: value ?? field.emptyValue,
+                        monospaced: value != nil,
+                        isPlaceholder: value == nil,
+                        identifier: field.identifier,
+                        showsDivider: true
+                    ) {
+                        GlassOutputFieldPage(field: field, draft: $draft)
+                    }
                 }
-                GlassTemplateField(
-                    title: String(localized: "Filename"),
-                    text: $draft.filenameFormat,
-                    tokens: Self.dateTokens
-                )
-                GlassTemplateField(
-                    title: String(localized: "Filename prefix"),
-                    text: filenamePrefix,
-                    placeholder: String(localized: "None"),
-                    identifier: "glass.output.filenamePrefix"
-                )
+                GlassRowDivider()
                 GlassToggleRow(
                     title: String(localized: "Format folders"),
                     isOn: $draft.organizeFormatsIntoFolders
                 )
+            }
+            if let driveBannerReason {
+                GlassBanner(title: driveBannerReason, systemImage: "exclamationmark.triangle", tone: .warning)
             }
 
             GlassPanel {
@@ -229,40 +224,48 @@ struct GlassOutputScreen: View {
                 label: { id in
                     destinationStore.vaults.first { $0.id == id }?.name
                         ?? String(localized: "Folder from Settings")
-                }
+                },
+                showsDivider: true
             )
+            GlassRowDivider()
             addRow(String(localized: "Choose New Folder…")) { showFolderImporter = true }
         case .googleDrive:
             GlassMenuRow(
-                title: "Google Drive",
+                title: String(localized: "Drive folder"),
                 selection: $googleDriveDestinationID,
                 options: [nil] + googleDriveDestinationStore.destinations.map { Optional($0.id) },
-                label: { id in googleDriveDestinationStore.destination(id: id)?.folderLabel ?? "Select a Google Drive folder" }
+                label: { id in
+                    googleDriveDestinationStore.destination(id: id)?.folderLabel
+                        ?? String(localized: "Not chosen")
+                },
+                identifier: "glass.output.googleDriveFolder",
+                showsDivider: true
             )
-            GoogleDriveConnectionButton(
-                title: googleDriveDestinationID == nil ? "Connect & Choose Folder…" : "Reconnect or Change Folder…"
-            ) { showGoogleDrivePrivacyDisclosure = true }
-            .padding(.horizontal, GlassMetrics.panelPadding)
-            .padding(.vertical, 8)
-            .disabled(connectingDrive || googleDriveConnectionManager.readiness == .configurationMissing)
-            .accessibilityIdentifier("glass.output.connectGoogleDrive")
-            Text(GoogleDriveConnectionButton.pickerHint)
-                .glassFont(.rowSubtitle)
-                .foregroundStyle(palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, GlassMetrics.panelPadding)
-                .padding(.bottom, 8)
-                .accessibilityIdentifier("glass.output.googleDrivePickerHint")
-            if connectingDrive {
-                ProgressView().padding(.horizontal, GlassMetrics.panelPadding)
+            GlassRowDivider()
+            VStack(alignment: .leading, spacing: 8) {
+                GoogleDriveConnectionButton(
+                    title: googleDriveDestinationID == nil ? "Connect & Choose Folder…" : "Reconnect or Change Folder…",
+                    isBusy: connectingDrive
+                ) {
+                    // While Google's sign-in is open the button shows progress, not a greyed copy.
+                    guard !connectingDrive else { return }
+                    showGoogleDrivePrivacyDisclosure = true
+                }
+                .disabled(googleDriveConnectionManager.readiness == .configurationMissing)
+                .accessibilityIdentifier("glass.output.connectGoogleDrive")
+                Text(GoogleDriveConnectionButton.pickerHint)
+                    .glassFont(.rowSubtitle)
+                    .foregroundStyle(palette.sec)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("glass.output.googleDrivePickerHint")
             }
-            if let reason = driveConnectionError ?? driveInvalidReason {
-                GlassBanner(title: reason, systemImage: "exclamationmark.triangle", tone: .warning)
-            }
+            .padding(GlassMetrics.panelPadding)
         case .apiEndpoint:
             ForEach(destinationStore.apiEndpoints) { endpoint in
+                GlassRowDivider()
                 savedEndpointRow(endpoint)
             }
+            GlassRowDivider()
             addRow(String(localized: "New endpoint")) { endpointEditor = EndpointEditorRequest(endpointID: nil) }
         case .agentDataGateway:
             GlassMenuRow(
@@ -272,8 +275,10 @@ struct GlassOutputScreen: View {
                 label: { id in
                     destinationStore.agentDataGateways.first { $0.id == id }?.name
                         ?? String(localized: "Gateway from Settings")
-                }
+                },
+                showsDivider: true
             )
+            GlassRowDivider()
             addRow(String(localized: "Add Gateway…")) { showGatewayForm = true }
         case .connectedMac:
             EmptyView()
@@ -392,20 +397,14 @@ struct GlassOutputScreen: View {
         }
     }
 
-    /// Edits the prefix through the same sanitiser the exporter applies, so invalid
-    /// file-name characters never reach the stored profile.
-    private var filenamePrefix: Binding<String> {
-        Binding(
-            get: { draft.filenamePrefix },
-            set: { draft.filenamePrefix = AdvancedExportSettings.sanitizedFilenamePrefix($0) }
-        )
-    }
-
-    private var subfolder: Binding<String> {
-        Binding(
-            get: { draft.healthSubfolder ?? "" },
-            set: { draft.healthSubfolder = $0.isEmpty ? nil : $0 }
-        )
+    /// A Drive problem worth a banner under the panel. A folder not chosen yet is not one:
+    /// the Drive folder row already says so.
+    private var driveBannerReason: String? {
+        if let driveConnectionError { return driveConnectionError }
+        guard target == .googleDrive else { return nil }
+        let configurationMissing = googleDriveConnectionManager.readiness == .configurationMissing
+        guard googleDriveDestinationID != nil || configurationMissing else { return nil }
+        return driveInvalidReason
     }
 
     private var driveInvalidReason: String? {
@@ -499,6 +498,148 @@ struct GlassOutputScreen: View {
             agentDataGatewayID: value.target == .agentDataGateway ? value.gatewayID : nil,
             settings: value.settings
         )
+    }
+}
+/// The path settings OutputG lists as rows; each opens its own edit page.
+enum GlassOutputField: String, CaseIterable, Identifiable {
+    case subfolder, folderStructure, filename, filenamePrefix
+
+    var id: String { rawValue }
+
+    static let dateTokens = ["{date}", "{year}", "{month}", "{day}", "{weekday}", "{monthName}", "{quarter}", "{week}", "{weekYear}"]
+
+    var title: String {
+        switch self {
+        case .subfolder: return String(localized: "Subfolder")
+        case .folderStructure: return String(localized: "Folder organization")
+        case .filename: return String(localized: "Filename")
+        case .filenamePrefix: return String(localized: "Filename prefix")
+        }
+    }
+
+    /// What the row shows when the setting is empty, and the field's placeholder.
+    var emptyValue: String {
+        switch self {
+        case .folderStructure: return String(localized: "Flat")
+        case .subfolder, .filename, .filenamePrefix: return String(localized: "None")
+        }
+    }
+
+    var footer: String {
+        switch self {
+        case .subfolder:
+            return String(localized: "A folder inside the destination for this automation's files. Leave it empty to write at the top level.")
+        case .folderStructure:
+            return String(localized: "Date folders inside the subfolder. Leave it empty to keep every file in one folder.")
+        case .filename:
+            return String(localized: "Each file's name, without its extension. Tokens become the export's date.")
+        case .filenamePrefix:
+            return String(localized: "Added to the start of every filename.")
+        }
+    }
+
+    var tokens: [String] {
+        switch self {
+        case .folderStructure, .filename: return Self.dateTokens
+        case .subfolder, .filenamePrefix: return []
+        }
+    }
+
+    var identifier: String { "glass.output.\(rawValue)" }
+
+    /// The stored text, or nil when empty.
+    func value(in settings: ExportSettingsSnapshot) -> String? {
+        let text: String
+        switch self {
+        case .subfolder: text = settings.healthSubfolder ?? ""
+        case .folderStructure: text = settings.folderStructure
+        case .filename: text = settings.filenameFormat
+        case .filenamePrefix: text = settings.filenamePrefix
+        }
+        return text.isEmpty ? nil : text
+    }
+
+    /// Writes the field the way the exporter reads it: an empty subfolder is none, and the
+    /// prefix goes through the exporter's sanitiser so invalid characters never get stored.
+    func set(_ text: String, in settings: inout ExportSettingsSnapshot) {
+        switch self {
+        case .subfolder: settings.healthSubfolder = text.isEmpty ? nil : text
+        case .folderStructure: settings.folderStructure = text
+        case .filename: settings.filenameFormat = text
+        case .filenamePrefix: settings.filenamePrefix = AdvancedExportSettings.sanitizedFilenamePrefix(text)
+        }
+    }
+}
+
+/// Edits one Output path setting: a real input, its tokens, presets where they exist, and
+/// the paths it produces. It edits the Output page's draft, whose autosave stores the change
+/// (and refuses an invalid one) when this page goes away.
+struct GlassOutputFieldPage: View {
+    let field: GlassOutputField
+    @Binding var draft: ExportSettingsSnapshot
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        GlassSettingsPage(title: field.title) {
+            VStack(alignment: .leading, spacing: 8) {
+                GlassPanel {
+                    GlassTemplateField(
+                        title: field.title,
+                        text: text,
+                        tokens: field.tokens,
+                        placeholder: field.emptyValue,
+                        identifier: "glass.output.field",
+                        showsTitle: false
+                    )
+                }
+                Text(field.footer)
+                    .glassFont(.rowSubtitle)
+                    .foregroundStyle(palette.sec)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
+
+            if field == .folderStructure {
+                GlassSectionLabel(title: String(localized: "Presets"))
+                GlassPanel {
+                    presetRow(String(localized: "Flat"), template: "")
+                    GlassRowDivider()
+                    presetRow(String(localized: "By Year and Week"), template: ISOWeekDateTokens.folderTemplate)
+                }
+            }
+
+            if let reason = AutomationOutputPathValidation.invalidReason(
+                folders: [draft.healthSubfolder ?? "", draft.folderStructure],
+                filename: draft.filenamePrefix + draft.filenameFormat
+            ) {
+                GlassBanner(title: reason, systemImage: "exclamationmark.triangle", tone: .warning)
+            }
+
+            GlassPanel { GlassPathPreview(paths: draft.glassPreviewPaths) }
+        }
+    }
+
+    private var text: Binding<String> {
+        Binding(
+            get: { field.value(in: draft) ?? "" },
+            set: { field.set($0, in: &draft) }
+        )
+    }
+
+    private func presetRow(_ title: String, template: String) -> some View {
+        let isOn = draft.folderStructure == template
+        return Button { draft.folderStructure = template } label: {
+            GlassRow(title: title) {
+                if isOn {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
     }
 }
 #endif

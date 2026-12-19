@@ -1,0 +1,155 @@
+# Export now: the destination under "Will write" is tappable and opens the active
+# profile's Output page, so a user can switch Export now to a connected Mac (Discord
+# report 2026-12-14: "On iOS I'm unable to select exporting to Mac even though it's
+# connected"). Picks Connected Mac, checks the sheet follows, then restores the iPhone
+# vault and checks the sheet again.
+#
+# Prerequisites
+# - Debug build of HealthMd installed on an iPhone simulator (recorded on iPhone 18 Pro,
+#   portrait). UI-test launch state (--uitesting, -UITEST_*): onboarding skipped,
+#   synthetic TestVault, purchase unlocked, Health authorized, one Default profile
+#   writing to the iPhone vault. No Mac paired, so the Mac destination reads
+#   "Connected Mac".
+#
+# Side effects
+# - Switches the Default profile to Connected Mac and back to Vault on this iPhone. Ends
+#   in the start state.
+#
+# Coordinate exceptions
+# - SwiftUI controls have no backing UIView, so the runner tree carries none of this
+#   app's ids (see ios-export-now-metrics-row.yaml). Waits are raw await-ui-element on
+#   the accessibility tree. Taps on glass.exportNow, glass.exportNow.destination and the
+#   Destination picker (glass.output.destination) are describe-derived points for the
+#   iPhone 18 Pro portrait layout, each followed by a check. The second picker tap uses
+#   its point because its label "Connected Mac" also appears on the Archive behind the
+#   sheet.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Launch Health.md in UI-test mode (synthetic TestVault, unlocked, Health
+      authorized, one Default profile). Expect Archive with the Export now
+      button
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow
+      timeoutMs: 15000
+  - await: { idle: true }
+  - echo: Open Export now (glass.exportNow; point tap). Expect the sheet with a
+      tappable destination under Will write (glass.exportNow.destination)
+      showing TestVault
+  # Point = centre of glass.exportNow (floating tab bar accessory) from describe.
+  - tap: { x: 0.817, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.exportNow.destination
+      timeoutMs: 10000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.destination
+      expectedText: TestVault
+      timeoutMs: 5000
+  - echo: Tap the destination (glass.exportNow.destination; point tap). Expect the
+      active profile's Output page with its Destination picker
+      (glass.output.destination)
+  # Point = centre of glass.exportNow.destination from describe.
+  - tap: { x: 0.5, y: 0.591 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.destination
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Open the Destination picker (shows Vault on this iPhone). Expect the
+      Connected Mac option
+  # Point = centre of glass.output.destination from describe. The menu's value is
+  # SwiftUI text the runner tree doesn't carry, so the text tap can't find it.
+  - tool: gesture-tap
+    args: { x: 0.71, y: 0.233 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Connected Mac
+      timeoutMs: 5000
+  - echo: Choose Connected Mac. Expect the picker to show Connected Mac
+  - tap:
+      text: Connected Mac
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.destination
+      expectedText: Connected Mac
+      timeoutMs: 5000
+  - echo: Go back to Export now (back button). Expect the destination under Will
+      write to read Connected Mac
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.destination
+      expectedText: Connected Mac
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: "Restore: tap the destination again (point tap). Expect the Output page"
+  # Point = centre of glass.exportNow.destination from describe.
+  - tap: { x: 0.5, y: 0.591 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.destination
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Open the Destination picker (glass.output.destination; point tap).
+      Expect the Vault on this iPhone option
+  # Point = centre of glass.output.destination (label "Connected Mac") from describe.
+  - tap: { x: 0.72, y: 0.233 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Vault on this iPhone
+      timeoutMs: 5000
+  - echo: Choose Vault on this iPhone. Expect the picker to show it
+  - tap:
+      text: Vault on this iPhone
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.destination
+      expectedText: Vault on this iPhone
+      timeoutMs: 5000
+  - echo: Go back to Export now. Expect TestVault under Will write again
+  - tap: { id: chevron.backward }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.exportNow.destination
+      expectedText: TestVault
+      timeoutMs: 10000

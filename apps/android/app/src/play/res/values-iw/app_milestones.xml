@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">ספירות הגדרה אנונימיות עוזרות לשפר את Health.md. אפשר לכבות בהגדרות.</string>
+    <string name="milestones_welcome_prompt">לשתף ספירות הגדרה אנונימיות כדי לעזור לשפר את Health.md?</string>
+    <string name="milestones_allow">אישור</string>
+    <string name="milestones_decline">לא, תודה</string>
+    <string name="milestones_settings_title">שיתוף ספירות הגדרה אנונימיות</string>
+    <string name="milestones_settings_body">סופר לאילו שלבי הגדרה מגיעים. ללא נתוני בריאות או מזהים.</string>
+    <string name="milestones_privacy_summary">ספירות אנונימיות</string>
+</resources>

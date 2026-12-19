@@ -3,7 +3,7 @@ title: "Apple Health MCP servers compared: export file, live iPhone, or synced c
 description: "Is there an MCP server for Apple Health? Yes, several. Compare them by where they get data: an export file, a live iPhone bridge, or a synced cloud copy."
 lead: "Yes, several Apple Health MCP servers exist, and none comes from Apple. They differ most in where the data comes from, which decides freshness, setup and privacy."
 date: "2026-12-10"
-updated: "2026-12-10"
+updated: "2026-12-17"
 category: "Comparison"
 platform: apple
 related:
@@ -38,7 +38,7 @@ Disclosure: Health.md makes one of the options below. We read each project's own
 | Health.md for Mac (bundled `healthmd-mcp`) | A local encrypted context on the Mac, refreshed from the connected iPhone on request | As of the last refresh; an explicit refresh reads the foreground iPhone | Signed helper in the Mac app; Health.md on iPhone | iPhone and Mac | See [App Store listing](https://apps.apple.com/us/app/health-md/id6757763969) | See [docs](/docs/mcp/) |
 | Health.md portable `healthmd mcp serve` (**unqualified preview**) | Direct, paired iPhone | Read from the iPhone on every request | Standalone binary | macOS, Linux, Windows | See [docs](/docs/cli-direct/) | See [docs](/docs/release-status/) |
 | Vaultbeat (App Store) | Encrypted copy synced from the phone, per its listing | Per listing | iPhone app plus a computer-side connector | iPhone; see listing | Listing shows in-app purchases | See listing |
-| Health MCP: Private Sync (App Store) | Encrypted copy synced to the cloud, per its listing | Per listing | iPhone app; remote MCP address or desktop connector | iPhone, iOS 18+ | Listing shows Free | See listing |
+| [Health MCP: Private Sync](https://healthmcp.cc) (App Store) | Encrypted copy synced to the cloud, per its listing | Per listing | iPhone app; remote MCP address, or a local stdio connector (Node.js 22+) that decrypts on your computer | iPhone, iOS 18+ | Listing shows Free | Yes, MIT ([repo](https://github.com/iddogino/HealthMCP)) |
 
 Last checked December 10, 2026. "Not stated" means the README we read did not say; check the project before relying on it.
 
@@ -62,9 +62,9 @@ These get data from an app on the phone without a manual export, so you can have
 ## Which options read a synced cloud copy?
 
 - **Vaultbeat.** Its App Store listing says data is "end-to-end encrypted on your iPhone, decrypted only on hardware you control," that "We store ciphertext, nothing else," and that you can "Plug your health into any MCP-capable agent." The listing mentions in-app purchases and says pairing your first AI server starts a three-day trial. See the [listing](https://apps.apple.com/us/app/vaultbeat-apple-health-mcp/id6759241985).
-- **Health MCP: Private Sync.** Its listing says it "syncs an encrypted copy of your Apple Health data to the cloud" and that values are "encrypted on your iPhone before upload." You add its remote MCP address to a compatible agent and approve a pairing code in the iPhone app. The listing shows it as Free and requiring iOS 18.0 or later. See the [listing](https://apps.apple.com/us/app/health-mcp-private-sync/id6809625249).
+- **Health MCP: Private Sync.** Its listing says it "syncs an encrypted copy of your Apple Health data to the cloud" and that values are "encrypted on your iPhone before upload." You add its remote MCP address to a compatible agent and approve a pairing code in the iPhone app. The listing shows it as Free and requiring iOS 18.0 or later. See the [listing](https://apps.apple.com/us/app/health-mcp-private-sync/id6809625249). The project is open source under MIT: the iPhone app, the relay and the desktop connector are in one [public repo](https://github.com/iddogino/HealthMCP). Besides the remote address, there is a local stdio connector (Node.js 22+) that downloads the encrypted files and decrypts them on your own computer with a key you hold; setup is at [healthmcp.cc/connect](https://healthmcp.cc/connect), and what the relay stores is at [healthmcp.cc/privacy](https://healthmcp.cc/privacy).
 
-These are the listings' claims; we did not test either app.
+These are the listings' claims, plus what the Health MCP repo shows (checked 2026-12-17); we did not test either app.
 
 ## Do you need MCP at all?
 
@@ -120,6 +120,8 @@ For a bounded first question, see [Query Apple Health with Claude or Codex](/blo
 ## Does a local MCP server keep your data private?
 
 A local transport does not make a remote model local. Results you pass to a hosted model follow that provider's rules, so review it before returning health values. Health.md's local folder export workflow writes files to a folder you choose. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available, and the MCP helper does not use it; see the [privacy policy](/privacy-policy.html#retention). For other options, read each project's own statements linked above.
+
+Want the native ChatGPT and Claude connections too? See [every way to give ChatGPT or Claude your Apple Health data](/blog/connect-apple-health-to-chatgpt-or-claude/).
 
 ## FAQ
 

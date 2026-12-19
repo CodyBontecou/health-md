@@ -22,7 +22,7 @@ tags:
 
 **To connect Apple Health to Claude, open the Claude iPhone app and ask a question that needs your health data. Claude shows the standard iOS Health permissions screen; choose the data types you want to share and allow them.** Anthropic says Health features are in beta, need a Pro, Max or Ultra plan, and are available in the US only. You can change access later in iPhone **Settings → Health → Data Access & Devices → Claude**. Source: Anthropic's [Use Claude with iOS apps](https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps), checked December 8, 2026.
 
-If you qualify, that native connection is the easiest route. If you don't (free plan, outside the US, Claude on a computer, or you want a file you keep and can check), see [when the native connection doesn't fit](#section-when-the-native-connection-doesn-t-fit-you) for the Health.md file and MCP routes. For ChatGPT, see [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/).
+If you qualify, that native connection is the easiest route. If you don't (free plan, outside the US, Claude on a computer, or you want a file you keep and can check), see [when the native connection doesn't fit](#section-when-the-native-connection-doesn-t-fit-you) for the Health.md file and MCP routes. For ChatGPT, see [Connect Apple Health to ChatGPT](/blog/apple-health-to-chatgpt/). Comparing both? See [every way to give ChatGPT or Claude your Apple Health data](/blog/connect-apple-health-to-chatgpt-or-claude/).
 
 ## What can Claude read from Apple Health?
 

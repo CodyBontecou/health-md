@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Zeg ook je abonnement op</string>
+    <string name="lifetime_warning_body">Je hebt al een abonnement dat zich verlengt. Lifetime kopen zegt het niet op, dus er blijft geld worden afgeschreven. Na de aankoop brengt Health.md je naar Google Play om het op te zeggen.</string>
+    <string name="lifetime_warning_continue">Doorgaan</string>
+    <string name="lifetime_notice_title">Je abonnement wordt nog verlengd</string>
+    <string name="lifetime_notice_body">Je bezit Lifetime en hebt geen abonnement meer nodig. Google Play blijft afschrijven tot je opzegt.</string>
+    <string name="lifetime_notice_cancel">Abonnement opzeggen</string>
+    <string name="lifetime_notice_dismiss">Niet nu</string>
+</resources>

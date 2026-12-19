@@ -1,73 +1,35 @@
-# First-party onboarding and pricing analytics
+# Android onboarding analytics
 
-> Candidate removal — unpublished: app analytics and attribution collectors, queues and identifiers are removed. Legacy /v1/events and /v1/installs uploads are discarded by the candidate server code without reading or storing their bodies. Website redirects/counters remain a separate surface. No deployment or deletion of historical data has occurred. The details below document the earlier implementation, not current candidate behavior.
+The Google Play build sends **anonymous app milestones**. The contract (endpoint, payload, milestone table,
+consent, once-per-install, delivery, where it is off, store disclosures) is
+[`docs/analytics/app-milestones.md`](../../../docs/analytics/app-milestones.md). This page only maps it to the
+Android code.
 
-The Google Play build uses a small first-party Android client to understand whether onboarding steps and the onboarding paywall are usable. It does not use Firebase Analytics, Google Analytics, AppsFlyer, or another third-party analytics SDK. This client is independent from the Google Play campaign-attribution subsystem and does not read or alter campaign attribution state. The F-Droid build binds a no-op onboarding event sink: analytics implementation code, endpoints, workers, identifiers, queues, and DataStore state are not compiled into that APK.
+## Android implementation
 
-## Event and property allowlist
+- Shared code reports through `domain/milestones/AppMilestones` with labels from
+  `presentation/milestones/MilestoneLabels` (onboarding, the full paywall and the first successful manual export).
+- Google Play (`src/play/java/com/healthmd/milestones/`): `PlayAppMilestones` keeps the consent choice, the region
+  rule, the once-per-install set and the pending queue (at most 50 pairs) in `shared_prefs/app_milestones.xml`,
+  excluded from cloud backup and device transfer (`src/play/res/xml/`). It posts with the app's OkHttp client;
+  there is no WorkManager job. `PlayDistributionRuntime` starts it at launch (send what is left, register the
+  background flush); onboarding flushes on every step change.
+- Consent UI: `src/play/java/com/healthmd/distribution/DistributionMilestones.kt` (Welcome notice or Allow /
+  No thanks prompt; App & support › Privacy › "Share anonymous setup counts"). Strings are in
+  `src/play/res/values*/app_milestones.xml`.
+- F-Droid binds `AppMilestones.None` and stub composables: no recorder, state, strings or endpoint are compiled in.
+- Debug, e2e and test-mode builds log each batch under the logcat tag `AppMilestones` instead of posting.
+  Test-mode keys `UITEST_MILESTONES_REGION` and `UITEST_MILESTONES_RESET` are in
+  [argent-test-mode.md](testing/argent-test-mode.md).
 
-The client can send only these events:
+## Google Play Data safety
 
-- `pricing_onboarding_started`
-- `pricing_onboarding_step_viewed`
-- `pricing_onboarding_health_skipped`
-- `pricing_onboarding_folder_selected`
-- `pricing_onboarding_folder_skipped`
-- `pricing_onboarding_continue_free_tapped`
-- `pricing_onboarding_purchase_tapped`
-- `pricing_onboarding_completed`
+Per the contract: **App activity › App interactions**, *collected*, *not shared*, *optional* (users can turn it
+off), purpose **Analytics**, encrypted in transit. No identifiers, health data or device IDs are collected by this
+feature. The F-Droid build collects nothing.
 
-Android step values are limited to `welcome`, `health_access`, `folder_setup`, `unlock`, and `ready`. Every event contains app version, build number, `platform=android`, the coarse onboarding step, and `paywallContext=onboarding`. When the existing local freemium counters can be read safely, the event also includes bounded `freeExportsUsed` and `freeExportsRemaining` integers. The purchase-tap event can additionally contain the allowlisted product ID `health_md_premium_lifetime`.
+## Retired implementation
 
-The welcome screen discloses this limited first-party collection before setup begins. The payload never contains health records, selected health types, permission status or permission details, a folder URI/name/path, Android ID, Advertising ID, hardware identifiers, account or user text, prices, timestamps, campaign/referrer values, exports, or raw errors. Folder selection records only that a selection milestone occurred. Health access records only a coarse page view or an explicit skip.
-
-## Delivery and local state
-
-In the Play build, the dedicated `onboarding_analytics` DataStore contains a random app-install UUID, stable random event UUIDs, a milestone-deduplication set, and a maximum of 50 pending allowlisted events. The oldest pending event is discarded if the cap is reached. This DataStore is excluded from Android cloud backup and device transfer. F-Droid creates none of this state.
-
-A network-constrained unique WorkManager job posts batches to:
-
-```http
-POST https://health-md-pricing-analytics.costream.workers.dev/v1/events
-Content-Type: application/json
-Accept: application/json
-```
-
-```json
-{
-  "installId": "11111111-1111-4111-8111-111111111111",
-  "events": [
-    {
-      "eventId": "22222222-2222-4222-8222-222222222222",
-      "eventName": "pricing_onboarding_step_viewed",
-      "properties": {
-        "appVersion": "1.5.4",
-        "buildNumber": "25",
-        "platform": "android",
-        "onboardingStep": "unlock",
-        "paywallContext": "onboarding",
-        "freeExportsUsed": 2,
-        "freeExportsRemaining": 8
-      }
-    }
-  ]
-}
-```
-
-HTTP 408, 425, 429, 5xx responses, I/O failures, and timeouts retry with WorkManager exponential backoff. Other non-2xx responses permanently discard the rejected batch. Event UUIDs remain unchanged across retries. Delivery and persistence run off the UI path, and analytics failure never blocks onboarding.
-
-Validated D1 event rows are retained for no more than 13 months and removed by the Worker’s daily cleanup. Analytics rows do not store raw IP addresses, full User-Agents, request URLs, headers, or unvalidated request bodies; Cloudflare still processes ordinary network connection information under its own terms.
-
-Maintainers can override the HTTPS base or full `/v1/events` URL with the `ONBOARDING_ANALYTICS_ENDPOINT_URL` Gradle property or environment variable. Debug builds additionally permit HTTP only on localhost. Redirects, URL credentials, query parameters, and fragments are rejected. The client strips the generic OkHttp User-Agent and sends no authentication, cookies, device headers, or campaign headers.
-
-## Google Play Data Safety
-
-Review Google Play's current definitions and obtain policy/legal review before release. Under the current project classification:
-
-- random app-generated install/event UUIDs are **Device or other IDs**;
-- coarse onboarding milestones are **App activity → App interactions**;
-- onboarding collection is for **Analytics**, is collected by the developer, is not shared with third parties, is not ephemeral, and is not user-disableable;
-- transport is encrypted in release builds; and
-- Health Connect data remains a separate disclosure because no health data enters these analytics events.
-
-Keep the hosted privacy policy and Play Console answers synchronized with this implementation before publishing the Android update.
+The earlier first-party client (install UUID, event stream, WorkManager uploader to the `costream` workers.dev
+endpoint, `onboarding_analytics` DataStore) was removed in November 2026. `PlayDistributionRuntime` still deletes
+its leftover DataStore file and cancels its old work. See git history for the former event allowlist.

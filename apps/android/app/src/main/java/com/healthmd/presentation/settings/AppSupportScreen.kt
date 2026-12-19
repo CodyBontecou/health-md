@@ -40,6 +40,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.BuildConfig
 import com.healthmd.R
+import com.healthmd.distribution.DistributionMilestoneSharingSettings
+import com.healthmd.distribution.distributionPrivacySummary
 import com.healthmd.distribution.DistributionWearSettingsCard
 import com.healthmd.domain.distribution.DistributionChannel
 import com.healthmd.presentation.common.AppSwitch
@@ -183,12 +185,15 @@ fun AppSupportScreen(
             ),
         )
 
+        // Play only: Privacy › Share anonymous setup counts. F-Droid renders nothing.
+        DistributionMilestoneSharingSettings()
+
         val accountRows = buildList<@Composable (Shape) -> Unit> {
             add { shape ->
                 SettingsRow(
                     shape = shape,
                     title = stringResource(R.string.app_support_privacy_policy),
-                    subtitle = stringResource(R.string.settings_no_analytics),
+                    subtitle = distributionPrivacySummary(),
                     icon = Icons.Outlined.PanTool,
                     onClick = { openExternalUrl(context, PRIVACY_POLICY_URL) },
                     external = true,

@@ -33,17 +33,25 @@ final class GlassAutomationPagesUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(UITestLaunchHelper.openAutomation(in: app))
         app.buttons["glass.automation.output"].tap()
-        let folder = app.textFields.firstMatch
+        // Subfolder is a value row (OutputG) that opens its own edit page.
+        let subfolderRow = app.buttons["glass.output.subfolder"]
+        XCTAssertTrue(subfolderRow.waitForExistence(timeout: 5))
+        let savedRow = subfolderRow.label
+        subfolderRow.tap()
+        let folder = app.textFields["glass.output.field"]
         XCTAssertTrue(folder.waitForExistence(timeout: 5))
-        let saved = folder.value as? String
         folder.tap()
         folder.typeText("../escape" + XCUIKeyboardKey.return.rawValue)
+        // The edit page explains the problem; Output's autosave refuses to store it.
+        XCTAssertTrue(app.staticTexts["Enter a folder inside your vault, such as Daily."].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["glass.page.back"].waitForExistence(timeout: 5))
         app.buttons["glass.page.back"].tap()
         XCTAssertTrue(app.buttons["Discard Change"].waitForExistence(timeout: 5))
         app.buttons["Discard Change"].tap()
         app.buttons["glass.automation.output"].tap()
-        XCTAssertTrue(folder.waitForExistence(timeout: 5))
-        XCTAssertEqual(folder.value as? String, saved)
+        XCTAssertTrue(subfolderRow.waitForExistence(timeout: 5))
+        XCTAssertEqual(subfolderRow.label, savedRow)
     }
 
     func testFrontmatterSearchIgnoresSurroundingWhitespace() {

@@ -5,12 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthmd.BuildConfig
 import com.healthmd.domain.billing.BillingError
+import com.healthmd.domain.billing.LifetimeCancelPending
+import com.healthmd.domain.billing.LifetimeCancelPolicy
 import com.healthmd.domain.distribution.DistributionPolicy
+import com.healthmd.domain.milestones.AppMilestones
+import com.healthmd.domain.milestones.MilestoneName
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.PurchaseOffer
 import com.healthmd.domain.repository.PurchaseRepository
 import com.healthmd.domain.repository.PurchasePlan
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.presentation.milestones.MilestoneLabels
+import com.healthmd.presentation.navigation.PaywallEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +36,8 @@ class PaywallViewModel @Inject constructor(
     private val purchaseRepository: PurchaseRepository,
     private val settingsRepository: SettingsRepository,
     val distributionPolicy: DistributionPolicy,
+    /** Anonymous setup counts (Play); F-Droid binds a no-op. */
+    private val milestones: AppMilestones = AppMilestones.None,
 ) : ViewModel() {
 
     val isUnlocked: StateFlow<Boolean> = combine(
@@ -66,9 +74,19 @@ class PaywallViewModel @Inject constructor(
     /** The owned or just-ended plan, so Manage subscriptions opens that plan's Play page. */
     val subscriptionStatus: StateFlow<com.healthmd.domain.billing.SubscriptionStatus> = purchaseRepository.subscriptionStatus
 
+    /** Lifetime owners never see subscription offers. */
     val offers: StateFlow<List<PurchaseOffer>> =
-        if (StaticPurchasePreview.enabled) MutableStateFlow(StaticPurchasePreview.offers).asStateFlow()
-        else purchaseRepository.offers
+        combine(
+            if (StaticPurchasePreview.enabled) MutableStateFlow(StaticPurchasePreview.offers) else purchaseRepository.offers,
+            purchaseRepository.subscriptionStatus,
+        ) { all, status ->
+            LifetimeCancelPolicy.offersFor(status, all) { it.plan != PurchasePlan.LIFETIME }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** A renewing subscription would outlive a Lifetime purchase: the paywall warns first. */
+    val warnBeforeLifetime: StateFlow<Boolean> = purchaseRepository.subscriptionStatus
+        .map(LifetimeCancelPolicy::needsWarningBeforeLifetime)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun refreshAccess() {
         entitlementRepository.refresh()
@@ -96,14 +114,23 @@ class PaywallViewModel @Inject constructor(
         }
     }
 
+    /** The full paywall appeared, opened from [entryPoint] (null: anywhere else). */
+    fun onShown(entryPoint: PaywallEntryPoint?) {
+        milestones.record(MilestoneName.PAYWALL_VIEW, MilestoneLabels.paywallEntry(entryPoint))
+    }
+
     fun launchPurchaseFlow(activity: Activity, plan: PurchasePlan = PurchasePlan.LIFETIME) {
         if (!purchasesAvailable) return
+        milestones.record(MilestoneName.PAYWALL_TAP, MilestoneLabels.paywallPlan(plan))
+        if (plan == PurchasePlan.LIFETIME) LifetimeCancelPending.mark()
         viewModelScope.launch {
             try {
                 if (!purchaseRepository.launchPurchase(activity, plan)) {
                     Timber.w("Purchase flow failed to launch")
+                    LifetimeCancelPending.clear()
                 }
             } catch (error: Exception) {
+                LifetimeCancelPending.clear()
                 Timber.e(error, "Error launching purchase flow")
             }
         }
@@ -111,14 +138,17 @@ class PaywallViewModel @Inject constructor(
 
     fun restorePurchases() {
         if (!purchasesAvailable) return
+        LifetimeCancelPending.mark()
         viewModelScope.launch {
             try {
                 if (purchaseRepository.restorePurchase()) {
                     Timber.d("Purchases restored successfully")
                 } else {
                     Timber.w("Failed to restore purchases")
+                    LifetimeCancelPending.clear()
                 }
             } catch (error: Exception) {
+                LifetimeCancelPending.clear()
                 Timber.e(error, "Error restoring purchases")
             }
         }

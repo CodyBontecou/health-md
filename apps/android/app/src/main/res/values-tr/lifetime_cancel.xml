@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Aboneliğinizi de iptal edin</string>
+    <string name="lifetime_warning_body">Zaten yenilenen bir aboneliğiniz var. Lifetime satın almak onu iptal etmez, bu yüzden ücret kesilmeye devam eder. Satın aldıktan sonra Health.md sizi iptal etmeniz için Google Play’e götürür.</string>
+    <string name="lifetime_warning_continue">Devam</string>
+    <string name="lifetime_notice_title">Aboneliğiniz hâlâ yenileniyor</string>
+    <string name="lifetime_notice_body">Lifetime sahibisiniz, bu yüzden aboneliğe gerek yok. Siz iptal edene kadar Google Play ücret almaya devam eder.</string>
+    <string name="lifetime_notice_cancel">Aboneliği iptal et</string>
+    <string name="lifetime_notice_dismiss">Şimdi değil</string>
+</resources>

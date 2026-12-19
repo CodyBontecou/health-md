@@ -14,6 +14,8 @@ struct PaywallView: View {
     @State private var showClinicAccess = false
     /// Apple's in-app sheet, so App Store retention messages and offers can appear on cancel.
     @State private var showManageSubscriptions = false
+    /// Lifetime option waiting on the "cancel your subscription" warning.
+    @State private var lifetimeOptionToConfirm: HealthMdPurchaseOption?
 
     private let context: PaywallContext
     private let allowsDismissal: Bool
@@ -86,10 +88,25 @@ struct PaywallView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Paywall.view)
         .task { await purchaseManager.loadProductsIfNeeded() }
+        .onAppear {
+            // Plan management for owners (Settings while unlocked) is not a paywall view.
+            guard !isManagingPurchase else { return }
+            AppMilestoneRecorder.shared.record(.paywallView, AppMilestoneLabels.paywallView(context))
+        }
         .onChange(of: purchaseManager.isUnlocked) { _, unlocked in
             if unlocked && !isManagingPurchase { dismiss() }
         }
         .manageSubscriptionsSheet(isPresented: $showManageSubscriptions)
+        .alert(
+            String(localized: "Cancel your subscription"),
+            isPresented: Binding(get: { lifetimeOptionToConfirm != nil }, set: { if !$0 { lifetimeOptionToConfirm = nil } }),
+            presenting: lifetimeOptionToConfirm
+        ) { option in
+            Button(String(localized: "Buy Lifetime")) { startPurchase(option) }
+            Button(String(localized: "Not now"), role: .cancel) {}
+        } message: { _ in
+            Text(String(localized: "You already have a subscription. Buying Lifetime does not cancel it, so you would keep being charged. After you buy, Health.md will take you to your subscriptions so you can cancel."))
+        }
         .onChange(of: showManageSubscriptions) { _, presented in
             // A cancel, resubscribe or accepted retention offer changes the entitlement.
             if !presented { Task { await purchaseManager.refreshStatus() } }
@@ -345,6 +362,8 @@ struct PaywallView: View {
     }
 
     private func isPurchaseOptionAvailable(_ option: HealthMdPurchaseOption) -> Bool {
+        // Lifetime owners never see subscription offers.
+        if !LifetimeCancelPolicy.isOffered(option, unlockedProductID: purchaseManager.unlockedProductID) { return false }
         if TestMode.isUITesting { return true }
         #if DEBUG
         if MarketingCapture.usesStaticPurchasePrices { return true }
@@ -371,6 +390,15 @@ struct PaywallView: View {
     }
 
     private func purchase(_ option: HealthMdPurchaseOption) {
+        AppMilestoneRecorder.shared.record(.paywallTap, AppMilestoneLabels.paywallTap(option))
+        if LifetimeCancelPolicy.warnsBeforePurchase(option, renewingSubscriptionProductID: purchaseManager.renewingSubscriptionProductID) {
+            lifetimeOptionToConfirm = option
+            return
+        }
+        startPurchase(option)
+    }
+
+    private func startPurchase(_ option: HealthMdPurchaseOption) {
         Task {
             await purchaseManager.purchase(option, source: .paywall(context))
         }

@@ -554,4 +554,12 @@
         <item quantity="many">y %1$d más</item>
         <item quantity="other">y %1$d más</item>
     </plurals>
+    <string name="day_page_view_source">Fuente</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Representado por el plugin de visualizaciones de Health.md para Obsidian.</string>
+    <string name="obsidian_preview_no_data">Este archivo no tiene datos de Health.md para visualizar.</string>
+    <string name="obsidian_preview_unavailable">Las visualizaciones no están disponibles.</string>
+    <string name="obsidian_preview_rollup_only">Este gráfico necesita resúmenes agregados de Health.md.</string>
+    <string name="obsidian_preview_multi_day_only">Este gráfico compara varios días; esta nota tiene uno.</string>
+    <string name="obsidian_preview_needs_samples">Este gráfico necesita filas de muestras que esta nota no incluye.</string>
 </resources>
