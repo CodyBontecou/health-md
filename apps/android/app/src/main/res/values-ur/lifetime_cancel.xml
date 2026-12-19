@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">اپنی سبسکرپشن بھی منسوخ کریں</string>
+    <string name="lifetime_warning_body">آپ کے پاس پہلے سے ایک سبسکرپشن ہے جو تجدید ہوتی ہے۔ Lifetime خریدنے سے وہ منسوخ نہیں ہوتی، اس لیے آپ سے رقم کٹتی رہے گی۔ خریداری کے بعد Health.md آپ کو منسوخ کرنے کے لیے Google Play لے جائے گا۔</string>
+    <string name="lifetime_warning_continue">جاری رکھیں</string>
+    <string name="lifetime_notice_title">آپ کی سبسکرپشن ابھی بھی تجدید ہو رہی ہے</string>
+    <string name="lifetime_notice_body">آپ کے پاس Lifetime ہے، اس لیے سبسکرپشن کی ضرورت نہیں۔ جب تک آپ منسوخ نہیں کرتے، Google Play رقم کاٹتا رہے گا۔</string>
+    <string name="lifetime_notice_cancel">سبسکرپشن منسوخ کریں</string>
+    <string name="lifetime_notice_dismiss">ابھی نہیں</string>
+</resources>

@@ -1,0 +1,295 @@
+# ios-glass-redesign-dark-mode: the redesigned Glass screens in dark mode. Walks the Automations
+# list, Output, the Folder organization edit page, the New API endpoint sheet (invalid URL shows
+# its helper), Formats & detail > Detail by Category, Schedule > Weekly (Day menu), Settings,
+# Health.md for Mac and the Agent Data gateway (invalid URL shows its helper). The checks prove
+# each screen and its new controls render in dark mode; the colours themselves were reviewed by
+# screenshot when the test was recorded (2026-12-18), since the runner cannot judge contrast.
+#
+# Prerequisites: a local iPhone simulator (system-settings cannot change a physical phone) with
+# a Debug build of Health.md installed. The UI-test launch arguments unlock the app and select a
+# synthetic TestVault; no Health data is read and no export runs.
+# Side effects: the simulator is switched to dark mode and back to light in shutdown. In the
+# UI-test store, opening Schedule saves a paused daily schedule (the sheet autosaves its
+# draft); Destination goes to API Endpoint and back; nothing else is saved.
+#
+# Coordinate exceptions: on this iOS 27 simulator the runner tree carries none of the app's
+# SwiftUI ids or labels (as in ios-output-screen-layout), so checks stay raw
+# `tool: await-ui-element` steps and taps on SwiftUI controls are points taken from `describe`
+# frames. Each point tap names its target and is followed by a hard check.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Switch the simulator to dark mode, then launch Health.md in UI-test mode. Expect the tab bar
+  - system-settings: { appearance: dark }
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open the Automations tab, then the Default automation. Expect its Output row
+  # Automations tab (glass.tab.automations)
+  - tap: { x: 0.405, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Default automation card (glass.automation.card)
+  - tap: { x: 0.5, y: 0.324 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.output
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open Output, then Folder organization. Expect the bordered field
+  # Output row (glass.automation.output)
+  - tap: { x: 0.5, y: 0.6315 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.folderStructure
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Folder organization row (glass.output.folderStructure)
+  - tap: { x: 0.5, y: 0.438 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.field
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Back to Output, choose API Endpoint and open New endpoint. Expect the URL field
+  # Back to Output (navigation back button)
+  - tap: { x: 0.095, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.destination
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Destination menu (glass.output.destination); the delay lets the page settle before the menu opens
+  - tool: gesture-tap
+    args: { x: 0.71, y: 0.215 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: API Endpoint
+      timeoutMs: 5000
+  # API Endpoint item of the open Destination menu
+  - tap: { x: 0.609, y: 0.321 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  # New endpoint row
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.271 }
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Type an invalid URL. Expect the helper text
+  - tool: keyboard
+    args:
+      text: not a url
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Enter a valid HTTP or HTTPS URL
+      timeoutMs: 5000
+  - echo: Cancel and restore Vault on this iPhone. Expect the Destination menu to read it
+  # Cancel button in the sheet's toolbar
+  - tap: { x: 0.112, y: 0.117 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - await: { idle: true }
+  # Destination menu (glass.output.destination), value now API Endpoint
+  - tool: gesture-tap
+    args: { x: 0.776, y: 0.215 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Vault on this iPhone
+      timeoutMs: 5000
+  # Vault on this iPhone item of the open Destination menu
+  - tap: { x: 0.609, y: 0.225 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.destination
+      expectedText: Vault on this iPhone
+      timeoutMs: 5000
+  - echo: Back to the automation, open Formats & detail and scroll to Detail by Category. Expect Sleep reading Default
+  # Back to the automation (navigation back button); the delay lets Output autosave first
+  - tool: gesture-tap
+    args: { x: 0.095, y: 0.096 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.formats
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Formats & detail row (glass.automation.formats)
+  - tap: { x: 0.5, y: 0.579 }
+  - await: { idle: true }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.3, durationMs: 400, momentum: false }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: export-detail-sleep
+      expectedText: Default
+      timeoutMs: 5000
+  - echo: Back, open Schedule and choose Weekly. Expect the Day menu reading Monday
+  # Back to the automation (navigation back button)
+  - tap: { x: 0.095, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.schedule
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Schedule row (glass.automation.schedule)
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.854 }
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.schedule.reexportEverything
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Weekly segment of the Repeat control
+  - tap: { x: 0.5, y: 0.335 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.schedule.weekday
+      expectedText: Monday
+      timeoutMs: 5000
+  - echo: Restore Daily. Expect the Day row gone
+  # Daily segment of the Repeat control
+  - tap: { x: 0.223, y: 0.335 }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: glass.schedule.weekday
+      timeoutMs: 5000
+  - echo: Back to the Automations list, then open Settings. Expect the Agent Data gateway row
+  # Back to the automation, then back to the list (navigation back button)
+  - tap: { x: 0.095, y: 0.096 }
+  - tool: gesture-tap
+    args: { x: 0.095, y: 0.096 }
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Settings tab (glass.tab.settings)
+  - tap: { x: 0.613, y: 0.896 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.gateway
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open Health.md for Mac. Expect Get Health.md for Mac
+  # Mac Destination row (glass.settings.mac)
+  - tap: { x: 0.5, y: 0.408 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Get Health.md for Mac
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Back, open Agent Data gateway and type an invalid URL. Expect the helper text
+  # Back to Settings (navigation back button)
+  - tap: { x: 0.095, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.gateway
+      timeoutMs: 8000
+  - await: { idle: true }
+  # Agent Data gateway row (glass.settings.gateway)
+  - tap: { x: 0.5, y: 0.596 }
+  - await: { idle: true }
+  # Gateway URL field
+  - tool: gesture-tap
+    args: { x: 0.5, y: 0.325 }
+    delayMs: 1000
+  - tool: keyboard
+    args:
+      text: not a url
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Enter a valid HTTP or HTTPS URL
+      timeoutMs: 5000
+  - echo: Back without saving. Expect the gateway still Off
+  # Back to Settings (navigation back button)
+  - tap: { x: 0.095, y: 0.096 }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.settings.gateway
+      expectedText: "Off"
+      timeoutMs: 5000
+shutdown:
+  - echo: Restore light mode
+  - system-settings: { appearance: light }

@@ -263,6 +263,14 @@
     <string name="day_page_nothing_due">Nothing was due on this date.</string>
     <string name="day_page_long_file">Long file: the first lines are shown. Open it to read the rest.</string>
     <string name="day_page_open_file">Open file</string>
+    <string name="day_page_view_source">Source</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Rendered by the Health.md Visualizations plugin for Obsidian.</string>
+    <string name="obsidian_preview_no_data">This file has no Health.md data to visualize.</string>
+    <string name="obsidian_preview_unavailable">Visualizations are unavailable.</string>
+    <string name="obsidian_preview_rollup_only">This chart needs Health.md roll-up summaries.</string>
+    <string name="obsidian_preview_multi_day_only">This chart compares several days; this note has one.</string>
+    <string name="obsidian_preview_needs_samples">This chart needs sample rows this note doesn’t include.</string>
     <string name="day_page_automation">Automation</string>
     <string name="day_page_no_viewer">No app on this phone can open this file.</string>
     <string name="whats_new_title">What’s New</string>

@@ -1,0 +1,35 @@
+# android-lifetime-cancel-prompt: a Lifetime owner whose subscription still renews gets a one-time
+# notice with a "Cancel subscription" button that opens Google Play's subscription page (#777).
+# Standalone: a plain launch (Argent's Android launch passes no extras), then the e2e-build-only
+# link healthmd-qa://preview?status=yearly_lifetime seeds the debug preview (Lifetime plus a
+# renewing Yearly). No Play account or purchase is needed and the preview never changes access.
+# Seeding resets the notice, so the test replays without clearing app data.
+# Side effects: none; ends in Google Play (or its browser fallback).
+version: 2
+requires:
+  platform: android
+steps:
+- launch: com.healthmd.android.e2e
+- await:
+    visible:
+      text: Automations
+    timeout: 15000
+- echo: Seed Lifetime plus a renewing Yearly. Expect the one-time notice
+- tool: open-url
+  args:
+    url: healthmd-qa://preview?status=yearly_lifetime
+- await:
+    visible:
+      text: Your subscription is still renewing
+    timeout: 15000
+- await:
+    visible:
+      text: Cancel subscription
+    timeout: 8000
+- echo: Tap Cancel subscription. Expect the notice to close as Play's subscription page opens
+- tap:
+    text: Cancel subscription
+- await:
+    hidden:
+      text: Your subscription is still renewing
+    timeout: 8000

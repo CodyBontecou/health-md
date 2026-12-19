@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Opsig også dit abonnement</string>
+    <string name="lifetime_warning_body">Du har allerede et abonnement, der fornyes. Køb af Lifetime opsiger det ikke, så du vil fortsat blive trukket. Efter købet fører Health.md dig til Google Play, så du kan opsige det.</string>
+    <string name="lifetime_warning_continue">Fortsæt</string>
+    <string name="lifetime_notice_title">Dit abonnement fornyes stadig</string>
+    <string name="lifetime_notice_body">Du ejer Lifetime og behøver ikke længere et abonnement. Google Play trækker penge, indtil du opsiger det.</string>
+    <string name="lifetime_notice_cancel">Opsig abonnement</string>
+    <string name="lifetime_notice_dismiss">Ikke nu</string>
+</resources>

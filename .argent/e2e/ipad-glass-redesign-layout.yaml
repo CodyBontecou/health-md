@@ -1,0 +1,191 @@
+# iPad layout tour of the Glass redesign (sidebar plus list and detail columns), at the default text size.
+# Prerequisites: an iPad Pro 13-inch (M5) simulator in portrait (point taps assume that layout)
+# with a UI-test build of Health.md installed. Uses only synthetic --uitesting data.
+# Side effects: switches Output to API Endpoint, opens and cancels a new endpoint, then
+# restores Vault on this iPad. No setting is saved.
+# Point taps: sidebar items, detail-pane rows, menus and the sheet's Cancel. On iOS 27 the
+# runner tree carries none of these SwiftUI ids.
+version: 2
+requires:
+  platform: ios
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - tool: gesture-tap
+    args:
+      x: 0.132
+      y: 0.138
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.output
+      timeoutMs: 8000
+  - tap:
+      x: 0.777
+      y: 0.365
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.destination
+      expectedText: Vault on this iPad
+      timeoutMs: 8000
+  - tool: gesture-tap
+    args:
+      x: 0.881
+      y: 0.142
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Agent Data gateway
+      timeoutMs: 5000
+  - tap:
+      text: API Endpoint
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.777
+      y: 0.178
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 8000
+  - tool: keyboard
+    args:
+      text: not a url
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Enter a valid HTTP or HTTPS URL
+      timeoutMs: 5000
+  - tap:
+      x: 0.263
+      y: 0.143
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.897
+      y: 0.142
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Agent Data gateway
+      timeoutMs: 5000
+  - tap:
+      text: Vault on this iPad
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.destination
+      expectedText: Vault on this iPad
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.601
+      y: 0.067
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.formats
+      timeoutMs: 5000
+  - tap:
+      x: 0.777
+      y: 0.33
+  - tool: await-ui-element
+    args:
+      condition: exists
+      selector:
+        identifier: export-detail-sleep
+      timeoutMs: 8000
+  - tool: gesture-tap
+    args:
+      x: 0.601
+      y: 0.067
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.schedule
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.777
+      y: 0.435
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.schedule.preferredTime
+      timeoutMs: 5000
+  - tap:
+      x: 0.132
+      y: 0.173
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.folderDestination.clearSelection
+      timeoutMs: 5000
+  # Mac Destination row in the Settings list column (point tap: list row ids are not in the runner tree)
+  - tool: gesture-tap
+    args:
+      x: 0.419
+      y: 0.211
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Get Health.md for Mac
+      timeoutMs: 5000
+  - tap:
+      x: 0.419
+      y: 0.352
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Agent Data gateway endpoint URL
+      timeoutMs: 5000

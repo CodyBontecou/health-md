@@ -74,6 +74,7 @@ class OnboardingDriveViewModelTest {
         purchaseRepository = mockk<PurchaseRepository>(relaxed = true) {
             every { isAvailable } returns false
             every { offers } returns MutableStateFlow(emptyList())
+        every { subscriptionStatus } returns MutableStateFlow(com.healthmd.domain.billing.SubscriptionStatus.Free)
             every { isPurchasing } returns MutableStateFlow(false)
             every { isRestoring } returns MutableStateFlow(false)
             every { purchaseError } returns MutableStateFlow(null)

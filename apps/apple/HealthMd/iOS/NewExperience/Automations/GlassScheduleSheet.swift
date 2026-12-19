@@ -160,11 +160,13 @@ struct GlassScheduleSheet: View {
 
         if draft.frequency == .weekly {
             divider
-            GlassRow(title: String(localized: "Day")) {
-                menuPicker(String(localized: "Day"), selection: $draft.weekday, values: Array(1...7)) {
-                    ExportProfileCadenceSummary.weekdayName($0)
-                }
-            }
+            GlassMenuRow(
+                title: String(localized: "Day"),
+                selection: $draft.weekday,
+                options: Array(1...7),
+                label: { ExportProfileCadenceSummary.weekdayName($0) },
+                identifier: "glass.schedule.weekday"
+            )
         }
 
         if draft.frequency == .custom {
@@ -269,7 +271,12 @@ struct GlassScheduleSheet: View {
                 GlassRow(
                     title: String(localized: "Re-export everything"),
                     subtitle: String(localized: "The next run rewrites every day in the look-back window")
-                ) { EmptyView() }
+                ) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.accent)
+                        .accessibilityHidden(true)
+                }
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("glass.schedule.reexportEverything")
@@ -405,7 +412,6 @@ struct GlassScheduleSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             if let title {
                 GlassSectionLabel(title: title)
-                    .padding(.horizontal, 20)
                     .accessibilityAddTraits(.isHeader)
             }
             GlassPanel {
@@ -431,7 +437,7 @@ struct GlassScheduleSheet: View {
 
     private func footnote(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .glassScaledFont(13, relativeTo: .footnote)
             .foregroundStyle(palette.muted)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 20)
@@ -455,7 +461,7 @@ struct GlassScheduleSheet: View {
         } label: {
             GlassRow(title: title) {
                 Text(value)
-                    .font(.system(size: 15))
+                    .glassScaledFont(15, relativeTo: .subheadline)
                     .foregroundStyle(isExpanded ? palette.accent : palette.muted)
                 chevron.rotationEffect(.degrees(isExpanded ? 90 : 0))
             }
@@ -466,21 +472,6 @@ struct GlassScheduleSheet: View {
         .accessibilityValue(value)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(identifier)
-    }
-
-    private func menuPicker<Value: Hashable>(
-        _ title: String,
-        selection: Binding<Value>,
-        values: [Value],
-        name: @escaping (Value) -> String
-    ) -> some View {
-        Picker(title, selection: selection) {
-            ForEach(values, id: \.self) { Text(name($0)).tag($0) }
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .tint(palette.muted)
-        .accessibilityLabel(title)
     }
 
     // MARK: - Bindings
@@ -590,7 +581,7 @@ private struct GlassCountStepper: View {
 
     private var valueLabel: some View {
         Text(valueText)
-            .font(.system(size: 14, weight: .semibold))
+            .glassScaledFont(14, weight: .semibold, relativeTo: .subheadline)
             .monospacedDigit()
             .lineLimit(1)
             .foregroundStyle(palette.text)
@@ -601,8 +592,8 @@ private struct GlassCountStepper: View {
     private func stepButton(_ glyph: String, delta: Int) -> some View {
         Button { step(delta) } label: {
             Text(verbatim: glyph)
-                .font(.system(size: 18))
-                .frame(width: 38, height: 32)
+                .glassScaledFont(18, relativeTo: .body)
+                .frame(minWidth: 38, minHeight: 32)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

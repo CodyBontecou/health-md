@@ -27,9 +27,20 @@ final class IPhoneExportRequestHandler: ObservableObject {
     var contextManifestForTesting: ((ConnectedCorpusExportManifest) async throws -> Void)?
     var contextCaptureLeasePassedForTesting: (() throws -> Void)?
     var contextCaptureCompletedForTesting: (() throws -> Void)?
+    func beginActiveRequestForTesting(_ id: UUID, startedAt: Date) {
+        activeRequestID = id
+        activeRequestStartedAt = startedAt
+    }
+    var hasActiveRequest: Bool { activeRequestID != nil }
     #endif
 
-    private var activeRequestID: UUID?
+    private var activeRequestID: UUID? {
+        didSet { activeRequestStartedAt = activeRequestID == nil ? nil : Date() }
+    }
+    private var activeRequestStartedAt: Date?
+    /// An in-memory active request older than this has lost its owner; it is cleared
+    /// instead of answering `export_in_progress` forever.
+    static let staleActiveRequestLifetime: TimeInterval = 30 * 60
     private var automationIngressInFlight: Set<UUID> = []
     private var pendingRequests: [UUID: PendingRequest] = [:]
     private var streamAbortMessages: [UUID: String] = [:]
@@ -71,6 +82,7 @@ final class IPhoneExportRequestHandler: ObservableObject {
         let isExactDurableReplay = activeRequestID == request.jobID
             && pendingRequests[request.jobID]?.request == request
             && IPhoneCorpusExportRecoveryManager.shared.journal(jobID: request.jobID) != nil
+        if !isExactDurableReplay { clearStaleActiveRequest(syncService: syncService) }
         guard activeRequestID == nil || isExactDurableReplay else {
             syncService.send(.iphoneExportRejected(IPhoneExportFailure(
                 jobID: request.jobID,
@@ -676,6 +688,28 @@ final class IPhoneExportRequestHandler: ObservableObject {
                 message: "Failed to prepare HealthKit data on iPhone."
             )
         }
+    }
+
+    /// Clears an active request that has outlived `staleActiveRequestLifetime`.
+    /// Called when a Mac connects and before admitting a new request.
+    @discardableResult
+    func clearStaleActiveRequest(now: Date = Date(), syncService: SyncService? = nil) -> Bool {
+        guard activeRequestID != nil,
+              let started = activeRequestStartedAt,
+              now.timeIntervalSince(started) > Self.staleActiveRequestLifetime else { return false }
+        resetLingeringState(syncService: syncService)
+        return true
+    }
+
+    /// Clears in-memory request state so a lingering `export_in_progress` cannot
+    /// block new requests. Durable journals and user settings are untouched.
+    func resetLingeringState(syncService: SyncService? = nil) {
+        activeRequestID = nil
+        pendingRequests.removeAll()
+        streamAbortMessages.removeAll()
+        activeCorpusSessionID = nil
+        activeCorpusTransferID = nil
+        syncService?.isSyncing = false
     }
 
     @discardableResult

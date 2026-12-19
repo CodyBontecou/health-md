@@ -277,7 +277,7 @@ struct GlassFormatCustomScreen: View {
     ) -> some View {
         NavigationLink(destination: destination) {
             GlassRow(title: title, subtitle: subtitle) {
-                Text(verbatim: value).font(.system(size: 15)).foregroundStyle(palette.muted)
+                Text(verbatim: value).glassFont(.body).foregroundStyle(palette.muted).lineLimit(1).fixedSize()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(palette.muted)
@@ -319,12 +319,17 @@ struct GlassFormatCustomScreen: View {
             // #167: the classic editor's switch, with its copy, on the 4.0 page too.
             GlassWorkoutTableToggleRow(isOn: $customization.markdownTemplate.includeWorkoutDetailsAndMetadata)
         }
-        // Custom template text and the live preview stay in the existing editor.
+        // Custom template text and the preview; the choices above aren't repeated there.
         GlassPanel {
             NavigationLink {
-                MarkdownTemplateView(config: $customization.markdownTemplate)
+                GlassMarkdownTemplatePage(config: $customization.markdownTemplate)
             } label: {
-                GlassRow(title: String(localized: "Edit template")) {
+                GlassRow(
+                    title: String(localized: "Edit template"),
+                    subtitle: customization.markdownTemplate.style == .custom
+                        ? String(localized: "Your custom template text")
+                        : String(localized: "Preview, or write your own")
+                ) {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(palette.muted)
@@ -368,6 +373,79 @@ struct GlassWorkoutTableToggleRow: View {
             .accessibilityHint(copy.accessibilityHint)
             .accessibilityValue(copy.accessibilityValue)
             .accessibilityIdentifier(Self.identifier)
+    }
+}
+
+/// The Markdown template's own page: custom template text and a preview. Style, bullets,
+/// heading level, summary and emoji are set on the page that opens this one, so they aren't
+/// repeated here (the classic `MarkdownTemplateView` still shows them for the old flow).
+struct GlassMarkdownTemplatePage: View {
+    @Binding var config: MarkdownTemplateConfig
+    @EnvironmentObject private var configurationProtection: ConfigurationProtectionManager
+    @FocusState private var editorFocused: Bool
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        GlassSettingsPage(title: String(localized: "Template")) {
+            if config.style == .custom {
+                VStack(alignment: .leading, spacing: 8) {
+                    GlassSectionLabel(title: String(localized: "Custom template"))
+                    TextEditor(text: configurationProtection.protecting($config.customTemplate))
+                        .glassFont(.monoBody)
+                        .scrollContentBackground(.hidden)
+                        .scrollDismissesKeyboard(.interactively)
+                        .focused($editorFocused)
+                        .frame(minHeight: 220)
+                        .glassInputChrome(isFocused: editorFocused)
+                        .accessibilityLabel(String(localized: "Custom template"))
+                        .accessibilityIdentifier("format.template.editor")
+                    Text(String(localized: "Placeholders:") + " ")
+                        .foregroundColor(palette.muted)
+                        + Text(verbatim: "{{date}}, {{#section}}…{{/section}}, {{metrics}}")
+                        .font(.system(.footnote, design: .monospaced))
+                        .foregroundColor(palette.sec)
+                }
+                .glassFont(.rowSubtitle)
+            } else {
+                GlassPanel {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(String(localized: "This automation uses the \(config.style.displayName) template. Switch to Custom to write your own."))
+                            .glassFont(.body)
+                            .foregroundStyle(palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(String(localized: "Write a custom template")) {
+                            configurationProtection.performConfigurationChange { config.style = .custom }
+                        }
+                        .buttonStyle(GlassSecondaryButtonStyle())
+                        .accessibilityIdentifier("glass.formatCustom.useCustomTemplate")
+                    }
+                    .padding(GlassMetrics.panelPadding)
+                }
+                // A sample note in the chosen style. Custom text is rendered by the export
+                // core, so it gets no preview here.
+                VStack(alignment: .leading, spacing: 8) {
+                    GlassSectionLabel(title: String(localized: "Preview"))
+                    GlassPanel {
+                        Text(verbatim: config.samplePreviewMarkdown)
+                            .glassFont(.monoBody)
+                            .foregroundStyle(palette.sec)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                            .padding(GlassMetrics.panelPadding)
+                    }
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button { editorFocused = false } label: {
+                    Image(systemName: "keyboard.chevron.compact.down")
+                }
+                .accessibilityLabel(String(localized: "Dismiss keyboard"))
+            }
+        }
     }
 }
 #endif

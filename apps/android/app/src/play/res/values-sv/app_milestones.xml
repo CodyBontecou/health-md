@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">Anonym installationsstatistik hjälper oss att förbättra Health.md. Stäng av i Inställningar.</string>
+    <string name="milestones_welcome_prompt">Vill du dela anonym installationsstatistik för att hjälpa till att förbättra Health.md?</string>
+    <string name="milestones_allow">Tillåt</string>
+    <string name="milestones_decline">Nej tack</string>
+    <string name="milestones_settings_title">Dela anonym installationsstatistik</string>
+    <string name="milestones_settings_body">Räknar vilka installationssteg som nås. Inga hälsodata eller identifierare.</string>
+    <string name="milestones_privacy_summary">Anonym statistik</string>
+</resources>

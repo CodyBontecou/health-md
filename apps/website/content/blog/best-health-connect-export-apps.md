@@ -23,6 +23,8 @@ tags:
 
 **Health Connect's only built-in export is Scheduled export, a ZIP backup (Android 14 and later) meant for restoring data, not a CSV.** To export Health Connect data to CSV or Google Sheets you need an app that reads Health Connect, such as Health Data Export (CSV or Google Sheets) or Health.md (CSV, JSON, Markdown or Obsidian Bases files in a folder you choose). Which one is best depends on the file you want at the end.
 
+New to Health Connect? See [what it is and whether you need it](/blog/what-is-health-connect/).
+
 Pick this if you want:
 
 - **A backup you can restore on a new phone:** Android's built-in Scheduled export.
@@ -76,7 +78,7 @@ On Google Play, the first export is free; after that, exports need a trial, subs
 ## What limits apply to every Health Connect export app?
 
 - **30-day history rule.** Android's developer documentation says apps can by default read Health Connect data up to 30 days before a permission was first granted; reading older data needs the separate history permission, and without it reads of older records fail. On Android 14 and later an app can read its own data without that limit.
-- **Apps only see what other apps wrote.** If Samsung Health, Fitbit, Garmin or Oura data is not shared into Health Connect, no export app can read it. See the guides for [Samsung Health](/blog/export-samsung-health-data/), [Fitbit](/blog/export-fitbit-data/), [Garmin Connect](/blog/export-garmin-connect-data/) and [Google Fit](/blog/export-google-fit-data/).
+- **Apps only see what other apps wrote.** If Samsung Health, Fitbit, Garmin or Oura data is not shared into Health Connect, no export app can read it. See the guides to [export Samsung Health data (download, PDF records or daily CSV)](/blog/export-samsung-health-data/), [Fitbit](/blog/export-fitbit-data/), [Garmin Connect](/blog/export-garmin-connect-data/) and [Google Fit](/blog/export-google-fit-data/).
 - **Duplicate sources.** Several apps can record the same activity, so do not add overlapping exports together.
 - **Summaries versus records.** A daily summary file and timestamped raw records are different things. Keep CSV structures from different apps separate before merging, and compare units and totals first.
 

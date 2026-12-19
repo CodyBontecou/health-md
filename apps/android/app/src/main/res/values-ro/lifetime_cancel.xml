@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Anulează și abonamentul</string>
+    <string name="lifetime_warning_body">Ai deja un abonament care se reînnoiește. Cumpărarea Lifetime nu îl anulează, așa că vei fi taxat în continuare. După achiziție, Health.md te duce în Google Play ca să îl anulezi.</string>
+    <string name="lifetime_warning_continue">Continuă</string>
+    <string name="lifetime_notice_title">Abonamentul tău încă se reînnoiește</string>
+    <string name="lifetime_notice_body">Ai Lifetime, deci nu mai ai nevoie de abonament. Google Play continuă să te taxeze până îl anulezi.</string>
+    <string name="lifetime_notice_cancel">Anulează abonamentul</string>
+    <string name="lifetime_notice_dismiss">Nu acum</string>
+</resources>

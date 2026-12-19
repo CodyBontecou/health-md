@@ -15,6 +15,7 @@ rm -rf "$results/macos.xcresult" "$results/ios.xcresult"
 make -C apps/apple prepare-healthmd-core-rust
 swift test --package-path apps/apple/Packages/HealthMdCoreRust
 swift test --package-path apps/apple/Packages/HealthMdConnectivity
+swift test --package-path apps/apple/Packages/HealthMdWatchSync
 common=(
     -project apps/apple/HealthMd.xcodeproj
     -derivedDataPath apps/apple/build/ci-derived-data
@@ -31,6 +32,7 @@ mac_cases=(
     ExportProfileStoreTests/testMigrationCreatesDefaultProfileOnce
     ExportProfileStoreTests/testProfilesPersistAcrossStoreInstances
     ConfigurationProtectionManagerTests/testProtectedBindingRejectsChangesUntilProtectionIsDisabled
+    WatchSyncRecordParityTests/testWatchDailyRecordMatchesIPhoneSummaryRecord
 )
 mac_selection=()
 # One automatic retry per failing test case (not the whole run); verify_xcresult.py

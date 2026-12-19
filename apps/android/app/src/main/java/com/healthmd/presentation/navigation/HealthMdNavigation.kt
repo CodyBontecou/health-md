@@ -64,6 +64,7 @@ import com.healthmd.presentation.schedule.rememberProfileAutosave
 import com.healthmd.presentation.schedule.guardedBack
 import com.healthmd.presentation.schedule.AutomationsScreen
 import com.healthmd.presentation.schedule.AutomationDetailPane
+import com.healthmd.presentation.schedule.AutomationPage
 import com.healthmd.presentation.schedule.AutomationRoutes
 import com.healthmd.presentation.schedule.automationProfilePages
 import com.healthmd.presentation.schedule.composer.AutomationComposerScreen
@@ -151,6 +152,22 @@ fun HealthMdNavigation(
         android.widget.Toast.makeText(appContext, R.string.automation_run_now_switch_failed, android.widget.Toast.LENGTH_LONG).show()
     }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
+    // Export now's destination row opens the profile's Output page; leaving that page by Back
+    // returns to the sheet (iOS parity), whichever screen the sheet was opened over.
+    var reopenExportNowAfterOutput by rememberSaveable { mutableStateOf(false) }
+    var outputPageShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(navBackStackEntry, reopenExportNowAfterOutput) {
+        if (!reopenExportNowAfterOutput) return@LaunchedEffect
+        when (ExportNowOutputReturn.next(outputPageShown, navBackStackEntry?.destination?.route)) {
+            ExportNowOutputReturn.Step.WAIT -> Unit
+            ExportNowOutputReturn.Step.OUTPUT_SHOWN -> outputPageShown = true
+            ExportNowOutputReturn.Step.REOPEN -> {
+                reopenExportNowAfterOutput = false
+                outputPageShown = false
+                navController.navigate(SubRoutes.EXPORT_NOW) { launchSingleTop = true }
+            }
+        }
+    }
     val currentDestination = navBackStackEntry?.destination
     // Export now is a sheet over the screen it opened from; navigation follows that screen.
     val currentRoute = currentDestination?.route.let { route ->
@@ -441,9 +458,22 @@ fun HealthMdNavigation(
                             navController.navigate(NavDestination.ARCHIVE.route) { launchSingleTop = true }
                         }
                     }
+                    val destinationProfiles: ExportProfilesViewModel = hiltViewModel()
+                    val destinationProfilesState by destinationProfiles.uiState.collectAsStateWithLifecycle()
+                    val activeProfileId = destinationProfilesState.rows.firstOrNull { it.isActive }?.profile?.id
                     ExportNowSheet(onDismiss = closeSheet) {
                     ExportScreen(
                         asSheet = true,
+                        // The sheet closes behind the Output page and reopens when Back leaves it.
+                        onOpenDestination = activeProfileId?.let { id ->
+                            {
+                                reopenExportNowAfterOutput = true
+                                navController.navigate(AutomationRoutes.page(id, AutomationPage.OUTPUT)) {
+                                    popUpTo(route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
                         profileSelector = { ExportProfileSelector() },
                         backfillDate = entry.arguments?.getString("date")
                             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
@@ -920,6 +950,7 @@ fun HealthMdNavigation(
                         val debugUnlockOverride by paywallViewModel.debugUnlockOverride.collectAsStateWithLifecycle()
                         val subscriptionStatus by paywallViewModel.subscriptionStatus.collectAsStateWithLifecycle()
                         val context = LocalContext.current
+                        LaunchedEffect(Unit) { paywallViewModel.onShown(entryPoint) }
 
                         // Navigate back automatically if purchase is successful
                         LaunchedEffect(isUnlocked) {
@@ -936,6 +967,7 @@ fun HealthMdNavigation(
                                 }
                             },
                             offers = offers,
+                            warnBeforeLifetime = paywallViewModel.warnBeforeLifetime.collectAsStateWithLifecycle().value,
                             onPlanPurchase = { plan ->
                                 (context as? android.app.Activity)?.let { paywallViewModel.launchPurchaseFlow(it, plan) }
                             },
@@ -974,6 +1006,10 @@ fun HealthMdNavigation(
                 },
                 onDismiss = markReleaseNotesSeen,
             )
+        }
+
+        if (settingsViewModel.distributionPolicy.purchasesAvailable) {
+            com.healthmd.presentation.paywall.LifetimeCancelHost()
         }
 
         ConfigurationProtectionToast(
@@ -1507,4 +1543,16 @@ private fun SettingsAppSupport(
             }
         },
     )
+}
+
+/** When Export now's destination row opened the Output page, decides when Back reopens the sheet. */
+internal object ExportNowOutputReturn {
+    enum class Step { WAIT, OUTPUT_SHOWN, REOPEN }
+
+    /** [route] is the current destination: the Output page shows first, and leaving it reopens. */
+    fun next(outputPageShown: Boolean, route: String?): Step = when {
+        route == AutomationRoutes.PAGE -> Step.OUTPUT_SHOWN
+        outputPageShown && route != null -> Step.REOPEN
+        else -> Step.WAIT
+    }
 }

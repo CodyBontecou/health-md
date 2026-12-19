@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">வடிவத்தைத் திற</string>
     <string name="composer_preview_on_save">சேமிக்கும்போது</string>
     <string name="frontmatter_fields_ownership_note">நீங்கள் ஏற்றுமதி செய்யும் அளவீடுகளின் புலங்கள் மட்டுமே பட்டியலிடப்படும்; அளவீடுகளை அளவீடுகளில் தேர்வுசெய்யவும். இங்கே அணைக்கப்பட்ட புலம் frontmatter இல் சேராது, அதன் தரவு குறிப்பின் உடலில் இருக்கும்.</string>
+    <string name="day_page_view_source">மூலம்</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Obsidian க்கான Health.md Visualizations செருகுநிரலால் உருவாக்கப்பட்டது.</string>
+    <string name="obsidian_preview_no_data">இந்தக் கோப்பில் காட்சிப்படுத்த Health.md தரவு இல்லை.</string>
+    <string name="obsidian_preview_unavailable">காட்சிப்படுத்தல்கள் கிடைக்கவில்லை.</string>
+    <string name="obsidian_preview_rollup_only">இந்த விளக்கப்படத்துக்கு Health.md தொகுப்புச் சுருக்கங்கள் தேவை.</string>
+    <string name="obsidian_preview_multi_day_only">இந்த விளக்கப்படம் பல நாட்களை ஒப்பிடுகிறது; இந்தக் குறிப்பில் ஒரு நாள் மட்டுமே உள்ளது.</string>
+    <string name="obsidian_preview_needs_samples">இந்த விளக்கப்படத்துக்கு மாதிரி வரிசைகள் தேவை; இந்தக் குறிப்பில் அவை இல்லை.</string>
 </resources>
