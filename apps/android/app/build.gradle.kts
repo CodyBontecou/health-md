@@ -218,9 +218,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     buildFeatures {
         compose = true
@@ -251,7 +248,7 @@ android {
 // Public Android OAuth client identifier only. No client secret is shipped.
 androidComponents {
     onVariants { variant ->
-        variant.buildConfigFields.put(
+        variant.buildConfigFields!!.put(
             "GOOGLE_DRIVE_ANDROID_CLIENT_ID",
             com.android.build.api.variant.BuildConfigField(
                 "String",
@@ -493,5 +490,11 @@ if (ciAbi != null) {
         if (name.contains("Release")) {
             doFirst { error("healthmd.ciAbi is debug-only; release requires every supported ABI") }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }

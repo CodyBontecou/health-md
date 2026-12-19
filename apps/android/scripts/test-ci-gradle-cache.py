@@ -21,7 +21,7 @@ import xml.etree.ElementTree as ET
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-GRADLE_VERSION = "8.11.1"
+GRADLE_VERSION = "8.14.3"
 
 
 def _cleanup_note(error: BaseException, message: str) -> None:
@@ -174,7 +174,7 @@ def await_daemon_shutdown(directory: Path, timeout: float = 30) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gradle", type=Path, help="Installed Gradle 8.11.1 executable")
+    parser.add_argument("--gradle", type=Path, help="Installed Gradle 8.14.3 executable")
     parser.add_argument("--receipt", type=Path, help="Retain compact results as JSON")
     args = parser.parse_args()
     gradle = (args.gradle or installed_gradle()).resolve()
