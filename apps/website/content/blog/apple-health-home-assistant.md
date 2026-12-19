@@ -79,7 +79,7 @@ Home Assistant's [RESTful integration](https://www.home-assistant.io/integration
 
 Do not point Home Assistant at the Mac helper's loopback API from another machine or assume the Health.md envelope matches a sensor's expected response. A successful HTTP response also does not prove that the intended entity or historical series was updated.
 
-Start with the [private webhook guide](/blog/private-health-data-webhooks/) for authentication, bounded validation, durable acceptance and repeated-export handling. This section describes the documented iPhone API target; it does not promise an equivalent Android API Endpoint target. Android readers can use the folder workflow above.
+To compare apps by destination and choose a Shortcuts trigger that works on a locked iPhone, see [automatically export Apple Health data every day](/blog/automatically-export-apple-health-data/). Start with the [private webhook guide](/blog/private-health-data-webhooks/) for authentication, bounded validation, durable acceptance and repeated-export handling. This section describes the documented iPhone API target; it does not promise an equivalent Android API Endpoint target. Android readers can use the folder workflow above.
 
 ## Check the destination and retention rules
 

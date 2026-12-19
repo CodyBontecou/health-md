@@ -88,10 +88,7 @@ struct GlassFormatsScreen: View {
                 .padding(.horizontal, GlassMetrics.panelPadding)
                 .padding(.vertical, 12)
                 Rectangle().fill(palette.line).frame(height: 1).accessibilityHidden(true)
-                ExportDetailOverridesSection(policy: $draft.detailPolicy)
-                    .glassFont(.body)
-                    .foregroundStyle(palette.text)
-                    .padding(.horizontal, GlassMetrics.panelPadding)
+                detailOverridesSection
                 Rectangle().fill(palette.line).frame(height: 1).accessibilityHidden(true)
                 sleepDayRow
             }
@@ -144,6 +141,46 @@ struct GlassFormatsScreen: View {
         .sheet(isPresented: $showHelp) {
             GlassFormatHelpScreen().glassTheme()
         }
+    }
+
+    /// Per-category detail, as `ExportDetailOverridesSection` on the old Export tab but with
+    /// the Glass menu rows. "Default" follows the Data detail preset above.
+    private var detailOverridesSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "Detail by Category")).glassFont(.body).foregroundStyle(palette.text)
+                Text(String(localized: "Override the default for individual categories. Daily summaries never change."))
+                    .glassFont(.rowSubtitle)
+                    .foregroundStyle(palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, GlassMetrics.panelPadding)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            ForEach(ExportDetailGroup.appleSupported, id: \.self) { group in
+                GlassMenuRow(
+                    title: group.localizedTitle,
+                    selection: detailOverride(for: group),
+                    options: [nil] + group.appleSupportedChoices.map { Optional($0) },
+                    label: { $0?.localizedTitle ?? String(localized: "Default") },
+                    identifier: "export-detail-\(group.rawValue)",
+                    showsDivider: true
+                )
+            }
+            Text(ExportDetailGroup.appleV12Footnote)
+                .glassFont(.rowSubtitle)
+                .foregroundStyle(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, GlassMetrics.panelPadding)
+                .padding(.vertical, 12)
+        }
+    }
+
+    private func detailOverride(for group: ExportDetailGroup) -> Binding<ExportDetailChoice?> {
+        Binding(
+            get: { draft.detailPolicy.compatibilityDetailOverrides[group] },
+            set: { draft.detailPolicy = draft.detailPolicy.settingCompatibilityDetail($0, for: group) }
+        )
     }
 
     /// Issue #104: which date owns a midnight-spanning sleep session. Not on the board; the

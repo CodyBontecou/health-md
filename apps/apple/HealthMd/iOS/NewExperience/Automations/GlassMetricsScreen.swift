@@ -63,6 +63,8 @@ struct GlassMetricsScreen: View {
             VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
                 summary
                 searchField
+                // Scrolls edge to edge: chips slide under the screen edge instead of being
+                // cut off at the page margin.
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         GlassChip(title: String(localized: "Recommended")) {
@@ -84,6 +86,8 @@ struct GlassMetricsScreen: View {
                             .accessibilityIdentifier("glass.metrics.collapseAll")
                     }
                 }
+                .contentMargins(.horizontal, GlassMetrics.screenMargin, for: .scrollContent)
+                .padding(.horizontal, -GlassMetrics.screenMargin)
                 GlassPanel {
                     if normalizedQuery.isEmpty {
                         ForEach(standardCategories, id: \.self) { category in

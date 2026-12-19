@@ -211,6 +211,75 @@ class BillingRevocationTest {
             .isEqualTo(NOW + DAY)
     }
 
+    @Test fun lifetimeRestoreWithRenewingYearlyCancelsItServerSideAndSkipsThePrompt() = runTest {
+        com.healthmd.domain.billing.LifetimeCancelPending.mark()
+        val sent = mutableListOf<Pair<String, String>>()
+        val canceller = com.healthmd.domain.billing.PlaySubscriptionCanceller { sub, life -> sent += sub to life; true }
+        val fixture = fixture(backgroundScope, cached = false,
+            purchases = listOf(purchase(PurchasePlan.YEARLY), purchase(PurchasePlan.LIFETIME)), canceller = canceller)
+        fixture.repository.restorePurchase()
+        runCurrent()
+        assertThat(sent).containsExactly("token-YEARLY" to "token-LIFETIME")
+        assertThat(fixture.repository.lifetimeAutoCancel.value).isEqualTo(com.healthmd.domain.billing.LifetimeAutoCancel.CANCELLED)
+        val status = fixture.repository.subscriptionStatus.value as SubscriptionStatus.Subscribed
+        assertThat(status.isAutoRenewing).isFalse()
+        assertThat(com.healthmd.domain.billing.LifetimeCancelPending.pending.value).isFalse()
+        // Play still reporting it as renewing does not bring the prompt back.
+        fixture.repository.restorePurchase()
+        runCurrent()
+        assertThat((fixture.repository.subscriptionStatus.value as SubscriptionStatus.Subscribed).isAutoRenewing).isFalse()
+        assertThat(sent).hasSize(1)
+    }
+
+    @Test fun failedServerCancelKeepsThePromptAndRetriesOnlyAfterAnHour() = runTest {
+        com.healthmd.domain.billing.LifetimeCancelPending.mark()
+        var calls = 0
+        var now = NOW
+        val fixture = fixture(backgroundScope, cached = false,
+            purchases = listOf(purchase(PurchasePlan.YEARLY), purchase(PurchasePlan.LIFETIME)),
+            now = { now }, canceller = { _, _ -> calls++; false })
+        fixture.repository.restorePurchase()
+        runCurrent()
+        assertThat(calls).isEqualTo(1)
+        assertThat(fixture.repository.lifetimeAutoCancel.value).isEqualTo(com.healthmd.domain.billing.LifetimeAutoCancel.FAILED)
+        val status = fixture.repository.subscriptionStatus.value
+        assertThat(com.healthmd.domain.billing.LifetimeCancelPolicy.action(
+            status, purchaseOrRestorePending = true, noticeAlreadyShown = false,
+            autoCancel = fixture.repository.lifetimeAutoCancel.value,
+        )).isEqualTo(com.healthmd.domain.billing.LifetimeCancelPolicy.Action.OPEN_PLAY)
+        fixture.repository.restorePurchase(); runCurrent()
+        assertThat(calls).isEqualTo(1)
+        now += 61 * 60 * 1000L
+        fixture.repository.restorePurchase(); runCurrent()
+        assertThat(calls).isEqualTo(2)
+        com.healthmd.domain.billing.LifetimeCancelPending.clear()
+    }
+
+    @Test fun markerIsClearedWhenARestoreOrFullSnapshotFindsNothingRenewingBesideLifetime() = runTest {
+        var calls = 0
+        for (owned in listOf(listOf(PurchasePlan.YEARLY), listOf(PurchasePlan.LIFETIME), emptyList())) {
+            com.healthmd.domain.billing.LifetimeCancelPending.mark()
+            val fixture = fixture(backgroundScope, cached = false, purchases = owned.map { purchase(it) },
+                canceller = { _, _ -> calls++; true })
+            fixture.repository.restorePurchase()
+            runCurrent()
+            assertThat(com.healthmd.domain.billing.LifetimeCancelPending.pending.value).isFalse()
+        }
+        // Nothing renewed beside Lifetime, so no token was ever sent.
+        assertThat(calls).isEqualTo(0)
+    }
+
+    @Test fun noServerCancelWithoutThisSessionsPurchaseOrRestore() = runTest {
+        com.healthmd.domain.billing.LifetimeCancelPending.clear()
+        var calls = 0
+        val fixture = fixture(backgroundScope, cached = false,
+            purchases = listOf(purchase(PurchasePlan.YEARLY), purchase(PurchasePlan.LIFETIME)),
+            canceller = { _, _ -> calls++; true })
+        fixture.repository.restorePurchase()
+        runCurrent()
+        assertThat(calls).isEqualTo(0)
+    }
+
     @Test fun grandfatheredSubscriptionRetainsIndependentAccessThroughDateReadAndLapse() = runTest {
         val fixture = fixture(backgroundScope, cached = false, legacyGrant = true,
             purchases = listOf(purchase(PurchasePlan.YEARLY)),
@@ -339,7 +408,7 @@ class BillingRevocationTest {
         assertThat(fixture.repository.restorePurchase()).isTrue()
         // Weekly still bills, so it is presented (with included access), never hidden behind Lifetime.
         assertThat(fixture.repository.subscriptionStatus.value).isEqualTo(
-            SubscriptionStatus.Subscribed(PurchasePlan.WEEKLY, isAutoRenewing = true, hasIncludedAccess = true),
+            SubscriptionStatus.Subscribed(PurchasePlan.WEEKLY, isAutoRenewing = true, hasIncludedAccess = true, ownsLifetime = true),
         )
         assertThat(fixture.repository.isPermanentlyUnlocked.value).isTrue()
     }
@@ -531,6 +600,7 @@ class BillingRevocationTest {
         verifier: PlaySubscriptionVerifier? = null,
         now: () -> Long = { NOW },
         trialReminders: TrialReminderScheduler = RecordingTrialReminders(),
+        canceller: com.healthmd.domain.billing.PlaySubscriptionCanceller? = null,
     ): Fixture {
         val app = ApplicationProvider.getApplicationContext<Context>()
         val prefs = app.getSharedPreferences("healthmd_purchase_prefs", Context.MODE_PRIVATE)
@@ -556,7 +626,7 @@ class BillingRevocationTest {
         every { client.queryPurchasesAsync(any(), any<PurchasesResponseListener>()) } answers {
             secondArg<PurchasesResponseListener>().onQueryPurchasesResponse(result(responseCode), purchases)
         }
-        return Fixture(BillingRepositoryImpl(context, settings, client, scope, verifier, now, trialReminders), prefs, purchased, client)
+        return Fixture(BillingRepositoryImpl(context, settings, client, scope, verifier, now, trialReminders, canceller), prefs, purchased, client)
     }
 
     private companion object {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">익명 설정 통계는 Health.md 개선에 도움이 됩니다. 설정에서 끌 수 있습니다.</string>
+    <string name="milestones_welcome_prompt">Health.md 개선을 위해 익명 설정 통계를 공유할까요?</string>
+    <string name="milestones_allow">허용</string>
+    <string name="milestones_decline">괜찮습니다</string>
+    <string name="milestones_settings_title">익명 설정 통계 공유</string>
+    <string name="milestones_settings_body">어떤 설정 단계까지 진행했는지 셉니다. 건강 데이터나 식별자는 없습니다.</string>
+    <string name="milestones_privacy_summary">익명 통계</string>
+</resources>

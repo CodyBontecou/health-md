@@ -11,6 +11,38 @@ import XCTest
 
 final class ScheduleDateMathTests: XCTestCase {
 
+    func testLegacyWakeSelectsLaterTodayRefreshAfterDailySuccess() {
+        let daily = date(2026, 3, 15, 8)
+        let refresh = date(2026, 3, 15, 11)
+        for includeToday in [false, true] {
+            var schedule = ExportSchedule(
+                isEnabled: true, preferredHour: 8, includeToday: includeToday,
+                todayRefreshEnabled: true, todayRefreshIntervalHours: 3,
+                lastExportDate: daily, lastTodayRefreshDate: daily
+            )
+            let morning = ScheduleDateMath.DueScheduledOccurrence(kind: .completedDay, fireDate: daily)
+            func selected(at now: Date) -> ScheduleDateMath.DueScheduledOccurrence? {
+                ScheduleDateMath.legacyWakeOccurrence(schedule: schedule, now: now, calendar: Self.cal)
+            }
+
+            // No new refresh yet. Preserve the existing candidate so the runner
+            // can distinguish an already-exported day from an empty schedule.
+            XCTAssertEqual(selected(at: date(2026, 3, 15, 10)), morning)
+            XCTAssertEqual(selected(at: refresh), .init(kind: .todayRefresh, fireDate: refresh))
+
+            schedule.lastExportDate = date(2026, 3, 14, 8)
+            XCTAssertEqual(selected(at: refresh), morning, "An unfinished daily run still comes first")
+            schedule.lastExportDate = daily
+            schedule.lastTodayRefreshDate = refresh
+            XCTAssertEqual(selected(at: refresh), morning)
+            schedule.lastTodayRefreshDate = daily
+            schedule.todayRefreshEnabled = false
+            XCTAssertEqual(selected(at: refresh), morning)
+            schedule.isEnabled = false
+            XCTAssertNil(selected(at: refresh))
+        }
+    }
+
     func testMinuteRefreshBoundariesDeduplicateWithoutAdvancingCompletedDays() throws {
         for minutes in [30, 60] {
             let start = date(2026, 3, 15, 8, 15)

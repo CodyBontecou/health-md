@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s đã được cập nhật</string>
+    <string name="changelog_title">Nhật ký thay đổi</string>
+    <string name="changelog_media">Phương tiện</string>
+    <string name="changelog_added">Đã thêm</string>
+    <string name="changelog_changed">Đã thay đổi</string>
+    <string name="changelog_fixed">Đã sửa</string>
+    <string name="changelog_removed">Đã xóa</string>
+    <string name="changelog_security">Bảo mật</string>
+    <string name="changelog_show_video">Hiện video</string>
+    <string name="changelog_hide_video">Ẩn video</string>
+    <string name="changelog_show_gif">Hiện GIF</string>
+    <string name="changelog_hide_gif">Ẩn GIF</string>
+    <string name="changelog_show_image">Hiện ảnh</string>
+    <string name="changelog_hide_image">Ẩn ảnh</string>
+    <string name="changelog_badge_video">VIDEO</string>
+    <string name="changelog_badge_image">ẢNH</string>
+    <string name="changelog_full">Toàn bộ nhật ký thay đổi</string>
+    <string name="changelog_done">Xong</string>
+    <string name="changelog_play">Phát</string>
+    <string name="changelog_pause">Tạm dừng</string>
+    <string name="changelog_settings_subtitle">Đọc nhật ký thay đổi</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="milestones_welcome_notice">பெயரற்ற அமைவு எண்ணிக்கைகள் Health.md ஐ மேம்படுத்த உதவுகின்றன. அமைப்புகளில் முடக்கலாம்.</string>
+    <string name="milestones_welcome_prompt">Health.md ஐ மேம்படுத்த பெயரற்ற அமைவு எண்ணிக்கைகளைப் பகிரவா?</string>
+    <string name="milestones_allow">அனுமதி</string>
+    <string name="milestones_decline">வேண்டாம்</string>
+    <string name="milestones_settings_title">பெயரற்ற அமைவு எண்ணிக்கைகளைப் பகிர்</string>
+    <string name="milestones_settings_body">எந்த அமைவு படிகள் எட்டப்பட்டன என்பதை எண்ணுகிறது. ஆரோக்கியத் தரவோ அடையாளங்காட்டிகளோ இல்லை.</string>
+    <string name="milestones_privacy_summary">பெயரற்ற எண்ணிக்கைகள்</string>
+</resources>

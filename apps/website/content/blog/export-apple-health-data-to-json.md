@@ -58,7 +58,7 @@ Health.md writes JSON in a folder you choose, one file per day. Follow [your fir
 
 Data Detail sets how much each file holds: **Summary** (compact daily values), **Detailed Time-Series** (adds timestamped samples) or **Lossless Health Records** (adds the canonical HealthKit record archive). See [formats](/docs/format/).
 
-Scheduled exports are possible, but iOS treats run times as targets and can't read Health data while the iPhone is locked. See [automatic exports](/blog/automatically-export-apple-health-data/) for the limits and how to verify a run. Your first export is free; later exports need a trial, subscription or Lifetime access ([plans](/docs/paywall/)).
+To run it every day, follow the [daily auto-export tutorial](/blog/automatically-export-apple-health-data/). Scheduled exports are possible, but iOS treats run times as targets and can't read Health data while the iPhone is locked. See [automatic exports](/blog/automatically-export-apple-health-data/) for the limits and how to verify a run. Your first export is free; later exports need a trial, subscription or Lifetime access ([plans](/docs/paywall/)).
 
 ## What does the JSON look like?
 

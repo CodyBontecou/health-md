@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">Buka Format</string>
     <string name="composer_preview_on_save">Saat Disimpan</string>
     <string name="frontmatter_fields_ownership_note">Hanya kolom dari metrik yang Anda ekspor yang tercantum; pilih metrik di Metrik. Kolom yang dimatikan di sini tidak masuk frontmatter, dan datanya tetap ada di isi catatan.</string>
+    <string name="day_page_view_source">Sumber</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Dirender oleh plugin Health.md Visualizations untuk Obsidian.</string>
+    <string name="obsidian_preview_no_data">File ini tidak memiliki data Health.md untuk divisualisasikan.</string>
+    <string name="obsidian_preview_unavailable">Visualisasi tidak tersedia.</string>
+    <string name="obsidian_preview_rollup_only">Grafik ini memerlukan ringkasan rekapitulasi Health.md.</string>
+    <string name="obsidian_preview_multi_day_only">Grafik ini membandingkan beberapa hari; catatan ini hanya memiliki satu hari.</string>
+    <string name="obsidian_preview_needs_samples">Grafik ini memerlukan baris sampel yang tidak disertakan dalam catatan ini.</string>
 </resources>

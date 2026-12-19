@@ -12,7 +12,7 @@ import com.healthmd.domain.repository.PurchasePlan
  *
  * `adb shell am start -n com.healthmd.android/com.healthmd.presentation.MainActivity --es previewSubscriptionStatus yearly`
  *
- * Values: free, weekly, yearly, weekly_canceled, yearly_canceled, lifetime, included,
+ * Values: free, weekly, yearly, weekly_canceled, yearly_canceled, lifetime, yearly_lifetime (Lifetime plus a renewing Yearly), included,
  * ended_weekly, ended_yearly. Add `_dated` to a weekly or yearly value to show a sample verified
  * date (5 days out for Weekly, 300 for Yearly). `weekly_offer` shows the Weekly -> Yearly card
  * with sample prices. Release builds ignore it.
@@ -28,8 +28,17 @@ object SubscriptionStatusPreview {
     var switchOffer: YearlySwitchOffer? = null
         private set
 
+    private val liveStatus = kotlinx.coroutines.flow.MutableStateFlow<SubscriptionStatus?>(null)
+
+    /**
+     * The preview as a flow, so a debug-only `healthmd-qa://preview?status=...` link (e2e build)
+     * can seed a state after launch; Argent's Android `launch` cannot pass intent extras.
+     */
+    val live: kotlinx.coroutines.flow.StateFlow<SubscriptionStatus?> = liveStatus
+
     fun configure(requested: String?) {
         status = if (BuildConfig.DEBUG) parse(requested) else null
+        liveStatus.value = status
         switchOffer = if (BuildConfig.DEBUG && requested?.trim()?.lowercase()?.startsWith("weekly_offer") == true) {
             YearlySwitchOffer(introductoryFormattedPrice = "$19.99", recurringFormattedPrice = "$29.99")
         } else {
@@ -55,6 +64,9 @@ object SubscriptionStatusPreview {
         "weekly_canceled" -> SubscriptionStatus.Subscribed(PurchasePlan.WEEKLY, isAutoRenewing = false)
         "yearly_canceled" -> SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, isAutoRenewing = false)
         "lifetime" -> SubscriptionStatus.Lifetime
+        "yearly_lifetime" -> SubscriptionStatus.Subscribed(
+            PurchasePlan.YEARLY, isAutoRenewing = true, hasIncludedAccess = true, ownsLifetime = true,
+        )
         "included" -> SubscriptionStatus.IncludedAccess
         "ended_weekly" -> SubscriptionStatus.Ended(PurchasePlan.WEEKLY)
         "ended_yearly" -> SubscriptionStatus.Ended(PurchasePlan.YEARLY)

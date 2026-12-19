@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Cancela también tu suscripción</string>
+    <string name="lifetime_warning_body">Ya tienes una suscripción que se renueva. Comprar Lifetime no la cancela, así que seguirían cobrándote. Tras la compra, Health.md te lleva a Google Play para cancelarla.</string>
+    <string name="lifetime_warning_continue">Continuar</string>
+    <string name="lifetime_notice_title">Tu suscripción sigue renovándose</string>
+    <string name="lifetime_notice_body">Tienes Lifetime, así que ya no necesitas una suscripción. Google Play sigue cobrándola hasta que la canceles.</string>
+    <string name="lifetime_notice_cancel">Cancelar suscripción</string>
+    <string name="lifetime_notice_dismiss">Ahora no</string>
+</resources>

@@ -1,6 +1,6 @@
 # Samsung Health export claim verification
 
-Verified: 2026-11-22 by Claude Code (agent), method: traced.
+Verified: 2026-12-19 by Claude Code (agent), method: traced.
 
 No Samsung device, watch, Health Connect permission flow, app export, spreadsheet interaction or visual QA was executed. Claims trace current official Samsung/Google documentation and the existing Health.md producer, fixtures and user guides. No API, schema, native feature or public capability changed.
 
@@ -23,3 +23,5 @@ No Samsung device, watch, Health Connect permission flow, app export, spreadshee
 
 - [x] 2026-11-22 reviewer fixes: troubleshooting file-split bullet now says data "may be split"; GPX table row and FAQ no longer imply an in-app GPX option exists (unconfirmed, varies by version); Excel FAQ is conditional on the download's contents. Not executed.
 - [x] 2026-11-22: table row for Samsung files made conditional on CSV being present; description no longer promises to say what the download contains.
+
+- [x] 2026-12-19 refresh: title drops GPX; goal table, PDF section and new-phone section. Steps for Download personal data and the Erase warning (erasing deletes data on the phone and the Samsung Health server) repeat https://www.samsung.com/us/support/answer/ANS10001379/. PDF steps (Home → Health records → ⋮ More options → Export health records → period, categories, health system → Export → Share), the b.well provider-records prerequisite (Samsung's US page) and the up-to-24-hours note repeat https://www.samsung.com/us/support/answer/ANS10003847/. New-phone sync steps (Samsung Cloud / Samsung account sync, sync before switching, same account on new phone, labels vary by version/region) repeat https://samsung.com/us/support/answer/ANS10001399. "Check before erasing" is advice, not a Samsung claim; no completeness promised. Computer row: copying the folder by USB or file sync is generic advice, no file format asserted. GPX: Samsung documents none, no claim made. Apple Health FAQ wording unchanged. Inbound anchor text updated in best-health-connect-export-apps and what-is-health-connect. Privacy and Cloud pilot wording unchanged. Samsung pages not re-fetched in this run; steps taken from the issue brief's cited paths. Not executed on a device.

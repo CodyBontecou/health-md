@@ -1,10 +1,10 @@
 ---
-title: "How to export WHOOP data (CSV), and what the export leaves out"
-description: "Export WHOOP data as CSV from the app. The files have no step count, so get WHOOP steps as daily CSV, JSON or Markdown files from your phone."
-lead: "WHOOP emails you a set of CSV files, usually within 24 hours. Here is the exact menu path, what each file contains, what is missing (steps, strength sets, HRV in Apple Health), and how to get WHOOP steps into daily files."
+title: "How to export WHOOP data (2026): CSV steps, gaps, daily files"
+description: "Export WHOOP data: open Data Export in the app and get CSVs by email. No step count in them. Get daily files via Apple Health or Health Connect."
+lead: "WHOOP's Data Export emails you CSV files, but each request is a one-off and the files have no step count. Here are WHOOP's two published menu paths, what the files leave out, and how to get one file per day automatically."
 date: "2026-10-30"
-updated: "2026-11-19"
-verified: "2026-11-19"
+updated: "2026-12-15"
+verified: "2026-12-15"
 verified_by: "Claude (agent)"
 verified_method: traced
 platform: both
@@ -21,9 +21,18 @@ tags:
   - health-connect
 ---
 
-**To export WHOOP data, open the WHOOP app and tap More. On iPhone go to App Settings → Data Export; on Android go straight to Data Export. Confirm your email and tap Create Export.** WHOOP emails a download link, usually within 24 hours, and the link expires after 7 days. The download is a set of CSV files. These steps come from WHOOP's [How to Export Your Data](https://support.whoop.com/s/article/How-to-Export-Your-Data?language=en_US) article, checked on November 19, 2026.
+**To export WHOOP data, open Data Export in the WHOOP app and request a CSV export; WHOOP emails you a download link.** WHOOP's support article says iPhone users tap More → App Settings → Data Export, confirm their email and tap Create Export, with the link arriving within about 24 hours and expiring after 7 days. WHOOP's newer The Locker post describes Data Export with a **date range** to choose, an email that usually arrives within minutes (up to 24 hours for large or full-history requests), and downloads from the app or the web dashboard. The two pages differ, so both are given here; checked December 15, 2026.
 
-You don't need Health.md for that download. Read on if you need to know what the files contain, or if you already exported and found your step count missing.
+You don't need Health.md for that download. Read on for what the files leave out, and for how to get a file every day without asking again.
+
+## Quick answer: which route do you need?
+
+| You want | Do this |
+| --- | --- |
+| Your full WHOOP history | WHOOP Data Export (pick a date range if your app shows one) |
+| A one-off spreadsheet | The same WHOOP CSVs, opened in Excel or Google Sheets |
+| **A file every day, automatically** | WHOOP → Apple Health or Health Connect → Health.md schedule |
+| Recovery or Strain scores | WHOOP's CSVs or the WHOOP Developer API |
 
 ## What's in the WHOOP export
 
@@ -40,27 +49,27 @@ Users who have posted about their exports in the WHOOP Community name the files 
 
 ## What the WHOOP export leaves out
 
-These gaps are as of November 19, 2026. WHOOP can change its export, so check the headers in your own files.
+These gaps are as of December 15, 2026. WHOOP can change its export, so check the headers in your own files.
 
 - **Step count.** WHOOP's file table lists no steps. Members report the same gap in the WHOOP Community: one [user report from April 2026](https://www.community.whoop.com/t/exporting-step-count/14416) says the exported CSVs contain no step count, and a [September 2026 user request](https://www.community.whoop.com/t/expose-step-count-in-the-developer-api-and-the-data-export/16226) says none of the four CSVs has a steps column. A later post in that thread, and a separate [community announcement](https://www.community.whoop.com/t/step-count-now-available-in-the-whoop-developer-api/16424), say that from September 23, 2026, cycles in the WHOOP **Developer API** include a `step_count` field. Neither post says the CSV export gained a steps column.
 - **Strength-training detail.** The Workouts file is described as name, duration, strain, heart rate zones, energy burned and GPS. WHOOP's table lists no sets, reps or weights.
 - **HRV in Apple Health.** This one isn't about the CSV, but people often look for it. WHOOP's [Apple Health article](https://support.whoop.com/s/article/Apple-Health-Integration?language=en_US) says WHOOP does not export HRV to Apple Health, because Apple Health stores SDNN and WHOOP calculates RMSSD. Your HRV stays in the Physiological Cycles CSV.
 - **Membership-dependent data.** WHOOP MG data (ECG, IHRN and Blood Pressure Insights) is part of the additional WHOOP Life exports, not the standard set.
 
-## Choose your route
+## Can WHOOP export automatically every day?
 
-| You want | Start with |
-| --- | --- |
-| WHOOP's recovery, strain, sleep, workout and journal history | WHOOP's native CSV export (above) |
-| Steps or other daily totals WHOOP doesn't put in the CSV | WHOOP → Apple Health or Health Connect, then Health.md |
-| Selected shared records as daily files or Obsidian notes | Apple Health or Health Connect, then Health.md |
-| WHOOP-specific scores missing from the shared health store | WHOOP's native files or the WHOOP Developer API |
+**No. WHOOP has no scheduled export: each Data Export is a request you make by hand.** Neither WHOOP's support article nor The Locker post describes a schedule. In the WHOOP Community, a [user report from November 4, 2026](https://www.community.whoop.com/t/can-whoop-automatically-email-our-daily-data/16727) asks whether WHOOP can email yesterday's data every morning; the thread shows no reply from WHOOP. That is one member's question, not a WHOOP statement. Third-party tools that call the WHOOP Developer API exist as a category; they are not part of Health.md and this page doesn't endorse any.
 
-WHOOP's CSVs and a Health.md daily file have different structures. Don't append them into one table just because both end in .csv. Health.md does not import WHOOP's CSV files.
+**Health.md route.** WHOOP can share some categories to Apple Health (iPhone) or Health Connect (Android). Health.md reads what is in that store and, on a [schedule](/docs/scheduling/), writes one CSV, JSON or Markdown file per day, with completed-day lookback. See [automatically export Apple Health data](/blog/automatically-export-apple-health-data/) for how scheduling behaves on iPhone.
 
-## Get WHOOP steps as daily files
+What reaches the health store, per WHOOP: on Apple Health, workouts, active energy, heart rate, sleep, resting heart rate, respiratory rate, blood oxygen and steps if enabled; on Health Connect, exercise, calories, steps, sleep, resting heart rate, respiratory rate and blood oxygen. **Recovery and Strain scores are not on those lists**, and WHOOP doesn't send HRV to Apple Health (SDNN vs RMSSD; see [exporting HRV](/blog/export-apple-health-hrv/)). Health.md does not read WHOOP's cloud, does not import WHOOP's CSV files and does not recreate Recovery, Strain or HRV.
 
-WHOOP writes steps to your phone's health store when you turn that on. Health.md reads them from there and saves each day as a CSV, JSON or Markdown file.
+- [Get Health.md for iPhone](https://apps.apple.com/us/app/health-md/id6757763969)
+- [Get Health.md on Google Play](https://play.google.com/store/apps/details?id=com.healthmd.android)
+
+Run one completed day by hand before you turn on the schedule.
+
+## Set it up: WHOOP to daily files
 
 ### 1. Turn on WHOOP sharing
 
@@ -80,9 +89,6 @@ Sync WHOOP, then open Apple Health or Health Connect and check that steps (or wh
 
 If the records you need appear in Apple Health or Health Connect, Health.md can save them as files:
 
-- [Get Health.md for iPhone](https://apps.apple.com/us/app/health-md/id6757763969)
-- [Get Health.md on Google Play](https://play.google.com/store/apps/details?id=com.healthmd.android)
-
 1. Grant read access to the metrics you checked. On Android, choose the **Health Connect** source.
 2. Pick a writable folder, a small set of metrics and the completed day.
 3. Choose **CSV** for a spreadsheet, **JSON** for a script or **Markdown** for notes.
@@ -90,7 +96,11 @@ If the records you need appear in Apple Health or Health Connect, Health.md can 
 
 A date range produces one file per day. The [iPhone CSV walkthrough](/apple-health-to-csv/) and [Android setup guide](/docs/android/) cover the controls. For a journal, use [Apple Health to Obsidian](/blog/export-apple-health-data-to-obsidian/) or [Health Connect to Obsidian](/blog/export-health-connect-to-obsidian/). The [steps export guide](/blog/export-apple-health-steps-data/) explains how a daily step total is calculated.
 
-### Why the totals can differ from WHOOP's app
+### 4. Turn on the schedule
+
+After the one-day export looks right, set up the schedule as described in the [scheduling docs](/docs/scheduling/). iOS treats the time as a target, so check the history if a day is missing.
+
+## Why the totals can differ from WHOOP's app
 
 WHOOP counts steps per **physiological cycle**, from when you wake up until you next wake up, according to the [Developer API step-count announcement](https://www.community.whoop.com/t/step-count-now-available-in-the-whoop-developer-api/16424). A Health.md daily file covers a calendar day, and the health store may also hold steps from your phone, watch or other apps. So the numbers won't always match WHOOP's own display. Compare the same date, timezone and sources before treating a difference as an error.
 
@@ -118,13 +128,21 @@ The optional single-owner Health.md Cloud pilot retains only API exports intenti
 
 ## Common questions
 
+### Can WHOOP export automatically?
+
+No. WHOOP's support article and The Locker post describe on-request exports only. To get daily files, share WHOOP data to Apple Health or Health Connect and schedule a Health.md export; that covers only what WHOOP writes to the store, not Recovery or Strain.
+
+### Can I export WHOOP data from a computer?
+
+The Locker post says you can download your data from the WHOOP app or the web dashboard. It doesn't give the dashboard's menu steps, so this page doesn't either; WHOOP's support article describes only the app.
+
 ### Does the WHOOP export include steps?
 
-Not as of November 19, 2026. WHOOP's list of export files has no step count, and members report that the CSVs contain none. A WHOOP Community announcement says the Developer API added a step_count field to cycles in September 2026. To get steps as a file, share them to Apple Health or Health Connect and export them from there.
+Not as of December 15, 2026. WHOOP's list of export files has no step count, and members report that the CSVs contain none. A WHOOP Community announcement says the Developer API added a step_count field to cycles in September 2026. To get steps as a file, share them to Apple Health or Health Connect and export them from there.
 
 ### What format is the WHOOP export?
 
-CSV. WHOOP emails a link to several CSV files (Physiological Cycles, Sleeps, Workouts and Journal Entries) that open in Excel, Google Sheets or any spreadsheet tool. The link expires after 7 days; request a new export if it does.
+CSV. WHOOP emails a link to several CSV files (Physiological Cycles, Sleeps, Workouts and Journal Entries) that open in Excel, Google Sheets or any spreadsheet tool. WHOOP's support article says the link expires after 7 days; request a new export if it does.
 
 ### Can I export WHOOP HRV to Apple Health?
 
@@ -132,6 +150,6 @@ No. WHOOP says it does not export HRV to Apple Health, because Apple Health uses
 
 ### How long does a WHOOP data export take?
 
-WHOOP says most requests are processed within 24 hours. If the email hasn't arrived after that, check your spam folder or contact WHOOP Member Support.
+WHOOP's support article says most requests are processed within 24 hours. The Locker post says the email usually arrives within minutes, and large or full-history requests can take up to 24 hours. If it hasn't arrived after that, check spam or contact WHOOP Member Support.
 
 For a similar wearable, see the [Oura export guide](/blog/export-oura-data/).

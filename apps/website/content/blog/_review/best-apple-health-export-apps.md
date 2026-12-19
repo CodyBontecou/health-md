@@ -1,6 +1,6 @@
 # Best Apple Health export apps claim verification
 
-Verified: 2026-12-06 by Codex (agent), method: traced.
+Verified: 2026-12-14 (re-checked; first published 2026-12-06) by Codex (agent), method: traced.
 
 Documentation comparison only. No competitor app was installed or run; no device or browser QA of competitor behavior. No prices are quoted. "Not stated" cells mean the cited sources did not say; no claim is made that an app lacks the feature.
 
@@ -22,3 +22,12 @@ Documentation comparison only. No competitor app was installed or run; no device
 - [x] First export free, weekly/yearly with 7-day trial for eligible subscribers, Lifetime: `docs-src/src/content/docs/paywall.md`.
 - [x] Cloud wording follows the site rule (opt-in, single-owner, not generally available, no public signup): `privacy-policy.html#retention`, existing guides.
 - [x] Does not import XML archives: see `content/blog/_review/apple-health-xml-export.md`.
+
+### Refresh 2026-12-14
+
+- [x] Re-checked on 2026-12-14: Health Auto Export App Store listing (formats now include PDF; destinations, Basic one-time/Premium split, automatic integration exports under Premium, 7-day trial, MCP server, iPhone/iPad/Mac/Apple Vision platforms): https://apps.apple.com/us/app/health-auto-export-json-csv/id1115567069 . No prices quoted.
+- [x] Re-checked HealthSave (CSV/JSON free for up to 7 days, first Doctor Visit Pack free, Pro one-time not subscription, sync to own server, no account/no cloud): https://healthsave.app .
+- [x] Re-checked HealthExport (CSV, record-level vs aggregated, GPX routes, Remote requires subscription, hosted MCP): https://healthexport.app . PDF/FIT mentions unchanged from the App Store listing already cited.
+- [x] "Best for" labels (table, H2s, "Which should I choose?", FAQ) are labels, each backed by the sources above: Apple free XML export (Apple guide); Health.md daily notes/folder CSV/JSON/Android from the Health.md claims above; Health Auto Export destinations; HealthSave doctor PDF and one-time Pro; HealthExport record-level CSV and GPX. No quality or performance claims are made.
+- [x] Health.md App Store link https://apps.apple.com/us/app/health-md/id6757763969 matches the one in `content/blog/export-health-data-without-the-cloud.md`.
+- [x] Inbound links added in `connect-apple-health-to-chatgpt-or-claude.md` and `export-health-data-without-the-cloud.md`.

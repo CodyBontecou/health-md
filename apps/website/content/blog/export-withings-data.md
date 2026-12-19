@@ -11,7 +11,7 @@ platform: both
 category: "Workflow guide"
 related:
   - export-apple-health-data-to-obsidian
-  - export-cronometer-data
+  - withings-to-apple-health
   - export-apple-health-weight-data
 draft: false
 tags:
@@ -61,7 +61,7 @@ Use the **export** direction in Withings. Importing Apple Health or Health Conne
 
 ### On iPhone
 
-Follow [Withings' Apple Health export guide](https://support.withings.com/hc/en-us/articles/46746224229777-Partner-Apps-Apple-Health-Exporting-Withings-data-into-Apple-Health): open **Profile → Settings → Export health data to Apple Health**, then choose the categories to share.
+Follow [Withings' Apple Health export guide](https://support.withings.com/hc/en-us/articles/46746224229777-Partner-Apps-Apple-Health-Exporting-Withings-data-into-Apple-Health): open **Profile → Settings → Export health data to Apple Health**, then choose the categories to share. For the full sync walkthrough and fixes, see [Connect Withings to Apple Health](/blog/withings-to-apple-health/).
 
 Withings documents refreshing by opening its app, opening Apple Health, then returning to Withings and pulling down on Home. Check a completed day's actual records in Apple Health. A connected status alone is insufficient.
 
