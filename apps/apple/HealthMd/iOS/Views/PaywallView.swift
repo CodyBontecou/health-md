@@ -14,6 +14,8 @@ struct PaywallView: View {
     @State private var showClinicAccess = false
     /// Apple's in-app sheet, so App Store retention messages and offers can appear on cancel.
     @State private var showManageSubscriptions = false
+    /// Debug UI tests only: remembers the cancel step was requested, since Apple's sheet hides this tree.
+    @State private var cancelStepRequested = false
 
     private let context: PaywallContext
     private let allowsDismissal: Bool
@@ -230,6 +232,14 @@ struct PaywallView: View {
             systemImage: purchaseManager.isFamilyUnlocked ? "person.3.fill" : "checkmark.seal.fill",
             tone: .success
         )
+        #if DEBUG
+        if TestMode.simulatesPurchases && cancelStepRequested {
+            Text(verbatim: "Cancel step offered")
+                .glassFont(.caption)
+                .foregroundStyle(glassPalette.muted)
+                .accessibilityIdentifier(AccessibilityID.Paywall.cancelStepOffered)
+        }
+        #endif
         if let renewal = purchaseManager.subscriptionRenewal, purchaseManager.lifetimeSwitchOption != nil {
             Text(renewal.label())
                 .glassFont(.caption)
@@ -427,6 +437,12 @@ struct PaywallView: View {
         Task {
             await purchaseManager.purchase(option, source: .paywall(context))
             if purchaseManager.shouldOfferCancelAfterSwitch(to: option) {
+                cancelStepRequested = true
+                #if DEBUG
+                // Apple's sheet is system UI that needs the network and an Apple ID and can take
+                // 40 s to appear, so simulated-purchase UI tests assert the marker instead.
+                if TestMode.simulatesPurchases { return }
+                #endif
                 showManageSubscriptions = true
             }
         }

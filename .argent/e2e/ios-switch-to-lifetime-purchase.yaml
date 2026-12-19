@@ -1,8 +1,10 @@
 # ios-switch-to-lifetime-purchase: a Yearly subscriber taps Switch to Lifetime in plan management.
-# The purchase is granted, Apple's manage-subscriptions sheet opens (the cancel step, so the
-# subscription is not billed twice; in the simulator it shows "Cannot Connect" because there is no
-# Apple ID, which still proves it was presented) and, once it is closed, plan management reads
-# Lifetime active with no switch offer.
+# The purchase is granted, the app requests the cancel step (Apple's manage-subscriptions sheet, so
+# the subscription is not billed twice) and plan management then reads Lifetime active with no
+# switch offer. In a simulated-purchase launch the app records the request as a debug marker
+# (paywall.cancelStepOffered) and does NOT present Apple's sheet: it is system UI that needs the
+# network and an Apple ID and took 7-40 s to appear. The sheet itself was seen opening on the
+# simulator ("Cannot Connect") but is not asserted here.
 #
 # NOT a real StoreKit transaction: the simulator has no sandbox account here, so the debug UI-test
 # launch (-UITEST_SIMULATE_PURCHASES true, TestMode.simulatesPurchases) records the Lifetime
@@ -46,7 +48,7 @@ steps:
       selector:
         identifier: glass.settings.plan
       timeoutMs: 10000
-  - tap: { x: 0.5, y: 0.201 }
+  - tap: { x: 0.5, y: 0.201 } # glass.settings.plan (describe point; the runner tree has no ids for SwiftUI controls)
   - tool: await-ui-element
     args:
       condition: text
@@ -58,21 +60,14 @@ steps:
   - await: { idle: true }
   - echo: Switch to Lifetime
   - tap: { x: 0.5, y: 0.872 } # paywall.switchToLifetimeButton (describe point; pinned bar)
-  - echo: Apple's manage-subscriptions sheet opens (the cancel step). Its close button has an id
-  - tool: await-ui-element
-    args:
-      condition: visible
-      selector:
-        identifier: right_bar_button_item
-      timeoutMs: 10000
-  - tool: await-ui-element
-    args:
-      condition: visible
-      selector:
-        text: Cannot Connect
-      timeoutMs: 5000
-  - tap: { x: 0.905, y: 0.114 } # the sheet's close button (right_bar_button_item)
   - await: { idle: true }
+  - echo: The app recorded that the cancel step (the manage-subscriptions sheet) was offered
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: paywall.cancelStepOffered
+      timeoutMs: 15000
   - echo: Lifetime is granted. Plan management reads Lifetime active and no longer offers a switch
   - tool: await-ui-element
     args:

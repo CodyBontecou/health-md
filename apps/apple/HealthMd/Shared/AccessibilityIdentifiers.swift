@@ -126,6 +126,7 @@ enum AccessibilityID {
         static let familyUnlockButton = "paywall.familyUnlockButton"
         static let switchToLifetimeButton = "paywall.switchToLifetimeButton"
         static let renewalLabel = "paywall.renewalLabel"
+        static let cancelStepOffered = "paywall.cancelStepOffered"
         static let restoreButton = "paywall.restoreButton"
         static let dismissButton = "paywall.dismissButton"
         static let title = "paywall.title"

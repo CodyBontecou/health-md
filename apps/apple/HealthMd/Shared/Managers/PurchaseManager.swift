@@ -41,6 +41,8 @@ final class PurchaseManager: ObservableObject {
     var isIndividualUnlocked: Bool { false }
     var isFamilyUnlocked: Bool { false }
     var canBuyFamilyUpgrade: Bool { false }
+    /// nil by design: release macOS is a free companion with no in-app purchases or subscriptions
+    /// (see the init comment "The Mac app is a free companion"), so there is nothing to switch from.
     var lifetimeSwitchOption: HealthMdPurchaseOption? { nil }
     func shouldOfferCancelAfterSwitch(to option: HealthMdPurchaseOption) -> Bool { false }
     func refreshSubscriptionRenewal() async {}
