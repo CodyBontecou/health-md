@@ -39,6 +39,8 @@ tags:
 
 New to Health Connect? See [what it is and whether you need it](/blog/what-is-health-connect/). Health Connect can contain records from several apps. A Health.md Health Connect export can therefore include other sources; review coverage before treating it as Samsung-only. The shared records are also a different representation from Samsung's downloaded files.
 
+<div id="download-samsungs-own-data"></div>
+
 ## Download Samsung's own data
 
 Open Samsung Health, then **⋮ More options → Settings → Download personal data → Download**. Follow the permission and Samsung account prompts. Samsung's instructions place the files in **My Files → Downloads → Samsung Health**. Screens differ by device and app version, so use [Samsung's current download instructions](https://www.samsung.com/us/support/answer/ANS10001379/) if a menu looks different. This guide's Health Connect workflow does not import that download or restore Samsung app state.
@@ -47,6 +49,8 @@ Open Samsung Health, then **⋮ More options → Settings → Download personal 
 
 That button is for daily CSV, JSON or Markdown files from Health Connect records you have confirmed are shared. You do not need it for Samsung's own download.
 
+<div id="export-samsung-health-records-as-a-pdf"></div>
+
 ## Export Samsung Health records as a PDF
 
 This is separate from Download personal data. In Samsung Health, go to **Home → Health records → ⋮ More options → Export health records**, choose the period, categories and health system, tap **Export**, then **Share** ([Samsung ANS10003847](https://www.samsung.com/us/support/answer/ANS10003847/)).
@@ -54,6 +58,8 @@ This is separate from Download personal data. In Samsung Health, go to **Home �
 - Health records are provider records added through b.well, according to Samsung's US page. You need them connected first, and Samsung says it can take up to 24 hours for them to appear.
 - The PDF holds those records only. It is not your step, sleep or workout history; for that, use Download personal data or the Health Connect route.
 - Availability and menu names may differ by country and version; follow Samsung's page if yours differs.
+
+<div id="move-samsung-health-data-to-a-new-phone"></div>
 
 ## Move Samsung Health data to a new phone
 
