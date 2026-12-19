@@ -1,0 +1,100 @@
+# ios-switch-to-lifetime-purchase: a Yearly subscriber taps Switch to Lifetime in plan management.
+# The purchase is granted, the app requests the cancel step (Apple's manage-subscriptions sheet, so
+# the subscription is not billed twice) and plan management then reads Lifetime active with no
+# switch offer. In a simulated-purchase launch the app records the request as a debug marker
+# (paywall.cancelStepOffered) and does NOT present Apple's sheet: it is system UI that needs the
+# network and an Apple ID and took 7-40 s to appear. The sheet itself was seen opening on the
+# simulator ("Cannot Connect") but is not asserted here.
+#
+# NOT a real StoreKit transaction: the simulator has no sandbox account here, so the debug UI-test
+# launch (-UITEST_SIMULATE_PURCHASES true, TestMode.simulatesPurchases) records the Lifetime
+# entitlement locally instead of calling StoreKit. The StoreKit mapping is covered by
+# PurchaseManagerTests; a real sandbox purchase still needs a person with a sandbox Apple ID.
+# Prerequisite: the Debug-iOS build installed as com.codybontecou.obsidianhealth.
+# Side effects: none persisted beyond the app's UI-test state (synthetic vault, no real data).
+version: 2
+requires:
+  platform: ios
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_SUBSCRIPTION_OPTION
+          - yearly
+          - -UITEST_SIMULATE_PURCHASES
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.attention
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: Open Settings (point tap; the floating tab bar has no selectable id), then the plan row
+  - tap: { x: 0.613, y: 0.896 }
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.settings.plan
+      timeoutMs: 10000
+  - tap: { x: 0.5, y: 0.201 } # glass.settings.plan (describe point; the runner tree has no ids for SwiftUI controls)
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: paywall.switchToLifetimeButton
+      expectedText: "Switch to Lifetime"
+      textMatch: equals
+      timeoutMs: 10000
+  - await: { idle: true }
+  - echo: Switch to Lifetime
+  - tap: { x: 0.5, y: 0.872 } # paywall.switchToLifetimeButton (describe point; pinned bar)
+  - await: { idle: true }
+  - echo: The app recorded that the cancel step (the manage-subscriptions sheet) was offered
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: paywall.cancelStepOffered
+      timeoutMs: 15000
+  - echo: Lifetime is granted. Plan management reads Lifetime active and no longer offers a switch
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: paywall.subtitle
+      expectedText: "Lifetime active"
+      textMatch: contains
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: paywall.switchToLifetimeButton
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: paywall.renewalLabel
+      timeoutMs: 3000
+  - echo: Lifetime owners are offered no subscription, only the Family Lifetime upgrade
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: paywall.familyUnlockButton
+      timeoutMs: 5000
+  - tool: screenshot
+    args: { scale: 0.5 }

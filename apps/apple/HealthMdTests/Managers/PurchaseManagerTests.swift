@@ -18,6 +18,47 @@ final class PurchaseManagerTests: XCTestCase {
         return manager
     }
 
+    func testSubscribersSwitchToMatchingLifetimeAndLifetimeOwnersAreNotOffered() {
+        let cases: [(String, HealthMdPurchaseOption?)] = [
+            (HealthMdPurchaseOption.weekly.productID, .individual),
+            (HealthMdPurchaseOption.yearly.productID, .individual),
+            (HealthMdPurchaseOption.familyWeekly.productID, .family),
+            (HealthMdPurchaseOption.familyYearly.productID, .family),
+            (HealthMdPurchaseOption.individual.productID, nil),
+            (HealthMdPurchaseOption.family.productID, nil),
+        ]
+        for (productID, expected) in cases {
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: productID)
+            XCTAssertEqual(manager.lifetimeSwitchOption, expected, productID)
+        }
+        XCTAssertNil(makeManager().lifetimeSwitchOption)
+    }
+
+    func testCancelStepIsOfferedOnlyAfterTheMatchingLifetimeIsGranted() {
+        for (sub, lifetime) in [(HealthMdPurchaseOption.weekly, HealthMdPurchaseOption.individual),
+                                (.yearly, .individual), (.familyWeekly, .family), (.familyYearly, .family)] {
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: sub.productID)
+            // Purchase cancelled or pending: still a subscriber, no prompt.
+            XCTAssertFalse(manager.shouldOfferCancelAfterSwitch(to: lifetime), sub.rawValue)
+            // Lifetime granted: no more switch offer, cancel step offered.
+            manager.recordStoreKitEntitlementForTesting(productID: lifetime.productID)
+            XCTAssertNil(manager.lifetimeSwitchOption)
+            XCTAssertTrue(manager.shouldOfferCancelAfterSwitch(to: lifetime), sub.rawValue)
+        }
+    }
+
+    func testRenewalLabelSaysRenewsOnlyWhenAutoRenewIsOn() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let locale = Locale(identifier: "en_US")
+        let on = SubscriptionRenewal(willAutoRenew: true, date: date).label(locale: locale)
+        let off = SubscriptionRenewal(willAutoRenew: false, date: date).label(locale: locale)
+        XCTAssertTrue(on.hasPrefix("Renews "), on)
+        XCTAssertTrue(off.hasPrefix("Ends "), off)
+        XCTAssertFalse(off.contains("Renews"))
+    }
+
     func testLegacyCutoffIsUnchangedAndStrict() {
         let cutoff = PurchaseManager.grandfatherCutoffDate
         XCTAssertTrue(PurchaseManager.isLegacyUnlock(originalPurchaseDate: cutoff.addingTimeInterval(-1)))

@@ -1,0 +1,45 @@
+version: 1
+requires:
+  platform: android
+# android-subscription-ends-label: a subscriber whose auto-renew is off sees the date row "Ends",
+# never "Renews" (preview yearly_canceled_dated), and still gets "Switch to Lifetime". Nothing is
+# bought. An emulator cannot fake a Play subscription, so the QA app (debuggable) starts with the
+# debug status preview (SubscriptionStatusPreview; it changes only what the Subscription screen
+# shows). The purchase and cancel prompt are covered by SubscriptionSwitchToLifetimeTest.
+#
+# Self-contained: `launch` on a fresh install starts the e2e build's plain QA launch (synthetic,
+# unlocked, onboarded; no setup by hand). The flow then opens the QA link
+# healthmd-qa://subscription-preview/yearly_canceled_dated (e2e manifest; MainActivity applies SubscriptionStatusPreview),
+# so no script, intent extra or adb step is needed.
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e.
+# Side effects: none persisted; the preview changes only what the Subscription screen shows.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Seed the yearly_canceled_dated subscriber preview through the QA link
+  - tool: open-url
+    args: { url: "healthmd-qa://subscription-preview/yearly_canceled_dated" }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Open Settings, then the plan card (reads "... · restore or manage")
+  - tap: { text: Settings }
+  - await: { visible: { text: { matches: 'restore or manage$' } }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: 'restore or manage$' } }
+
+  - echo: "On Subscription: the date row reads Ends, never Renews"
+  - await: { visible: { text: Health.md Yearly }, timeout: 8000 }
+  - await: { idle: true }
+  - await: { visible: { text: Ends }, timeout: 5000 }
+  - assert: { hidden: { text: Renews } }
+  - scroll-to: { target: { text: Switch to Lifetime } }
+  - await: { visible: { text: Switch to Lifetime }, timeout: 5000 }
+  - echo: A subscriber is offered no subscription plans, only the switch
+  - assert: { hidden: { text: See plans } }
+  - tool: screenshot
+    args: { scale: 0.5 }

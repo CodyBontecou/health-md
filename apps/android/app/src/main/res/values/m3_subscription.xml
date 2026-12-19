@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">Weekly</string>
     <string name="m3_subscription_value_yearly">Yearly</string>
     <string name="m3_subscription_value_lifetime">Lifetime · one-time purchase</string>
-    <string name="m3_subscription_row_billing_date">Next billing date</string>
+    <string name="m3_subscription_row_billing_date">Renews</string>
     <string name="m3_subscription_value_billing_date">Shown in Google Play</string>
-    <string name="m3_subscription_row_access_until">Access until</string>
+    <string name="m3_subscription_row_access_until">Ends</string>
     <string name="m3_subscription_row_billed_by">Billed by</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Includes</string>
@@ -29,6 +29,11 @@
     <string name="m3_subscription_cancel_note">Cancel anytime in Google Play. You keep access until the end of the period you’ve paid for.</string>
     <string name="m3_subscription_cancelled_note">Your subscription won’t renew. You can resubscribe or change it in Google Play.</string>
     <string name="m3_subscription_see_plans">See plans</string>
+    <string name="m3_subscription_switch_to_lifetime">Switch to Lifetime</string>
+    <string name="m3_subscription_lifetime_cancel_title">Cancel your subscription</string>
+    <string name="m3_subscription_lifetime_cancel_body">You now own Lifetime. Cancel your old subscription in Google Play so you aren’t billed twice.</string>
+    <string name="m3_subscription_lifetime_cancel_confirm">Open Google Play</string>
+    <string name="m3_subscription_lifetime_cancel_later">Not now</string>
 
     <!-- "Before you go": factual only. Both actions are the same size. -->
     <string name="m3_subscription_sheet_title">Before you go</string>

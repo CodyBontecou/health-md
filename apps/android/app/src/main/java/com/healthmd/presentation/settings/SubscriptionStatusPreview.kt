@@ -28,6 +28,17 @@ object SubscriptionStatusPreview {
     var switchOffer: YearlySwitchOffer? = null
         private set
 
+    /** E2E builds: `healthmd-qa://subscription-preview/<status>` (see the e2e manifest). */
+    const val QA_SCHEME = "healthmd-qa"
+
+    fun statusFromQaLink(uri: android.net.Uri?): String? =
+        if (uri?.scheme == QA_SCHEME && uri.host == "subscription-preview") uri.lastPathSegment else null
+
+    /** Applies a QA link received while the app is already running. */
+    fun configureFromQaLink(uri: android.net.Uri?) {
+        statusFromQaLink(uri)?.let { configure(it) }
+    }
+
     fun configure(requested: String?) {
         status = if (BuildConfig.DEBUG) parse(requested) else null
         switchOffer = if (BuildConfig.DEBUG && requested?.trim()?.lowercase()?.startsWith("weekly_offer") == true) {
