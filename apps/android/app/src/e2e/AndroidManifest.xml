@@ -6,6 +6,15 @@
          broadcasts while instrumentation owns the foreground activity. -->
     <application android:networkSecurityConfig="@xml/receiver_qa_network_security" tools:replace="android:networkSecurityConfig">
         <activity android:name="com.healthmd.receiverqa.ReceiverCoverageQaActivity" android:exported="true" />
+        <!-- QA link that seeds the Subscription status preview; Argent cannot pass intent extras. -->
+        <activity android:name=".presentation.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthmd-qa" android:host="subscription-preview" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".widget.setup.WidgetSetupActivity"
             tools:node="remove" />

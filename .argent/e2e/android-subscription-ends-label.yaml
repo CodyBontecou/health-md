@@ -7,16 +7,23 @@ requires:
 # debug status preview (SubscriptionStatusPreview; it changes only what the Subscription screen
 # shows). The purchase and cancel prompt are covered by SubscriptionSwitchToLifetimeTest.
 #
-# Self-contained: the first step starts the QA app (com.healthmd.android.e2e, playE2e build) on
-# cleared data in UI test mode with the preview seed, via scripts/subscription-preview-android-yearly-canceled.mjs
-# (Argent's launch step cannot pass intent extras). Needs ANDROID_SERIAL, like the whats-new flows.
-# Side effects: clears the QA app's data. Nothing is bought.
-executionPrerequisite: The isolated QA app com.healthmd.android.e2e (playE2e build of this branch) is
-  installed on the target device; ANDROID_SERIAL names it. The test starts the app itself.
+# Self-contained: `launch` on a fresh install starts the e2e build's plain QA launch (synthetic,
+# unlocked, onboarded; no setup by hand). The flow then opens the QA link
+# healthmd-qa://subscription-preview/yearly_canceled_dated (e2e manifest; MainActivity applies SubscriptionStatusPreview),
+# so no script, intent extra or adb step is needed.
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e.
+# Side effects: none persisted; the preview changes only what the Subscription screen shows.
 steps:
-  - echo: Start the QA app on cleared data with the yearly-canceled subscriber preview
-  - script: { path: scripts/subscription-preview-android-yearly-canceled.mjs, timeout: 60000 }
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
   - await: { visible: { text: Settings }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Seed the yearly_canceled_dated subscriber preview through the QA link
+  - tool: open-url
+    args: { url: "healthmd-qa://subscription-preview/yearly_canceled_dated" }
+  - await: { visible: { text: Settings }, timeout: 10000 }
   - await: { idle: true }
 
   - echo: Open Settings, then the plan card (reads "... · restore or manage")
@@ -25,14 +32,14 @@ steps:
   - await: { idle: true }
   - tap: { text: { matches: 'restore or manage$' } }
 
-  - echo: "On Subscription. Auto-renew off: the date row reads Ends, never Renews; then the switch button"
+  - echo: "On Subscription: the date row reads Ends, never Renews"
   - await: { visible: { text: Health.md Yearly }, timeout: 8000 }
   - await: { idle: true }
-  - tool: screenshot
-    args: { scale: 0.5 }
   - await: { visible: { text: Ends }, timeout: 5000 }
   - assert: { hidden: { text: Renews } }
   - scroll-to: { target: { text: Switch to Lifetime } }
   - await: { visible: { text: Switch to Lifetime }, timeout: 5000 }
   - echo: A subscriber is offered no subscription plans, only the switch
   - assert: { hidden: { text: See plans } }
+  - tool: screenshot
+    args: { scale: 0.5 }

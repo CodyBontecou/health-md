@@ -98,3 +98,30 @@ class SubscriptionSwitchToLifetimeTest {
         coVerify(exactly = 0) { repo.launchPurchase(any(), any()) }
     }
 }
+
+/** The strings a subscriber actually reads: the date-row label and the cancel prompt (default locale). */
+class SubscriptionRenderedTextTest {
+    private val strings: Map<String, String> by lazy {
+        val xml = java.io.File("src/main/res/values/m3_subscription.xml").readText()
+        Regex("""<string name="([^"]+)">([^<]*)</string>""").findAll(xml).associate { it.groupValues[1] to it.groupValues[2] }
+    }
+    private fun text(name: String) = strings.getValue(name)
+
+    @Test fun renewingSubscriptionShowsRenewsAndCanceledShowsEnds() {
+        val renewing = subscriptionUi(SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, isAutoRenewing = true))
+        val canceled = subscriptionUi(SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, isAutoRenewing = false))
+        // SubscriptionDetails picks the row label from these flags.
+        assertThat(renewing.showsBillingDate).isTrue()
+        assertThat(text("m3_subscription_row_billing_date")).isEqualTo("Renews")
+        assertThat(canceled.showsBillingDate).isFalse()
+        assertThat(canceled.showsAccessUntil).isTrue()
+        assertThat(text("m3_subscription_row_access_until")).isEqualTo("Ends")
+        assertThat(text("m3_subscription_switch_to_lifetime")).isEqualTo("Switch to Lifetime")
+    }
+
+    @Test fun cancelPromptNamesTheStepAndOpensPlay() {
+        assertThat(text("m3_subscription_lifetime_cancel_title")).isEqualTo("Cancel your subscription")
+        assertThat(text("m3_subscription_lifetime_cancel_body")).contains("billed twice")
+        assertThat(text("m3_subscription_lifetime_cancel_confirm")).isEqualTo("Open Google Play")
+    }
+}
