@@ -1,6 +1,6 @@
 # Garmin Connect export claim verification
 
-Verified: 2026-10-30 by Codex (agent), method: traced.
+Verified: 2026-12-19 by Codex (agent), method: traced.
 
 Public Garmin support pages were read in a rendered browser because text fetch returned only a shell. No Garmin account, device, permission flow, native app, spreadsheet or visual QA was performed. No native capability or export contract changed.
 
@@ -23,3 +23,10 @@ Public Garmin support pages were read in a rendered browser because text fetch r
 - [x] iPhone Health.md steps (read access, folder, CSV, one known day, reads any Apple Health source) trace to maintained iPhone docs /docs/iphone-first-export/ and /apple-health-export/. iPhone CSV uses same daily layout as linked /apple-health-to-csv/. No Garmin import/API/history-recovery claim. Platform both: App Store button in iPhone section, Play button in Android section.
 - [x] Inbound links added in export-apple-health-workouts and export-coros-data.
 - [x] 2026-12-18: one sentence linking /blog/garmin-to-health-connect/ added to the Android route; restates no new Garmin claims.
+
+- [x] 2026-12-19 refresh (traced). Garmin's export FAQ https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8 returned HTTP 403 to scripted fetch and headless browser; the claims below come from the research brief's quotation of Garmin's FAQ and a search summary of it, and were not re-read on the page by the writer.
+- [x] Archive link "typically sent in 48 hours but can take up to 30 days" and path Account Data Management → Export Your Data → Request Data Export: Garmin FAQ (above) and https://www.garmin.com/en-US/account/datamanagement/. The old "no timing" sentence was removed. Email delivery and "check spam" are reader advice; link expiry is not stated by Garmin in what we saw, so the page only says links "can expire" as a cautionary note (not a Garmin claim).
+- [x] Wellness FIT: Garmin FAQ says a day's worth of wellness FIT files (steps, sleep, stress, HRV and more) as original .fit files. Exact web menu labels could not be confirmed, so the page tells readers to open the day on the website and follow Garmin's current wording. FIT needs a FIT-aware tool: general file-format statement.
+- [x] Report ranges 7 days, 4 weeks, 6 months, 1 year, CSV: Garmin FAQ per brief.
+- [x] Web vs app: Garmin's FAQ describes web steps; page says only that we found no phone-app export there, qualified, not as a Garmin statement that the app cannot export.
+- [x] Sleep/heart rate to Excel: Garmin reports CSV; Health.md daily CSV only for records shared to Apple Health/Health Connect (existing claims). Body Battery stays in Garmin's own export (scoping, no sharing claim). No claim that Health.md reads Garmin archive, FIT or API. CTA scoped to shared records. Inbound links from garmin-to-apple-health, garmin-to-health-connect and export-strava-data already exist; unchanged.
