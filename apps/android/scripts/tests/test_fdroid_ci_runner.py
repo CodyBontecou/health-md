@@ -98,14 +98,21 @@ class FdroidRecipeTest(unittest.TestCase):
         # The repo-wide source scan must not see Wear (Play services), Apple or website files.
         for path in ("apps/android/wear", "apps/apple", "apps/website"):
             self.assertIn(f"      - {path}\n", recipe)
-        self.assertIn("""prebuild: sed -i -e '/include(":wear")/d' settings.gradle.kts""", recipe)
+        # subdir is the app module, where the build directory is generated (fdroiddata review);
+        # fdroidserver then finds the flavor APK itself, so the recipe has no output: line.
+        self.assertIn("    subdir: apps/android/app\n", recipe)
+        self.assertNotIn("output:", recipe)
+        # prebuild runs in subdir, so the root settings file is one level up.
+        self.assertIn("""prebuild: sed -i -e '/include(":wear")/d' ../settings.gradle.kts""", recipe)
         # Rust build scripts (cargo-ndk install, proc-macro2, serde) need a host C linker.
-        self.assertIn("apt-get install -y build-essential\n", recipe)
+        # fdroiddata asks for rustup from Debian rather than a rustup srclib.
+        self.assertIn("apt-get install -y build-essential rustup\n", recipe)
+        self.assertNotIn("srclibs:", recipe)
         # The buildserver release no longer ships OpenJDK 17; take it from bookworm.
         self.assertIn("apt-get install -y -t bookworm openjdk-17-jdk-headless", recipe)
-        # fdroidserver runs Gradle with its original PATH, so the rustup toolchain the build
-        # step installs must be reachable from /usr/local/bin for prepareRust*.
-        self.assertIn("ln -s /home/vagrant/.cargo/bin/{cargo,cargo-ndk,rustc,rustup} /usr/local/bin/", recipe)
+        # fdroidserver runs Gradle with its original PATH; Debian's rustup puts cargo and rustc
+        # in /usr/bin, but cargo-ndk is installed by the build step into ~/.cargo/bin.
+        self.assertIn("ln -s /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/", recipe)
         # The Wear module shares the application ID and declares versionCode 1_000_039, so
         # checkupdates must read the phone app's build file explicitly.
         self.assertIn("UpdateCheckData: apps/android/app/build.gradle.kts|", recipe)
