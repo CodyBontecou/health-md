@@ -411,4 +411,12 @@
     <string name="composer_key_conflict_open_format">Apri Formato</string>
     <string name="composer_preview_on_save">Al salvataggio</string>
     <string name="frontmatter_fields_ownership_note">Sono elencati solo i campi delle metriche che esporti; scegli le metriche in Metriche. Un campo disattivato qui resta fuori dal frontmatter e i suoi dati restano nel corpo della nota.</string>
+    <string name="day_page_view_source">Sorgente</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">Visualizzato dal plugin Health.md Visualizations per Obsidian.</string>
+    <string name="obsidian_preview_no_data">Questo file non contiene dati Health.md da visualizzare.</string>
+    <string name="obsidian_preview_unavailable">Le visualizzazioni non sono disponibili.</string>
+    <string name="obsidian_preview_rollup_only">Questo grafico richiede i riepiloghi aggregati di Health.md.</string>
+    <string name="obsidian_preview_multi_day_only">Questo grafico confronta più giorni; questa nota ne contiene uno solo.</string>
+    <string name="obsidian_preview_needs_samples">Questo grafico richiede righe di campioni che questa nota non include.</string>
 </resources>

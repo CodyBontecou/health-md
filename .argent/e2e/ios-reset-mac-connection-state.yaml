@@ -1,7 +1,7 @@
 version: 2
 requires:
   platform: ios
-# Settings > Mac Destination > "Reset Mac connection and export state" (#770): the
+# Settings > Mac Destination > "Reset Mac connection" (#770): the
 # reset drops the (synthetic) Mac connection and leaves user settings in place.
 # Prerequisites: Debug HealthMd build on an iPhone simulator. Synthetic UI-test mode:
 # no HealthKit, TestVault folder, purchase unlocked, a fake connected Mac, Mac
@@ -56,6 +56,11 @@ steps:
       selector:
         identifier: glass.macDestination.disconnect
       timeoutMs: 8000
+  # The reset row is the last one, below the Connect by IP panel. scroll-to can't resolve the
+  # SwiftUI id here (see header), so swipe to the end of the page instead.
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.4, durationMs: 400, momentum: false }
+  - await: { idle: true }
   - tool: await-ui-element
     args:
       condition: visible
@@ -63,8 +68,8 @@ steps:
         identifier: glass.macDestination.reset
       timeoutMs: 8000
   - echo: Tap Reset. Expect the connection dropped and the Mac destination switch kept
-  # glass.macDestination.reset (bottom row while connected)
-  - tap: { x: 0.5, y: 0.972 }
+  # Centre of glass.macDestination.reset once the page is scrolled to its end.
+  - tap: { x: 0.5, y: 0.754 }
   - tool: await-ui-element
     args:
       condition: text

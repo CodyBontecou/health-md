@@ -98,6 +98,8 @@ enum GlassMetrics {
     static let primaryButtonHeight: CGFloat = 52
     static let tabBarHeight: CGFloat = 62
     static let chipHeight: CGFloat = 34
+    /// Text inputs: a rounded field inside a panel (DESIGN.md `input`, scaled to the glass radii).
+    static let inputRadius: CGFloat = 12
     static let issueDotSize: CGFloat = 5
 }
 

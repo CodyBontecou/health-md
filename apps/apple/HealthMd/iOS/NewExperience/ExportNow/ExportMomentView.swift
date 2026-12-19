@@ -459,7 +459,7 @@ struct ExportResultScreen: View {
                 .padding(.horizontal, 4)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    GlassSectionLabel(title: String(localized: "Days")).padding(.horizontal, 20)
+                    GlassSectionLabel(title: String(localized: "Days"))
                     GlassPanel {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                             if index > 0 { Rectangle().fill(palette.line).frame(height: 1).padding(.horizontal, 16) }

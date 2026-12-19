@@ -28,7 +28,7 @@ On Android 14 and later Health Connect is part of system settings; Google's [Get
 
 Per Oura, the integration is available for Gen2 devices, and for Gen3 or later devices with an active membership, on Android only. Oura also says its Google Fit integration is no longer available, so use Health Connect rather than an old Google Fit tutorial.
 
-This differs from Oura's account data download, which works with or without a membership (see [Export Oura data](/blog/export-oura-data/)). A lapsed membership on a Gen3 or later ring means the integration is no longer eligible.
+This differs from Oura's account data download, which works with or without a membership (see [download your Oura data as CSV](/blog/export-oura-data/)). A lapsed membership on a Gen3 or later ring means the integration is no longer eligible.
 
 ## How do I connect Oura to Health Connect?
 
