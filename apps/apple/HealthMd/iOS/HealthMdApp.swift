@@ -422,6 +422,9 @@ struct HealthMdApp: App {
                         date: Date().addingTimeInterval(30 * 24 * 3600)))
                 }
             }
+            if TestMode.lifetimeRenewingSubscription {
+                PurchaseManager.shared.seedLifetimeWithRenewingSubscriptionForTesting()
+            }
             PurchaseManager.shared.setFreeExportsUsed(TestMode.freeExportsUsed)
 
             // Sync: set connection/Mac-export state without Multipeer.

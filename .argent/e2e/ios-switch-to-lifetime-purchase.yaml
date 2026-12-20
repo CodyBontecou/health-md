@@ -1,10 +1,8 @@
 # ios-switch-to-lifetime-purchase: a Yearly subscriber taps Switch to Lifetime in plan management.
-# The purchase is granted, the app requests the cancel step (Apple's manage-subscriptions sheet, so
-# the subscription is not billed twice) and plan management then reads Lifetime active with no
-# switch offer. In a simulated-purchase launch the app records the request as a debug marker
-# (paywall.cancelStepOffered) and does NOT present Apple's sheet: it is system UI that needs the
-# network and an Apple ID and took 7-40 s to appear. The sheet itself was seen opening on the
-# simulator ("Cannot Connect") but is not asserted here.
+# The purchase is granted and plan management then reads Lifetime active with no switch offer. The
+# cancel step after a real purchase is #777's (Apple's manage-subscriptions sheet via
+# purchaseManager.cancelPrompt); a simulated purchase has no renewing StoreKit subscription, so it
+# raises no prompt. See ios-lifetime-cancel-prompt.yaml and LifetimeCancelPolicy tests for that step.
 #
 # NOT a real StoreKit transaction: the simulator has no sandbox account here, so the debug UI-test
 # launch (-UITEST_SIMULATE_PURCHASES true, TestMode.simulatesPurchases) records the Lifetime
@@ -61,13 +59,6 @@ steps:
   - echo: Switch to Lifetime
   - tap: { x: 0.5, y: 0.872 } # paywall.switchToLifetimeButton (describe point; pinned bar)
   - await: { idle: true }
-  - echo: The app recorded that the cancel step (the manage-subscriptions sheet) was offered
-  - tool: await-ui-element
-    args:
-      condition: visible
-      selector:
-        identifier: paywall.cancelStepOffered
-      timeoutMs: 15000
   - echo: Lifetime is granted. Plan management reads Lifetime active and no longer offers a switch
   - tool: await-ui-element
     args:

@@ -9,7 +9,7 @@ requires:
 #
 # Self-contained: `launch` on a fresh install starts the e2e build's plain QA launch (synthetic,
 # unlocked, onboarded; no setup by hand). The flow then opens the QA link
-# healthmd-qa://subscription-preview/yearly (e2e manifest; MainActivity applies SubscriptionStatusPreview),
+# healthmd-qa://preview?status=yearly (e2e manifest; MainActivity applies SubscriptionStatusPreview),
 # so no script, intent extra or adb step is needed.
 # Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e.
 # Side effects: none persisted; the preview changes only what the Subscription screen shows.
@@ -22,7 +22,7 @@ steps:
   - await: { idle: true }
   - echo: Seed the yearly subscriber preview through the QA link
   - tool: open-url
-    args: { url: "healthmd-qa://subscription-preview/yearly" }
+    args: { url: "healthmd-qa://preview?status=yearly" }
   - await: { visible: { text: Settings }, timeout: 10000 }
   - await: { idle: true }
 

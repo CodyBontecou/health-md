@@ -124,8 +124,7 @@ class MainActivity : ComponentActivity() {
             trialEligible = TestMode.scenario?.trialIneligible != true,
         )
         com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
-            intent.getStringExtra(com.healthmd.presentation.settings.SubscriptionStatusPreview.EXTRA)
-                ?: com.healthmd.presentation.settings.SubscriptionStatusPreview.statusFromQaLink(intent.data),
+            intent.getStringExtra(com.healthmd.presentation.settings.SubscriptionStatusPreview.EXTRA),
         )
         handledMyselfClaimIntent = savedInstanceState?.getBoolean(STATE_HANDLED_MYSELF_CLAIM) == true
         handledClinicSyncIntent = savedInstanceState?.getBoolean(STATE_HANDLED_CLINIC_SYNC) == true
@@ -237,10 +236,11 @@ class MainActivity : ComponentActivity() {
         }
         // Claim links must never enter Shared Setup's document importer. Reject noncanonical
         // variants here as well; presenting a disclosure never authorizes a proof upload.
-        // E2E builds only: healthmd-qa://subscription-preview/<status> seeds the Subscription preview
-        // for a flow that cannot pass intent extras. Never a document or claim link.
-        if (BuildConfig.TEST_MODE_AVAILABLE && intent?.data?.scheme == com.healthmd.presentation.settings.SubscriptionStatusPreview.QA_SCHEME) {
-            com.healthmd.presentation.settings.SubscriptionStatusPreview.configureFromQaLink(intent.data)
+        if (BuildConfig.TEST_MODE_AVAILABLE && intent?.data?.scheme == "healthmd-qa") {
+            // e2e build only (declared in src/e2e/AndroidManifest.xml): seed the subscription preview.
+            com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
+                intent.data?.getQueryParameter("status"),
+            )
             return
         }
         if (intent?.data?.scheme == "healthmd") {

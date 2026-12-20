@@ -1,18 +1,18 @@
 ---
-title: "Export Garmin data: account archive, CSV, FIT, Apple Health"
-description: "Download your Garmin Connect archive, activity CSV or FIT files, or turn data Garmin shares with Apple Health or Health Connect into daily files."
-lead: "Start with Garmin's own downloads: the account archive, the activity CSV or single activity files. Use Apple Health on iPhone or Health Connect on Android 14+ when you want shared records as daily files."
+title: "Export Garmin data: full archive (48 h–30 days), CSV, FIT, sleep"
+description: "Garmin data export is web only: the full archive takes 48 hours to 30 days. Also activity CSV, FIT and GPX, one day of sleep, stress and HRV files, and reports."
+lead: "Garmin's bulk exports run from a web browser. The full archive link arrives in 48 hours, or up to 30 days. Sleep, stress and HRV come as one day of wellness FIT files."
 date: "2026-10-30"
-updated: "2026-11-22"
-verified: "2026-11-22"
+updated: "2026-12-19"
+verified: "2026-12-19"
 verified_by: "Claude (agent)"
 verified_method: traced
 platform: both
 category: "Workflow guide"
 related:
-  - export-apple-health-workouts
-  - export-health-connect-to-obsidian
+  - garmin-to-apple-health
   - garmin-to-health-connect
+  - export-apple-health-sleep-data
 draft: false
 tags:
   - garmin
@@ -23,13 +23,16 @@ tags:
   - csv
 ---
 
-**Which Garmin export do you need?** You do not need Health.md for any of these Garmin downloads:
+**Can you export Garmin data from the Garmin Connect app? Garmin's export instructions describe the website, not the phone app.** The full archive comes from Garmin Account Data Management → **Export Your Data** → **Request Data Export**, and Garmin says the download link typically arrives within 48 hours but can take up to 30 days. Use a web browser for the steps below; we found no bulk export in the phone app in Garmin's [export instructions](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8).
 
-1. **Full account archive:** Garmin Account Data Management → **Export Your Data** → **Request Data Export**.
+You do not need Health.md for any of these Garmin downloads:
+
+1. **Full account archive:** Garmin Account Data Management → **Export Your Data** → **Request Data Export** (48 hours typically, up to 30 days).
 2. **Spreadsheet of activities or stats:** on Garmin Connect's website, **Activities → All Activities → Export CSV**, or **Reports** → a category and range → **Export**.
 3. **One workout file:** open the activity, use its settings menu, and choose the original (FIT), TCX or GPX.
+4. **A day's wellness data (sleep, stress, HRV, steps):** export one day of wellness FIT files from Garmin Connect on the web (steps below).
 
-Each does a different job. The account archive is a large bundle of files, mostly JSON and FIT, not one spreadsheet. The All Activities CSV is a summary table with one row per activity. FIT is the original recording of a single activity. Garmin's [export instructions](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8) do not say how long an archive takes to arrive, so follow what Garmin shows after you request it.
+Each does a different job. The account archive is a large bundle of files, mostly JSON and FIT, not one spreadsheet. The All Activities CSV is a summary table with one row per activity. FIT is the original device recording, and FIT files are not spreadsheets: you need a FIT-aware tool to open them.
 
 If you instead want your Garmin numbers as daily CSV, JSON or Markdown files, there is a phone route: Garmin Connect shares selected data with **Apple Health** on iPhone or **Health Connect** on Android 14 or later, and Health.md exports what those hold. Check the shared records before installing anything.
 
@@ -40,6 +43,8 @@ If you instead want your Garmin numbers as daily CSV, JSON or Markdown files, th
 | A spreadsheet of activity summaries or Garmin reports | Garmin Connect's native CSV exports |
 | An individual workout file for another compatible service | Garmin's activity download options, such as the original file, TCX or GPX |
 | A Garmin account archive | Garmin Account Data Management |
+| Sleep, stress, HRV or heart rate for one day | Garmin's wellness FIT files for that day (web) |
+| Reports over 7 days, 4 weeks, 6 months or 1 year | Garmin Connect → Reports → Export (CSV) |
 | Daily CSV, JSON or Markdown files on iPhone from data Garmin shares with Apple Health | Garmin Connect → Apple Health → Health.md |
 | Selected daily CSV, JSON or Markdown files from shared Android records | Garmin Connect → Health Connect → Health.md |
 
@@ -51,11 +56,26 @@ Garmin's [export instructions](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6
 
 - **Account archive:** use **Garmin Account Data Management → Export Your Data → Request Data Export** and follow Garmin's delivery instructions. Expect a bundle of mostly JSON and FIT files rather than a single table.
 - **Activity summaries:** on Garmin Connect's website, use **Activities → All Activities → Export CSV**. This is a summary table rather than a complete workout recording.
-- **Reports:** open **Reports**, choose a category and available range, then **Export**. These reports use CSV.
+- **Reports:** open **Reports**, choose a category and an available range, then **Export**. Garmin lists report ranges of 7 days, 4 weeks, 6 months and 1 year, and these reports use CSV.
+- **A day of wellness data:** on Garmin Connect's website, open the day you want and use Garmin's export option for that day. Garmin says this exports a day's worth of wellness FIT files (steps, sleep, stress, HRV and more) as original .fit files. Follow the current wording in Garmin's export instructions, since menu labels can change.
 - **Weight or blood pressure reports:** open **Health Stats**, choose the relevant report and range, then export.
 - **Activity files:** open an activity and use its settings menu to choose the available format. Garmin's original device file is typically FIT.
 
-Keep the original files. A report CSV, an activity file and an account archive preserve different information; do not assume their contents or columns are interchangeable. Use Garmin's current instructions for your product and task.
+FIT files, whether wellness or activity, need a FIT-aware tool or converter to open; they are not a spreadsheet. Keep the original files. A report CSV, an activity file and an account archive preserve different information; do not assume their contents or columns are interchangeable. Use Garmin's current instructions for your product and task.
+
+## Can I export Garmin data from the phone app?
+
+Garmin's [export instructions](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8) describe the bulk exports (archive, activity CSV, reports, wellness FIT files) as steps on Garmin Connect's website, so plan on a browser. We did not find a phone-app export there, and Garmin's pages may change. If you want phone-side daily files without waiting for the archive, use the Apple Health or Health Connect routes below.
+
+## How long does the Garmin data export take?
+
+Garmin says the full-archive link is typically sent within 48 hours but can take up to 30 days. The link arrives by email, so check your spam folder, and download it promptly and keep the file, because download links can expire. Garmin's [Account Data Management](https://www.garmin.com/en-US/account/datamanagement/) page is where you request it. The activity CSV, reports and a day's wellness FIT files are separate downloads that do not go through the archive request.
+
+## Export Garmin sleep or heart rate data to Excel
+
+Start with Garmin's own options. Where a Garmin report exists, **Reports → Export** gives a CSV that Excel opens. Otherwise use a day's wellness FIT files or the archive (JSON and FIT), which need converting before a spreadsheet can read them.
+
+For sleep or heart rate records that Garmin shares to Apple Health or Health Connect, Health.md can write them as daily CSV, which Excel opens. See [export Apple Health sleep data](/blog/export-apple-health-sleep-data/) and [export Apple Health heart rate](/blog/export-apple-health-heart-rate/) for the steps. Sharing setup is in [Garmin to Apple Health](/blog/garmin-to-apple-health/) and [Garmin to Health Connect](/blog/garmin-to-health-connect/). Garmin-specific scores such as Body Battery stay in Garmin's own export.
 
 ## iPhone: check what Garmin shares with Apple Health
 
@@ -70,6 +90,8 @@ Before installing anything, confirm the records are really there:
 3. Confirm **Garmin Connect** is listed as a source for the records you want.
 
 ## Export one known day on iPhone with Health.md
+
+Want Garmin sleep, heart rate and steps as daily CSV, JSON or Markdown files without waiting days for the archive? Get Health.md for iPhone or Android. This route covers only records Garmin shares to the phone's health store.
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md on the App Store</a>
 
@@ -139,3 +161,14 @@ This local Apple Health or Health Connect-to-folder workflow requires no Health.
 The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup and no automatic device sync; the pilot is not generally available. This folder workflow does not upload to that pilot; see [retention and destination boundaries](/privacy-policy.html#retention).
 
 For notes rather than spreadsheets, continue with [Health Connect to Obsidian](/blog/export-health-connect-to-obsidian/). Recording workouts on your phone's Health data? See how to [export Apple Health workouts](/blog/export-apple-health-workouts/). Keep native Garmin files for tasks that require Garmin's own archive or activity representation. Coming from Strava? The [Strava export guide](/blog/export-strava-data/) covers its bulk archive, GPX and CSV. Using a Galaxy Watch instead? See how to [export Samsung Health data](/blog/export-samsung-health-data/), both Samsung's own download and the Health Connect route. Switching from Fitbit? The [Fitbit export guide](/blog/export-fitbit-data/) explains what to save from Google Health first, since Health Connect does not carry Fitbit history into Garmin.
+
+## Garmin export questions
+
+**Is there a Garmin Account Data Management page?** Yes: [garmin.com/en-US/account/datamanagement](https://www.garmin.com/en-US/account/datamanagement/). Request the archive there with **Export Your Data** → **Request Data Export**.
+
+**Can I export all Garmin data at once?** Yes, as the account archive, mostly JSON and FIT files. It is not one spreadsheet.
+
+**Why hasn't my Garmin export email arrived?** Garmin says it typically arrives within 48 hours but can take up to 30 days. Check spam, and confirm the request was submitted on the web.
+
+**Can I export Garmin data to Excel?** Use the activity CSV or a report CSV. FIT files and the archive need conversion first. For shared sleep or heart rate, Health.md can write daily CSV.
+

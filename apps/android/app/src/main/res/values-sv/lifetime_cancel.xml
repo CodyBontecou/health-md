@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Avsluta även din prenumeration</string>
+    <string name="lifetime_warning_body">Du har redan en prenumeration som förnyas. Köp av Lifetime avslutar den inte, så du skulle fortsätta debiteras. Efter köpet tar Health.md dig till Google Play för att avsluta den.</string>
+    <string name="lifetime_warning_continue">Fortsätt</string>
+    <string name="lifetime_notice_title">Din prenumeration förnyas fortfarande</string>
+    <string name="lifetime_notice_body">Du äger Lifetime och behöver inte längre en prenumeration. Google Play debiterar den tills du avslutar den.</string>
+    <string name="lifetime_notice_cancel">Avsluta prenumeration</string>
+    <string name="lifetime_notice_dismiss">Inte nu</string>
+</resources>

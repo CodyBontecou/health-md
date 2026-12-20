@@ -60,7 +60,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.R
 import com.healthmd.domain.billing.BillingError
-import com.healthmd.domain.billing.PlaySubscriptionLinks
 import com.healthmd.domain.billing.SubscriptionStatus
 import com.healthmd.domain.billing.YearlySwitchOffer
 import androidx.compose.foundation.layout.PaddingValues
@@ -95,9 +94,6 @@ fun SubscriptionScreen(
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     var showsBeforeYouGo by rememberSaveable { mutableStateOf(false) }
-    // Saved state survives process death while Play's sheet is open; the cancel step then still
-    // shows once the status reads Lifetime. Holds the subscription plan name being replaced.
-    var switchedFromPlan by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Each resume (first open, or back from Google Play) re-reads ownership once, so a cancel
     // shows on the way back. The verified-date read runs only while this screen is resumed.
@@ -164,10 +160,7 @@ fun SubscriptionScreen(
             OutlinedButton(
                 onClick = {
                     viewModel.clearError()
-                    val plan = (status as? SubscriptionStatus.Subscribed)?.plan
-                    viewModel.switchToLifetime(context.findActivity()) { launched ->
-                        if (launched && plan != null) switchedFromPlan = plan.name
-                    }
+                    viewModel.switchToLifetime(context.findActivity())
                 },
                 enabled = !isPurchasing,
                 modifier = Modifier.fillMaxWidth().testTag("subscription.switchToLifetime"),
@@ -178,16 +171,6 @@ fun SubscriptionScreen(
             Text(it, style = GeistType.copy14, color = LocalGeistColors.current.error, modifier = Modifier.padding(horizontal = GeistSpacing.space2))
         }
         SubscriptionLinks(isRestoring = isRestoring, onRestore = viewModel::restore, context = context)
-    }
-
-    lifetimeCancelStep(switchedFromPlan, status)?.let { step ->
-        LifetimeCancelPrompt(
-            onOpenPlay = {
-                switchedFromPlan = null
-                openPlaySubscriptions(context, PlaySubscriptionLinks.manage(step.plan, context.packageName))
-            },
-            onDismiss = { switchedFromPlan = null },
-        )
     }
 
     if (showsBeforeYouGo && ui.action == SubscriptionAction.MANAGE_OR_CANCEL) {
@@ -651,24 +634,4 @@ private tailrec fun Context.findActivity(): android.app.Activity? = when (this) 
     is android.app.Activity -> this
     is android.content.ContextWrapper -> baseContext.findActivity()
     else -> null
-}
-
-/**
- * The cancel step after a Lifetime purchase (no double billing): one small, isolated prompt that
- * sends the user to the replaced subscription's Play page. Meant to be swapped for #777's cancel
- * step once that lands.
- */
-@Composable
-private fun LifetimeCancelPrompt(onOpenPlay: () -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.m3_subscription_lifetime_cancel_title)) },
-        text = { Text(stringResource(R.string.m3_subscription_lifetime_cancel_body)) },
-        confirmButton = {
-            TextButton(onClick = onOpenPlay, modifier = Modifier.testTag("subscription.cancelOldPlan")) {
-                Text(stringResource(R.string.m3_subscription_lifetime_cancel_confirm))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.m3_subscription_lifetime_cancel_later)) } },
-    )
 }

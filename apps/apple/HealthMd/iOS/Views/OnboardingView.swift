@@ -32,6 +32,7 @@ struct OnboardingView: View {
     @State private var week = OnboardingWeekState()
     @State private var saveState: OnboardingSaveState = .idle
     @State private var trialState: OnboardingTrialState = .idle
+    @State private var showLifetimeWarning = false
     /// Trial or Lifetime on Make it daily; the trial is preselected.
     @State private var dailyChoice: OnboardingDailyChoice = .trial
     @State private var endpointEditor: OnboardingEndpointEditorRequest?
@@ -109,6 +110,12 @@ struct OnboardingView: View {
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {
             Text(GoogleDrivePrivacyDisclosure.message)
+        }
+        .alert(String(localized: "Cancel your subscription"), isPresented: $showLifetimeWarning) {
+            Button(String(localized: "Buy Lifetime"), action: startTrial)
+            Button(String(localized: "Not now"), role: .cancel) {}
+        } message: {
+            Text(String(localized: "You already have a subscription. Buying Lifetime does not cancel it, so you would keep being charged. After you buy, Health.md will take you to your subscriptions so you can cancel."))
         }
         .alert(
             String(localized: "Unable to Connect Apple Health"),
@@ -292,7 +299,7 @@ struct OnboardingView: View {
                     OnboardingPillButton(
                         title: dailyPurchaseTitle,
                         isDisabled: trialState.isBusy,
-                        action: startTrial
+                        action: requestPurchase
                     )
                     .accessibilityIdentifier("onboarding.daily.purchase")
                     if case .failed(let message) = trialState {
@@ -580,6 +587,16 @@ struct OnboardingView: View {
             : String(localized: "Subscribe for daily notes")
     }
 
+    /// A subscriber buying Lifetime is warned first; the subscription needs cancelling.
+    private func requestPurchase() {
+        if buysLifetime,
+           LifetimeCancelPolicy.warnsBeforePurchase(.individual, renewingSubscriptionProductID: services.renewingSubscriptionProductID()) {
+            showLifetimeWarning = true
+        } else {
+            startTrial()
+        }
+    }
+
     /// Starts the chosen purchase: the yearly trial (or subscription), or Lifetime outright.
     /// Both finish setup and turn the schedule on once access is unlocked.
     private func startTrial() {
@@ -834,6 +851,8 @@ struct OnboardingServices {
     var buyLifetime: @MainActor () async -> OnboardingTrialOutcome = { .cancelled }
     /// Restores an earlier App Store purchase (AppStore.sync and the legacy checks).
     var restore: @MainActor () async -> OnboardingRestoreOutcome = { .cancelled }
+    /// The subscription that still renews, if any (warns before Lifetime is bought).
+    var renewingSubscriptionProductID: @MainActor () -> String? = { nil }
     var finish: @MainActor (_ enableDailySchedule: Bool) -> Void
     /// True when the App Store can't sell here (payments disabled, or products failed to load).
     var billingUnavailable: @MainActor () -> Bool = { false }

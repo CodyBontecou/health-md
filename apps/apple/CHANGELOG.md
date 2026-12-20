@@ -19,6 +19,7 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 
 ### Fixed
 - Fixed a crash on iPhone that could happen when the Mac app connected after earlier exports had failed.
+- The widget and Apple Watch no longer count your sleep twice when more than one app or device recorded the same night.
 
 ## [4.1.1] - 2026-12-12
 

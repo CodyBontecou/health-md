@@ -356,7 +356,24 @@ fun OnboardingScreen(
                 onContinueWithoutSaving = viewModel::continueWithoutSaving,
                 onBack = { viewModel.back() },
             )
-            OnboardingStep.DAILY -> DailyStep(
+            OnboardingStep.DAILY -> {
+            var confirmLifetime by rememberSaveable { mutableStateOf(false) }
+            val startPurchase = {
+                viewModel.clearPurchaseError()
+                withNotificationPrompt {
+                    withBackgroundAccess {
+                        viewModel.registerTrialCompletion(onComplete)
+                        context.findActivity()?.let(viewModel::startDailyPurchase)
+                    }
+                }
+            }
+            if (confirmLifetime) {
+                com.healthmd.presentation.paywall.LifetimeWarningDialog(
+                    onConfirm = { confirmLifetime = false; startPurchase() },
+                    onDismiss = { confirmLifetime = false },
+                )
+            }
+            DailyStep(
                 savedNoteCount = state.savedNoteCount,
                 destinationLabel = state.destinationLabel,
                 offer = OnboardingFlow.dailyOffer(viewModel.distributionPolicy, state.hasPaidAccess),
@@ -369,18 +386,14 @@ fun OnboardingScreen(
                 isRestoring = state.isRestoring,
                 errorMessage = OnboardingFlow.dailyErrorMessage(state.purchaseError, state.restoreAttempted),
                 onStartTrial = {
-                    viewModel.clearPurchaseError()
-                    withNotificationPrompt {
-                        withBackgroundAccess {
-                            viewModel.registerTrialCompletion(onComplete)
-                            context.findActivity()?.let(viewModel::startDailyPurchase)
-                        }
-                    }
+                    val buysLifetime = state.dailyChoice == DailyChoice.LIFETIME && state.lifetimeOffer != null
+                    if (buysLifetime && state.warnBeforeLifetime) confirmLifetime = true else startPurchase()
                 },
                 onRestore = viewModel::restorePurchases,
                 onEnable = { withBackgroundAccess { viewModel.enableDailyAndFinish(onComplete) } },
                 onNotNow = { viewModel.skipDaily(onComplete) },
             )
+            }
         }
     }
 }

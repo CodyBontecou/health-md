@@ -2,6 +2,8 @@ package com.healthmd.presentation.settings
 
 import android.app.Activity
 import com.google.common.truth.Truth.assertThat
+import com.healthmd.domain.billing.LifetimeCancelPending
+import com.healthmd.domain.billing.LifetimeCancelPolicy
 import com.healthmd.domain.billing.PlaySubscriptionLinks
 import com.healthmd.domain.billing.SubscriptionStatus
 import com.healthmd.domain.distribution.DistributionPolicy
@@ -57,19 +59,20 @@ class SubscriptionSwitchToLifetimeTest {
             advanceUntilIdle()
             assertThat(launched).isTrue()
             assertThat(status.value).isEqualTo(SubscriptionStatus.Lifetime)
-            // Cancel step offered for the plan that was replaced, pointing at its Play page.
-            val step = lifetimeCancelStep((start as SubscriptionStatus.Subscribed).plan.name, status.value)
-            assertThat(step?.plan).isEqualTo(start.plan)
-            assertThat(PlaySubscriptionLinks.manage(step?.plan, "com.healthmd.android")).contains("sku=${start.plan.productId}")
+            // #777's cancel step: the purchase was marked pending, and once Lifetime lands with the
+            // subscription still renewing, the host opens that plan's Play page.
+            assertThat(LifetimeCancelPending.pending.value).isTrue()
+            val renewing = SubscriptionStatus.Subscribed((start as SubscriptionStatus.Subscribed).plan, isAutoRenewing = true, ownsLifetime = true)
+            assertThat(LifetimeCancelPolicy.action(renewing, purchaseOrRestorePending = true, noticeAlreadyShown = false))
+                .isEqualTo(LifetimeCancelPolicy.Action.OPEN_PLAY)
+            assertThat(PlaySubscriptionLinks.manage(start.plan, "com.healthmd.android")).contains("sku=${start.plan.productId}")
+            // A switch offer is never shown once Lifetime is owned.
+            assertThat(subscriptionUi(renewing).showsSwitchToLifetime).isFalse()
+            LifetimeCancelPending.clear()
         }
         coVerify(exactly = 3) { repo.launchPurchase(activity, PurchasePlan.LIFETIME) }
         coVerify(exactly = 0) { repo.launchPurchase(any(), PurchasePlan.WEEKLY) }
         coVerify(exactly = 0) { repo.launchPurchase(any(), PurchasePlan.YEARLY) }
-    }
-
-    @Test fun noCancelStepBeforeTheLifetimePurchaseLands() {
-        assertThat(lifetimeCancelStep("YEARLY", SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, true))).isNull()
-        assertThat(lifetimeCancelStep(null, SubscriptionStatus.Lifetime)).isNull()
     }
 
     @Test fun lifetimeOwnersSeeNoSubscriptionOffers() {
@@ -86,7 +89,8 @@ class SubscriptionSwitchToLifetimeTest {
         viewModel().switchToLifetime(activity) { launched = it }
         advanceUntilIdle()
         assertThat(launched).isFalse()
-        assertThat(lifetimeCancelStep(null, status.value)).isNull()
+        // A failed launch must not leave the cancel step armed.
+        assertThat(LifetimeCancelPending.pending.value).isFalse()
     }
 
     @Test fun missingActivityReportsAnErrorInsteadOfPurchasing() = runTest(mainDispatcherRule.testDispatcher) {
@@ -117,11 +121,5 @@ class SubscriptionRenderedTextTest {
         assertThat(canceled.showsAccessUntil).isTrue()
         assertThat(text("m3_subscription_row_access_until")).isEqualTo("Ends")
         assertThat(text("m3_subscription_switch_to_lifetime")).isEqualTo("Switch to Lifetime")
-    }
-
-    @Test fun cancelPromptNamesTheStepAndOpensPlay() {
-        assertThat(text("m3_subscription_lifetime_cancel_title")).isEqualTo("Cancel your subscription")
-        assertThat(text("m3_subscription_lifetime_cancel_body")).contains("billed twice")
-        assertThat(text("m3_subscription_lifetime_cancel_confirm")).isEqualTo("Open Google Play")
     }
 }

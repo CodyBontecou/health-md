@@ -1,10 +1,10 @@
 ---
-title: "How to export Samsung Health data (CSV, Excel, GPX)"
-description: "Samsung Health's Download personal data saves your files to My Files → Downloads → Samsung Health. See how to inspect and open it in Excel or Sheets, why it may look empty, and how to get daily CSV via Health Connect."
-lead: "Download personal data in Samsung Health is free and needs no extra app. Here is where the files land, how to open them, and when Health Connect plus Health.md gives you cleaner daily CSV."
+title: "How to export Samsung Health data (download, PDF records, CSV)"
+description: "Three Samsung Health exports: Download personal data (My Files → Downloads → Samsung Health), the separate Export health records PDF, and daily CSV through Health Connect. Pick the one that matches your goal."
+lead: "\"Export Samsung Health data\" can mean a full personal-data download, a PDF of health records for a doctor, a move to a new phone, or daily spreadsheet files. Here is which Samsung menu or route fits each goal."
 date: "2026-10-30"
-updated: "2026-11-22"
-verified: "2026-11-22"
+updated: "2026-12-19"
+verified: "2026-12-19"
 verified_by: "Claude Code (agent)"
 verified_method: traced
 platform: android
@@ -25,16 +25,21 @@ tags:
 >
 > Want one clean CSV per day instead? Use Health Connect + Health.md (see [below](#get-clean-daily-csv-through-health-connect)).
 
-## Choose the export you need
+## Which Samsung export do you need?
 
-| Your goal | Use |
+| Your goal | What to do |
 | --- | --- |
-| A full download of what Samsung holds about you | Samsung Health's **Download personal data**, described below. Health.md is not needed. |
-| A spreadsheet of Samsung's files | If your download contains CSV files, open them in Excel or Sheets; see [how to open them](#whats-in-samsungs-download-and-how-to-open-it). |
-| One workout as GPX | Varies by Samsung Health version. Samsung's download page does not document GPX, and this guide has not confirmed an in-app GPX option, so do not assume your version has one. Health.md does not export GPX. |
-| Daily spreadsheet or Obsidian files (steps, sleep, heart rate) | Share supported records with Health Connect, then export with Health.md. |
+| Everything Samsung holds about you | **Settings → Download personal data → Download**, then sign in. Files appear in **My Files → Downloads → Samsung Health** ([Samsung ANS10001379](https://www.samsung.com/us/support/answer/ANS10001379/)). See [Download Samsung's own data](#download-samsungs-own-data). |
+| A PDF of medical records for a doctor or family member | **Home → Health records → ⋮ More options → Export health records**, choose period, categories and health system, then **Export → Share** ([Samsung ANS10003847](https://www.samsung.com/us/support/answer/ANS10003847/)). These are provider records added through b.well (per Samsung's US page); the PDF is not your step, sleep or workout history. See [the PDF section](#export-samsung-health-records-as-a-pdf). |
+| Keep your history on a new phone | Turn on sync with Samsung Cloud / your Samsung account in Samsung Health settings, sync before switching, then sign in with the same Samsung account on the new phone ([Samsung ANS10001399](https://samsung.com/us/support/answer/ANS10001399)). Menu labels differ by version and region. See [moving to a new phone](#move-samsung-health-data-to-a-new-phone). |
+| Open the data on a computer | Copy the Download personal data folder from the phone (USB or your own file sync), then import any CSV files into a spreadsheet; see [how to open them](#whats-in-samsungs-download-and-how-to-open-it). |
+| Daily spreadsheet or Obsidian files (steps, sleep, heart rate) | Share supported records with Health Connect, then export with Health.md; see [the daily CSV route](#get-clean-daily-csv-through-health-connect). |
+| Samsung data on an iPhone or in Apple Health | There is no route this guide can promise, and Health.md does not transfer data between platforms. |
+| One workout as GPX | Samsung does not document this, so do not assume it. Health.md does not export GPX. |
 
 New to Health Connect? See [what it is and whether you need it](/blog/what-is-health-connect/). Health Connect can contain records from several apps. A Health.md Health Connect export can therefore include other sources; review coverage before treating it as Samsung-only. The shared records are also a different representation from Samsung's downloaded files.
+
+<div id="download-samsungs-own-data"></div>
 
 ## Download Samsung's own data
 
@@ -43,6 +48,28 @@ Open Samsung Health, then **⋮ More options → Settings → Download personal 
 <a class="button" href="https://play.google.com/store/apps/details?id=com.healthmd.android">Get Health.md on Google Play</a>
 
 That button is for daily CSV, JSON or Markdown files from Health Connect records you have confirmed are shared. You do not need it for Samsung's own download.
+
+<div id="export-samsung-health-records-as-a-pdf"></div>
+
+## Export Samsung Health records as a PDF
+
+This is separate from Download personal data. In Samsung Health, go to **Home → Health records → ⋮ More options → Export health records**, choose the period, categories and health system, tap **Export**, then **Share** ([Samsung ANS10003847](https://www.samsung.com/us/support/answer/ANS10003847/)).
+
+- Health records are provider records added through b.well, according to Samsung's US page. You need them connected first, and Samsung says it can take up to 24 hours for them to appear.
+- The PDF holds those records only. It is not your step, sleep or workout history; for that, use Download personal data or the Health Connect route.
+- Availability and menu names may differ by country and version; follow Samsung's page if yours differs.
+
+<div id="move-samsung-health-data-to-a-new-phone"></div>
+
+## Move Samsung Health data to a new phone
+
+Samsung ties synced Samsung Health data to your Samsung account ([Samsung ANS10001399](https://samsung.com/us/support/answer/ANS10001399)):
+
+1. On the old phone, turn on sync with Samsung Cloud / your Samsung account in Samsung Health settings, and let it finish syncing before you switch.
+2. On the new phone, sign in to Samsung Health with the same Samsung account.
+3. **Check that your history appears on the new phone before you wipe or reset the old one.** This guide cannot promise everything transfers.
+
+Menu labels differ by version and region. Do not use **Erase personal data** as a backup step: Samsung says erasing deletes data on the phone and on the Samsung Health server ([ANS10001379](https://www.samsung.com/us/support/answer/ANS10001379/)). Health.md's Health Connect route is a file export, not a phone migration.
 
 <div id="whats-in-samsungs-download-and-how-to-open-it"></div>
 
@@ -134,6 +161,18 @@ For overnight sleep, check the [journal-date examples](/docs/sleep-date-attribut
 
 ## Short FAQ
 
+### Can I see Samsung Health data on my computer?
+
+Copy the Download personal data folder from **My Files → Downloads → Samsung Health** to a computer by USB or your own file sync, then open any CSV files in a spreadsheet. Samsung does not document the file format, so inspect the folder first. For daily CSV files, use the Health Connect route.
+
+### How do I move Samsung Health data to a new phone?
+
+Turn on sync with your Samsung account in Samsung Health settings, sync before switching, sign in with the same account on the new phone, and confirm the data appears before erasing the old one. See [Samsung's sync page](https://samsung.com/us/support/answer/ANS10001399).
+
+### What's the difference between Download personal data and Export health records?
+
+Download personal data is the full download of what Samsung holds about you. Export health records creates a PDF of provider health records (added through b.well on Samsung's US page) to share with a doctor; it is not your activity history.
+
 ### Can I export Samsung Health to Excel?
 
 Health.md's daily CSV from Health Connect opens in Excel. Samsung's own download is a separate option: its page does not document the file format, so if your download contains CSV files, import them into Excel (start at row 2 if line 1 is not headers).
@@ -144,7 +183,7 @@ Samsung's page does not document the file format, so check which file types your
 
 ### Can I export a single workout as GPX?
 
-It varies by Samsung Health version. Samsung's download page does not document GPX, and this guide has not confirmed an in-app GPX option. Health.md does not export GPX.
+Samsung does not document a GPX export, so this guide does not promise one. Health.md does not export GPX.
 
 ### Does Samsung Health export to Apple Health?
 

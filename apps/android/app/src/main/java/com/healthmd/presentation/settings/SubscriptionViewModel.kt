@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthmd.R
 import com.healthmd.domain.billing.BillingError
+import com.healthmd.domain.billing.LifetimeCancelPending
 import com.healthmd.domain.billing.PlaySubscriptionLinks
 import com.healthmd.domain.billing.SubscriptionStatus
 import com.healthmd.domain.billing.YearlySwitchEligibility
@@ -105,8 +106,8 @@ class SubscriptionViewModel @Inject constructor(
 
     /**
      * Starts the Lifetime purchase for a subscriber. [onResult] receives true once Play's purchase
-     * sheet has opened; on false [purchaseError] explains why. Once the purchase lands the status
-     * becomes Lifetime and the screen offers the cancel step for the old subscription.
+     * sheet has opened; on false [purchaseError] explains why. The purchase is marked pending so
+     * #777's LifetimeCancelHost opens Play's cancel page for the old subscription once it lands.
      */
     fun switchToLifetime(activity: Activity?, onResult: (Boolean) -> Unit = {}) {
         launchError.value = when {
@@ -117,7 +118,12 @@ class SubscriptionViewModel @Inject constructor(
             else -> null
         }
         if (launchError.value != null || activity == null) return onResult(false)
-        viewModelScope.launch { onResult(purchaseRepository.launchPurchase(activity, PurchasePlan.LIFETIME)) }
+        LifetimeCancelPending.mark()
+        viewModelScope.launch {
+            val launched = purchaseRepository.launchPurchase(activity, PurchasePlan.LIFETIME)
+            if (!launched) LifetimeCancelPending.clear()
+            onResult(launched)
+        }
     }
 
     fun clearError() {
@@ -214,7 +220,8 @@ internal fun subscriptionUi(status: SubscriptionStatus): SubscriptionUi = when (
         managedPlan = status.plan,
         periodEndMillis = status.periodEndMillis,
         showsAccessUntil = !status.isAutoRenewing && !status.hasIncludedAccess,
-        showsSwitchToLifetime = true,
+        // Already owning Lifetime (a still-renewing subscription is #777's cancel step): no switch.
+        showsSwitchToLifetime = !status.ownsLifetime,
     )
     // One-time purchase: nothing renews, so there is no cancel path at all.
     SubscriptionStatus.Lifetime -> SubscriptionUi(
@@ -254,15 +261,3 @@ internal fun formatPeriodEnd(millis: Long, locale: java.util.Locale, zone: java.
 /** Play's page for the managed subscription, or its subscription list. */
 internal fun subscriptionManageUrl(ui: SubscriptionUi, packageName: String): String =
     PlaySubscriptionLinks.manage(ui.managedPlan, packageName)
-
-/**
- * The Play subscription page to open for the cancel step after a Lifetime purchase: the plan the
- * user replaced ([replacedPlanName], remembered across process death) once the status reads
- * Lifetime. Null until then, and when nothing was replaced.
- */
-internal data class LifetimeCancelStep(val plan: PurchasePlan?)
-
-internal fun lifetimeCancelStep(replacedPlanName: String?, status: SubscriptionStatus): LifetimeCancelStep? {
-    if (replacedPlanName == null || status != SubscriptionStatus.Lifetime) return null
-    return LifetimeCancelStep(PurchasePlan.values().firstOrNull { it.name == replacedPlanName && it != PurchasePlan.LIFETIME })
-}
