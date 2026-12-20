@@ -5,7 +5,6 @@ import org.gradle.api.tasks.testing.Test
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
 }
 
 val pinnedNdkVersion = "27.1.12297006"
@@ -166,8 +165,8 @@ android {
     }
 
     sourceSets {
-        getByName("debug").jniLibs.srcDir(debugJniDirectory)
-        getByName("release").jniLibs.srcDir(releaseJniDirectory)
+        getByName("debug").jniLibs.srcDir(debugJniDirectory.get().asFile)
+        getByName("release").jniLibs.srcDir(releaseJniDirectory.get().asFile)
     }
 
     packaging {
