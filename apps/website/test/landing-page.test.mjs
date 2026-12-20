@@ -512,8 +512,8 @@ test("documentation Three.js is bundled once and deferred behind a static first 
   assert.match(threeSource, /powerPreference: "low-power"/);
   assert.match(threeSource, /devicePixelRatio \|\| 1, 1\.35/);
   assert.ok(Buffer.byteLength(threeSource) < 15_000);
-  assert.equal(packageJson.dependencies.three, "^0.185.1");
-  assert.equal(packageJson.devDependencies.esbuild, "0.28.1");
+  assert.equal(packageJson.dependencies.three, "^0.187.0");
+  assert.equal(packageJson.devDependencies.esbuild, "0.28.2");
   assert.match(threeBuildScript, /bundle: true/);
   assert.match(threeBuildScript, /minify: true/);
   assert.doesNotMatch(buildScript, /three\.module\.min\.js|three\.core\.min\.js/);
