@@ -13,6 +13,8 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 ### Added
 - Settings on iPhone and Mac now has a Reset Mac connection and export state option that clears stuck exports without touching your other settings.
 - On Android, archived days now have an Obsidian tab so you can see how a day's note looks in Obsidian.
+- If you still have a renewing subscription, Health.md now warns you before you buy Lifetime so you don't pay twice.
+- After you buy or restore Lifetime, Health.md reminds you to cancel your leftover subscription and takes you to where you can cancel it.
 
 ### Changed
 - Update vulnerable dependencies in apps/wake/package-lock.json
