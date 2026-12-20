@@ -5,7 +5,7 @@ requires:
 # date row "Renews" and "Switch to Lifetime", and no "See plans". Nothing is bought. An emulator
 # cannot fake a Play subscription, so the QA app (debuggable) starts with the debug status preview
 # (SubscriptionStatusPreview; it changes only what the Subscription screen shows). The purchase and
-# cancel prompt are covered by SubscriptionSwitchToLifetimeTest.
+# cancel step (#777 LifetimeCancelHost, marked pending by Switch to Lifetime) are covered by SubscriptionSwitchToLifetimeTest.
 #
 # Self-contained: `launch` on a fresh install starts the e2e build's plain QA launch (synthetic,
 # unlocked, onboarded; no setup by hand). The flow then opens the QA link

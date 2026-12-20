@@ -2,7 +2,7 @@
 # real StoreKit subscriber under Argent, so the debug UI-test launch seeds a Yearly subscriber
 # (-UITEST_SUBSCRIPTION_OPTION yearly, read by TestMode.subscriptionOptionRawValue). Plan
 # management then offers the matching Lifetime. The purchase grant and the cancel step are
-# covered by PurchaseManagerTests (lifetimeSwitchOption, shouldOfferCancelAfterSwitch).
+# covered by PurchaseManagerTests (lifetimeSwitchOption, #777 LifetimeCancelPolicy prompt).
 #
 version: 2
 requires:
