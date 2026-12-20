@@ -3676,8 +3676,9 @@ final class HealthKitManager: ObservableObject {
         }
 
         // Preserve each actual systolic/diastolic pair when time-series export is enabled.
-        // HealthKit correlations keep the two values together and avoid constructing
-        // false pairs from independently queried quantity samples.
+        // Correlations keep the two values together. Standalone samples (e.g. OMRON) are
+        // paired only when exactly one systolic and one diastolic share source and start
+        // time, so no false pair is constructed from independently queried samples.
         if includeDetailedTimeSeries &&
             (fetchScope.includesMetric("blood_pressure_systolic") ||
              fetchScope.includesMetric("blood_pressure_diastolic")) {

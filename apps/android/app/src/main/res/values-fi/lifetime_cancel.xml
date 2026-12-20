@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Peruuta myös tilauksesi</string>
+    <string name="lifetime_warning_body">Sinulla on jo uusiutuva tilaus. Lifetimen osto ei peruuta sitä, joten sinua veloitetaan edelleen. Oston jälkeen Health.md vie sinut Google Playhin peruuttamaan sen.</string>
+    <string name="lifetime_warning_continue">Jatka</string>
+    <string name="lifetime_notice_title">Tilauksesi uusiutuu edelleen</string>
+    <string name="lifetime_notice_body">Omistat Lifetimen, joten et enää tarvitse tilausta. Google Play veloittaa sitä, kunnes peruutat sen.</string>
+    <string name="lifetime_notice_cancel">Peruuta tilaus</string>
+    <string name="lifetime_notice_dismiss">Ei nyt</string>
+</resources>

@@ -1,0 +1,185 @@
+# ios-output-screen-layout: the automation Output page follows the OutputG board. Destination
+# and the destination's own rows are menus whose value stays on one line; Subfolder, Folder
+# organization, Filename and Filename prefix are value rows that open an edit page with a
+# bordered input, wrapping token chips, presets and a "Writes to" preview. A value too long for
+# one line moves under its title instead of breaking beside it. With Google Drive chosen and no
+# folder bound, the Drive folder row reads "Not chosen" and no duplicate warning banner shows.
+#
+# Prerequisites: an iPhone simulator with a Debug (Debug-iOS) build of Health.md installed. The
+# UI-test launch arguments unlock the app and select a synthetic TestVault; no Health data is
+# read and no export runs.
+# Side effects: Folder organization is saved as "By Year and Week" and then back to Flat in the
+# UI-test store, so the next run starts from the same state; Destination is switched to Google
+# Drive but not saved (no folder is bound, so autosave refuses it and relaunch discards it).
+#
+# Coordinate exceptions: on this iOS 27 simulator the runner tree carries none of the app's
+# SwiftUI ids or labels (the recorder warned on every app check, as in
+# ios-google-drive-connect-oauth), so checks stay raw `tool: await-ui-element` steps and taps
+# on SwiftUI controls are points taken from `describe` frames. The recorder derived
+# `id: glass.archive` and `role: AXScrollArea` for those taps, which would hit the wrong
+# element. Each point tap names its target and is followed by a hard check.
+version: 2
+requires:
+  platform: ios
+steps:
+  - echo: Launch Health.md in UI-test mode (onboarded, unlocked, synthetic
+      TestVault). Expect the Automations tab
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - await: { idle: true }
+  - echo: "Archive: open the Automations tab. Expect New automation"
+  - tap: { x: 0.405, y: 0.896 } # Automations tab (glass.tab.automations)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New automation
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open the Default automation card. Expect its Output row
+      (glass.automation.output)
+  - tap: { x: 0.5, y: 0.27 } # Default automation card (only card, glass.automation.card)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.output
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: "Open Output. Expect the OutputG list: Subfolder, Folder organization,
+      Filename and Filename prefix as value rows; Folder organization reads
+      Flat"
+  - tap: { x: 0.5, y: 0.6315 } # Output row (glass.automation.output)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.folderStructure
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.folderStructure
+      expectedText: Flat
+      timeoutMs: 5000
+  - echo: "Open Folder organization. Expect its edit page: the bordered field
+      (glass.output.field) and the Presets list"
+  - tap: { x: 0.5, y: 0.438 } # Folder organization row (glass.output.folderStructure, value Flat)
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.field
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: By Year and Week
+      timeoutMs: 5000
+  - await: { idle: true }
+  - echo: Tap the By Year and Week preset. Expect the field to hold the ISO week
+      template
+  - tap: { x: 0.5, y: 0.6 } # By Year and Week preset row (frame 0.553-0.608)
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.field
+      expectedText: "{weekYear}/Week {week}"
+      timeoutMs: 5000
+  - echo: Back to Output. Expect the Folder organization row to show the template
+      (under its title, since it is too long to sit beside it)
+  - tap: { x: 0.095, y: 0.096 } # Back to Output (navigation back button)
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.folderStructure
+      expectedText: "{weekYear}/Week {week}"
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Reopen Folder organization and choose the Flat preset, which also restores
+      the starting state for the next run. Expect the field to empty
+  - tap: { x: 0.5, y: 0.442 } # Folder organization row, now two lines (glass.output.folderStructure)
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.field
+      expectedText: "{weekYear}/Week {week}"
+      timeoutMs: 8000
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.525 } # Flat preset row
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.field
+      expectedText: Flat
+      textMatch: equals
+      timeoutMs: 5000
+  - echo: Back to Output. Expect Folder organization to read Flat again
+  - tap: { x: 0.095, y: 0.096 } # Back to Output (navigation back button)
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.folderStructure
+      expectedText: Flat
+      timeoutMs: 8000
+  - await: { idle: true }
+  - echo: Open the Destination menu (after the 400 ms autosave of Flat). Expect a
+      Google Drive option
+  # The recorder's role fallback resolved to a different button, so the point stays. The
+  # delay lets the Output page's 400 ms autosave store Flat before Google Drive (unsaved,
+  # because no folder is bound) makes the draft invalid.
+  # Destination menu (glass.output.destination), kept as the raw recorded step for its delay.
+  - tool: gesture-tap
+    args:
+      x: 0.71
+      y: 0.215
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Agent Data gateway
+      timeoutMs: 8000
+  - echo: Choose Google Drive. Expect the Drive folder row to read Not chosen, with
+      the Connect button below
+  - tap:
+      text: Google Drive
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.googleDriveFolder
+      expectedText: Not chosen
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.connectGoogleDrive
+      timeoutMs: 5000

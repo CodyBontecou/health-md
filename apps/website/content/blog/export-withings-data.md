@@ -10,8 +10,8 @@ verified_method: traced
 platform: both
 category: "Workflow guide"
 related:
-  - export-apple-health-data-to-obsidian
-  - export-cronometer-data
+  - withings-to-health-connect
+  - withings-to-apple-health
   - export-apple-health-weight-data
 draft: false
 tags:
@@ -61,7 +61,7 @@ Use the **export** direction in Withings. Importing Apple Health or Health Conne
 
 ### On iPhone
 
-Follow [Withings' Apple Health export guide](https://support.withings.com/hc/en-us/articles/46746224229777-Partner-Apps-Apple-Health-Exporting-Withings-data-into-Apple-Health): open **Profile → Settings → Export health data to Apple Health**, then choose the categories to share.
+Follow [Withings' Apple Health export guide](https://support.withings.com/hc/en-us/articles/46746224229777-Partner-Apps-Apple-Health-Exporting-Withings-data-into-Apple-Health): open **Profile → Settings → Export health data to Apple Health**, then choose the categories to share. For the full sync walkthrough and fixes, see [Connect Withings to Apple Health](/blog/withings-to-apple-health/).
 
 Withings documents refreshing by opening its app, opening Apple Health, then returning to Withings and pulling down on Home. Check a completed day's actual records in Apple Health. A connected status alone is insufficient.
 
@@ -71,7 +71,7 @@ Allow Withings to write the relevant categories and grant Health.md separate rea
 
 Follow [Withings' Health Connect export guide](https://support.withings.com/hc/en-us/articles/27322856325905-Partner-Apps-Health-Connect-Exporting-Withings-data-into-Health-Connect): open **Profile → Settings → Export health data to Health Connect**. Its permission flow directs you to **Edit Permissions → Withings** to choose categories.
 
-Check that Withings may write the metrics you need, then inspect an actual record for the chosen day in Health Connect. Health.md needs its own read access. Availability depends on source data, eligibility and permissions, not just the presence of an app connection.
+Check that Withings may write the metrics you need, then inspect an actual record for the chosen day in Health Connect. Health.md needs its own read access. For the full walkthrough and fixes, see [Connect Withings to Health Connect](/blog/withings-to-health-connect/). Availability depends on source data, eligibility and permissions, not just the presence of an app connection.
 
 ## Export one known day with Health.md
 

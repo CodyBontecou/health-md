@@ -3,7 +3,8 @@ import test from 'node:test';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
-import { validFunnelEvent, funnelPage } from '../assets/funnel-contract.js';
+import { validFunnelEvent, funnelPage, FUNNEL_LOCALES } from '../assets/funnel-contract.js';
+import { publishedLocales } from '../i18n/locales.mjs';
 import { startFunnel, funnelSource, funnelLink } from '../assets/seo-funnel.js';
 import { handleWebFunnel } from '../cloudflare/attribution-worker/src/web-funnel.js';
 import worker from '../cloudflare/attribution-worker/src/worker.js';
@@ -123,8 +124,32 @@ test('the existing analytics gate must explicitly allow both beacon and funnel; 
     };
     vm.runInNewContext(gateScript, context);
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(scripts.length, value === true ? 2 : 0);
-    if (value === true) assert.ok(scripts.some(s => s.type === 'module' && s.src === '/assets/seo-funnel.js'));
+    const gated = scripts.filter(s => s.src !== '/_i/a.js');
+    assert.equal(gated.length, value === true ? 2 : 0);
+    if (value === true) assert.ok(gated.some(s => s.type === 'module' && s.src === '/assets/seo-funnel.js'));
+  }
+});
+
+test('shared first-party analytics loads on production hosts regardless of the gate, with the localized privacy link', async () => {
+  for (const [hostname, pathname, expected] of [
+    ['healthmd.app', '/apple-health-to-csv/', '/privacy-policy.html#website-analytics'],
+    ['www.healthmd.app', '/de/', '/de/privacy-policy.html#website-analytics'],
+    ['healthmd.app', '/tr/', '/privacy-policy.html#website-analytics'],
+    ['localhost', '/', null],
+  ]) {
+    const scripts = [];
+    const context = { window: { location: { hostname, pathname }, navigator: { globalPrivacyControl: true } },
+      document: { querySelector: () => null, createElement: () => ({ attributes: {}, setAttribute(k, v) { this.attributes[k] = v; } }), head: { appendChild(script) { scripts.push(script); } } },
+      fetch: () => Promise.resolve({ ok: true, json: async () => ({ track: true }) }),
+    };
+    vm.runInNewContext(gateScript, context);
+    await new Promise(resolve => setImmediate(resolve));
+    const shared = scripts.find(s => s.src === '/_i/a.js');
+    if (expected === null) { assert.equal(shared, undefined); continue; }
+    assert.ok(shared?.defer, hostname + pathname);
+    assert.equal(shared.attributes['data-privacy-url'], expected);
+    // GPC is set: the shared client gets loaded (it honors GPC itself) but the gate's beacon and funnel do not.
+    assert.equal(scripts.length, 1);
   }
 });
 
@@ -300,4 +325,10 @@ test('Mac destination guide actions reach daily counters with existing privacy a
   assert.equal((await worker.fetch(request({ ...b.sent[0].data, file_path: '/private/health.csv' }), { DB }, {})).status, 400);
   assert.equal((await worker.fetch(request(b.sent[0].data, { headers: { origin: 'https://healthmd.app', 'sec-gpc': '1' } }), { DB }, {})).status, 204);
   assert.equal(DB.db.prepare("SELECT SUM(count) n FROM web_funnel_daily WHERE page = 'mac_export'").get().n, 3);
+});
+
+test('funnel locales match the published landing locales', () => {
+  assert.deepEqual([...FUNNEL_LOCALES].sort(), publishedLocales('landing').map(locale => locale.code).sort());
+  assert.deepEqual(funnelPage('/ar/'), { page: 'home', locale: 'ar' });
+  assert.deepEqual(funnelPage('/zh-hant/'), { page: 'home', locale: 'zh-hant' });
 });

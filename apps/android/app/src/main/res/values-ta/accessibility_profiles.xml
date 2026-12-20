@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">சுயவிவர அட்டவணைகள்</string>
+    <string name="a11y_profiles_empty">ஏற்றுமதி சுயவிவரங்கள் இன்னும் இல்லை.</string>
+    <string name="a11y_profiles_add">தற்போதைய அமைப்புகளிலிருந்து புதிய சுயவிவரம்</string>
+    <string name="a11y_profiles_none_enabled">சுயவிவர அட்டவணைகள் எதுவும் இயக்கப்படவில்லை.</string>
+    <string name="a11y_profiles_edit">அட்டவணையைத் திருத்து</string>
+    <string name="a11y_profiles_edit_named">%1$s க்கான அட்டவணையைத் திருத்து</string>
+    <string name="a11y_profiles_delete">நீக்கு</string>
+    <string name="a11y_profiles_delete_named">சுயவிவரம் %1$s ஐ நீக்கு</string>
+    <string name="a11y_profiles_schedule_named">%1$s அட்டவணை</string>
+    <string name="a11y_profiles_save">சேமி</string>
+    <string name="a11y_profiles_delete_title">“%1$s” ஐ நீக்கவா?</string>
+    <string name="a11y_profiles_delete_body">இதன் சேமித்த அமைப்புகளும் அட்டவணையும் அகற்றப்படும். மீதமுள்ள கடைசி சுயவிவரத்தை நீக்க முடியாது.</string>
+    <string name="a11y_profiles_cadence_unit">இடைவெளி அலகு</string>
+    <string name="a11y_profiles_days">நாட்கள்</string>
+    <string name="a11y_profiles_weeks">வாரங்கள்</string>
+    <string name="a11y_profiles_months">மாதங்கள்</string>
+    <string name="a11y_profiles_weekday">வாரநாள்</string>
+    <string name="a11y_profiles_hour">மணி</string>
+    <string name="a11y_profiles_minute">நிமிடம்</string>
+    <string name="a11y_profiles_lookback">பின்நோக்கும் நாட்கள் (1–30)</string>
+    <string name="a11y_profiles_every_days">ஒவ்வொரு N நாட்களுக்கும்</string>
+    <string name="a11y_profiles_every_weeks">ஒவ்வொரு N வாரங்களுக்கும்</string>
+    <string name="a11y_profiles_every_months">ஒவ்வொரு N மாதங்களுக்கும்</string>
+</resources>

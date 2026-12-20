@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_frontmatter_add_custom_field">사용자 지정 필드 추가</string>
+    <string name="a11y_frontmatter_add_placeholder_field">플레이스홀더 필드 추가</string>
+    <string name="a11y_frontmatter_delete_custom_field">사용자 지정 필드 %1$s 삭제</string>
+    <string name="a11y_frontmatter_delete_placeholder_field">플레이스홀더 필드 %1$s 삭제</string>
+</resources>

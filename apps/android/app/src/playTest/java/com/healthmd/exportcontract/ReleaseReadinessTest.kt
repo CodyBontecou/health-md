@@ -21,12 +21,22 @@ class ReleaseReadinessTest {
             assertTrue("Expected $relativePath to exist", file.exists())
         }.readText()
 
+    /** The committed version, which the release tooling (and isobot's Play train) bumps. */
+    private fun committedVersion(): Pair<Int, String> {
+        val buildGradle = readRepoFile("app/build.gradle.kts")
+        val code = requireNotNull(Regex("""versionCode = (\d+)""").find(buildGradle)).groupValues[1].toInt()
+        val name = requireNotNull(Regex("""versionName = "([^"]+)"""").find(buildGradle)).groupValues[1]
+        return code to name
+    }
+
     @Test
     fun appVersion_isPreparedForCurrentRelease() {
-        val buildGradle = readRepoFile("app/build.gradle.kts")
+        val (code, name) = committedVersion()
+        val releaseScope = readRepoFile("release-scope.json")
 
-        assertTrue(buildGradle.contains("versionCode = 54"))
-        assertTrue(buildGradle.contains("versionName = \"3.5.8\""))
+        assertTrue("versionName $name is MAJOR.MINOR.PATCH", Regex("""\d+\.\d+\.\d+""").matches(name))
+        assertTrue("release-scope.json names $name", releaseScope.contains("\"releaseVersionName\": \"$name\""))
+        assertTrue("release-scope.json has versionCode $code", releaseScope.contains("\"versionCode\": $code"))
     }
 
     @Test
@@ -60,8 +70,9 @@ class ReleaseReadinessTest {
         val wearManifest = readRepoFile("wear/src/main/AndroidManifest.xml")
         val wearCapabilities = readRepoFile("wear/src/main/res/values/wear.xml")
 
-        assertTrue(releaseScope.contains("\"releaseVersionName\": \"3.5.8\""))
-        assertTrue(releaseScope.contains("\"versionCode\": 54"))
+        val (code, name) = committedVersion()
+        assertTrue(releaseScope.contains("\"releaseVersionName\": \"$name\""))
+        assertTrue(releaseScope.contains("\"versionCode\": $code"))
         assertTrue(releaseScope.contains("\"status\": \"deferred\""))
         assertTrue(releaseScope.contains("\"published\": false"))
         assertTrue(releaseScope.contains("\"runtimeAdvertisedByPhone\": false"))

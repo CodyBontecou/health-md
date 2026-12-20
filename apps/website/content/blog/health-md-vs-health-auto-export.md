@@ -6,7 +6,7 @@ date: "2026-10-26"
 updated: "2026-12-06"
 category: "App comparison"
 related:
-  - automatically-export-apple-health-data
+  - health-md-vs-healthsave
   - export-apple-health-data-to-obsidian
   - apple-health-home-assistant
 draft: false
@@ -22,7 +22,7 @@ tags:
 
 **Health.md and Health Auto Export both export Apple Health data and support automation.** Health.md is a good fit if you want configurable daily files, Obsidian Bases properties, or health sections in existing daily notes. Health Auto Export is worth considering if you want its documented integrations for services such as Home Assistant, MQTT, Google Drive, or Dropbox.
 
-This comparison is published by Health.md. We checked our documentation and Health Auto Export's official sources on **October 26, 2026**. It is a documentation comparison, not a hands-on performance test. The scope is the iPhone Apple Health workflow. For Android, use our separate [Health Connect guide](/health-connect-export/). Comparing more than two apps? See [the best apps to export Apple Health data](/blog/best-apple-health-export-apps/).
+This comparison is published by Health.md. We checked our documentation and Health Auto Export's official sources on **October 26, 2026**. It is a documentation comparison, not a hands-on performance test. The scope is the iPhone Apple Health workflow. For Android, use our separate [Health Connect guide](/health-connect-export/). Comparing more than two apps? See [the best apps to export Apple Health data](/blog/best-apple-health-export-apps/) or [Health.md vs HealthSave](/blog/health-md-vs-healthsave/).
 
 <a class="button" href="/assets/downloads/healthmd-obsidian-starter.zip">Try the free Obsidian starter vault</a>
 
@@ -59,7 +59,7 @@ With either app, export one date you can check in Apple Health. Compare the sele
 
 ## For automation and AI: check the destination and device requirements
 
-For a step-by-step daily setup, see [how to automatically export Apple Health data](/blog/automatically-export-apple-health-data/).
+For a pick-by-destination table and the trigger that works on a locked iPhone, see [how to automatically export Apple Health data](/blog/automatically-export-apple-health-data/).
 
 Health.md supports [profile schedules](/docs/scheduling/) and [Shortcuts](/docs/shortcuts/). Its API destination sends JSON directly to an endpoint you configure. A folder synchronized by a storage provider is a different setup from a dedicated service integration.
 
@@ -67,7 +67,7 @@ Health Auto Export documents dedicated destination integrations in its [automati
 
 Both apps depend on iOS background execution and protected health data access. A scheduled time is a target. Verify the actual output after a run; neither app should be chosen on an assumption of guaranteed background delivery. See our [scheduling limits](/docs/scheduling/) and Health Auto Export's [automation FAQ](https://help.healthyapps.dev/en/health-auto-export/faq/).
 
-Both also document MCP access. Health.md's [bundled Mac MCP](/docs/mcp/) requires the Mac app open and a connected iPhone for fresh reads. The separate portable direct MCP is an explicitly unqualified preview. Health Auto Export's [server guide](https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/) describes an iPhone server that stays in the foreground, with local network access and client setup requirements. Check the intended topology before choosing either.
+Both also document MCP access. Health.md's [bundled Mac MCP](/docs/mcp/) requires the Mac app open and a connected iPhone for fresh reads. The separate portable direct MCP is an explicitly unqualified preview. Health Auto Export's [server guide](https://help.healthyapps.dev/en/health-auto-export/automations/server-connection/) describes an iPhone server that stays in the foreground, with local network access and client setup requirements. Check the intended topology before choosing either. For more servers sorted by where they get data, see [Apple Health MCP servers compared](/blog/apple-health-mcp-servers/).
 
 ## Pricing and where the data goes
 

@@ -84,6 +84,8 @@ class SchedulingManager: ObservableObject {
     enum PendingExportDrainTrigger {
         case notificationTap
         case appActive
+        /// UIKit reported protected data available again after an unlock.
+        case protectedDataAvailable
     }
 
     typealias PendingShortcutExportRunner = @MainActor (
@@ -696,10 +698,32 @@ class SchedulingManager: ObservableObject {
         await performPendingExport(requestId: payload.requestID, source: payload.source)
     }
 
+    /// Retries only scheduled requests whose every remaining day is pending
+    /// solely because the device was locked. Other failures, Shortcuts and
+    /// requests that mix in non-lock failures are left for their own triggers.
+    /// Each request is re-read just before running, so an overlapping
+    /// activation or notification run that already resolved days is not repeated.
+    @MainActor func drainDeviceLockedPendingExports() async {
+        defer { refreshPendingRecoveryProfiles() }
+        let requests: [PendingExportRequest]
+        do {
+            requests = try pendingExportStore.loadAll().sorted(by: pendingExportSort)
+        } catch {
+            logger.error("Failed to load pending export requests: \(error.localizedDescription)")
+            return
+        }
+        for request in requests where request.isPendingSolelyForDeviceLock {
+            await runPendingExport(request, trigger: .protectedDataAvailable)
+        }
+    }
+
     @MainActor private func runPendingExport(
-        _ request: PendingExportRequest,
+        _ staleRequest: PendingExportRequest,
         trigger: PendingExportDrainTrigger
     ) async {
+        // Another trigger may have reduced or completed this request since it was loaded.
+        guard let request = loadPendingExportRequest(id: staleRequest.id, source: staleRequest.source),
+              trigger != .protectedDataAvailable || request.isPendingSolelyForDeviceLock else { return }
         switch request.source {
         case .scheduled:
             await runPendingScheduledExport(request, trigger: trigger)
@@ -817,7 +841,7 @@ class SchedulingManager: ObservableObject {
         // the user without a recovery notification.
         exportNotificationScheduler.cancelArmedPendingExportNotification(id: request.id)
 
-        DiagnosticRecorder.shared.record(.triggerReceived, fields: [.operationId: .text(request.id.uuidString.lowercased()), .trigger: .text(trigger == .notificationTap ? "notification" : "app_open")])
+        DiagnosticRecorder.shared.record(.triggerReceived, fields: [.operationId: .text(request.id.uuidString.lowercased()), .trigger: .text(trigger == .notificationTap ? "notification" : trigger == .protectedDataAvailable ? "protected_data" : "app_open")])
         logger.info("Draining pending scheduled export request \(request.id.uuidString)")
         let target = scheduledTarget(for: request)
         // Phase 3: profile requests run against their profile's destinations;
@@ -1236,6 +1260,12 @@ class SchedulingManager: ObservableObject {
 
         if didCompleteRequest {
             if let profileID = request.profileID {
+                // A retried request promotes the incremental state staged by the
+                // run that left days pending; a no-op when nothing is staged.
+                if request.scheduledKind == .completedDay,
+                   incrementalScheduledExport.commit(requestID: request.id, profileID: profileID) != nil {
+                    incrementalStatusRevision &+= 1
+                }
                 // Phase 3: profile requests advance their entry's progress
                 // state; the legacy schedule stays untouched.
                 scheduledEntryStore.recordSuccess(
@@ -3231,10 +3261,10 @@ class SchedulingManager: ObservableObject {
         guard schedule.isEnabled else { return .skipped }
 
         let currentDate = now()
-        guard let occurrence = ScheduleDateMath.dueScheduledOccurrences(
+        guard let occurrence = ScheduleDateMath.legacyWakeOccurrence(
             schedule: schedule,
             now: currentDate
-        ).first else {
+        ) else {
             logger.info("Wake-up skipped: no scheduled occurrence is due")
             scheduleBackgroundTask()
             return .skipped
@@ -3944,6 +3974,9 @@ class SchedulingManager: ObservableObject {
     /// through `ScheduledExportCoordinator`'s retry creation.
     @MainActor private func markPendingExportRequestAttempted(_ request: PendingExportRequest) {
         defer { refreshPendingRecoveryProfiles() }
+        // Mark the stored copy: a run may already have persisted reduced
+        // residual dates, which this stale snapshot must not overwrite.
+        let request = loadPendingExportRequest(id: request.id, source: request.source) ?? request
         guard request.attemptedAt == nil else { return }
         if request.source == .scheduled {
             guard shouldRetainScheduledRequest(request), isPendingExportRequestStillStored(request) else { return }

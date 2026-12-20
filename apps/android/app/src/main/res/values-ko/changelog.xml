@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s 업데이트됨</string>
+    <string name="changelog_title">변경 내역</string>
+    <string name="changelog_media">미디어</string>
+    <string name="changelog_added">추가됨</string>
+    <string name="changelog_changed">변경됨</string>
+    <string name="changelog_fixed">수정됨</string>
+    <string name="changelog_removed">제거됨</string>
+    <string name="changelog_security">보안</string>
+    <string name="changelog_show_video">동영상 보기</string>
+    <string name="changelog_hide_video">동영상 숨기기</string>
+    <string name="changelog_show_gif">GIF 보기</string>
+    <string name="changelog_hide_gif">GIF 숨기기</string>
+    <string name="changelog_show_image">이미지 보기</string>
+    <string name="changelog_hide_image">이미지 숨기기</string>
+    <string name="changelog_badge_video">동영상</string>
+    <string name="changelog_badge_image">이미지</string>
+    <string name="changelog_full">전체 변경 내역</string>
+    <string name="changelog_done">완료</string>
+    <string name="changelog_play">재생</string>
+    <string name="changelog_pause">일시정지</string>
+    <string name="changelog_settings_subtitle">변경 내역 읽기</string>
+</resources>

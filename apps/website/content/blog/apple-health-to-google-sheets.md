@@ -1,26 +1,42 @@
 ---
-title: "How to export Apple Health to Google Sheets"
-description: "Export Apple Health to Google Sheets using CSV. Import daily files, filter steps or sleep, and build weekly pivot tables and charts with the right dates and units."
-lead: "Export Apple Health as daily CSV files with Health.md, upload them to Google Sheets, then filter the metric and unit you want before making a weekly table or chart."
+title: "Export Apple Health data to Google Sheets (or Excel)"
+description: "Apple Health can't export to Sheets directly. Use the XML export.zip or daily CSV from Health.md on iPhone or Android, then import into Google Sheets."
+lead: "Apple's export is XML, not a spreadsheet. Convert one record type from export.zip, or export daily CSV files with Health.md and import them into Google Sheets."
 date: "2026-09-26T12:00:00.000Z"
-updated: "2026-10-27"
+updated: "2026-12-08"
 category: "Workflow guide"
 related:
   - apple-health-to-excel
-  - export-apple-health-steps-data
+  - automatically-export-apple-health-data
   - apple-health-xml-export
 draft: false
-verified: "2026-10-27"
+verified: "2026-12-08"
 verified_by: "Codex (agent)"
 verified_method: traced
+platform: both
 tags:
   - healthmd
   - apple-health
   - csv
   - google-sheets
+  - android
+  - export
 ---
 
-Apple Health's built-in **Export All Health Data** creates an XML archive. For Google Sheets, Health.md can read authorized data on your iPhone and write daily CSV files. This guide imports those files on a computer; it does not convert an existing XML archive or connect Sheets directly to Apple Health.
+**Apple Health can't export directly to Google Sheets or Excel.** Its built-in **Export All Health Data** creates an XML archive (export.zip), not a spreadsheet or CSV. To get rows into a spreadsheet, either convert the record type you need from export.zip to CSV, or export daily CSV files from your phone with Health.md, then use **File → Import** in Google Sheets. Health.md does not convert an existing XML archive.
+
+| What you have or want | Best route |
+| --- | --- |
+| I already have **export.zip** | [Filter one record type to CSV locally](#section-if-you-already-have-export-zip), then import it. See [Apple Health XML export](/blog/apple-health-xml-export/) and [Apple Health to Python](/blog/apple-health-to-python/) |
+| **Daily totals** (steps, sleep, weight) from an iPhone | Health.md daily CSV: follow [Steps 1–4](#section-step-1-export-one-day-as-csv) below |
+| **Android / Health Connect** | Health.md for Android writes the same kind of daily CSV: [Health Connect export](/health-connect-export/), [Android docs](/docs/android/), [On Android](#section-on-android-health-connect) below |
+| **Excel** instead of Sheets | [Apple Health to Excel](/blog/apple-health-to-excel/) |
+
+## If you already have export.zip
+
+Apple's [Health sharing guide](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) documents **Export All Health Data**, which produces an XML archive. Keep the original and work on a copy. Sheets cannot turn `export.xml` into columns by opening it, and a spreadsheet is limited in size: Google's [Drive file limits page](https://support.google.com/drive/answer/37603) says spreadsheets created in or converted to Google Sheets can hold up to **20 million cells or 100MB**. A full-history export.xml has far too many raw records to import as-is.
+
+Instead, filter one record type (for example step counts) with a local script or converter, write a CSV, and import that file with the steps below. The [Excel guide](/blog/apple-health-to-excel/#section-if-you-already-have-export-zip) explains why export.xml is awkward in a spreadsheet, and [Apple Health to Python](/blog/apple-health-to-python/) has a worked filter. Health.md does not convert an existing XML archive; it reads authorized data on your iPhone and writes CSV.
 
 ## Try the 28-day spreadsheet sample
 
@@ -34,7 +50,7 @@ The workbook is an Excel reference. For the Sheets exercise, create a new spread
 
 Your steps total should be **249,630** across 28 recorded days. Average sleep should be **7.49 hours** across 27 recorded days. Do not mix the fictional rows with your own exports, and do not replace the absent October 8 sleep row with zero. The sample workbook has fixed dates and ranges; it does not refresh from your phone.
 
-<a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
+<a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a> <a class="button" href="https://play.google.com/store/apps/details?id=com.healthmd.android">Get Health.md for Android</a>
 
 Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. You do not need a Mac to create the manual iPhone export. Use a computer and a Google account for the browser-based Sheets steps below.
 
@@ -86,7 +102,17 @@ For a sleep trend, repeat the workflow in a separate **Sleep** tab with `Categor
 
 For a simple daily chart, copy the Steps tab's Date and Numeric value columns into adjacent columns on a new **Chart data** tab, using Values only. Keep one header row, sort both columns together by Date, and select the populated range. Choose **Insert → Chart**, then a line chart in the chart editor. Use Date for the horizontal axis and label the series **Steps**. For sleep, use Date and Hours instead. Google's [chart instructions](https://support.google.com/docs/answer/63824?hl=en) cover the data range and chart type.
 
+### Keep the sheet up to date
+
+A Sheets upload is a snapshot: new days on your phone do not appear until you import them. For recurring updates, [export new days on a schedule](/blog/automatically-export-apple-health-data/), then import the new file into your Raw data tab. Google's [import help](https://support.google.com/docs/answer/40608) lists the import location **Append rows to current sheet**, which "adds the imported data to the current sheet after the last row with any data." Select the Raw data tab first, and remember each daily file has its own header row, so delete any repeated header row afterwards. Then re-extend the analysis ranges.
+
 After importing more daily files, rebuild the filtered analysis copy, extend the helper formulas, and expand the pivot source range to include the new rows. Sheets updates a pivot when its source cells change, but it cannot include rows outside its configured range. Rebuild the manual Chart data copy and expand the chart's range too. Appending Raw data alone does not update those copied sheets.
+
+## On Android (Health Connect)
+
+Health.md for Android reads Health Connect and writes daily CSV files you can import the same way as Steps 2–4. Its [sample Summary CSV](/assets/samples/health-connect-summary-excerpt.csv) uses the same header, `Date,Category,Metric,Value,Unit,Timestamp`, with the same filter columns. Check your own file's header and metric names before filtering. Health Connect normally lets an app read data from up to 30 days before it was first granted permission; see [Google's guidance](https://developer.android.com/health-and-fitness/health-connect/read-data#read-older-data) and the [Android docs](/docs/android/). More detail: [Health Connect export](/health-connect-export/).
+
+[Get Health.md on Google Play](https://play.google.com/store/apps/details?id=com.healthmd.android)
 
 ## Troubleshooting
 
@@ -96,6 +122,18 @@ After importing more daily files, rebuild the filtered analysis copy, extend the
 - **A day or metric is absent:** check the export date, selected metrics, source records, and authorization. An absent row does not establish zero or identify a specific permission state. See [export troubleshooting](/docs/troubleshooting/).
 - **New days do not appear:** check the analysis copy, helper formulas, pivot source range, and chart range. Uploads are snapshots, not live synchronization.
 
-For the CSV contract and other spreadsheet apps, see [Apple Health to CSV](/apple-health-to-csv/). If you prefer a desktop workbook, follow [Apple Health to Excel](/blog/apple-health-to-excel/). For Apple's native XML archive and other export methods, see [how to export Apple Health data](/apple-health-export/).
+To compare other export apps, see [best Apple Health export apps](/blog/best-apple-health-export-apps/). For the CSV contract and other spreadsheet apps, see [Apple Health to CSV](/apple-health-to-csv/). If you prefer a desktop workbook, follow [Apple Health to Excel](/blog/apple-health-to-excel/). For Apple's native XML archive and other export methods, see [how to export Apple Health data](/apple-health-export/).
 
 To append daily Health.md files before importing, use the free [browser CSV combiner](/apple-health-to-csv/#combine-csv-files). It keeps one header and preserves values and duplicate rows. Review overlapping dates before calculating totals; your files are processed in the browser rather than uploaded.
+
+## Common questions
+
+**Can Apple Health export directly to Google Sheets?** No. Apple's built-in export is an XML archive, not CSV or a spreadsheet. Convert a record type to CSV, or export daily CSV with Health.md, then import.
+
+**Can I open export.zip or export.xml in Google Sheets?** Not usefully. Sheets has no XML-to-columns import for it, and a full export is far larger than the 20 million cell limit allows. Filter one record type to CSV first.
+
+**Does the sheet update automatically?** No. Imports are snapshots. Export new days on a schedule and use **Append rows to current sheet**, then extend your ranges.
+
+**Can I do this on Android?** Yes. Health.md for Android writes daily CSV from Health Connect; see the Android section above.
+
+**Is Health.md free?** Health.md offers weekly or yearly subscriptions, with a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase.

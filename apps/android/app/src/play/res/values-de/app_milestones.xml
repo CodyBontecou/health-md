@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Anonyme Einrichtungszahlen helfen, Health.md zu verbessern. In den Einstellungen abschaltbar.</string>
+    <string name="milestones_welcome_prompt">Anonyme Einrichtungszahlen teilen, um Health.md zu verbessern?</string>
+    <string name="milestones_allow">Erlauben</string>
+    <string name="milestones_decline">Nein danke</string>
+    <string name="milestones_settings_title">Anonyme Einrichtungszahlen teilen</string>
+    <string name="milestones_settings_body">Zählt, welche Einrichtungsschritte erreicht werden. Keine Gesundheitsdaten oder Kennungen.</string>
+    <string name="milestones_privacy_summary">Anonyme Zahlen</string>
+</resources>

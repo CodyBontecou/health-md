@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">프로필 일정</string>
+    <string name="a11y_profiles_empty">내보내기 프로필이 아직 없습니다.</string>
+    <string name="a11y_profiles_add">현재 설정으로 새 프로필 만들기</string>
+    <string name="a11y_profiles_none_enabled">사용 중인 프로필 일정이 없습니다.</string>
+    <string name="a11y_profiles_edit">일정 편집</string>
+    <string name="a11y_profiles_edit_named">%1$s 일정 편집</string>
+    <string name="a11y_profiles_delete">삭제</string>
+    <string name="a11y_profiles_delete_named">프로필 %1$s 삭제</string>
+    <string name="a11y_profiles_schedule_named">%1$s 일정</string>
+    <string name="a11y_profiles_save">저장</string>
+    <string name="a11y_profiles_delete_title">“%1$s” 프로필을 삭제할까요?</string>
+    <string name="a11y_profiles_delete_body">저장된 설정과 일정이 삭제됩니다. 마지막 남은 프로필은 삭제할 수 없습니다.</string>
+    <string name="a11y_profiles_cadence_unit">주기 단위</string>
+    <string name="a11y_profiles_days">일</string>
+    <string name="a11y_profiles_weeks">주</string>
+    <string name="a11y_profiles_months">개월</string>
+    <string name="a11y_profiles_weekday">요일</string>
+    <string name="a11y_profiles_hour">시</string>
+    <string name="a11y_profiles_minute">분</string>
+    <string name="a11y_profiles_lookback">조회 기간 일수(1–30)</string>
+    <string name="a11y_profiles_every_days">N일마다</string>
+    <string name="a11y_profiles_every_weeks">N주마다</string>
+    <string name="a11y_profiles_every_months">N개월마다</string>
+</resources>

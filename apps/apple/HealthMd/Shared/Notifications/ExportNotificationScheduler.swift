@@ -225,7 +225,11 @@ final class InspectableExportNotificationScheduler: ExportNotificationScheduling
         allScheduledRequests.append(request)
     }
 
+    /// Test hook: makes posting the immediate recovery notification fail.
+    var immediateNotificationError: Error?
+
     func sendImmediatePendingExportNotification(for request: PendingExportRequest) async throws {
+        if let immediateNotificationError { throw immediateNotificationError }
         immediateRequests[request.id] = request
     }
 

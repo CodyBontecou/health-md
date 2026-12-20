@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_frontmatter_add_custom_field">הוספת שדה מותאם אישית</string>
+    <string name="a11y_frontmatter_add_placeholder_field">הוספת שדה מציין מיקום</string>
+    <string name="a11y_frontmatter_delete_custom_field">מחיקת השדה המותאם אישית %1$s</string>
+    <string name="a11y_frontmatter_delete_placeholder_field">מחיקת שדה מציין המיקום %1$s</string>
+</resources>

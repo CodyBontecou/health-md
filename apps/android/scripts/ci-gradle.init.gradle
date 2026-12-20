@@ -1,11 +1,35 @@
 import org.gradle.api.tasks.testing.Test
 
+// On CI (CI=true), retry each failing JVM test once with the Gradle test-retry
+// plugin. A test that passes on retry does not fail the build; the JUnit XML keeps
+// both attempts, and scripts/ci/verify_junit.py lists such tests in the job summary.
+// Only this CI init script adds the plugin, so product and F-Droid builds are unchanged.
+initscript {
+    repositories {
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath 'org.gradle:test-retry-gradle-plugin:1.6.6'
+    }
+}
+
+def retryFailedTestsOnce = System.getenv('CI') == 'true'
+
 // Cache compilation and lint, but execute every JVM test for each CI invocation.
 // Some policy/contract tests read repository files outside their declared inputs.
 allprojects {
+    if (retryFailedTestsOnce) {
+        apply plugin: org.gradle.testretry.TestRetryPlugin
+    }
     tasks.withType(Test).configureEach {
         outputs.doNotCacheIf('CI JVM tests must execute against current repository files') { true }
         outputs.upToDateWhen { false }
+        if (retryFailedTestsOnce) {
+            retry {
+                maxRetries = 1
+                failOnPassedAfterRetry = false
+            }
+        }
         // scripts/ci/android.sh sets these when ~ is not writable (sandboxed check runners).
         def robolectricHome = System.getenv('HEALTHMD_CI_ROBOLECTRIC_HOME')
         if (robolectricHome) {

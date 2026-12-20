@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">ਆਪਣੀ ਗਾਹਕੀ ਵੀ ਰੱਦ ਕਰੋ</string>
+    <string name="lifetime_warning_body">ਤੁਹਾਡੀ ਪਹਿਲਾਂ ਹੀ ਇੱਕ ਗਾਹਕੀ ਹੈ ਜੋ ਨਵੀਂ ਹੁੰਦੀ ਰਹਿੰਦੀ ਹੈ। Lifetime ਖਰੀਦਣ ਨਾਲ ਇਹ ਰੱਦ ਨਹੀਂ ਹੁੰਦੀ, ਇਸ ਲਈ ਤੁਹਾਡੇ ਤੋਂ ਪੈਸੇ ਕੱਟਦੇ ਰਹਿਣਗੇ। ਖਰੀਦ ਤੋਂ ਬਾਅਦ Health.md ਤੁਹਾਨੂੰ ਰੱਦ ਕਰਨ ਲਈ Google Play ਵਿੱਚ ਲੈ ਜਾਵੇਗਾ।</string>
+    <string name="lifetime_warning_continue">ਜਾਰੀ ਰੱਖੋ</string>
+    <string name="lifetime_notice_title">ਤੁਹਾਡੀ ਗਾਹਕੀ ਅਜੇ ਵੀ ਨਵੀਂ ਹੋ ਰਹੀ ਹੈ</string>
+    <string name="lifetime_notice_body">ਤੁਹਾਡੇ ਕੋਲ Lifetime ਹੈ, ਇਸ ਲਈ ਗਾਹਕੀ ਦੀ ਲੋੜ ਨਹੀਂ। ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਰੱਦ ਨਹੀਂ ਕਰਦੇ, Google Play ਪੈਸੇ ਕੱਟਦਾ ਰਹੇਗਾ।</string>
+    <string name="lifetime_notice_cancel">ਗਾਹਕੀ ਰੱਦ ਕਰੋ</string>
+    <string name="lifetime_notice_dismiss">ਹੁਣੇ ਨਹੀਂ</string>
+</resources>

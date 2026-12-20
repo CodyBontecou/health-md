@@ -59,6 +59,20 @@ export const pilotBoundaryPatterns = {
   ur: [/واحد مالک/, /جان بوجھ کر اپ لوڈ کی گئی/, /کوئی عوامی سائن اپ نہیں/],
   vi: [/một chủ sở hữu/i, /chủ động tải lên/i, /không có đăng ký công khai/i],
   'zh-hant': [/單一擁有者/, /刻意上傳的/, /不開放公開註冊/],
+  ar: [/لمالك واحد/, /المرفوعة عمدًا/, /لا يوجد تسجيل عام/],
+  bn: [/একক-মালিকের/, /ইচ্ছাকৃতভাবে আপলোড করা/, /কোনো পাবলিক সাইনআপ নেই/],
+  da: [/for én ejer/i, /bevidst uploadede/i, /ingen offentlig tilmelding/i],
+  fi: [/yhden omistajan/i, /tarkoituksella ladatut/i, /ei julkista rekisteröitymistä/i],
+  he: [/לבעלים יחיד/, /שהועלו בכוונה/, /אין הרשמה פומבית/],
+  hi: [/सिंगल-ओनर/, /जानबूझकर अपलोड किए गए/, /कोई सार्वजनिक साइनअप नहीं/],
+  hu: [/egytulajdonosos/i, /szándékosan feltöltött/i, /nincs nyilvános regisztráció/i],
+  id: [/untuk satu pemilik/i, /sengaja diunggah/i, /tanpa pendaftaran publik/i],
+  nb: [/for én eier/i, /bevisst har lastet opp/i, /ingen offentlig registrering/i],
+  pl: [/dla jednego właściciela/i, /celowo przesłane/i, /bez publicznej rejestracji/i],
+  ru: [/для одного владельца/i, /намеренно загруженные/i, /публичной регистрации нет/i],
+  sv: [/för en enda ägare/i, /medvetet laddat upp/i, /ingen öppen registrering/i],
+  ta: [/ஒற்றை உரிமையாளர்/, /நோக்கத்துடன் பதிவேற்றிய/, /பொதுப் பதிவு இல்லை/],
+  th: [/เจ้าของคนเดียว/, /ตั้งใจอัปโหลด/, /ไม่เปิดให้สมัครสาธารณะ/],
 };
 
 // A pending locale without its catalog serves the English copy, so the English

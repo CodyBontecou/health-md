@@ -31,6 +31,9 @@ enum class DailyOffer {
     ENABLE,
 }
 
+/** How a Play user without access pays on "Make it daily": the yearly trial, or Lifetime outright. */
+enum class DailyChoice { TRIAL, LIFETIME }
+
 /** Pure step rules shared by the screen and its tests. */
 object OnboardingFlow {
     /** Name given to the existing default automation that onboarding configures. */
@@ -61,10 +64,29 @@ object OnboardingFlow {
     fun dailyOffer(policy: DistributionPolicy, hasPaidAccess: Boolean): DailyOffer =
         if (policy.fullAccessIncluded || hasPaidAccess) DailyOffer.ENABLE else DailyOffer.TRIAL
 
-    /** The yearly plan carries the 7-day trial; the live store price is the only price shown. */
+    /**
+     * The subscription Make it daily sells: the yearly plan with its 7-day trial when Play offers
+     * one. A user Play no longer finds trial-eligible (an earlier subscription in this app) gets
+     * the base plan without a trial, yearly first, so the step can still be paid for instead of
+     * waiting on a trial that never arrives. The live store price is the only price shown.
+     */
     fun trialOffer(offers: List<PurchaseOffer>): PurchaseOffer? =
         offers.firstOrNull { it.plan == PurchasePlan.YEARLY && it.hasSevenDayTrial }
             ?: offers.firstOrNull { it.hasSevenDayTrial }
+            ?: offers.firstOrNull { it.plan == PurchasePlan.YEARLY }
+            ?: offers.firstOrNull { it.plan == PurchasePlan.WEEKLY }
+
+    /** Lifetime is offered beside the trial, so buying it never needs a trial first. */
+    fun lifetimeOffer(offers: List<PurchaseOffer>): PurchaseOffer? =
+        offers.firstOrNull { it.plan == PurchasePlan.LIFETIME }
+
+    /** The two-way choice shows only when Play has priced both the trial and Lifetime. */
+    fun showsDailyChoice(trialOffer: PurchaseOffer?, lifetimeOffer: PurchaseOffer?): Boolean =
+        trialOffer != null && lifetimeOffer != null
+
+    /** The offer the primary button buys; without the choice it is always the trial. */
+    fun dailyPurchaseOffer(choice: DailyChoice, trialOffer: PurchaseOffer?, lifetimeOffer: PurchaseOffer?): PurchaseOffer? =
+        if (choice == DailyChoice.LIFETIME && showsDailyChoice(trialOffer, lifetimeOffer)) lifetimeOffer else trialOffer
 
     /** Restore sits beside the trial only where this channel can restore a store purchase. */
     fun showsRestore(offer: DailyOffer, purchasesAvailable: Boolean): Boolean =

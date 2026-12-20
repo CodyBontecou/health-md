@@ -821,15 +821,20 @@ struct MarkdownTemplateView: View {
         }
     }
 
-    private var previewText: String {
-        let headerPrefix = String(repeating: "#", count: config.sectionHeaderLevel)
-        let bullet = config.bulletStyle.rawValue
-        let sleepEmoji = config.useEmoji ? "😴 " : ""
-        let activityEmoji = config.useEmoji ? "🏃 " : ""
+    private var previewText: String { config.samplePreviewMarkdown }
+}
+
+extension MarkdownTemplateConfig {
+    /// A fixed sample note in this template's style, for the template pages' previews.
+    var samplePreviewMarkdown: String {
+        let headerPrefix = String(repeating: "#", count: sectionHeaderLevel)
+        let bullet = bulletStyle.rawValue
+        let sleepEmoji = useEmoji ? "😴 " : ""
+        let activityEmoji = useEmoji ? "🏃 " : ""
 
         var preview = "# Health Data — 2026-01-13\n\n"
 
-        if config.includeSummary {
+        if includeSummary {
             preview += "7h 30m sleep · 8,432 steps · 2 workouts\n\n"
         }
 

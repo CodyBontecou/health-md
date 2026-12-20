@@ -104,6 +104,10 @@ Complete v1 and provider-sidecar v2 envelopes are under [`docs/reference/generat
 
 With WHOOP enabled, the API wrapper advances to v2, keeps typed `providers.whoop` v1 data inside each retained daily v8 record, and retains provider-native sidecars under `external_records`. The HealthKit archive remains independently versioned.
 
+## Apple Watch
+
+Apple Watch can upload yesterday and today directly with the same envelope (`"source": "watchos"`) and a smaller metric set, without the iPhone at sync time. See [Watch API Sync](./watch-api-sync.md). **Send to Apple Watch** in the endpoint editor gives the Watch this endpoint and token.
+
 ## Endpoint guidance
 
 - Validate authorization and `Content-Type: application/json`.

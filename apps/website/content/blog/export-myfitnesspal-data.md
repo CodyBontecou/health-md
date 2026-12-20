@@ -113,3 +113,5 @@ An absent field is unavailable data, not zero. Missing nutrients, food names or 
 Core folder exports require no Health.md account and create no Health.md server copy by default. Synced folders, online spreadsheets and recipients follow their own storage and privacy rules. Review the actual file before sharing it.
 
 The separate optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See the [retention policy](/privacy-policy.html#retention) and [local destination guide](/blog/export-health-data-without-the-cloud/) for storage and backup checks.
+
+Using Lose It! instead? See the [Lose It! export guide](/blog/export-lose-it-data/).

@@ -32,15 +32,19 @@ env:
 jobs:
   cancel:
     runs-on: macos-26
+    environment: app-store
     timeout-minutes: 15
     steps:
       - name: Verify confirmation
+        env:
+          INPUT_PLATFORM: ${{ github.event.inputs.platform }}
+          INPUT_CONFIRM: ${{ github.event.inputs.confirm }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event.inputs.platform }}" == "MACOS" ]]; then
+          if [[ "$INPUT_PLATFORM" == "MACOS" ]]; then
             echo "::error::Use platform MAC_OS (workflow value), not MACOS"; exit 1
           fi
-          if [[ "${{ github.event.inputs.confirm }}" != "CANCEL" ]]; then
+          if [[ "$INPUT_CONFIRM" != "CANCEL" ]]; then
             echo "::error::confirm must be exactly CANCEL"; exit 1
           fi
 

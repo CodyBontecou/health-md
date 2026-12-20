@@ -30,8 +30,9 @@ final class SharedSetupAppleProfileFieldCoverageTests: XCTestCase {
         let historicalIdentities = Set((v1Rows + v2Rows).map {
             "\($0["source_type"] ?? "").\($0["field"] ?? "")"
         })
-        // Two rows postdate v1/v2: the recovery calendar authority and per-metric native detail.
-        XCTAssertEqual(currentRows.count, historicalIdentities.count + 3)
+        // Four rows postdate v1/v2: the recovery calendar authority, per-metric native detail,
+        // and the local-only filename prefix.
+        XCTAssertEqual(currentRows.count, historicalIdentities.count + 4)
         let recovery = try XCTUnwrap(try loadLedger().fields.first {
             $0.sourceType == "ExportSettingsSnapshot" && $0.field == "historicalCalendarRollupPeriods"
         })

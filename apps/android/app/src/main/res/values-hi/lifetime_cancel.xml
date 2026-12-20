@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">अपनी सदस्यता भी रद्द करें</string>
+    <string name="lifetime_warning_body">आपके पास पहले से एक सदस्यता है जो नवीनीकृत होती है। Lifetime खरीदने से वह रद्द नहीं होती, इसलिए आपसे शुल्क लिया जाता रहेगा। खरीद के बाद Health.md आपको रद्द करने के लिए Google Play पर ले जाएगा।</string>
+    <string name="lifetime_warning_continue">जारी रखें</string>
+    <string name="lifetime_notice_title">आपकी सदस्यता अभी भी नवीनीकृत हो रही है</string>
+    <string name="lifetime_notice_body">आपके पास Lifetime है, इसलिए सदस्यता की ज़रूरत नहीं। जब तक आप रद्द नहीं करते, Google Play शुल्क लेता रहेगा।</string>
+    <string name="lifetime_notice_cancel">सदस्यता रद्द करें</string>
+    <string name="lifetime_notice_dismiss">अभी नहीं</string>
+</resources>

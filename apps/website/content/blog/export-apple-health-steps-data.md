@@ -9,7 +9,7 @@ platform: apple
 related:
   - apple-health-xml-export
   - apple-health-to-excel
-  - export-apple-health-walking-asymmetry
+  - garmin-to-apple-health
 draft: false
 verified: "2026-11-28"
 verified_by: "Claude (agent)"
@@ -49,13 +49,13 @@ Apple's [step count type](https://developer.apple.com/documentation/healthkit/hk
 
 Each record is an interval count: steps over a start-to-end window. It is not one footstep and not a daily total.
 
-**Do not add up every StepCount row to get a day's steps.** The iPhone, an Apple Watch and other apps each write their own records, and those intervals can cover the same walking. In the example, both records describe 09:01 to 09:05, so adding 300 and 280 would count that stretch twice. Apple Health shows a total that [prioritizes sources](https://support.apple.com/en-us/108779), so a naive sum of the XML can be much higher than the number in the Health app.
+**Do not add up every StepCount row to get a day's steps.** The iPhone, an Apple Watch and other apps each write their own records, and those intervals can cover the same walking. In the example, both records describe 09:01 to 09:05, so adding 300 and 280 would count that stretch twice. Apple Health shows a total that [prioritizes sources](https://support.apple.com/en-us/108779), so a naive sum of the XML can be much higher than the number in the Health app. If a Garmin also writes steps, see [Connect Garmin to Apple Health](/blog/garmin-to-apple-health/) for source priority.
 
 Health.md's daily value comes from a HealthKit cumulative-sum statistics query for the selected day (see [HKStatisticsQuery](https://developer.apple.com/documentation/healthkit/hkstatisticsquery)), not from adding rows. That is why it is a better starting point for a daily total, though it is not guaranteed to match every view or app.
 
 To pull steps out of the XML, filter rows where `type` equals `HKQuantityTypeIdentifierStepCount` and keep `sourceName` and the dates. Read your own file's inline DTD (`<!DOCTYPE HealthData [ … ]>`) for the attributes your export version declares; the [workout-distance guide](/blog/apple-health-export-xml-workout-distance/) shows how to check it. For unzipping and finding `export.xml`, see the [Apple Health XML guide](/blog/apple-health-xml-export/). The [weight guide](/blog/export-apple-health-weight-data/) follows the same native-first pattern for another metric.
 
-Wearing a Fitbit? Sync it to Apple Health first: see the [Fitbit export guide](/blog/export-fitbit-data/#section-sync-fitbit-to-apple-health-on-iphone).
+Wearing a Fitbit? Sync it to Apple Health first: see the [Fitbit export guide](/blog/export-fitbit-data/#section-sync-fitbit-to-apple-health-on-iphone). Wearing WHOOP? See [Connect WHOOP to Apple Health](/blog/whoop-to-apple-health/) for the steps toggle.
 
 ## Export one known day first
 

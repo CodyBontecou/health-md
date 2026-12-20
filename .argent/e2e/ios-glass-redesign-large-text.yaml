@@ -1,0 +1,263 @@
+# Large-text (accessibility-large Dynamic Type) tour of the Glass redesign on iPhone.
+# Prerequisites: an iPhone 18 Pro-sized simulator (point taps assume that layout) with a
+# UI-test build of Health.md installed. Uses only synthetic --uitesting data.
+# Side effects: sets the simulator text size to accessibility-large and restores the
+# standard size (large) in shutdown; switches Output to API Endpoint and back to Vault.
+# Verifies: card status wraps by word, automation rows stay on one line, the endpoint sheet
+# header doesn't overlap, the segmented controls stack, and the Schedule time and stepper scale.
+version: 2
+requires:
+  platform: ios
+steps:
+  - system-settings:
+      textSize: accessibility-large
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.tab.automations
+      timeoutMs: 20000
+  - tool: gesture-tap
+    args:
+      x: 0.405
+      y: 0.896
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: No schedule
+      timeoutMs: 8000
+  # Default automation card (point tap: card ids are not in the runner tree on iOS 27; at this text size the card sits mid-screen)
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.5
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.name
+      timeoutMs: 8000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.8
+      toX: 0.5
+      toY: 0.4
+      durationMs: 400
+      momentum: false
+    delayMs: 1500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.schedule
+      timeoutMs: 5000
+  # Output row after the swipe above (point tap: row ids are not in the runner tree)
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.423
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.folderStructure
+      timeoutMs: 8000
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.646
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.field
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: By Year and Week
+      timeoutMs: 5000
+  # Back button (point tap: chevron.backward is not unique)
+  - tool: gesture-tap
+    args:
+      x: 0.095
+      y: 0.096
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.output.destination
+      timeoutMs: 8000
+  - tool: gesture-tap
+    args:
+      x: 0.428
+      y: 0.284
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Agent Data gateway
+      timeoutMs: 5000
+  - tap:
+      text: API Endpoint
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New endpoint
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.35
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 8000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New API endpoint
+      timeoutMs: 5000
+  # Cancel in the endpoint sheet header (point tap: the recorder resolved it to the Output back button underneath the sheet)
+  - tool: gesture-tap
+    args:
+      x: 0.16
+      y: 0.117
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: apiEndpoint.url
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.317
+      y: 0.284
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Agent Data gateway
+      timeoutMs: 5000
+  - tap:
+      text: Vault on this iPhone
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.output.destination
+      expectedText: Vault on this iPhone
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.095
+      y: 0.096
+    delayMs: 1000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.formatCustom
+      timeoutMs: 5000
+  # Format row (point tap: row ids are not in the runner tree)
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.484
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.formatCustom.reset
+      timeoutMs: 5000
+  # 'Markdown body' in the stacked segmented control (point tap: segments have no id in the runner tree)
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.222
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Heading level
+      timeoutMs: 5000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.85
+      toX: 0.5
+      toY: 0.15
+      durationMs: 400
+      momentum: false
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.85
+      toX: 0.5
+      toY: 0.25
+      durationMs: 400
+      momentum: false
+    delayMs: 300
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.formatCustom.dateFormat
+      timeoutMs: 5000
+  # Back button (point tap: chevron.backward is not unique)
+  - tool: gesture-tap
+    args:
+      x: 0.095
+      y: 0.096
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.automation.schedule
+      timeoutMs: 5000
+  - tool: gesture-tap
+    args:
+      x: 0.5
+      y: 0.666
+    delayMs: 500
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.schedule.preferredTime
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 1 day
+      timeoutMs: 5000
+shutdown:
+  - system-settings:
+      textSize: large

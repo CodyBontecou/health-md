@@ -346,6 +346,7 @@ struct ContentView: View {
                 releaseQuickLookAccess()
             }
         }
+        .modifier(LifetimeCancelPromptModifier())
         .sheet(isPresented: $showPaywall) {
             PaywallView(context: currentPaywallContext, profileCoordinator: profileCoordinator)
                 .presentationDetents([.large])
@@ -1127,6 +1128,25 @@ struct ContentView: View {
                 if let error = purchaseManager.purchaseError { return .failed(error) }
                 return .cancelled
             },
+            yearlyPrice: {
+                #if DEBUG
+                if MarketingCapture.usesStaticPurchasePrices { return "$29.99" }
+                #endif
+                return purchaseManager.product(for: .yearly)?.displayPrice
+            },
+            lifetimePrice: {
+                #if DEBUG
+                if MarketingCapture.usesStaticPurchasePrices { return "$49.99" }
+                #endif
+                return purchaseManager.product(for: .individual)?.displayPrice
+            },
+            buyLifetime: {
+                await purchaseManager.loadProductsIfNeeded()
+                await purchaseManager.purchase(.individual, source: .onboardingUnlock)
+                if purchaseManager.isUnlocked { return .started }
+                if let error = purchaseManager.purchaseError { return .failed(error) }
+                return .cancelled
+            },
             restore: {
                 await purchaseManager.restore(source: .onboardingUnlock)
                 return OnboardingRestoreOutcome.resolve(
@@ -1134,11 +1154,20 @@ struct ContentView: View {
                     error: purchaseManager.purchaseError
                 )
             },
+            renewingSubscriptionProductID: { purchaseManager.renewingSubscriptionProductID },
             finish: { enableDailySchedule in
                 configurationProtection.performConfigurationChange {
                     finishOnboardingAutomation(enableDailySchedule: enableDailySchedule)
                 }
-            }
+            },
+            billingUnavailable: {
+                if !AppStore.canMakePayments { return true }
+                return purchaseManager.product(for: .yearly) == nil
+                    && !purchaseManager.isLoadingProducts
+                    && purchaseManager.productLoadError != nil
+            },
+            recordMilestone: { name, label in AppMilestoneRecorder.shared.record(name, label) },
+            flushMilestones: { Task { await AppMilestoneRecorder.shared.flush() } }
         )
     }
 
@@ -3347,8 +3376,11 @@ struct ContentView: View {
                     exportStatusMessage = "Successfully exported 1 files (no loose daily files + 1 ZIP archive)"
                     vaultManager.lastExportStatus = "Exported ZIP archive"
                 } else {
-                    exportStatusMessage = "Successfully exported 1 files"
-                    vaultManager.lastExportStatus = "Exported 1 files"
+                    let existing = testExportFileExists
+                    exportStatusMessage = existing
+                        ? "Overwrote existing file \(testExportFilename)"
+                        : "Successfully exported 1 files: \(testExportFilename)"
+                    vaultManager.lastExportStatus = existing ? "Overwrote existing \(testExportFilename)" : "Exported 1 files"
                 }
                 if let fileURL = createTestExportFile() {
                     vaultManager.recordExportPresentationTarget(
@@ -3364,6 +3396,18 @@ struct ContentView: View {
                 markReviewMomentAfterVisibleSuccess()
             }
         }
+    }
+
+    /// The synthetic note's name for its fixed date, from the real file-name builder.
+    private var testExportFilename: String {
+        let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 3, day: 28)) ?? Date()
+        return advancedSettings.filename(for: date, format: .markdown)
+    }
+
+    private var testExportFileExists: Bool {
+        guard !advancedSettings.archiveModeEnabled, let root = vaultManager.vaultURL else { return false }
+        let url = root.appendingPathComponent("Health", isDirectory: true).appendingPathComponent(testExportFilename)
+        return FileManager.default.fileExists(atPath: url.path)
     }
 
     private func createTestExportFile() -> URL? {
@@ -3386,7 +3430,8 @@ struct ContentView: View {
                 return fileURL
             }
 
-            let fileURL = folderURL.appendingPathComponent("2026-03-28.md")
+            // Named by the exporter's own file-name builder, so the prefix setting shows up here.
+            let fileURL = folderURL.appendingPathComponent(testExportFilename)
             // Synthetic, current-schema frontmatter so the viewer's Obsidian tab has data
             // for the bundled plugin to chart. QA can supply another synthetic note.
             #if DEBUG
@@ -3483,6 +3528,45 @@ private extension View {
             }
             .onChange(of: agentDataGatewaySettings.endpointURLString) { _, _ in
                 profileCoordinator?.agentDataGatewayDidChange()
+            }
+    }
+}
+
+/// Lifetime owners who still have a renewing subscription: opens Apple's cancel
+/// flow right after a Lifetime purchase or restore, and shows a one-time notice
+/// with a "Cancel subscription" button on a later launch.
+private struct LifetimeCancelPromptModifier: ViewModifier {
+    @ObservedObject private var purchaseManager = PurchaseManager.shared
+    @State private var showNotice = false
+    @State private var showManage = false
+
+    func body(content: Content) -> some View {
+        content
+            .manageSubscriptionsSheet(isPresented: $showManage)
+            .alert(
+                String(localized: "Your subscription is still renewing"),
+                isPresented: $showNotice
+            ) {
+                Button(String(localized: "Cancel subscription")) { showManage = true }
+                    .accessibilityIdentifier("lifetime-cancel-subscription-button")
+                Button(String(localized: "Not now"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "You own Health.md Lifetime, so you don't need a subscription. Cancel it to stop being charged."))
+            }
+            .onChange(of: purchaseManager.cancelPrompt) { _, prompt in
+                guard let prompt else { return }
+                purchaseManager.consumeCancelPrompt()
+                switch prompt {
+                case .afterPurchase: showManage = true
+                case .launchNotice: showNotice = true
+                }
+            }
+            .onAppear {
+                // A refresh may have finished before this view appeared.
+                if let prompt = purchaseManager.cancelPrompt {
+                    purchaseManager.consumeCancelPrompt()
+                    if prompt == .afterPurchase { showManage = true } else { showNotice = true }
+                }
             }
     }
 }

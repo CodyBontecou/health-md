@@ -8,10 +8,35 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.2] - 2026-12-17
+
+### Added
+- Settings on iPhone and Mac now has a Reset Mac connection and export state option that clears stuck exports without touching your other settings.
+- On Android, archived days now have an Obsidian tab so you can see how a day's note looks in Obsidian.
+- If you still have a renewing subscription, Health.md now warns you before you buy Lifetime so you don't pay twice.
+- After you buy or restore Lifetime, Health.md reminds you to cancel your leftover subscription and takes you to where you can cancel it.
+
+### Changed
+- Update vulnerable dependencies in apps/wake/package-lock.json
+
+### Fixed
+- Fixed a crash on iPhone that could happen when the Mac app connected after earlier exports had failed.
+- The widget and Apple Watch no longer count your sleep twice when more than one app or device recorded the same night.
+
+## [4.1.1] - 2026-12-12
+
+### Changed
+- Blood pressure shows no data despite Health permission (OMRON source)
+
+### Fixed
+- Scheduled exports no longer mark a day as done or overwrite its file with partial data when Apple Health is briefly unavailable, and they try that day again on the next run.
+- Scheduled exports to a folder no longer get stuck as pending when they were due while your iPhone was locked; they now complete once you unlock it.
+
 ## [4.1.0]
 
 ### Added
 - Clinical Health Records are back on iPhone and iPad: allergies, conditions, immunizations, lab results, medications, procedures, vital signs, clinical notes and coverage, plus CDA documents and verifiable clinical records (Apple's shareable vaccine and lab records). They are opt-in: Apple's Health Records prompt appears only after you turn on Clinical Records or Clinical Documents in an automation's metrics, never in the general Apple Health permission request.
+- API Sync on Apple Watch: tap Sync Now to send yesterday and today (steps, active energy, exercise, stand hours, resting heart rate, HRV and blood oxygen) from your Watch straight to your API endpoint, without your iPhone. Set the endpoint on the Watch, or use Send to Apple Watch in the iPhone's API endpoint editor. Uploads that don't get through are kept for Retry, and only to the same endpoint.
 
 ## [4.0.2] - 2026-11-30
 

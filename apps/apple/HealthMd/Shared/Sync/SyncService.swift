@@ -51,6 +51,12 @@ private final class SyncReplyWaiter<Value> {
 
 // MARK: - Sync Service
 
+extension Notification.Name {
+    /// Posted by Settings: "Reset Mac connection and export state". Each app clears
+    /// its pending/in-progress export and connection state; user settings are kept.
+    static let resetMacConnectionState = Notification.Name("HealthMdResetMacConnectionState")
+}
+
 /// Manages Multipeer Connectivity for syncing health data between iOS and macOS.
 ///
 /// - iOS: Advertises as a data source (MCNearbyServiceAdvertiser)
