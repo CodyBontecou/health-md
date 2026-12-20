@@ -61,6 +61,8 @@ A data copy is not the same as cloud sync or a phone-to-phone transfer. Huawei's
 
 ## Check the phone-sharing route before installing an exporter
 
+On iPhone, see [Connect Huawei Health to Apple Health](/blog/huawei-health-to-apple-health/) for the switches, what syncs and fixes.
+
 Huawei's [September 2026 regional statement](https://privacy-dre.dbankcdn.com/agreement/scope/huawei/health/privacy-statement/hkgroup_b0_20260910_0/default/privacy-statement-en-us.htm?bgmode=white&ctype=huawei&timestamp=2026100317) describes consent-based sharing of fitness and sleep data to **Apple Health Kit** and, on Android, **Health Connect**, pointing to **Me → Privacy management → Data sharing and authorization**. That is regional documentation, not proof that every account, app version or wearable offers both, and it does not establish a field mapping or historical backfill.
 
 Before continuing:
