@@ -167,7 +167,7 @@ struct VaultSelectionCard: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Obsidian Vault, \(isSelected ? vaultName : "Not selected")")
+        .accessibilityLabel("Obsidian Vault, \(isSelected ? vaultName : String(localized: "Not selected"))")
     }
 }
 

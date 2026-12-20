@@ -156267,6 +156267,28 @@
         }
       }
     },
+    "No vault selected. Open Health.md and choose a vault first." : {
+      "comment" : "Shortcut error: no vault folder selected",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No vault selected. Open Health.md and choose a vault first."
+          }
+        }
+      }
+    },
+    "Saved vault needs review" : {
+      "comment" : "Fallback vault name when the saved vault must be re-selected",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved vault needs review"
+          }
+        }
+      }
+    },
     "Not selected" : {
       "localizations" : {
         "en" : {
