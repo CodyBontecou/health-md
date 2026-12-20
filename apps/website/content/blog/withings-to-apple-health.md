@@ -104,7 +104,7 @@ The local folder export needs no Health.md account, and files go only to the fol
 
 ## What about Android?
 
-Withings has a separate Health Connect route, covered in [Export Withings data](/blog/export-withings-data/). This page makes no further Android claims.
+Withings has a separate Health Connect route: see [Connect Withings to Health Connect](/blog/withings-to-health-connect/). For the native CSV/PDF download, see [Export Withings data](/blog/export-withings-data/).
 
 ## FAQ
 
