@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-strava-data
   - export-zepp-amazfit-data
-  - export-health-connect-to-obsidian
+  - huawei-health-to-apple-health
 draft: false
 tags:
   - huawei

@@ -15,3 +15,4 @@ Verified: 2026-12-20 by Claude (agent), method: traced. No Huawei device or app 
 - [x] sahha.ai sleep claim: omitted.
 - [x] Backfill, Huawei scores, steps/heart rate support: marked not stated by Huawei.
 - [x] Health.md behavior and privacy wording match export-huawei-health-data and site conventions.
+- [x] Incoming links: export-huawei-health-data (body sentence and related list, which replaced export-health-connect-to-obsidian so the related-guide inbound-link test passes), hub card in scripts/build-blog.mjs.
