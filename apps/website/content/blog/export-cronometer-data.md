@@ -10,7 +10,7 @@ verified_method: traced
 platform: both
 category: "Workflow guide"
 related:
-  - apple-health-to-excel
+  - cronometer-to-apple-health
   - export-myfitnesspal-data
   - export-lose-it-data
 draft: false
@@ -57,6 +57,8 @@ Follow Cronometer's [Apple Health setup guide](https://support.cronometer.com/hc
 Cronometer's [Apple Health integration overview](https://cronometer.com/blog/apple-health/) describes exporting selected nutrients and biometrics into Apple Health. It does not establish that every diary field is shared. Inspect the actual records for the day and nutrient you need.
 
 The setup guide's **Backfill** control imports Apple Health data **into Cronometer**. It is not a promise to send your entire Cronometer diary back into Apple Health. Check the sharing direction before using a history or troubleshooting instruction.
+
+For setup in both directions and fixes, see [Connect Cronometer to Apple Health](/blog/cronometer-to-apple-health/).
 
 ### Android: Cronometer to Health Connect
 
