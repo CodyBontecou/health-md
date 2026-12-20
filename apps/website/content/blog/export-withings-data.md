@@ -10,7 +10,7 @@ verified_method: traced
 platform: both
 category: "Workflow guide"
 related:
-  - export-apple-health-data-to-obsidian
+  - withings-to-health-connect
   - withings-to-apple-health
   - export-apple-health-weight-data
 draft: false
@@ -71,7 +71,7 @@ Allow Withings to write the relevant categories and grant Health.md separate rea
 
 Follow [Withings' Health Connect export guide](https://support.withings.com/hc/en-us/articles/27322856325905-Partner-Apps-Health-Connect-Exporting-Withings-data-into-Health-Connect): open **Profile → Settings → Export health data to Health Connect**. Its permission flow directs you to **Edit Permissions → Withings** to choose categories.
 
-Check that Withings may write the metrics you need, then inspect an actual record for the chosen day in Health Connect. Health.md needs its own read access. Availability depends on source data, eligibility and permissions, not just the presence of an app connection.
+Check that Withings may write the metrics you need, then inspect an actual record for the chosen day in Health Connect. Health.md needs its own read access. For the full walkthrough and fixes, see [Connect Withings to Health Connect](/blog/withings-to-health-connect/). Availability depends on source data, eligibility and permissions, not just the presence of an app connection.
 
 ## Export one known day with Health.md
 
