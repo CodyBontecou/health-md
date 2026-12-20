@@ -1,12 +1,27 @@
 # Oura export guide verification
 
-Verified: 2026-11-19 by Claude (agent), method: traced. Earlier pass: 2026-10-30 by Codex (agent), traced.
+Verified: 2026-12-18 by Claude (agent), method: traced. Earlier pass: 2026-11-19. Earlier pass: 2026-10-30 by Codex (agent), traced.
 
 2026-11-19 pass: Oura's three help articles were fetched directly and re-read on 2026-11-19. The Oura API V2 docs page is a client-rendered Redoc shell, so its OpenAPI spec (https://cloud.ouraring.com/v2/static/json/openapi-1.43.json, referenced by that page) was read instead. No Oura account, ring, Membership Hub download, Shareable Report, integration, Health.md export or visual QA was performed. No native feature or public contract changed.
 
 2026-10-30 pass: no Oura account, device, permissions, export, spreadsheet or visual QA. No native capability or public contract changed.
 
 ## Claims
+
+### 2026-12-18 refresh (issue #838)
+
+Sources fetched and re-read on 2026-12-18; no Oura account, Membership Hub export, ring or device QA was performed (method: traced).
+
+- [x] CSV and no-membership: Oura Membership (https://support.ouraring.com/hc/en-us/articles/4409086524819, "Last updated: November 30, 2026"): "Even without a membership, you can export all of your Oura data in CSV format through the Membership Hub." Also Oura blog (https://ouraring.com/blog/health-data-privacy/, Aug 29, 2025) per the brief. This replaces the earlier claim that Oura's help page does not name the format, in the lead, description, table and FAQ. The Export & Share page itself still names no format (re-checked 2026-12-18, "Last updated: October 14, 2026"), so the guide attributes CSV to the Membership page and makes no claim about the archive or internal file names.
+- [x] Steps, 10 days, email, seconds: Export & Share Your Oura Data (https://support.ouraring.com/hc/en-us/articles/360025441594-Export-Share-Your-Oura-Data), checked 2026-12-18.
+- [x] Oura on the Web discontinued: Oura Membership page states "discontinued as of October 5, 2026"; data remains in the Oura app and downloadable through the Membership Hub. The date is shown by the cited page. "Old tutorials pointing to cloud.ouraring.com no longer apply" is the guide's inference.
+- [x] API: The Oura API (https://support.ouraring.com/hc/en-us/articles/4415266939155-The-Oura-API, "Last updated: October 1, 2026"): "Gen3 and later users without active Oura Membership can't access their data through the Oura API"; "all Oura users can download their data files through the Membership Hub."
+- [x] Without membership the app shows the three daily scores (Readiness, Activity, Sleep): Oura Membership page, 2026-12-18.
+- [x] Table "Needs active membership?" column: Membership Hub = No (Membership page); Shareable Report = Gen2, or Gen3+ with membership (Export & Share page); Apple Health / Health Connect sharing = Gen2, or Gen3+ with membership (integration pages); API = Gen3+ yes; Health.md daily files depend on Oura having shared records (guide's own statement).
+- [x] Integration type lists rechecked 2026-12-18: Apple Health page (https://support.ouraring.com/hc/en-us/articles/360025438734-Apple-Health-Integration, now "Last updated: December 2, 2026") and Health Connect page (https://support.ouraring.com/hc/en-us/articles/10786105824531-Health-Connect-by-Android-Integration, "Last updated: August 19, 2026"): type lists unchanged from the guide. "Checked on" date restated as December 18, 2026.
+- [x] Import advice: confirm CSV and header row; Excel Data → From Text/CSV; Sheets File → Import, linked to the existing guides. Added /blog/export-apple-health-hrv/ beside the HRV note.
+- [x] FAQ: format, membership and new "Oura on the Web" questions restate the claims above. Anchor text in oura-to-apple-health and oura-to-health-connect changed to "download your Oura data as CSV"; nothing else changed there.
+- [x] Health.md claims, CTA placement and privacy/Cloud pilot wording unchanged; no claim that Health.md imports the Oura download or reproduces Readiness or Sleep Scores; no third-party converters.
 
 ### 2026-11-19 refresh
 

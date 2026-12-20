@@ -249,7 +249,7 @@ class DirectCliCoordinator @Inject constructor(
      * disconnect, forgetting the pairing, and the system foreground-service timeout still cancel
      * the session immediately.
      */
-    suspend fun connectAndServe() = sessionMutex.withLock {
+    suspend fun connectAndServe(): Unit = sessionMutex.withLock {
         val trust = requireNotNull(trustStore.load()) { "Pair with a CLI before connecting." }
         protocolAuthority.assertCompatible()
         var backoffMillis = RECONNECT_INITIAL_BACKOFF_MILLIS

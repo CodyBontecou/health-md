@@ -27,3 +27,17 @@ This review supersedes the draft's historical 2026-09-26 ledger. No personal hea
 Method: traced. No device run.
 
 - [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.
+
+## Native-connection refresh — 2026-12-08
+
+Method: traced. Verified by Claude (agent). No device run, no authenticated Claude session.
+
+- [x] Claude iPhone app Apple Health connection: Health features are in beta, require a Pro, Max or Ultra plan, and are US only; Claude requests access to specific data categories when needed and shows the standard iOS Health permissions screen to choose data types. Source, checked 2026-12-08: https://support.claude.com/en/articles/11869619-use-claude-with-ios-apps
+- [x] Readable categories (activity, workouts, vitals incl. HRV/blood pressure/blood oxygen, body measurements, sleep, nutrition) and the "some data types require an Apple Watch or compatible device" note: same article. Claude cannot write or modify Apple Health entries. Health information isn't saved to memory by default; "Include sensitive topics in memory" may allow it. Same source.
+- [x] Access path iPhone Settings > Health > Data Access & Devices > Claude: same article. The article gives no Health-specific minimum iOS version (only "some features may vary based on your iOS version"); the page says so rather than inventing one.
+- [x] Desktop/web/Claude Code and Android: the article covers only the iOS app and does not document Health access on desktop or Android Health Connect. The page states this and does not claim it is impossible.
+- [x] Free plan and non-US rows follow directly from the plan/region statement above.
+- [x] Route B descriptions follow `content/blog/query-apple-health-with-claude-or-codex.md` (standalone CLI/MCP preview, alpha, no CLI/mobile pair qualified for stable 1.0) and `docs-src/src/content/docs/guides/connect-agent.md` (bundled Mac `healthmd-mcp` helper; Claude Desktop/Claude Code configuration).
+- [x] Third-party cloud-bridge sentence is generic, names no vendor, and makes no claim about any product beyond that syncing to a vendor server uploads data to that vendor.
+- [x] Retention link for stopping access: https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data (already cited above). Privacy wording (local folder export; Health.md Cloud pilot separate, opt-in, single-owner, not generally available) is unchanged. Synthetic sample values (12500 steps; 27900 s = 7.75 h) and prompts are unchanged.
+- [x] Pointer lines added in `query-apple-health-with-claude-or-codex.md` and `best-apple-health-export-apps.md` link here and make only the plan/region-qualified claim above.

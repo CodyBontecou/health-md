@@ -13,6 +13,8 @@ import com.healthmd.BuildConfig
 import com.healthmd.domain.billing.BillingError
 import com.healthmd.domain.billing.FreemiumPolicy
 import com.healthmd.domain.billing.ActivePurchase
+import com.healthmd.domain.billing.LifetimeCancelPending
+import com.healthmd.domain.billing.LifetimeCancelPolicy
 import com.healthmd.domain.billing.SubscriptionLapse
 import com.healthmd.domain.billing.SubscriptionStatus
 import com.healthmd.domain.billing.PlaySubscriptionVerifier
@@ -60,6 +62,8 @@ class BillingRepositoryImpl(
     private val subscriptionVerifier: PlaySubscriptionVerifier? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     private val trialReminders: TrialReminderScheduler = WorkManagerTrialReminders(context),
+    /** Stops a renewing subscription server-side after a Lifetime purchase; null: prompt only. */
+    private val subscriptionCanceller: com.healthmd.domain.billing.PlaySubscriptionCanceller? = null,
 ) : EntitlementRepository, PurchaseRepository, PurchasesUpdatedListener {
 
     companion object {
@@ -73,6 +77,7 @@ class BillingRepositoryImpl(
         private const val INITIAL_CONNECTION_RETRY_DELAY_MS = 1000L
         private const val MAX_INITIAL_CONNECTION_RETRY_ATTEMPTS = 3
         private const val PERIOD_READ_RETRY_MS = 60 * 60 * 1000L
+        private const val CANCEL_RETRY_MS = 60 * 60 * 1000L
     }
 
     private val prefs: SharedPreferences by lazy {
@@ -120,6 +125,15 @@ class BillingRepositoryImpl(
     private val _yearlySwitchOffer = MutableStateFlow<YearlySwitchOffer?>(null)
     override val yearlySwitchOffer: StateFlow<YearlySwitchOffer?> = _yearlySwitchOffer.asStateFlow()
     private var yearlySwitchOfferToken: String? = null
+
+    private val _lifetimeAutoCancel = MutableStateFlow(com.healthmd.domain.billing.LifetimeAutoCancel.NONE)
+    override val lifetimeAutoCancel: StateFlow<com.healthmd.domain.billing.LifetimeAutoCancel> = _lifetimeAutoCancel.asStateFlow()
+    /** The Lifetime purchase token from the latest snapshot. Memory only; never logged. */
+    private var lifetimePurchaseToken: String? = null
+    private var cancelJob: Job? = null
+    /** Token the server already stopped, and the last failed one with its time (hourly retry). */
+    private var autoCancelledToken: String? = null
+    private var failedCancel: Pair<String, Long>? = null
 
     /** The owned subscription's token from the latest snapshot. Memory only; never logged. */
     private var activeSubscriptionToken: String? = null
@@ -522,6 +536,9 @@ class BillingRepositoryImpl(
 
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 val hasPremium = processPurchases(result.purchasesList, fullSnapshot = true) || loadCachedUnlockState()
+                // A restore is a complete answer: with no renewing subscription beside Lifetime
+                // there is nothing to cancel, so the restore's marker must not outlive it.
+                if (!LifetimeCancelPolicy.needsCancel(localStatus)) LifetimeCancelPending.clear()
 
                 if (hasPremium) {
                     Timber.d("Purchase restored successfully")
@@ -683,6 +700,7 @@ class BillingRepositoryImpl(
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> {
                 Timber.d("User cancelled purchase")
+                com.healthmd.domain.billing.LifetimeCancelPending.clear()
             }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
                 _purchaseError.value = null
@@ -692,6 +710,7 @@ class BillingRepositoryImpl(
                 }
             }
             else -> {
+                com.healthmd.domain.billing.LifetimeCancelPending.clear()
                 _purchaseError.value = errorForResponse(
                     responseCode = billingResult.responseCode,
                     fallback = BillingError.PURCHASE_FAILED,
@@ -731,7 +750,17 @@ class BillingRepositoryImpl(
         if (SubscriptionLapse.shouldApplyPurchaseUpdate(_subscriptionStatus.value, snapshot.activePurchase, fullSnapshot)) {
             // A delta cannot remove known Lifetime ownership or report a lapse.
             activeSubscriptionToken = snapshot.activeSubscriptionToken
-            updateSubscriptionStatus(snapshot.activePurchase)
+            // The server stopped this subscription; Play's own flag can lag behind that.
+            val active = snapshot.activePurchase?.let {
+                if (snapshot.activeSubscriptionToken != null && snapshot.activeSubscriptionToken == autoCancelledToken) {
+                    it.copy(isAutoRenewing = false)
+                } else it
+            }
+            updateSubscriptionStatus(
+                active,
+                ownsLifetime = snapshot.hasLifetime ||
+                    (!fullSnapshot && LifetimeCancelPolicy.ownsLifetime(_subscriptionStatus.value)),
+            )
         }
         if (fullSnapshot || snapshot.hasAccess) {
             _isUnlocked.value = loadCachedUnlockState() || snapshot.hasAccess
@@ -746,10 +775,59 @@ class BillingRepositoryImpl(
                 snapshot.unacknowledgedTokens.forEach { acknowledgePurchase(it) }
             }
         }
+        snapshot.lifetimePurchaseToken?.let { lifetimePurchaseToken = it }
+        if (!fullSnapshot && snapshot.hasLifetime) {
+            // A delta names only the new purchase; the full snapshot shows a still-renewing
+            // subscription beside Lifetime, which the cancel prompt and server cancel act on.
+            scope.launch { requestBillingRefresh() }
+        }
+        // A full snapshot that owns Lifetime with nothing renewing beside it has settled: a marker
+        // left from this purchase or restore must not open Play or send tokens on a later event.
+        if (fullSnapshot && snapshot.hasLifetime && !LifetimeCancelPolicy.needsCancel(localStatus)) {
+            LifetimeCancelPending.clear()
+        }
+        cancelSubscriptionForLifetimeIfNeeded()
         return snapshot.hasAccess
     }
 
-    private fun updateSubscriptionStatus(active: ActivePurchase?) {
+    /**
+     * After this session's Lifetime purchase or restore, with a subscription that still renews,
+     * asks the server to stop it (the paid period stays). Any failure leaves the in-app prompt to
+     * cancel in Google Play as the fallback. Never runs for a plain launch, so no token is sent.
+     */
+    private fun cancelSubscriptionForLifetimeIfNeeded() {
+        val canceller = subscriptionCanceller ?: return
+        if (!LifetimeCancelPending.pending.value) return
+        val status = localStatus as? SubscriptionStatus.Subscribed ?: return
+        if (!status.isAutoRenewing || !status.ownsLifetime) return
+        val subscriptionToken = activeSubscriptionToken ?: return
+        val lifetimeToken = lifetimePurchaseToken ?: return
+        if (subscriptionToken == autoCancelledToken || cancelJob?.isActive == true) return
+        failedCancel?.let { (token, at) ->
+            if (token == subscriptionToken && clock() - at < CANCEL_RETRY_MS) return
+        }
+        _lifetimeAutoCancel.value = com.healthmd.domain.billing.LifetimeAutoCancel.IN_PROGRESS
+        cancelJob = scope.launch {
+            val cancelled = canceller.cancel(subscriptionToken, lifetimeToken)
+            if (cancelled) {
+                autoCancelledToken = subscriptionToken
+                failedCancel = null
+                LifetimeCancelPending.clear()
+                _lifetimeAutoCancel.value = com.healthmd.domain.billing.LifetimeAutoCancel.CANCELLED
+                // Show it as no longer renewing now; the next Play snapshot confirms it.
+                (localStatus as? SubscriptionStatus.Subscribed)?.let {
+                    localStatus = it.copy(isAutoRenewing = false)
+                    _subscriptionStatus.value = withPeriodEnd(localStatus)
+                }
+                requestBillingRefresh()
+            } else {
+                failedCancel = subscriptionToken to clock()
+                _lifetimeAutoCancel.value = com.healthmd.domain.billing.LifetimeAutoCancel.FAILED
+            }
+        }
+    }
+
+    private fun updateSubscriptionStatus(active: ActivePurchase?, ownsLifetime: Boolean = false) {
         val previous = prefs.getString(KEY_REMEMBERED_SUBSCRIPTION, null)
             ?.let { id -> PurchasePlan.entries.firstOrNull { it.productId == id } }
         val remembered = SubscriptionLapse.rememberedPlan(previous, active)
@@ -766,6 +844,7 @@ class BillingRepositoryImpl(
             // subscription stays manageable without the "features will stop" retention sheet.
             hasIncludedAccess = prefs.getBoolean(KEY_LEGACY_UNLOCK_GRANTED, false) ||
                 (active?.plan != PurchasePlan.LIFETIME && prefs.getBoolean(KEY_IS_UNLOCKED, false)),
+            ownsLifetime = ownsLifetime,
         )
         localStatus = status
         _subscriptionStatus.value = withPeriodEnd(status)

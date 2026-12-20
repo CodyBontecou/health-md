@@ -34,6 +34,7 @@ import com.healthmd.widget.refresh.HealthWidgetLifecycleCoordinator
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
@@ -71,6 +72,9 @@ class MainActivity : ComponentActivity() {
     lateinit var entitlementRepository: dagger.Lazy<EntitlementRepository>
 
     @Inject
+    lateinit var exportHistoryRepository: dagger.Lazy<com.healthmd.domain.repository.ExportHistoryRepository>
+
+    @Inject
     lateinit var exportScheduler: ExportScheduler
 
     @Inject
@@ -93,9 +97,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        TestMode.configure(intent.extras)?.let { scenario ->
+        val plainQaLaunch = BuildConfig.TEST_MODE_AVAILABLE && runBlocking {
+            TestMode.isPlainQaLaunch(
+                intent.extras,
+                onboardingCompleted = settingsRepository.hasCompletedOnboarding.first(),
+                storedFolderUri = settingsRepository.exportFolderUri.first(),
+            )
+        }
+        TestMode.configure(intent.extras, plainLaunchIsQa = plainQaLaunch)?.let { scenario ->
             // Seed before navigation resolves its start route; only the isolated e2e app gets here.
-            runBlocking { TestModeSeeder.seed(scenario, settingsRepository, entitlementRepository.get()) }
+            runBlocking {
+                TestModeSeeder.seed(
+                    scenario,
+                    settingsRepository,
+                    entitlementRepository.get(),
+                    exportHistoryRepository.get(),
+                )
+            }
             if (scenario.resetsChangelogMediaPreference) {
                 com.healthmd.presentation.release.ChangelogMediaPreference.clear(this)
             }
@@ -103,6 +121,7 @@ class MainActivity : ComponentActivity() {
         StaticPurchasePreview.configure(
             intent.getBooleanExtra(StaticPurchasePreview.EXTRA, false) ||
                 TestMode.scenario?.staticPurchasePrices == true,
+            trialEligible = TestMode.scenario?.trialIneligible != true,
         )
         com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
             intent.getStringExtra(com.healthmd.presentation.settings.SubscriptionStatusPreview.EXTRA),
@@ -217,6 +236,13 @@ class MainActivity : ComponentActivity() {
         }
         // Claim links must never enter Shared Setup's document importer. Reject noncanonical
         // variants here as well; presenting a disclosure never authorizes a proof upload.
+        if (BuildConfig.TEST_MODE_AVAILABLE && intent?.data?.scheme == "healthmd-qa") {
+            // e2e build only (declared in src/e2e/AndroidManifest.xml): seed the subscription preview.
+            com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
+                intent.data?.getQueryParameter("status"),
+            )
+            return
+        }
         if (intent?.data?.scheme == "healthmd") {
             if (BuildConfig.MYSELF_CLAIM_ENABLED && !handledMyselfClaimIntent && com.healthmd.myselfclaim.MyselfClaimLinks.accepts(
                     intent.action, intent.dataString, BuildConfig.DISTRIBUTION_CHANNEL == "play",

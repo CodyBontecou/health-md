@@ -45,19 +45,19 @@ private struct GlassDestinationForm<Fields: View, Status: View, Footer: View>: V
             ScrollView {
                 VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
                     VStack(alignment: .leading, spacing: 6) {
-                        GlassSectionLabel(title: sectionTitle).padding(.horizontal, 20)
+                        GlassSectionLabel(title: sectionTitle)
                         GlassPanel { fields }
                         if let contractNote {
                             Text(contractNote)
                                 .glassFont(.rowSubtitle)
                                 .foregroundStyle(palette.muted)
-                                .padding(.horizontal, 20)
+                                .padding(.horizontal, 4)
                         }
                     }
 
                     if showsStatus {
                         VStack(alignment: .leading, spacing: 6) {
-                            GlassSectionLabel(title: String(localized: "Status")).padding(.horizontal, 20)
+                            GlassSectionLabel(title: String(localized: "Status"))
                             GlassPanel { status }
                         }
                     }
@@ -132,40 +132,6 @@ private struct GlassDestinationForm<Fields: View, Status: View, Footer: View>: V
                 .strokeBorder(palette.accent.opacity(0.6), lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// A labelled field row inside a destination panel: caption above, input below,
-/// optional helper text underneath.
-private struct GlassDestinationFieldRow<Field: View>: View {
-    let label: String
-    var helper: String?
-    var showsDivider = false
-    @ViewBuilder let field: Field
-
-    @Environment(\.glassPalette) private var palette
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).glassFont(.caption).foregroundStyle(palette.muted)
-                .accessibilityHidden(true)
-            field
-                .textFieldStyle(.plain)
-                .foregroundStyle(palette.text)
-                .frame(minHeight: 28)
-            if let helper {
-                Text(helper).glassScaledFont(12, relativeTo: .caption).foregroundStyle(palette.muted)
-            }
-        }
-        .padding(.horizontal, GlassMetrics.panelPadding)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) {
-            if showsDivider {
-                Rectangle().fill(palette.line).frame(height: 1)
-                    .padding(.horizontal, GlassMetrics.panelPadding)
-            }
-        }
     }
 }
 
@@ -249,14 +215,15 @@ struct GlassAPIDestinationSheet: View {
                 testState = .idle
             }
         ) {
-            GlassDestinationFieldRow(label: String(localized: "Name")) {
+            GlassLabeledField(label: String(localized: "Name")) {
                 TextField(String(localized: "Optional label on this device"), text: $name)
                     .glassFont(.body)
                     .accessibilityLabel(String(localized: "Endpoint name"))
             }
-            GlassDestinationFieldRow(
+            GlassLabeledField(
                 label: String(localized: "Endpoint URL"),
                 helper: endpointProblemMessage,
+                helperIsError: true,
                 showsDivider: true
             ) {
                 TextField("https://api.example.com/healthmd", text: $endpoint)
@@ -266,7 +233,7 @@ struct GlassAPIDestinationSheet: View {
                     .autocorrectionDisabled()
                     .accessibilityLabel("API endpoint URL")
             }
-            GlassDestinationFieldRow(
+            GlassLabeledField(
                 label: String(localized: "Token"),
                 helper: String(localized: "Stored in Keychain. Optional if your endpoint doesn’t need one."),
                 showsDivider: true
@@ -319,7 +286,7 @@ struct GlassAPIDestinationSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("glass.api.sharedEndpointNote")
     }
@@ -429,14 +396,15 @@ struct GlassGatewayDestinationSheet: View {
                 endpoint = ""
             }
         ) {
-            GlassDestinationFieldRow(label: String(localized: "Name")) {
+            GlassLabeledField(label: String(localized: "Name")) {
                 TextField(String(localized: "Optional label on this device"), text: $name)
                     .glassFont(.body)
                     .accessibilityLabel(String(localized: "Gateway name"))
             }
-            GlassDestinationFieldRow(
+            GlassLabeledField(
                 label: String(localized: "Gateway URL"),
                 helper: isEndpointValid ? nil : String(localized: "Enter a valid HTTP or HTTPS URL"),
+                helperIsError: true,
                 showsDivider: true
             ) {
                 TextField("https://gateway.example.com", text: $endpoint)
@@ -465,7 +433,7 @@ private struct GlassClinicDestinationNotice: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            GlassSectionLabel(title: String(localized: "Also available")).padding(.horizontal, 20)
+            GlassSectionLabel(title: String(localized: "Also available"))
             GlassPanel {
                 if let onOpenClinicAccess {
                     Button(action: onOpenClinicAccess) { row(showsChevron: true) }

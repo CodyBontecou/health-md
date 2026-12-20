@@ -17,6 +17,7 @@ extension ExportSettingsSnapshot {
         reset.includeMetadata = true
         reset.groupByCategory = true
         reset.filenameFormat = AdvancedExportSettings.defaultFilenameFormat
+        reset.filenamePrefix = ""
         reset.folderStructure = AdvancedExportSettings.defaultFolderStructure
         reset.organizeFormatsIntoFolders = false
         reset.archiveExportFiles = false

@@ -1,0 +1,67 @@
+# Weekly dependency updates. Minor and patch bumps are grouped into one PR per
+# ecosystem and directory; major bumps still arrive one per dependency so each can
+# be reviewed on its own. Every PR runs the required `CI` check.
+#
+# Not covered: the Xcode project's Swift packages (Dependabot reads Package.swift,
+# and the local packages under apps/apple have no remote dependencies), the
+# vendored crate under packages/healthmd-core-rust/vendor, and apps/android's
+# Gemfile (no lockfile). The licensing Dockerfile takes its image digest as a
+# build argument, so there is nothing for Dependabot to bump there.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+    groups:
+      github-actions-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directories:
+      - /apps/practice
+      - /apps/wake
+      - /apps/website
+      - /apps/website/docs-src
+      - /apps/licensing
+      - /apps/apple/worker/oauth-broker
+      - /apps/apple/worker/pricing-analytics
+      - /scripts/app-store-images
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: gradle
+    directory: /apps/android
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+    groups:
+      gradle-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directories:
+      - /packages/healthmd-core-rust
+      - /apps/cli
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+    groups:
+      cargo-minor-patch:
+        update-types: [minor, patch]

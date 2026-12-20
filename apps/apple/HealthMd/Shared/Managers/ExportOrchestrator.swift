@@ -959,6 +959,7 @@ struct ExportOrchestrator {
     private static func exportForegroundPinnedSimpleRange(
         _ dates: [Date],
         requestedRollupDates: [Date]? = nil,
+        deferTransientFailures: Bool = false,
         healthKitManager: HealthKitManager,
         vaultManager: VaultManager,
         settingsSnapshot: ExportSettingsSnapshot,
@@ -1088,6 +1089,15 @@ struct ExportOrchestrator {
                     metricSelection: frozenSettings.metricSelection,
                     timeZone: sourceTimeZone
                 )
+                if deferTransientFailures, isSelected, !isSummaryOnly,
+                   let recovery = record.healthKitRecordArchive?.transientRecoveryReason {
+                    // Keep the last good file and leave the day pending.
+                    partialFailures.append(contentsOf: record.partialFailures)
+                    failures.append(transientRecoveryFailure(date: date, reason: recovery))
+                    selectedProgress += 1
+                    onProgress?(selectedProgress, totalCount, formatter.string(from: date))
+                    continue
+                }
                 var providerRecords: [ExternalDailyRecord] = []
                 if isSelected, !isSummaryOnly, record.hasAnyData, let externalIntegrations {
                     var providerCalendar = Calendar(identifier: .gregorian)
@@ -1581,6 +1591,7 @@ struct ExportOrchestrator {
             return await exportForegroundPinnedSimpleRange(
                 dates,
                 requestedRollupDates: requestedRollupDates,
+                deferTransientFailures: true,
                 healthKitManager: healthKitManager,
                 vaultManager: vaultManager,
                 settingsSnapshot: frozenSettingsSnapshot,
@@ -1656,6 +1667,11 @@ struct ExportOrchestrator {
                     externalRecords = []
                 }
                 partialFailures.append(contentsOf: healthData.partialFailures)
+                if let recovery = healthData.healthKitRecordArchive?.transientRecoveryReason {
+                    // Keep the last good file and leave the day pending.
+                    failedDateDetails.append(transientRecoveryFailure(date: date, reason: recovery))
+                    continue
+                }
                 // Drain Foundation render intermediates per day; see the matching
                 // comment in exportDatesWithQueryController for why the render
                 // itself cannot leave the main actor yet.
@@ -2389,6 +2405,22 @@ struct ExportOrchestrator {
         ExportResult(successCount: 0, totalCount: dates.count,
             failedDateDetails: dates.map { FailedDateDetail(date: $0, reason: .unknown, errorDetails: error.localizedDescription) },
             formatsPerDate: looseFormatsPerDate(settings: settings), completedDates: [])
+    }
+
+    private static func transientRecoveryFailure(
+        date: Date,
+        reason: HealthKitTransientRecoveryReason
+    ) -> FailedDateDetail {
+        switch reason {
+        case .deviceLocked:
+            return FailedDateDetail(date: date, reason: .deviceLocked)
+        case .queryTimeout:
+            return FailedDateDetail(
+                date: date,
+                reason: .healthKitError,
+                errorDetails: "A HealthKit query timed out; the day will be retried."
+            )
+        }
     }
 
     private static func failureReason(for error: HealthKitManager.HealthKitError) -> ExportFailureReason {

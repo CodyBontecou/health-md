@@ -482,6 +482,15 @@
     },
     {
       "source_type": "ExportSettingsSnapshot",
+      "field": "filenamePrefix",
+      "field_kind": "stored",
+      "serialized_key": "filenamePrefix",
+      "disposition": "local_only",
+      "contract_path": null,
+      "reason": "The optional Apple filename prefix is not yet part of the portable v2 profile."
+    },
+    {
+      "source_type": "ExportSettingsSnapshot",
       "field": "healthSubfolder",
       "field_kind": "stored",
       "serialized_key": "healthSubfolder",

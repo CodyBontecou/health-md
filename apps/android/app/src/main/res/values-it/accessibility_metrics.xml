@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_metrics_expand_category">Espandi %1$s</string>
+    <string name="a11y_metrics_collapse_category">Comprimi %1$s</string>
+    <string name="a11y_metrics_expanded">Espanso</string>
+    <string name="a11y_metrics_collapsed">Compresso</string>
+    <string name="a11y_metrics_category_selection">Tutte le metriche in %1$s</string>
+</resources>

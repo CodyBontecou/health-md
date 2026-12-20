@@ -28,6 +28,8 @@ enum AccessibilityID {
         static let activityBanner = "export.activityBanner"
         static let filenameEditorButton = "export.filenameEditorButton"
         static let outputEditorSaveButton = "export.outputEditorSaveButton"
+        static let filenamePrefixField = "export.filenamePrefixField"
+        static let filenamePreview = "export.filenamePreview"
         static let sleepDayAttributionPicker = "export.sleepDayAttribution.picker"
         static let sleepDateGuidance = "export.dateRange.sleepGuidance"
 

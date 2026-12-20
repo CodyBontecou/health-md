@@ -1749,4 +1749,11 @@
     <string name="trial_reminder_title">Perioada de probă Health.md se încheie în curând</string>
     <string name="trial_reminder_body">Perioada ta de probă gratuită se încheie pe %1$s. Vei fi taxat cu %2$s dacă nu anulezi înainte în Google Play.</string>
     <string name="trial_reminder_body_no_price">Perioada ta de probă gratuită se încheie pe %1$s. Abonamentul începe atunci dacă nu anulezi înainte în Google Play.</string>
+    <string name="onboarding_daily_choice_label">Cum plătiți</string>
+    <string name="onboarding_daily_choice_trial_title">7 zile gratuit, apoi anual</string>
+    <string name="onboarding_daily_choice_trial_detail">Memento în ziua 5, anulați oricând.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Plătiți o singură dată. Fără abonament, nimic de anulat.</string>
+    <string name="onboarding_daily_own_it">Al dvs. pentru totdeauna</string>
+    <string name="onboarding_daily_timeline_lifetime">Azi · Debitare unică prin Google Play, apoi notițele zilnice se activează</string>
+    <string name="onboarding_daily_buy_lifetime">Cumpărați pe viață · %1$s</string>
 </resources>

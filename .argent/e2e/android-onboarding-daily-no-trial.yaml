@@ -1,0 +1,83 @@
+version: 2
+requires:
+  platform: android
+# android-onboarding-daily-no-trial: reproduces the stuck "Make it daily?" step for a Play account
+# that is no longer trial-eligible (an earlier subscription in this app), where Play returns the
+# weekly/yearly base plans without the 7-day free trial. Before the fix the step showed
+# "Loading Google Play price…" forever with a disabled button and no Lifetime choice. It must now
+# sell the yearly subscription ("Subscribe", "$29.99 / year") beside Lifetime, and switch the
+# button to "Buy Lifetime · $49.99" when Lifetime is chosen. Recorded 2026-12-12 on the owner's
+# Pixel 7 (Wi-Fi).
+#
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started LOCKED in onboarding with static prices and no trial just before the run:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
+#     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true \
+#     --es UITEST_TRIAL_INELIGIBLE true
+# Health Connect is skipped (its real permission sheet would expose real data to the QA app).
+# Side effects: clears the QA app's data; nothing is granted, purchased, exported or scheduled.
+# Leaves the app on the Make it daily step with the subscription selected.
+# The button-label checks stay raw await-ui-element steps: the runner tree does not expose the
+# primary button's label on the id node, so an id+text await: never matches there.
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data (pm clear), just started LOCKED in onboarding with static prices and no trial eligibility (uitesting true, UITEST_HEALTH_AUTHORIZED true, UITEST_PURCHASE_UNLOCKED false, UITEST_SHOW_ONBOARDING true, UITEST_STATIC_PURCHASE_PRICES true, UITEST_TRIAL_INELIGIBLE true; adb commands in the header); Welcome step with Get started showing."
+steps:
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Welcome. Get started, expect the packs step
+  - tap: { text: Get started }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Packs. Continue with the default packs, expect the Health Connect step
+  - tap: { text: { matches: '^Continue$' } }
+  - await: { visible: { text: Continue to Health Connect }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Health Connect. Skip for now, expect the folder step
+  - tap: { text: Skip for now }
+  - await: { visible: { text: Local folder }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Folder. Skip choosing a folder, expect the first note step
+  - tap: { text: { matches: '^Skip$' } }
+  - await: { visible: { text: Continue without saving }, timeout: 15000 }
+  - await: { idle: true }
+
+  - echo: First note. Continue without saving, expect Make it daily
+  - tap: { text: Continue without saving }
+  - await: { visible: { text: Make it daily? }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: No trial for this account. Expect the yearly subscription for sale, not a loading price
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector: { identifier: onboarding.primaryAction }
+      expectedText: "Subscribe"
+      textMatch: equals
+      timeoutMs: 8000
+  - assert: { visible: { text: $29.99 / year } }
+  - assert: { visible: { id: onboarding.dailyChoice.lifetime } }
+
+  - echo: Choose Lifetime. Expect the button to buy Lifetime
+  - tap: { id: onboarding.dailyChoice.lifetime }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector: { identifier: onboarding.primaryAction }
+      expectedText: "Buy Lifetime · $49.99"
+      textMatch: equals
+      timeoutMs: 8000
+
+  - echo: Choose the subscription again. Expect Subscribe
+  - tap: { id: onboarding.dailyChoice.trial }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector: { identifier: onboarding.primaryAction }
+      expectedText: "Subscribe"
+      textMatch: equals
+      timeoutMs: 8000

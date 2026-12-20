@@ -1506,4 +1506,11 @@
     <string name="trial_reminder_title">Health.md 试用即将结束</string>
     <string name="trial_reminder_body">你的免费试用将于 %1$s 结束。除非你在此之前于 Google Play 中取消，否则将收取 %2$s。</string>
     <string name="trial_reminder_body_no_price">你的免费试用将于 %1$s 结束。除非你在此之前于 Google Play 中取消，否则订阅将随即开始。</string>
+    <string name="onboarding_daily_choice_label">付款方式</string>
+    <string name="onboarding_daily_choice_trial_title">免费试用7天，之后按年付费</string>
+    <string name="onboarding_daily_choice_trial_detail">第5天提醒，可随时取消。</string>
+    <string name="onboarding_daily_choice_lifetime_detail">一次付费，无需订阅，无需取消。</string>
+    <string name="onboarding_daily_own_it">永久拥有</string>
+    <string name="onboarding_daily_timeline_lifetime">今天 · 由 Google Play 一次性扣款，随后开启每日笔记</string>
+    <string name="onboarding_daily_buy_lifetime">购买终身版 · %1$s</string>
 </resources>

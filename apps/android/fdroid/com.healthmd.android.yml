@@ -23,7 +23,7 @@ Builds:
   - versionName: 3.5.8
     versionCode: 54
     commit: 5f397fd687dcc5269fcca25501702caee97e10f3
-    subdir: apps/android
+    subdir: apps/android/app
     sudo:
       - echo deb https://deb.debian.org/debian bookworm main >> /etc/apt/sources.list
       - apt-get update
@@ -32,19 +32,16 @@ Builds:
       - ln -s /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/
     gradle:
       - fdroid
-    output: app/build/outputs/apk/fdroid/release/app-fdroid-release-unsigned.apk
     rm:
       - apps/android/wear
       - apps/apple
       - apps/website
-    prebuild: sed -i -e '/include(":wear")/d' settings.gradle.kts
+    prebuild: sed -i -e '/include(":wear")/d' ../settings.gradle.kts
     build:
       - rustup default 1.88.0
       - rustup target add aarch64-linux-android armv7-linux-androideabi
       - rustup target add x86_64-linux-android i686-linux-android
       - cargo install cargo-ndk --version 4.1.2 --locked
-      - rustc --version | grep -F 'rustc 1.88.0'
-      - cargo ndk --version | grep -F 'cargo-ndk 4.1.2'
     ndk: r27b
 
 AutoUpdateMode: Version

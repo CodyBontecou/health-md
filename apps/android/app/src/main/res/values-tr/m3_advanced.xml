@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_advanced_group_notes">Notlar ve girdiler</string>
+    <string name="m3_advanced_group_detail">Zaman serisi verileri</string>
+</resources>
