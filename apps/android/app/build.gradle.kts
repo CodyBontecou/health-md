@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
@@ -101,8 +100,8 @@ android {
         applicationId = "com.healthmd.android"
         minSdk = 28
         targetSdk = 36
-        versionCode = 54
-        versionName = "3.5.8"
+        versionCode = 55
+        versionName = "3.5.9"
         // Play release dispatch override; see playReleaseCode above.
         playReleaseCode?.let { versionCode = it }
         playReleaseName?.let { versionName = it }
@@ -218,9 +217,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     buildFeatures {
         compose = true
@@ -251,7 +247,7 @@ android {
 // Public Android OAuth client identifier only. No client secret is shipped.
 androidComponents {
     onVariants { variant ->
-        variant.buildConfigFields.put(
+        variant.buildConfigFields!!.put(
             "GOOGLE_DRIVE_ANDROID_CLIENT_ID",
             com.android.build.api.variant.BuildConfigField(
                 "String",
@@ -321,10 +317,41 @@ fun registerChangelogAssets(name: String, allMedia: Boolean) = tasks.register<Ch
 val changelogAssetsRelease = registerChangelogAssets("changelogAssetsRelease", allMedia = false)
 val changelogAssetsDebuggable = registerChangelogAssets("changelogAssetsDebuggable", allMedia = true)
 
+// Obsidian tab in the Archive day file view: the same generated plugin bundle, stylesheet and
+// obsidian-note-preview page the iOS app bundles, copied from the shared source of truth at build
+// time so `npm run visualizations:sync` (apps/website) updates both apps. They are served from
+// assets/obsidianNotePreview/ to an offline WebView. F-Droid recipes must keep this directory.
+abstract class ObsidianNotePreviewAssetsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sourceDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val root = outputDir.get().asFile.resolve("obsidianNotePreview")
+        root.deleteRecursively()
+        root.mkdirs()
+        listOf("obsidian-note-preview.html", "healthmd-plugin-visualizations.js", "healthmd-plugin-styles.css").forEach { name ->
+            val file = sourceDir.get().asFile.resolve(name)
+            check(file.isFile) { "Missing shared plugin visualization file: $file" }
+            file.copyTo(root.resolve(name), overwrite = true)
+        }
+    }
+}
+
+val obsidianNotePreviewAssets = tasks.register<ObsidianNotePreviewAssetsTask>("obsidianNotePreviewAssets") {
+    sourceDir.set(rootProject.layout.projectDirectory.dir("../apple/HealthMd/iOS/Resources/PluginVisualization"))
+    outputDir.set(layout.buildDirectory.dir("generated/obsidianNotePreview"))
+}
+
 androidComponents {
     onVariants { variant ->
         val task = if (variant.buildType == "release") changelogAssetsRelease else changelogAssetsDebuggable
         variant.sources.assets?.addGeneratedSourceDirectory(task, ChangelogAssetsTask::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(obsidianNotePreviewAssets, ObsidianNotePreviewAssetsTask::outputDir)
     }
 }
 
@@ -462,5 +489,11 @@ if (ciAbi != null) {
         if (name.contains("Release")) {
             doFirst { error("healthmd.ciAbi is debug-only; release requires every supported ABI") }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }

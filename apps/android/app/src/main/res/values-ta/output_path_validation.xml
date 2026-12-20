@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">உங்கள் vault க்குள் ஒரு கோப்புறையையும், சாய்வுக்கோடுகள், சதவீத குறிகள் அல்லது மேல்-கோப்பகக் குறிப்புகள் இல்லாத கோப்புப் பெயரையும் உள்ளிடவும்.</string>
+</resources>

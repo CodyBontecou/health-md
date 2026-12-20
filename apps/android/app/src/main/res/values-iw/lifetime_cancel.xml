@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">בטל גם את המנוי שלך</string>
+    <string name="lifetime_warning_body">כבר יש לך מנוי שמתחדש. רכישת Lifetime אינה מבטלת אותו, ולכן תמשיך להיות מחויב. לאחר הרכישה Health.md יעביר אותך ל-Google Play כדי לבטל אותו.</string>
+    <string name="lifetime_warning_continue">המשך</string>
+    <string name="lifetime_notice_title">המנוי שלך עדיין מתחדש</string>
+    <string name="lifetime_notice_body">יש לך Lifetime, ולכן אין צורך במנוי. Google Play ממשיך לחייב אותך עד שתבטל.</string>
+    <string name="lifetime_notice_cancel">ביטול מנוי</string>
+    <string name="lifetime_notice_dismiss">לא עכשיו</string>
+</resources>

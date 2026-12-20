@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">Ange en mapp i ditt valv och ett filnamn utan snedstreck, procenttecken eller referenser till överordnad katalog.</string>
+</resources>

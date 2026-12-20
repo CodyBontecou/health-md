@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from verify_junit import verify as verify_junit
-from verify_run import verify as verify_run
+from verify_run import budget_start, verify as verify_run
 
 
 class RunBudgetTests(unittest.TestCase):
@@ -34,6 +34,44 @@ class RunBudgetTests(unittest.TestCase):
             verify_run(self.receipts[:5], 'abc', self.start, self.now)
 
 
+class BudgetStartTests(unittest.TestCase):
+    # Shaped like Android 3.5.9's run 48892569139: the release run was created at
+    # 22:49:57, resolve finished and queued qualify at 22:50:33.
+    workflow_run = {'created_at': '2026-12-11T22:49:57Z', 'run_started_at': '2026-12-11T22:49:57Z', 'run_attempt': 1}
+    jobs = [{'name': 'Validate dispatch inputs and source', 'runner_name': 'r1', 'status': 'completed',
+             'created_at': '2026-12-11T22:49:58Z'},
+            {'name': 'F-Droid clean release build', 'runner_name': 'r2', 'status': 'in_progress',
+             'created_at': '2026-12-11T22:50:33Z'},
+            {'name': 'Qualify exact Android release SHA / test / CI', 'runner_name': 'r3',
+             'status': 'in_progress', 'created_at': '2026-12-11T22:50:33Z'}]
+    release = 'o/r/.github/workflows/android-play-release.yml@refs/heads/main'
+    ci = 'o/r/.github/workflows/ci.yml@refs/pull/1/merge'
+
+    def at(self, value):
+        return dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+    def test_direct_ci_counts_from_run_creation(self):
+        self.assertEqual(budget_start(self.workflow_run, self.jobs, self.ci, 'r3'), self.at('2026-12-11T22:49:57Z'))
+
+    def test_direct_ci_rerun_counts_from_the_new_attempt(self):
+        rerun = dict(self.workflow_run, run_attempt=2, run_started_at='2026-12-11T23:30:00Z')
+        self.assertEqual(budget_start(rerun, [], self.ci, 'r3'), self.at('2026-12-11T23:30:00Z'))
+
+    def test_nested_ci_counts_from_its_own_job_queue_not_the_callers_earlier_jobs(self):
+        self.assertEqual(budget_start(self.workflow_run, self.jobs, self.release, 'r3'), self.at('2026-12-11T22:50:33Z'))
+
+    def test_nested_ci_without_an_identifiable_job_keeps_the_stricter_run_clock(self):
+        strict = self.at('2026-12-11T22:49:57Z')
+        self.assertEqual(budget_start(self.workflow_run, self.jobs, self.release, 'unknown'), strict)
+        twins = self.jobs + [dict(self.jobs[2], name='other')]
+        self.assertEqual(budget_start(self.workflow_run, twins, self.release, 'r3'), strict)
+        self.assertEqual(budget_start(self.workflow_run, self.jobs, '', 'r3'), strict)
+
+    def test_job_clock_never_starts_before_the_run(self):
+        early = [dict(self.jobs[2], created_at='2026-12-11T22:00:00Z')]
+        self.assertEqual(budget_start(self.workflow_run, early, self.release, 'r3'), self.at('2026-12-11T22:49:57Z'))
+
+
 class JUnitInventoryTests(unittest.TestCase):
     def test_required_identity_and_failure_modes(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -46,4 +84,16 @@ class JUnitInventoryTests(unittest.TestCase):
                 with self.subTest(body=body), self.assertRaises(ValueError):
                     verify_junit([folder], ['A#x'])
             p.write_text('<testsuite><testcase classname="A" name="x"/></testsuite>')
-            verify_junit([folder], ['A#x'])
+            self.assertEqual(verify_junit([folder], ['A#x']), (1, []))
+
+    def test_one_failed_attempt_then_a_pass_is_flaky_not_failed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p = Path(folder) / 'test.xml'
+            failed = '<testcase classname="A" name="x"><failure/></testcase>'
+            passed = '<testcase classname="A" name="x"/>'
+            p.write_text('<testsuite>' + failed + passed + '</testsuite>')
+            self.assertEqual(verify_junit([folder], ['A#x']), (1, ['A#x']))
+            for body in (passed + failed, failed + failed + passed, failed + failed):
+                p.write_text('<testsuite>' + body + '</testsuite>')
+                with self.subTest(body=body), self.assertRaises(ValueError):
+                    verify_junit([folder], ['A#x'])

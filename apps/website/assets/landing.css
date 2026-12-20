@@ -557,6 +557,20 @@ main {
   stroke-linejoin: round;
 }
 
+.outcome-icon-card .markdown-mark {
+  width: 28px;
+  height: 18px;
+}
+
+.outcome-icon-card .markdown-mark rect {
+  stroke-width: 10;
+}
+
+.outcome-icon-card .markdown-mark path {
+  fill: currentColor;
+  stroke: none;
+}
+
 .outcome-label {
   width: max-content;
   font-size: 16px;
@@ -1090,6 +1104,11 @@ html:lang(zh-Hans) .hero-intro p {
   .outcome-icon-card svg {
     width: 22px;
     height: 22px;
+  }
+
+  .outcome-icon-card .markdown-mark {
+    width: 22px;
+    height: 14px;
   }
 
   .route-lines {
@@ -3409,4 +3428,22 @@ html:lang(zh-Hans) .hero-intro p {
 .workflow-link a:focus-visible {
   outline: 2px solid var(--purple);
   outline-offset: 4px;
+}
+
+/* Right-to-left locales (Urdu): text flows right-to-left, while the composed
+   hero artwork and code/file previews keep their authored left-to-right layout. */
+html[dir="rtl"] .hero,
+html[dir="rtl"] .file-preview-stack {
+  direction: ltr;
+}
+
+html[dir="rtl"] .hero-intro,
+html[dir="rtl"] .hero-pitch,
+html[dir="rtl"] .file-preview-header {
+  direction: rtl;
+}
+
+html[dir="rtl"] .file-preview-body {
+  direction: ltr;
+  text-align: left;
 }

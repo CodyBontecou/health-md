@@ -89,9 +89,9 @@ test("Vercel redirects clean legal URLs to the canonical html routes", () => {
 });
 
 test("Vercel preserves canonical directory redirects and immutable docs assets", () => {
-  const localizedRoutes = publishedLocales('redirect').flatMap(({ code }) => [
+  const localizedRoutes = publishedLocales('redirect').flatMap(({ code, surfaces }) => [
     routePath('home', code).replace(/\/$/, ''),
-    routePath('docsHome', code).replace(/\/$/, ''),
+    ...(surfaces.docs ? [routePath('docsHome', code).replace(/\/$/, '')] : []),
   ]);
   for (const route of ["/docs", ...localizedRoutes, "/blog", "/visualizations"]) {
     const redirect = config.redirects.find((entry) => entry.source === route);
@@ -119,6 +119,17 @@ test("Vercel preserves canonical directory redirects and immutable docs assets",
       value: "public, max-age=31536000, immutable",
     },
   ]);
+});
+
+test("Vercel sends docs URLs of locales without translated docs to the English docs", () => {
+  for (const { code } of publishedLocales('landing').filter(({ surfaces }) => !surfaces.docs)) {
+    const source = routePath('docsHome', code).replace(/\/$/, '');
+    for (const entry of [source, `${source}/`]) {
+      assert.deepEqual(config.redirects.find((redirect) => redirect.source === entry), {
+        source: entry, destination: '/docs/', permanent: false,
+      });
+    }
+  }
 });
 
 test("Vercel redirects the retired guides index to each locale's docs home", () => {

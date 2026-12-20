@@ -1,0 +1,32 @@
+version: 2
+requires:
+  platform: android
+# android-archive-day-obsidian-tab: the Archive day file view's Obsidian tab (issue #578)
+# renders the exported note with the bundled Health.md Visualizations plugin, offline.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app opens in UI test mode with
+# the synthetic folder "QA Notes" and, by default, UITEST_ARCHIVE_DAY_FIXTURE=health-viz: today is
+# seeded as exported and the day page reads a synthetic health-viz note (no system folder picker,
+# no manual export). See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: seeds the e2e app's own history and export settings; the day file is only read.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded, today exported). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Read the whole note }, timeout: 15000 }
+  - await: { idle: true }
+  - echo: Open the exported day. Expect the Source and Obsidian segments
+  - tap: { text: Read the whole note }
+  - await: { visible: { text: Obsidian }, timeout: 10000 }
+  - await: { visible: { text: Source }, timeout: 5000 }
+  - echo: Switch to Obsidian. Expect the plugin subtitle from the offline web view
+  - tap: { text: Obsidian }
+  - await: { idle: true }
+  - await: { visible: { text: Rendered by the Health.md Visualizations plugin for Obsidian. }, timeout: 15000 }
+  - echo: Back to Source. Expect the rendered note gone
+  - tap: { text: Source }
+  - await: { idle: true }
+  - assert: { hidden: { text: Rendered by the Health.md Visualizations plugin for Obsidian. } }

@@ -47,14 +47,44 @@ export function assertUniqueStaticMessages(english) {
   }
 }
 
-export async function loadCatalog(locale) {
+// The i18n train names files by the locale code (zh-Hant.json as well as
+// zh-hant.json), so match the filename case-insensitively.
+async function catalogFilename(locale, messageDir = MESSAGE_DIR) {
+  const expected = `${locale}.json`.toLowerCase();
+  const names = await fs.readdir(messageDir);
+  return names.find((name) => name.toLowerCase() === expected) ?? null;
+}
+
+export async function hasCatalog(locale) {
   localeFor(locale);
-  const raw = await fs.readFile(path.join(MESSAGE_DIR, `${locale}.json`), 'utf8');
-  const catalog = JSON.parse(raw);
-  if (catalog.locale !== locale) {
-    throw new Error(`${locale}.json declares locale ${catalog.locale ?? '<missing>'}`);
+  return (await catalogFilename(locale)) !== null;
+}
+
+export async function loadCatalog(locale, messageDir = MESSAGE_DIR) {
+  const config = localeFor(locale);
+  const filename = await catalogFilename(locale, messageDir);
+  if (!filename) {
+    if (!config.pendingTranslation) throw new Error(`Missing translation catalog for ${locale}`);
+    // Not translated yet: serve the English catalog until the nightly train adds the file.
+    return { ...(await loadCatalog(defaultLocale, messageDir)), locale };
   }
-  return catalog;
+  const catalog = JSON.parse(await fs.readFile(path.join(messageDir, filename), 'utf8'));
+  if (String(catalog.locale).toLowerCase() !== locale) {
+    throw new Error(`${filename} declares locale ${catalog.locale ?? '<missing>'}`);
+  }
+  if (config.pendingTranslation) {
+    // The train does not translate the sample download routes, and no localized sample files exist yet, so a
+    // delivered catalog for a pending locale keeps pointing at the English samples.
+    const english = await loadCatalog(defaultLocale, messageDir);
+    const runtime = catalog.landing?.runtime;
+    if (runtime) {
+      // Rebuild in English key order: catalog parity compares key order as well as names.
+      const keys = Object.keys(english.landing.runtime);
+      const merged = Object.fromEntries(keys.map((key) => [key, runtime[key] ?? english.landing.runtime[key]]));
+      catalog.landing.runtime = { ...merged, ...runtime, ...merged };
+    }
+  }
+  return { ...catalog, locale };
 }
 
 function replaceStaticMessages(html, english, translation) {
@@ -210,6 +240,7 @@ function localizeLandingRoutes(html, locale, catalog) {
   const config = localeFor(locale);
   const homeUrl = absoluteUrl(routePath('home', locale));
   const legalLocale = config.surfaces.legal ? locale : defaultLocale;
+  const docsLocale = config.surfaces.docs ? locale : defaultLocale;
 
   html = makeRootRelativeAssetsAbsolute(html);
   html = replaceAlternateLinks(html, locale, 'home');
@@ -219,7 +250,7 @@ function localizeLandingRoutes(html, locale, catalog) {
     .replace(/<meta property="og:url" content="[^"]+">/, `<meta property="og:url" content="${homeUrl}">`)
     .replace('"url": "https://healthmd.app/",', `"url": "${homeUrl}",`)
     .replace('"inLanguage": "en",', `"inLanguage": "${config.lang}",`)
-    .replace(/href="\/docs\//g, `href="${routePath('docsHome', locale)}`)
+    .replace(/href="\/docs\//g, `href="${routePath('docsHome', docsLocale)}`)
     .replaceAll('href="/privacy-policy.html"', `href="${routePath('privacy', legalLocale)}"`)
     .replaceAll('href="/terms-of-service.html"', `href="${routePath('terms', legalLocale)}"`)
     // A localized App Store URL already has a query (?l=xx), so the reviews link's own query joins it with &.

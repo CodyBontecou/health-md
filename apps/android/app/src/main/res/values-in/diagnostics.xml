@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostik</string>
+    <string name="diagnostics_entry">Periksa peristiwa teknis lokal dan pilih apa yang akan dibagikan</string>
+    <string name="diagnostics_recording">Perekaman Lokal</string>
+    <string name="diagnostics_privacy">Diagnostik tetap berada di perangkat ini sampai Anda menyimpan atau membagikannya. Peristiwa operasional tidak mencakup nilai kesehatan, ID catatan kesehatan, tanggal kesehatan yang diminta, jalur, endpoint, dan kredensial. Data ini tidak anonim.</string>
+    <string name="diagnostics_enabled">Rekam Peristiwa Operasional</string>
+    <string name="diagnostics_retention">Tingkat detail hanya mengubah kerincian—bukan izin untuk mengumpulkan konten kesehatan. Retensi: hingga 7 hari / 20 MiB. Tanpa unggahan otomatis.</string>
+    <string name="diagnostics_start_private">Rekam Konteks Privat selama 15 Menit</string>
+    <string name="diagnostics_stop_private">Hentikan Perekaman Privat</string>
+    <string name="diagnostics_private_description">Konteks privat V1 merekam nama peer jika tersedia. Tidak menangkap data kesehatan, kredensial, atau teks galat sembarang. Segmen privat kedaluwarsa dalam 24 jam pada akses aplikasi berikutnya.</string>
+    <string name="diagnostics_private_until">Perekaman privat berakhir: %1$s</string>
+    <string name="diagnostics_clear">Hapus Semua Diagnostik</string>
+    <string name="diagnostics_clear_question">Hapus peristiwa lokal, paket yang disiapkan, dan salinan lampiran? Ini menghentikan perekaman privat. File yang diekspor dan salinan yang dibagikan tidak terpengaruh.</string>
+    <string name="diagnostics_select">Pilih Peristiwa</string>
+    <string name="diagnostics_hour">1 Jam Terakhir</string>
+    <string name="diagnostics_day">24 Jam Terakhir</string>
+    <string name="diagnostics_week">7 Hari Terakhir</string>
+    <string name="diagnostics_operation">UUID Operasi (Opsional)</string>
+    <string name="diagnostics_include_private">Sertakan Konteks Privat yang Direkam</string>
+    <string name="diagnostics_search">Cari ID Peristiwa atau Kolom</string>
+    <string name="diagnostics_refresh">Muat Ulang Peristiwa</string>
+    <string name="diagnostics_summary">Peristiwa: %1$d · Sesi terbuang: %2$d · Tidak valid: %3$d · Terpotong: %4$s</string>
+    <string name="diagnostics_view_limit">Menampilkan 100 peristiwa terbaru yang cocok. Paket menyertakan snapshot yang dipilih, hingga 10.000 peristiwa; setiap pemotongan akan diungkapkan.</string>
+    <string name="diagnostics_attachments">Lampiran Opsional</string>
+    <string name="diagnostics_attachment_description">Tambahkan file yang sudah ada, termasuk ekspor kesehatan atau tangkapan layar. Byte asli disalin tanpa diubah dan TIDAK dibersihkan. Nama file sumber disertakan. Tidak ada pembacaan data kesehatan baru. Batas: 50 file / 100 MiB.</string>
+    <string name="diagnostics_choose">Pilih File…</string>
+    <string name="diagnostics_remove">Hapus %1$s</string>
+    <string name="diagnostics_prepare">Siapkan Paket</string>
+    <string name="diagnostics_review">Siapkan dan Tinjau</string>
+    <string name="diagnostics_frozen">Snapshot dibekukan. Peristiwa: %1$d. Konten kesehatan: %2$s. ZIP tidak dienkripsi.</string>
+    <string name="diagnostics_reviewed">Saya Sudah Meninjau File yang Ingin Dibagikan</string>
+    <string name="diagnostics_share">Bagikan ZIP yang Ditinjau</string>
+    <string name="diagnostics_save">Simpan ZIP yang Ditinjau</string>
+    <string name="diagnostics_share_question">Bagikan Paket Diagnostik Ini?</string>
+    <string name="diagnostics_share_warning">ZIP tidak dienkripsi. Konteks privat dan lampiran yang disertakan dapat mengungkap data kesehatan atau rahasia. Unggahan publik di GitHub/Discord dapat diakses siapa saja. Tujuan mengontrol salinannya sendiri; Health.md tidak dapat menariknya kembali.</string>
+    <string name="diagnostics_share_confirm">Bagikan Paket Ini</string>
+    <string name="diagnostics_bundle_retention">Paket lokal kedaluwarsa dalam 24 jam pada akses aplikasi berikutnya, dan hanya 3 terbaru yang disimpan. Salinan yang disimpan atau dibagikan memiliki retensinya sendiri.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Pratinjau dipotong pada 128 KiB. File asli lengkap tetap ada di ZIP.]</string>
+    <string name="diagnostics_failure">Operasi diagnostik gagal. Periksa akses file dan penyimpanan lokal, lalu siapkan dan tinjau lagi.</string>
+    <string name="diagnostics_invalid_operation">ID Operasi harus berupa UUID.</string>
+</resources>

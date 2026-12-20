@@ -8,7 +8,7 @@ category: "Workflow guide"
 related:
   - healthmd-cli-direct-iphone-mcp
   - export-health-data-without-the-cloud
-  - local-first-health-data-architecture
+  - apple-health-api
 draft: false
 tags:
   - healthmd
@@ -17,6 +17,8 @@ tags:
   - apple-health
   - privacy
 ---
+
+New to this? Read [Does Apple Health have an API?](/blog/apple-health-api/) first.
 
 A private webhook is useful when you own the receiver: a home server, encrypted personal database, private dashboard, or automation that should not scrape files from a phone.
 

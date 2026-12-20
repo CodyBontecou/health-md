@@ -15,6 +15,7 @@ import {
   assertPilotBoundaries,
   assertPublicPrivacyCopy,
   checkBuiltPublicPrivacy,
+  privacyReviewLocale,
   publicPrivacyPages,
 } from '../scripts/check-public-privacy.mjs';
 
@@ -34,13 +35,13 @@ for (const file of publicPrivacyPages) {
   });
 }
 
-for (const { code, path: localePath } of publishedLocales('landing')) {
+for (const { code, path: localePath, surfaces } of publishedLocales('landing')) {
   test(`${code}: landing and both authored guides disclose the single-owner pilot in the reader's language`, async () => {
     const catalog = await loadCatalog(code);
     const html = renderLanding(source, code, english, catalog);
     assertPublicPrivacyCopy(html, code);
-    assertPilotBoundaries(html, code, `landing/${code}`, { deviceSync: false });
-    for (const file of ['android.md', 'guides/platform-features.md']) {
+    assertPilotBoundaries(html, await privacyReviewLocale(code), `landing/${code}`, { deviceSync: false });
+    for (const file of surfaces.docs ? ['android.md', 'guides/platform-features.md'] : []) {
       const guide = await read(path.join('docs-src/src/content/docs', localePath, file));
       assertPublicPrivacyCopy(guide, `${code}/${file}`);
       assertPilotBoundaries(guide, code, `${code}/${file}`);
@@ -153,9 +154,9 @@ test('built guard independently verifies translated Markdown and rendered blog d
     await buildBlog({ outputRoot: output });
     for (const file of publicPrivacyPages) await stage(file, await read(file));
     await stage('docs/cli/llms.txt', await read('docs-src/agent-docs/cli-llms.txt'));
-    for (const { code, path: localePath } of publishedLocales('landing')) {
+    for (const { code, path: localePath, surfaces } of publishedLocales('landing')) {
       await buildLocalizedLanding({ outputRoot: output, locale: code });
-      for (const slug of ['android', 'guides/platform-features']) {
+      for (const slug of surfaces.docs ? ['android', 'guides/platform-features'] : []) {
         const markdown = await read(path.join('docs-src/src/content/docs', localePath, `${slug}.md`));
         await stage(path.join(localePath, 'docs', slug, 'index.md'), markdown);
         await stage(path.join(localePath, 'docs', slug, 'index.html'), marked.parse(markdown));

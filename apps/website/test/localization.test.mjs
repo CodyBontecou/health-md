@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -15,13 +16,14 @@ import {
   routePath,
   translatedLocalesForDoc,
 } from '../i18n/routes.mjs';
-import { assertCatalogParity, loadCatalog, renderLanding } from '../scripts/build-localized-pages.mjs';
+import { assertCatalogParity, hasCatalog, loadCatalog, renderLanding } from '../scripts/build-localized-pages.mjs';
 import { renderLegalPage } from '../scripts/build-localized-legal-pages.mjs';
 import { expectedVercelConfig } from '../scripts/build-vercel-config.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const landingLocales = publishedLocales('landing');
-const translatedLocales = landingLocales.filter(({ code }) => code !== defaultLocale);
+const translatedLocales = landingLocales.filter(({ code, pendingTranslation }) => code !== defaultLocale && !pendingTranslation);
+const pendingLocales = landingLocales.filter(({ pendingTranslation }) => pendingTranslation);
 const [source, english, ...translations] = await Promise.all([
   readFile(path.join(ROOT, 'index.html'), 'utf8'),
   loadCatalog(defaultLocale),
@@ -62,6 +64,83 @@ for (const [index, locale] of translatedLocales.entries()) {
     assert.doesNotMatch(html, /Export your<br>health data\.|Your data\. Your rules\./);
   });
 }
+
+for (const locale of pendingLocales) {
+  test(`${locale.label} serves its delivered catalog, or English until the translation lands`, async () => {
+    const catalog = await loadCatalog(locale.code);
+    assert.equal(catalog.locale, locale.code);
+    if (!(await hasCatalog(locale.code))) assert.deepEqual(catalog.landing, english.landing);
+    assert.doesNotThrow(() => assertCatalogParity(english, catalog));
+    const html = renderLanding(source, locale.code, english, catalog);
+    const expectedUrl = `https://healthmd.app/${locale.path}/`;
+    assert.match(html, new RegExp(`<html lang="${locale.lang}" dir="${locale.dir}">`));
+    assert.ok(html.includes(`<link rel="canonical" href="${expectedUrl}">`));
+    assert.ok(html.includes(`aria-current="page" lang="${locale.lang}">${locale.label}</span>`));
+    assert.ok(html.includes(`<meta property="og:locale" content="${locale.ogLocale}">`));
+    // No docs or legal pages exist for it yet, so landing links go to the English ones.
+    assert.ok(html.includes(`href="${docsPathForSlug('', defaultLocale)}`));
+    assert.ok(!html.includes(`href="/${locale.path}/docs/`));
+    assert.ok(html.includes(`href="${routePath('privacy', defaultLocale)}"`));
+    for (const alternate of landingLocales) {
+      const alternatePath = alternate.path ? `/${alternate.path}/` : '/';
+      assert.ok(html.includes(`hreflang="${alternate.lang}" href="https://healthmd.app${alternatePath}"`));
+    }
+  });
+}
+
+test('a delivered catalog replaces the English fallback, whatever the filename case', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'healthmd-messages-'));
+  try {
+    const englishCopy = JSON.parse(JSON.stringify(english));
+    await writeFile(path.join(dir, 'en.json'), JSON.stringify(englishCopy));
+    // Pending locale with no file falls back to English; a non-pending locale must not.
+    assert.deepEqual((await loadCatalog('zh-hant', dir)).landing, english.landing);
+    await assert.rejects(loadCatalog('es', dir), /Missing translation catalog for es/);
+
+    const translated = { ...englishCopy, locale: 'zh-Hant' };
+    translated.landing = { ...englishCopy.landing, static: { ...englishCopy.landing.static, heroTitle: 'translated' } };
+    await writeFile(path.join(dir, 'zh-Hant.json'), JSON.stringify(translated));
+    const loaded = await loadCatalog('zh-hant', dir);
+    assert.equal(loaded.landing.static.heroTitle, 'translated');
+    assert.doesNotThrow(() => assertCatalogParity(english, loaded));
+
+    await writeFile(path.join(dir, 'tr.json'), JSON.stringify({ ...englishCopy, locale: 'vi' }));
+    await assert.rejects(loadCatalog('tr', dir), /declares locale vi/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('only Arabic, Hebrew and Urdu among the published locales are right-to-left', () => {
+  assert.deepEqual(landingLocales.filter(({ dir }) => dir === 'rtl').map(({ code }) => code).sort(), ['ar', 'he', 'ur']);
+});
+
+const addedLocaleCodes = ['ar', 'bn', 'da', 'fi', 'he', 'hi', 'hu', 'id', 'nb', 'pl', 'ru', 'sv', 'ta', 'th', 'tr', 'uk', 'ur', 'vi', 'zh-hant'];
+
+test('all 19 added locales are pending landing locales with redirects, sitemap hreflang and the right direction', async () => {
+  assert.deepEqual(pendingLocales.map(({ code }) => code).sort(), [...addedLocaleCodes].sort());
+  const vercel = JSON.parse(await expectedVercelConfig());
+  const sitemap = await readFile(path.join(ROOT, 'sitemap.xml'), 'utf8');
+  for (const code of addedLocaleCodes) {
+    const locale = pendingLocales.find((candidate) => candidate.code === code);
+    assert.equal(locale.dir, ['ar', 'he', 'ur'].includes(code) ? 'rtl' : 'ltr', code);
+    assert.ok(vercel.redirects.some(({ source }) => source === `/${locale.path}`), `${code} landing redirect`);
+    assert.ok(sitemap.includes(`<loc>https://healthmd.app/${locale.path}/</loc>`), `${code} sitemap entry`);
+    assert.ok(sitemap.includes(`hreflang="${locale.lang}" href="https://healthmd.app/${locale.path}/"`), `${code} sitemap hreflang`);
+    const html = renderLanding(source, code, english, await loadCatalog(code));
+    assert.ok(html.includes(`<html lang="${locale.lang}" dir="${locale.dir}"`), `${code} lang and dir`);
+  }
+});
+
+test('a pending locale without a catalog falls back to English', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'healthmd-messages-'));
+  try {
+    await writeFile(path.join(dir, 'en.json'), JSON.stringify(english));
+    for (const code of addedLocaleCodes) assert.deepEqual((await loadCatalog(code, dir)).landing, english.landing, code);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test('unreviewed legal translations are unpublished and redirect to the updated English terms', async () => {
   assert.deepEqual(publishedLocales('legal').map(({ code }) => code), [defaultLocale]);

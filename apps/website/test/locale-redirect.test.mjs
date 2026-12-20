@@ -70,6 +70,12 @@ test('supported browser preferences redirect the canonical landing entry', () =>
     ['ja-JP', '/ja/'],
     ['ko-KR', '/ko/'],
     ['zh-CN', '/zh-hans/'],
+    ['tr-TR', '/tr/'],
+    ['uk-UA', '/uk/'],
+    ['ur-PK', '/ur/'],
+    ['vi-VN', '/vi/'],
+    ['zh-TW', '/zh-hant/'],
+    ['zh-Hant-HK', '/zh-hant/'],
   ]) {
     assert.deepEqual(runRedirect({ languages: [language] }), [destination], language);
   }
@@ -95,10 +101,10 @@ test('locale negotiation uses exact regional tags before aliases and keeps brows
   assert.deepEqual(runRedirect({ languages: ['zh-Hans-SG'] }), ['/zh-hans/']);
   assert.deepEqual(runRedirect({ languages: ['zh-SG'] }), ['/zh-hans/']);
   assert.deepEqual(runRedirect({ languages: ['zh'] }), []);
-  assert.deepEqual(runRedirect({ languages: ['zh-TW'] }), []);
-  assert.deepEqual(runRedirect({ languages: ['zh-HK'] }), []);
-  assert.deepEqual(runRedirect({ languages: ['zh-MO'] }), []);
-  assert.deepEqual(runRedirect({ languages: ['zh-Hant'] }), []);
+  assert.deepEqual(runRedirect({ languages: ['zh-TW'] }), ['/zh-hant/']);
+  assert.deepEqual(runRedirect({ languages: ['zh-HK'] }), ['/zh-hant/']);
+  assert.deepEqual(runRedirect({ languages: ['zh-MO'] }), ['/zh-hant/']);
+  assert.deepEqual(runRedirect({ languages: ['zh-Hant'] }), ['/zh-hant/']);
 });
 
 test('manifest language resolution respects exact scripts before safe aliases', () => {
@@ -109,10 +115,10 @@ test('manifest language resolution respects exact scripts before safe aliases', 
   assert.equal(localeForLanguage('zh-Hans-SG').code, 'zh-hans');
   assert.equal(localeForLanguage('zh-SG').code, 'zh-hans');
   assert.equal(localeForLanguage('zh').code, 'en');
-  assert.equal(localeForLanguage('zh-Hant').code, 'en');
-  assert.equal(localeForLanguage('zh-TW').code, 'en');
-  assert.equal(localeForLanguage('zh-HK').code, 'en');
-  assert.equal(localeForLanguage('zh-MO').code, 'en');
+  assert.equal(localeForLanguage('zh-Hant').code, 'zh-hant');
+  assert.equal(localeForLanguage('zh-TW').code, 'zh-hant');
+  assert.equal(localeForLanguage('zh-HK').code, 'zh-hant');
+  assert.equal(localeForLanguage('zh-MO').code, 'zh-hant');
 });
 
 test('navigator.language is used when navigator.languages is unavailable', () => {

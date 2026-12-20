@@ -26,7 +26,7 @@ Keeping the resulting files out of cloud storage takes another decision: choose 
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. This manual iPhone workflow needs no Mac. The steps below are for Apple Health; for Android's source and folder picker, use the [Health Connect export guide](/health-connect-export/).
+Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. This manual iPhone workflow needs no Mac. The steps below are for Apple Health; for Android's source and folder picker, use the [Health Connect export guide](/health-connect-export/). To compare export apps by job, see the [best apps to export Apple Health data](/blog/best-apple-health-export-apps/).
 
 ## What “without the cloud” covers
 

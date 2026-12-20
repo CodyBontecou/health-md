@@ -36,6 +36,8 @@ Apple's log PDF and Health.md's data exports are different workflows. This guide
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
+Got an Apple Watch hypertension notification? See [how the notifications work and how to export them](/blog/export-apple-watch-hypertension-notifications/).
+
 ## 1. Select metrics and preview one day
 
 1. Confirm the readings you want are present in Apple Health on this iPhone. Let your source app finish saving or syncing them first.

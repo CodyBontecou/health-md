@@ -16,7 +16,7 @@ def results(*cases):
 
 class NativeInventoryTests(unittest.TestCase):
     def test_actual_passes_are_required(self):
-        self.assertEqual(module.verify(results(("Suite/testA", "Passed")), ["Suite/testA"]), 1)
+        self.assertEqual(module.verify(results(("Suite/testA", "Passed")), ["Suite/testA"]), (1, []))
         for document in (results(), results(("Suite/testOther", "Passed")), results(("Suite/testA", "Passed"), ("Suite/testA", "Passed"))):
             with self.assertRaises(ValueError):
                 module.verify(document, ["Suite/testA"])
@@ -30,6 +30,16 @@ class NativeInventoryTests(unittest.TestCase):
         for expected in ([], ["Suite/testA", "Suite/testA"]):
             with self.assertRaises(ValueError):
                 module.verify(results(("Suite/testA", "Passed")), expected)
+
+    def test_one_retry_that_passes_is_reported_as_flaky(self):
+        def retried(*attempts, result="Failed"):
+            return {"testNodes": [{"nodeType": "Test Case", "nodeIdentifier": "Suite/testA()", "result": result,
+                                   "children": [{"nodeType": "Repetition", "result": attempt} for attempt in attempts]}]}
+        self.assertEqual(module.verify(retried("Failed", "Passed"), ["Suite/testA"]), (1, ["Suite/testA"]))
+        self.assertEqual(module.verify(retried("Failed", "Passed", result="Passed"), ["Suite/testA"]), (1, ["Suite/testA"]))
+        for attempts in (("Failed", "Failed"), ("Passed", "Failed"), ("Skipped", "Passed")):
+            with self.assertRaises(ValueError):
+                module.verify(retried(*attempts), ["Suite/testA"])
 
 
 if __name__ == "__main__":

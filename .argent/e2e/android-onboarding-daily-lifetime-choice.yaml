@@ -1,0 +1,123 @@
+# android-onboarding-daily-lifetime-choice: "Make it daily?" offers Lifetime beside the 7-day
+# yearly trial, so a new user can buy Lifetime outright without starting a trial (owner decision
+# 2026-12-10, design option B). Checks that both choice cards show with Play prices, that choosing
+# Lifetime turns the button into "Buy Lifetime · $49.99" and swaps the trial timeline and the
+# cancel-anytime note for the one-time charge line, and that switching back restores the trial.
+# Nothing is bought: the purchase button is never tapped.
+#
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started LOCKED in onboarding with the static debug prices ($29.99 yearly, $49.99
+# Lifetime), just before the run:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
+#     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true \
+#     --es UITEST_FREE_EXPORTS_USED 1
+# Side effects: clears the QA app's data; nothing is purchased, exported or scheduled. Leaves the
+# app on the Make it daily step with the trial selected. Recorded 2026-12-10 on a pool API 35
+# emulator. No coordinate steps.
+version: 2
+requires:
+  platform: android
+steps:
+- echo: Welcome. Get started, expect the packs step
+- await:
+    visible:
+      text: Get started
+    timeout: 8000
+- await:
+    idle: true
+- tap:
+    text: Get started
+- await:
+    visible:
+      text: Health Connect asks next
+    timeout: 8000
+- await:
+    idle: true
+- echo: Packs. Continue with the default packs, expect the Health Connect step
+- tap:
+    text:
+      matches: ^Continue$
+- await:
+    visible:
+      text: Continue to Health Connect
+    timeout: 8000
+- await:
+    idle: true
+- echo: Health Connect. Skip for now, expect the folder step
+- tap:
+    text: Skip for now
+- await:
+    visible:
+      text: Local folder
+    timeout: 8000
+- await:
+    idle: true
+- echo: Folder. Skip choosing a folder, expect the first note step without a folder
+- tap:
+    text:
+      matches: ^Skip$
+- await:
+    visible:
+      text: Continue without saving
+    timeout: 15000
+- await:
+    idle: true
+- echo: First note, no folder. Continue without saving, expect Make it daily with the trial-or-Lifetime
+    choice
+- tap:
+    text: Continue without saving
+- await:
+    visible:
+      text: Make it daily?
+    timeout: 8000
+- await:
+    idle: true
+- await:
+    visible:
+      id: onboarding.dailyChoice.lifetime
+    timeout: 8000
+- await:
+    visible:
+      id: onboarding.dailyChoice.trial
+    timeout: 8000
+- await:
+    visible:
+      text: Start 7-day free trial
+    timeout: 8000
+- await:
+    visible:
+      text: Cancel anytime in Google Play
+    timeout: 8000
+- echo: Choose Lifetime. Expect the button to buy Lifetime at the Play price with no trial, and the subscription
+    note to go
+- tap:
+    text: Pay once. No subscription, nothing to cancel.
+- await:
+    visible:
+      text: Buy Lifetime · $49.99
+    timeout: 8000
+- await:
+    visible:
+      text: Charged once by Google Play
+    timeout: 8000
+- await:
+    hidden:
+      text: Cancel anytime in Google Play
+    timeout: 8000
+- echo: Switch back to the trial. Expect the trial button and the cancel-anytime note again. Nothing is
+    bought
+- tap:
+    text: 7 days free, then yearly
+- await:
+    visible:
+      text: Start 7-day free trial
+    timeout: 8000
+- await:
+    visible:
+      text: Cancel anytime in Google Play
+    timeout: 8000
+executionPrerequisite: QA app com.healthmd.android.e2e with cleared data (pm clear), just started LOCKED
+  in onboarding with static Play prices (UITEST_SHOW_ONBOARDING true, UITEST_PURCHASE_UNLOCKED false,
+  UITEST_STATIC_PURCHASE_PRICES true; adb commands in the header); Welcome step with Get started showing.

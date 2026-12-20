@@ -18,14 +18,25 @@ class M3LocalizationTest {
             val canonical = strings(canonicalFile)
             locales.forEach { folder ->
                 val file = File(folder, canonicalFile.name)
+                // A locale the i18n train is still filling in (TranslationLocales) may miss strings
+                // or the whole file, but never adds unknown ones or changes their arguments.
+                val complete = TranslationLocales.isComplete(folder.name.removePrefix("values-"))
+                if (!complete && !file.isFile) return@forEach
                 assertWithMessage("${folder.name}/${canonicalFile.name} exists").that(file.isFile).isTrue()
                 val localized = strings(file)
-                assertWithMessage("keys in ${folder.name}/${canonicalFile.name}")
-                    .that(localized.keys)
-                    .containsExactlyElementsIn(canonical.keys)
+                if (complete) {
+                    assertWithMessage("keys in ${folder.name}/${canonicalFile.name}")
+                        .that(localized.keys)
+                        .containsExactlyElementsIn(canonical.keys)
+                } else {
+                    assertWithMessage("unknown keys in ${folder.name}/${canonicalFile.name} (in progress)")
+                        .that(localized.keys - canonical.keys)
+                        .isEmpty()
+                }
                 canonical.forEach { (name, value) ->
+                    val translated = localized[name] ?: return@forEach
                     assertWithMessage("format arguments of $name in ${folder.name}")
-                        .that(arguments(localized.getValue(name)))
+                        .that(arguments(translated))
                         .containsExactlyElementsIn(arguments(value))
                 }
             }

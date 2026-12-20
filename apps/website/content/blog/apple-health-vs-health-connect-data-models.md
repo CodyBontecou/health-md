@@ -21,7 +21,7 @@ verified_by: "Codex (agent)"
 verified_method: traced
 ---
 
-Apple Health and Android Health Connect both store health and fitness information. That does not make every quantity, record type, permission, source field, or aggregation interchangeable.
+Apple Health and Android Health Connect (new to it? See [what Health Connect is](/blog/what-is-health-connect/)) both store health and fitness information. That does not make every quantity, record type, permission, source field, or aggregation interchangeable.
 
 A cross-platform exporter has two bad shortcuts available. It can expose completely different products with no shared contract, or it can force unlike records into one vocabulary and quietly lose meaning. Health.md takes a third path: unify the user outcome where semantics match, and preserve an explicit platform distinction where they do not.
 

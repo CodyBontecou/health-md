@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">Contagens anônimas de configuração ajudam a melhorar o Health.md. Desative em Configurações.</string>
+    <string name="milestones_welcome_prompt">Compartilhar contagens anônimas de configuração para ajudar a melhorar o Health.md?</string>
+    <string name="milestones_allow">Permitir</string>
+    <string name="milestones_decline">Não, obrigado</string>
+    <string name="milestones_settings_title">Compartilhar contagens anônimas de configuração</string>
+    <string name="milestones_settings_body">Conta quais etapas da configuração são alcançadas. Sem dados de saúde nem identificadores.</string>
+    <string name="milestones_privacy_summary">Contagens anônimas</string>
+</resources>

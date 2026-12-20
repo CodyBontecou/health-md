@@ -5,20 +5,11 @@ requires:
 # and the ISO 8601 fallback for an invalid pattern, on the 4.0 Glass "Customize format"
 # screen of the Default automation.
 #
-# Prerequisites (iOS simulator, Debug build of this branch installed):
-#   UI-test mode reads launch ENVIRONMENT, which argent `launch:` cannot set, so export it
-#   into the simulator's launchd once per boot before running:
-#     for k in UITEST_HEALTH_AUTHORIZED UITEST_HAS_COMPLETED_ONBOARDING UITEST_VAULT_SELECTED \
-#              UITEST_PURCHASE_UNLOCKED UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES; do
-#       xcrun simctl spawn <udid> launchctl setenv $k true; done
-#     for k in UITEST_SHOW_ONBOARDING UITEST_SHOW_RELEASE_NOTES UITEST_SHOW_POST_ONBOARDING_PAYWALL \
-#              UITEST_CONFIGURATION_PROTECTION_ENABLED UITEST_SCHEDULE_ENABLED UITEST_DUPLICATE_EXPORT_PROFILE; do
-#       xcrun simctl spawn <udid> launchctl setenv $k false; done
-#     xcrun simctl spawn <udid> launchctl setenv UITEST_SUPPRESSED_UPGRADE_PROMPTS 1,3
-#     xcrun simctl spawn <udid> launchctl setenv UITEST_FREE_EXPORTS_USED 0
-#     xcrun simctl spawn <udid> launchctl setenv UITEST_FORMAT_PREVIEW_DATE 2026-01-13
-#   With `--uitesting` the app resets onboarding/profile state at launch and starts on
-#   Archive with a "Default" automation writing to TestVault.
+# Prerequisites: iOS simulator with a Debug build of this branch installed. UI-test mode
+#   reads its scenario from `-KEY value` launch arguments (TestMode.env), so the launch step
+#   below pins everything the test needs, including UITEST_FORMAT_PREVIEW_DATE; no simulator
+#   launchctl setup is required. With `--uitesting` the app resets onboarding/profile state
+#   at launch and starts on Archive with a "Default" automation writing to TestVault.
 # Side effects: changes the Default automation's date format, then resets its format
 #   customization to defaults at the end. No files are exported.
 # UITEST_FORMAT_PREVIEW_DATE pins the preview's "today" (Debug + --uitesting only), so the
@@ -36,6 +27,34 @@ steps:
         app: com.codybontecou.obsidianhealth
         args:
           - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SHOW_ONBOARDING
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_SHOW_POST_ONBOARDING_PAYWALL
+          - "false"
+          - -UITEST_CONFIGURATION_PROTECTION_ENABLED
+          - "false"
+          - -UITEST_SCHEDULE_ENABLED
+          - "false"
+          - -UITEST_DUPLICATE_EXPORT_PROFILE
+          - "false"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - "1,3"
+          - -UITEST_FREE_EXPORTS_USED
+          - "0"
+          - -UITEST_FORMAT_PREVIEW_DATE
+          - "2026-01-13"
   - tool: await-ui-element
     args:
       condition: visible
@@ -119,7 +138,12 @@ steps:
     args:
       x: 0.803
       y: 0.163
-  - await: { visible: { text: "ISO 8601 (2026-01-13)" } }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.formatCustom.dateFormat
+      expectedText: "ISO 8601 (2026-01-13)"
   - await: { idle: true }
   - tool: await-ui-element
     args:
@@ -130,7 +154,20 @@ steps:
       textMatch: equals
 
   - echo: Open the Date format menu and choose EU Dash. Expect a DD-MM-YYYY preview
-  - tap: { text: "ISO 8601 (2026-01-13)" }
+  # COORDINATE EXCEPTION: the Date format menu (glass.formatCustom.dateFormat) is a SwiftUI
+  # Menu that the runner's view-hierarchy tree does not resolve by id; this taps the right side
+  # of its row (live describe frame, inside the value label for every preset). The wait on the
+  # "Custom pattern" menu item proves the menu opened.
+  - tool: gesture-tap
+    args:
+      x: 0.75
+      y: 0.707
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Custom pattern
+  - await: { idle: true }
   - tap: { text: "EU Dash (13-01-2026)" }
   - tool: await-ui-element
     args:
@@ -141,7 +178,20 @@ steps:
       textMatch: equals
 
   - echo: Choose Custom pattern. Expect the field seeded with {day}-{month}-{year} and the same DD-MM-YYYY preview
-  - tap: { text: "EU Dash (13-01-2026)" }
+  # COORDINATE EXCEPTION: the Date format menu (glass.formatCustom.dateFormat) is a SwiftUI
+  # Menu that the runner's view-hierarchy tree does not resolve by id; this taps the right side
+  # of its row (live describe frame, inside the value label for every preset). The wait on the
+  # "Custom pattern" menu item proves the menu opened.
+  - tool: gesture-tap
+    args:
+      x: 0.75
+      y: 0.707
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Custom pattern
+  - await: { idle: true }
   - tap: { text: Custom pattern }
   - tool: await-ui-element
     args:
@@ -150,6 +200,18 @@ steps:
         identifier: glass.formatCustom.customDatePattern
       expectedText: "{day}-{month}-{year}"
       textMatch: equals
+  # The placeholder chips push the date preview below the screen. RAW GESTURE: a short
+  # fixed scroll (no fling); `scroll-to` can't target the SwiftUI preview id in the runner
+  # tree. Live check: the pattern field and the preview are both on screen afterwards.
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.6
+      toX: 0.5
+      toY: 0.35
+      durationMs: 400
+      momentum: false
+  - await: { idle: true }
   - tool: await-ui-element
     args:
       condition: text
@@ -203,7 +265,12 @@ steps:
     args:
       x: 0.5
       y: 0.316
-  - await: { visible: { text: "ISO 8601 (2026-01-13)" } }
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: glass.formatCustom.dateFormat
+      expectedText: "ISO 8601 (2026-01-13)"
   - tool: await-ui-element
     args:
       condition: hidden

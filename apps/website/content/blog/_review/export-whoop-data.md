@@ -1,10 +1,20 @@
 # WHOOP export claim verification
 
-Verified: 2026-11-19 by Claude (agent), method: traced. Earlier pass: 2026-10-30 by Codex (agent), traced.
+Verified: 2026-12-15 by Claude (agent), method: traced. Previous pass 2026-11-19. Earlier pass: 2026-10-30 by Codex (agent), traced.
 
 2026-11-19 pass: WHOOP's support articles render only a CSS/loading shell to plain HTTP fetches, so they were read live in Mobile Safari on the job's iOS simulator (public pages, no WHOOP account). WHOOP Community threads were fetched directly. No WHOOP account, strap, export, permission flow, Health.md export or visual QA was performed. No native feature or public contract changed.
 
 ## Claims
+
+### 2026-12-15 refresh (issue 789)
+
+- [x] Two WHOOP sources, shown and attributed. Support article (https://support.whoop.com/s/article/How-to-Export-Your-Data?language=en_US): iOS More → App Settings → Data Export → confirm email → Create Export, about 24 hours, 7-day expiry. Could not re-read it on 2026-12-15 (plain fetch returns only a CSS/loading shell), so those steps rest on the 2026-11-19 live read recorded below. The Locker post (https://www.whoop.com/thelocker/access-your-whoop-data-with-new-integrations-data-export-options/; direct fetch returned HTTP 403, so read through a search excerpt of https://www.whoop.com/us/en/thelocker/access-your-whoop-data-with-new-integrations-data-export-options/): Data Export, choose a date range, email usually within a few minutes, large or full-history requests up to 24 hours, download from the app or the web dashboard. The menu-icon placement and the post's date were not confirmed and are not stated; no menu label was invented. Page says both are given because they differ, checked 2026-12-15.
+- [x] No scheduled export: neither source describes one. User report, labelled as such: https://www.community.whoop.com/t/can-whoop-automatically-email-our-daily-data/16727 (posted Nov 4, 2026, no replies). Third-party API tools mentioned only as a category, no names.
+- [x] Computer FAQ: only that the Locker post says the web dashboard can download; no dashboard steps given.
+- [x] Health store lists in the automatic-export section restate the Apple Health and Health Connect articles verified in the 2026-11-19 entries. Recovery and Strain are not on either list; stated as not shared. Health.md does not read WHOOP's cloud or import WHOOP CSVs, and does not recreate scores (unchanged from earlier passes).
+- [x] Health.md scheduling: one file per day on a schedule with link to /docs/scheduling/ and /blog/automatically-export-apple-health-data/; the "iOS treats the time as a target" wording matches that post. Run-one-day-first is advice, not a product claim.
+- [x] Title and description rewritten (title 62 chars incl. year). Dates updated to 2026-12-15 for the steps-gap and FAQ statements; the September 2026 Developer API step_count note re-read from thread 16424 per the 2026-11-19 entry (not re-fetched).
+- [x] Incoming links added: one sentence each in /blog/automatically-export-apple-health-data/ and /blog/export-oura-data/. Outgoing /docs/scheduling/, /blog/automatically-export-apple-health-data/, /blog/export-apple-health-hrv/ added. Store links now sit after the automatic-export section.
 
 ### 2026-11-19 refresh
 

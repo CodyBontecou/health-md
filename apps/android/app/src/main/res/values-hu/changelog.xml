@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s frissítve</string>
+    <string name="changelog_title">Változásnapló</string>
+    <string name="changelog_media">Média</string>
+    <string name="changelog_added">Hozzáadva</string>
+    <string name="changelog_changed">Módosítva</string>
+    <string name="changelog_fixed">Javítva</string>
+    <string name="changelog_removed">Eltávolítva</string>
+    <string name="changelog_security">Biztonság</string>
+    <string name="changelog_show_video">Videó megjelenítése</string>
+    <string name="changelog_hide_video">Videó elrejtése</string>
+    <string name="changelog_show_gif">GIF megjelenítése</string>
+    <string name="changelog_hide_gif">GIF elrejtése</string>
+    <string name="changelog_show_image">Kép megjelenítése</string>
+    <string name="changelog_hide_image">Kép elrejtése</string>
+    <string name="changelog_badge_video">VIDEÓ</string>
+    <string name="changelog_badge_image">KÉP</string>
+    <string name="changelog_full">Teljes változásnapló</string>
+    <string name="changelog_done">Kész</string>
+    <string name="changelog_play">Lejátszás</string>
+    <string name="changelog_pause">Szünet</string>
+    <string name="changelog_settings_subtitle">A változásnapló elolvasása</string>
+</resources>

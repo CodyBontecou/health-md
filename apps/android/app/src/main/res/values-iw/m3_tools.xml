@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">רמת פירוט</string>
+    <string name="m3_tools_diagnostics_subsystem">תת-מערכת</string>
+    <string name="m3_tools_diagnostics_time_range">טווח זמן</string>
+    <string name="m3_tools_diagnostics_events">אירועים אחרונים</string>
+    <string name="m3_tools_diagnostics_files">קובצי החבילה</string>
+    <string name="m3_tools_direct_cli_pairing">התאמה למחשב</string>
+    <string name="m3_tools_direct_cli_manual">הזנה ידנית</string>
+    <string name="m3_tools_direct_cli_computer">מחשב מותאם</string>
+    <string name="m3_tools_direct_cli_export">ייצוא</string>
+    <string name="m3_tools_clinic_title">גישת מרפאה</string>
+    <string name="m3_tools_clinic_intro">המרפאה שלכם יכולה לממן שליחה ליעד המאושר שלה. אתם בוחרים מה לשתף. יעדי ייצוא אחרים דורשים גישת Health.md משלכם.</string>
+    <string name="m3_tools_clinic_storage_unavailable">בטלו את נעילת הטלפון ונסו שוב. לא ניתן היה לקרוא את גישת המרפאה באופן מאובטח.</string>
+    <string name="m3_tools_clinic_fallback_name">מרפאה</string>
+    <string name="m3_tools_clinic_sharing">שיתוף</string>
+    <string name="m3_tools_clinic_allow_sharing">לאפשר שיתוף עם המרפאה הזו</string>
+    <string name="m3_tools_clinic_sharing_description">רק המדדים והתאריכים שתבחרו ב-Health.md יישלחו. התזמון משתמש בבחירה השמורה שלכם. כיבוי השיתוף עוצר העלאות עתידיות למרפאה, אך אינו מוחק עותקים שהמרפאה כבר קיבלה.</string>
+    <string name="m3_tools_clinic_upload_token">אסימון העלאה למרפאה (אופציונלי)</string>
+    <string name="m3_tools_clinic_upload_token_description">אם המרפאה סיפקה אסימון העלאה אישי, הזינו אותו כאן. הוא נשמר באופן מאובטח ומשמש רק ליעד המאושר של המרפאה הזו.</string>
+    <string name="m3_tools_clinic_use_destination">שימוש ביעד המרפאה</string>
+    <string name="m3_tools_clinic_sync_requests">בקשות סנכרון</string>
+    <string name="m3_tools_clinic_allow_sync">לאפשר בקשות סנכרון מהמרפאה הזו</string>
+    <string name="m3_tools_clinic_sync_description">המרפאה יכולה לשלוח התראה המבקשת את הנתונים העדכניים שלכם. דבר לא יישלח עד שתקישו עליה; אז אתמול והיום ישותפו עם המרפאה. כיבוי האפשרות עוצר בקשות חדשות.</string>
+    <string name="m3_tools_clinic_invitation">הזמנה</string>
+    <string name="m3_tools_clinic_invitation_code">קוד הזמנה</string>
+    <string name="m3_tools_clinic_accept_invitation">אישור הזמנה</string>
+    <string name="m3_tools_clinic_not_configured">גישת מרפאה אינה מוגדרת בגרסה זו של Health.md.</string>
+    <string name="m3_tools_clinic_enrollment_pending">ההזמנה שלכם נשמרה באופן מאובטח. נסו שוב כדי להשלים את ההרשמה; אין צורך בקוד חדש.</string>
+    <string name="m3_tools_clinic_retry_enrollment">ניסיון הרשמה חוזר</string>
+    <string name="m3_tools_clinic_refresh">רענון גישת מרפאה</string>
+    <string name="m3_tools_clinic_disconnect_clinic">ניתוק המרפאה</string>
+    <string name="m3_tools_clinic_error">לא ניתן היה לעדכן את גישת המרפאה. בדקו את החיבור, או נסו שוב את ההרשמה השמורה.</string>
+    <string name="m3_tools_clinic_disconnect_question">לנתק את המרפאה הזו?</string>
+    <string name="m3_tools_clinic_disconnect_body">השיתוף בחסות המרפאה ייפסק. הגישה שרכשתם בעצמכם והנתונים הבריאותיים המקומיים נשארים זמינים.</string>
+    <string name="m3_tools_clinic_disconnect">ניתוק</string>
+    <string name="m3_tools_clinic_sync_sharing_required">קודם אפשרו שיתוף עם המרפאה הזו.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">בקשות סנכרון אינן זמינות בגרסה זו של Health.md.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">הרשאת ההתראות לא ניתנה. אפשרו התראות עבור Health.md בהגדרות.</string>
+    <string name="m3_tools_clinic_sync_wake_service">שירות ההתראות אינו זמין. נסו שוב מאוחר יותר.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">לא ניתן היה להגיע למרפאה. נסו שוב מאוחר יותר.</string>
+    <string name="m3_tools_clinic_sync_storage">בטלו את נעילת הטלפון ונסו שוב. לא ניתן היה לשמור את מפתח הבקשה באופן מאובטח.</string>
+</resources>

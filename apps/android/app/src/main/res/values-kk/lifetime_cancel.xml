@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Жазылымды да тоқтатыңыз</string>
+    <string name="lifetime_warning_body">Сізде жаңарып тұратын жазылым бар. Lifetime сатып алу оны тоқтатпайды, сондықтан ақы алына береді. Сатып алғаннан кейін Health.md сізді тоқтату үшін Google Play-ге апарады.</string>
+    <string name="lifetime_warning_continue">Жалғастыру</string>
+    <string name="lifetime_notice_title">Жазылымыңыз әлі жаңартылып жатыр</string>
+    <string name="lifetime_notice_body">Сізде Lifetime бар, жазылым қажет емес. Сіз тоқтатқанша Google Play ақы алуды жалғастырады.</string>
+    <string name="lifetime_notice_cancel">Жазылымды тоқтату</string>
+    <string name="lifetime_notice_dismiss">Қазір емес</string>
+</resources>

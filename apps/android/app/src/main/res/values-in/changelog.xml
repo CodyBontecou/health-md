@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="changelog_app_updated">%1$s diperbarui</string>
+    <string name="changelog_title">Catatan Perubahan</string>
+    <string name="changelog_media">Media</string>
+    <string name="changelog_added">Ditambahkan</string>
+    <string name="changelog_changed">Diubah</string>
+    <string name="changelog_fixed">Diperbaiki</string>
+    <string name="changelog_removed">Dihapus</string>
+    <string name="changelog_security">Keamanan</string>
+    <string name="changelog_show_video">Tampilkan video</string>
+    <string name="changelog_hide_video">Sembunyikan video</string>
+    <string name="changelog_show_gif">Tampilkan GIF</string>
+    <string name="changelog_hide_gif">Sembunyikan GIF</string>
+    <string name="changelog_show_image">Tampilkan gambar</string>
+    <string name="changelog_hide_image">Sembunyikan gambar</string>
+    <string name="changelog_badge_video">VIDEO</string>
+    <string name="changelog_badge_image">GAMBAR</string>
+    <string name="changelog_full">Catatan perubahan lengkap</string>
+    <string name="changelog_done">Selesai</string>
+    <string name="changelog_play">Putar</string>
+    <string name="changelog_pause">Jeda</string>
+    <string name="changelog_settings_subtitle">Baca catatan perubahan</string>
+</resources>

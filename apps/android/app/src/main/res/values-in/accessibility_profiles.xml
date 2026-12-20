@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_profiles_title">Jadwal Profil</string>
+    <string name="a11y_profiles_empty">Belum ada profil ekspor.</string>
+    <string name="a11y_profiles_add">Profil Baru dari Pengaturan Saat Ini</string>
+    <string name="a11y_profiles_none_enabled">Tidak ada jadwal profil yang diaktifkan.</string>
+    <string name="a11y_profiles_edit">Ubah Jadwal</string>
+    <string name="a11y_profiles_edit_named">Ubah jadwal untuk %1$s</string>
+    <string name="a11y_profiles_delete">Hapus</string>
+    <string name="a11y_profiles_delete_named">Hapus profil %1$s</string>
+    <string name="a11y_profiles_schedule_named">Jadwal %1$s</string>
+    <string name="a11y_profiles_save">Simpan</string>
+    <string name="a11y_profiles_delete_title">Hapus “%1$s”?</string>
+    <string name="a11y_profiles_delete_body">Pengaturan dan jadwal yang tersimpan akan dihapus. Profil terakhir yang tersisa tidak dapat dihapus.</string>
+    <string name="a11y_profiles_cadence_unit">Satuan interval</string>
+    <string name="a11y_profiles_days">Hari</string>
+    <string name="a11y_profiles_weeks">Minggu</string>
+    <string name="a11y_profiles_months">Bulan</string>
+    <string name="a11y_profiles_weekday">Hari dalam minggu</string>
+    <string name="a11y_profiles_hour">Jam</string>
+    <string name="a11y_profiles_minute">Menit</string>
+    <string name="a11y_profiles_lookback">Hari tinjauan ke belakang (1–30)</string>
+    <string name="a11y_profiles_every_days">Setiap N hari</string>
+    <string name="a11y_profiles_every_weeks">Setiap N minggu</string>
+    <string name="a11y_profiles_every_months">Setiap N bulan</string>
+</resources>

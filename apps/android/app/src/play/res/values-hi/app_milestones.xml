@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-drafted translation; review welcome. -->
+<resources>
+    <string name="milestones_welcome_notice">गुमनाम सेटअप गिनती Health.md को बेहतर बनाने में मदद करती है। सेटिंग्स में बंद करें।</string>
+    <string name="milestones_welcome_prompt">Health.md को बेहतर बनाने के लिए गुमनाम सेटअप गिनती साझा करें?</string>
+    <string name="milestones_allow">अनुमति दें</string>
+    <string name="milestones_decline">नहीं, धन्यवाद</string>
+    <string name="milestones_settings_title">गुमनाम सेटअप गिनती साझा करें</string>
+    <string name="milestones_settings_body">गिनता है कि कौन-से सेटअप चरण पूरे हुए। कोई स्वास्थ्य डेटा या पहचानकर्ता नहीं।</string>
+    <string name="milestones_privacy_summary">गुमनाम गिनती</string>
+</resources>

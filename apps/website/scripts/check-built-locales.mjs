@@ -104,6 +104,10 @@ for (const locale of landingLocales) {
   assert.ok(landing.includes('id="healthmd-locale-redirect"'));
   assert.ok(landing.includes(`aria-label="${locale.ui.languageSelector}"`));
   assert.ok(landing.includes(`aria-current="page" lang="${locale.lang}">${locale.label}</span>`));
+  assert.ok(
+    landing.includes(`href="${routePath('docsHome', locale.surfaces.docs ? locale.code : defaultLocale)}`),
+    `${locale.code} landing must link to a published documentation home`,
+  );
   const legalLocale = locale.surfaces.legal ? locale.code : defaultLocale;
   assert.ok(landing.includes(`href="${routePath('privacy', legalLocale)}">${catalog.landing.static.privacy}</a>`));
   assert.ok(landing.includes(`href="${routePath('terms', legalLocale)}">${catalog.landing.static.terms}</a>`));
@@ -242,7 +246,7 @@ for (const locale of landingLocales.filter(({ code }) => code !== defaultLocale)
     assert.match(html, new RegExp(`<html lang="${locale.lang}"`));
     if (!/<meta name="robots" content="noindex,follow"\/?>(?:<\/meta>)?/.test(html)) indexable += 1;
   }
-  const expectedIndexable = 1 + authoredDocSlugs.length + (locale.surfaces.legal ? 2 : 0);
+  const expectedIndexable = 1 + (locale.surfaces.docs ? authoredDocSlugs.length : 0) + (locale.surfaces.legal ? 2 : 0);
   assert.equal(indexable, expectedIndexable, `${locale.code} must expose exactly ${expectedIndexable} indexable pages`);
 }
 
