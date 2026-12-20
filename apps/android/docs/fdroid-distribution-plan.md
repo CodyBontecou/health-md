@@ -385,13 +385,13 @@ Maintain an upstream copy of the proposed recipe under `apps/android/fdroid/` fo
 The recipe should use:
 
 - repository root as the Git checkout;
-- `subdir: apps/android`;
+- `subdir: apps/android/app` (the module whose build directory holds the APK);
 - `gradle: fdroid` or the exact syntax verified by fdroidserver;
 - NDK r27b / `27.1.12297006`;
 - Rust 1.88.0;
 - Android targets `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, and `i686-linux-android`;
 - `cargo-ndk` 4.1.2 installed with `--locked`;
-- output `app-fdroid-release-unsigned.apk`;
+- no `output:`; fdroidserver finds `app-fdroid-release-unsigned.apk` in the subdir's build outputs;
 - `android/v<version>` source tags and automatic update matching limited to Android tags.
 
 Metadata must include:
