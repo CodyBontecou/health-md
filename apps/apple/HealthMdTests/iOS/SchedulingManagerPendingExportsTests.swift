@@ -1766,7 +1766,6 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
     }
 
     func testScheduledSnapshotIgnoresProvidersWhenSummarySuppressesSidecars() async throws {
-        XCTAssertTrue(ConnectedAppsFeature.isEnabled, "Run with CONNECTED_APPS_WHOOP_ENABLED=YES")
         let suite = "ScheduledMorningSummary.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -1815,10 +1814,16 @@ final class SchedulingManagerPendingExportsTests: XCTestCase {
             await manager.makeSettingsSnapshotForNewScheduledOperation(target: .localIPhoneFolder,
                 settings: settings, calendarTimeZone: Self.calendar.timeZone)
         }
-        XCTAssertTrue(try XCTUnwrap(requiresProvider.appleExportEnginePin).isWakeDate,
-                      "A durable provider selection can use the staged local Morning producer")
-        XCTAssertEqual(requiresProvider.externalProviderCaptureAuthority, provider.captureAuthority)
-        XCTAssertGreaterThan(provider.countReads, 0)
+        if ConnectedAppsFeature.isEnabled {
+            XCTAssertTrue(try XCTUnwrap(requiresProvider.appleExportEnginePin).isWakeDate,
+                          "A durable provider selection can use the staged local Morning producer")
+            XCTAssertEqual(requiresProvider.externalProviderCaptureAuthority, provider.captureAuthority)
+            XCTAssertGreaterThan(provider.countReads, 0)
+        } else {
+            // Builds without CONNECTED_APPS_WHOOP_ENABLED never consult providers.
+            XCTAssertEqual(requiresProvider.externalProviderCaptureAuthority?.connections.count, 0)
+            XCTAssertEqual(provider.countReads, 0)
+        }
         XCTAssertEqual(provider.fetches, 0)
     }
 
