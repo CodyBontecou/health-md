@@ -12,7 +12,7 @@ category: "Workflow guide"
 related:
   - export-apple-health-steps-data
   - export-google-fit-data
-  - export-health-connect-to-obsidian
+  - fitbit-to-apple-health
 draft: false
 tags:
   - fitbit
@@ -64,6 +64,8 @@ Google's [connection notice](https://support.google.com/googlehealth/answer/1423
 | Get new daily CSV, JSON or Markdown files on Android | Google Health → Health Connect → Health.md |
 
 ## Sync Fitbit to Apple Health on iPhone
+
+For a standalone walkthrough with a fix checklist, see [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/).
 
 Per Google's [Apple Health help](https://support.google.com/googlehealth/answer/17037331), you need:
 
@@ -163,6 +165,8 @@ For a fresh start, keep your Takeout archive as your Fitbit record, export the w
 
 ## Ongoing daily files on Android: Health Connect → Health.md
 
+On Android? Read [Connect Fitbit (Google Health) to Health Connect](/blog/fitbit-to-health-connect/) for what syncs and fixes.
+
 This route gives you new, selected daily files on your phone. It reads records Google Health has shared with Health Connect. It does not use a Fitbit API, and it cannot recover data that was never shared.
 
 ### Connect Google Health to Health Connect
@@ -222,7 +226,7 @@ The optional single-owner Health.md Cloud pilot retains only API exports intenti
 
 ### Can I sync Fitbit to Apple Health?
 
-Yes. Since the August 2026 Google Health update, go to Connections → Apps and services → Apple Health in the Google Health app. Google says heart rate variability and skin temperature are read-only, so they are not written to Apple Health, and only about three months of history is currently shown. See the [iPhone section](#section-sync-fitbit-to-apple-health-on-iphone).
+Yes. Since the August 2026 Google Health update, go to Connections → Apps and services → Apple Health in the Google Health app. Google says heart rate variability and skin temperature are read-only, so they are not written to Apple Health, and only about three months of history is currently shown. See the [iPhone section](#section-sync-fitbit-to-apple-health-on-iphone) or [Connect Fitbit to Apple Health](/blog/fitbit-to-apple-health/).
 
 ### Can I export Fitbit weight data?
 

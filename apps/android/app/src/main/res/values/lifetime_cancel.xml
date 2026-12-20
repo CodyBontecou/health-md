@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lifetime_warning_title">Cancel your subscription too</string>
+    <string name="lifetime_warning_body">You already have a subscription that renews. Buying Lifetime does not cancel it, so you would keep being charged. After you buy, Health.md takes you to Google Play to cancel it.</string>
+    <string name="lifetime_warning_continue">Continue</string>
+    <string name="lifetime_notice_title">Your subscription is still renewing</string>
+    <string name="lifetime_notice_body">You own Lifetime, so you no longer need a subscription. Google Play keeps charging it until you cancel.</string>
+    <string name="lifetime_notice_cancel">Cancel subscription</string>
+    <string name="lifetime_notice_dismiss">Not now</string>
+</resources>

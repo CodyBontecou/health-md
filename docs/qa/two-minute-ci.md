@@ -31,7 +31,10 @@ because source-only checkouts deliberately omit linked media.
 Each group has a 90-second process deadline. The aggregate command has a 110-second
 limit. Dependency installation is inside the groups. Source checkout, toolchain setup,
 cache restoration/saving and final reporting count against the 120-second workflow
-limit, measured from creation (including queue time). The final gate rejects absent,
+limit, measured from creation (including queue time). When another workflow calls CI
+(the Android/Apple release qualification jobs), the clock starts when the CI job is
+queued, so the caller's earlier jobs are not counted; queue time still is. If that job
+cannot be identified, the stricter run-creation clock applies. The final gate rejects absent,
 stale, dirty-source, skipped, failed or over-budget group receipts.
 
 There is no extra gate job, runner handoff or artifact transfer between groups.

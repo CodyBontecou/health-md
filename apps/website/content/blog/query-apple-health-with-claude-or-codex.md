@@ -97,6 +97,8 @@ The tools provide factual data access, not diagnosis or treatment advice. A resp
 
 Android supports direct durable exports. The typed MCP queries in this guide require iPhone.
 
+To weigh other Apple Health MCP servers by where they get data, see [Apple Health MCP servers compared](/blog/apple-health-mcp-servers/).
+
 <div class="cta-row">
 <a class="button" href="/docs/cli/#first-export-from-your-phone">Open the standalone CLI first-export guide</a>
 <a class="button secondary" href="/docs/cli-reference/query/">Inspect typed query arguments</a>

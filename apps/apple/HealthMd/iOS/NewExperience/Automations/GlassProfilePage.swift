@@ -264,7 +264,8 @@ struct GlassToggleRow: View {
     }
 }
 
-/// A labelled template field. Tokens insert a placeholder at the end of the text.
+/// A labelled template field: an input with a visible field, and its insertable tokens as
+/// chips that wrap onto new lines. Tokens insert a placeholder at the end of the text.
 struct GlassTemplateField: View {
     let title: String
     @Binding var text: String
@@ -273,30 +274,122 @@ struct GlassTemplateField: View {
     var placeholder: String?
     /// The text field's accessibility identifier, for UI automation.
     var identifier: String?
+    /// False when the page already names the field (a pushed edit page titled after it).
+    var showsTitle = true
     @Environment(\.glassPalette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).glassFont(.caption).foregroundStyle(palette.muted)
-            TextField(placeholder ?? title, text: $text)
-                .textFieldStyle(.plain)
-                .glassFont(.monoBody)
-                .foregroundStyle(palette.text)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .frame(minHeight: GlassMetrics.touchTarget)
-                .accessibilityIdentifier(identifier ?? "")
+            if showsTitle {
+                Text(title).glassFont(.caption).foregroundStyle(palette.sec)
+            }
+            GlassTextInput(title: title, text: $text, placeholder: placeholder, identifier: identifier)
             if !tokens.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(tokens, id: \.self) { token in
-                            GlassChip(title: token) { text += token }
-                        }
+                // Chips keep a 44pt touch target around 34pt capsules, which already spaces the lines.
+                GlassFlowLayout(spacing: 8, lineSpacing: 0) {
+                    ForEach(tokens, id: \.self) { token in
+                        GlassChip(title: token) { text += token }
+                            .accessibilityLabel(Text("Insert \(token)"))
                     }
                 }
             }
         }
         .padding(GlassMetrics.panelPadding)
+    }
+}
+
+/// A single-line text input with a visible field: filled, bordered and rounded (DESIGN.md
+/// `input`), so it reads as editable, and a placeholder distinct from a typed value.
+struct GlassTextInput: View {
+    let title: String
+    @Binding var text: String
+    var placeholder: String?
+    var identifier: String?
+    @FocusState private var isFocused: Bool
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        TextField(
+            title,
+            text: $text,
+            prompt: Text(placeholder ?? title).foregroundColor(palette.muted)
+        )
+        .textFieldStyle(.plain)
+        .glassFont(.monoBody)
+        .foregroundStyle(palette.text)
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+        .focused($isFocused)
+        .glassInputChrome(isFocused: isFocused)
+        .onTapGesture { isFocused = true }
+        .accessibilityIdentifier(identifier ?? "")
+    }
+}
+
+/// DESIGN.md's input: a filled, bordered box at least one touch target tall, with the
+/// accent border while it has focus. Apply it to the TextField or SecureField itself.
+private struct GlassInputChrome: ViewModifier {
+    let isFocused: Bool
+    @Environment(\.glassPalette) private var palette
+
+    func body(content: Content) -> some View {
+        content
+            .textFieldStyle(.plain)
+            .foregroundStyle(palette.text)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: GlassMetrics.touchTarget, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: GlassMetrics.inputRadius).fill(palette.surface))
+            .overlay(
+                RoundedRectangle(cornerRadius: GlassMetrics.inputRadius)
+                    .strokeBorder(isFocused ? palette.accent : palette.line, lineWidth: isFocused ? 1.5 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: GlassMetrics.inputRadius))
+    }
+}
+
+extension View {
+    func glassInputChrome(isFocused: Bool) -> some View {
+        modifier(GlassInputChrome(isFocused: isFocused))
+    }
+}
+
+/// A labelled input row inside a panel: caption above, a bordered field below and optional
+/// helper or error text underneath. Used by the destination screens (API, gateway, Mac, CLI).
+struct GlassLabeledField<Field: View>: View {
+    let label: String
+    var helper: String?
+    var helperIsError = false
+    var showsDivider = false
+    @ViewBuilder let field: Field
+
+    @FocusState private var isFocused: Bool
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).glassFont(.caption).foregroundStyle(palette.muted)
+                .accessibilityHidden(true)
+            field
+                .focused($isFocused)
+                .glassInputChrome(isFocused: isFocused)
+                .onTapGesture { isFocused = true }
+            if let helper {
+                Text(helper)
+                    .glassScaledFont(12, relativeTo: .caption)
+                    .foregroundStyle(helperIsError ? palette.coral : palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, GlassMetrics.panelPadding)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) {
+            if showsDivider {
+                Rectangle().fill(palette.line).frame(height: 1)
+                    .padding(.horizontal, GlassMetrics.panelPadding)
+            }
+        }
     }
 }
 
@@ -331,30 +424,125 @@ struct GlassPathPreview: View {
     }
 }
 
-/// A row that picks from a menu, for choices too long for a segmented control.
+/// A row that picks from a menu, for choices too long for a segmented control. The selected
+/// value stays on one line beside the title; when the two do not fit side by side (long names,
+/// large text), the value moves under the title and wraps there instead of breaking beside it.
 struct GlassMenuRow<Value: Hashable>: View {
     let title: String
     @Binding var selection: Value
     let options: [Value]
     let label: (Value) -> String
-    /// The picker's accessibility identifier, for UI automation.
+    /// The menu's accessibility identifier, for UI automation.
     var identifier: String?
+    var showsDivider = false
     @Environment(\.glassPalette) private var palette
 
     var body: some View {
-        HStack {
-            Text(title).glassFont(.body).foregroundStyle(palette.text)
-            Spacer(minLength: 8)
-            Picker(title, selection: $selection) {
-                ForEach(options, id: \.self) { Text(label($0)).tag($0) }
+        GlassLabeledValueRow(title: title, showsDivider: showsDivider) { lineLimit in
+            Menu {
+                Picker(title, selection: $selection) {
+                    ForEach(options, id: \.self) { Text(label($0)).tag($0) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
+                HStack(spacing: 6) {
+                    Text(label(selection))
+                        .lineLimit(lineLimit)
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .glassFont(.body)
+                .foregroundStyle(palette.accent)
+                .frame(minHeight: GlassMetrics.touchTarget)
+                .contentShape(Rectangle())
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .tint(palette.accent)
+            .accessibilityLabel(Text(title))
+            .accessibilityValue(Text(label(selection)))
             .accessibilityIdentifier(identifier ?? "")
         }
-        .padding(.horizontal, GlassMetrics.panelPadding)
-        .frame(minHeight: GlassMetrics.rowMinHeight)
+    }
+}
+
+/// A row that opens a pushed page for one value: title, the current value on one line and a
+/// chevron, as on OutputG. Like `GlassMenuRow`, a value too long to sit beside the title
+/// moves under it and wraps.
+struct GlassValueLinkRow<Destination: View>: View {
+    let title: String
+    let value: String
+    /// Template and path values use the mono face, as on OutputG.
+    var monospaced = false
+    /// True when `value` is a stand-in for an empty setting ("None", "Flat").
+    var isPlaceholder = false
+    var identifier: String?
+    var showsDivider = false
+    @ViewBuilder let destination: () -> Destination
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        NavigationLink(destination: destination) {
+            GlassLabeledValueRow(title: title, showsDivider: showsDivider) { lineLimit in
+                HStack(spacing: 8) {
+                    Text(verbatim: value)
+                        .glassFont(monospaced ? .monoBody : .body)
+                        .foregroundStyle(isPlaceholder ? palette.muted : palette.sec)
+                        .lineLimit(lineLimit)
+                    if lineLimit == nil { Spacer(minLength: 0) }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(palette.muted)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier ?? "")
+    }
+}
+
+/// Title and value on one line when both fit, otherwise the value under the title. The value
+/// builder gets the line limit to use: 1 beside the title, nil (wrap) under it.
+struct GlassLabeledValueRow<Value: View>: View {
+    let title: String
+    var showsDivider = false
+    @ViewBuilder let value: (_ lineLimit: Int?) -> Value
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if showsDivider { GlassRowDivider() }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    titleText.fixedSize()
+                    Spacer(minLength: 12)
+                    value(1).fixedSize()
+                }
+                .frame(minHeight: GlassMetrics.rowMinHeight)
+                VStack(alignment: .leading, spacing: 2) {
+                    titleText.fixedSize(horizontal: false, vertical: true)
+                    value(nil).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.vertical, 8)
+            }
+            .padding(.horizontal, GlassMetrics.panelPadding)
+            .contentShape(Rectangle())
+        }
+    }
+
+    private var titleText: some View {
+        Text(title).glassFont(.body).foregroundStyle(palette.text)
+    }
+}
+
+/// A hairline between rows of one panel, inset to the panel's content edge (OutputG).
+struct GlassRowDivider: View {
+    @Environment(\.glassPalette) private var palette
+
+    var body: some View {
+        Rectangle().fill(palette.line).frame(height: 1)
+            .padding(.horizontal, GlassMetrics.panelPadding)
     }
 }
 #endif

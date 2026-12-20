@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_nav_report_requires_access">Zapisanie lub udostępnienie raportu wymaga własnego dostępu do Health.md.</string>
+</resources>

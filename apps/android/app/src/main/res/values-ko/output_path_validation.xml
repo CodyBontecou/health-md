@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_output_path_invalid">보관함 안의 폴더와, 슬래시·퍼센트 기호·상위 디렉터리 참조가 없는 파일 이름을 입력하세요.</string>
+</resources>

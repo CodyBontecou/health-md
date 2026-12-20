@@ -241,6 +241,47 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
         XCTAssertTrue(runtime.nextRunIsFull(profileID: profileID), "a failed run must not save anchors")
     }
 
+    func testIncrementalAnchorsWaitForRecoveryOfTransientlyFailedDay() async throws {
+        let harness = ProfileSchedulingHarness()
+        let now = date(year: 2026, month: 8, day: 10, hour: 12)
+        let profileID = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now) {
+            $0.lookbackDays = 3
+        }
+        let source = ScriptedIncrementalChangeSource()
+        source.next = [IncrementalTypeChanges(
+            typeIdentifier: "steps", startedWithoutAnchor: true, added: [], deletedUUIDs: [], newAnchor: Data("a1".utf8))]
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("IncrementalProfileRun-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let runtime = IncrementalScheduledExportRuntime(
+            store: IncrementalScheduledExportStore(directory: directory), changeSource: source)
+        // Shaped like the orchestrator's result when one day's lossless capture
+        // hit a transient failure: that day is not completed.
+        var transient = true
+        harness.resultProvider = { dates, _ in
+            guard transient else {
+                return ExportOrchestrator.ExportResult(
+                    successCount: dates.count, totalCount: dates.count, failedDateDetails: [], completedDates: dates)
+            }
+            return ExportOrchestrator.ExportResult(
+                successCount: dates.count - 1, totalCount: dates.count,
+                failedDateDetails: [FailedDateDetail(date: dates[0], reason: .deviceLocked)],
+                completedDates: Array(dates.dropFirst()))
+        }
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now }, incrementalRuntime: runtime)
+
+        await manager.performCatchUpExportIfNeeded()
+
+        XCTAssertTrue(runtime.nextRunIsFull(profileID: profileID), "anchors must not advance while a day is pending")
+        XCTAssertFalse(try harness.pendingStore.loadAll().isEmpty, "the failed day stays pending")
+
+        transient = false
+        await manager.drainPendingExportsIfNeeded()
+
+        XCTAssertFalse(runtime.nextRunIsFull(profileID: profileID), "anchors commit after recovery")
+        XCTAssertTrue(try harness.pendingStore.loadAll().isEmpty)
+    }
+
     func testProfileWithSwitchOffKeepsReExportingTheWholeWindow() async throws {
         let harness = ProfileSchedulingHarness()
         let now = date(year: 2026, month: 8, day: 10, hour: 12)

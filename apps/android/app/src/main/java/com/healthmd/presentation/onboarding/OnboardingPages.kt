@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.healthmd.R
+import com.healthmd.distribution.DistributionWelcomeMilestoneConsent
 import com.healthmd.data.drive.GoogleDriveDestination
 import com.healthmd.data.drive.GoogleDriveErrorId
 import com.healthmd.domain.onboarding.HealthPack
@@ -50,6 +53,7 @@ import com.healthmd.domain.model.SavedAPIEndpoint
 import com.healthmd.domain.model.SavedAPIEndpointRules
 import com.healthmd.presentation.endpoints.BoundEndpointRow
 import com.healthmd.domain.repository.PurchaseOffer
+import com.healthmd.domain.repository.PurchasePlan
 import com.healthmd.presentation.common.HealthConnectActionError
 import com.healthmd.presentation.common.HealthConnectErrorNotice
 import com.healthmd.presentation.paywall.periodPrice
@@ -73,6 +77,8 @@ internal fun WelcomeStep(onStart: () -> Unit, onUseSharedSetup: () -> Unit) {
                 trailingIcon = Icons.AutoMirrored.Outlined.ArrowForward,
             )
             OnboardingFootnote(stringResource(R.string.onboarding_welcome_privacy), Icons.Outlined.Lock)
+            // Play only: the anonymous setup counts notice or prompt; F-Droid renders nothing.
+            DistributionWelcomeMilestoneConsent()
             OnboardingSecondaryButton(stringResource(R.string.shared_setup_use), onUseSharedSetup)
         },
     ) {
@@ -978,6 +984,9 @@ internal fun DailyStep(
     destinationLabel: String?,
     offer: DailyOffer,
     trialOffer: PurchaseOffer?,
+    lifetimeOffer: PurchaseOffer?,
+    choice: DailyChoice,
+    onChoose: (DailyChoice) -> Unit,
     purchasesAvailable: Boolean,
     isBusy: Boolean,
     isRestoring: Boolean,
@@ -990,6 +999,8 @@ internal fun DailyStep(
     val colors = LocalGeistColors.current
     val destination = destinationLabel ?: stringResource(R.string.onboarding_daily_destination_fallback)
     val time = formatTime(OnboardingFlow.DAILY_HOUR, OnboardingFlow.DAILY_MINUTE)
+    val showsChoice = offer == DailyOffer.TRIAL && purchasesAvailable && OnboardingFlow.showsDailyChoice(trialOffer, lifetimeOffer)
+    val buysLifetime = showsChoice && choice == DailyChoice.LIFETIME
     OnboardingStepScaffold(
         step = OnboardingStep.DAILY,
         onBack = null,
@@ -999,9 +1010,16 @@ internal fun DailyStep(
             }
             when (offer) {
                 DailyOffer.TRIAL -> OnboardingPrimaryButton(
-                    text = stringResource(R.string.onboarding_daily_start_trial),
+                    text = if (buysLifetime && lifetimeOffer != null) {
+                        stringResource(R.string.onboarding_daily_buy_lifetime, lifetimeOffer.localizedPriceText)
+                    } else if (trialOffer != null && !trialOffer.hasSevenDayTrial) {
+                        // Not trial-eligible on Play: sell the subscription itself (iOS parity).
+                        stringResource(R.string.paywall_cta_subscribe)
+                    } else {
+                        stringResource(R.string.onboarding_daily_start_trial)
+                    },
                     onClick = onStartTrial,
-                    enabled = purchasesAvailable && trialOffer != null,
+                    enabled = purchasesAvailable && OnboardingFlow.dailyPurchaseOffer(choice, trialOffer, lifetimeOffer) != null,
                     isLoading = isBusy,
                 )
                 DailyOffer.ENABLE -> OnboardingPrimaryButton(
@@ -1027,7 +1045,7 @@ internal fun DailyStep(
                     )
                 }
             }
-            if (offer == DailyOffer.TRIAL) {
+            if (offer == DailyOffer.TRIAL && !buysLifetime) {
                 Text(stringResource(R.string.onboarding_daily_cancel_anytime), style = GeistType.copy13, color = colors.secondary)
             }
         },
@@ -1058,6 +1076,9 @@ internal fun DailyStep(
             modifier = Modifier.padding(top = GeistSpacing.space2).semantics { heading() },
         )
         OnboardingBodyText(stringResource(R.string.onboarding_daily_body))
+        if (showsChoice && trialOffer != null && lifetimeOffer != null) {
+            DailyChoiceGroup(choice, trialOffer, lifetimeOffer, enabled = !isBusy, onChoose = onChoose)
+        }
         Column(
             Modifier.fillMaxWidth().background(colors.background200, RoundedCornerShape(GeistRadii.large - 4.dp)).padding(GeistSpacing.space4),
             verticalArrangement = Arrangement.spacedBy(GeistSpacing.space3),
@@ -1079,6 +1100,9 @@ internal fun DailyStep(
                     offer == DailyOffer.ENABLE -> Text(stringResource(R.string.onboarding_daily_background_note), style = GeistType.copy14, color = colors.secondary)
                     !purchasesAvailable -> Text(stringResource(R.string.onboarding_daily_billing_unavailable), style = GeistType.copy14, color = colors.secondary)
                     trialOffer == null -> Text(stringResource(R.string.onboarding_daily_loading_price), style = GeistType.copy14, color = colors.secondary)
+                    buysLifetime -> Text(stringResource(R.string.onboarding_daily_timeline_lifetime), style = GeistType.copy14, color = colors.secondary)
+                    // No trial for this Play account: state the renewing price, never a free week.
+                    !trialOffer.hasSevenDayTrial -> Text(periodPrice(trialOffer), style = GeistType.copy14, color = colors.secondary)
                     else -> {
                         Text(stringResource(R.string.onboarding_daily_timeline_today), style = GeistType.copy14, color = colors.secondary)
                         Text(stringResource(R.string.onboarding_daily_timeline_reminder), style = GeistType.copy14, color = colors.secondary)
@@ -1087,6 +1111,102 @@ internal fun DailyStep(
                 }
             }
         }
+    }
+}
+
+/** Trial or Lifetime, as two radio cards: Lifetime can be bought without starting a trial. */
+@Composable
+private fun DailyChoiceGroup(
+    choice: DailyChoice,
+    trialOffer: PurchaseOffer,
+    lifetimeOffer: PurchaseOffer,
+    enabled: Boolean,
+    onChoose: (DailyChoice) -> Unit,
+) {
+    val label = stringResource(R.string.onboarding_daily_choice_label)
+    Column(
+        Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(GeistSpacing.space3 - 2.dp),
+    ) {
+        DailyChoiceCard(
+            selected = choice == DailyChoice.TRIAL,
+            title = if (trialOffer.hasSevenDayTrial) {
+                stringResource(R.string.onboarding_daily_choice_trial_title)
+            } else {
+                stringResource(if (trialOffer.plan == PurchasePlan.WEEKLY) R.string.paywall_plan_weekly else R.string.paywall_plan_yearly)
+            },
+            badge = null,
+            detail = stringResource(
+                if (trialOffer.hasSevenDayTrial) R.string.onboarding_daily_choice_trial_detail else R.string.onboarding_daily_cancel_anytime,
+            ),
+            price = trialOffer.localizedPriceText,
+            enabled = enabled,
+            tag = OnboardingTestTags.DAILY_CHOICE_TRIAL,
+            onClick = { onChoose(DailyChoice.TRIAL) },
+        )
+        DailyChoiceCard(
+            selected = choice == DailyChoice.LIFETIME,
+            title = stringResource(R.string.paywall_plan_lifetime),
+            badge = stringResource(R.string.onboarding_daily_own_it),
+            detail = stringResource(R.string.onboarding_daily_choice_lifetime_detail),
+            price = lifetimeOffer.localizedPriceText,
+            enabled = enabled,
+            tag = OnboardingTestTags.DAILY_CHOICE_LIFETIME,
+            onClick = { onChoose(DailyChoice.LIFETIME) },
+        )
+    }
+}
+
+@Composable
+private fun DailyChoiceCard(
+    selected: Boolean,
+    title: String,
+    badge: String?,
+    detail: String,
+    price: String,
+    enabled: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val colors = LocalGeistColors.current
+    val shape = RoundedCornerShape(GeistRadii.listGroup)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = GeistSizes.minimumTouchTarget)
+            .clip(shape)
+            .background(if (selected) colors.secondaryContainer else colors.gray.c100)
+            .border(if (selected) 2.dp else 1.dp, if (selected) colors.brandPrimary else colors.gray.c500, shape)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .testTag(tag)
+            .padding(start = GeistSpacing.space2, end = GeistSpacing.space4, top = GeistSpacing.space3, bottom = GeistSpacing.space3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2),
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = colors.brandPrimary, unselectedColor = colors.gray.c700),
+            modifier = Modifier.padding(horizontal = GeistSpacing.space2),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = GeistType.heading16, color = colors.primary)
+                badge?.let {
+                    Text(
+                        it,
+                        style = GeistType.button12,
+                        color = colors.onTertiaryContainer,
+                        modifier = Modifier
+                            .background(colors.tertiaryContainer, RoundedCornerShape(GeistRadii.small))
+                            .padding(horizontal = GeistSpacing.space2, vertical = 2.dp),
+                    )
+                }
+            }
+            Text(detail, style = GeistType.copy14, color = colors.secondary)
+        }
+        Text(price, style = GeistType.heading16, color = colors.primary)
     }
 }
 

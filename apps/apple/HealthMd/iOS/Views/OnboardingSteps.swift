@@ -211,11 +211,27 @@ private struct PackIconTile: View {
 struct OnboardingWelcomeStep: View {
     @Environment(\.glassPalette) private var palette
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.onboardingPageHeight) private var pageHeight
+
+    /// The hero's design height, and how much of the page the rest of Welcome
+    /// (title, copy, step tiles, footer) needs at default text size.
+    private static let heroHeight: CGFloat = 270
+    private static let restOfPage: CGFloat = 480
+
+    /// Full size on standard and larger iPhones; scaled down on short screens
+    /// (iPhone SE) so the step tiles stay visible above the footer at rest.
+    private var heroScale: CGFloat {
+        guard pageHeight > 0 else { return 1 }
+        let available = pageHeight - Self.restOfPage
+        return min(1, max(0.55, available / Self.heroHeight))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             WelcomeHero()
-                .frame(height: 270)
+                .frame(height: Self.heroHeight)
+                .scaleEffect(heroScale, anchor: .top)
+                .frame(height: Self.heroHeight * heroScale, alignment: .top)
                 .frame(maxWidth: .infinity)
                 .accessibilityHidden(true)
 
@@ -261,6 +277,66 @@ struct OnboardingWelcomeStep: View {
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(palette.glassStrong))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.line, lineWidth: 1))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Welcome's anonymous setup counts line (docs/analytics/app-milestones.md):
+/// a muted notice where sharing is on by default, or a compact Allow / No thanks
+/// prompt where the region needs consent. Nothing while the region is unknown.
+struct OnboardingAnalyticsConsent: View {
+    @Environment(\.glassPalette) private var palette
+    let presentation: AppMilestoneWelcomePresentation
+    let onAllow: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        switch presentation {
+        case .none:
+            EmptyView()
+        case .notice:
+            Text("Anonymous setup counts help improve Health.md. Turn off in Settings.")
+                .glassFont(.caption)
+                .foregroundStyle(palette.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("onboarding.analytics.notice")
+        case .prompt:
+            // One compact row so Welcome keeps its resting layout: the question
+            // (two lines at most) with two small inline text buttons beside it.
+            HStack(alignment: .center, spacing: 12) {
+                Text("Share anonymous setup counts to help improve Health.md?")
+                    .glassFont(.caption)
+                    .foregroundStyle(palette.muted)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("onboarding.analytics.prompt")
+                consentButton(String(localized: "No thanks"), id: "onboarding.analytics.decline",
+                              emphasized: false, action: onDecline)
+                consentButton(String(localized: "Allow"), id: "onboarding.analytics.allow",
+                              emphasized: true, action: onAllow)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    /// A small inline text button. The visible row stays caption-height; the hit
+    /// area extends past it so the target is still about 44 pt tall.
+    private func consentButton(_ title: String, id: String, emphasized: Bool,
+                               action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .glassScaledFont(13, weight: emphasized ? .semibold : .medium, relativeTo: .caption)
+                .foregroundStyle(emphasized ? palette.accent : palette.sec)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.vertical, 6)
+                .contentShape(Rectangle().inset(by: -10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 }
 
@@ -559,7 +635,7 @@ struct OnboardingHealthStep: View {
                 }
             }
 
-            OnboardingFlowLayout(spacing: 8) {
+            GlassFlowLayout(spacing: 8) {
                 ForEach(OnboardingMetricPack.allCases.filter(packs.contains)) { pack in
                     let tint = pack.tint(scheme)
                     Label {
@@ -598,34 +674,6 @@ struct OnboardingHealthStep: View {
 }
 
 /// Wraps chips onto as many rows as they need.
-struct OnboardingFlowLayout: Layout {
-    var spacing: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? .infinity
-        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxX: CGFloat = 0
-        for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if x > 0 && x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
-            x += size.width + spacing
-            maxX = max(maxX, x - spacing)
-            rowHeight = max(rowHeight, size.height)
-        }
-        return CGSize(width: min(maxX, width), height: y + rowHeight)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
-        for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + size.width > bounds.maxX { x = bounds.minX; y += rowHeight + spacing; rowHeight = 0 }
-            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-            x += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
-        }
-    }
-}
-
 // MARK: - 3 · Folder
 
 /// The saved endpoint onboarding's Daily note automation sends to.
@@ -1032,7 +1080,7 @@ struct OnboardingFirstNoteStep: View {
                             .font(.system(size: 14))
                             .foregroundStyle(palette.sec)
                     }
-                    OnboardingFlowLayout(spacing: 6) {
+                    GlassFlowLayout(spacing: 6) {
                         ForEach(day.chips, id: \.self) { chip in
                             (Text(verbatim: chip.label + " ").foregroundColor(palette.sec)
                              + Text(verbatim: chip.value).foregroundColor(palette.text).bold())
@@ -1089,6 +1137,19 @@ struct OnboardingDailyStep: View {
     let destinationLabel: String
     let trialTimeline: [String]
     let fullAccessIncluded: Bool
+    var trialEligible: Bool = true
+    var yearlyPrice: String? = nil
+    var lifetimePrice: String? = nil
+    var choice: Binding<OnboardingDailyChoice> = .constant(.trial)
+    var isBusy: Bool = false
+
+    /// Lifetime sits beside the trial once the App Store has priced both.
+    private var showsChoice: Bool { !fullAccessIncluded && yearlyPrice != nil && lifetimePrice != nil }
+
+    private var timeline: [String] {
+        guard showsChoice, choice.wrappedValue == .lifetime else { return trialTimeline }
+        return [String(localized: "Today · Charged once by the App Store, then daily notes turn on")]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -1108,6 +1169,32 @@ struct OnboardingDailyStep: View {
                 .foregroundStyle(palette.sec)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if showsChoice, let yearlyPrice, let lifetimePrice {
+                VStack(spacing: 10) {
+                    OnboardingDailyChoiceCard(
+                        title: trialEligible ? String(localized: "7 days free, then yearly") : String(localized: "Yearly"),
+                        detail: trialEligible ? String(localized: "Reminder on day 5, cancel anytime.") : String(localized: "Renews yearly, cancel anytime."),
+                        price: yearlyPrice,
+                        badge: nil,
+                        isSelected: choice.wrappedValue == .trial,
+                        action: { choice.wrappedValue = .trial }
+                    )
+                    .accessibilityIdentifier("onboarding.daily.choice.trial")
+                    OnboardingDailyChoiceCard(
+                        title: String(localized: "Lifetime"),
+                        detail: String(localized: "Pay once. No subscription, nothing to cancel."),
+                        price: lifetimePrice,
+                        badge: String(localized: "Own it"),
+                        isSelected: choice.wrappedValue == .lifetime,
+                        action: { choice.wrappedValue = .lifetime }
+                    )
+                    .accessibilityIdentifier("onboarding.daily.choice.lifetime")
+                }
+                .disabled(isBusy)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(Text("How to pay"))
+            }
+
             OnboardingCard(radius: 20, padding: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     (Text("Every morning at ") + Text("8:00").bold() + Text(", write ") + Text("yesterday's").bold()
@@ -1117,7 +1204,7 @@ struct OnboardingDailyStep: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if !fullAccessIncluded {
                         VStack(alignment: .leading, spacing: 6) {
-                            ForEach(trialTimeline, id: \.self) { line in
+                            ForEach(timeline, id: \.self) { line in
                                 Text(verbatim: line)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -1128,5 +1215,67 @@ struct OnboardingDailyStep: View {
                 }
             }
         }
+    }
+}
+
+/// One radio card on Make it daily: the yearly trial or Lifetime, with its store price.
+private struct OnboardingDailyChoiceCard: View {
+    @Environment(\.glassPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var textSize
+    let title: String
+    let detail: String
+    let price: String
+    let badge: String?
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? palette.accent : palette.sec)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    let titleLine = textSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    titleLine {
+                        Text(title)
+                            .glassScaledFont(16, weight: .semibold)
+                            .foregroundStyle(palette.text)
+                        if let badge {
+                            Text(badge)
+                                .glassFont(.caption)
+                                .foregroundStyle(palette.bg)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(palette.accent, in: Capsule())
+                        }
+                    }
+                    Text(detail)
+                        .glassScaledFont(14, relativeTo: .subheadline)
+                        .foregroundStyle(palette.sec)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(price)
+                    .glassScaledFont(16, weight: .bold)
+                    .monospacedDigit()
+                    .foregroundStyle(palette.text)
+                    .fixedSize()
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(palette.glassStrong))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(isSelected ? palette.accent : palette.line, lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_nav_report_requires_access">ต้องมีสิทธิ์ใช้งาน Health.md ของคุณเองจึงจะบันทึกหรือแชร์รายงานได้</string>
+</resources>

@@ -33,6 +33,8 @@ Health.md reads workouts from Apple Health. It does not connect to the Fitness a
 
 Outdoor walk, run and hiking workouts are also what Apple Watch uses for its VO2 max estimate; see [Apple Watch VO2 max (Cardio Fitness)](/blog/export-apple-watch-vo2-max/).
 
+Health.md also writes its own per-workout heart rate zone time (not Apple's zones); see [Apple Watch heart rate zones and time in zone](/blog/export-apple-watch-heart-rate-zones/).
+
 Effort ratings, the per-workout scores behind Apple Watch Training Load, are source-archive-only records; see [Apple Watch Training Load and how to export the effort ratings](/blog/export-apple-watch-training-load/).
 
 ## Option 1: Apple's native export (export.zip)

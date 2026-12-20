@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">Vellykket</string>
+    <string name="m3_history_status_partial">Delvis</string>
+    <string name="m3_history_status_failed">Mislyktes</string>
+</resources>

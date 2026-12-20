@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Diagnostik</string>
+    <string name="diagnostics_entry">Granska lokala tekniska händelser och välj vad som ska delas</string>
+    <string name="diagnostics_recording">Lokal inspelning</string>
+    <string name="diagnostics_privacy">Diagnostik stannar på den här enheten tills du sparar eller delar den. Driftshändelser utesluter hälsovärden, ID:n för hälsoposter, begärda hälsodatum, sökvägar, slutpunkter och inloggningsuppgifter. De är inte anonyma.</string>
+    <string name="diagnostics_enabled">Spela in driftshändelser</string>
+    <string name="diagnostics_retention">Detaljnivån ändrar detaljerna – inte behörigheten att samla in hälsoinnehåll. Lagring: upp till 7 dagar / 20 MiB. Inga automatiska uppladdningar.</string>
+    <string name="diagnostics_start_private">Spela in privat kontext i 15 minuter</string>
+    <string name="diagnostics_stop_private">Stoppa privat inspelning</string>
+    <string name="diagnostics_private_description">V1 privat kontext spelar in namn på peer-enheter när de finns. Den fångar inte hälsodata, inloggningsuppgifter eller godtycklig feltext. Privata segment upphör inom 24 timmar vid nästa appåtkomst.</string>
+    <string name="diagnostics_private_until">Privat inspelning upphör: %1$s</string>
+    <string name="diagnostics_clear">Rensa all diagnostik</string>
+    <string name="diagnostics_clear_question">Ta bort lokala händelser, förberedda paket och bilagekopior? Detta stoppar privat inspelning. Exporterade filer och delade kopior påverkas inte.</string>
+    <string name="diagnostics_select">Välj händelser</string>
+    <string name="diagnostics_hour">Senaste timmen</string>
+    <string name="diagnostics_day">Senaste 24 timmarna</string>
+    <string name="diagnostics_week">Senaste 7 dagarna</string>
+    <string name="diagnostics_operation">Åtgärds-UUID (valfritt)</string>
+    <string name="diagnostics_include_private">Inkludera inspelad privat kontext</string>
+    <string name="diagnostics_search">Sök händelse-ID:n eller fält</string>
+    <string name="diagnostics_refresh">Uppdatera händelser</string>
+    <string name="diagnostics_summary">Händelser: %1$d · Sessionsbortfall: %2$d · Ogiltiga: %3$d · Avkortade: %4$s</string>
+    <string name="diagnostics_view_limit">Visar de 100 senaste matchande händelserna. Paketet innehåller den valda ögonblicksbilden, upp till 10 000 händelser; eventuell avkortning redovisas.</string>
+    <string name="diagnostics_attachments">Valfria bilagor</string>
+    <string name="diagnostics_attachment_description">Lägg till befintliga filer, inklusive hälsoexporter eller skärmbilder. Originalbyten kopieras oförändrade och rensas INTE. Källfilnamn ingår. Inga nya hälsoavläsningar görs. Gräns: 50 filer / 100 MiB.</string>
+    <string name="diagnostics_choose">Välj filer…</string>
+    <string name="diagnostics_remove">Ta bort %1$s</string>
+    <string name="diagnostics_prepare">Förbered paket</string>
+    <string name="diagnostics_review">Förbered och granska</string>
+    <string name="diagnostics_frozen">Fryst ögonblicksbild. Händelser: %1$d. Hälsoinnehåll: %2$s. ZIP-filen är inte krypterad.</string>
+    <string name="diagnostics_reviewed">Jag har granskat filerna jag vill dela</string>
+    <string name="diagnostics_share">Dela granskad ZIP</string>
+    <string name="diagnostics_save">Spara granskad ZIP</string>
+    <string name="diagnostics_share_question">Dela det här diagnostikpaketet?</string>
+    <string name="diagnostics_share_warning">ZIP-filen är inte krypterad. Inkluderad privat kontext och bilagor kan avslöja hälsodata eller hemligheter. Offentliga inlägg på GitHub/Discord kan vara tillgängliga för vem som helst. Mottagaren styr över sina egna kopior; Health.md kan inte återkalla dem.</string>
+    <string name="diagnostics_share_confirm">Dela det här paketet</string>
+    <string name="diagnostics_bundle_retention">Lokala paket upphör inom 24 timmar vid nästa appåtkomst, och endast de 3 senaste behålls. Sparade eller delade kopior har egen lagringstid.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Förhandsvisningen avkortades vid 128 KiB. Hela originalfilen finns kvar i ZIP-filen.]</string>
+    <string name="diagnostics_failure">Diagnostikåtgärden misslyckades. Kontrollera filåtkomst och lokal lagring, och förbered och granska sedan igen.</string>
+    <string name="diagnostics_invalid_operation">Åtgärds-ID måste vara ett UUID.</string>
+</resources>

@@ -233,7 +233,7 @@ test("privacy policy uses the landing design and describes the current app surfa
   assert.match(privacyPolicy, /<header class="site-header">/);
   assert.match(privacyPolicy, /<footer class="site-footer">/);
   assert.match(privacyPolicy, /Privacy,<br>in plain language\./);
-  assert.match(privacyPolicy, /Last updated: 2026-12-09/);
+  assert.match(privacyPolicy, /Last updated: 2026-12-12/);
   assert.match(privacyPolicy, /Direct Google Drive export:[\s\S]*?<code>drive\.file<\/code>/);
   assert.match(privacyPolicy, /Scheduled Apple exports:[\s\S]*?APNs token/);
   assert.match(privacyPolicy, /Lossless files and direct results may preserve exact timestamps/);
@@ -289,7 +289,12 @@ test("privacy policy discloses automatic pseudonymous analytics and strict healt
   assert.match(privacyPolicy, /Failed lookups remain unknown, not organic/);
   assert.match(privacyPolicy, /credentials or tokens/);
   assert.doesNotMatch(publicCopy, /\bno analytics\b/i);
-  assert.doesNotMatch(privacyPolicy, /opt out|turn(?:ing)? (?:it|analytics) off|reset (?:the )?(?:random )?analytics identifier/i);
+  // Setup counts (3.5.0+) can be switched off in Settings; the earlier pseudonymous analytics cannot, so only the
+  // setup-counts subsection may describe turning sharing off.
+  const setupCounts = privacyPolicy.slice(privacyPolicy.indexOf('id="app-setup-counts"'), privacyPolicy.indexOf('id="earlier-app-analytics"'));
+  assert.ok(setupCounts.length > 0, 'privacy policy keeps the setup-counts subsection before earlier app analytics');
+  assert.match(setupCounts, /turn it off at any time in Settings with “Share anonymous setup counts”/);
+  assert.doesNotMatch(privacyPolicy.replace(setupCounts, ''), /opt out|turn(?:ing)? (?:it|analytics) off|reset (?:the )?(?:random )?analytics identifier/i);
 });
 
 test("landing experience follows the reference's single-screen desktop composition", () => {
@@ -438,8 +443,10 @@ test("hero uses official brand marks and licensed Lucide icons", async () => {
     access(path.join(ROOT, "assets/brand-icons/apple-health.png")),
     access(path.join(ROOT, "assets/brand-icons/health-connect.png")),
   ]);
-  assert.equal((index.match(/class="outcome-logo-card/g) ?? []).length, 14);
+  assert.equal((index.match(/class="outcome-logo-card/g) ?? []).length, 15);
   assert.match(index, /lucide-square-terminal/);
+  assert.match(index, /<div class="outcome outcome-files">\s*<span class="outcome-stack outcome-stack-four"[^>]*>\s*<span class="outcome-logo-card outcome-icon-card">\s*<svg class="markdown-mark"/);
+  assert.match(styles, /\.outcome-icon-card \.markdown-mark path\s*{[\s\S]*?fill:\s*currentColor/);
   assert.match(styles, /\.outcome-icon-card\s*{[\s\S]*?background:\s*rgba\(255, 255, 255, 0\.92\);[\s\S]*?color:\s*#101012/);
   assert.doesNotMatch(index, /sk_[A-Za-z0-9_-]+/);
   assert.match(styles, /\.outcome-stack\s*{[\s\S]*?width:\s*151px;[\s\S]*?display:\s*flex;[\s\S]*?flex:\s*0 0 151px/);
@@ -505,8 +512,8 @@ test("documentation Three.js is bundled once and deferred behind a static first 
   assert.match(threeSource, /powerPreference: "low-power"/);
   assert.match(threeSource, /devicePixelRatio \|\| 1, 1\.35/);
   assert.ok(Buffer.byteLength(threeSource) < 15_000);
-  assert.equal(packageJson.dependencies.three, "^0.185.1");
-  assert.equal(packageJson.devDependencies.esbuild, "0.28.1");
+  assert.equal(packageJson.dependencies.three, "^0.187.0");
+  assert.equal(packageJson.devDependencies.esbuild, "0.28.2");
   assert.match(threeBuildScript, /bundle: true/);
   assert.match(threeBuildScript, /minify: true/);
   assert.doesNotMatch(buildScript, /three\.module\.min\.js|three\.core\.min\.js/);

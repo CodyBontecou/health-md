@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_nav_report_requires_access">보고서를 저장하거나 공유하려면 본인의 Health.md 접근 권한이 필요합니다.</string>
+</resources>

@@ -8,7 +8,7 @@ category: "Workflow guide"
 related:
   - export-apple-health-hrv
   - export-apple-watch-resting-heart-rate
-  - export-apple-watch-vo2-max
+  - export-apple-watch-afib-history
 platform: apple
 draft: false
 verified: "2026-11-28"
@@ -22,6 +22,8 @@ tags:
 ---
 
 **Apple Health has no per-metric heart-rate export.** The built-in route is **Profile → Export All Health Data**, which creates `export.zip` containing `export.xml`, where heart rate is stored as `HKQuantityTypeIdentifierHeartRate` records mixed in with every other data type. Health.md is the alternative when you want daily CSV or JSON files with only the heart metrics you pick, from Apple Health data on your iPhone, including Apple Watch readings.
+
+For Apple's zones and per-workout time in zone, see [Apple Watch heart rate zones](/blog/export-apple-watch-heart-rate-zones/).
 
 ## Choose your route
 
@@ -146,3 +148,5 @@ The core local folder workflow requires no Health.md account and creates no Heal
 The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 For a non-synced folder and backup checks, follow [export health data without the cloud](/blog/export-health-data-without-the-cloud/). For exact row contracts, return to [Apple Health to CSV](/apple-health-to-csv/). Android users should use the [Health Connect guide](/health-connect-export/) and its documented metric semantics rather than assume every Apple heart metric has an identical counterpart.
+
+See also: [Apple Watch AFib History](/blog/export-apple-watch-afib-history/), a weekly AFib estimate for people with a diagnosis.

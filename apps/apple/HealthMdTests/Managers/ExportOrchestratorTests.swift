@@ -217,6 +217,141 @@ final class ExportOrchestratorTests: XCTestCase {
         XCTAssertEqual(result.failedDateDetails.first?.reason, .deviceLocked)
     }
 
+    // MARK: - Transient lossless capture failures keep the day pending
+
+    @MainActor
+    private func runLosslessBackgroundExport(
+        attachmentError: HealthKitQueryError?,
+        store: FakeHealthStore = FakeHealthStore(),
+        vaultPath: String,
+        existingVault: (VaultManager, FakeFileSystem)? = nil,
+        background: Bool = true
+    ) async -> (ExportOrchestrator.ExportResult, FakeFileSystem, Date) {
+        let date = HealthKitFixtures.referenceDate
+        let parent = HealthKitRecord(
+            originalUUID: UUID(uuidString: "A7700000-0000-0000-0000-000000000753")!,
+            objectTypeIdentifier: HKCategoryTypeIdentifier.sleepAnalysis.rawValue,
+            recordKind: .category,
+            selectedMetricIDs: [],
+            includedBecause: .selectedMetric,
+            startDate: date,
+            endDate: date,
+            sourceRevision: HealthKitSourceRevision(name: "Fixture", bundleIdentifier: "com.example.fixture", version: "1"),
+            payload: .structured(kind: "fixture", fields: [:])
+        )
+        store.categoryRecordResults[HKCategoryTypeIdentifier.sleepAnalysis.rawValue] = [parent]
+        let interval = HealthKitQueryInterval(
+            startDate: date, endDate: date.addingTimeInterval(86_400)
+        )
+        store.attachmentRecordResult = HealthKitAttachmentQueryResult(
+            queryResults: [HealthKitQueryResult(
+                identifier: "\(parent.originalUUID.uuidString):attachments",
+                objectTypeIdentifier: "HKAttachment",
+                operation: "queryAttachmentMetadata",
+                metricIDs: ["sleep_total"],
+                metricAttribution: HealthKitMetricAttribution(directMetricIDs: ["sleep_total"]),
+                interval: interval,
+                status: attachmentError == nil ? .success : .failure,
+                recordCount: 0,
+                error: attachmentError
+            )]
+        )
+        let manager = HealthKitManager(store: store, userDefaults: makeIsolatedDefaults())
+        let (vault, fileSystem) = existingVault ?? makeVaultManager(vaultPath: vaultPath)
+        let settings = makeExportSettings(formats: [.json], rollupPeriods: [])
+        settings.includeGranularData = true
+        settings.metricSelection.deselectAll()
+        settings.metricSelection.enabledMetrics = ["sleep_total"]
+        Self.retainedManagers.append(vault)
+        let result: ExportOrchestrator.ExportResult
+        if background {
+            result = await ExportOrchestrator.exportDatesBackground(
+                [date], healthKitManager: manager, vaultManager: vault, settings: settings
+            )
+        } else {
+            result = await ExportOrchestrator.exportDates(
+                [date], healthKitManager: manager, vaultManager: vault, settings: settings
+            )
+        }
+        return (result, fileSystem, date)
+    }
+
+    @MainActor
+    func testBackgroundLosslessDatabaseInaccessibleKeepsDatePending() async {
+        let (result, fileSystem, date) = await runLosslessBackgroundExport(
+            attachmentError: HealthKitQueryError(error: HealthKitFixtures.deviceLockedError),
+            vaultPath: "/tmp/LosslessLocked"
+        )
+        XCTAssertEqual(result.completedDates ?? [], [])
+        XCTAssertFalse(result.didCompleteAllRequestedDates)
+        XCTAssertEqual(result.remainingDates(from: [date]), [Calendar.current.startOfDay(for: date)])
+        XCTAssertEqual(result.primaryFailureReason, .deviceLocked)
+        XCTAssertEqual(result.successCount, 0)
+        XCTAssertTrue(fileSystem.files.isEmpty, "the last good daily file must not be overwritten")
+    }
+
+    @MainActor
+    func testBackgroundLosslessQueryTimeoutKeepsDatePending() async {
+        let (result, fileSystem, _) = await runLosslessBackgroundExport(
+            attachmentError: HealthKitQueryError(
+                error: HealthKitQueryExecutionError.make(.timedOut), isRecoverable: true
+            ),
+            vaultPath: "/tmp/LosslessTimeout"
+        )
+        XCTAssertEqual(result.completedDates ?? [], [])
+        XCTAssertFalse(result.didCompleteAllRequestedDates)
+        XCTAssertEqual(result.primaryFailureReason, .healthKitError)
+        XCTAssertTrue(fileSystem.files.isEmpty)
+    }
+
+    @MainActor
+    func testBackgroundLosslessPermanentFailureStillCompletesDate() async {
+        let (result, fileSystem, _) = await runLosslessBackgroundExport(
+            attachmentError: HealthKitQueryError(
+                domain: "AttachmentFixture", code: 41, description: "not authorized"
+            ),
+            vaultPath: "/tmp/LosslessPermanent"
+        )
+        XCTAssertEqual(result.completedDateCount, 1)
+        XCTAssertTrue(result.didCompleteAllRequestedDates)
+        XCTAssertFalse(fileSystem.files.isEmpty)
+    }
+
+    @MainActor
+    func testBackgroundLosslessRecoveryPreservesLastGoodFileThenWritesCompleteFile() async throws {
+        let vault = makeVaultManager(vaultPath: "/tmp/LosslessRecovery")
+        let (good, fileSystem, _) = await runLosslessBackgroundExport(
+            attachmentError: nil, vaultPath: "", existingVault: vault
+        )
+        XCTAssertTrue(good.isFullSuccess)
+        let path = try XCTUnwrap(fileSystem.files.keys.first { $0.hasSuffix(".json") })
+        fileSystem.files[path] = "LAST GOOD"
+
+        let (transient, _, _) = await runLosslessBackgroundExport(
+            attachmentError: HealthKitQueryError(error: HealthKitFixtures.deviceLockedError),
+            vaultPath: "", existingVault: vault
+        )
+        XCTAssertFalse(transient.didCompleteAllRequestedDates)
+        XCTAssertEqual(fileSystem.files[path], "LAST GOOD")
+
+        let (recovered, _, _) = await runLosslessBackgroundExport(
+            attachmentError: nil, vaultPath: "", existingVault: vault
+        )
+        XCTAssertTrue(recovered.isFullSuccess)
+        XCTAssertNotEqual(fileSystem.files[path], "LAST GOOD")
+    }
+
+    @MainActor
+    func testForegroundLosslessTransientFailureStillWritesFileWithWarnings() async {
+        let (result, fileSystem, _) = await runLosslessBackgroundExport(
+            attachmentError: HealthKitQueryError(error: HealthKitFixtures.deviceLockedError),
+            vaultPath: "/tmp/LosslessForeground",
+            background: false
+        )
+        XCTAssertEqual(result.successCount, 1)
+        XCTAssertFalse(fileSystem.files.isEmpty)
+    }
+
     @MainActor
     func testExportDatesBackground_marksNoDataDatesComplete() async {
         let firstDate = HealthKitFixtures.referenceDate

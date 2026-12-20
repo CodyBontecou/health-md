@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Tanılama</string>
+    <string name="diagnostics_entry">Yerel teknik olayları incele ve neyin paylaşılacağını seç</string>
+    <string name="diagnostics_recording">Yerel kayıt</string>
+    <string name="diagnostics_privacy">Tanılama verileri siz kaydedene veya paylaşana kadar bu cihazda kalır. Operasyonel olaylar sağlık değerlerini, sağlık kaydı kimliklerini, istenen sağlık tarihlerini, yolları, uç noktaları ve kimlik bilgilerini içermez. Anonim değildirler.</string>
+    <string name="diagnostics_enabled">Operasyonel olayları kaydet</string>
+    <string name="diagnostics_retention">Ayrıntı düzeyi yalnızca detayı değiştirir; sağlık içeriği toplama izni vermez. Saklama: en fazla 7 gün / 20 MiB. Otomatik yükleme yok.</string>
+    <string name="diagnostics_start_private">Özel bağlamı 15 dakika kaydet</string>
+    <string name="diagnostics_stop_private">Özel kaydı durdur</string>
+    <string name="diagnostics_private_description">V1 özel bağlamı, mümkün olduğunda eş adlarını kaydeder. Sağlık verilerini, kimlik bilgilerini veya rastgele hata metinlerini yakalamaz. Özel bölümler, uygulamaya sonraki erişimde 24 saat içinde sona erer.</string>
+    <string name="diagnostics_private_until">Özel kaydın bitişi: %1$s</string>
+    <string name="diagnostics_clear">Tüm tanılamaları temizle</string>
+    <string name="diagnostics_clear_question">Yerel olaylar, hazırlanan paketler ve ek kopyaları silinsin mi? Bu işlem özel kaydı durdurur. Dışa aktarılan dosyalar ve paylaşılan kopyalar etkilenmez.</string>
+    <string name="diagnostics_select">Olayları seç</string>
+    <string name="diagnostics_hour">Son saat</string>
+    <string name="diagnostics_day">Son 24 saat</string>
+    <string name="diagnostics_week">Son 7 gün</string>
+    <string name="diagnostics_operation">İşlem UUID\'si (isteğe bağlı)</string>
+    <string name="diagnostics_include_private">Kaydedilen özel bağlamı dahil et</string>
+    <string name="diagnostics_search">Olay kimliklerini veya alanları ara</string>
+    <string name="diagnostics_refresh">Olayları yenile</string>
+    <string name="diagnostics_summary">Olay: %1$d · Oturum kaybı: %2$d · Geçersiz: %3$d · Kısaltılan: %4$s</string>
+    <string name="diagnostics_view_limit">Eşleşen en yeni 100 olay gösteriliyor. Paket, seçilen anlık görüntüyü ve en fazla 10.000 olayı içerir; kısaltma varsa belirtilir.</string>
+    <string name="diagnostics_attachments">İsteğe bağlı ekler</string>
+    <string name="diagnostics_attachment_description">Sağlık dışa aktarımları veya ekran görüntüleri dahil mevcut dosyaları ekleyin. Özgün baytlar değiştirilmeden kopyalanır ve TEMİZLENMEZ. Kaynak dosya adları dahil edilir. Yeni sağlık verisi okunmaz. Sınır: 50 dosya / 100 MiB.</string>
+    <string name="diagnostics_choose">Dosya seç…</string>
+    <string name="diagnostics_remove">%1$s öğesini kaldır</string>
+    <string name="diagnostics_prepare">Paketi hazırla</string>
+    <string name="diagnostics_review">Hazırla ve incele</string>
+    <string name="diagnostics_frozen">Dondurulmuş anlık görüntü. Olay: %1$d. Sağlık içeriği: %2$s. ZIP şifrelenmez.</string>
+    <string name="diagnostics_reviewed">Paylaşmak istediğim dosyaları inceledim</string>
+    <string name="diagnostics_share">İncelenen ZIP\'i paylaş</string>
+    <string name="diagnostics_save">İncelenen ZIP\'i kaydet</string>
+    <string name="diagnostics_share_question">Bu tanılama paketi paylaşılsın mı?</string>
+    <string name="diagnostics_share_warning">ZIP şifrelenmez. Dahil edilen özel bağlam ve ekler sağlık verilerini veya gizli bilgileri açığa çıkarabilir. Herkese açık GitHub/Discord gönderilerine herkes erişebilir. Hedef kendi kopyalarını kontrol eder; Health.md bunları geri çağıramaz.</string>
+    <string name="diagnostics_share_confirm">Bu paketi paylaş</string>
+    <string name="diagnostics_bundle_retention">Yerel paketler, uygulamaya sonraki erişimde 24 saat içinde sona erer ve yalnızca en yeni 3 paket saklanır. Kaydedilen veya paylaşılan kopyaların kendi saklama süreleri vardır.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Önizleme 128 KiB\'de kesildi. Dosyanın tamamı ZIP içinde duruyor.]</string>
+    <string name="diagnostics_failure">Tanılama işlemi başarısız oldu. Dosya erişimini ve yerel depolamayı kontrol edin, ardından yeniden hazırlayıp inceleyin.</string>
+    <string name="diagnostics_invalid_operation">İşlem kimliği bir UUID olmalıdır.</string>
+</resources>

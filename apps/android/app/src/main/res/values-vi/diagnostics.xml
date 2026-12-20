@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_title">Chẩn đoán</string>
+    <string name="diagnostics_entry">Xem các sự kiện kỹ thuật cục bộ và chọn nội dung để chia sẻ</string>
+    <string name="diagnostics_recording">Ghi cục bộ</string>
+    <string name="diagnostics_privacy">Dữ liệu chẩn đoán được giữ trên thiết bị này cho đến khi bạn lưu hoặc chia sẻ. Các sự kiện vận hành không bao gồm giá trị sức khỏe, ID bản ghi sức khỏe, ngày sức khỏe được yêu cầu, đường dẫn, điểm cuối và thông tin xác thực. Chúng không ẩn danh.</string>
+    <string name="diagnostics_enabled">Ghi sự kiện vận hành</string>
+    <string name="diagnostics_retention">Mức chi tiết chỉ thay đổi độ chi tiết, không phải quyền thu thập nội dung sức khỏe. Lưu giữ: tối đa 7 ngày / 20 MiB. Không tự động tải lên.</string>
+    <string name="diagnostics_start_private">Ghi ngữ cảnh riêng tư trong 15 phút</string>
+    <string name="diagnostics_stop_private">Dừng ghi riêng tư</string>
+    <string name="diagnostics_private_description">Ngữ cảnh riêng tư V1 ghi lại tên thiết bị ngang hàng nếu có. Không ghi dữ liệu sức khỏe, thông tin xác thực hoặc văn bản lỗi tùy ý. Các đoạn riêng tư hết hạn trong vòng 24 giờ ở lần truy cập ứng dụng tiếp theo.</string>
+    <string name="diagnostics_private_until">Ghi riêng tư hết hạn: %1$s</string>
+    <string name="diagnostics_clear">Xóa toàn bộ dữ liệu chẩn đoán</string>
+    <string name="diagnostics_clear_question">Xóa các sự kiện cục bộ, gói đã chuẩn bị và bản sao tệp đính kèm? Thao tác này sẽ dừng ghi riêng tư. Các tệp đã xuất và bản sao đã chia sẻ không bị ảnh hưởng.</string>
+    <string name="diagnostics_select">Chọn sự kiện</string>
+    <string name="diagnostics_hour">1 giờ qua</string>
+    <string name="diagnostics_day">24 giờ qua</string>
+    <string name="diagnostics_week">7 ngày qua</string>
+    <string name="diagnostics_operation">UUID thao tác (tùy chọn)</string>
+    <string name="diagnostics_include_private">Bao gồm ngữ cảnh riêng tư đã ghi</string>
+    <string name="diagnostics_search">Tìm ID sự kiện hoặc trường</string>
+    <string name="diagnostics_refresh">Làm mới sự kiện</string>
+    <string name="diagnostics_summary">Sự kiện: %1$d · Bị bỏ trong phiên: %2$d · Không hợp lệ: %3$d · Bị cắt bớt: %4$s</string>
+    <string name="diagnostics_view_limit">Hiển thị 100 sự kiện khớp mới nhất. Gói bao gồm ảnh chụp đã chọn, tối đa 10.000 sự kiện; mọi phần bị cắt bớt đều được ghi rõ.</string>
+    <string name="diagnostics_attachments">Tệp đính kèm tùy chọn</string>
+    <string name="diagnostics_attachment_description">Thêm bất kỳ tệp hiện có nào, kể cả bản xuất dữ liệu sức khỏe hoặc ảnh chụp màn hình. Dữ liệu gốc được sao chép nguyên vẹn và KHÔNG được lọc. Tên tệp nguồn được đưa vào. Không đọc thêm dữ liệu sức khỏe mới. Giới hạn: 50 tệp / 100 MiB.</string>
+    <string name="diagnostics_choose">Chọn tệp…</string>
+    <string name="diagnostics_remove">Xóa %1$s</string>
+    <string name="diagnostics_prepare">Chuẩn bị gói</string>
+    <string name="diagnostics_review">Chuẩn bị và xem lại</string>
+    <string name="diagnostics_frozen">Ảnh chụp cố định. Sự kiện: %1$d. Nội dung sức khỏe: %2$s. ZIP không được mã hóa.</string>
+    <string name="diagnostics_reviewed">Tôi đã xem lại các tệp muốn chia sẻ</string>
+    <string name="diagnostics_share">Chia sẻ ZIP đã xem lại</string>
+    <string name="diagnostics_save">Lưu ZIP đã xem lại</string>
+    <string name="diagnostics_share_question">Chia sẻ gói chẩn đoán này?</string>
+    <string name="diagnostics_share_warning">ZIP không được mã hóa. Ngữ cảnh riêng tư và tệp đính kèm có thể làm lộ dữ liệu sức khỏe hoặc bí mật. Bài đăng công khai trên GitHub/Discord có thể bị bất kỳ ai truy cập. Nơi nhận tự kiểm soát các bản sao của họ; Health.md không thể thu hồi.</string>
+    <string name="diagnostics_share_confirm">Chia sẻ gói này</string>
+    <string name="diagnostics_bundle_retention">Gói cục bộ hết hạn trong vòng 24 giờ ở lần truy cập ứng dụng tiếp theo và chỉ giữ 3 gói mới nhất. Bản sao đã lưu hoặc chia sẻ có thời hạn lưu giữ riêng.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Bản xem trước bị cắt ở 128 KiB. Tệp gốc đầy đủ vẫn nằm trong ZIP.]</string>
+    <string name="diagnostics_failure">Thao tác chẩn đoán không thành công. Hãy kiểm tra quyền truy cập tệp và bộ nhớ cục bộ, rồi chuẩn bị và xem lại.</string>
+    <string name="diagnostics_invalid_operation">ID thao tác phải là UUID.</string>
+</resources>

@@ -466,4 +466,12 @@
     <plurals name="composer_preview_more_changes">
         <item quantity="other">还有 %1$d 项</item>
     </plurals>
+    <string name="day_page_view_source">来源</string>
+    <string name="day_page_view_obsidian">Obsidian</string>
+    <string name="obsidian_preview_subtitle">由 Obsidian 的 Health.md 可视化插件呈现。</string>
+    <string name="obsidian_preview_no_data">此文件没有可可视化的 Health.md 数据。</string>
+    <string name="obsidian_preview_unavailable">可视化不可用。</string>
+    <string name="obsidian_preview_rollup_only">此图表需要 Health.md 汇总摘要。</string>
+    <string name="obsidian_preview_multi_day_only">此图表用于比较多天数据；这条笔记只有一天。</string>
+    <string name="obsidian_preview_needs_samples">此图表需要这条笔记中没有的样本行。</string>
 </resources>

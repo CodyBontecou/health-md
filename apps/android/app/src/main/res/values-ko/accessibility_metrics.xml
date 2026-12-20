@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_metrics_expand_category">%1$s 펼치기</string>
+    <string name="a11y_metrics_collapse_category">%1$s 접기</string>
+    <string name="a11y_metrics_expanded">펼쳐짐</string>
+    <string name="a11y_metrics_collapsed">접힘</string>
+    <string name="a11y_metrics_category_selection">%1$s의 모든 지표</string>
+</resources>

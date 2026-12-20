@@ -9,7 +9,7 @@ platform: apple
 related:
   - export-apple-health-workouts
   - export-apple-health-steps-data
-  - apple-health-to-excel
+  - apple-watch-calories-active-resting-export
 draft: false
 verified: "2026-11-25"
 verified_by: "Claude (agent)"
@@ -59,7 +59,7 @@ Each ring maps to these Health.md metrics, per the [metric catalog](/docs/refere
 
 | Ring | Health.md metric | Key | Unit | Daily value |
 | --- | --- | --- | --- | --- |
-| Move | Active Energy | `active_calories` | kcal | Sum |
+| Move | Active Energy ([what it means and how accurate it is](/blog/apple-watch-calories-active-resting-export/)) | `active_calories` | kcal | Sum |
 | Exercise | Exercise Time | `exercise_minutes` | min | Sum |
 | Stand | Stand Hours | `stand_hours` | hours | Count of hours with a stand |
 | Stand (minutes) | Stand Time | `stand_time_minutes` | min | Sum |

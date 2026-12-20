@@ -1749,4 +1749,11 @@
     <string name="trial_reminder_title">O teste do Health.md termina em breve</string>
     <string name="trial_reminder_body">Seu teste gratuito termina em %1$s. Você será cobrado %2$s, a menos que cancele antes no Google Play.</string>
     <string name="trial_reminder_body_no_price">Seu teste gratuito termina em %1$s. Sua assinatura começará então, a menos que cancele antes no Google Play.</string>
+    <string name="onboarding_daily_choice_label">Como pagar</string>
+    <string name="onboarding_daily_choice_trial_title">7 dias grátis, depois anual</string>
+    <string name="onboarding_daily_choice_trial_detail">Lembrete no dia 5, cancele quando quiser.</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Pague uma vez. Sem assinatura, nada para cancelar.</string>
+    <string name="onboarding_daily_own_it">Seja o dono</string>
+    <string name="onboarding_daily_timeline_lifetime">Hoje · Cobrança única pelo Google Play, depois as notas diárias são ativadas</string>
+    <string name="onboarding_daily_buy_lifetime">Comprar vitalício · %1$s</string>
 </resources>

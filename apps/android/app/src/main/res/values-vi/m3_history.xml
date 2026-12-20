@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_history_status_success">Thành công</string>
+    <string name="m3_history_status_partial">Một phần</string>
+    <string name="m3_history_status_failed">Thất bại</string>
+</resources>

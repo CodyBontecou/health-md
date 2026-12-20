@@ -1,7 +1,8 @@
 import Foundation
 
 /// Converts already-captured canonical HealthKit records into bounded report observations.
-/// It never pairs blood pressure components by timestamp or value.
+/// Blood pressure comes from correlations, or from exact-pair compatibility samples (see
+/// `BloodPressureSampleValue.pairStandalone`); it never pairs by value or approximate time.
 nonisolated struct AppleClinicianReportSourceAdapter {
     private static let identifiers: [String: ReportMetric] = [
         "HKQuantityTypeIdentifierHeartRate": .heartRate,
@@ -191,6 +192,23 @@ nonisolated struct AppleClinicianReportSourceAdapter {
         add(.bloodGlucose, data.vitals.bloodGlucoseSamples)
         add(.oxygenSaturation, data.vitals.bloodOxygenSamples)
         add(.respiratoryRate, data.vitals.respiratoryRateSamples)
+
+        // Readings written as standalone systolic/diastolic samples have no correlation, so
+        // they are absent from the canonical records. Add pairs not already represented.
+        guard configuration.selectedMetrics.contains(.bloodPressure) else { return }
+        let known = Set(values.bloodPressure.compactMap(\.stableID))
+        for sample in data.vitals.bloodPressureSamples {
+            let stableID = sample.correlationUUID.map { "healthkit:\($0.uuidString)" }
+            if let stableID, known.contains(stableID) { continue }
+            canonicalMetrics.insert(.bloodPressure)
+            values.bloodPressure.append(BloodPressureReportObservation(
+                timestamp: sample.startDate,
+                systolic: sample.systolic,
+                diastolic: sample.diastolic,
+                stableID: stableID,
+                source: source(sample.sourceRevision, device: sample.device, metadata: stringMetadata(sample.metadata), copy: copy)
+            ))
+        }
     }
 
     private func addFallbacks(

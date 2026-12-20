@@ -61,6 +61,8 @@ internal object OnboardingTestTags {
     const val DRIVE_ERROR = "onboarding.driveError"
     const val RESTORE = "onboarding.restore"
     const val DAILY_ERROR = "onboarding.dailyError"
+    const val DAILY_CHOICE_TRIAL = "onboarding.dailyChoice.trial"
+    const val DAILY_CHOICE_LIFETIME = "onboarding.dailyChoice.lifetime"
 }
 
 /**

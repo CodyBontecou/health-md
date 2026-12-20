@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_frontmatter_add_custom_field">Legg til egendefinert felt</string>
+    <string name="a11y_frontmatter_add_placeholder_field">Legg til plassholderfelt</string>
+    <string name="a11y_frontmatter_delete_custom_field">Slett egendefinert felt %1$s</string>
+    <string name="a11y_frontmatter_delete_placeholder_field">Slett plassholderfelt %1$s</string>
+</resources>

@@ -37,6 +37,8 @@ Apple's [Health data instructions](https://support.apple.com/guide/iphone/share-
 
 For source-record archives, read the [format guide](/docs/format/) and [canonical record reference](/docs/reference/canonical-healthkit-records/) first.
 
+To compare your weight trend with Apple Watch calories, see the [calories-vs-weight check](/blog/apple-watch-calories-active-resting-export/).
+
 ## Find weight in Apple's export.xml
 
 Apple defines [body mass](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/bodymass) as discrete measurements, and they appear in the archive as `<Record>` elements. This fictional excerpt uses only attributes that the export DTDs declare for `Record` (`type`, `sourceName`, `unit`, `creationDate`, `startDate`, `endDate`, `value`):
@@ -107,7 +109,7 @@ Use `body.weight` with the unit metadata in your actual file. The example uses M
 
 If a scale app (Withings, RENPHO, Zepp Life and others) never shared a reading to Apple Health, neither Apple's archive nor a Health.md export will contain it. Use that app's own export instead:
 
-- Withings: [sharing eligibility and export guide](/blog/export-withings-data/)
+- Withings: [sharing eligibility and export guide](/blog/export-withings-data/) and [Apple Health sync walkthrough](/blog/withings-to-apple-health/)
 - RENPHO: [RENPHO export guide](/blog/export-renpho-data/)
 - Zepp Life and Amazfit: [Zepp and Amazfit export guide](/blog/export-zepp-amazfit-data/)
 

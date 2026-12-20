@@ -82,6 +82,8 @@ Files are written to a folder you choose, using the local folder export workflow
 
 For related nightly metrics, see the [respiratory rate guide](/blog/export-apple-health-respiratory-rate/), the [sleep data guide](/blog/export-apple-health-sleep-data/) and the [blood oxygen guide](/blog/export-apple-watch-blood-oxygen/). The [Apple Health export overview](/apple-health-export/) covers the basics.
 
+Another archive-only Apple Watch alert is covered in the [hypertension notifications guide](/blog/export-apple-watch-hypertension-notifications/).
+
 ## Sharing with a clinician
 
 Apple says that if you get a notification, you can share a detailed report with your provider: scroll down and tap **Export PDF**. Apple's Watch guide says the notification includes a PDF to bring to your healthcare provider. For other Health data as a PDF, see [exporting Apple Health data as a PDF](/blog/export-apple-health-data-pdf/).

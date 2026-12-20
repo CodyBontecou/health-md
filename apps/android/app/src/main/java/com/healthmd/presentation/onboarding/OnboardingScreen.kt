@@ -180,6 +180,9 @@ fun OnboardingScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    // Anonymous setup counts (Play): each step records once when it appears.
+    LaunchedEffect(state.step) { viewModel.onStepShown(state.step) }
+
     // Make it daily has no Back: the export already happened. Other steps step back in place.
     BackHandler(enabled = state.step != OnboardingStep.WELCOME) {
         viewModel.back()
@@ -304,7 +307,7 @@ fun OnboardingScreen(
                 actionError = state.healthConnectActionError,
                 onDismissError = viewModel::clearHealthConnectActionError,
                 onConnect = connectHealth,
-                onSkip = viewModel::next,
+                onSkip = viewModel::skipHealth,
                 onBack = { viewModel.back() },
             )
             OnboardingStep.FOLDER -> FolderStep(
@@ -330,8 +333,8 @@ fun OnboardingScreen(
                 onPickFolder = { pickFolder(true) },
                 onAddEndpoint = endpointsViewModel::openNew,
                 onEditEndpoint = { state.apiEndpoint?.let { endpointsViewModel.openEdit(it.id) } },
-                onContinue = viewModel::next,
-                onSkip = viewModel::next,
+                onContinue = viewModel::continueFromFolder,
+                onSkip = viewModel::skipFolder,
                 onBack = { viewModel.back() },
             )
             OnboardingStep.FIRST_NOTE -> FirstNoteStep(
@@ -350,31 +353,47 @@ fun OnboardingScreen(
                         FirstNoteAction.Finish, FirstNoteAction.FreeUsed -> viewModel.onNotesSaved(null)
                     }
                 },
-                onContinueWithoutSaving = { viewModel.onNotesSaved(null) },
+                onContinueWithoutSaving = viewModel::continueWithoutSaving,
                 onBack = { viewModel.back() },
             )
-            OnboardingStep.DAILY -> DailyStep(
+            OnboardingStep.DAILY -> {
+            var confirmLifetime by rememberSaveable { mutableStateOf(false) }
+            val startPurchase = {
+                viewModel.clearPurchaseError()
+                withNotificationPrompt {
+                    withBackgroundAccess {
+                        viewModel.registerTrialCompletion(onComplete)
+                        context.findActivity()?.let(viewModel::startDailyPurchase)
+                    }
+                }
+            }
+            if (confirmLifetime) {
+                com.healthmd.presentation.paywall.LifetimeWarningDialog(
+                    onConfirm = { confirmLifetime = false; startPurchase() },
+                    onDismiss = { confirmLifetime = false },
+                )
+            }
+            DailyStep(
                 savedNoteCount = state.savedNoteCount,
                 destinationLabel = state.destinationLabel,
                 offer = OnboardingFlow.dailyOffer(viewModel.distributionPolicy, state.hasPaidAccess),
                 trialOffer = state.trialOffer,
+                lifetimeOffer = state.lifetimeOffer,
+                choice = state.dailyChoice,
+                onChoose = viewModel::selectDailyChoice,
                 purchasesAvailable = state.purchasesAvailable,
                 isBusy = state.isPurchasing || state.isRestoring || state.isCompleting,
                 isRestoring = state.isRestoring,
                 errorMessage = OnboardingFlow.dailyErrorMessage(state.purchaseError, state.restoreAttempted),
                 onStartTrial = {
-                    viewModel.clearPurchaseError()
-                    withNotificationPrompt {
-                        withBackgroundAccess {
-                            viewModel.registerTrialCompletion(onComplete)
-                            context.findActivity()?.let(viewModel::startTrial)
-                        }
-                    }
+                    val buysLifetime = state.dailyChoice == DailyChoice.LIFETIME && state.lifetimeOffer != null
+                    if (buysLifetime && state.warnBeforeLifetime) confirmLifetime = true else startPurchase()
                 },
                 onRestore = viewModel::restorePurchases,
                 onEnable = { withBackgroundAccess { viewModel.enableDailyAndFinish(onComplete) } },
                 onNotNow = { viewModel.skipDaily(onComplete) },
             )
+            }
         }
     }
 }

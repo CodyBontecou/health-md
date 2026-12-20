@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="m3_tools_diagnostics_verbosity">Detaljnivå</string>
+    <string name="m3_tools_diagnostics_subsystem">Delsystem</string>
+    <string name="m3_tools_diagnostics_time_range">Tidsintervall</string>
+    <string name="m3_tools_diagnostics_events">Senaste händelser</string>
+    <string name="m3_tools_diagnostics_files">Paketfiler</string>
+    <string name="m3_tools_direct_cli_pairing">Para med din dator</string>
+    <string name="m3_tools_direct_cli_manual">Ange manuellt</string>
+    <string name="m3_tools_direct_cli_computer">Parad dator</string>
+    <string name="m3_tools_direct_cli_export">Exportera</string>
+    <string name="m3_tools_clinic_title">Klinikåtkomst</string>
+    <string name="m3_tools_clinic_intro">Din klinik kan sponsra leverans till sin godkända slutpunkt. Du väljer vad som delas. Andra exportmål kräver din egen Health.md-åtkomst.</string>
+    <string name="m3_tools_clinic_storage_unavailable">Lås upp telefonen och försök igen. Klinikåtkomsten kunde inte läsas säkert.</string>
+    <string name="m3_tools_clinic_fallback_name">Klinik</string>
+    <string name="m3_tools_clinic_sharing">Delning</string>
+    <string name="m3_tools_clinic_allow_sharing">Tillåt delning med den här kliniken</string>
+    <string name="m3_tools_clinic_sharing_description">Endast de mätvärden och datum du väljer i Health.md skickas. Schemaläggning använder ditt sparade urval. Om du stänger av delning stoppas framtida uppladdningar till kliniken, men kopior som kliniken redan har fått raderas inte.</string>
+    <string name="m3_tools_clinic_upload_token">Klinikens uppladdningstoken (valfritt)</string>
+    <string name="m3_tools_clinic_upload_token_description">Om din klinik ger dig en personlig uppladdningstoken anger du den här. Den lagras säkert och används bara för klinikens godkända slutpunkt.</string>
+    <string name="m3_tools_clinic_use_destination">Använd klinikens mål</string>
+    <string name="m3_tools_clinic_sync_requests">Synkroniseringsbegäranden</string>
+    <string name="m3_tools_clinic_allow_sync">Tillåt synkroniseringsbegäranden från den här kliniken</string>
+    <string name="m3_tools_clinic_sync_description">Din klinik kan skicka en avisering och be om dina senaste data. Inget skickas förrän du trycker på den; då delas gårdagen och dagen i dag med kliniken. Om du stänger av detta stoppas nya begäranden.</string>
+    <string name="m3_tools_clinic_invitation">Inbjudan</string>
+    <string name="m3_tools_clinic_invitation_code">Inbjudningskod</string>
+    <string name="m3_tools_clinic_accept_invitation">Acceptera inbjudan</string>
+    <string name="m3_tools_clinic_not_configured">Klinikåtkomst är inte konfigurerad i den här versionen av Health.md.</string>
+    <string name="m3_tools_clinic_enrollment_pending">Din inbjudan är sparad säkert. Försök igen för att slutföra registreringen; du behöver ingen ny kod.</string>
+    <string name="m3_tools_clinic_retry_enrollment">Försök registrera igen</string>
+    <string name="m3_tools_clinic_refresh">Uppdatera klinikåtkomst</string>
+    <string name="m3_tools_clinic_disconnect_clinic">Koppla från kliniken</string>
+    <string name="m3_tools_clinic_error">Det gick inte att uppdatera klinikåtkomsten. Kontrollera anslutningen eller försök igen med din sparade registrering.</string>
+    <string name="m3_tools_clinic_disconnect_question">Koppla från den här kliniken?</string>
+    <string name="m3_tools_clinic_disconnect_body">Kliniksponsrad delning upphör. Din egen köpta åtkomst och dina lokala hälsodata finns kvar.</string>
+    <string name="m3_tools_clinic_disconnect">Koppla från</string>
+    <string name="m3_tools_clinic_sync_sharing_required">Tillåt först delning med den här kliniken.</string>
+    <string name="m3_tools_clinic_sync_push_unavailable">Synkroniseringsbegäranden är inte tillgängliga i den här versionen av Health.md.</string>
+    <string name="m3_tools_clinic_sync_notifications_denied">Behörighet för aviseringar beviljades inte. Tillåt aviseringar för Health.md i Inställningar.</string>
+    <string name="m3_tools_clinic_sync_wake_service">Aviseringstjänsten är inte tillgänglig. Försök igen senare.</string>
+    <string name="m3_tools_clinic_sync_clinic_unreachable">Det gick inte att nå kliniken. Försök igen senare.</string>
+    <string name="m3_tools_clinic_sync_storage">Lås upp telefonen och försök igen. Begäransnyckeln kunde inte lagras säkert.</string>
+</resources>
