@@ -16,3 +16,7 @@ The initial submission recipe is pinned to `android/v3.5.8` (version code 54), t
 5. attach the resulting fdroiddata merge-request URL and build logs to the Android release record.
 
 No Play credentials, OAuth/API properties, Cloudflare tokens, signing files, or private Gradle properties are part of the recipe.
+
+## Publication status
+
+As of 2026-12-20 the app is **not yet listed** on F-Droid. The recipe is submitted as fdroiddata merge request !60051 and was last revised for reviewer feedback in #662; the Fastlane listing requested by the reviewer is in `../fastlane/metadata/android/` (#663). The remaining blocker is the fdroiddata review/merge, which only F-Droid maintainers can complete. Next step: re-sync the merge request with this directory's recipe, answer any new reviewer comments, and once it merges, link the F-Droid listing from the READMEs and website. Until then, [build from source](../README.md#build-and-sideload-the-free-f-droid-variant).
