@@ -21,12 +21,12 @@ tags:
   - weight
 ---
 
-**How do I connect Withings to Health Connect? Yes, you can: in the Withings app go to Profile → Settings (gear icon) → Export health data to Health Connect, tap Next, choose categories under Edit Permissions → Withings, tap Allow, then Done.** One catch: per Withings' [Health Connect policy notice](https://support.withings.com/hc/en-us/articles/23104637348241-Partner-Apps-What-is-Health-Connect), accounts created **on or after October 13, 2026** need an active Withings+ subscription to export data to third-party apps; accounts created before that date are exempt. I checked the Withings pages on 2026-12-20. If Withings changes the notice, trust the notice over this page.
+**How do I connect Withings to Health Connect? Yes, you can: in the Withings app go to Profile → Settings (gear icon) → Export health data to Health Connect, tap Next, choose categories under Edit Permissions → Withings, tap Allow, then Done.** One catch: per Withings' [Health Connect policy notice](https://support.withings.com/hc/en-us/articles/23104637348241-Partner-Apps-What-is-Health-Connect), accounts created **on or after October 13, 2026** need an active Withings+ subscription to export data to third-party apps; accounts created before that date are exempt. These claims rest on Withings pages last read on 2026-12-15 (see our [Apple Health guide](/blog/withings-to-apple-health/)); I did not re-read them on the publish date. If Withings changes the notice, trust the notice over this page.
 
 Quick eligibility check:
 
 - Account created **before** October 13, 2026: the Withings+ rule does not apply to you.
-- Account created **on or after** October 13, 2026: Withings+ is needed for the sync. Withings' pages I checked show no price, so none is given here.
+- Account created **on or after** October 13, 2026: Withings+ is needed for the sync. The Withings pages I relied on show no price, so none is given here.
 
 On an iPhone instead? See [Connect Withings to Apple Health](/blog/withings-to-apple-health/).
 

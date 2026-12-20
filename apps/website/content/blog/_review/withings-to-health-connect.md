@@ -1,6 +1,6 @@
 # Connect Withings to Health Connect claim verification
 
-Verified: 2026-12-20 by Claude (agent), method: traced. No Withings device, Android flow or Health.md export was run. Withings pages could not be re-fetched in this pass; claims reuse wording verified in _review/withings-to-apple-health.md and _review/export-withings-data.md and the issue brief.
+Verified: 2026-12-20 by Claude (agent), method: traced (the claim wording was traced against earlier ledgers and the brief on this date; the Withings pages themselves were not re-fetched). Withings pages were last read 2026-12-15 (_review/withings-to-apple-health.md) and 2026-10-30 (_review/export-withings-data.md). No Withings device, Android flow or Health.md export was run.
 
 ## Claims
 
