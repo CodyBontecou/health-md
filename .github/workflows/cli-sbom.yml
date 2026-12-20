@@ -59,7 +59,7 @@ jobs:
           echo "SBOM_SOURCE=$source_dir" >> "$GITHUB_ENV"
 
       - name: Generate SPDX SBOM
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: ${{ env.SBOM_SOURCE }}
           format: spdx-json
@@ -68,7 +68,7 @@ jobs:
           upload-release-assets: false
 
       - name: Generate CycloneDX SBOM
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: ${{ env.SBOM_SOURCE }}
           format: cyclonedx-json
