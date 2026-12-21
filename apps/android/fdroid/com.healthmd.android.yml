@@ -58,7 +58,14 @@ Builds:
       - fdroid
     rm:
       - apps/android/wear
-      - apps/apple
+      - apps/apple/.ci
+      - apps/apple/.gitignore
+      - apps/apple/[!H]*
+      - apps/apple/HealthMd?*
+      - apps/apple/HealthMd/[!i]*
+      - apps/apple/HealthMd/iOS/[!R]*
+      - apps/apple/HealthMd/iOS/ReleaseNotes.swift
+      - apps/apple/HealthMd/iOS/Resources/ReleaseNotes
       - apps/website
     prebuild: sed -i -e '/include(":wear")/d' ../settings.gradle.kts
     build:
