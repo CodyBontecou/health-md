@@ -1,0 +1,1 @@
+ייצאו נתוני Health Connect לקובצי Markdown, CSV, JSON או Obsidian שבשליטתכם.

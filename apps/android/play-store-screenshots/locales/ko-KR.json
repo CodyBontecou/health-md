@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "ko-KR",
+  "status": "reviewed",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "나를 텍스트 파일로.",
+      "supportingLine": "Health.md가 Health Connect를 읽고 나의 하루하루를 내 소유의 Markdown, CSV, JSON 파일로 기록합니다."
+    },
+    {
+      "id": "interrogate",
+      "headline": "내 몸에 직접 물어보세요.",
+      "supportingLine": "폴더, CLI 또는 API로 건강 파일을 이미 쓰고 있는 AI와 도구에 넘겨 보세요."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "나만의 원소 주기율표.",
+      "supportingLine": "기록할 측정항목을 정확히 고르세요: 수면, 심장, 활동, 활력 징후, 영양 등."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "하루를 항목별로.",
+      "supportingLine": "설정한 일정에 맞춰 데일리 노트가 보관함에 도착합니다. 읽기만 하면 됩니다."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "수면을 핀으로 고정해 자세히 관찰하세요.",
+      "supportingLine": "Health Connect가 기록한 모든 수면 단계를 파일로 저장해 지난 백 번의 밤과 비교할 수 있습니다."
+    },
+    {
+      "id": "quilt",
+      "headline": "한 달을 퀼트처럼.",
+      "supportingLine": "아카이브는 내보낸 모든 날을 보여 주고, 채울 만한 빈칸을 표시합니다."
+    },
+    {
+      "id": "preserved",
+      "headline": "내 기기에 고이 보존합니다.",
+      "supportingLine": "Health Connect 데이터는 휴대폰에서 내 파일로 바로 저장됩니다. Health.md 클라우드를 거치지 않습니다."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "내 수치를 한눈에.",
+      "supportingLine": "아카이브, 활동, 심장, 수면을 보여 주는 홈 화면 위젯."
+    }
+  ]
+}

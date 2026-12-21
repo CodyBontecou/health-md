@@ -10,9 +10,17 @@ import SwiftUI
 /// short delay with the scene active, then asks only if `ReviewManager` says the
 /// usage threshold and cooldown allow it. Anything that interrupts the delay
 /// cancels it; leaving the foreground drops the pending moment.
+///
+/// A second, return-visit moment is armed while the scene is active until this
+/// process has evaluated it once: someone whose latest full success was on an
+/// earlier day (free tier included) may be asked at the first calm moment of the
+/// launch (`ReviewManager.isEligibleForReturnVisitReview`). If the app leaves the
+/// foreground before that moment, it is armed again on the next activation.
 private struct ReviewPromptModifier: ViewModifier {
     @Binding var pending: Bool
     let canPresent: Bool
+
+    @State private var returnVisitPending = false
 
     @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
@@ -22,7 +30,9 @@ private struct ReviewPromptModifier: ViewModifier {
     private var isPresentationAllowed: Bool {
         #if DEBUG
         if MarketingCapture.isActive { return false }
-        if TestMode.isUITesting { return TestMode.reviewPromptScenario == "eligible" }
+        if TestMode.isUITesting {
+            return ["eligible", "returnVisit"].contains(TestMode.reviewPromptScenario ?? "")
+        }
         #else
         if TestMode.isUITesting { return false }
         #endif
@@ -30,7 +40,12 @@ private struct ReviewPromptModifier: ViewModifier {
     }
 
     private var isReady: Bool {
-        pending && canPresent && scenePhase == .active && isPresentationAllowed
+        (pending || returnVisitPending) && canPresent && scenePhase == .active && isPresentationAllowed
+    }
+
+    private func armReturnVisitIfNeeded() {
+        guard scenePhase == .active, !ReviewManager.shared.hasEvaluatedReturnVisit else { return }
+        returnVisitPending = true
     }
 
     func body(content: Content) -> some View {
@@ -42,18 +57,31 @@ private struct ReviewPromptModifier: ViewModifier {
                 } catch {
                     return
                 }
+                let manager = ReviewManager.shared
+                let afterSuccess = pending && manager.isEligibleForReviewRequest
+                let returnVisit = returnVisitPending && manager.isEligibleForReturnVisitReview
+                if returnVisitPending { manager.markReturnVisitEvaluated() }
                 pending = false
-                guard ReviewManager.shared.isEligibleForReviewRequest else { return }
-                ReviewManager.shared.didRequestReview()
+                returnVisitPending = false
+                guard afterSuccess || returnVisit else { return }
+                manager.didRequestReview()
                 requestReview()
             }
+            .onAppear { armReturnVisitIfNeeded() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .background { pending = false }
+                if phase == .background {
+                    pending = false
+                    returnVisitPending = false
+                }
+                if phase == .active { armReturnVisitIfNeeded() }
             }
             #if DEBUG
             .onAppear {
                 if TestMode.isUITesting, TestMode.reviewPromptScenario == "eligible" {
                     ReviewManager.shared.seedEligibleForTesting()
+                }
+                if TestMode.isUITesting, TestMode.reviewPromptScenario == "returnVisit" {
+                    ReviewManager.shared.seedReturnVisitForTesting()
                 }
             }
             #endif
