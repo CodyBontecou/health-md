@@ -213,15 +213,28 @@ jobs:
         if: runner.environment == 'self-hosted'
         run: '"$HOME/ci-hooks/select-xcode.sh" 27.3'
 
-      # Mini only: rustup lives in ci-runner's own ~/.cargo and ~/.rustup (shared defaults); the build
-      # script installs the pinned toolchain and Apple targets there if they are missing.
+      # Mini only: rustup lives in ci-runner's own ~/.cargo and ~/.rustup (the shared defaults, kept
+      # across runs; nothing per run). The first run there installs rustup itself (pinned, checksum-
+      # verified, no PATH/profile edits, no toolchain); the build script then installs the pinned
+      # 1.88.0 toolchain and Apple targets into ~/.rustup if they are missing.
       - name: Check Rust toolchain (mini)
         if: runner.environment == 'self-hosted'
+        timeout-minutes: 15
+        env:
+          RUSTUP_VERSION: 1.29.4
+          RUSTUP_INIT_SHA256: 217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8
         run: |
+          set -euo pipefail
           export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
           if ! command -v rustup >/dev/null 2>&1; then
-            echo "::error::rustup is not installed for ci-runner (expected ~/.cargo/bin/rustup)"
-            exit 1
+            echo "rustup is not installed for $(whoami): installing rustup $RUSTUP_VERSION into ~/.cargo + ~/.rustup"
+            init="$RUNNER_TEMP/rustup-init"
+            curl -fsSL --retry 3 -o "$init" \
+              "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/aarch64-apple-darwin/rustup-init"
+            echo "$RUSTUP_INIT_SHA256  $init" | shasum -a 256 -c -
+            chmod 755 "$init"
+            "$init" -y --no-modify-path --profile minimal --default-toolchain none
+            rm -f "$init"
           fi
           rustup --version
           rustup toolchain list
