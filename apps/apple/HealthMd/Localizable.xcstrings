@@ -155340,6 +155340,83 @@
         }
       }
     },
+  "No vault selected. Open Health.md and choose a vault first." : {
+    "comment" : "App Intents/Shortcuts error: no vault folder selected. Machine-drafted translations; review before release.",
+    "localizations" : {
+      "en" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "No vault selected. Open Health.md and choose a vault first."
+        }
+      },
+      "ar" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "لم يتم اختيار خزنة. افتح Health.md واختر خزنة أولاً."
+        }
+      },
+      "bn" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "কোনো ভল্ট নির্বাচিত নেই। Health.md খুলে প্রথমে একটি ভল্ট বেছে নিন।"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Kein Vault ausgewählt. Öffne Health.md und wähle zuerst einen Vault."
+        }
+      },
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "No se ha seleccionado ninguna bóveda. Abre Health.md y elige una primero."
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Aucun coffre sélectionné. Ouvrez Health.md et choisissez d'abord un coffre."
+        }
+      },
+      "it" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Nessun vault selezionato. Apri Health.md e scegli prima un vault."
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Vault が選択されていません。Health.md を開いて、先に Vault を選択してください。"
+        }
+      },
+      "ko" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "선택된 볼트가 없습니다. Health.md를 열고 먼저 볼트를 선택하세요."
+        }
+      },
+      "nl" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Geen vault geselecteerd. Open Health.md en kies eerst een vault."
+        }
+      },
+      "pt-BR" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "Nenhum cofre selecionado. Abra o Health.md e escolha um cofre primeiro."
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "未选择保险库。请先打开 Health.md 并选择一个保险库。"
+        }
+      }
+    }
+  },
     "No vault selected" : {
       "comment" : "Short error: no vault folder selected",
       "localizations" : {

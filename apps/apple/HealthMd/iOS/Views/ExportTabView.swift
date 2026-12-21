@@ -377,7 +377,7 @@ struct ExportTabView: View {
 
             CompactStatusBadge(
                 icon: "folder.fill",
-                title: vaultManager.isVaultConfigured ? vaultManager.vaultName : "Folder",
+                title: vaultManager.isVaultConfigured ? vaultManager.vaultName : String(localized: "Folder"),
                 statusText: vaultBadgeStatusText,
                 isConnected: vaultManager.destinationState == .available,
                 action: {
@@ -1398,7 +1398,7 @@ struct ExportTabView: View {
     private var previewDestinationLabel: String {
         switch exportTargetSelection {
         case .localIPhoneFolder:
-            return vaultManager.hasVaultSelection ? "iPhone: \(vaultManager.vaultName)" : "iPhone folder"
+            return vaultManager.hasVaultSelection ? "iPhone: \(vaultManager.vaultName)" : String(localized: "iPhone folder")
         case .connectedMac:
             if let path = syncService.macDestinationStatus?.destinationPathForDisplay {
                 return "Mac: \(path)"
