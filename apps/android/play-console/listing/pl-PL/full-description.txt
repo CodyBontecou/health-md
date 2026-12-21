@@ -1,0 +1,45 @@
+Health.md zamienia autoryzowane dane z Android Health Connect w przenośne pliki, które sam wybierasz i kontrolujesz.
+
+EKSPORTUJ DANE Z HEALTH CONNECT PO SWOJEMU
+Twórz czytelne podsumowania Markdown, Obsidian Bases, CSV i JSON lub natywne migawki JSON/NDJSON dostawcy. Wybierz parametry, zakres dat i miejsce docelowe, podejrzyj nazwy i zawartość plików, i eksportuj do lokalnego folderu, vaultu Obsidian, innego dostawcy dokumentów Androida, własnego endpointu API lub sparowanego Health.md CLI. Health.md nie wymaga konta i nie ma chmury na dane o zdrowiu.
+
+PONAD 100 PARAMETRÓW ZDROWOTNYCH
+Eksportuj autoryzowane dane o śnie, krokach, treningach, tętnie, HRV, ciśnieniu krwi, glukozie, saturacji, częstości oddechów, wadze, składzie ciała, odżywianiu, nawodnieniu, mobilności, uważności, zdrowiu reprodukcyjnym i inne rekordy Health Connect. Odmowa dostępu do jednej kategorii nie blokuje eksportu pozostałych.
+
+PODGLĄD, DOSTOSOWANIE I AUTOMATYZACJA
+Wybierz jednostki, formaty, tryby zapisu, układ folderów i szczegółowe próbki. Podejrzyj dokładne ścieżki i zawartość plików przed zapisem. Eksportuj ręcznie lub według harmonogramu do wybranego miejsca, a udane i nieudane eksporty przeglądaj w historii.
+
+ZDROWIE W SKRÓCIE
+Cztery opcjonalne widżety na ekran główny pokazują autoryzowane podsumowania aktywności, snu i serca z małej pamięci podręcznej urządzenia. Dostęp widżetów i odświeżanie w tle kontrolujesz Ty.
+
+OSOBISTA DOKUMENTACJA MEDYCZNA (FHIR)
+Jeśli urządzenie obsługuje Personal Health Record, opcja „Dokumentacja medyczna (FHIR)” zachowuje autoryzowane zasoby medyczne w tym samym archiwum pod Twoją kontrolą. Obsługiwane kategorie:
+
+• Szczepienia i immunizacje
+• Alergie i nietolerancje
+• Choroby i historia listy problemów
+• Wyniki badań laboratoryjnych
+• Leki i recepty
+• Dane osobowe identyfikujące dokumentację
+• Dane lekarzy i ich ról
+• Dane dotyczące ciąży
+• Zabiegi
+• Wywiad społeczny
+• Wizyty i kontakty z placówką
+• Kliniczne parametry życiowe
+
+Każde uprawnienie medyczne służy tylko do odczytu i jest potrzebne, by zlecony przez Ciebie eksport dokumentacji objął daną kategorię FHIR, a nie pominął jej po cichu. Eksporty JSON i natywne dostawcy zachowują dane zasobów FHIR i metadane źródła z Health Connect; podsumowania Markdown i CSV podają liczbę zasobów medycznych w każdej kategorii. W Health Connect możesz odmówić dostępu do każdej kategorii lub go cofnąć; pozostałe eksporty nadal działają.
+
+Health.md nie diagnozuje chorób, nie zaleca leczenia, nie prowadzi opieki klinicznej i nie modyfikuje Health Connect. Dokumentacja medyczna jest odczytywana tylko w celu przenoszenia danych pod Twoją kontrolą i prowadzenia osobistego archiwum.
+
+PRYWATNOŚĆ I KONTROLA
+• Dostęp do Health Connect tylko do odczytu; Health.md nigdy nie zapisuje danych o zdrowiu
+• Brak konta Health.md i chmury na dane o zdrowiu
+• Dane o zdrowiu nie służą do reklam, profilowania, oceny kredytowej, ubezpieczeń ani zatrudnienia
+• Brak zewnętrznych SDK do analityki lub atrybucji
+• Dane o zdrowiu są przetwarzane na urządzeniu i eksportowane tylko tam, gdzie wskażesz
+• Skonfigurowane przez Ciebie endpointy są używane tylko przy eksportach, które sam wysyłasz
+• Uprawnienia możesz w każdej chwili sprawdzić lub cofnąć w Health Connect
+• Ograniczona własna atrybucja instalacji oraz analityka wdrożenia i cen nigdy nie obejmują danych o zdrowiu, szczegółów uprawnień Health Connect, treści eksportów, tekstu konta ani ścieżek plików
+
+Pierwszy eksport jest bezpłatny. Kolejne eksporty wymagają aktywnego okresu próbnego, subskrypcji tygodniowej/rocznej lub dostępu dożywotniego. Uprawnieni nowi subskrybenci otrzymują 7 dni za darmo; potem subskrypcja odnawia się automatycznie po cenie podanej w aplikacji, chyba że anulujesz ją przed końcem okresu próbnego lub bieżącego okresu. Zarządzanie i anulowanie w Google Play. Dostęp dożywotni jest płatny od razu jako jednorazowy zakup, bez okresu próbnego. Dotychczasowy stały dostęp zostaje zachowany.

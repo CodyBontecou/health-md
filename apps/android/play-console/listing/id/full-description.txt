@@ -1,0 +1,45 @@
+Health.md mengubah data Android Health Connect yang Anda izinkan menjadi file portabel yang Anda pilih dan kendalikan sendiri.
+
+EKSPOR DATA HEALTH CONNECT SESUAI KEINGINAN ANDA
+Buat ringkasan Markdown, Obsidian Bases, CSV, dan JSON yang mudah dibaca, atau snapshot JSON/NDJSON dalam format asli penyedia. Pilih metrik, rentang tanggal, dan tujuan, pratinjau nama file dan isinya, lalu ekspor ke folder lokal, vault Obsidian, penyedia dokumen Android lain, endpoint API Anda sendiri, atau Health.md CLI yang dipasangkan. Health.md tidak memerlukan akun dan tidak mengoperasikan cloud data kesehatan.
+
+PILIH DARI 100+ METRIK KESEHATAN
+Ekspor catatan Health Connect yang diizinkan: tidur, langkah, olahraga, detak jantung, HRV, tekanan darah, glukosa darah, saturasi oksigen, laju pernapasan, berat badan, komposisi tubuh, nutrisi, hidrasi, mobilitas, mindfulness, kesehatan reproduksi, dan lainnya. Menolak satu kategori tidak menghalangi ekspor kategori lain yang diizinkan.
+
+PRATINJAU, SESUAIKAN, DAN OTOMATISKAN
+Pilih satuan, format, mode penulisan, susunan folder, dan sampel terperinci. Pratinjau jalur file dan isi persisnya sebelum apa pun ditulis. Jalankan ekspor secara manual atau jadwalkan ke tujuan pilihan Anda, lalu tinjau ekspor yang berhasil dan gagal di riwayat ekspor.
+
+KESEHATAN SEKILAS PANDANG
+Empat widget layar utama opsional menampilkan ringkasan aktivitas, tidur, dan jantung yang diizinkan dari cache kecil di perangkat. Akses widget dan pembaruan latar belakang tetap dalam kendali Anda.
+
+REKAM MEDIS PRIBADI (FHIR)
+Jika perangkat mendukung Personal Health Record, opsi “Rekam medis (FHIR)” memungkinkan Anda menyimpan sumber daya medis yang diizinkan di arsip yang sama dalam kendali Anda. Kategori yang didukung:
+
+• Vaksin dan imunisasi
+• Alergi dan intoleransi
+• Kondisi dan riwayat daftar masalah
+• Hasil laboratorium
+• Obat dan resep
+• Data pribadi untuk mengidentifikasi rekam medis
+• Detail tenaga kesehatan dan perannya
+• Catatan kehamilan
+• Prosedur
+• Riwayat sosial
+• Kunjungan dan pertemuan klinis
+• Tanda vital klinis
+
+Setiap izin medis bersifat hanya-baca dan diminta agar ekspor rekam medis yang Anda minta dapat menyertakan kategori FHIR tersebut, alih-alih diam-diam menghilangkannya. Ekspor JSON dan format asli penyedia mempertahankan data sumber daya FHIR dan metadata sumber yang diberikan Health Connect; ringkasan Markdown dan CSV melaporkan jumlah sumber daya medis per kategori. Anda dapat menolak atau mencabut kategori mana pun di Health Connect, dan ekspor lain yang diizinkan tetap berjalan.
+
+Health.md tidak mendiagnosis penyakit, merekomendasikan pengobatan, mengelola perawatan klinis, atau mengubah Health Connect. Rekam medis hanya dibaca untuk portabilitas data yang Anda kendalikan dan pengelolaan arsip pribadi.
+
+PRIVASI DAN KENDALI
+• Akses Health Connect hanya-baca; Health.md tidak pernah menulis catatan kesehatan
+• Tanpa akun Health.md atau cloud data kesehatan
+• Data kesehatan tidak digunakan untuk iklan, profiling, kredit, asuransi, atau pekerjaan
+• Tanpa SDK analitik atau atribusi pihak ketiga
+• Data kesehatan diproses di perangkat dan hanya diekspor ke tujuan pilihan Anda
+• Endpoint yang Anda konfigurasi hanya dihubungi untuk ekspor yang Anda kirim sendiri
+• Izin dapat ditinjau atau dicabut di Health Connect kapan saja
+• Atribusi pemasangan pihak pertama yang terbatas serta analitik orientasi atau harga tidak pernah menyertakan catatan kesehatan, detail izin Health Connect, isi ekspor, teks akun, atau jalur file
+
+Ekspor pertama Anda gratis. Ekspor berikutnya memerlukan uji coba aktif, langganan mingguan/tahunan, atau akses Lifetime. Pelanggan baru yang memenuhi syarat mendapatkan 7 hari gratis; setelah itu, langganan diperpanjang otomatis dengan harga yang ditampilkan di aplikasi, kecuali dibatalkan sebelum masa uji coba atau periode berjalan berakhir. Kelola atau batalkan di Google Play. Lifetime ditagih langsung sebagai pembelian satu kali, tanpa uji coba. Akses permanen yang sudah ada tetap berlaku.

@@ -1,0 +1,1 @@
+Vie Health Connect -tiedot Markdown-, CSV-, JSON- tai Obsidian-tiedostoiksi.

@@ -1,0 +1,60 @@
+version: 3
+requires:
+  platform: ios
+# ios-review-prompt-return-visit: someone whose latest full export was on an earlier day,
+# free tier included, is asked for an App Store rating at the first calm moment of a launch,
+# with no export in that session and no custom pre-prompt; bringing the same process back
+# to the foreground does not ask again (evaluated once per process, cooldown recorded).
+#
+# Prerequisites: a Debug HealthMd build installed on an iPhone simulator. Synthetic UI-test
+# mode (no HealthKit, test vault). No purchase flag, so this runs as a free user.
+# `-UITEST_REVIEW_PROMPT returnVisit` is Debug-only: at launch it seeds one full success
+# dated yesterday and clears any earlier request. Debug builds show the StoreKit sheet every
+# time it is requested.
+# Side effects: records a review request in the app's UserDefaults (reset by the next seeded
+# launch). Writes no export files.
+# Coordinate exceptions: none.
+steps:
+  - echo: Launch Health.md as a free user with one full export seeded on the
+      previous day. Expect Apple's rating request on Archive without exporting
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+          - -UITEST_REVIEW_PROMPT
+          - returnVisit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Enjoying Health.md?
+      timeoutMs: 10000
+  - tap:
+      text: Not Now
+  - await:
+      hidden:
+        text: Enjoying Health.md?
+  - echo: Background the app and bring it back (same process). Expect Archive and NO
+      second rating request
+  - tool: button
+    args:
+      button: home
+  - tool: launch-app
+    args:
+      bundleId: com.codybontecou.obsidianhealth
+  - await:
+      visible:
+        id: glass.archive.sentence
+      timeout: 10000
+  - wait: 4000
+  - assert:
+      hidden:
+        text: Enjoying Health.md?
