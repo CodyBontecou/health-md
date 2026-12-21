@@ -149,7 +149,7 @@ enum ExportIntentRunner {
                     return await operation()
                 },
                 targetLabel: {
-                    "iPhone: \(vaultManager.vaultName)"
+                    String(localized: "iPhone: \(vaultManager.vaultName)")
                 },
                 makeSettings: {
                     settings

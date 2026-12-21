@@ -1406,11 +1406,11 @@ class SchedulingManager: ObservableObject {
         switch target {
         case .localIPhoneFolder:
             if let destination = scheduledDestinationStore.vault(id: profile?.folderVaultID) {
-                return "iPhone: \(destination.name)"
+                return String(localized: "iPhone: \(destination.name)")
             }
             let vaultManager = VaultManager()
             return vaultManager.hasSavedVaultFolder
-                ? "iPhone: \(vaultManager.vaultName)"
+                ? String(localized: "iPhone: \(vaultManager.vaultName)")
                 : ExportTargetSelection.localIPhoneFolder.title
         case .apiEndpoint:
             if let endpoint = scheduledDestinationStore.apiEndpoint(id: profile?.apiEndpointID) {

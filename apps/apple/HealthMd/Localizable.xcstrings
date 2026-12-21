@@ -155417,6 +155417,83 @@
       }
     }
   },
+  "iPhone: %@" : {
+    "comment" : "History/target label for an export to a folder on this iPhone; %@ is the folder name.",
+    "localizations" : {
+      "en" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "ar" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "bn" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "de" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "es" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "fr" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone : %@"
+        }
+      },
+      "it" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "ja" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "ko" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "nl" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "pt-BR" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone: %@"
+        }
+      },
+      "zh-Hans" : {
+        "stringUnit" : {
+          "state" : "translated",
+          "value" : "iPhone：%@"
+        }
+      }
+    }
+  },
     "No vault selected" : {
       "comment" : "Short error: no vault folder selected",
       "localizations" : {

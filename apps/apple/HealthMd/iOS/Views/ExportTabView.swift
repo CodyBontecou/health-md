@@ -1398,7 +1398,7 @@ struct ExportTabView: View {
     private var previewDestinationLabel: String {
         switch exportTargetSelection {
         case .localIPhoneFolder:
-            return vaultManager.hasVaultSelection ? "iPhone: \(vaultManager.vaultName)" : String(localized: "iPhone folder")
+            return vaultManager.hasVaultSelection ? String(localized: "iPhone: \(vaultManager.vaultName)") : String(localized: "iPhone folder")
         case .connectedMac:
             if let path = syncService.macDestinationStatus?.destinationPathForDisplay {
                 return "Mac: \(path)"
