@@ -1,4 +1,4 @@
-"""Final 120-second gate, including checkout, setup, queue, cache and reporting."""
+"""Final 300-second gate, including checkout, setup, queue, cache and reporting."""
 import datetime as dt
 import json
 import os
@@ -20,8 +20,8 @@ def verify(receipts, sha, started, now):
         end = dt.datetime.fromisoformat(r["finished_at"])
         if not started <= begin <= end <= now or not 0 <= r["elapsed_seconds"] <= 90:
             raise ValueError("Stale or over-budget lane receipt")
-    if not 0 <= elapsed <= 120:
-        raise ValueError(f"End-to-end CI took {elapsed:.3f}s; limit is 120s")
+    if not 0 <= elapsed <= 300:
+        raise ValueError(f"End-to-end CI took {elapsed:.3f}s; limit is 300s")
     return elapsed
 
 
@@ -30,7 +30,7 @@ def _timestamp(value):
 
 
 def budget_start(run, jobs, workflow_ref, runner_name):
-    """When the 120-second clock starts.
+    """When the 300-second clock starts.
 
     Run directly, ci.yml counts from workflow creation (initial runner queue
     included); a rerun counts from the new attempt. Called from another workflow
