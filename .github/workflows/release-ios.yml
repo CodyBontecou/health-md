@@ -341,6 +341,13 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign:,productsign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
           rm "$CERT_PATH"
+
+          # Names and validity of the signing identities this run can use (no secrets). On the mini a
+          # missing chain or trust shows up here as CSSMERR_TP_* instead of later as errSecInternalComponent.
+          echo "Code signing identities in the temp keychain:"
+          security find-identity -p codesigning "$KEYCHAIN_PATH" || true
+          echo "Valid code signing identities in the search list:"
+          security find-identity -v -p codesigning || true
           echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
 
       - name: Prepare automatic provisioning
