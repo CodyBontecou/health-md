@@ -1738,7 +1738,7 @@
     <string name="post_export_first_title">Первый экспорт завершён</string>
     <string name="post_export_first_body">Настройте ежедневный экспорт, чтобы не повторять эти шаги. Расписание требует пожизненного доступа; ручной экспорт использует бесплатный лимит.</string>
     <string name="post_export_third_title">Продолжайте вести заметки о здоровье</string>
-    <string name="post_export_third_body">Вы выполнили три экспорта. Одна покупка открывает неограниченный ручной экспорт и расписание. Без подписки. Экспортированные файлы остаются вашими.</string>
+    <string name="post_export_third_body">Вы выполнили три экспорта. Разблокируйте один раз — и получите неограниченный ручной экспорт и расписания. Экспортированные файлы остаются вашими.</string>
     <string name="post_export_schedule_action">Посмотреть ежедневный экспорт</string>
     <string name="post_export_upgrade_action">Посмотреть пожизненный доступ</string>
     <string name="post_export_manual_action">Продолжить ручной экспорт</string>

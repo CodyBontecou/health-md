@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">ส่งออกครั้งแรกเสร็จสมบูรณ์</string>
     <string name="post_export_first_body">ทำให้การส่งออกครั้งต่อไปง่ายขึ้น ลองใช้ตารางเวลารายวันเพื่อบันทึกโน้ตสุขภาพใหม่ต่อไปโดยไม่ต้องทำขั้นตอนเดิมซ้ำ การส่งออกตามตารางเวลาต้องใช้สิทธิ์ตลอดชีพ ส่วนการส่งออกด้วยตนเองใช้โควต้าฟรีของคุณ</string>
     <string name="post_export_third_title">บันทึกโน้ตสุขภาพต่อไป</string>
-    <string name="post_export_third_body">คุณส่งออกครบสามครั้งแล้ว ปลดล็อกครั้งเดียวเพื่อส่งออกด้วยตนเองและตั้งเวลาได้ไม่จำกัด ไม่มีการสมัครสมาชิก ไฟล์ที่ส่งออกยังเป็นของคุณ</string>
+    <string name="post_export_third_body">คุณส่งออกครบสามครั้งแล้ว ปลดล็อกเพียงครั้งเดียวเพื่อส่งออกด้วยตนเองและตั้งเวลาได้ไม่จำกัด ไฟล์ที่ส่งออกยังเป็นของคุณเสมอ</string>
     <string name="post_export_schedule_action">ดูการส่งออกรายวัน</string>
     <string name="post_export_upgrade_action">ดูสิทธิ์ตลอดชีพ</string>
     <string name="post_export_manual_action">ส่งออกด้วยตนเองต่อไป</string>

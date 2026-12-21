@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">Din første eksport er fullført</string>
     <string name="post_export_first_body">Gjør neste eksport enklere. Utforsk en daglig plan for å fortsette å lagre nye helsenotater uten å gjenta disse trinnene. Planlagte eksporter krever livstidstilgang. Manuelle eksporter bruker din gratis kvote.</string>
     <string name="post_export_third_title">Hold helsenotatene i gang</string>
-    <string name="post_export_third_body">Du har fullført tre eksporter. Lås opp én gang for ubegrenset manuell eksport og planlegging. Ikke noe abonnement. De eksporterte filene dine er fortsatt dine.</string>
+    <string name="post_export_third_body">Du har fullført tre eksporter. Lås opp én gang for ubegrenset manuell eksport og planlegging. De eksporterte filene dine forblir dine.</string>
     <string name="post_export_schedule_action">Utforsk daglige eksporter</string>
     <string name="post_export_upgrade_action">Se livstidstilgang</string>
     <string name="post_export_manual_action">Fortsett å eksportere manuelt</string>

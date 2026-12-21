@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">Lần xuất đầu tiên của bạn đã hoàn tất</string>
     <string name="post_export_first_body">Giúp lần xuất tiếp theo dễ hơn. Hãy thử lịch trình hằng ngày để tiếp tục lưu ghi chú sức khỏe mới mà không lặp lại các bước này. Xuất theo lịch trình cần quyền truy cập vĩnh viễn; xuất thủ công dùng lượt miễn phí của bạn.</string>
     <string name="post_export_third_title">Tiếp tục duy trì ghi chú sức khỏe</string>
-    <string name="post_export_third_body">Bạn đã hoàn tất ba lần xuất. Mở khóa một lần để xuất thủ công không giới hạn và dùng lịch trình. Không cần đăng ký. Các tệp đã xuất vẫn thuộc về bạn.</string>
+    <string name="post_export_third_body">Bạn đã hoàn tất ba lần xuất. Hãy mở khóa một lần để xuất thủ công và lên lịch không giới hạn. Các tệp đã xuất vẫn là của bạn.</string>
     <string name="post_export_schedule_action">Khám phá xuất hằng ngày</string>
     <string name="post_export_upgrade_action">Xem quyền truy cập vĩnh viễn</string>
     <string name="post_export_manual_action">Tiếp tục xuất thủ công</string>

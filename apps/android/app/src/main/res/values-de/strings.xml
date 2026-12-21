@@ -1620,7 +1620,7 @@
     <string name="post_export_first_title">Dein erster Export ist abgeschlossen</string>
     <string name="post_export_first_body">Richte tägliche Exporte ein, damit du diese Schritte nicht wiederholen musst. Zeitpläne erfordern lebenslangen Zugriff; manuelle Exporte bleiben im kostenlosen Kontingent.</string>
     <string name="post_export_third_title">Führe deine Gesundheitsnotizen weiter</string>
-    <string name="post_export_third_body">Du hast drei Exporte abgeschlossen. Ein einmaliger Kauf schaltet unbegrenzte manuelle Exporte und Zeitpläne frei. Deine exportierten Dateien bleiben deine.</string>
+    <string name="post_export_third_body">Du hast drei Exporte abgeschlossen. Schalte einmalig unbegrenzte manuelle Exporte und Zeitpläne frei. Deine exportierten Dateien gehören weiterhin dir.</string>
     <string name="post_export_schedule_action">Tägliche Exporte ansehen</string>
     <string name="post_export_upgrade_action">Lebenslangen Zugriff ansehen</string>
     <string name="post_export_manual_action">Weiter manuell exportieren</string>

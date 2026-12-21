@@ -1437,7 +1437,7 @@
     <string name="post_export_first_title">首次导出已完成</string>
     <string name="post_export_first_body">设置每日导出，无需重复这些步骤。计划导出需要终身访问权限；手动导出仍可使用免费额度。</string>
     <string name="post_export_third_title">继续记录健康笔记</string>
-    <string name="post_export_third_body">您已完成三次导出。一次购买即可解锁无限手动导出和计划导出。已导出的文件始终归您所有。</string>
+    <string name="post_export_third_body">你已完成三次导出。一次性解锁即可无限次手动导出和使用计划功能。导出的文件始终归你所有。</string>
     <string name="post_export_schedule_action">了解每日导出</string>
     <string name="post_export_upgrade_action">查看终身访问</string>
     <string name="post_export_manual_action">继续手动导出</string>

@@ -1676,7 +1676,7 @@
     <string name="post_export_first_title">Votre premier export est terminé</string>
     <string name="post_export_first_body">Configurez des exports quotidiens pour éviter de répéter ces étapes. La programmation nécessite un accès à vie ; les exports manuels utilisent votre quota gratuit.</string>
     <string name="post_export_third_title">Continuez vos notes de santé</string>
-    <string name="post_export_third_body">Vous avez effectué trois exports. Un achat unique débloque les exports manuels illimités et la programmation. Sans abonnement. Vos fichiers exportés restent à vous.</string>
+    <string name="post_export_third_body">Vous avez effectué trois exportations. Déverrouillez une seule fois pour profiter d’exportations manuelles illimitées et de la planification. Vos fichiers exportés vous appartiennent.</string>
     <string name="post_export_schedule_action">Découvrir les exports quotidiens</string>
     <string name="post_export_upgrade_action">Voir l’accès à vie</string>
     <string name="post_export_manual_action">Continuer les exports manuels</string>

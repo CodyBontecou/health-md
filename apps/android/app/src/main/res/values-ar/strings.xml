@@ -1845,7 +1845,7 @@
     <string name="post_export_first_title">اكتمل التصدير الأول</string>
     <string name="post_export_first_body">أعدّ تصديرًا يوميًا لتجنب تكرار هذه الخطوات. تتطلب الجدولة وصولًا مدى الحياة؛ ويستخدم التصدير اليدوي رصيدك المجاني.</string>
     <string name="post_export_third_title">واصل تدوين ملاحظاتك الصحية</string>
-    <string name="post_export_third_body">أكملت ثلاث عمليات تصدير. تتيح عملية شراء واحدة تصديرًا يدويًا غير محدود وجدولة التصدير. بلا اشتراك. تظل ملفاتك المصدّرة ملكًا لك.</string>
+    <string name="post_export_third_body">لقد أكملت ثلاث عمليات تصدير. افتح الميزة مرة واحدة للحصول على تصدير يدوي وجدولة بلا حدود. تبقى ملفاتك المُصدَّرة ملكًا لك.</string>
     <string name="post_export_schedule_action">استكشاف التصدير اليومي</string>
     <string name="post_export_upgrade_action">عرض الوصول مدى الحياة</string>
     <string name="post_export_manual_action">متابعة التصدير اليدوي</string>

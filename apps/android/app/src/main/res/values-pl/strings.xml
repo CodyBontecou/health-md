@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">Pierwszy eksport zakończony</string>
     <string name="post_export_first_body">Ułatw sobie kolejne eksporty. Wypróbuj codzienny harmonogram, aby nadal zapisywać nowe notatki zdrowotne bez powtarzania tych kroków. Eksporty według harmonogramu wymagają dostępu dożywotniego; eksporty ręczne korzystają z darmowego limitu.</string>
     <string name="post_export_third_title">Prowadź notatki zdrowotne dalej</string>
-    <string name="post_export_third_body">Wykonano trzy eksporty. Odblokuj raz, aby korzystać z nieograniczonych eksportów ręcznych i harmonogramów. Bez subskrypcji. Wyeksportowane pliki pozostają Twoje.</string>
+    <string name="post_export_third_body">Masz już za sobą trzy eksporty. Odblokuj raz, aby korzystać z nieograniczonych eksportów ręcznych i harmonogramów. Wyeksportowane pliki zawsze pozostają Twoje.</string>
     <string name="post_export_schedule_action">Poznaj eksporty codzienne</string>
     <string name="post_export_upgrade_action">Zobacz dostęp dożywotni</string>
     <string name="post_export_manual_action">Eksportuj dalej ręcznie</string>

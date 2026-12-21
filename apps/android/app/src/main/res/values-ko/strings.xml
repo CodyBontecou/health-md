@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">첫 내보내기를 완료했습니다</string>
     <string name="post_export_first_body">다음 내보내기를 더 쉽게 만들어 보세요. 일일 일정을 설정하면 이 과정을 반복하지 않고도 새 건강 노트를 계속 저장할 수 있습니다. 일정 내보내기는 평생 이용 권한이 필요하며, 수동 내보내기는 무료 허용량을 사용합니다.</string>
     <string name="post_export_third_title">건강 노트를 계속 이어가세요</string>
-    <string name="post_export_third_body">내보내기를 세 번 완료하셨습니다. 한 번만 잠금 해제하면 수동 내보내기와 일정을 무제한으로 이용할 수 있습니다. 구독은 없습니다. 내보낸 파일은 계속 회원님의 것입니다.</string>
+    <string name="post_export_third_body">내보내기를 세 번 완료하셨습니다. 한 번만 잠금 해제하면 수동 내보내기와 일정을 제한 없이 사용할 수 있습니다. 내보낸 파일은 계속 회원님의 것입니다.</string>
     <string name="post_export_schedule_action">일일 내보내기 알아보기</string>
     <string name="post_export_upgrade_action">평생 이용 권한 보기</string>
     <string name="post_export_manual_action">계속 수동으로 내보내기</string>

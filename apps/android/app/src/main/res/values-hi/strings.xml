@@ -1594,7 +1594,7 @@
     <string name="post_export_first_title">आपका पहला निर्यात पूरा हो गया</string>
     <string name="post_export_first_body">इन चरणों को दोहराने से बचने के लिए दैनिक निर्यात सेट करें। शेड्यूल के लिए लाइफ़टाइम एक्सेस चाहिए; मैन्युअल निर्यात आपका निःशुल्क कोटा उपयोग करते हैं।</string>
     <string name="post_export_third_title">अपने स्वास्थ्य नोट्स जारी रखें</string>
-    <string name="post_export_third_body">आपने तीन निर्यात पूरे कर लिए हैं। एक बार की खरीद से असीमित मैन्युअल निर्यात और शेड्यूल मिलते हैं। कोई सदस्यता नहीं। निर्यात की गई फ़ाइलें आपकी ही रहती हैं।</string>
+    <string name="post_export_third_body">आप तीन एक्सपोर्ट पूरे कर चुके हैं। असीमित मैन्युअल एक्सपोर्ट और शेड्यूलिंग के लिए एक बार अनलॉक करें। आपकी एक्सपोर्ट की गई फ़ाइलें आपकी ही रहती हैं।</string>
     <string name="post_export_schedule_action">दैनिक निर्यात देखें</string>
     <string name="post_export_upgrade_action">लाइफ़टाइम एक्सेस देखें</string>
     <string name="post_export_manual_action">मैन्युअल निर्यात जारी रखें</string>

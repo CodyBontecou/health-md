@@ -1345,7 +1345,7 @@
     <string name="post_export_first_title">Din første eksport er fuldført</string>
     <string name="post_export_first_body">Gør din næste eksport nemmere. Udforsk en daglig plan, så du kan blive ved med at gemme nye sundhedsnoter uden at gentage disse trin. Planlagte eksporter kræver livstidsadgang. Manuelle eksporter bruger din gratis kvote.</string>
     <string name="post_export_third_title">Hold gang i dine sundhedsnoter</string>
-    <string name="post_export_third_body">Du har gennemført tre eksporter. Lås op én gang for ubegrænsede manuelle eksporter og planlægning. Intet abonnement. Dine eksporterede filer forbliver dine.</string>
+    <string name="post_export_third_body">Du har gennemført tre eksporter. Lås op én gang for ubegrænsede manuelle eksporter og planlægning. Dine eksporterede filer forbliver dine.</string>
     <string name="post_export_schedule_action">Udforsk daglige eksporter</string>
     <string name="post_export_upgrade_action">Se livstidsadgang</string>
     <string name="post_export_manual_action">Fortsæt med manuel eksport</string>

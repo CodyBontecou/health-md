@@ -1351,7 +1351,7 @@
     <string name="post_export_first_title">La tua prima esportazione è completata</string>
     <string name="post_export_first_body">Rendi più semplici le prossime esportazioni. Scopri la pianificazione giornaliera per continuare a salvare nuove note di salute senza ripetere questi passaggi. Le esportazioni pianificate richiedono l’accesso a vita; le esportazioni manuali usano la tua quota gratuita.</string>
     <string name="post_export_third_title">Continua a salvare le tue note di salute</string>
-    <string name="post_export_third_body">Hai completato tre esportazioni. Sblocca una volta sola per esportazioni manuali illimitate e pianificazione. Nessun abbonamento. I file esportati restano tuoi.</string>
+    <string name="post_export_third_body">Hai completato tre esportazioni. Sblocca una sola volta per avere esportazioni manuali illimitate e la pianificazione. I file esportati restano tuoi.</string>
     <string name="post_export_schedule_action">Scopri le esportazioni giornaliere</string>
     <string name="post_export_upgrade_action">Scopri l’accesso a vita</string>
     <string name="post_export_manual_action">Continua a esportare manualmente</string>

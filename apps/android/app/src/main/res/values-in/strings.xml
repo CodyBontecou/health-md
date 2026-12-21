@@ -1345,7 +1345,7 @@
     <string name="post_export_first_title">Ekspor pertama Anda selesai</string>
     <string name="post_export_first_body">Permudah ekspor berikutnya. Jelajahi jadwal harian agar catatan kesehatan baru terus tersimpan tanpa mengulang langkah-langkah ini. Ekspor terjadwal memerlukan akses seumur hidup; ekspor manual menggunakan jatah gratis Anda.</string>
     <string name="post_export_third_title">Teruskan catatan kesehatan Anda</string>
-    <string name="post_export_third_body">Anda telah menyelesaikan tiga ekspor. Buka sekali untuk ekspor manual tanpa batas dan penjadwalan. Tanpa langganan. File yang Anda ekspor tetap milik Anda.</string>
+    <string name="post_export_third_body">Anda telah menyelesaikan tiga ekspor. Buka kunci sekali untuk ekspor manual dan penjadwalan tanpa batas. File yang Anda ekspor tetap milik Anda.</string>
     <string name="post_export_schedule_action">Jelajahi ekspor harian</string>
     <string name="post_export_upgrade_action">Lihat akses seumur hidup</string>
     <string name="post_export_manual_action">Tetap ekspor manual</string>

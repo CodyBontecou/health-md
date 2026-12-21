@@ -1345,7 +1345,7 @@
     <string name="post_export_first_title">הייצוא הראשון שלכם הושלם</string>
     <string name="post_export_first_body">הקלו על הייצוא הבא. בדקו לוח זמנים יומי כדי להמשיך לשמור הערות בריאות חדשות בלי לחזור על השלבים האלה. ייצוא מתוזמן דורש גישה לכל החיים; ייצוא ידני משתמש במכסה החינמית שלכם.</string>
     <string name="post_export_third_title">המשיכו לשמור הערות בריאות</string>
-    <string name="post_export_third_body">השלמתם שלושה ייצואים. שחררו פעם אחת ייצוא ידני ללא הגבלה ותזמון. ללא מנוי. הקבצים שייצאתם נשארים שלכם.</string>
+    <string name="post_export_third_body">ביצעתם שלושה ייצואים. אפשר לשלם פעם אחת ולפתוח ייצואים ידניים ללא הגבלה ותזמון. הקבצים שייצאתם נשארים שלכם.</string>
     <string name="post_export_schedule_action">גילוי ייצוא יומי</string>
     <string name="post_export_upgrade_action">הצגת גישה לכל החיים</string>
     <string name="post_export_manual_action">המשך ייצוא ידני</string>

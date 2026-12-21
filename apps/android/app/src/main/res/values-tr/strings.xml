@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">İlk dışa aktarmanız tamamlandı</string>
     <string name="post_export_first_body">Sonraki dışa aktarmanızı kolaylaştırın. Bu adımları tekrarlamadan yeni sağlık notlarını kaydetmeye devam etmek için günlük zamanlamayı keşfedin. Zamanlanmış dışa aktarmalar ömür boyu erişim gerektirir; manuel dışa aktarmalar ücretsiz hakkınızı kullanır.</string>
     <string name="post_export_third_title">Sağlık notlarınız devam etsin</string>
-    <string name="post_export_third_body">Üç dışa aktarma tamamladınız. Sınırsız manuel dışa aktarma ve zamanlama için bir kez kilidi açın. Abonelik yok. Dışa aktarılan dosyalar size ait kalır.</string>
+    <string name="post_export_third_body">Üç dışa aktarmayı tamamladınız. Sınırsız manuel dışa aktarma ve zamanlama için bir kez kilidi açın. Dışa aktardığınız dosyalar size ait kalır.</string>
     <string name="post_export_schedule_action">Günlük dışa aktarmaları keşfet</string>
     <string name="post_export_upgrade_action">Ömür boyu erişimi gör</string>
     <string name="post_export_manual_action">Manuel dışa aktarmaya devam et</string>

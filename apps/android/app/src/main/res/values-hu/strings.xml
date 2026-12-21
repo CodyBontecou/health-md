@@ -1345,7 +1345,7 @@
     <string name="post_export_first_title">Az első exportálás kész</string>
     <string name="post_export_first_body">Tedd könnyebbé a következő exportálást. Próbálj ki egy napi ütemezést, hogy ezek a lépések nélkül is folyamatosan mentsd az új egészségügyi jegyzeteket. Az ütemezett exportokhoz élethosszig tartó hozzáférés kell; a kézi exportok az ingyenes keretet használják.</string>
     <string name="post_export_third_title">Folytasd az egészségügyi jegyzeteket</string>
-    <string name="post_export_third_body">Három exportálást végeztél. Egyszeri feloldással korlátlan kézi exportálás és ütemezés. Nincs előfizetés. Az exportált fájlok a tieid maradnak.</string>
+    <string name="post_export_third_body">Már három exportot elvégeztél. Egyszeri feloldással korlátlan kézi exportot és ütemezést kapsz. Az exportált fájlok továbbra is a tieid maradnak.</string>
     <string name="post_export_schedule_action">Napi exportok megismerése</string>
     <string name="post_export_upgrade_action">Élethosszig tartó hozzáférés</string>
     <string name="post_export_manual_action">Exportálás kézzel tovább</string>

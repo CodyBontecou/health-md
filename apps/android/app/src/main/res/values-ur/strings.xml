@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">آپ کا پہلا ایکسپورٹ مکمل ہو گیا</string>
     <string name="post_export_first_body">اگلا ایکسپورٹ آسان بنائیں۔ ان مراحل کو دہرائے بغیر نئے صحت نوٹس محفوظ کرتے رہنے کے لیے روزانہ شیڈول آزمائیں۔ شیڈول شدہ ایکسپورٹس کے لیے لائف ٹائم رسائی درکار ہے؛ دستی ایکسپورٹس آپ کا مفت کوٹہ استعمال کرتے ہیں۔</string>
     <string name="post_export_third_title">اپنے صحت نوٹس جاری رکھیں</string>
-    <string name="post_export_third_body">آپ تین ایکسپورٹس مکمل کر چکے ہیں۔ لامحدود دستی ایکسپورٹس اور شیڈولنگ کے لیے ایک بار انلاک کریں۔ کوئی سبسکرپشن نہیں۔ آپ کی ایکسپورٹ شدہ فائلیں آپ ہی کی رہتی ہیں۔</string>
+    <string name="post_export_third_body">آپ تین ایکسپورٹس مکمل کر چکے ہیں۔ لامحدود دستی ایکسپورٹس اور شیڈولنگ کے لیے ایک بار اَن لاک کریں۔ آپ کی ایکسپورٹ کی گئی فائلیں آپ ہی کی رہیں گی۔</string>
     <string name="post_export_schedule_action">روزانہ ایکسپورٹس دیکھیں</string>
     <string name="post_export_upgrade_action">لائف ٹائم رسائی دیکھیں</string>
     <string name="post_export_manual_action">دستی ایکسپورٹ جاری رکھیں</string>

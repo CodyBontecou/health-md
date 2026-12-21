@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">您已完成首次匯出</string>
     <string name="post_export_first_body">讓下次匯出更輕鬆。試試每日排程,不必重複這些步驟,即可持續儲存新的健康筆記。排程匯出需要終身存取權;手動匯出則使用您的免費額度。</string>
     <string name="post_export_third_title">持續記錄您的健康筆記</string>
-    <string name="post_export_third_body">您已完成三次匯出。一次解鎖,即可無限次手動匯出並使用排程。無需訂閱。匯出的檔案永遠屬於您。</string>
+    <string name="post_export_third_body">您已完成三次匯出。只需解鎖一次，即可無限次手動匯出並使用排程。您匯出的檔案永遠屬於您。</string>
     <string name="post_export_schedule_action">探索每日匯出</string>
     <string name="post_export_upgrade_action">查看終身存取權</string>
     <string name="post_export_manual_action">繼續手動匯出</string>

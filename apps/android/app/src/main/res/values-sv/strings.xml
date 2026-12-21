@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">Din första export är klar</string>
     <string name="post_export_first_body">Gör nästa export enklare. Utforska ett dagligt schema för att fortsätta spara nya hälsoanteckningar utan att upprepa de här stegen. Schemalagda exporter kräver livstidsåtkomst. Manuella exporter använder din kostnadsfria kvot.</string>
     <string name="post_export_third_title">Fortsätt med dina hälsoanteckningar</string>
-    <string name="post_export_third_body">Du har gjort tre exporter. Lås upp en gång för obegränsade manuella exporter och schemaläggning. Ingen prenumeration. Dina exporterade filer förblir dina.</string>
+    <string name="post_export_third_body">Du har gjort tre exporter. Lås upp en gång för obegränsade manuella exporter och schemaläggning. Dina exporterade filer förblir dina.</string>
     <string name="post_export_schedule_action">Utforska dagliga exporter</string>
     <string name="post_export_upgrade_action">Se livstidsåtkomst</string>
     <string name="post_export_manual_action">Fortsätt exportera manuellt</string>

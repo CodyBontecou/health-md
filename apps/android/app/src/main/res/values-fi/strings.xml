@@ -1345,7 +1345,7 @@
     <string name="post_export_first_title">Ensimmäinen vientisi on valmis</string>
     <string name="post_export_first_body">Tee seuraavasta viennistä helpompi. Tutustu päivittäiseen aikatauluun, niin uusia terveysmuistiinpanoja tallentuu ilman näiden vaiheiden toistamista. Ajastetut viennit vaativat elinikäisen käyttöoikeuden; manuaaliset viennit käyttävät ilmaista kiintiötäsi.</string>
     <string name="post_export_third_title">Pidä terveysmuistiinpanosi ajan tasalla</string>
-    <string name="post_export_third_body">Olet tehnyt kolme vientiä. Avaa kerran rajattomat manuaaliset viennit ja ajastus. Ei tilausta. Viedyt tiedostosi pysyvät sinun.</string>
+    <string name="post_export_third_body">Olet tehnyt kolme vientiä. Avaa kerran rajattomat manuaaliset viennit ja aikataulutus. Viedyt tiedostosi pysyvät sinun.</string>
     <string name="post_export_schedule_action">Tutustu päivittäisiin vienteihin</string>
     <string name="post_export_upgrade_action">Katso elinikäinen käyttöoikeus</string>
     <string name="post_export_manual_action">Jatka vientiä manuaalisesti</string>
