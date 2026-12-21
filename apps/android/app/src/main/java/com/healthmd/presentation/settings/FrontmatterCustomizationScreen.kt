@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.domain.model.CustomFrontmatterField
 import com.healthmd.domain.model.FrontmatterConfiguration
@@ -67,7 +68,7 @@ fun FrontmatterCustomizationScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().imePadding().semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().imePadding().then(if (BuildConfig.DEBUG) Modifier.semantics { testTagsAsResourceId = true } else Modifier), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier.widthIn(max = GeistSizes.readableContentMaxWidth).fillMaxSize()
                 .testTag(FrontmatterCustomizationTags.BODY)

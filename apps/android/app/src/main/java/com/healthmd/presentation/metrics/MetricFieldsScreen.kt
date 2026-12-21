@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthMetrics
@@ -61,7 +62,7 @@ fun MetricFieldsScreen(
     val colors = LocalGeistColors.current
     val metric = HealthMetrics.allMetrics.firstOrNull { it.id == metricId }
     val keys = MetricFieldChoice.fieldKeys(metricId)
-    Box(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().then(if (BuildConfig.DEBUG) Modifier.semantics { testTagsAsResourceId = true } else Modifier), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
                 .widthIn(max = GeistSizes.readableContentMaxWidth)
