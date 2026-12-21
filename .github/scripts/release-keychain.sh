@@ -53,6 +53,19 @@ case "$cmd" in
     security set-keychain-settings -lut 21600 "$KC"
     security unlock-keychain -p "$PW" "$KC"
 
+    # Apple's intermediate CAs (public certificates, from apple.com/certificateauthority, checked
+    # against apple-ca/SHA256SUMS). Hosted images have them; the mini's ci-runner account does not,
+    # and without them codesign can't build the chain for "Apple Development"/"Apple Distribution"/
+    # "Developer ID" identities and fails with errSecInternalComponent (seen 2026-12-21).
+    ca_dir="$(cd "$(dirname "$0")" && pwd)/apple-ca"
+    if [ -d "$ca_dir" ]; then
+      (cd "$ca_dir" && shasum -a 256 -c SHA256SUMS >/dev/null)
+      for cer in "$ca_dir"/*.cer; do
+        security import "$cer" -k "$KC" -t cert -f x509 >/dev/null 2>&1 || true
+      done
+      echo "Imported $(ls "$ca_dir"/*.cer | wc -l | tr -d ' ') Apple intermediate CA certificates"
+    fi
+
     # Search list: the temp keychain first, then what the account already searches (login keychain).
     others=()
     while IFS= read -r k; do [ -n "$k" ] && [ "$k" != "$KC" ] && others+=("$k"); done < "$STATE/list"
