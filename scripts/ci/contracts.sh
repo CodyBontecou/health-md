@@ -11,6 +11,8 @@ python3 -m unittest discover -s apps/android/scripts/tests -p 'test_android_play
 # the source-only checkout omits screenshots, which the release job validates.
 python3 -m unittest discover -s apps/android/scripts/tests -p 'test_prepare_play_metadata.py'
 python3 apps/android/scripts/prepare-play-metadata.py --include-drafts --check
+# A production promotion never overwrites a live listing edit the repo doesn't have yet.
+python3 -m unittest discover -s apps/android/scripts/tests -p 'test_play_listing_guard.py'
 # Bounded native-copy boundary; no SDK or simulator is required.
 python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_metric_selection_localizations.py'
 python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_frontmatter_localizations.py'
