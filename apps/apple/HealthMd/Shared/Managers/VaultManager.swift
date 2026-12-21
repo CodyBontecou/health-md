@@ -1904,7 +1904,7 @@ final class VaultManager: ObservableObject {
 
         guard let expectedSelection else {
             vaultURL = nil
-            vaultName = defaults.string(forKey: vaultNameKey) ?? "Saved vault needs review"
+            vaultName = defaults.string(forKey: vaultNameKey) ?? String(localized: "Saved vault needs review", comment: "Fallback vault name when the saved vault must be re-selected")
             destinationState = .requiresReselectionMissingExpectedPath
             lastExportStatus = Self.missingExpectedPathMessage
             Self.logger.error("Vault bookmark blocked because no trusted expected path exists")
