@@ -29,7 +29,7 @@
     {
       "resourceQualifier": "values-b+zh+Hant",
       "playLocale": "zh-TW",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
@@ -41,7 +41,7 @@
     {
       "resourceQualifier": "values-da",
       "playLocale": "da-DK",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
@@ -59,7 +59,7 @@
     {
       "resourceQualifier": "values-fi",
       "playLocale": "fi-FI",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
@@ -77,25 +77,25 @@
     {
       "resourceQualifier": "values-hu",
       "playLocale": "hu-HU",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
       "resourceQualifier": "values-in",
       "playLocale": "id",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
       "resourceQualifier": "values-it",
       "playLocale": "it-IT",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
       "resourceQualifier": "values-iw",
       "playLocale": "iw-IL",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "rtl"
     },
     {
@@ -113,13 +113,13 @@
     {
       "resourceQualifier": "values-ko",
       "playLocale": "ko-KR",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
       "resourceQualifier": "values-nb",
       "playLocale": "no-NO",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
@@ -131,7 +131,7 @@
     {
       "resourceQualifier": "values-pl",
       "playLocale": "pl-PL",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
@@ -155,25 +155,25 @@
     {
       "resourceQualifier": "values-sv",
       "playLocale": "sv-SE",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
       "resourceQualifier": "values-ta",
       "playLocale": "ta-IN",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
       "resourceQualifier": "values-th",
       "playLocale": "th",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
       "resourceQualifier": "values-tr",
       "playLocale": "tr-TR",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     },
     {
@@ -185,13 +185,13 @@
     {
       "resourceQualifier": "values-ur",
       "playLocale": "ur",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "rtl"
     },
     {
       "resourceQualifier": "values-vi",
       "playLocale": "vi",
-      "status": "draft",
+      "status": "reviewed",
       "direction": "ltr"
     }
   ]
