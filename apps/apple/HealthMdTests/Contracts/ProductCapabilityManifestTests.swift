@@ -144,6 +144,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "apple.lossless-healthkit-archive",
         "apple.medication-dose-events",
         "apple.state-of-mind",
+        "apple.workout-effort-score",
         "apple.wrist-temperature",
         "apple.hearing-and-symptoms",
         "apple.typed-whoop-provider-section",

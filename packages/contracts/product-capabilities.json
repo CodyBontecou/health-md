@@ -586,6 +586,27 @@
       ]
     },
     {
+      "id": "apple.workout-effort-score",
+      "name": "HealthKit Workout Effort scores",
+      "classification": "apple_only",
+      "summary": "Export the user-entered Workout Effort rating and the Apple Watch estimated effort (both 1-10) per completed workout as optional detail fields; omitted when no sample exists.",
+      "profiles": [
+        "apple-v8"
+      ],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "unavailable",
+          "reason": "Health Connect has no Apple Workout Effort or estimated-effort sample; a Health Connect perceived-exertion rating is a different statistic and must keep its own identity."
+        }
+      },
+      "evidence": [
+        "apps/apple/docs/features/workout-details.md"
+      ]
+    },
+    {
       "id": "apple.state-of-mind",
       "name": "HealthKit State of Mind",
       "classification": "apple_only",
