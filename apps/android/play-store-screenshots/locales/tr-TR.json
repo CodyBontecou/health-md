@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "tr-TR",
+  "status": "draft",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Siz, bir metin dosyası olarak.",
+      "supportingLine": "Health.md, Health Connect'i okur ve günlerinizi size ait Markdown, CSV ve JSON dosyalarına yazar."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Kendi bedeninizi sorgulayın.",
+      "supportingLine": "Sağlık dosyalarınızı zaten kullandığınız yapay zekâya ve araçlara klasör, CLI veya API ile verin."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "Sizin periyodik tablonuz.",
+      "supportingLine": "Hangi metriklerin yazılacağını tam olarak seçin: uyku, kalp, aktivite, yaşamsal bulgular, beslenme ve dahası."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "Gününüz, kalem kalem.",
+      "supportingLine": "Belirlediğiniz programa göre kasanıza günlük bir not düşer. Size yalnızca okumak kalır."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Uykunuz mercek altında.",
+      "supportingLine": "Health Connect'in kaydettiği her uyku evresi, son yüz geceyle karşılaştırabileceğiniz bir dosyada."
+    },
+    {
+      "id": "quilt",
+      "headline": "Ayınız, bir yorgan gibi.",
+      "supportingLine": "Arşiv, dışa aktardığınız her günü gösterir ve doldurmaya değer boşlukları işaretler."
+    },
+    {
+      "id": "preserved",
+      "headline": "Kendi cihazlarınızda saklanır.",
+      "supportingLine": "Health Connect verileri telefonunuzdan doğrudan dosyalarınıza gider. Hiçbir şey bir Health.md bulutundan geçmez."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "Sayılarınız bir bakışta.",
+      "supportingLine": "Arşiviniz, aktiviteniz, kalbiniz ve uykunuz için ana ekran widget'ları."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "fi-FI",
+  "status": "draft",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Sinä, tekstitiedostona.",
+      "supportingLine": "Health.md lukee Health Connectia ja kirjoittaa päiväsi omiksi Markdown-, CSV- ja JSON-tiedostoiksesi."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Kuulustele omaa kehoasi.",
+      "supportingLine": "Anna terveystiedostosi jo käyttämillesi tekoälyille ja työkaluille – kansiona, CLI:n tai API:n kautta."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "Oma jaksollinen järjestelmäsi.",
+      "supportingLine": "Valitse tarkalleen, mitkä mittarit kirjoitetaan: uni, sydän, aktiivisuus, elintoiminnot, ravinto ja muut."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "Päiväsi, eriteltynä.",
+      "supportingLine": "Päivittäinen muistiinpano saapuu holviisi asettamasi aikataulun mukaan. Sinun tarvitsee vain lukea se."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Unesi suurennuslasin alla.",
+      "supportingLine": "Jokainen Health Connectin tallentama univaihe tiedostona, jota voit verrata sataan edelliseen."
+    },
+    {
+      "id": "quilt",
+      "headline": "Kuukautesi tilkkutäkkinä.",
+      "supportingLine": "Arkisto näyttää jokaisen viemäsi päivän ja merkitsee aukot, jotka kannattaa täyttää."
+    },
+    {
+      "id": "preserved",
+      "headline": "Tallessa omilla laitteillasi.",
+      "supportingLine": "Health Connect -tiedot kulkevat puhelimesta suoraan tiedostoihisi. Mikään ei kulje Health.md-pilven kautta."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "Lukusi yhdellä silmäyksellä.",
+      "supportingLine": "Aloitusnäytön widgetit arkistolle, aktiivisuudelle, sydämelle ja unelle."
+    }
+  ]
+}

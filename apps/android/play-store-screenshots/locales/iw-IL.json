@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "iw-IL",
+  "status": "draft",
+  "direction": "rtl",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "אתם, כקובץ טקסט.",
+      "supportingLine": "Health.md קוראת את Health Connect וכותבת את הימים שלכם כקובצי Markdown, CSV ו-JSON שבבעלותכם."
+    },
+    {
+      "id": "interrogate",
+      "headline": "חקרו את הגוף שלכם.",
+      "supportingLine": "העבירו את קובצי הבריאות שלכם לבינה המלאכותית ולכלים שאתם כבר משתמשים בהם, דרך תיקייה, CLI או API."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "הטבלה המחזורית שלכם.",
+      "supportingLine": "בחרו בדיוק אילו מדדים ייכתבו: שינה, לב, פעילות, סימנים חיוניים, תזונה ועוד."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "היום שלכם, פריט אחר פריט.",
+      "supportingLine": "פתק יומי נוחת בכספת שלכם לפי הלוח שקבעתם. נשאר רק לקרוא."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "הצמידו את השינה לבחינה מקרוב.",
+      "supportingLine": "כל שלב שינה ש-Health Connect מתעד, שמור כקובץ שאפשר להשוות למאה הלילות הקודמים."
+    },
+    {
+      "id": "quilt",
+      "headline": "החודש שלכם, כשמיכת טלאים.",
+      "supportingLine": "הארכיון מציג כל יום שייצאתם ומסמן את הפערים שכדאי למלא."
+    },
+    {
+      "id": "preserved",
+      "headline": "נשמר במכשירים שלכם.",
+      "supportingLine": "נתוני Health Connect עוברים מהטלפון ישירות לקבצים שלכם. שום דבר לא עובר דרך ענן של Health.md."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "המספרים שלכם, במבט חטוף.",
+      "supportingLine": "ווידג'טים למסך הבית לארכיון, לפעילות, ללב ולשינה."
+    }
+  ]
+}

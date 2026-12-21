@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "pl-PL",
+  "status": "draft",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Ty, jako plik tekstowy.",
+      "supportingLine": "Health.md czyta Health Connect i zapisuje Twoje dni w plikach Markdown, CSV i JSON, które należą do Ciebie."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Przesłuchaj własne ciało.",
+      "supportingLine": "Przekaż swoje pliki o zdrowiu AI i narzędziom, których już używasz – przez folder, CLI lub API."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "Twój układ okresowy.",
+      "supportingLine": "Wybierz dokładnie, które parametry zapisać: sen, serce, aktywność, funkcje życiowe, odżywianie i więcej."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "Twój dzień, punkt po punkcie.",
+      "supportingLine": "Codzienna notatka trafia do Twojego vaultu zgodnie z ustalonym harmonogramem. Wystarczy ją przeczytać."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Twój sen pod lupą.",
+      "supportingLine": "Każda faza snu zapisana przez Health Connect, w pliku, który porównasz z setką poprzednich."
+    },
+    {
+      "id": "quilt",
+      "headline": "Twój miesiąc jak patchwork.",
+      "supportingLine": "Archiwum pokazuje każdy wyeksportowany dzień i wskazuje luki, które warto uzupełnić."
+    },
+    {
+      "id": "preserved",
+      "headline": "Zachowane na Twoich urządzeniach.",
+      "supportingLine": "Dane z Health Connect trafiają z telefonu prosto do Twoich plików. Nic nie przechodzi przez chmurę Health.md."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "Twoje liczby w skrócie.",
+      "supportingLine": "Widżety na ekran główny: archiwum, aktywność, serce i sen."
+    }
+  ]
+}

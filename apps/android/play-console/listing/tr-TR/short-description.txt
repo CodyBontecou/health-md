@@ -1,0 +1,1 @@
+Health Connect verilerini Markdown, CSV, JSON veya Obsidian dosyalarına aktarın.

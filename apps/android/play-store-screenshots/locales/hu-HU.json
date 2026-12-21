@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "hu-HU",
+  "status": "draft",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Te, szövegfájlként.",
+      "supportingLine": "A Health.md olvassa a Health Connectet, és a napjaidat saját Markdown-, CSV- és JSON-fájlokba írja."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Faggasd ki a saját tested.",
+      "supportingLine": "Add át az egészségügyi fájljaidat a már használt MI-nek és eszközöknek: mappán, CLI-n vagy API-n át."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "A te periódusos rendszered.",
+      "supportingLine": "Döntsd el pontosan, mely mérőszámok kerüljenek a fájlba: alvás, szív, aktivitás, életjelek, táplálkozás és más."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "A napod, tételesen.",
+      "supportingLine": "Napi jegyzet érkezik a tárodba a beállított ütemezés szerint. Neked csak el kell olvasnod."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Az alvásod nagyító alatt.",
+      "supportingLine": "A Health Connect által rögzített minden alvási fázis fájlba mentve, összevethető az előző százzal."
+    },
+    {
+      "id": "quilt",
+      "headline": "A hónapod, foltvarrásként.",
+      "supportingLine": "Az Archívum megmutat minden exportált napot, és jelzi a pótlandó hiányokat."
+    },
+    {
+      "id": "preserved",
+      "headline": "A saját eszközeiden őrizve.",
+      "supportingLine": "A Health Connect-adatok a telefonodról egyenesen a fájljaidba kerülnek. Semmi sem halad át Health.md-felhőn."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "A számaid egy pillantásra.",
+      "supportingLine": "Kezdőképernyő-widgetek az archívumhoz, aktivitáshoz, szívhez és alváshoz."
+    }
+  ]
+}
