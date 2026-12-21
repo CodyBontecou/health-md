@@ -476,8 +476,9 @@ private struct PaywallPlanCard: View {
     }
 }
 
-/// Root access boundary: unpaid users cannot reach tracking/setup through a
-/// dismiss gesture or a deep link. Restore, store errors and clinic enrollment remain available.
+/// Root wrapper that refreshes purchase and clinic sponsorship status when the
+/// app becomes active. It does not block any content; unpaid users can reach
+/// setup, and paid access is enforced at each export entry point.
 struct PurchaseAccessGate<Content: View>: View {
     @Environment(\.scenePhase) private var scenePhase
     @ViewBuilder let content: () -> Content

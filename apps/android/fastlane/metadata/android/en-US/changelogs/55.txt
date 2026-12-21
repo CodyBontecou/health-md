@@ -1,0 +1,2 @@
+v3.5.9 — Field choices are kept
+• Choosing "Choose fields…" for a metric no longer loses the fields you picked when you save.
