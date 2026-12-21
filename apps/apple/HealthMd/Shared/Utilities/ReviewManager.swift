@@ -12,6 +12,10 @@ import Foundation
 ///   next one. Apple shows the system prompt at most three times a year anyway.
 /// - The cooldown starts only when the system request is actually made
 ///   (`didRequestReview()`), never when a prompt was merely considered.
+/// - Return visit (`isEligibleForReturnVisitReview`): at least **1 full success**,
+///   the latest on an **earlier calendar day** than today, so someone who used
+///   their free export and came back can be asked, never on the day of the export
+///   or its paywall. Evaluated at most once per app process; same cooldowns.
 ///
 /// This type only keeps the counters. The iOS UI decides *where* it may ask
 /// (foreground, nothing else presented) and calls StoreKit directly; there is no
@@ -22,6 +26,10 @@ final class ReviewManager {
     static let minimumSuccessfulExports = 3
     static let minimumDistinctSuccessDays = 2
     static let cooldown: TimeInterval = 120 * 24 * 60 * 60
+    static let returnVisitMinimumSuccessfulExports = 1
+
+    /// In memory only: the return-visit moment is evaluated once per app process.
+    private(set) var hasEvaluatedReturnVisit = false
 
     private enum Keys {
         static let successfulExportCount = "reviewManager.successfulExportCount"
@@ -96,7 +104,25 @@ final class ReviewManager {
     var isEligibleForReviewRequest: Bool {
         guard defaults.integer(forKey: Keys.successfulExportCount) >= Self.minimumSuccessfulExports,
               defaults.integer(forKey: Keys.successDayCount) >= Self.minimumDistinctSuccessDays else { return false }
+        return cooldownAllowsRequest
+    }
 
+    /// True when at least one full success happened, the latest on an earlier
+    /// calendar day than today (free tier included), and the cooldowns allow a
+    /// request. A latest success dated after today (clock change) blocks.
+    var isEligibleForReturnVisitReview: Bool {
+        guard defaults.integer(forKey: Keys.successfulExportCount) >= Self.returnVisitMinimumSuccessfulExports,
+              let lastDay = defaults.string(forKey: Keys.lastSuccessDay),
+              lastDay < dayKey(for: now()) else { return false }
+        return cooldownAllowsRequest
+    }
+
+    /// Marks this process's return-visit moment as used, whatever it decided.
+    func markReturnVisitEvaluated() {
+        hasEvaluatedReturnVisit = true
+    }
+
+    private var cooldownAllowsRequest: Bool {
         let current = now()
         let previousAttempts = [Keys.lastReviewRequestDate, Keys.legacyIntroductionDate].compactMap(date(forKey:))
         // A date in the future (clock rollback) also blocks.
@@ -120,6 +146,19 @@ final class ReviewManager {
         defaults.removeObject(forKey: Keys.lastReviewRequestDate)
         defaults.removeObject(forKey: Keys.lastReviewRequestVersion)
         defaults.removeObject(forKey: Keys.legacyIntroductionDate)
+    }
+
+    /// Debug-only setup for device QA: one full success yesterday and no earlier
+    /// request, so the first calm foreground moment of the launch asks StoreKit.
+    func seedReturnVisitForTesting() {
+        defaults.set(Self.returnVisitMinimumSuccessfulExports, forKey: Keys.successfulExportCount)
+        defaults.set(1, forKey: Keys.successDayCount)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: now()) ?? now()
+        defaults.set(dayKey(for: yesterday), forKey: Keys.lastSuccessDay)
+        defaults.removeObject(forKey: Keys.lastReviewRequestDate)
+        defaults.removeObject(forKey: Keys.lastReviewRequestVersion)
+        defaults.removeObject(forKey: Keys.legacyIntroductionDate)
+        hasEvaluatedReturnVisit = false
     }
     #endif
 

@@ -17,7 +17,7 @@ class WorkflowRoutingTests(unittest.TestCase):
         text = (REPO / '.github/workflows/ci.yml').read_text()
         jobs = re.findall(r'^  ([a-z][a-z0-9-]*):\n', text.split('jobs:\n', 1)[1], re.M)
         self.assertEqual(jobs, ['test'])
-        for required in ('name: CI', 'runs-on: ubuntu-24.04', 'timeout-minutes: 2',
+        for required in ('name: CI', 'runs-on: ubuntu-24.04', 'timeout-minutes: 5',
                          'node-version: \'24\'', 'dtolnay/rust-toolchain@1.88.0',
                          'run: python3 scripts/ci/run.py', 'run: python3 scripts/ci/verify_run.py',
                          'cancel-in-progress: ${{ !inputs.release_sha }}'):

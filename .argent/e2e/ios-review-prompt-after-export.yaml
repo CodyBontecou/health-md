@@ -1,4 +1,4 @@
-version: 1
+version: 3
 requires:
   platform: ios
 # ios-review-prompt-after-export: a visible manual full success asks Apple's system rating
@@ -12,10 +12,9 @@ requires:
 # show the StoreKit sheet every time it is requested.
 # Side effects: writes the simulated export file 2026-03-28.md into the UI-test vault and
 # records a review request in the app's UserDefaults (reset by the next seeded launch).
-# Coordinate exception: on this simulator the runner's native tree does not carry the glass
-# SwiftUI controls or StoreKit's remote sheet (the recorder derived the Archive container for
-# Export now), so those taps are raw points, each preceded by an accessibility-tree wait on
-# the element it hits; those waits stay raw await-ui-element steps on that tree.
+# Coordinate exceptions: none. Upgraded to version 3 on 2026-12-21: its tree carries the glass
+# controls and StoreKit's sheet, so every tap uses an id or text (the version 1 raw-point
+# tap on "Not Now" failed 3 of 3 that day, on main as well).
 steps:
   - echo: Launch Health.md in synthetic UI-test mode with the review threshold
       seeded. Expect Archive
@@ -45,10 +44,8 @@ steps:
       timeoutMs: 20000
   - await: { idle: true }
   - echo: On Archive. Open Export now. Expect the export sheet
-  # Coordinate: centre of glass.exportNow (not in the runner tree).
   - tap:
-      x: 0.817
-      y: 0.895
+      id: glass.exportNow
   - tool: await-ui-element
     args:
       condition: visible
@@ -58,10 +55,8 @@ steps:
   - await: { idle: true }
   - echo: Export yesterday (simulated full success). Expect the success badge, then
       Apple's system rating request directly, with no custom pre-prompt
-  # Coordinate: centre of glass.exportNow.confirm (not in the runner tree).
   - tap:
-      x: 0.5
-      y: 0.921
+      id: glass.exportNow.confirm
   - tool: await-ui-element
     args:
       condition: visible
@@ -75,11 +70,10 @@ steps:
         text: Not Now
       timeoutMs: 5000
   - echo: Decline with Not Now. Expect the system sheet to close over Archive
-  # Coordinate: centre of StoreKit's "Not Now" button (a remote StoreKit view the runner
-  # cannot target; the wait above proves it is on screen).
+  # StoreKit's "Not Now" is in the runner tree now; a raw point tap here missed while the
+  # sheet was still animating in (failed 3 of 3 on 2026-12-21).
   - tap:
-      x: 0.5
-      y: 0.645
+      text: Not Now
   - tool: await-ui-element
     args:
       condition: hidden
@@ -95,10 +89,8 @@ steps:
   - await: { idle: true }
   - echo: Export again on the same app version. Expect the success badge and NO
       rating request (cooldown recorded when the system request was made)
-  # Coordinate: centre of glass.exportNow (not in the runner tree).
   - tap:
-      x: 0.817
-      y: 0.895
+      id: glass.exportNow
   - tool: await-ui-element
     args:
       condition: visible
@@ -106,10 +98,8 @@ steps:
         identifier: glass.exportNow.confirm
       timeoutMs: 10000
   - await: { idle: true }
-  # Coordinate: centre of glass.exportNow.confirm (not in the runner tree).
   - tap:
-      x: 0.5
-      y: 0.921
+      id: glass.exportNow.confirm
   - tool: await-ui-element
     args:
       condition: visible
