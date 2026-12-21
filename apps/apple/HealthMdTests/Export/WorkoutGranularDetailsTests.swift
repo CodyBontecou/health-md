@@ -531,6 +531,19 @@ final class WorkoutGranularCSVTests: XCTestCase {
         XCTAssertTrue(csv.contains("Running Split 2 Avg Heart Rate,158,bpm"), "Split 2 HR row missing")
     }
 
+    func testCSV_emitsEffortScoreRows_onlyWhenSampled() {
+        let rated = WorkoutGranularFixtures.richRunWithGranular.toCSV(
+            customization: WorkoutGranularCustomizations.metric
+        )
+        XCTAssertTrue(rated.contains("Running Effort Score,8,score"), rated)
+        XCTAssertTrue(rated.contains("Running Estimated Effort,6.5,score"), rated)
+
+        let unrated = WorkoutGranularFixtures.minimalRun.toCSV(
+            customization: WorkoutGranularCustomizations.metric
+        )
+        XCTAssertFalse(unrated.contains("Effort"), unrated)
+    }
+
     func testCSV_emitsElevationGain() {
         let csv = WorkoutGranularFixtures.richRunWithGranular.toCSV(
             customization: WorkoutGranularCustomizations.metric
