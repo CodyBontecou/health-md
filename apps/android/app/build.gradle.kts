@@ -91,6 +91,14 @@ val ciAbi = providers.gradleProperty("healthmd.ciAbi").orNull?.also {
     require(it in setOf("arm64-v8a", "x86_64")) { "healthmd.ciAbi must be arm64-v8a or x86_64" }
 }
 
+// Bouncy Castle 1.85+ (bcprov-jdk18on, via direct-protocol) is a multi-release jar with
+// META-INF/versions/25 classes (major version 69). The ASM in Kotlin 2.3.0's Compose
+// mapping task cannot read them, so :app:produce*ReleaseComposeMapping failed every
+// release since 2026-12-10. The file only maps Compose group keys in R8 stack traces.
+composeCompiler {
+    includeComposeMappingFile.set(false)
+}
+
 android {
     namespace = "com.healthmd"
     compileSdk = 36
