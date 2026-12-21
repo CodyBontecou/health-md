@@ -9,18 +9,18 @@ from verify_run import budget_start, verify as verify_run
 class RunBudgetTests(unittest.TestCase):
     def setUp(self):
         self.start = dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
-        self.now = self.start + dt.timedelta(seconds=119)
+        self.now = self.start + dt.timedelta(seconds=299)
         self.receipts = [dict(lane=lane, status='passed', exit_code=0, source_sha='abc',
             working_tree_dirty=False, started_at=(self.start + dt.timedelta(seconds=15)).isoformat(),
             finished_at=(self.start + dt.timedelta(seconds=85)).isoformat(), elapsed_seconds=70)
             for lane in ('contracts', 'core', 'cli', 'practice', 'wake', 'consumer')]
 
     def test_complete_budget(self):
-        self.assertEqual(verify_run(self.receipts, 'abc', self.start, self.now), 119)
+        self.assertEqual(verify_run(self.receipts, 'abc', self.start, self.now), 299)
 
     def test_setup_queue_and_reporting_count(self):
         with self.assertRaises(ValueError):
-            verify_run(self.receipts, 'abc', self.start, self.start + dt.timedelta(seconds=121))
+            verify_run(self.receipts, 'abc', self.start, self.start + dt.timedelta(seconds=301))
 
     def test_missing_duplicate_old_dirty_failed_and_slow_receipts_fail(self):
         for change in ({'lane': 'core'}, {'source_sha': 'old'}, {'working_tree_dirty': True},

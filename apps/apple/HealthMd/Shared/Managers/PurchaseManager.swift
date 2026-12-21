@@ -30,7 +30,7 @@ final class PurchaseManager: ObservableObject {
     static let familyProductID = HealthMdPurchaseOption.family.productID
     static let familyUpgradeProductID = HealthMdPurchaseOption.familyUpgrade.productID
     static let productIDs = HealthMdPurchaseOption.allCases.map(\.productID)
-    static let freeExportLimit = 5
+    static let freeExportLimit = 1
     static let grandfatherCutoffDate = Date.distantPast
 
     @Published private(set) var isUnlocked = true

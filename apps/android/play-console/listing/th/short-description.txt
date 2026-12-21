@@ -1,0 +1,1 @@
+ส่งออกข้อมูล Health Connect เป็นไฟล์ Markdown, CSV, JSON, Obsidian ที่คุณควบคุม

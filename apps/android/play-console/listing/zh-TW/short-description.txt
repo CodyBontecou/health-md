@@ -1,0 +1,1 @@
+將 Health Connect 資料匯出為由你掌控的 Markdown、CSV、JSON 或 Obsidian 檔案。

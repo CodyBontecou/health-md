@@ -180,8 +180,10 @@ test("generated plugin source map is reproducible and contains no local checkout
 
 
 test("pinned browser bundle parses actual Apple and Android successor files", {
-  skip: !process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO,
+  skip: !process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO && !process.env.CI
+    && "Set HEALTHMD_OBSIDIAN_PLUGIN_REPO to the pinned consumer checkout",
 }, async () => {
+  assert.ok(process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO, "Set HEALTHMD_OBSIDIAN_PLUGIN_REPO to the pinned consumer checkout");
   const element = () => ({ style: {}, getContext: () => ({}), appendChild() {}, setAttribute() {} });
   const document = { documentElement: element(), createElement: element, addEventListener() {} };
   const window = { document, screen: {}, devicePixelRatio: 1, addEventListener() {} };

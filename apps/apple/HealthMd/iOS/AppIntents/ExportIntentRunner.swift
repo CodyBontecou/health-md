@@ -149,7 +149,7 @@ enum ExportIntentRunner {
                     return await operation()
                 },
                 targetLabel: {
-                    "iPhone: \(vaultManager.vaultName)"
+                    String(localized: "iPhone: \(vaultManager.vaultName)")
                 },
                 makeSettings: {
                     settings
@@ -584,7 +584,7 @@ enum ExportIntentRunner {
         case .profileRequiresRebind:
             return SharedSetupV2ExecutionGate.blockedExecutionMessage
         case .noVault:
-            return "No vault selected. Open Health.md and choose a vault first."
+            return String(localized: "No vault selected. Open Health.md and choose a vault first.", comment: "Shortcut error: no vault folder selected")
         case .destinationChanged:
             return "The saved export folder changed. Open Health.md and re-select the intended folder before exporting."
         case .foregroundRequired(let destination):

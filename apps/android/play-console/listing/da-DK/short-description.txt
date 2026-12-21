@@ -1,0 +1,1 @@
+Eksportér Health Connect-data som Markdown, CSV, JSON eller Obsidian-filer.
