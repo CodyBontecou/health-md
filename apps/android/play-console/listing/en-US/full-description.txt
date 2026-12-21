@@ -1,16 +1,16 @@
-Health.md turns authorized Android Health Connect data into portable files that you choose and control.
+Health.md turns authorized Android Health Connect data into portable files you control: a private health log and archive of your sleep data, steps, workout data, heart rate and HRV.
 
 EXPORT HEALTH CONNECT DATA YOUR WAY
-Create readable Markdown, Obsidian Bases, CSV and JSON summaries or provider-native JSON/NDJSON snapshots. Choose the metrics, date range and destination, preview the filenames and content, then export to a local folder, an Obsidian vault, another Android document provider, your own API endpoint or a paired Health.md CLI. Health.md requires no account and operates no health-data cloud.
+Create readable Markdown, Obsidian Bases, CSV and JSON summaries or provider-native JSON/NDJSON snapshots. Choose the metrics, date range and destination, then export to a local folder, an Obsidian vault, another Android document provider, your own API endpoint or a paired Health.md CLI. CSV files open in any spreadsheet. Health.md can also add health metrics to the frontmatter of your Obsidian daily notes.
 
 CHOOSE FROM 100+ HEALTH METRICS
-Export authorized sleep, steps, workouts, heart rate, HRV, blood pressure, blood glucose, oxygen saturation, respiratory rate, weight, body composition, nutrition, hydration, mobility, mindfulness, reproductive health and other Health Connect records. Denying one category does not prevent exports of other authorized categories.
+Export authorized sleep, steps, workouts, heart rate, HRV, blood pressure, blood glucose, oxygen saturation, respiratory rate, weight, body composition, nutrition, hydration, mobility, mindfulness, reproductive health and other Health Connect records.
 
 PREVIEW, CUSTOMIZE AND AUTOMATE
-Choose units, formats, write modes, folder organization and granular samples. Preview exact file paths and content before anything is written. Run exports manually or schedule them for a destination you select, then review completed and failed runs in export history.
+Choose units, formats, write modes, folder organization and granular samples. Preview exact file paths and content before anything is written. Run exports manually or on a schedule, then review completed and failed runs in export history.
 
 HEALTH AT A GLANCE
-Four optional home-screen widgets show authorized activity, sleep and heart summaries from a small on-device cache. Widget access and background refresh remain under your control.
+Six optional home-screen widgets: Health Summary, Activity, Sleep and Heart Range show authorized summaries from a small on-device cache; two Archive widgets show export history and schedule, never health values. Widget access and background refresh remain under your control.
 
 PERSONAL MEDICAL RECORDS (FHIR)
 When Personal Health Record support is available on the device, the “Medical records (FHIR)” option lets you preserve authorized medical resources in the same user-controlled archive. Supported categories are:
