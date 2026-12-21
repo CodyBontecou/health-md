@@ -141,6 +141,63 @@ final class ReviewManagerTests: XCTestCase {
     }
     #endif
 
+    // MARK: - Return visit (free tier included)
+
+    func testReturnVisit_oneFreeExportYesterday_isEligible() {
+        manager(day: 0).recordSuccessfulExport()
+        XCTAssertFalse(manager(day: 0).isEligibleForReviewRequest)
+        XCTAssertTrue(manager(day: 1).isEligibleForReturnVisitReview)
+        XCTAssertTrue(manager(day: 30).isEligibleForReturnVisitReview)
+    }
+
+    func testReturnVisit_freshInstall_isNotEligible() {
+        XCTAssertFalse(manager(day: 5).isEligibleForReturnVisitReview)
+    }
+
+    func testReturnVisit_neverOnTheDayOfTheLatestSuccess() {
+        manager(day: 0).recordSuccessfulExport()
+        XCTAssertFalse(manager(day: 0).isEligibleForReturnVisitReview)
+        // A heavy user who exported again today waits for a later day (or the threshold path).
+        establishUsage()
+        XCTAssertFalse(manager(day: 1).isEligibleForReturnVisitReview)
+        XCTAssertTrue(manager(day: 2).isEligibleForReturnVisitReview)
+    }
+
+    func testReturnVisit_latestSuccessInTheFutureBlocks() {
+        manager(day: 3).recordSuccessfulExport()
+        XCTAssertFalse(manager(day: 0).isEligibleForReturnVisitReview)
+    }
+
+    func testReturnVisit_sharesTheCooldowns() {
+        manager(day: 0).recordSuccessfulExport()
+        manager(day: 1, version: "4.1.0").didRequestReview()
+        XCTAssertFalse(manager(day: 30, version: "4.2.0").isEligibleForReturnVisitReview)
+        XCTAssertFalse(manager(day: 122, version: "4.1.0").isEligibleForReturnVisitReview)
+        XCTAssertTrue(manager(day: 122, version: "4.2.0").isEligibleForReturnVisitReview)
+    }
+
+    func testReturnVisit_isEvaluatedOncePerProcess() {
+        let launch = manager(day: 1)
+        XCTAssertFalse(launch.hasEvaluatedReturnVisit)
+        launch.markReturnVisitEvaluated()
+        XCTAssertTrue(launch.hasEvaluatedReturnVisit)
+        // A new process (instance) starts unevaluated; the flag is never persisted.
+        XCTAssertFalse(manager(day: 1).hasEvaluatedReturnVisit)
+    }
+
+    #if DEBUG
+    func testDebugReturnVisitSeedMakesTheLaunchEligible() {
+        manager(day: 0).recordSuccessfulExport()
+        manager(day: 0).didRequestReview()
+        let seeded = manager(day: 0)
+        seeded.markReturnVisitEvaluated()
+        seeded.seedReturnVisitForTesting()
+        XCTAssertFalse(seeded.hasEvaluatedReturnVisit)
+        XCTAssertTrue(seeded.isEligibleForReturnVisitReview)
+        XCTAssertFalse(seeded.isEligibleForReviewRequest)
+    }
+    #endif
+
     // MARK: - Release notes
 
     func testReleaseNotesSkipPatchesAndAllowMinorAndMajorUpdates() {

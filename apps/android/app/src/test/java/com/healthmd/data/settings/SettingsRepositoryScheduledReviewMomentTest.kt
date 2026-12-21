@@ -47,6 +47,7 @@ class SettingsRepositoryScheduledReviewMomentTest {
         val state = repository.getReviewPromptState(migrationEpochMillis = 0)
         assertThat(state.successfulExportCount).isEqualTo(2)
         assertThat(state.successDayCount).isEqualTo(2)
+        assertThat(state.lastSuccessEpochDay).isEqualTo(20_001)
         assertThat(repository.takeScheduledReviewMoment()).isTrue()
         assertThat(repository.takeScheduledReviewMoment()).isFalse()
     }
@@ -55,7 +56,14 @@ class SettingsRepositoryScheduledReviewMomentTest {
     fun manualSuccessesCountWithoutLeavingAMoment() = runTest {
         repository.recordReviewEligibleSuccess(epochDay = 20_000)
 
-        assertThat(repository.getReviewPromptState(0).successfulExportCount).isEqualTo(1)
+        val state = repository.getReviewPromptState(0)
+        assertThat(state.successfulExportCount).isEqualTo(1)
+        assertThat(state.lastSuccessEpochDay).isEqualTo(20_000)
         assertThat(repository.takeScheduledReviewMoment()).isFalse()
+    }
+
+    @Test
+    fun noSuccessMeansNoLastSuccessDay() = runTest {
+        assertThat(repository.getReviewPromptState(0).lastSuccessEpochDay).isNull()
     }
 }

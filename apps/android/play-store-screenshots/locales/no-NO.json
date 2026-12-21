@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "no-NO",
+  "status": "reviewed",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Deg, som en tekstfil.",
+      "supportingLine": "Health.md leser Health Connect og skriver dagene dine som Markdown-, CSV- og JSON-filer du eier."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Forhør din egen kropp.",
+      "supportingLine": "Gi helsefilene dine til KI-en og verktøyene du allerede bruker – via mappe, CLI eller API."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "Ditt eget periodesystem.",
+      "supportingLine": "Velg nøyaktig hvilke målinger som skrives: søvn, hjerte, aktivitet, vitale tegn, ernæring og mer."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "Dagen din, punkt for punkt.",
+      "supportingLine": "Et dagsnotat havner i hvelvet ditt etter tidsplanen du har satt. Du trenger bare å lese det."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Søvnen din under lupen.",
+      "supportingLine": "Hver søvnfase Health Connect registrerer, lagret som en fil du kan sammenligne med de hundre forrige."
+    },
+    {
+      "id": "quilt",
+      "headline": "Måneden din som et lappeteppe.",
+      "supportingLine": "Arkivet viser hver dag du har eksportert, og markerer hullene som er verdt å fylle."
+    },
+    {
+      "id": "preserved",
+      "headline": "Bevart på dine egne enheter.",
+      "supportingLine": "Health Connect-data går rett fra telefonen til filene dine. Ingenting går via en Health.md-sky."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "Tallene dine med ett blikk.",
+      "supportingLine": "Moduler på startskjermen for arkiv, aktivitet, hjerte og søvn."
+    }
+  ]
+}

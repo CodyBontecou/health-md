@@ -1,0 +1,45 @@
+Health.md gør autoriserede data fra Android Health Connect til flytbare filer, som du selv vælger og styrer.
+
+EKSPORTÉR HEALTH CONNECT-DATA PÅ DIN MÅDE
+Opret letlæselige oversigter i Markdown, Obsidian Bases, CSV og JSON eller udbyder-native JSON/NDJSON-øjebliksbilleder. Vælg målinger, periode og destination, se filnavne og indhold på forhånd, og eksportér derefter til en lokal mappe, en Obsidian-vault, en anden Android-dokumentudbyder, dit eget API-endpoint eller en parret Health.md CLI. Health.md kræver ingen konto og har ingen sky til helbredsdata.
+
+VÆLG MELLEM OVER 100 HELBREDSMÅLINGER
+Eksportér autoriserede data om søvn, skridt, træning, puls, HRV, blodtryk, blodsukker, iltmætning, vejrtrækningsfrekvens, vægt, kropssammensætning, ernæring, væskeindtag, mobilitet, mindfulness, reproduktiv sundhed og andre Health Connect-registreringer. Hvis du afviser én kategori, kan du stadig eksportere de andre autoriserede kategorier.
+
+FORHÅNDSVIS, TILPAS OG AUTOMATISÉR
+Vælg enheder, formater, skrivetilstande, mappestruktur og detaljerede målepunkter. Se præcise filstier og indhold, før noget skrives. Kør eksporter manuelt eller planlagt til en destination, du vælger, og se gennemførte og mislykkede kørsler i eksporthistorikken.
+
+HELBREDET PÅ ET ØJEBLIK
+Fire valgfrie widgets til startskærmen viser autoriserede oversigter over aktivitet, søvn og puls fra en lille cache på enheden. Du styrer selv widgetadgang og baggrundsopdatering.
+
+PERSONLIGE PATIENTJOURNALER (FHIR)
+Når enheden understøtter personlige sundhedsjournaler, kan du med indstillingen “Patientjournaler (FHIR)” bevare autoriserede medicinske ressourcer i det samme arkiv, som du selv styrer. Understøttede kategorier:
+
+• Vacciner og immuniseringer
+• Allergier og intolerancer
+• Diagnoser og sygdomshistorik
+• Laboratoriesvar
+• Medicin og recepter
+• Personoplysninger, der bruges til at identificere journalen
+• Oplysninger om behandlere og deres roller
+• Graviditetsoplysninger
+• Procedurer og indgreb
+• Social anamnese
+• Besøg og konsultationer
+• Kliniske vitale værdier
+
+Hver medicinsk tilladelse giver kun læseadgang og anmodes om, så en journaleksport, du selv starter, kan medtage netop den FHIR-kategori frem for at udelade den i stilhed. JSON- og udbyder-native eksporter bevarer de FHIR-ressourcedata og kildemetadata, som Health Connect leverer; Markdown- og CSV-oversigter viser antallet af medicinske ressourcer pr. kategori. Du kan afvise eller tilbagekalde enhver kategori i Health Connect, og andre autoriserede eksporter fungerer fortsat.
+
+Health.md stiller ikke diagnoser, anbefaler ikke behandling, styrer ikke klinisk pleje og ændrer ikke Health Connect. Patientjournaler læses kun, så du kan flytte dine journaler og føre dit personlige arkiv.
+
+PRIVATLIV OG KONTROL
+• Kun læseadgang til Health Connect; Health.md skriver aldrig helbredsdata
+• Ingen Health.md-konto og ingen sky til helbredsdata
+• Helbredsdata bruges aldrig til annoncer, profilering, kredit, forsikring eller ansættelse
+• Ingen analyse- eller attributions-SDK’er fra tredjeparter
+• Helbredsdata behandles på enheden og eksporteres kun til en destination, du vælger
+• Endpoints, du selv har sat op, kontaktes kun ved eksporter, du udtrykkeligt sender
+• Tilladelser kan til enhver tid gennemgås eller tilbagekaldes i Health Connect
+• Begrænset førstepartsattribution af installationer samt analyse af opstart og priser omfatter aldrig helbredsdata, oplysninger om Health Connect-tilladelser, eksportindhold, kontotekst eller filstier
+
+Din første eksport er gratis. Yderligere eksporter kræver en aktiv prøveperiode, et ugentligt/årligt abonnement eller livstidsadgang. Nye abonnenter, der opfylder betingelserne, får 7 dage gratis; derefter fornyes abonnementet automatisk til den pris, der vises i appen, medmindre det opsiges, før prøveperioden eller den aktuelle periode udløber. Administrer eller opsig i Google Play. Livstidsadgang betales med det samme som et engangskøb uden prøveperiode. Eksisterende permanent adgang bevares.

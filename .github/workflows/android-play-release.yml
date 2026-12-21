@@ -185,8 +185,25 @@ jobs:
           set -euo pipefail
           SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
           export SOURCE_DATE_EPOCH
-          ./gradlew --no-daemon --max-workers=2 --no-build-cache --no-configuration-cache \
-            :app:testFdroidDebugUnitTest :app:assembleFdroidRelease --stacktrace
+          fdroid_build() {
+            ./gradlew --no-daemon --max-workers=2 --no-build-cache --no-configuration-cache \
+              :app:testFdroidDebugUnitTest :app:assembleFdroidRelease --stacktrace 2>&1 \
+              | tee "$RUNNER_TEMP/fdroid-gradle-$1.log"
+          }
+          # This job starts without a Gradle cache, so every plugin and dependency comes from
+          # Maven Central, Google or the Plugin Portal. Downloads there fail now and then on
+          # hosted runners (Hilt 2026-12-15, Kotlin 2026-12-20). Retry once, only for a
+          # dependency-resolution failure; any compile or test failure fails straight away.
+          if ! fdroid_build 1; then
+            if grep -qE 'was not found in any of the following sources|Could not resolve|Could not (GET|HEAD)|Read timed out|Received status code (429|5[0-9][0-9])' \
+                "$RUNNER_TEMP/fdroid-gradle-1.log"; then
+              echo "::warning title=F-Droid build retried::Gradle failed to resolve a dependency; retrying once in 60 s."
+              sleep 60
+              fdroid_build 2
+            else
+              exit 1
+            fi
+          fi
           ./scripts/verify-fdroid-artifact.sh
 
       - name: Validate F-Droid metadata and scan the release APK

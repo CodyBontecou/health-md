@@ -1,0 +1,1 @@
+Xuất dữ liệu Health Connect ra tệp Markdown, CSV, JSON, Obsidian bạn kiểm soát.
