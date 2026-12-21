@@ -38,8 +38,11 @@ class ScheduledReviewMomentTest {
     private val billing = FakeBillingRepository(initialUnlocked = true)
     private val prompter = CountingPrompter()
 
+    /** The calendar day the Archive is visited; the scheduled helper's last success is day + 1. */
+    private var today: LocalDate = day.plusDays(1)
+
     private fun moment(policy: DistributionPolicy = DistributionPolicy.play(), reviewPrompter: ReviewPrompter = prompter) =
-        ScheduledReviewMoment(settings, billing, reviewPrompter, policy, version) { now }
+        ScheduledReviewMoment(settings, billing, reviewPrompter, policy, version, { now }, { today.toEpochDay() })
 
     /** Three scheduled full successes on two days: eligible, with a pending moment. */
     private suspend fun threeScheduledSuccesses(policy: DistributionPolicy = DistributionPolicy.play()) {
@@ -51,29 +54,35 @@ class ScheduledReviewMomentTest {
     @Test
     fun scheduledSuccessesAloneLeadToOnePromptOnTheNextCalmVisit() = runTest {
         threeScheduledSuccesses()
+        val archive = moment()
 
-        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.PROMPTED)
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.PROMPTED)
         assertThat(prompter.prompts).isEqualTo(1)
         val state = settings.getReviewPromptState(now)
         assertThat(state.lastAttemptEpochMillis).isEqualTo(now)
         assertThat(state.lastAttemptAppVersionCode).isEqualTo(version)
 
         // The moment is consumed: returning to the Archive doesn't ask again.
-        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NO_MOMENT)
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.NO_MOMENT)
+        // Nor does a later launch on a later day: the cooldown holds.
+        today = today.plusDays(5)
+        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
         assertThat(prompter.prompts).isEqualTo(1)
     }
 
     @Test
     fun aScreenThatIsNotReadyKeepsTheMomentForLater() = runTest {
         threeScheduledSuccesses()
+        val archive = moment()
 
-        assertThat(moment().maybePrompt(activity) { false }).isEqualTo(Outcome.NOT_READY)
+        assertThat(archive.maybePrompt(activity) { false }).isEqualTo(Outcome.NOT_READY)
         assertThat(prompter.prompts).isEqualTo(0)
-        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.PROMPTED)
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.PROMPTED)
     }
 
     @Test
-    fun belowTheThresholdNothingIsAsked() = runTest {
+    fun belowTheThresholdNothingIsAskedTheSameDay() = runTest {
+        today = day
         settings.countScheduledReviewSuccess(fullSuccess, DistributionPolicy.play(), day)
         settings.countScheduledReviewSuccess(fullSuccess, DistributionPolicy.play(), day)
 
@@ -89,15 +98,18 @@ class ScheduledReviewMomentTest {
             )
         }
 
-        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NO_MOMENT)
+        today = day.plusDays(5)
+        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
+        assertThat(settings.takeScheduledReviewMoment()).isFalse()
+        assertThat(prompter.prompts).isEqualTo(0)
     }
 
     @Test
-    fun withoutPaidAccessNothingIsAsked() = runTest {
+    fun withoutPaidAccessTheScheduledMomentDoesNotAskTheSameDay() = runTest {
         threeScheduledSuccesses()
         billing.isUnlocked.value = false
 
-        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_PAID)
+        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
         assertThat(prompter.prompts).isEqualTo(0)
     }
 
@@ -138,5 +150,92 @@ class ScheduledReviewMomentTest {
 
         assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
         assertThat(prompter.prompts).isEqualTo(0)
+    }
+
+    // Return visit: anyone, free tier included, whose latest full success was on an earlier day.
+
+    @Test
+    fun aFreeUserReturningTheDayAfterTheirFreeExportIsAskedOnce() = runTest {
+        billing.isUnlocked.value = false
+        settings.recordReviewEligibleSuccess(day.toEpochDay())
+
+        today = day
+        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
+
+        today = day.plusDays(1)
+        val archive = moment()
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.PROMPTED)
+        assertThat(prompter.prompts).isEqualTo(1)
+        assertThat(settings.getReviewPromptState(now).lastAttemptEpochMillis).isEqualTo(now)
+
+        // Same launch: once. Later launches: the 120-day cooldown.
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.NO_MOMENT)
+        today = day.plusDays(30)
+        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
+        assertThat(prompter.prompts).isEqualTo(1)
+    }
+
+    @Test
+    fun noSuccessfulExportMeansNoReturnVisitPrompt() = runTest {
+        billing.isUnlocked.value = false
+        val fresh = FakeSettingsRepository()
+        today = day.plusDays(10)
+
+        assertThat(
+            ScheduledReviewMoment(fresh, billing, prompter, DistributionPolicy.play(), version, { now }, { today.toEpochDay() })
+                .maybePrompt(activity) { true },
+        ).isEqualTo(Outcome.NOT_ELIGIBLE)
+        assertThat(prompter.prompts).isEqualTo(0)
+    }
+
+    @Test
+    fun theReturnVisitIsEvaluatedOncePerLaunch() = runTest {
+        settings.recordReviewEligibleSuccess(day.toEpochDay())
+        today = day
+        val archive = moment()
+
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
+        // The app stays open past midnight: no prompt until the next launch.
+        today = day.plusDays(1)
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.NO_MOMENT)
+        assertThat(prompter.prompts).isEqualTo(0)
+    }
+
+    @Test
+    fun theReturnVisitWaitsForACalmScreen() = runTest {
+        settings.recordReviewEligibleSuccess(day.toEpochDay())
+        today = day.plusDays(2)
+        val archive = moment()
+
+        assertThat(archive.maybePrompt(activity) { false }).isEqualTo(Outcome.NOT_READY)
+        var checks = 0
+        // Ready for the first check, then a sheet opens before the card would appear.
+        assertThat(archive.maybePrompt(activity) { checks++ == 0 }).isEqualTo(Outcome.NOT_READY)
+        assertThat(archive.maybePrompt(activity) { true }).isEqualTo(Outcome.PROMPTED)
+        assertThat(prompter.prompts).isEqualTo(1)
+    }
+
+    @Test
+    fun theReturnVisitNeverAsksOutsidePlay() = runTest {
+        settings.recordReviewEligibleSuccess(day.toEpochDay())
+        today = day.plusDays(2)
+
+        assertThat(moment(policy = DistributionPolicy.fdroid()).maybePrompt(activity) { true })
+            .isEqualTo(Outcome.UNAVAILABLE)
+        assertThat(moment(reviewPrompter = CountingPrompter(isAvailable = false)).maybePrompt(activity) { true })
+            .isEqualTo(Outcome.UNAVAILABLE)
+        assertThat(prompter.prompts).isEqualTo(0)
+    }
+
+    @Test
+    fun aFailedReturnVisitRequestRetriesOnlyAfterTheShortCooldown() = runTest {
+        settings.recordReviewEligibleSuccess(day.toEpochDay())
+        today = day.plusDays(2)
+        prompter.result = ReviewPromptResult.Failed
+
+        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.FAILED)
+        prompter.result = ReviewPromptResult.Completed
+        assertThat(moment().maybePrompt(activity) { true }).isEqualTo(Outcome.NOT_ELIGIBLE)
+        assertThat(prompter.prompts).isEqualTo(1)
     }
 }
