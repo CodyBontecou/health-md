@@ -29,7 +29,7 @@ Builds:
       - apt-get update
       - apt-get install -y build-essential rustup
       - apt-get install -y -t bookworm openjdk-17-jdk-headless
-      - ln -s /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/
+      - ln -sf /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/
     gradle:
       - fdroid
     rm:
@@ -53,7 +53,7 @@ Builds:
       - apt-get update
       - apt-get install -y build-essential rustup
       - apt-get install -y -t bookworm openjdk-17-jdk-headless
-      - ln -s /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/
+      - ln -sf /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/
     gradle:
       - fdroid
     rm:
