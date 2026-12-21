@@ -205,7 +205,7 @@ class AuthoredSubscriptionDescriptionsTest(unittest.TestCase):
             "ru-RU": ["недельная/годовая", "отвечающим условиям", "7 дней бесплатно", "автоматически", "сразу разовым", "без пробного", "постоянный"],
             "uk": ["тижнева/річна", "відповідають умовам", "7 днів безкоштовно", "автоматично", "відразу одним", "без пробного", "постійний"],
             "zh-CN": ["按周或按年", "符合条件", "7天", "自动续订", "立即", "一次性", "不含试用", "永久"],
-            # Draft locales (2026-12-21): machine-drafted, pending native review.
+            # Added 2026-12-21 (#882); approved by the owner the same day.
             "da-DK": ["ugentligt/årligt", "der opfylder betingelserne", "7 dage gratis", "fornyes abonnementet automatisk", "engangskøb", "uden prøveperiode", "permanent"],
             "fi-FI": ["viikko- tai vuositilausta", "Ehdot täyttävät", "7 päivää maksutta", "uusiutuu automaattisesti", "kertaostona", "ilman kokeilujaksoa", "pysyvä"],
             "hu-HU": ["heti/éves", "jogosult", "7 napig ingyen", "automatikusan megújul", "egyszeri vásárlás", "próbaidőszak nélkül", "végleges hozzáférés"],
