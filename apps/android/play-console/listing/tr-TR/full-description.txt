@@ -1,0 +1,45 @@
+Health.md, izin verdiğiniz Android Health Connect verilerini sizin seçtiğiniz ve kontrol ettiğiniz taşınabilir dosyalara dönüştürür.
+
+HEALTH CONNECT VERİLERİNİ İSTEDİĞİNİZ GİBİ DIŞA AKTARIN
+Okunabilir Markdown, Obsidian Bases, CSV ve JSON özetleri ya da sağlayıcıya özgü JSON/NDJSON anlık görüntüleri oluşturun. Metrikleri, tarih aralığını ve hedefi seçin, dosya adlarını ve içeriği önizleyin, ardından yerel bir klasöre, Obsidian kasasına, başka bir Android belge sağlayıcısına, kendi API uç noktanıza veya eşlenmiş bir Health.md CLI'ye aktarın. Health.md hesap gerektirmez ve sağlık verisi bulutu işletmez.
+
+100'DEN FAZLA SAĞLIK METRİĞİ
+İzin verdiğiniz uyku, adım, antrenman, kalp atış hızı, HRV, kan basıncı, kan şekeri, oksijen satürasyonu, solunum hızı, kilo, vücut kompozisyonu, beslenme, sıvı alımı, hareketlilik, farkındalık, üreme sağlığı ve diğer Health Connect kayıtlarını dışa aktarın. Bir kategoriyi reddetmeniz, izinli diğer kategorilerin aktarımını engellemez.
+
+ÖNİZLEYİN, ÖZELLEŞTİRİN, OTOMATİKLEŞTİRİN
+Birimleri, biçimleri, yazma modlarını, klasör düzenini ve ayrıntılı örnekleri seçin. Hiçbir şey yazılmadan önce tam dosya yollarını ve içeriği önizleyin. Dışa aktarmaları elle çalıştırın veya seçtiğiniz hedef için zamanlayın; tamamlanan ve başarısız çalıştırmaları dışa aktarma geçmişinde inceleyin.
+
+SAĞLIĞINIZ BİR BAKIŞTA
+Dört isteğe bağlı ana ekran widget'ı, cihazdaki küçük bir önbellekten izin verilen aktivite, uyku ve kalp özetlerini gösterir. Widget erişimi ve arka planda yenileme sizin kontrolünüzde kalır.
+
+KİŞİSEL TIBBİ KAYITLAR (FHIR)
+Cihazda Kişisel Sağlık Kaydı desteği varsa “Tıbbi kayıtlar (FHIR)” seçeneği, izin verilen tıbbi kaynakları kontrolünüzdeki aynı arşivde saklamanızı sağlar. Desteklenen kategoriler:
+
+• Aşılar ve bağışıklama
+• Alerjiler ve intoleranslar
+• Hastalıklar ve sorun listesi geçmişi
+• Laboratuvar sonuçları
+• İlaçlar ve reçeteler
+• Kaydı tanımlamak için kullanılan kişisel bilgiler
+• Hekim ve hekim rolü bilgileri
+• Gebelik kayıtları
+• İşlemler
+• Sosyal öykü
+• Ziyaretler ve muayeneler
+• Klinik yaşamsal bulgular
+
+Her tıbbi izin salt okunurdur ve istediğiniz tıbbi kayıt aktarımının ilgili FHIR kategorisini sessizce atlamak yerine içermesi için istenir. JSON ve sağlayıcıya özgü dışa aktarmalar, Health Connect'in sağladığı FHIR kaynak verilerini ve kaynak meta verilerini korur; Markdown ve CSV özetleri tıbbi kaynak sayılarını kategoriye göre bildirir. Her kategoriyi Health Connect'te reddedebilir veya iptal edebilirsiniz; izinli diğer aktarmalar çalışmaya devam eder.
+
+Health.md hastalık teşhisi koymaz, tedavi önermez, klinik bakım yönetmez ve Health Connect'te değişiklik yapmaz. Tıbbi kayıtlar yalnızca sizin kontrolünüzdeki kayıt taşınabilirliği ve kişisel arşiv yönetimi için okunur.
+
+GİZLİLİK VE KONTROL
+• Health Connect'e salt okunur erişim; Health.md hiçbir zaman sağlık kaydı yazmaz
+• Health.md hesabı veya sağlık verisi bulutu yok
+• Sağlık verileri reklam, profil oluşturma, kredi, sigorta veya istihdam için kullanılmaz
+• Üçüncü taraf analiz veya ilişkilendirme SDK'sı yok
+• Sağlık verileri cihazda işlenir ve yalnızca seçtiğiniz hedefe aktarılır
+• Yapılandırdığınız uç noktalara yalnızca açıkça gönderdiğiniz dışa aktarmalar için bağlanılır
+• İzinleri Health Connect'te dilediğiniz an inceleyip iptal edebilirsiniz
+• Sınırlı birinci taraf yükleme ilişkilendirmesi ve ilk kurulum ya da fiyatlandırma analizleri hiçbir zaman sağlık kayıtlarını, Health Connect izin ayrıntılarını, dışa aktarma içeriğini, hesap metnini veya dosya yollarını içermez
+
+İlk dışa aktarmanız ücretsizdir. Sonraki dışa aktarmalar için etkin bir deneme, haftalık/yıllık abonelik veya ömür boyu erişim gerekir. Uygun yeni aboneler 7 gün ücretsiz kullanır; abonelik, deneme veya geçerli dönem bitmeden iptal edilmezse uygulamada gösterilen fiyattan otomatik olarak yenilenir. Google Play'den yönetin veya iptal edin. Ömür boyu erişim, deneme olmadan tek seferlik satın alma olarak hemen ücretlendirilir. Mevcut kalıcı erişim korunur.

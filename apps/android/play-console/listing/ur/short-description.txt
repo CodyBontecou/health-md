@@ -1,0 +1,1 @@
+Health Connect ڈیٹا کو Markdown، CSV، JSON یا Obsidian فائلوں میں ایکسپورٹ کریں۔

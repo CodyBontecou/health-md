@@ -47,7 +47,7 @@ One export action for a three-day range with Markdown + JSON enabled writes six 
 
 - Free actions count exports, not files — batching days and formats in one run conserves your quota.
 - All Time requires Health Connect's History permission, even when the earliest readable sample is recent. Recent readable data does not prove that older history is accessible.
-- After a successful export you may be offered Google Play's own review prompt — it is optional, appears only after at least three clean full successes on two different days (scheduled successes count too, but only the open app asks), and repeats at most once per 120 days and app version. If Play cannot show it, Health.md waits a week before trying again.
+- After a successful export you may be offered Google Play's own review prompt — it is optional, appears only after at least three clean full successes on two different days (scheduled successes count too, but only the open app asks), and repeats at most once per 120 days and app version. If Play cannot show it, Health.md waits a week before trying again. If you come back to the app on a later day after a successful export (the free export counts), the Archive may offer the same Play prompt once, under the same 120-day and new-version limits.
 - Failed exports don't consume an action: only a run with at least one success counts.
 
 ## Troubleshooting

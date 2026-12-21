@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "it-IT",
+  "status": "reviewed",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Tu, in un file di testo.",
+      "supportingLine": "Health.md legge Health Connect e scrive le tue giornate in file Markdown, CSV e JSON che restano tuoi."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Interroga il tuo corpo.",
+      "supportingLine": "Passa i tuoi file sulla salute all’AI e agli strumenti che già usi, tramite cartella, CLI o API."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "La tua tavola periodica.",
+      "supportingLine": "Scegli esattamente quali metriche scrivere: sonno, cuore, attività, parametri vitali, alimentazione e altro."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "La tua giornata, voce per voce.",
+      "supportingLine": "Una nota giornaliera arriva nel tuo vault secondo la pianificazione che imposti. A te basta leggerla."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Il tuo sonno sotto la lente.",
+      "supportingLine": "Ogni fase del sonno registrata da Health Connect, salvata in un file da confrontare con le ultime cento."
+    },
+    {
+      "id": "quilt",
+      "headline": "Il tuo mese, come una trapunta.",
+      "supportingLine": "L’Archivio mostra ogni giorno che hai esportato e segnala i vuoti da colmare."
+    },
+    {
+      "id": "preserved",
+      "headline": "Conservato sui tuoi dispositivi.",
+      "supportingLine": "I dati di Health Connect passano dal telefono direttamente ai tuoi file. Niente transita da un cloud Health.md."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "I tuoi numeri, a colpo d’occhio.",
+      "supportingLine": "Widget per la schermata Home con archivio, attività, cuore e sonno."
+    }
+  ]
+}

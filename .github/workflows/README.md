@@ -10,7 +10,7 @@ available, then switch them together to avoid pending checks or an unprotected g
 
 `.github/workflows/ci.yml` uses one Linux runner and runs six portable regression groups
 concurrently on every PR and main/testing push. Every group must pass from current,
-clean source within 90 seconds, and the complete workflow must fit 120 seconds including
+clean source within 90 seconds, and the complete workflow must fit 300 seconds including
 queue, checkout, toolchain setup, dependencies, caches and reporting. The final gate
 runs in the same job, avoiding another runner assignment and artifact transfers.
 

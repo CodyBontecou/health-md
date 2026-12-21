@@ -1,0 +1,45 @@
+Health.md muuntaa Androidin Health Connectin valtuutetut tiedot siirrettäviksi tiedostoiksi, jotka valitset ja joita hallitset itse.
+
+VIE HEALTH CONNECT -TIEDOT OMALLA TAVALLASI
+Luo helppolukuisia Markdown-, Obsidian Bases-, CSV- ja JSON-yhteenvetoja tai alkuperäismuotoisia JSON/NDJSON-tilannevedoksia. Valitse mittarit, aikaväli ja kohde, esikatsele tiedostonimet ja sisältö ja vie paikalliseen kansioon, Obsidian-holviin, toiseen Androidin dokumenttipalveluun, omaan API-päätepisteeseesi tai pariliitettyyn Health.md CLI:hin. Health.md ei vaadi tiliä eikä ylläpidä terveystietopilveä.
+
+VALITSE YLI 100 TERVEYSMITTARISTA
+Vie valtuutetut tiedot unesta, askeleista, treeneistä, sykkeestä, HRV:stä, verenpaineesta, verensokerista, happisaturaatiosta, hengitystiheydestä, painosta, kehonkoostumuksesta, ravinnosta, nesteytyksestä, liikkuvuudesta, mindfulnessista, lisääntymisterveydestä ja muista Health Connect -tietueista. Yhden luokan estäminen ei estä muiden valtuutettujen luokkien vientiä.
+
+ESIKATSELE, MUOKKAA JA AUTOMATISOI
+Valitse yksiköt, muodot, kirjoitustilat, kansiorakenne ja tarkat näytteet. Esikatsele tarkat tiedostopolut ja sisältö ennen kirjoittamista. Vie käsin tai ajastetusti valitsemaasi kohteeseen ja tarkista onnistuneet ja epäonnistuneet ajot vientihistoriasta.
+
+TERVEYS YHDELLÄ SILMÄYKSELLÄ
+Neljä valinnaista aloitusnäytön widgetiä näyttää valtuutetut aktiivisuus-, uni- ja sydänyhteenvedot laitteen pienestä välimuistista. Päätät itse widgetien käyttöoikeudesta ja taustapäivityksestä.
+
+OMAT POTILASTIEDOT (FHIR)
+Kun laite tukee henkilökohtaisia terveystietoja, ”Potilastiedot (FHIR)” -valinnalla voit tallentaa valtuutetut lääketieteelliset resurssit samaan itse hallitsemaasi arkistoon. Tuetut luokat:
+
+• Rokotteet ja rokotukset
+• Allergiat ja intoleranssit
+• Sairaudet ja ongelmalistan historia
+• Laboratoriotulokset
+• Lääkkeet ja reseptit
+• Henkilötiedot, joilla tietue tunnistetaan
+• Hoitohenkilöstön ja roolien tiedot
+• Raskaustiedot
+• Toimenpiteet
+• Sosiaalinen anamneesi
+• Käynnit ja hoitokontaktit
+• Kliiniset elintoiminnot
+
+Jokainen lääketieteellinen lupa on pelkkä lukuoikeus, ja sitä pyydetään, jotta pyytämäsi potilastietovienti voi sisältää kyseisen FHIR-luokan eikä jätä sitä huomaamatta pois. JSON- ja alkuperäismuotoiset viennit säilyttävät Health Connectin toimittamat FHIR-resurssitiedot ja lähdemetatiedot; Markdown- ja CSV-yhteenvedot kertovat lääketieteellisten resurssien määrät luokittain. Voit estää tai perua minkä tahansa luokan Health Connectissa; muut valtuutetut viennit toimivat yhä.
+
+Health.md ei diagnosoi, suosittele hoitoja, hallinnoi kliinistä hoitoa eikä muokkaa Health Connectia. Potilastietoja luetaan vain tietojesi siirrettävyyttä ja henkilökohtaista arkistoa varten.
+
+YKSITYISYYS JA HALLINTA
+• Vain lukuoikeus Health Connectiin; Health.md ei koskaan kirjoita terveystietueita
+• Ei Health.md-tiliä eikä terveystietopilveä
+• Terveystietoja ei käytetä mainontaan, profilointiin, luottoihin, vakuutuksiin tai työhönottoon
+• Ei kolmannen osapuolen analytiikka- tai attribuutio-SDK:ita
+• Terveystiedot käsitellään laitteella ja viedään vain valitsemaasi kohteeseen
+• Itse määrittämiisi päätepisteisiin otetaan yhteys vain erikseen lähettämissäsi vienneissä
+• Käyttöoikeudet voi tarkistaa tai perua Health Connectissa milloin tahansa
+• Rajattu oma asennusattribuutio sekä käyttöönoton ja hinnoittelun analytiikka eivät koskaan sisällä terveystietueita, Health Connect -lupatietoja, vientien sisältöä, tilin tekstiä tai tiedostopolkuja
+
+Ensimmäinen vienti on ilmainen. Lisävientit edellyttävät aktiivista kokeilujaksoa, viikko- tai vuositilausta tai elinikäistä käyttöoikeutta. Ehdot täyttävät uudet tilaajat saavat 7 päivää maksutta; sen jälkeen tilaus uusiutuu automaattisesti sovelluksessa näkyvään hintaan, ellei sitä peruta ennen kokeilun tai nykyisen jakson loppua. Hallinnoi tai peru tilaus Google Playssa. Elinikäinen käyttöoikeus veloitetaan heti kertaostona ilman kokeilujaksoa. Aiempi pysyvä käyttöoikeus säilyy.
