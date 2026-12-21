@@ -215,8 +215,12 @@ class FakeSettingsRepository(
         return true
     }
 
+    var lastReviewSuccessEpochDay: Long? = null
+        private set
+
     override suspend fun recordReviewEligibleSuccess(epochDay: Long) {
         successfulExportCount++
+        lastReviewSuccessEpochDay = epochDay
         if (reviewSuccessDays.add(epochDay)) successDayCount = reviewSuccessDays.size + initialExtraSuccessDays
     }
 
@@ -237,6 +241,7 @@ class FakeSettingsRepository(
             lastAttemptEpochMillis = lastReviewAttemptEpochMillis,
             lastAttemptAppVersionCode = lastReviewAttemptVersionCode,
             lastFailedRequestEpochMillis = lastReviewFailureEpochMillis,
+            lastSuccessEpochDay = lastReviewSuccessEpochDay,
         )
 
     override suspend fun recordReviewAttempt(epochMillis: Long, appVersionCode: Long) {

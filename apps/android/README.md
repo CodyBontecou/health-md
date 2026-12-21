@@ -233,6 +233,40 @@ play-store-screenshots/               # Marketing screenshot generator and rende
 gradle/                               # Gradle wrapper and version catalog
 ```
 
+## Build and sideload the free (F-Droid) variant
+
+The free variant has full access, no purchase flow, no telemetry and no Google Play services. It is built from this repository; the [F-Droid listing](fdroid/README.md#publication-status) is still pending, so until it goes live you can build and install it yourself. You need a computer (Linux or macOS) and an Android 9+ phone.
+
+1. **Install the tools.** JDK 17, the Android SDK (command-line tools are enough) with NDK `27.1.12297006` (r27b), Git, and a Rust toolchain from [rustup.rs](https://rustup.rs).
+2. **Add the Rust Android targets and `cargo-ndk`:**
+
+   ```bash
+   rustup default 1.88.0
+   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+   cargo install cargo-ndk --version 4.1.2 --locked
+   ```
+
+3. **Get the source at a release tag** and tell Gradle where the SDK is:
+
+   ```bash
+   git clone https://github.com/CodyBontecou/health-md.git
+   cd health-md
+   git checkout android/v3.5.8      # or any later android/v* tag
+   cd apps/android
+   echo "sdk.dir=$HOME/Android/Sdk" > local.properties   # adjust to your SDK path
+   ```
+
+4. **Build.** The unsigned release APK lands in `app/build/outputs/apk/fdroid/release/`:
+
+   ```bash
+   ./gradlew :app:assembleFdroidRelease
+   ./scripts/verify-fdroid-artifact.sh   # optional: checks for proprietary dependencies
+   ```
+
+   For a quick test build that Android installs without extra signing, use `./gradlew :app:assembleFdroidDebug` instead (`app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk`).
+5. **Sideload.** Enable USB debugging on the phone, connect it, and run `adb install -r app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk`. Alternatively copy the APK to the phone and open it, allowing "Install unknown apps" for your file manager. To install the unsigned release APK, sign it first with `apksigner` and your own key.
+6. **Switching from Google Play** requires uninstalling that copy first because the signing keys differ (see [Distribution channels](#distribution-channels)). On Android 9–13 also install Health Connect.
+
 ## Build Targets
 
 | Gradle target | Application ID / namespace | Platform |

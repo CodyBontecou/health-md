@@ -302,6 +302,7 @@ class SettingsRepositoryImpl(
                 lastAttemptEpochMillis = attempt,
                 lastAttemptAppVersionCode = prefs[Keys.LAST_REVIEW_ATTEMPT_VERSION_CODE],
                 lastFailedRequestEpochMillis = prefs[Keys.LAST_REVIEW_FAILURE_EPOCH_MILLIS]?.takeIf { it >= 0 },
+                lastSuccessEpochDay = prefs[Keys.REVIEW_LAST_SUCCESS_EPOCH_DAY],
             )
         }
         return requireNotNull(state)

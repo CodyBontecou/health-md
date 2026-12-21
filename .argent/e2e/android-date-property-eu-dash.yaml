@@ -3,9 +3,8 @@ requires:
   platform: android
 # PARTIAL (navigation only). Pixel QA path for the EU Dash date preset (#452) on the separate
 # com.healthmd.android.e2e QA app (assemblePlayE2e), so the main com.healthmd.android install is
-# untouched. Needs an onboarded "Default" automation with a schedule (running or paused), so the
-# Archive shows its "… counts a day complete …" sentence above the tab bar; android-automation-
-# schedule-warnings leaves Default that way.
+# untouched. Needs no prepared state: a brand-new e2e app launched by package opens the synthetic
+# QA mode, whose "Default" automation exists with or without a schedule.
 # Known gap: the Format Customization screen is not in the Argent accessibility tree on this
 #   device (describe stays on the previous screen), so the EU Dash selection and its checked state
 #   were verified with `adb shell uiautomator dump` + `input tap` outside this test (see PR
@@ -22,8 +21,12 @@ steps:
       timeoutMs: 15000
   - await: { idle: true }
   - echo: Open the Automations tab. Expect the automations list
-  # Scope to the bottom tab: Archive also has an "Automations" card heading higher up.
-  - tap: { text: Automations, after: { text: counts a day complete } }
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  # The bottom tab is the only "Automations" label that is a tap target in every Archive state
+  # (the "counts a day complete" sentence is shown only when a schedule exists).
+  - tap: { text: Automations }
   - tool: await-ui-element
     args:
       condition: visible

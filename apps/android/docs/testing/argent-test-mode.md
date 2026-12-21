@@ -26,7 +26,7 @@ adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.Main
 
 `-S` restarts the process. Test mode activates on the first launch intent that carries `uitesting` and stays active until the process ends, so a later `launch-app` that only brings the app forward keeps the scenario. Values may be strings (`--es`) or primitives (`--ez`, `--ei`); `true/false`, `1/0` and `yes/no` are accepted.
 
-A launch without the `uitesting` extra (Argent's `launch:` on Android, or tapping the launcher icon) opens the same synthetic mode (health authorized, purchase unlocked, onboarding completed, synthetic folder "QA Notes") only when the e2e app is brand new (onboarding not completed) or already holds that synthetic folder. An e2e app with real state, such as a real folder, keeps running outside test mode with real alarms, so tests like `android-scheduled-automation-fired` are unaffected. Passing `uitesting` explicitly, true or false, always wins.
+A launch without the `uitesting` extra (Argent's `launch:` on Android, or tapping the launcher icon) opens the same synthetic mode (health authorized, purchase unlocked, onboarding completed, synthetic folder "QA Notes") only when the e2e app is brand new (onboarding not completed) or already holds that synthetic folder. An e2e app with real state, such as a real folder, keeps running outside test mode with real alarms, so tests like `android-scheduled-automation-fired` (a manual test in `.argent/manual/`) are unaffected. Passing `uitesting` explicitly, true or false, always wins.
 
 ## Scenario keys
 

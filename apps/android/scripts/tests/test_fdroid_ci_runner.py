@@ -80,6 +80,19 @@ class FdroidListingTest(unittest.TestCase):
         self.assertFalse((ROOT / "apps/android/fdroid/metadata").exists(),
                          "listing moved to fastlane/metadata/android")
 
+    def test_listing_is_reachable_from_the_recipe_subdir(self) -> None:
+        # fdroidserver reads the listing only from the repo root, <subdir>/fastlane or
+        # src/<flavor>/fastlane (update.py insert_localized_app_metadata), and fdroiddata
+        # review asked for it ("Add fastlane") once subdir became apps/android/app.
+        # Play's fastlane keeps apps/android/fastlane, so the subdir gets an in-repo symlink;
+        # fdroidserver follows symlinks that stay inside the checkout.
+        subdir = re.search(r"^    subdir: (\S+)$", RECIPE.read_text(), flags=re.MULTILINE)
+        self.assertIsNotNone(subdir)
+        link = ROOT / subdir.group(1) / "fastlane"
+        self.assertTrue(link.is_symlink(), f"{link} must link to the listing")
+        self.assertEqual(link.resolve(), self.LISTING.parents[1].resolve())
+        self.assertTrue((link / "metadata/android/en-US/title.txt").is_file())
+
 
 class FdroidRecipeTest(unittest.TestCase):
     def test_current_version_matches_the_newest_tagged_build(self) -> None:

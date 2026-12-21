@@ -1,0 +1,45 @@
+Health.md gör om auktoriserad data från Android Health Connect till flyttbara filer som du själv väljer och styr.
+
+EXPORTERA HEALTH CONNECT-DATA PÅ DITT SÄTT
+Skapa lättlästa sammanfattningar i Markdown, Obsidian Bases, CSV och JSON eller leverantörsnativa JSON/NDJSON-ögonblicksbilder. Välj mätvärden, tidsperiod och mål, förhandsgranska filnamn och innehåll och exportera sedan till en lokal mapp, ett Obsidian-valv, en annan Android-dokumentleverantör, din egen API-slutpunkt eller ett parkopplat Health.md CLI. Health.md kräver inget konto och har inget moln för hälsodata.
+
+VÄLJ BLAND ÖVER 100 HÄLSOMÄTVÄRDEN
+Exportera auktoriserad data om sömn, steg, träningspass, puls, HRV, blodtryck, blodsocker, syremättnad, andningsfrekvens, vikt, kroppssammansättning, kost, vätskeintag, rörlighet, mindfulness, reproduktiv hälsa och andra Health Connect-poster. Nekar du en kategori kan du ändå exportera övriga auktoriserade kategorier.
+
+FÖRHANDSGRANSKA, ANPASSA OCH AUTOMATISERA
+Välj enheter, format, skrivlägen, mappstruktur och detaljerade mätpunkter. Förhandsgranska exakta sökvägar och innehåll innan något skrivs. Kör exporter manuellt eller schemalägg dem till ett mål du väljer, och se slutförda och misslyckade körningar i exporthistoriken.
+
+HÄLSAN I ETT ÖGONKAST
+Fyra valfria widgetar för hemskärmen visar auktoriserade sammanfattningar av aktivitet, sömn och hjärta från en liten cache på enheten. Du styr själv widgetåtkomst och bakgrundsuppdatering.
+
+PERSONLIGA PATIENTJOURNALER (FHIR)
+När enheten har stöd för personliga hälsojournaler kan du med alternativet ”Patientjournaler (FHIR)” bevara auktoriserade medicinska resurser i samma arkiv som du själv styr. Kategorier som stöds:
+
+• Vacciner och immuniseringar
+• Allergier och intoleranser
+• Diagnoser och sjukdomshistorik
+• Labbresultat
+• Läkemedel och recept
+• Personuppgifter som används för att identifiera journalen
+• Uppgifter om vårdgivare och deras roller
+• Graviditetsuppgifter
+• Åtgärder och ingrepp
+• Social anamnes
+• Besök och vårdkontakter
+• Kliniska vitalparametrar
+
+Varje medicinsk behörighet ger bara läsåtkomst och begärs så att en journalexport du begär kan ta med just den FHIR-kategorin i stället för att tyst utelämna den. JSON- och leverantörsnativa exporter bevarar de FHIR-resursdata och källmetadata som Health Connect tillhandahåller; sammanfattningar i Markdown och CSV visar antalet medicinska resurser per kategori. Du kan neka eller återkalla varje kategori i Health Connect, och andra auktoriserade exporter fortsätter att fungera.
+
+Health.md ställer inte diagnoser, rekommenderar inte behandling, hanterar inte klinisk vård och ändrar inte Health Connect. Patientjournaler läses bara så att du kan flytta dina journaler och sköta ditt personliga arkiv.
+
+INTEGRITET OCH KONTROLL
+• Endast läsåtkomst till Health Connect; Health.md skriver aldrig hälsoposter
+• Inget Health.md-konto och inget moln för hälsodata
+• Hälsodata används aldrig för annonser, profilering, kredit, försäkring eller anställning
+• Inga analys- eller attributions-SDK:er från tredje part
+• Hälsodata behandlas på enheten och exporteras endast till ett mål du väljer
+• Slutpunkter du själv har ställt in kontaktas bara vid exporter du uttryckligen skickar
+• Behörigheter kan när som helst granskas eller återkallas i Health Connect
+• Begränsad egen installationsattribution och analys av introduktion eller priser omfattar aldrig hälsoposter, uppgifter om Health Connect-behörigheter, exportinnehåll, kontotext eller sökvägar
+
+Din första export är gratis. Ytterligare exporter kräver en aktiv provperiod, en vecko- eller årsprenumeration eller livstidsåtkomst. Berättigade förstagångsprenumeranter får 7 dagar gratis; därefter förnyas prenumerationen automatiskt till det pris som visas i appen, om den inte sägs upp innan provperioden eller den aktuella perioden löper ut. Hantera eller säg upp i Google Play. Livstidsåtkomst debiteras direkt som ett engångsköp, utan provperiod. Befintlig permanent åtkomst behålls.

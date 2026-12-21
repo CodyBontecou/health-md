@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "zh-TW",
+  "status": "reviewed",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "把你，寫成文字檔。",
+      "supportingLine": "Health.md 讀取 Health Connect，把你的每一天寫成歸你所有的 Markdown、CSV 和 JSON 檔案。"
+    },
+    {
+      "id": "interrogate",
+      "headline": "追問你自己的身體。",
+      "supportingLine": "透過資料夾、CLI 或 API，把健康檔案交給你已在使用的 AI 和工具。"
+    },
+    {
+      "id": "periodic-table",
+      "headline": "你的元素週期表。",
+      "supportingLine": "精確挑選要寫入的指標：睡眠、心臟、活動、生命徵象、營養等等。"
+    },
+    {
+      "id": "day-itemized",
+      "headline": "你的一天，逐項列出。",
+      "supportingLine": "每日筆記會依你設定的時間存進保險庫，你只管閱讀。"
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "把睡眠釘成標本，細細研究。",
+      "supportingLine": "Health Connect 記錄的每個睡眠階段都存成檔案，可與先前一百晚逐一比較。"
+    },
+    {
+      "id": "quilt",
+      "headline": "你的一個月，拼成百衲被。",
+      "supportingLine": "封存頁面列出你匯出過的每一天，並標出值得補齊的空缺。"
+    },
+    {
+      "id": "preserved",
+      "headline": "珍藏在你自己的裝置上。",
+      "supportingLine": "Health Connect 資料從手機直接寫入你的檔案，不經過任何 Health.md 雲端。"
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "你的數據，一目了然。",
+      "supportingLine": "主畫面小工具，顯示封存、活動、心臟和睡眠。"
+    }
+  ]
+}

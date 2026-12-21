@@ -1,0 +1,45 @@
+Health.md chuyển dữ liệu Android Health Connect bạn cho phép thành các tệp di động do chính bạn chọn và kiểm soát.
+
+XUẤT DỮ LIỆU HEALTH CONNECT THEO CÁCH CỦA BẠN
+Tạo bản tóm tắt Markdown, Obsidian Bases, CSV và JSON dễ đọc, hoặc ảnh chụp nhanh JSON/NDJSON theo định dạng gốc của nhà cung cấp. Chọn chỉ số, khoảng ngày và đích đến, xem trước tên tệp và nội dung, rồi xuất sang thư mục cục bộ, kho Obsidian, trình cung cấp tài liệu Android khác, điểm cuối API của riêng bạn hoặc Health.md CLI đã ghép nối. Health.md không cần tài khoản, không vận hành đám mây dữ liệu sức khỏe.
+
+CHỌN TỪ HƠN 100 CHỈ SỐ SỨC KHỎE
+Xuất các bản ghi được phép về giấc ngủ, số bước, bài tập, nhịp tim, HRV, huyết áp, đường huyết, độ bão hòa oxy, nhịp thở, cân nặng, thành phần cơ thể, dinh dưỡng, lượng nước, khả năng vận động, chánh niệm, sức khỏe sinh sản và các bản ghi Health Connect khác. Từ chối một danh mục không ngăn việc xuất các danh mục khác được phép.
+
+XEM TRƯỚC, TÙY CHỈNH VÀ TỰ ĐỘNG HÓA
+Chọn đơn vị, định dạng, chế độ ghi, cách sắp xếp thư mục và mẫu dữ liệu chi tiết. Xem trước chính xác đường dẫn tệp và nội dung trước khi ghi bất cứ thứ gì. Chạy xuất thủ công hoặc lên lịch xuất tới đích đến bạn chọn, rồi xem lại các lần chạy thành công và thất bại trong lịch sử xuất.
+
+SỨC KHỎE TRONG NHÁY MẮT
+Bốn tiện ích màn hình chính tùy chọn hiển thị tóm tắt hoạt động, giấc ngủ và tim mạch được phép từ một bộ nhớ đệm nhỏ trên thiết bị. Quyền truy cập tiện ích và làm mới nền luôn do bạn kiểm soát.
+
+HỒ SƠ Y TẾ CÁ NHÂN (FHIR)
+Khi thiết bị hỗ trợ Hồ sơ sức khỏe cá nhân, tùy chọn "Hồ sơ y tế (FHIR)" cho phép bạn lưu giữ các tài nguyên y tế được phép trong cùng kho lưu trữ do bạn kiểm soát. Các danh mục được hỗ trợ gồm:
+
+• Vắc-xin và tiêm chủng
+• Dị ứng và không dung nạp
+• Bệnh lý và lịch sử danh sách vấn đề
+• Kết quả xét nghiệm
+• Thuốc và đơn thuốc
+• Thông tin cá nhân dùng để nhận dạng hồ sơ
+• Thông tin nhân viên y tế và vai trò
+• Hồ sơ thai kỳ
+• Thủ thuật
+• Tiền sử xã hội
+• Lượt khám và tiếp xúc y tế
+• Dấu hiệu sinh tồn lâm sàng
+
+Mỗi quyền y tế đều chỉ đọc và được yêu cầu để bản xuất hồ sơ y tế do người dùng yêu cầu có thể bao gồm đúng danh mục FHIR đó thay vì âm thầm bỏ qua. Bản xuất JSON và định dạng gốc của nhà cung cấp giữ nguyên dữ liệu tài nguyên FHIR và siêu dữ liệu nguồn do Health Connect cung cấp; bản tóm tắt Markdown và CSV báo cáo số lượng tài nguyên y tế theo danh mục. Bạn có thể từ chối hoặc thu hồi bất kỳ danh mục nào trong Health Connect, các bản xuất khác được phép vẫn hoạt động.
+
+Health.md không chẩn đoán bệnh, không đề xuất điều trị, không quản lý chăm sóc lâm sàng và không sửa đổi Health Connect. Hồ sơ y tế chỉ được đọc để phục vụ khả năng di chuyển hồ sơ do người dùng kiểm soát và quản lý kho lưu trữ cá nhân.
+
+QUYỀN RIÊNG TƯ VÀ KIỂM SOÁT
+• Truy cập Health Connect chỉ đọc; Health.md không bao giờ ghi bản ghi sức khỏe
+• Không có tài khoản Health.md hay đám mây dữ liệu sức khỏe
+• Không dùng dữ liệu sức khỏe cho quảng cáo, lập hồ sơ, tín dụng, bảo hiểm hay tuyển dụng
+• Không có SDK phân tích hoặc phân bổ của bên thứ ba
+• Dữ liệu sức khỏe được xử lý trên thiết bị và chỉ được xuất tới đích đến bạn chọn
+• Điểm cuối do người dùng cấu hình chỉ được liên hệ cho những lần xuất bạn chủ động gửi
+• Có thể xem lại hoặc thu hồi quyền trong Health Connect bất cứ lúc nào
+• Phân bổ lượt cài đặt và phân tích làm quen hoặc giá cả của chính chúng tôi ở mức hạn chế không bao giờ chứa hồ sơ sức khỏe, chi tiết quyền Health Connect, nội dung xuất, văn bản tài khoản hay đường dẫn tệp
+
+Lần xuất đầu tiên miễn phí. Các lần xuất tiếp theo cần bản dùng thử còn hiệu lực, gói đăng ký theo tuần/năm hoặc quyền truy cập Trọn đời. Người đăng ký lần đầu đủ điều kiện được dùng miễn phí 7 ngày; sau đó gói tự động gia hạn theo giá hiển thị trong ứng dụng, trừ khi bị hủy trước khi thời gian dùng thử hoặc kỳ hiện tại kết thúc. Quản lý hoặc hủy trong Google Play. Gói Trọn đời được tính phí ngay dưới dạng mua một lần, không có dùng thử. Quyền truy cập vĩnh viễn hiện có vẫn được giữ nguyên.
