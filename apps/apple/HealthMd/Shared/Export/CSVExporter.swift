@@ -797,6 +797,12 @@ extension HealthData {
                 if let maxPow = workout.maxPower {
                     csv += "\(snapshot.dateString),Workouts,\(workout.workoutTypeName) Max Power,\(Int(maxPow.rounded())),W\n"
                 }
+                if let effort = workout.effortScore {
+                    csv += "\(snapshot.dateString),Workouts,\(workout.workoutTypeName) Effort Score,\(String(format: "%g", effort)),score\n"
+                }
+                if let estimated = workout.estimatedEffortScore {
+                    csv += "\(snapshot.dateString),Workouts,\(workout.workoutTypeName) Estimated Effort,\(String(format: "%g", estimated)),score\n"
+                }
                 if let elevation = workout.elevationGainMeters {
                     csv += "\(snapshot.dateString),Workouts,\(workout.workoutTypeName) Elevation Gain,\(Int(elevation.rounded())),m\n"
                 }

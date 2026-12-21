@@ -1078,6 +1078,12 @@ extension HealthData {
                 if let maxPow = workout.maxPower {
                     workoutDict["maxPower"] = workoutNumber(maxPow)
                 }
+                if let effort = workout.effortScore {
+                    workoutDict["effortScore"] = effort
+                }
+                if let estimated = workout.estimatedEffortScore {
+                    workoutDict["estimatedEffortScore"] = estimated
+                }
                 if let elevation = workout.elevationGainMeters {
                     workoutDict["elevationGainMeters"] = elevation
                 }

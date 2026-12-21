@@ -88,6 +88,8 @@ private enum WorkoutGranularFixtures {
                 avgHeartRate: 154.0,
                 maxHeartRate: 175.0,
                 minHeartRate: 95.0,
+                effortScore: 8,
+                estimatedEffortScore: 6.5,
                 elevationGainMeters: 152.0,
                 elevationLossMeters: 48.0,
                 laps: laps,
@@ -184,6 +186,22 @@ final class WorkoutGranularMarkdownTests: XCTestCase {
         XCTAssertTrue(md.contains("| Sport | running |"), md)
         XCTAssertTrue(md.contains("| HealthKit Activity Type | running |"), md)
         XCTAssertTrue(md.contains("| HealthKit Activity Type Raw Value | 37 |"), md)
+    }
+
+    func testMarkdown_emitsWorkoutEffortScores() {
+        let md = WorkoutGranularFixtures.richRunWithGranular.toMarkdown(
+            customization: WorkoutGranularCustomizations.metric
+        )
+        XCTAssertTrue(md.contains("Effort Score:** 8\n"), md)
+        XCTAssertTrue(md.contains("Estimated Effort:** 6.5\n"), md)
+        XCTAssertTrue(md.contains("| Effort Score | 8 |"), md)
+    }
+
+    func testMarkdown_minimalRun_omitsEffortScores() {
+        let md = WorkoutGranularFixtures.minimalRun.toMarkdown(
+            customization: WorkoutGranularCustomizations.metric
+        )
+        XCTAssertFalse(md.contains("Effort"), md)
     }
 
     func testMarkdown_emitsElevationGainMetric() {
@@ -458,6 +476,15 @@ final class WorkoutGranularJSONTests: XCTestCase {
         XCTAssertEqual(route[0]["longitude"] as? Double, -122.4194)
         XCTAssertEqual(route[0]["altitude"] as? Double, 50)
         XCTAssertEqual(route[2]["altitude"] as? Double, 202)
+    }
+
+    func testJSON_includesEffortScores() {
+        let json = WorkoutGranularFixtures.richRunWithGranular.toJSON(
+            customization: WorkoutGranularCustomizations.metric
+        )
+        guard let w = parseWorkout(json) else { XCTFail("Workout missing"); return }
+        XCTAssertEqual(w["effortScore"] as? Double, 8)
+        XCTAssertEqual(w["estimatedEffortScore"] as? Double, 6.5)
     }
 
     func testJSON_includesElevationGain() {

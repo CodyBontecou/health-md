@@ -1143,6 +1143,10 @@ nonisolated struct WorkoutData: Identifiable, Codable, Sendable {
     let avgCyclingCadence: Double?       // revolutions per minute
     let avgPower: Double?                // watts
     let maxPower: Double?                // watts
+    /// User-entered Workout Effort rating (1–10), nil when never rated.
+    let effortScore: Double?
+    /// Apple Watch estimated Workout Effort (1–10), nil when unavailable.
+    let estimatedEffortScore: Double?
     let elevationGainMeters: Double?     // total ascent
     let elevationLossMeters: Double?     // total descent
     let laps: [WorkoutLap]
@@ -1175,6 +1179,8 @@ nonisolated struct WorkoutData: Identifiable, Codable, Sendable {
         avgCyclingCadence: Double? = nil,
         avgPower: Double? = nil,
         maxPower: Double? = nil,
+        effortScore: Double? = nil,
+        estimatedEffortScore: Double? = nil,
         elevationGainMeters: Double? = nil,
         elevationLossMeters: Double? = nil,
         laps: [WorkoutLap] = [],
@@ -1206,6 +1212,8 @@ nonisolated struct WorkoutData: Identifiable, Codable, Sendable {
         self.avgCyclingCadence = avgCyclingCadence
         self.avgPower = avgPower
         self.maxPower = maxPower
+        self.effortScore = effortScore
+        self.estimatedEffortScore = estimatedEffortScore
         self.elevationGainMeters = elevationGainMeters
         self.elevationLossMeters = elevationLossMeters
         self.laps = laps
@@ -1242,6 +1250,8 @@ nonisolated struct WorkoutData: Identifiable, Codable, Sendable {
         avgCyclingCadence = try c.decodeIfPresent(Double.self, forKey: .avgCyclingCadence)
         avgPower = try c.decodeIfPresent(Double.self, forKey: .avgPower)
         maxPower = try c.decodeIfPresent(Double.self, forKey: .maxPower)
+        effortScore = try c.decodeIfPresent(Double.self, forKey: .effortScore)
+        estimatedEffortScore = try c.decodeIfPresent(Double.self, forKey: .estimatedEffortScore)
         elevationGainMeters = try c.decodeIfPresent(Double.self, forKey: .elevationGainMeters)
         elevationLossMeters = try c.decodeIfPresent(Double.self, forKey: .elevationLossMeters)
         laps = try c.decodeIfPresent([WorkoutLap].self, forKey: .laps) ?? []
@@ -1257,6 +1267,7 @@ nonisolated struct WorkoutData: Identifiable, Codable, Sendable {
              avgHeartRate, maxHeartRate, minHeartRate,
              avgRunningCadence, avgStrideLength, avgGroundContactTime, avgVerticalOscillation,
              avgCyclingCadence, avgPower, maxPower,
+             effortScore, estimatedEffortScore,
              elevationGainMeters, elevationLossMeters,
              laps, splits, route, timeSeries
     }

@@ -577,6 +577,8 @@ struct WorkoutValue: Sendable {
     let avgCyclingCadence: Double?       // revolutions per minute
     let avgPower: Double?                // watts (running or cycling)
     let maxPower: Double?                // watts
+    let effortScore: Double?             // 1–10 user rating
+    let estimatedEffortScore: Double?    // 1–10 Apple Watch estimate
     let elevationGainMeters: Double?     // meters
     let elevationLossMeters: Double?     // meters
     let laps: [WorkoutLap]
@@ -606,6 +608,8 @@ struct WorkoutValue: Sendable {
         avgCyclingCadence: Double? = nil,
         avgPower: Double? = nil,
         maxPower: Double? = nil,
+        effortScore: Double? = nil,
+        estimatedEffortScore: Double? = nil,
         elevationGainMeters: Double? = nil,
         elevationLossMeters: Double? = nil,
         laps: [WorkoutLap] = [],
@@ -634,6 +638,8 @@ struct WorkoutValue: Sendable {
         self.avgCyclingCadence = avgCyclingCadence
         self.avgPower = avgPower
         self.maxPower = maxPower
+        self.effortScore = effortScore
+        self.estimatedEffortScore = estimatedEffortScore
         self.elevationGainMeters = elevationGainMeters
         self.elevationLossMeters = elevationLossMeters
         self.laps = laps
