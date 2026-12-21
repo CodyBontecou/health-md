@@ -1,0 +1,45 @@
+A Health.md az engedélyezett Android Health Connect-adatokat általad választott és felügyelt, hordozható fájlokká alakítja.
+
+HEALTH CONNECT-EXPORT A SAJÁT MÓDODON
+Készíts olvasható Markdown-, Obsidian Bases-, CSV- és JSON-összesítőket, vagy szolgáltatói natív JSON/NDJSON-pillanatképeket. Válassz mérőszámokat, időszakot és célhelyet, nézd meg előre a fájlneveket és a tartalmat, majd exportálj helyi mappába, Obsidian-tárba, másik Android-dokumentumszolgáltatóhoz, saját API-végpontra vagy párosított Health.md CLI-be. A Health.md nem kér fiókot, és nincs egészségügyi adatfelhője.
+
+100+ EGÉSZSÉGÜGYI MÉRŐSZÁM
+Exportáld az engedélyezett alvás-, lépés-, edzés-, pulzus-, HRV-, vérnyomás-, vércukor-, oxigénszaturáció-, légzésszám-, testsúly-, testösszetétel-, táplálkozás-, folyadékbevitel-, mobilitás-, mindfulness- és reproduktív egészségi adatokat és más Health Connect-rekordokat. Ha egy kategóriát megtagadsz, a többi engedélyezett továbbra is exportálható.
+
+ELŐNÉZET, TESTRESZABÁS ÉS AUTOMATIZÁLÁS
+Válassz mértékegységet, formátumot, írási módot, mappaszerkezetet és részletes mintákat. Írás előtt megnézheted a pontos útvonalakat és tartalmat. Exportálj kézzel vagy ütemezve a választott célhelyre, és nézd át az előzményekben a sikeres és sikertelen futásokat.
+
+EGÉSZSÉG EGY PILLANTÁSRA
+Négy opcionális kezdőképernyő-widget mutat engedélyezett aktivitási, alvási és szívösszesítőket egy kis helyi gyorsítótárból. Hozzáférésüket és háttérfrissítésüket te szabályozod.
+
+SZEMÉLYES EGÉSZSÉGÜGYI DOKUMENTÁCIÓ (FHIR)
+Ha az eszköz támogatja a Personal Health Recordot, az „Egészségügyi dokumentáció (FHIR)” beállítással az engedélyezett egészségügyi erőforrásokat is a saját archívumodba mentheted. Támogatott kategóriák:
+
+• Védőoltások és immunizálás
+• Allergiák és intoleranciák
+• Betegségek és problémalista-előzmények
+• Laboreredmények
+• Gyógyszerek és receptek
+• A dokumentációt azonosító személyes adatok
+• Orvosok és szerepköreik adatai
+• Terhességi adatok
+• Beavatkozások
+• Szociális anamnézis
+• Vizitek és ellátási események
+• Klinikai életjelek
+
+Minden egészségügyi engedély csak olvasásra szól; azért kérjük, hogy az általad indított export ne hagyja ki csendben az adott FHIR-kategóriát. A JSON- és natív exportok megőrzik a Health Connect FHIR-erőforrásadatait és forrás-metaadatait; a Markdown- és CSV-összesítők kategóriánként számolják az erőforrásokat. Bármely kategóriát megtagadhatod vagy visszavonhatod a Health Connectben; a többi export ettől még működik.
+
+A Health.md nem állít fel diagnózist, nem javasol kezelést, nem végez klinikai ellátást, és nem módosítja a Health Connectet. A dokumentációt csak a saját adataid hordozhatósága és személyes archiválás céljából olvassa.
+
+ADATVÉDELEM ÉS IRÁNYÍTÁS
+• Csak olvasási hozzáférés a Health Connecthez; a Health.md soha nem ír egészségügyi adatokat
+• Nincs Health.md-fiók, sem egészségügyi adatfelhő
+• Egészségügyi adatot nem használunk hirdetéshez, profilalkotáshoz, hitelhez, biztosításhoz vagy foglalkoztatáshoz
+• Nincs külső analitikai vagy attribúciós SDK
+• Az adatok feldolgozása az eszközön történik, és csak a választott célhelyre kerülnek
+• A beállított végpontokat csak a kifejezetten általad küldött exportokhoz érjük el
+• Az engedélyeket bármikor átnézheted vagy visszavonhatod a Health Connectben
+• A korlátozott saját telepítési attribúció és bevezetési/árazási analitika soha nem tartalmaz egészségügyi adatot, Health Connect-engedélyrészletet, exporttartalmat, fiókszöveget vagy fájlútvonalat
+
+Az első export ingyenes. A további exportokhoz aktív próbaidőszak, heti/éves előfizetés vagy örök licenc szükséges. A jogosult új előfizetők 7 napig ingyen próbálhatják ki; ezután az előfizetés automatikusan megújul az alkalmazásban látható áron, hacsak a próbaidőszak vagy az aktuális időszak vége előtt le nem mondod. Kezelés és lemondás a Google Playen. Az örök licenc egyszeri vásárlás, azonnal terheljük, próbaidőszak nélkül. A meglévő végleges hozzáférés megmarad.

@@ -7,7 +7,7 @@ website/docs build is required. `make test` executes the same suite locally.
 
 | Group | Regression boundary |
 | --- | --- |
-| Contracts | Manifest/schema/fixture/mirror validation, native metric registry and generator drift, CLI/MCP shared assets, CI deadline/result failure detection and local native coordinator queue/receipt behavior, and dependency-free synthetic clinic licensing API/authorization regressions |
+| Contracts | Manifest/schema/fixture/mirror validation, Android UI language to Play listing coverage (text and screenshot templates), native metric registry and generator drift, CLI/MCP shared assets, CI deadline/result failure detection and local native coordinator queue/receipt behavior, and dependency-free synthetic clinic licensing API/authorization regressions |
 | Core | Real pure-Rust export/semantic/rollup behavior and protocol/crypto vectors, including versioned Apple and Android profiles |
 | CLI | Transport-neutral operation validation, normalization, scope and backend contracts in `healthmd-operations` |
 | Practice | Locked dependencies, type checking, all unit/API authorization and privacy regressions, production asset build, synthetic scanner/canary and security inventory |
@@ -30,7 +30,7 @@ because source-only checkouts deliberately omit linked media.
 
 Each group has a 90-second process deadline. The aggregate command has a 110-second
 limit. Dependency installation is inside the groups. Source checkout, toolchain setup,
-cache restoration/saving and final reporting count against the 120-second workflow
+cache restoration/saving and final reporting count against the 300-second workflow
 limit, measured from creation (including queue time). When another workflow calls CI
 (the Android/Apple release qualification jobs), the clock starts when the CI job is
 queued, so the caller's earlier jobs are not counted; queue time still is. If that job

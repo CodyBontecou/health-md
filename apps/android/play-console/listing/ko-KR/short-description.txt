@@ -1,0 +1,1 @@
+Health Connect 데이터를 내가 관리하는 Markdown, CSV, JSON 또는 Obsidian 파일로 내보내세요.

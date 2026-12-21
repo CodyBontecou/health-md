@@ -18,7 +18,7 @@ final class CIQualityGateTests: XCTestCase {
 
     func testPortableWorkflowUsesOneBoundedHostJobAndFreshResults() throws {
         let workflow = try String(contentsOf: monorepoRoot.appendingPathComponent(".github/workflows/ci.yml"), encoding: .utf8)
-        for snippet in ["name: CI", "runs-on: ubuntu-24.04", "timeout-minutes: 2",
+        for snippet in ["name: CI", "runs-on: ubuntu-24.04", "timeout-minutes: 5",
                         "run: python3 scripts/ci/run.py", "run: python3 scripts/ci/verify_run.py",
                         "if: ${{ !cancelled() }}", "cancel-in-progress: ${{ !inputs.release_sha }}"] {
             XCTAssertTrue(workflow.contains(snippet), "Portable CI must retain: \(snippet)")

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "id",
+  "status": "reviewed",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Anda, dalam bentuk file teks.",
+      "supportingLine": "Health.md membaca Health Connect dan menulis hari-hari Anda sebagai file Markdown, CSV, dan JSON milik Anda."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Selidiki tubuh Anda sendiri.",
+      "supportingLine": "Serahkan file kesehatan Anda ke AI dan alat yang sudah Anda pakai, lewat folder, CLI, atau API."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "Tabel periodik diri Anda.",
+      "supportingLine": "Pilih persis metrik mana yang ditulis: tidur, jantung, aktivitas, tanda vital, nutrisi, dan lainnya."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "Hari Anda, dirinci.",
+      "supportingLine": "Catatan harian masuk ke vault Anda sesuai jadwal yang Anda atur. Anda tinggal membacanya."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Sematkan tidur Anda untuk dikaji lebih dekat.",
+      "supportingLine": "Setiap tahap tidur yang dicatat Health Connect, disimpan sebagai file yang bisa Anda bandingkan dengan seratus malam sebelumnya."
+    },
+    {
+      "id": "quilt",
+      "headline": "Bulan Anda, bagai kain perca.",
+      "supportingLine": "Arsip menampilkan setiap hari yang sudah Anda ekspor, dan menandai celah yang layak diisi."
+    },
+    {
+      "id": "preserved",
+      "headline": "Tersimpan di perangkat Anda sendiri.",
+      "supportingLine": "Data Health Connect berpindah dari ponsel langsung ke file Anda. Tidak ada yang melewati cloud Health.md."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "Angka Anda, sekilas pandang.",
+      "supportingLine": "Widget layar utama untuk arsip, aktivitas, jantung, dan tidur Anda."
+    }
+  ]
+}
