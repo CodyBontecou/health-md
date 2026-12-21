@@ -3,7 +3,7 @@
 
 The budget includes this process's setup and command execution. Workflow dispatch,
 checkout, dependency restoration and final reporting must also fit the overall
-120-second target; this receipt alone never attests to that overall target.
+300-second target; this receipt alone never attests to that overall target.
 """
 
 import argparse
