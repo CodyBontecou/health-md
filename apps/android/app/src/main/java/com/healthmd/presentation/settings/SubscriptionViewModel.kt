@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthmd.R
 import com.healthmd.domain.billing.BillingError
+import com.healthmd.domain.billing.LifetimeCancelPending
 import com.healthmd.domain.billing.PlaySubscriptionLinks
 import com.healthmd.domain.billing.SubscriptionStatus
 import com.healthmd.domain.billing.YearlySwitchEligibility
@@ -103,6 +104,28 @@ class SubscriptionViewModel @Inject constructor(
         viewModelScope.launch { onResult(purchaseRepository.launchYearlySwitch(activity)) }
     }
 
+    /**
+     * Starts the Lifetime purchase for a subscriber. [onResult] receives true once Play's purchase
+     * sheet has opened; on false [purchaseError] explains why. The purchase is marked pending so
+     * #777's LifetimeCancelHost opens Play's cancel page for the old subscription once it lands.
+     */
+    fun switchToLifetime(activity: Activity?, onResult: (Boolean) -> Unit = {}) {
+        launchError.value = when {
+            !purchasesAvailable -> BillingError.SERVICE_UNAVAILABLE
+            // Debug-only preview states carry no real Play product; never set for real users.
+            SubscriptionStatusPreview.status != null -> BillingError.PRODUCT_UNAVAILABLE
+            activity == null -> BillingError.PURCHASE_FAILED
+            else -> null
+        }
+        if (launchError.value != null || activity == null) return onResult(false)
+        LifetimeCancelPending.mark()
+        viewModelScope.launch {
+            val launched = purchaseRepository.launchPurchase(activity, PurchasePlan.LIFETIME)
+            if (!launched) LifetimeCancelPending.clear()
+            onResult(launched)
+        }
+    }
+
     fun clearError() {
         launchError.value = null
         purchaseRepository.clearError()
@@ -156,6 +179,8 @@ internal data class SubscriptionUi(
     val periodEndMillis: Long? = null,
     /** Canceled subscription without independent permanent access: date or Play fallback. */
     val showsAccessUntil: Boolean = false,
+    /** An active subscriber (trial or paid) can buy Lifetime; nobody else sees this. */
+    val showsSwitchToLifetime: Boolean = false,
 )
 
 internal fun subscriptionUi(status: SubscriptionStatus): SubscriptionUi = when (status) {
@@ -195,6 +220,8 @@ internal fun subscriptionUi(status: SubscriptionStatus): SubscriptionUi = when (
         managedPlan = status.plan,
         periodEndMillis = status.periodEndMillis,
         showsAccessUntil = !status.isAutoRenewing && !status.hasIncludedAccess,
+        // Already owning Lifetime (a still-renewing subscription is #777's cancel step): no switch.
+        showsSwitchToLifetime = !status.ownsLifetime,
     )
     // One-time purchase: nothing renews, so there is no cancel path at all.
     SubscriptionStatus.Lifetime -> SubscriptionUi(

@@ -50,6 +50,10 @@ final class PurchaseManager: ObservableObject {
     var isIndividualUnlocked: Bool { false }
     var isFamilyUnlocked: Bool { false }
     var canBuyFamilyUpgrade: Bool { false }
+    /// nil by design: release macOS is a free companion with no in-app purchases or subscriptions
+    /// (see the init comment "The Mac app is a free companion"), so there is nothing to switch from.
+    var lifetimeSwitchOption: HealthMdPurchaseOption? { nil }
+    func refreshSubscriptionRenewal() async {}
     var activePlanTitle: String { "Full access active" }
     var canShowPermanentAccessNotice: Bool { false }
 
@@ -85,6 +89,20 @@ import Security
 #if os(iOS)
 import UIKit
 #endif
+
+/// The renewal state of the active auto-renewable subscription, as StoreKit reports it.
+struct SubscriptionRenewal: Equatable, Sendable {
+    let willAutoRenew: Bool
+    let date: Date
+
+    /// "Renews <date>" only while it will auto-renew; "Ends <date>" once auto-renew is off.
+    func label(locale: Locale = .current) -> String {
+        let formatted = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
+        return willAutoRenew
+            ? String(localized: "Renews \(formatted)")
+            : String(localized: "Ends \(formatted)")
+    }
+}
 
 nonisolated enum HealthMdPurchaseOption: String, CaseIterable, Identifiable, Sendable {
     // Preserve the shipped non-consumable IDs for every existing owner.
@@ -233,6 +251,7 @@ final class PurchaseManager: ObservableObject {
     @Published private(set) var unlockedProductID: String? = nil
     @Published private(set) var unlockedOwnershipDescription: String? = nil
     @Published private(set) var isPurchasing: Bool = false
+    @Published private(set) var subscriptionRenewal: SubscriptionRenewal? = nil
     /// An auto-renewing subscription that is still owned (and will bill again).
     @Published private(set) var renewingSubscriptionProductID: String? = nil
     @Published private(set) var cancelPrompt: LifetimeCancelPolicy.Prompt? = nil
@@ -543,6 +562,45 @@ final class PurchaseManager: ObservableObject {
         (isIndividualUnlocked || isLegacyUser) && !isFamilyUnlocked
     }
 
+    /// The Lifetime plan an active subscriber can switch to: individual plans
+    /// map to Lifetime, Family plans to Family Lifetime. Nil for everyone else,
+    /// so Lifetime owners and non-subscribers are never offered a switch.
+    var lifetimeSwitchOption: HealthMdPurchaseOption? {
+        guard isUnlocked, let productID = unlockedProductID,
+              let option = Self.purchaseOption(for: productID) else { return nil }
+        switch option {
+        case .weekly, .yearly: return .individual
+        case .familyWeekly, .familyYearly: return .family
+        case .individual, .family, .familyUpgrade: return nil
+        }
+    }
+
+    /// Test-only: the renewal state plan management shows without StoreKit.
+    func setSubscriptionRenewalForTesting(_ renewal: SubscriptionRenewal?) {
+        subscriptionRenewal = renewal
+    }
+
+    /// Reads whether the current auto-renewable subscription will renew (`RenewalInfo.willAutoRenew`)
+    /// and when it ends or renews. Display only; never affects access.
+    func refreshSubscriptionRenewal() async {
+        guard Self.usesLiveStoreKit else { return }
+        var found: SubscriptionRenewal?
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result,
+                  transaction.productType == .autoRenewable,
+                  transaction.revocationDate == nil,
+                  let expiration = transaction.expirationDate else { continue }
+            var willAutoRenew = true
+            if let status = await transaction.subscriptionStatus,
+               case .verified(let renewal) = status.renewalInfo {
+                willAutoRenew = renewal.willAutoRenew
+            }
+            found = SubscriptionRenewal(willAutoRenew: willAutoRenew, date: expiration)
+            break
+        }
+        subscriptionRenewal = found
+    }
+
     func product(for option: HealthMdPurchaseOption) -> Product? {
         productsByID[option.productID]
     }
@@ -686,6 +744,10 @@ final class PurchaseManager: ObservableObject {
     /// - Parameter allowsServerVerification: `false` skips the legacy receipt
     ///   POSTs (step 4), for background callers with a limited time budget.
     func refreshStatus(includeHistoricalFallback: Bool = false, allowsServerVerification: Bool = true) async {
+        #if DEBUG
+        // Simulated UI-test purchases are not StoreKit transactions; a live read would erase them.
+        if TestMode.simulatesPurchases { return }
+        #endif
         while let running = inFlightRefresh {
             await running.task.value
             // A waiter can resume before the refresh's own caller does; clear the
@@ -1180,6 +1242,15 @@ final class PurchaseManager: ObservableObject {
         }
 
         guard LifetimeCancelPolicy.isOffered(option, unlockedProductID: unlockedProductID) else { return }
+
+        #if DEBUG
+        // Simulated UI-test purchase: no StoreKit transaction, and no Apple cancel sheet (system UI).
+        if TestMode.simulatesPurchases {
+            setUnlockedProductID(option.productID)
+            subscriptionRenewal = nil
+            return
+        }
+        #endif
 
         var selectedProduct = product(for: option)
         if selectedProduct == nil && Self.usesLiveStoreKit {

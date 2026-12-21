@@ -137,6 +137,35 @@ enum TestMode {
         env("UITEST_PURCHASE_UNLOCKED") == "true"
     }
 
+    /// Debug UI tests: the subscription product the unlocked user holds (a `HealthMdPurchaseOption`
+    /// raw value such as `yearly`), so plan management shows the subscriber's Switch to Lifetime.
+    static var subscriptionOptionRawValue: String? {
+        #if DEBUG
+        isUITesting ? env("UITEST_SUBSCRIPTION_OPTION") : nil
+        #else
+        nil
+        #endif
+    }
+
+    /// Debug UI tests: buying a plan records its entitlement locally instead of calling StoreKit,
+    /// so a flow can follow Switch to Lifetime without a sandbox account. Not a StoreKit transaction.
+    static var simulatesPurchases: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_SIMULATE_PURCHASES") == "true"
+        #else
+        false
+        #endif
+    }
+
+    /// Debug UI tests: `false` seeds a subscriber whose auto-renew is off ("Ends <date>").
+    static var subscriptionAutoRenews: Bool {
+        #if DEBUG
+        isUITesting ? env("UITEST_SUBSCRIPTION_AUTORENEW") != "false" : true
+        #else
+        true
+        #endif
+    }
+
     /// Seeds a Lifetime owner with a still-renewing subscription (cancel notice).
     static var lifetimeRenewingSubscription: Bool {
         env("UITEST_LIFETIME_RENEWING_SUB") == "true"
