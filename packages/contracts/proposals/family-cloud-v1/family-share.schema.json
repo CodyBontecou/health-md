@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://health.md/contracts/proposals/family-cloud-v1/family-share.schema.json",
+  "title": "Health.md Family Share v1 (proposal)",
+  "description": "One owner's read share to one other member of the same family. Wraps an unchanged Agent Data Grant v1 and adds sensitive-class opt-ins and an optional end time.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "share_id",
+    "owner",
+    "viewer",
+    "revision",
+    "expires_at",
+    "grant",
+    "sensitive_classes"
+  ],
+  "properties": {
+    "schema": { "const": "healthmd.family_share" },
+    "schema_version": { "const": 1 },
+    "share_id": { "$ref": "#/$defs/opaque_id" },
+    "owner": { "$ref": "#/$defs/opaque_id" },
+    "viewer": { "$ref": "#/$defs/opaque_id" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "expires_at": {
+      "oneOf": [{ "type": "null" }, { "type": "string", "format": "date-time" }]
+    },
+    "grant": { "$ref": "../../agent-data/v1/agent-data-grant.schema.json" },
+    "sensitive_classes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "reproductive_health",
+          "mental_health",
+          "symptoms",
+          "clinical",
+          "medications",
+          "location"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "opaque_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    }
+  }
+}
