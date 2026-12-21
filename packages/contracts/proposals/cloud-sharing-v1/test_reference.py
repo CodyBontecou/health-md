@@ -1,6 +1,6 @@
-"""Behavior tests for the Family Cloud v1 proposal; no hosted implementation runs here.
+"""Behavior tests for the myself.md Cloud sharing v1 proposal; no hosted implementation runs here.
 
-1. Every language-neutral vector in vectors/family-cloud-v1.json must hold.
+1. Every language-neutral vector in vectors/cloud-sharing-v1.json must hold.
 2. Seeded randomized checks state the isolation guarantees directly: a viewer
    never reads a record outside the owner's store, the share or the request.
 """
@@ -14,12 +14,12 @@ import unittest
 import reference as ref
 
 HERE = pathlib.Path(__file__).resolve().parent
-VECTORS = ref.strict_json((HERE / "vectors" / "family-cloud-v1.json").read_text())
-SCHEMA = json.loads((HERE / "family-share.schema.json").read_text())
+VECTORS = ref.strict_json((HERE / "vectors" / "cloud-sharing-v1.json").read_text())
+SCHEMA = json.loads((HERE / "data-share.schema.json").read_text())
 
 
 def world(case):
-    directory = ref.parse_directory(VECTORS["world"]["directory"])
+    directory = ref.parse_directory(case.get("directory", VECTORS["world"]["directory"]))
     stores = {owner: [ref.Record.parse(r) for r in records]
               for owner, records in VECTORS["world"]["stores"].items()}
     shares = [ref.Share.parse(s) for s in case.get("shares", VECTORS["world"]["shares"])]
@@ -44,7 +44,7 @@ class VectorTests(unittest.TestCase):
         if kind == "classify_upload":
             tokens = [ref.UploadToken.parse(t) for t in VECTORS["upload_tokens"]]
             outcome, owner = ref.classify_upload(
-                tokens, case["presented_hash"] or None, case["byte_count"],
+                tokens, case["presented_hash"] or None, case["artifact_app"], case["byte_count"],
                 case["used_bytes"], case["quota_bytes"], ref.instant(case["now"]))
             self.assertEqual({"outcome": outcome, "owner": owner}, case["expected"])
             return
@@ -80,7 +80,7 @@ class VectorTests(unittest.TestCase):
             self.fail(f"unknown vector kind {kind}")
 
     def test_vectors(self):
-        self.assertEqual(VECTORS["schema"], "healthmd.family_cloud_vectors")
+        self.assertEqual(VECTORS["schema"], "healthmd.cloud_sharing_vectors")
         names = [c["name"] for c in VECTORS["cases"]]
         self.assertEqual(len(names), len(set(names)), "vector names must be unique")
         for case in VECTORS["cases"]:
@@ -98,7 +98,7 @@ class SchemaParityTests(unittest.TestCase):
     def test_schema_fields_match_reference_parser(self):
         self.assertEqual(set(SCHEMA["required"]), set(SCHEMA["properties"]))
         self.assertEqual(set(SCHEMA["required"]),
-                         {"schema", "schema_version", "share_id", "owner", "viewer", "revision",
+                         {"schema", "schema_version", "share_id", "owner", "audience", "revision",
                           "expires_at", "grant", "sensitive_classes"})
         self.assertFalse(SCHEMA["additionalProperties"])
         classes = set(SCHEMA["properties"]["sensitive_classes"]["items"]["enum"])
@@ -182,6 +182,7 @@ class IsolationProperties(unittest.TestCase):
             "a": ref.Account("a", "fam", None, True),
             "b": ref.Account("b", "fam", None, True),
             "c": ref.Account("c", "other", None, True),
+            "k": ref.Account("k", "other", "c", False),
         }
 
     def scenario(self):
@@ -189,8 +190,15 @@ class IsolationProperties(unittest.TestCase):
         stores = {o: [random_record(rng, i, o) for i in range(rng.randrange(1, 12))] for o in "abc"}
         expires = None if rng.random() < 0.7 else NOW + timedelta(hours=rng.randrange(-48, 48))
         classes = frozenset(rng.sample(sorted(ref.SENSITIVE_CLASSES), rng.randrange(0, 3)))
-        share = ref.Share("s1", "a", "b", 1, expires, random_grant(rng), classes)
+        share = ref.Share("s1", "a", ref.Audience("person", "b"), 1, expires, random_grant(rng),
+                          classes)
         return stores, share, random_request(rng)
+
+    def family_share(self):
+        rng = self.rng
+        classes = frozenset(rng.sample(sorted(ref.SENSITIVE_CLASSES), rng.randrange(0, 3)))
+        return ref.Share("s2", "a", ref.Audience("family", "fam"), 1, None, random_grant(rng),
+                         classes)
 
     def test_viewer_sees_only_store_share_and_request(self):
         for _ in range(self.ITERATIONS):
@@ -210,13 +218,33 @@ class IsolationProperties(unittest.TestCase):
             if share.expires_at is not None and NOW >= share.expires_at:
                 self.assertEqual(got, set())
 
-    def test_no_share_no_family_no_data(self):
+    def test_shares_add_up_and_nothing_more(self):
+        for _ in range(self.ITERATIONS):
+            stores, share, request = self.scenario()
+            family = self.family_share()
+            both = set(ref.visible_records(stores["a"], "a", "b", [share, family],
+                                           self.directory, request, NOW))
+            each = (set(ref.visible_records(stores["a"], "a", "b", [share], self.directory,
+                                            request, NOW))
+                    | set(ref.visible_records(stores["a"], "a", "b", [family], self.directory,
+                                              request, NOW)))
+            self.assertEqual(both, each)
+            # The family share never reaches someone in another family.
+            self.assertEqual(ref.visible_records(stores["a"], "a", "c", [family],
+                                                 self.directory, request, NOW), [])
+
+    def test_no_share_no_data(self):
         for _ in range(self.ITERATIONS):
             stores, share, request = self.scenario()
             self.assertEqual(ref.visible_records(stores["a"], "a", "b", [], self.directory,
                                                  request, NOW), [])
-            outsider = replace(share, viewer="c")
-            self.assertEqual(ref.visible_records(stores["a"], "a", "c", [outsider],
+            # A person share names one account; nobody else gets it.
+            self.assertEqual(ref.visible_records(stores["a"], "a", "c", [share],
+                                                 self.directory, request, NOW), [])
+            # A minor outside the owner's family receives nothing, even when named.
+            to_minor = replace(share, audience=ref.Audience("person", "k"),
+                               expires_at=None)
+            self.assertEqual(ref.visible_records(stores["a"], "a", "k", [to_minor],
                                                  self.directory, request, NOW), [])
             # A share from a to b never opens b -> a or a third member's store.
             self.assertEqual(ref.visible_records(stores["b"], "b", "a", [share],
@@ -277,11 +305,11 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ref.strict_json('{"a": 1, "a": 2}')
 
-    def test_two_shares_for_one_pair_rejected(self):
+    def test_two_shares_for_one_audience_rejected(self):
         directory, stores, shares = world({})
         duplicate = shares + [replace(shares[0], share_id="dup")]
         with self.assertRaises(ValueError):
-            ref.active_share(duplicate, directory, "parent_a", "parent_b", NOW)
+            ref.active_shares(duplicate, directory, "parent_a", "parent_b", NOW)
 
     def test_one_input_per_owner(self):
         with self.assertRaises(ValueError):

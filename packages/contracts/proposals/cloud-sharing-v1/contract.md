@@ -1,13 +1,15 @@
-# Family Cloud v1 (proposal)
+# myself.md Cloud sharing v1 (proposal)
 
 ## Status
 
 Proposal, not a canonical manifest entry. No Health.md app, CLI or hosted service implements it
-yet. The hosted implementation is planned in the myself.md backend. This proposal defines the
-rules that implementation must follow and the vectors it must pass.
+yet. The myself.md Cloud stores each person's data from Health.md, Whereday and screentime.md
+and lets them share it with any other person or with their whole family. Its hosted
+implementation is planned in the myself.md backend. This proposal defines the rules that
+implementation must follow and the vectors it must pass.
 
 [`reference.py`](reference.py) states the rules as executable code (standard library only).
-[`vectors/family-cloud-v1.json`](vectors/family-cloud-v1.json) holds language-neutral cases built
+[`vectors/cloud-sharing-v1.json`](vectors/cloud-sharing-v1.json) holds language-neutral cases built
 from synthetic accounts and records. [`test_reference.py`](test_reference.py) checks the
 reference model against every vector and runs seeded randomized isolation checks. CI runs it in
 `scripts/ci/contracts.sh`. A hosted implementation must reproduce every vector exactly. If a
@@ -23,26 +25,31 @@ they are.
 - An account below the age of digital consent for its country has a guardian. The flag
   `consent_age_reached` and the guardian come from the family directory, never from a request.
 
-## Family share
+## Data share
 
-`healthmd.family_share` v1 ([schema](family-share.schema.json)) is a read share from one
-`owner` to one `viewer`:
+`healthmd.data_share` v1 ([schema](data-share.schema.json)) is a read share from one `owner`
+to an `audience`:
 
 | Field | Meaning |
 | --- | --- |
-| `share_id`, `owner`, `viewer` | Opaque ids; owner and viewer differ |
+| `share_id`, `owner` | Opaque ids |
+| `audience` | `{"type":"person","account":…}`, one other account in any family or none; or `{"type":"family","family_id":…}`, every current member of the owner's family |
 | `revision` | Starts at 1; increases on every change |
 | `expires_at` | `null`, or the instant the share stops working |
 | `grant` | An unchanged `healthmd.agent_data_grant` v1 |
 | `sensitive_classes` | Sensitive classes the owner opts in to (see below) |
 
-At most one share exists for each ordered owner → viewer pair. A changed share replaces the
-previous revision. A store holding two shares for one pair is invalid and must fail closed.
+At most one share exists for each owner and audience. A changed share replaces the previous
+revision. A store holding two shares for one owner and audience is invalid and must fail closed.
 
-A share is **active** only while:
+A share **covers** a viewer only while all of these hold:
 
-1. owner and viewer both belong to the same family, checked at read time; and
-2. `expires_at` is null or later than the read time (the expiry instant itself is excluded).
+1. `expires_at` is null or later than the read time (the expiry instant itself is excluded);
+2. for a person share, the viewer is the named account, and if the viewer is below the age of
+   digital consent, owner and viewer are in the same family (minors receive data only from
+   their own family);
+3. for a family share, owner and viewer are both current members of that family. Leaving the
+   family ends every family share at once; person shares stay until the owner revokes them.
 
 ## Who sees what
 
@@ -50,12 +57,13 @@ A viewer reading an owner's store sees the owner's records, limited by the share
 viewer's own request:
 
 - **Own data:** an owner sees every record in their own store that matches the request.
-- **Someone else's data:** a record is visible only if an active share exists, the share's grant
-  allows the record (Agent Data v1 rules: every attributed metric, source, owner date, instant
-  overlap, detail level), the request matches it, and the sensitivity rule below allows it.
-- **No share, an inactive share, or another family:** nothing. The response looks the same as an
-  empty store.
-- A share from A to B never opens B's store to A or any third member's store to anyone.
+- **Someone else's data:** a record is visible if the request matches it and **at least one**
+  share covering the viewer allows it: its grant allows the record (Agent Data v1 rules: every
+  attributed metric, source, owner date, instant overlap, detail level) and its sensitivity
+  rule allows it. Shares add up; each share is judged on its own, never combined field by field.
+- **No covering share:** nothing. The response looks the same as an empty store.
+- A share from A never opens B's store to anyone, and a person share never reaches anyone but
+  the named account.
 - Rules are checked on every read, cursors included. Revoking a share stops the next read.
 
 ### Sensitivity
@@ -73,8 +81,9 @@ metric registry: `reproductive_health`, `mental_health`, `symptoms`, `clinical`,
 
 Exact artifact download keeps the Agent Data v1 bulk rule (`bulk_download: true`, every
 selection `all_available`, both detail levels) and adds one rule: an artifact is downloadable
-only if every record in it passes the sensitivity rule. An artifact that holds any hidden record
-stays owner-only.
+only if every record in it passes the sensitivity rule. One covering share must allow the whole
+artifact on its own; bulk access is never assembled from several shares. An artifact that holds
+any hidden record stays owner-only.
 
 ## Insights that combine people
 
@@ -84,7 +93,7 @@ record has been deleted, the finding is hidden from everyone until it is recompu
 
 ## Who may change shares and data
 
-Only a signed-in person may manage. Agents (the member's own assistant, in-app or scheduled) and
+Only a signed-in person may manage. Agents (the person's own assistant, in-app or scheduled) and
 upload credentials never may.
 
 | Owner | Widen or create a share | Narrow or revoke a share | Delete data |
@@ -98,8 +107,8 @@ upload credentials never may.
 | Agent (OAuth MCP or hosted agent) | `read` |
 | Upload credential | `ingest` |
 
-Under the owner's decision of 2026-12-21, anything shared with a member is also readable by that
-member's own agents. The sharing screen must say so before a share is saved.
+Under the owner's decision of 2026-12-21, anything shared with a person is also readable by that
+person's own agents. The sharing screen must say so before a share is saved.
 
 ## Signed-in ingestion
 
@@ -108,13 +117,15 @@ The phone keeps the Agent Data v1 ingest wire format unchanged: manifest line, a
 authentication:
 
 - The request carries `Authorization: Bearer <upload credential>`. The server stores only the
-  credential's hash, bound to one account, device and export profile.
+  credential's hash, bound to one account, one app (`health_md`, `whereday` or
+  `screentime_md`), one device and one export profile. A credential uploads only its own
+  app's artifact kinds; any other is `unauthorized`.
 - The artifact's owner is the credential's account. The manifest carries no identity, and an
   unknown manifest field is still `manifest_incomplete`.
 - Before v1 receipt classification, the server answers with one of two health-free transport
   errors, neither of which is a receipt:
-  - `unauthorized` (HTTP 401): missing, unknown or revoked credential, disconnected device, or
-    more than 30 days since last use. The phone signs in again; it does not retry automatically.
+  - `unauthorized` (HTTP 401): missing, unknown or revoked credential, another app's artifact,
+    disconnected device, or more than 30 days since last use. The phone signs in again; it does not retry automatically.
   - `quota_exceeded` (HTTP 403): accepting the artifact would exceed the account's storage.
     Exactly filling the quota is allowed.
 - An upload credential cannot read records, change shares or call agent tools.
@@ -135,6 +146,7 @@ guarantee, outside these vectors.
 
 ## Not in this proposal
 
-Wire formats for share management, family invites, guardian consent capture, billing tiers and
-the myself.md HTTP routes. Those belong in the myself.md backend and get their own contract once
+Wire formats for share management, invites to people and families, guardian consent capture,
+billing tiers, the myself.md HTTP routes, and the ingest artifact kinds for Whereday and
+screentime.md (their records reuse this record model, with location and screen-time sources). Those belong in the myself.md backend and get their own contract once
 built. The authorization rules they enforce are the ones above.

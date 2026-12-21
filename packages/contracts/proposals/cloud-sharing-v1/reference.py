@@ -1,8 +1,9 @@
-"""Executable Family Cloud v1 proposal semantics.
+"""Executable myself.md Cloud sharing v1 proposal semantics.
 
 NOT a server, store, HTTP handler or authorization service. This module states,
-as code, which records a viewer may read from another family member's store,
-which upload and management requests are allowed, and what deletion removes.
+as code, which records a viewer may read from another person's store (shared
+with them directly or with their whole family), which upload and management
+requests are allowed, and what deletion removes.
 Hosted implementations (the myself.md Worker) must reproduce the language-neutral
 vectors in ``vectors/`` exactly. Standard library only.
 """
@@ -12,7 +13,7 @@ import json
 import re
 from typing import Optional
 
-FAMILY_SHARE_SCHEMA = "healthmd.family_share"
+DATA_SHARE_SCHEMA = "healthmd.data_share"
 GRANT_SCHEMA = "healthmd.agent_data_grant"
 SCHEMA_VERSION = 1
 
@@ -29,6 +30,7 @@ SENSITIVE_CLASSES = frozenset({
 })
 
 UPLOAD_TOKEN_INACTIVITY = timedelta(days=30)
+APPS = frozenset({"health_md", "whereday", "screentime_md"})
 MAX_IDENTIFIERS = 512
 DETAIL_LEVELS = frozenset({"common", "lossless"})
 
@@ -260,10 +262,26 @@ class Record:
 
 
 @dataclass(frozen=True)
+class Audience:
+    kind: str  # "person" | "family"
+    target: str  # account id or family id
+
+    @staticmethod
+    def parse(value):
+        if isinstance(value, dict) and value.get("type") == "person":
+            exact_object(value, ["type", "account"])
+            return Audience("person", account_id(value["account"]))
+        if isinstance(value, dict) and value.get("type") == "family":
+            exact_object(value, ["type", "family_id"])
+            return Audience("family", account_id(value["family_id"]))
+        raise ValueError("invalid audience")
+
+
+@dataclass(frozen=True)
 class Share:
     share_id: str
     owner: str
-    viewer: str
+    audience: Audience
     revision: int
     expires_at: Optional[datetime]
     grant: Grant
@@ -271,12 +289,12 @@ class Share:
 
     @staticmethod
     def parse(value):
-        exact_object(value, ["schema", "schema_version", "share_id", "owner", "viewer",
+        exact_object(value, ["schema", "schema_version", "share_id", "owner", "audience",
                              "revision", "expires_at", "grant", "sensitive_classes"])
-        if value["schema"] != FAMILY_SHARE_SCHEMA or value["schema_version"] != SCHEMA_VERSION:
-            raise ValueError("unsupported family share")
-        owner, viewer = account_id(value["owner"]), account_id(value["viewer"])
-        if owner == viewer:
+        if value["schema"] != DATA_SHARE_SCHEMA or value["schema_version"] != SCHEMA_VERSION:
+            raise ValueError("unsupported data share")
+        owner, audience = account_id(value["owner"]), Audience.parse(value["audience"])
+        if audience.kind == "person" and audience.target == owner:
             raise ValueError("a share needs two different accounts")
         revision = value["revision"]
         if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
@@ -286,7 +304,7 @@ class Share:
                 or not set(classes) <= SENSITIVE_CLASSES):
             raise ValueError("invalid sensitive classes")
         expires = value["expires_at"]
-        return Share(account_id(value["share_id"]), owner, viewer, revision,
+        return Share(account_id(value["share_id"]), owner, audience, revision,
                      None if expires is None else instant(expires),
                      Grant.parse(value["grant"]), frozenset(classes))
 
@@ -324,28 +342,45 @@ def parse_directory(value):
 
 # ---------------------------------------------------------------- visibility
 
-def active_share(shares, directory, owner, viewer, now):
-    """The one share that governs owner -> viewer right now, or None."""
-    matches = [s for s in shares if s.owner == owner and s.viewer == viewer]
-    if len(matches) > 1:
-        raise ValueError("more than one share for an ordered pair")
-    if not matches:
-        return None
-    share = matches[0]
-    owner_account, viewer_account = directory.get(owner), directory.get(viewer)
-    if (owner_account is None or viewer_account is None or owner_account.family_id is None
-            or owner_account.family_id != viewer_account.family_id):
-        return None  # leaving or being removed from the family ends every share at once
+def share_reaches(share, directory, viewer, now):
+    """Whether ``share`` is active and covers ``viewer`` at ``now``."""
+    owner_account, viewer_account = directory.get(share.owner), directory.get(viewer)
+    if owner_account is None or viewer_account is None or viewer == share.owner:
+        return False
     if share.expires_at is not None and now >= share.expires_at:
-        return None
-    return share
+        return False
+    if share.audience.kind == "person":
+        if share.audience.target != viewer:
+            return False
+        # Below the age of digital consent, data arrives only from the viewer's own family.
+        if not viewer_account.consent_age_reached and (
+                viewer_account.family_id is None
+                or viewer_account.family_id != owner_account.family_id):
+            return False
+        return True
+    # A family share covers current members only: leaving the family ends it at once.
+    family = share.audience.target
+    return owner_account.family_id == family and viewer_account.family_id == family
+
+
+def active_shares(shares, directory, owner, viewer, now):
+    """Every share from ``owner`` that covers ``viewer`` right now."""
+    seen = set()
+    for share in shares:
+        if share.owner == owner:
+            key = (share.audience.kind, share.audience.target)
+            if key in seen:
+                raise ValueError("more than one share for one owner and audience")
+            seen.add(key)
+    return [s for s in shares if s.owner == owner and share_reaches(s, directory, viewer, now)]
 
 
 def record_visible(record, owner, viewer, shares, directory, now):
+    """Owner always; otherwise any active share that allows the record (shares add up)."""
     if viewer == owner:
         return True
-    share = active_share(shares, directory, owner, viewer, now)
-    return share is not None and share.grant.allows(record) and share.sensitivity_allows(record)
+    return any(s.grant.allows(record) and s.sensitivity_allows(record)
+               for s in active_shares(shares, directory, owner, viewer, now))
 
 
 def visible_records(store, owner, viewer, shares, directory, request, now):
@@ -358,15 +393,18 @@ def visible_records(store, owner, viewer, shares, directory, request, now):
 
 
 def visible_artifacts(store, owner, viewer, shares, directory, now):
-    """Whole-artifact ids ``viewer`` may download byte for byte. Sorted."""
+    """Whole-artifact ids ``viewer`` may download byte for byte. Sorted.
+
+    One active share must allow the whole artifact on its own: bulk download is
+    never assembled from several shares.
+    """
     artifacts = sorted({r.artifact_id for r in store})
     if viewer == owner:
         return artifacts
-    share = active_share(shares, directory, owner, viewer, now)
-    if share is None or not share.grant.allows_full_artifacts():
-        return []
+    bulk = [s for s in active_shares(shares, directory, owner, viewer, now)
+            if s.grant.allows_full_artifacts()]
     return [a for a in artifacts
-            if all(share.sensitivity_allows(r) for r in store if r.artifact_id == a)]
+            if any(all(s.sensitivity_allows(r) for r in store if r.artifact_id == a) for s in bulk)]
 
 
 @dataclass(frozen=True)
@@ -442,6 +480,7 @@ def may_manage(actor, principal, action, owner, directory):
 class UploadToken:
     token_hash: str
     account: str
+    app: str
     device: str
     profile: str
     last_used_at: datetime
@@ -450,27 +489,32 @@ class UploadToken:
 
     @staticmethod
     def parse(value):
-        exact_object(value, ["token_hash", "account", "device", "profile", "last_used_at",
-                             "revoked", "device_connected"])
+        exact_object(value, ["token_hash", "account", "app", "device", "profile",
+                             "last_used_at", "revoked", "device_connected"])
         if not re.fullmatch(r"[0-9a-f]{64}", str(value["token_hash"])):
             raise ValueError("invalid token hash")
-        return UploadToken(value["token_hash"], account_id(value["account"]),
+        if value["app"] not in APPS:
+            raise ValueError("invalid app")
+        return UploadToken(value["token_hash"], account_id(value["account"]), value["app"],
                            account_id(value["device"]), account_id(value["profile"]),
                            instant(value["last_used_at"]), bool(value["revoked"]),
                            bool(value["device_connected"]))
 
 
-def classify_upload(tokens, presented_hash, byte_count, used_bytes, quota_bytes, now):
+def classify_upload(tokens, presented_hash, artifact_app, byte_count, used_bytes, quota_bytes,
+                    now):
     """Transport-level admission of one ingest request, before v1 receipt classification.
 
     Returns ("unauthorized", None), ("quota_exceeded", None) or ("admit", owner).
-    The owner always comes from the token, never from the manifest. Neither
+    The owner always comes from the token, never from the manifest. A credential
+    uploads only its own app's artifact kinds. Neither
     transport error is a receipt; both are health-free.
     """
     if presented_hash is None:
         return ("unauthorized", None)
     token = next((t for t in tokens if t.token_hash == presented_hash), None)
     if (token is None or token.revoked or not token.device_connected
+            or token.app != artifact_app
             or now - token.last_used_at > UPLOAD_TOKEN_INACTIVITY):
         return ("unauthorized", None)
     if used_bytes + byte_count > quota_bytes:

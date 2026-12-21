@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://health.md/contracts/proposals/cloud-sharing-v1/data-share.schema.json",
+  "title": "Health.md Data Share v1 (proposal)",
+  "description": "One owner's read share to one person or to every current member of the owner's family. Wraps an unchanged Agent Data Grant v1 and adds sensitive-class opt-ins and an optional end time.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "share_id",
+    "owner",
+    "audience",
+    "revision",
+    "expires_at",
+    "grant",
+    "sensitive_classes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "healthmd.data_share"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "share_id": {
+      "$ref": "#/$defs/opaque_id"
+    },
+    "owner": {
+      "$ref": "#/$defs/opaque_id"
+    },
+    "audience": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "account"
+          ],
+          "properties": {
+            "type": {
+              "const": "person"
+            },
+            "account": {
+              "$ref": "#/$defs/opaque_id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "family_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "family"
+            },
+            "family_id": {
+              "$ref": "#/$defs/opaque_id"
+            }
+          }
+        }
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "expires_at": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "format": "date-time"
+        }
+      ]
+    },
+    "grant": {
+      "$ref": "../../agent-data/v1/agent-data-grant.schema.json"
+    },
+    "sensitive_classes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "reproductive_health",
+          "mental_health",
+          "symptoms",
+          "clinical",
+          "medications",
+          "location"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "opaque_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    }
+  }
+}
