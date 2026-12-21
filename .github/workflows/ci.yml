@@ -25,7 +25,7 @@ jobs:
   test:
     name: CI
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 5
     env:
       SOURCE_REVISION: ${{ inputs.release_sha || github.sha }}
       HEALTHMD_CI_RESULTS: .pi/ci-receipts
