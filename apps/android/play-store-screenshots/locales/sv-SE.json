@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "sv-SE",
+  "status": "draft",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Du, som en textfil.",
+      "supportingLine": "Health.md läser Health Connect och skriver dina dagar som Markdown-, CSV- och JSON-filer som du äger."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Förhör din egen kropp.",
+      "supportingLine": "Ge dina hälsofiler till den AI och de verktyg du redan använder – via mapp, CLI eller API."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "Ditt eget periodiska system.",
+      "supportingLine": "Välj exakt vilka mätvärden som skrivs: sömn, hjärta, aktivitet, vitalparametrar, kost och mer."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "Din dag, punkt för punkt.",
+      "supportingLine": "En daglig anteckning hamnar i ditt valv enligt det schema du väljer. Du behöver bara läsa den."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Din sömn under luppen.",
+      "supportingLine": "Varje sömnfas som Health Connect registrerar, sparad som en fil du kan jämföra med de hundra senaste."
+    },
+    {
+      "id": "quilt",
+      "headline": "Din månad som ett lapptäcke.",
+      "supportingLine": "Arkivet visar varje dag du har exporterat och markerar luckorna som är värda att fylla."
+    },
+    {
+      "id": "preserved",
+      "headline": "Bevarad på dina egna enheter.",
+      "supportingLine": "Health Connect-data går direkt från telefonen till dina filer. Inget passerar ett Health.md-moln."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "Dina siffror i ett ögonkast.",
+      "supportingLine": "Widgetar på hemskärmen för arkiv, aktivitet, hjärta och sömn."
+    }
+  ]
+}

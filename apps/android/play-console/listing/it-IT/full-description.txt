@@ -1,0 +1,45 @@
+Health.md trasforma i dati autorizzati di Android Health Connect in file portabili che scegli e controlli tu.
+
+HEALTH CONNECT, ESPORTATO A MODO TUO
+Crea riepiloghi leggibili in Markdown, Obsidian Bases, CSV e JSON o snapshot JSON/NDJSON nativi del provider. Scegli metriche, periodo e destinazione, controlla in anteprima nomi e contenuti dei file ed esporta in una cartella locale, un vault Obsidian, un altro provider di documenti Android, il tuo endpoint API o una Health.md CLI associata. Health.md non richiede account e non gestisce cloud per i dati sanitari.
+
+OLTRE 100 METRICHE DI SALUTE
+Esporta i dati autorizzati su sonno, passi, allenamenti, frequenza cardiaca, HRV, pressione arteriosa, glicemia, saturazione di ossigeno, frequenza respiratoria, peso, composizione corporea, alimentazione, idratazione, mobilità, mindfulness, salute riproduttiva e altri record di Health Connect. Se neghi una categoria, puoi comunque esportare le altre autorizzate.
+
+ANTEPRIMA, PERSONALIZZAZIONE E AUTOMAZIONE
+Scegli unità, formati, modalità di scrittura, struttura delle cartelle e campioni dettagliati. Controlla in anteprima percorsi e contenuti esatti prima di scrivere qualsiasi file. Esporta a mano o in modo pianificato verso la destinazione scelta e verifica esportazioni riuscite e fallite nella cronologia.
+
+LA TUA SALUTE A COLPO D’OCCHIO
+Quattro widget opzionali per la Home mostrano riepiloghi autorizzati di attività, sonno e cuore da una piccola cache locale. Accesso e aggiornamento in background li controlli tu.
+
+CARTELLE CLINICHE PERSONALI (FHIR)
+Se il dispositivo supporta il Personal Health Record, l’opzione “Cartelle cliniche (FHIR)” conserva le risorse mediche autorizzate nello stesso archivio che controlli tu. Categorie supportate:
+
+• Vaccini e immunizzazioni
+• Allergie e intolleranze
+• Patologie e storico dei problemi
+• Risultati di laboratorio
+• Farmaci e prescrizioni
+• Dati personali per identificare la cartella
+• Dati di medici e relativi ruoli
+• Dati sulla gravidanza
+• Procedure
+• Anamnesi sociale
+• Visite e incontri
+• Parametri vitali clinici
+
+Ogni autorizzazione medica è di sola lettura e serve perché l’esportazione che richiedi includa quella categoria FHIR invece di ometterla in silenzio. Le esportazioni JSON e native del provider conservano i dati FHIR e i metadati di origine forniti da Health Connect; i riepiloghi Markdown e CSV contano le risorse mediche per categoria. Puoi negare o revocare ogni categoria in Health Connect; le altre esportazioni restano attive.
+
+Health.md non diagnostica patologie, non consiglia trattamenti, non gestisce l’assistenza clinica e non modifica Health Connect. Le cartelle cliniche sono lette solo per portare i tuoi dati dove vuoi e gestire il tuo archivio personale.
+
+PRIVACY E CONTROLLO
+• Accesso a Health Connect in sola lettura; Health.md non scrive mai dati sanitari
+• Nessun account Health.md e nessun cloud per i dati sanitari
+• Nessun uso dei dati sanitari per pubblicità, profilazione, credito, assicurazioni o lavoro
+• Nessun SDK di analisi o attribuzione di terze parti
+• I dati sanitari sono elaborati sul dispositivo ed esportati solo dove scegli tu
+• Gli endpoint che configuri ricevono solo le esportazioni che invii tu
+• Puoi controllare o revocare i permessi in Health Connect quando vuoi
+• Attribuzione limitata delle installazioni e nostre analisi su onboarding o prezzi non includono mai dati sanitari, permessi di Health Connect, contenuti esportati, testo dell’account o percorsi dei file
+
+La prima esportazione è gratuita. Le successive richiedono una prova attiva, un abbonamento settimanale/annuale o l’accesso a vita. I nuovi abbonati idonei hanno 7 giorni gratis; poi l’abbonamento si rinnova automaticamente al prezzo indicato nell’app, salvo disdetta prima della fine della prova o del periodo in corso. Gestisci o disdici in Google Play. L’accesso a vita si paga subito, una tantum, senza prova. L’accesso permanente esistente resta valido.

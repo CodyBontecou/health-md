@@ -205,6 +205,23 @@ class AuthoredSubscriptionDescriptionsTest(unittest.TestCase):
             "ru-RU": ["недельная/годовая", "отвечающим условиям", "7 дней бесплатно", "автоматически", "сразу разовым", "без пробного", "постоянный"],
             "uk": ["тижнева/річна", "відповідають умовам", "7 днів безкоштовно", "автоматично", "відразу одним", "без пробного", "постійний"],
             "zh-CN": ["按周或按年", "符合条件", "7天", "自动续订", "立即", "一次性", "不含试用", "永久"],
+            # Draft locales (2026-12-21): machine-drafted, pending native review.
+            "da-DK": ["ugentligt/årligt", "der opfylder betingelserne", "7 dage gratis", "fornyes abonnementet automatisk", "engangskøb", "uden prøveperiode", "permanent"],
+            "fi-FI": ["viikko- tai vuositilausta", "Ehdot täyttävät", "7 päivää maksutta", "uusiutuu automaattisesti", "kertaostona", "ilman kokeilujaksoa", "pysyvä"],
+            "hu-HU": ["heti/éves", "jogosult", "7 napig ingyen", "automatikusan megújul", "egyszeri vásárlás", "próbaidőszak nélkül", "végleges hozzáférés"],
+            "id": ["mingguan/tahunan", "yang memenuhi syarat", "7 hari gratis", "diperpanjang otomatis", "satu kali", "tanpa uji coba", "permanen"],
+            "it-IT": ["settimanale/annuale", "idonei", "7 giorni gratis", "si rinnova automaticamente", "una tantum", "senza prova", "permanente"],
+            "iw-IL": ["שבועי/שנתי", "זכאים", "7 ימים בחינם", "מתחדש אוטומטית", "חד-פעמית", "ללא תקופת ניסיון", "קבועה"],
+            "ko-KR": ["주간/연간", "자격을 갖춘", "7일간 무료", "자동 갱신", "일회성 구매", "체험 기간 없이", "영구 이용 권한"],
+            "no-NO": ["ukentlig/årlig", "Kvalifiserte", "7 dager gratis", "fornyes abonnementet automatisk", "engangskjøp", "uten prøveperiode", "permanent"],
+            "pl-PL": ["tygodniowej/rocznej", "Uprawnieni", "7 dni za darmo", "odnawia się automatycznie", "jednorazowy zakup", "bez okresu próbnego", "stały dostęp"],
+            "sv-SE": ["vecko- eller årsprenumeration", "Berättigade", "7 dagar gratis", "förnyas prenumerationen automatiskt", "engångsköp", "utan provperiod", "permanent"],
+            "ta-IN": ["வாராந்திர/வருடாந்திர", "தகுதியுள்ள", "7 நாட்கள் இலவசம்", "தானாகப் புதுப்பிக்கப்படும்", "ஒருமுறை வாங்குதல்", "சோதனைக் காலம் இல்லை", "நிரந்தர"],
+            "th": ["รายสัปดาห์/รายปี", "ที่มีสิทธิ์", "ใช้ฟรี 7 วัน", "ต่ออายุอัตโนมัติ", "การซื้อครั้งเดียว", "ไม่มีช่วงทดลอง", "สิทธิ์การเข้าถึงถาวร"],
+            "tr-TR": ["haftalık/yıllık", "Uygun", "7 gün ücretsiz", "otomatik olarak yenilenir", "tek seferlik", "deneme olmadan", "kalıcı erişim"],
+            "ur": ["ہفتہ وار/سالانہ", "اہل", "7 دن مفت", "خود بخود تجدید", "ایک بار کی خریداری", "بغیر ٹرائل", "مستقل"],
+            "vi": ["theo tuần/năm", "đủ điều kiện", "dùng miễn phí 7 ngày", "tự động gia hạn", "mua một lần", "không có dùng thử", "vĩnh viễn"],
+            "zh-TW": ["每週/每年", "符合資格", "免費試用 7 天", "自動續訂", "一次性購買", "不含試用", "永久存取權"],
         }
         descriptions = self.authored_descriptions()
         self.assertEqual(set(descriptions), set(terms))

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "locale": "vi",
+  "status": "draft",
+  "direction": "ltr",
+  "slides": [
+    {
+      "id": "text-file",
+      "headline": "Bạn, dưới dạng tệp văn bản.",
+      "supportingLine": "Health.md đọc Health Connect và ghi từng ngày của bạn thành tệp Markdown, CSV và JSON thuộc về bạn."
+    },
+    {
+      "id": "interrogate",
+      "headline": "Tự chất vấn cơ thể mình.",
+      "supportingLine": "Trao tệp sức khỏe cho AI và công cụ bạn đang dùng, qua thư mục, CLI hoặc API."
+    },
+    {
+      "id": "periodic-table",
+      "headline": "Bảng tuần hoàn của chính bạn.",
+      "supportingLine": "Chọn chính xác chỉ số nào được ghi: giấc ngủ, tim, hoạt động, dấu hiệu sinh tồn, dinh dưỡng và hơn thế."
+    },
+    {
+      "id": "day-itemized",
+      "headline": "Một ngày của bạn, liệt kê từng mục.",
+      "supportingLine": "Ghi chú hằng ngày tự vào kho theo lịch bạn đặt. Bạn chỉ việc đọc."
+    },
+    {
+      "id": "pin-your-sleep",
+      "headline": "Ghim giấc ngủ lại để soi kỹ.",
+      "supportingLine": "Mọi giai đoạn ngủ Health Connect ghi nhận đều được lưu thành tệp để so với cả trăm đêm trước."
+    },
+    {
+      "id": "quilt",
+      "headline": "Tháng của bạn, như tấm chăn chắp mảnh.",
+      "supportingLine": "Kho lưu trữ hiển thị mọi ngày bạn đã xuất và đánh dấu những khoảng trống nên lấp."
+    },
+    {
+      "id": "preserved",
+      "headline": "Lưu giữ trên chính thiết bị của bạn.",
+      "supportingLine": "Dữ liệu Health Connect đi thẳng từ điện thoại vào tệp của bạn. Không qua đám mây nào của Health.md."
+    },
+    {
+      "id": "at-a-glance",
+      "headline": "Chỉ số của bạn, trong nháy mắt.",
+      "supportingLine": "Tiện ích màn hình chính cho kho lưu trữ, hoạt động, tim và giấc ngủ."
+    }
+  ]
+}
