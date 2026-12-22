@@ -24,7 +24,7 @@ description: "可选择为每条带时间戳的记录分别写入一个文件—
 
 ## 文件夹结构
 <div class="options">
-<div class="option"><strong>条目文件夹</strong><p>单独文件的知识库相对路径。默认值：<code>entries</code>。</p></div>
+<div class="option"><strong>条目文件夹</strong><p>单独文件的仓库相对路径。默认值：<code>entries</code>。</p></div>
 <div class="option"><strong>按类别整理</strong><p>开启后，条目会存放在对应的类别子文件夹中（<code>entries/workouts/</code>、<code>entries/symptoms/</code>）。关闭后，所有条目都存放在同一个平面文件夹中。</p></div>
 </div>
 
