@@ -33,7 +33,7 @@ file names, paths, URLs, account emails, tokens or server messages.
 | `schema_version` | `1` | |
 | `run_id` | string, 1–64 chars `[A-Za-z0-9._:-]` | Opaque, made by the app when the run starts. Stable across retries of the same run. |
 | `automation_id` | string, same charset | The automation's stable id (Apple export profile UUID, Android profile id). Never its name. |
-| `trigger` | `scheduled` \| `manual` \| `shortcut` | What started the run. A catch-up of a missed schedule is `scheduled`. |
+| `trigger` | `scheduled` \| `manual` \| `automation_app` | What started the run. `automation_app` is an automation tool (iOS Shortcuts, Android broadcast intents from Tasker or MacroDroid). A catch-up of a missed schedule is `scheduled`. |
 | `destination` | `myself_md` \| `agent_data_gateway` \| `local_folder` \| `connected_mac` \| `api_endpoint` \| `google_drive` | Destination at run time. |
 | `finished_at` | RFC 3339 UTC, whole seconds, `Z` | When the run (or its latest retry) ended. |
 | `outcome` | see below | Derived, never set independently. |

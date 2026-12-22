@@ -14,7 +14,7 @@
     "schema_version": { "const": 1 },
     "run_id": { "$ref": "#/$defs/id" },
     "automation_id": { "$ref": "#/$defs/id" },
-    "trigger": { "enum": ["scheduled", "manual", "shortcut"] },
+    "trigger": { "enum": ["scheduled", "manual", "automation_app"] },
     "destination": {
       "enum": ["myself_md", "agent_data_gateway", "local_folder", "connected_mac", "api_endpoint", "google_drive"]
     },

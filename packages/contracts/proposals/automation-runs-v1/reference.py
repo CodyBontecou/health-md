@@ -7,7 +7,7 @@ SCHEMA_VERSION = 1
 MAX_RUNS_PER_AUTOMATION = 20
 MAX_LISTED_UNSENT_DATES = 31
 
-TRIGGERS = ("scheduled", "manual", "shortcut")
+TRIGGERS = ("scheduled", "manual", "automation_app")
 DESTINATIONS = ("myself_md", "agent_data_gateway", "local_folder", "connected_mac",
                 "api_endpoint", "google_drive")
 OUTCOMES = ("sent", "partial", "storage_full", "signed_out", "failed", "nothing_to_send")
