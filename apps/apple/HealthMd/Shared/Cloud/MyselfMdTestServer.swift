@@ -104,7 +104,7 @@ enum MyselfMdTestServer {
     "plan":{"tier":"included","source_app":"health_md","active":true},\
     "app_purchase":{"verified":true,"expires_at":null},\
     "storage":{"used_bytes":{USED},"quota_bytes":1000000000,"available_bytes":{AVAILABLE}},\
-    "backfill":{"earliest_date":null},"sharing":null,"open_url":"https://myself.md/apps"}
+    "backfill":{"earliest_date":null},"sharing":null,"open_url":"https://myself.md/cloud/apps"}
     """
 
     final class StubProtocol: URLProtocol {
@@ -162,7 +162,7 @@ enum MyselfMdTestServer {
         }
 
         private static func transportError(_ error: String, _ reason: String) -> String {
-            let fixURL = error == "consent_required" ? "https://myself.md/cloud/family" : "https://myself.md/apps"
+            let fixURL = error == "consent_required" ? "https://myself.md/cloud/family" : "https://myself.md/cloud/apps"
             return #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"\#(error)","reason":"\#(reason)","fix_url":"\#(fixURL)"}"#
         }
 
