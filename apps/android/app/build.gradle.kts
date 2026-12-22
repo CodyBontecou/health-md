@@ -122,7 +122,7 @@ android {
         // Explicit opt-in; absent or malformed values keep claim entry points disabled.
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
         // myself.md Cloud (destination). Release builds always use production; debug and e2e
-        // builds may point at a staging Worker with -PMYSELFMD_BASE_URL=https://... (synthetic data only).
+        // builds may point at a staging Worker with -PMYSELFMD_BASE_URL set to an https URL (synthetic data only).
         buildConfigField("String", "MYSELFMD_BASE_URL", "\"https://myself.md\"")
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
