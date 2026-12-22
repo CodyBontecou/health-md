@@ -200,7 +200,7 @@ test('unpublished Spanish legal drafts preserve review and licensing notices wit
   assert.match(terms, /AGPL-3\.0-only/);
   assert.match(terms, /código fuente del sitio web se distribuye bajo la Licencia MIT/);
   assert.match(terms, /href="\.\.\/terms-of-service\.html" hreflang="en"/);
-  assert.match(terms, /No es una suscripción y no se renueva/);
+  assert.match(terms, /Lifetime se cobra una sola vez, no tiene prueba y no se renueva/);
 });
 
 test('docs IDs place every configured locale before the docs segment', () => {
