@@ -28,6 +28,11 @@ fun configuredClinicValue(name: String): String =
         .orElse(providers.environmentVariable(name))
         .getOrElse(clinicLicensingDefaults.getProperty(name).orEmpty().replace("$()", ""))
 
+/** A staging myself.md base URL for debug/e2e builds only: https and no quotes, else ignored. */
+val myselfMdStagingBaseUrl: String? = providers.gradleProperty("MYSELFMD_BASE_URL").orNull
+    ?.trim()?.trimEnd('/')
+    ?.takeIf { it.startsWith("https://") && it.none { c -> c == '"' || c == '\\' || c.isWhitespace() } }
+
 fun configuredEngineMode(name: String): String =
     configuredValue(name).takeIf { it == "legacy" || it == "shadow" || it == "rust" }
         ?: "legacy"
@@ -116,6 +121,9 @@ android {
 
         // Explicit opt-in; absent or malformed values keep claim entry points disabled.
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
+        // myself.md Cloud (destination). Release builds always use production; debug and e2e
+        // builds may point at a staging Worker with -PMYSELFMD_BASE_URL set to an https URL (synthetic data only).
+        buildConfigField("String", "MYSELFMD_BASE_URL", "\"https://myself.md\"")
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
@@ -199,6 +207,7 @@ android {
     buildTypes {
         debug {
             isPseudoLocalesEnabled = true
+            myselfMdStagingBaseUrl?.let { buildConfigField("String", "MYSELFMD_BASE_URL", "\"$it\"") }
         }
         release {
             isMinifyEnabled = true
@@ -216,6 +225,7 @@ android {
             applicationIdSuffix = ".e2e"
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
+            myselfMdStagingBaseUrl?.let { buildConfigField("String", "MYSELFMD_BASE_URL", "\"$it\"") }
             matchingFallbacks += listOf("debug")
         }
     }
