@@ -32,7 +32,7 @@ Tasker, adb, MacroDroid, and other automation tools can trigger Health.md export
 
 1. Configure your export destination and metrics once in the app.
 2. In Tasker/adb, send an explicit broadcast (component + action).
-3. Use `GET_LAST_STATUS` as an ordered broadcast to read the result.
+3. Use `GET_LAST_STATUS` as an ordered broadcast to read the result. Use `GET_HEALTH_SUMMARY` the same way to read a day's health values without exporting.
 
 ## Example output
 
@@ -44,7 +44,7 @@ adb shell am broadcast \
   --es com.healthmd.android.extra.PROFILE "Weekly Archive"
 ```
 
-Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`DATE` ISO), `EXPORT_RANGE` (+`START_DATE`/`END_DATE`), `GET_LAST_STATUS`. Export actions accept optional `PROFILE` (stable ID or trimmed, case-insensitive name); omitting it uses the active profile once profiles exist.
+Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`DATE` ISO), `EXPORT_RANGE` (+`START_DATE`/`END_DATE`), `GET_LAST_STATUS`, `GET_HEALTH_SUMMARY` (+optional `DATE` ISO, default today; read-only, returns steps, calories, sleep, heart rate, `HRV_RMSSD_MS`, workout count and `SUMMARY_TEXT` extras — see `../android-automation-intents.md`). Export actions accept optional `PROFILE` (stable ID or trimmed, case-insensitive name); omitting it uses the active profile once profiles exist.
 
 ## Tips
 

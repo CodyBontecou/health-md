@@ -123,6 +123,7 @@ class AutomationReceiver : BroadcastReceiver() {
                         }
                     }
                     ACTION_GET_LAST_STATUS -> publishLastStatus(publishResult)
+                    ACTION_GET_HEALTH_SUMMARY -> publishHealthSummary(intent, publishResult)
                     else -> publishResult(
                         RESULT_INVALID_INPUT,
                         "$PROTOCOL_UNKNOWN_ACTION_PREFIX${intent.action}",
@@ -421,6 +422,30 @@ class AutomationReceiver : BroadcastReceiver() {
         )
     }
 
+    /** Read-only: summary detail, no files, no history entry, no free-quota use. */
+    private suspend fun publishHealthSummary(intent: Intent, publishResult: AutomationResultPublisher) {
+        val raw = intent.getStringExtra(EXTRA_DATE)
+        val date = if (raw.isNullOrBlank()) LocalDate.now() else HealthSummaryAutomation.parseDate(raw)
+        if (date == null) {
+            publishResult(RESULT_INVALID_INPUT, PROTOCOL_INVALID_DATE, Bundle.EMPTY)
+            return
+        }
+        if (!healthRepository.hasPermissions()) {
+            publishResult(
+                RESULT_CANCELED,
+                PROTOCOL_HEALTH_PERMISSIONS_MISSING,
+                Bundle().apply { putString(EXTRA_FAILURE_REASON, ExportFailureReason.ACCESS_DENIED.name) },
+            )
+            return
+        }
+        val data = healthRepository.fetchHealthDataRange(listOf(date), includeGranularData = false).first()
+        publishResult(
+            RESULT_SUCCESS,
+            HealthSummaryAutomation.summaryText(data),
+            HealthSummaryAutomation.toBundle(date, data),
+        )
+    }
+
     private suspend fun recordHistory(
         context: Context,
         dates: List<LocalDate>,
@@ -518,6 +543,7 @@ class AutomationReceiver : BroadcastReceiver() {
         const val ACTION_EXPORT_DATE = "com.healthmd.android.action.EXPORT_DATE"
         const val ACTION_EXPORT_RANGE = "com.healthmd.android.action.EXPORT_RANGE"
         const val ACTION_GET_LAST_STATUS = "com.healthmd.android.action.GET_LAST_STATUS"
+        const val ACTION_GET_HEALTH_SUMMARY = "com.healthmd.android.action.GET_HEALTH_SUMMARY"
 
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
         const val EXTRA_DATE = "com.healthmd.android.extra.DATE"
@@ -536,7 +562,10 @@ class AutomationReceiver : BroadcastReceiver() {
     const val RESULT_SUCCESS = 1
     const val RESULT_FAILURE = 2
         const val RESULT_INVALID_INPUT = 3
+        /** Same value as Activity.RESULT_CANCELED. */
+        const val RESULT_CANCELED = 0
 
+        private const val PROTOCOL_INVALID_DATE = "Invalid date"
         private const val PROTOCOL_INVALID_DATE_RANGE = "Invalid date range"
         private const val PROTOCOL_UNKNOWN_ACTION_PREFIX = "Unknown action: "
         private const val PROTOCOL_AUTOMATION_FAILED = "Automation failed"
