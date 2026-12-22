@@ -1,0 +1,38 @@
+version: 2
+requires:
+  platform: android
+# android-individual-entry-iphone-naming (#903): on a fresh install Settings › Advanced Export
+# Settings › Individual Entry Tracking offers the iPhone file name template: the field holds
+# {date}_{time}_{metric} and the help text names the iPhone token formats. Installs that predate
+# the change keep Android's old names; that upgrade path is covered by unit tests
+# (IndividualEntryExporterTest), because an e2e test cannot start from an older build's data.
+#
+# Self-contained: the app launches itself in UI test mode (synthetic, onboarded, unlocked).
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: switches Individual Tracking on in the e2e app's own settings; no files are written.
+steps:
+  - echo: Launch the QA app. Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - echo: Open Settings › Advanced Export Settings › Individual Entry Tracking
+  - tap: { text: Settings }
+  - await: { visible: { text: Advanced Export Settings }, timeout: 8000 }
+  - tap: { text: Advanced Export Settings }
+  - await: { visible: { text: Individual Entry Tracking }, timeout: 8000 }
+  - scroll-to:
+      target: { text: Individual Entry Tracking }
+  - tap: { text: Individual Entry Tracking }
+  - await: { visible: { text: Enable Individual Tracking }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Enable Individual Tracking }
+  - await: { idle: true }
+  - echo: Expect the iPhone template in the field and the iPhone token formats in the help text
+  - scroll-to:
+      target: { text: "{date}_{time}_{metric}" }
+  - assert: { visible: { text: "{date}_{time}_{metric}" } }
+  - assert: { visible: { text: { matches: '^Tokens: \{date\} \(yyyy_MM_dd\), \{time\} \(HHmm\), \{metric\} \(metric id\).*' } } }
+  - assert: { hidden: { text: "{metric}-{date}-{time}" } }
