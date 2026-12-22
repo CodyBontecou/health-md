@@ -214,8 +214,9 @@ fun AdvancedSettingsScreen(
 internal fun SettingsGroupHeading(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = GeistType.heading14,
-        color = LocalGeistColors.current.brandPrimary,
+        // iOS section label: small semibold secondary text over the group card.
+        style = GeistType.button12,
+        color = LocalGeistColors.current.secondary,
         modifier = modifier
             .padding(start = GeistSpacing.space4, top = GeistSpacing.space6, bottom = GeistSpacing.space2)
             .semantics { heading() },
@@ -311,7 +312,8 @@ internal fun <T> SettingsMenuRow(
                 style = GeistType.label14,
                 color = if (enabled) colors.secondary else colors.disabled,
                 textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f, fill = false),
+                // The title takes the free space so the value sits by the chevron, as on iOS.
+                modifier = Modifier.widthIn(max = 200.dp),
             )
             Icon(Icons.Outlined.UnfoldMore, contentDescription = null, tint = colors.disabled, modifier = Modifier.size(18.dp))
         }

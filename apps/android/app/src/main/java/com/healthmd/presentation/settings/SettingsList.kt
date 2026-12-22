@@ -1,5 +1,6 @@
 package com.healthmd.presentation.settings
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +62,7 @@ internal fun SettingsGroup(
             style = GeistType.button12,
             color = colors.secondary,
             modifier = Modifier
-                .padding(start = GeistSpacing.space1, top = GeistSpacing.space6, bottom = GeistSpacing.space2)
+                .padding(start = GeistSpacing.space4, top = GeistSpacing.space6, bottom = GeistSpacing.space2)
                 .semantics { heading() },
         )
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -197,7 +198,8 @@ internal fun SettingsRow(
                         style = GeistType.label14,
                         color = if (trailingTone == SettingsTrailingTone.POSITIVE) colors.success else colors.secondary,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f, fill = false),
+                        // The title takes the free space so the value sits by the chevron, as on iOS.
+                modifier = Modifier.widthIn(max = 200.dp),
                     )
                 }
                 if (trailingContent != null) {

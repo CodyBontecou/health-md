@@ -1,5 +1,6 @@
 package com.healthmd.presentation.schedule
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import com.healthmd.presentation.theme.glassPanelShadow
 import androidx.compose.material3.Button
@@ -419,7 +420,8 @@ private fun DetailRow(shape: Shape, title: String, value: String, onClick: () ->
             color = colors.secondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            // The title takes the free space so the value sits by the chevron, as on iOS.
+                modifier = Modifier.widthIn(max = 200.dp),
         )
         Icon(
             Icons.AutoMirrored.Outlined.KeyboardArrowRight,
