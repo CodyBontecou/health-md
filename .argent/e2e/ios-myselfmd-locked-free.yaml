@@ -1,0 +1,84 @@
+# ios-myselfmd-locked-free: free users see myself.md locked behind the existing paywall (canvas: locked state).
+# Without a subscription the destination menu lists "myself.md · Needs a subscription"; choosing it opens
+# the existing paywall (not Connect to myself.md), and closing it leaves the automation on Vault on this
+# iPhone with no myself.md rows.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. No -UITEST_PURCHASE_UNLOCKED,
+# so the app runs as a free user; the synthetic myself.md scenario is set but must never be reached.
+# Side effects: none. Nothing is bought; the paywall is closed with its Close button.
+# Known flake: see ios-myselfmd-connect-and-send (first replays after a fresh install).
+# Coordinate exceptions: none. The locked menu item has no identifier and is matched by its exact text.
+version: 3
+requires:
+  platform: ios
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_MYSELFMD_SCENARIO
+          - connected
+  - await:
+      visible:
+        id: glass.tab.automations
+      timeout: 30000
+  - tap:
+      id: glass.tab.automations
+  - await:
+      visible:
+        id: glass.automation.card
+      timeout: 5000
+  - tap:
+      id: glass.automation.card
+  - await:
+      visible:
+        id: glass.automation.output
+      timeout: 5000
+  - tap:
+      id: glass.automation.output
+  - await:
+      visible:
+        id: glass.output.destination
+      timeout: 8000
+  - echo: "Free user: myself.md shows in the destination menu but needs a
+      subscription"
+  - tap:
+      id: glass.output.destination
+  - await:
+      visible:
+        role: AXButton
+        text:
+          equals: myself.md · Needs a subscription
+      timeout: 5000
+  - tap:
+      role: AXButton
+      text:
+        equals: myself.md · Needs a subscription
+  - await:
+      visible:
+        id: paywall.title
+      timeout: 5000
+  - assert:
+      hidden:
+        id: myselfmd.connect.title
+  - tap:
+      id: paywall.dismissButton
+  - await:
+      hidden:
+        id: paywall.title
+      timeout: 5000
+  - assert:
+      visible:
+        text: Vault on this iPhone
+        id: glass.output.destination
+  - assert:
+      hidden:
+        id: glass.output.myselfmd.account
