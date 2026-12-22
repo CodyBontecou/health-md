@@ -724,6 +724,153 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
         return gateway
     }
 
+    // MARK: myself.md (records-only upload with a Recent runs record)
+
+    @MainActor
+    private func makeMyselfMdStores(connected profileID: UUID?) throws -> (MyselfMdConnectionStore, AutomationRunStore) {
+        let defaults = makeIsolatedDefaults()
+        let connections = MyselfMdConnectionStore(userDefaults: defaults, keychain: FakeKeychainStore())
+        if let profileID {
+            let decoder = JSONDecoder()
+            decoder.keyDecodingStrategy = .convertFromSnakeCase
+            let status = try decoder.decode(
+                MyselfMdConnectionStatus.self,
+                from: Data(#"{"account":{"display_name":"Jordan"},"plan":{"tier":"included","active":true},"storage":{"used_bytes":0,"quota_bytes":1,"available_bytes":1}}"#.utf8)
+            )
+            try connections.save(
+                MyselfMdConnection(connectionID: "con_test", uploadCredential: "mup_synthetic_credential_0000", status: status),
+                profileID: profileID, historyRange: .none
+            )
+        }
+        return (connections, AutomationRunStore(userDefaults: defaults))
+    }
+
+    @MainActor
+    private func myselfMdMaterializer(formatsSeen: @escaping (Set<ExportFormat>, Bool) -> Void) -> AgentDataGatewayExportRunner.Materializer {
+        { dates, stagingVault, stagingSettings, _ in
+            formatsSeen(stagingSettings.exportFormats, stagingSettings.dailyNoteInjection.enabled)
+            try Self.writeDailyJSONArtifacts(into: try XCTUnwrap(stagingVault.vaultURL), dates: dates, settings: stagingSettings)
+            return ExportOrchestrator.ExportResult(
+                successCount: dates.count, totalCount: dates.count, failedDateDetails: [],
+                formatsPerDate: 1, looseAggregateFileCount: dates.count,
+                isFileCategoryBreakdownComplete: true, completedDates: dates
+            )
+        }
+    }
+
+    @MainActor
+    func testMyselfMdSendsRecordsOnlyAndRecordsASentRun() async throws {
+        let dates = makeDates(2)
+        let settings = makeSettings(formats: [.markdown, .json, .csv])
+        settings.dailyNoteInjection.enabled = true
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID)
+        var seen: (Set<ExportFormat>, Bool)?
+
+        let outcome = await MyselfMdExportRunner.export(
+            dates: dates, profileID: profileID, trigger: .scheduled,
+            healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
+            connections: connections, runs: runs,
+            uploader: { manifest, _, _ in
+                AgentDataIngestUploadOutcome(result: .accepted, attempts: 1, byteCount: manifest.byteCount)
+            },
+            materialize: myselfMdMaterializer { seen = ($0, $1) }
+        )
+
+        XCTAssertEqual(seen?.0, [.json], "myself.md stores records: JSON only")
+        XCTAssertEqual(seen?.1, false, "myself.md never touches daily notes")
+        XCTAssertEqual(outcome.export.successCount, 2)
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .sent)
+        XCTAssertEqual(run.summary.sentDayCount, 2)
+        XCTAssertEqual(run.trigger, .scheduled)
+        XCTAssertEqual(run.destination, .myselfMd)
+        XCTAssertEqual(settings.exportFormats, [.markdown, .json, .csv], "the caller's settings are untouched")
+    }
+
+    @MainActor
+    func testMyselfMdUnauthorizedStopsRecordsSignedOutAndMarksConnection() async throws {
+        let dates = makeDates(3)
+        let settings = makeSettings(formats: [.json])
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID)
+        var uploads = 0
+
+        let outcome = await MyselfMdExportRunner.export(
+            dates: dates, profileID: profileID, trigger: .manual,
+            healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
+            connections: connections, runs: runs,
+            uploader: { manifest, _, _ in
+                uploads += 1
+                return AgentDataIngestUploadOutcome(result: .stopped(.unauthorized(.signedOut)), attempts: 1, byteCount: manifest.byteCount)
+            },
+            materialize: myselfMdMaterializer { _, _ in }
+        )
+
+        XCTAssertEqual(uploads, 1, "a 401 is never retried and stops the run")
+        XCTAssertEqual(outcome.export.successCount, 0)
+        XCTAssertEqual(outcome.export.primaryFailureReason, .myselfMdSignedOut)
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .signedOut)
+        XCTAssertEqual(run.fix, .signIn)
+        XCTAssertEqual(run.summary.unsentDayCount, 3)
+        XCTAssertFalse(connections.isReady(profileID: profileID))
+    }
+
+    @MainActor
+    func testMyselfMdQuotaExceededRecordsStorageFull() async throws {
+        let dates = makeDates(2)
+        let settings = makeSettings(formats: [.json])
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID)
+        var uploads = 0
+
+        _ = await MyselfMdExportRunner.export(
+            dates: dates, profileID: profileID, trigger: .scheduled,
+            healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
+            connections: connections, runs: runs,
+            uploader: { manifest, _, _ in
+                uploads += 1
+                return uploads == 1
+                    ? AgentDataIngestUploadOutcome(result: .accepted, attempts: 1, byteCount: manifest.byteCount)
+                    : AgentDataIngestUploadOutcome(result: .stopped(.quotaExceeded(.storageFull)), attempts: 1, byteCount: manifest.byteCount)
+            },
+            materialize: myselfMdMaterializer { _, _ in }
+        )
+
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .storageFull)
+        XCTAssertEqual(run.fix, .manageStorage)
+        XCTAssertEqual(run.summary.sentDayCount, 1)
+        XCTAssertTrue(connections.isReady(profileID: profileID), "storage full is not signed out")
+    }
+
+    @MainActor
+    func testMyselfMdWithoutConnectionSendsNothingAndRecordsSignedOut() async throws {
+        let dates = makeDates(2)
+        let settings = makeSettings(formats: [.json])
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: nil)
+        var materialized = false
+
+        let outcome = await MyselfMdExportRunner.export(
+            dates: dates, profileID: profileID, trigger: .automationApp,
+            healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
+            connections: connections, runs: runs,
+            uploader: { manifest, _, _ in
+                XCTFail("no upload without a credential")
+                return AgentDataIngestUploadOutcome(result: .accepted, attempts: 1, byteCount: manifest.byteCount)
+            },
+            materialize: myselfMdMaterializer { _, _ in materialized = true }
+        )
+
+        XCTAssertFalse(materialized, "no health data is read without somewhere to send it")
+        XCTAssertEqual(outcome.export.failedDateDetails.map(\.reason), [.myselfMdSignedOut, .myselfMdSignedOut])
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .signedOut)
+        XCTAssertEqual(run.trigger, .automationApp)
+    }
+
     /// Writes daily JSON artifacts at the writer's own expected paths using
     /// the engine's path planner truth.
     @MainActor

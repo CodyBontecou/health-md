@@ -27,6 +27,16 @@ nonisolated enum ScheduledExportNotificationCopy {
                 localized: "\(profile) couldn’t send — the API endpoint needs review.",
                 comment: "Scheduled export failure for an API endpoint destination"
             )
+        case .myselfMdSignedOut:
+            return String(
+                localized: "\(profile) couldn’t send — sign in to myself.md again.",
+                comment: "Scheduled export failure: myself.md signed out"
+            )
+        case .myselfMdStorageFull:
+            return String(
+                localized: "\(profile) couldn’t send — myself.md storage is full.",
+                comment: "Scheduled export failure: myself.md storage full"
+            )
         case .healthKitError:
             return String(
                 localized: "\(profile) couldn’t read Apple Health — Health access needs review.",

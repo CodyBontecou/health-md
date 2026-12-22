@@ -193,6 +193,7 @@ struct AgentDataGatewayExportRunner {
         settings: AdvancedExportSettings,
         destination: AgentDataGatewayDestinationSnapshot,
         authorization: AgentDataIngestAuthorization? = nil,
+        sendsRecordsOnly: Bool = false,
         externalIntegrations: ExternalIntegrationDailyRecordProviding? = nil,
         client: AgentDataIngestClient? = nil,
         materialize customMaterializer: Materializer? = nil,
@@ -233,6 +234,12 @@ struct AgentDataGatewayExportRunner {
         let acceptedSnapshot = acceptedCapture.snapshot
         let externalIntegrations = acceptedCapture.providers
         let settings = acceptedSnapshot.makeAdvancedExportSettings()
+        if sendsRecordsOnly {
+            // myself.md stores records, not files: its format is fixed to the
+            // JSON daily documents, on this run's own copy of the settings.
+            settings.exportFormats = [.json]
+            settings.dailyNoteInjection.enabled = false
+        }
         // Fresh work still acquires its renderer through the ordinary folder engine;
         // recovered work retains the original frozen context/pin admission checks.
         settings.executionSleepCaptureContextIsFrozen = captureAuthorityWasFrozen
@@ -606,6 +613,15 @@ struct AgentDataGatewayExportRunner {
         calendarTimeZone: TimeZone
     ) -> ExportOrchestrator.ExportResult {
         var failureDescriptionByOwnerDate: [String: String] = [:]
+        // A signed-in endpoint's stop applies to the whole run: every unsent
+        // day carries the same fixable reason.
+        let stopReason: ExportFailureReason? = outcomes.lazy.compactMap { outcome -> ExportFailureReason? in
+            switch outcome.result {
+            case .stopped(.unauthorized): return .myselfMdSignedOut
+            case .stopped(.quotaExceeded): return .myselfMdStorageFull
+            default: return nil
+            }
+        }.first
         for outcome in outcomes where !outcome.isAccepted {
             // First failure per day wins; the full per-artifact detail stays
             // in the upload summary.
@@ -629,7 +645,7 @@ struct AgentDataGatewayExportRunner {
                   }) else { continue }
             failedDateDetails.append(FailedDateDetail(
                 date: date,
-                reason: .unknown,
+                reason: stopReason ?? .unknown,
                 errorDetails: description
             ))
         }

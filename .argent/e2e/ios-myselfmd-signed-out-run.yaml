@@ -1,0 +1,169 @@
+# ios-myselfmd-signed-out-run: a signed-out myself.md shows as a failed run with its fix (canvas: Recent runs).
+# Connects through the synthetic myself.md, then Run now: every upload is answered 401 signed_out, so the
+# run fails with "Export Couldn't Finish", the error toast shows, and Recent runs gets "Signed out of
+# myself.md" with a Sign in button that reopens Connect to myself.md.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. `-UITEST_MYSELFMD_SCENARIO
+# signed_out` answers every myself.md route in-process (MyselfMdTestServer): no network, synthetic
+# account, header-only day documents, no Health values read or sent.
+# Side effects: none kept beyond the UI-test sandbox. Cleanup stops sending to myself.md so the automation
+# returns to Vault on this iPhone; the failed run row stays (automation-runs-v1).
+# Known flake: see ios-myselfmd-connect-and-send (first replays after a fresh install).
+# Coordinate exceptions: none. "Run now", "OK" and the toast's close button have no identifier and are
+# matched by their exact text or label.
+version: 3
+requires:
+  platform: ios
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_MYSELFMD_SCENARIO
+          - signed_out
+  - await:
+      visible:
+        id: glass.tab.automations
+      timeout: 30000
+  - tap:
+      id: glass.tab.automations
+  - await:
+      visible:
+        id: glass.automation.card
+      timeout: 5000
+  - tap:
+      id: glass.automation.card
+  - await:
+      visible:
+        id: glass.automation.output
+      timeout: 5000
+  - tap:
+      id: glass.automation.output
+  - await:
+      visible:
+        id: glass.output.destination
+      timeout: 8000
+  - tap:
+      id: glass.output.destination
+  - await:
+      visible:
+        text: myself.md
+        role: AXButton
+      timeout: 5000
+  - tap:
+      text: myself.md
+      role: AXButton
+  - await:
+      visible:
+        id: myselfmd.connect.title
+      timeout: 5000
+  - await:
+      idle: true
+  - echo: Connect (the synthetic server accepts the connection, then answers every
+      upload with 401 signed_out)
+  - tap:
+      id: myselfmd.connect.apple
+  - await:
+      visible:
+        text: Connected
+        id: glass.output.myselfmd.account
+      timeout: 8000
+  - tap:
+      id: BackButton
+  - await:
+      visible:
+        text: to myself.md as records.
+      timeout: 5000
+  - echo: "Run now. Expect a failed run in Recent runs: Signed out of myself.md,
+      with Sign in"
+  - tap:
+      role: AXButton
+      text:
+        equals: Run now
+  - await:
+      visible:
+        id: glass.exportNow.confirm
+      timeout: 5000
+  - tap:
+      id: glass.exportNow.confirm
+  - await:
+      visible:
+        text: Export Couldn’t Finish
+        id: geist-dialog.title
+      timeout: 15000
+  - tap:
+      role: AXButton
+      text:
+        equals: OK
+  - await:
+      hidden:
+        id: geist-dialog.title
+      timeout: 5000
+  - assert:
+      visible:
+        text:
+          equals: myself.md send failed
+  - tap:
+      role: AXButton
+      text:
+        equals: Dismiss export status
+  - await:
+      hidden:
+        text:
+          equals: myself.md send failed
+      timeout: 5000
+  - assert:
+      visible:
+        text: Signed out of myself.md
+        id: glass.automation.run.0
+  - assert:
+      visible:
+        text:
+          equals: Sign in
+        id: glass.automation.run.0.fix
+  - echo: "The fix: Sign in opens Connect to myself.md again"
+  - tap:
+      id: glass.automation.run.0.fix
+  - await:
+      visible:
+        id: myselfmd.connect.title
+      timeout: 5000
+  - tap:
+      id: myselfmd.connect.cancel
+  - await:
+      hidden:
+        id: myselfmd.connect.title
+      timeout: 5000
+shutdown:
+  - echo: "Cleanup: stop sending to myself.md so the automation goes back to the
+      vault"
+  - when:
+      visible:
+        text: myself.md
+        id: glass.automation.output
+    steps:
+      - tap:
+          id: glass.automation.output
+      - scroll-to:
+          target:
+            id: glass.output.myselfmd.stop
+          direction: down
+      - tap:
+          id: glass.output.myselfmd.stop
+      - tap:
+          id: glass.output.myselfmd.stop.confirm
+      - await:
+          visible:
+            text: Vault on this iPhone
+            id: glass.output.destination
+          timeout: 5000

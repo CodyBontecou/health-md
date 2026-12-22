@@ -1,0 +1,159 @@
+# ios-myselfmd-connect-and-send: myself.md as an automation destination (Health.md canvas boards 1-6).
+# Choosing myself.md (the sixth destination) opens "Connect to myself.md"; Continue with Apple signs in
+# against the in-app synthetic myself.md and saves the connection; Output shows the masked account,
+# the fixed Records format, history None and no file settings; the sentence reads "send ... to myself.md
+# as records"; Run now uploads through the real ingest client and Recent runs shows "Sent 1 day"; Stop
+# sending returns the automation to Vault on this iPhone and keeps the run row.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. `-UITEST_MYSELFMD_SCENARIO
+# connected` answers every myself.md route in-process (MyselfMdTestServer): no network, synthetic account
+# "j•••@example.com", and a synthetic materializer that sends header-only day documents, so no Health
+# value is read or sent. The other UI-test arguments unlock the app and select a synthetic TestVault.
+# Side effects: none kept beyond the UI-test sandbox. The automation ends on Vault on this iPhone with
+# its connection removed (DELETE answered by the synthetic server); its Recent runs row stays, as the
+# contract (automation-runs-v1) requires.
+# Known flake: on this iOS 27 simulator the first replay or two after a fresh install can lose the
+# runner's UI tree on the first push to Output ("not the foreground app" / "tree fetch did not
+# complete"); the existing ios-api-endpoint-editor-sheet test does the same. Later replays pass.
+# Coordinate exceptions: none. "Run now" has no identifier and is matched by its exact text.
+version: 3
+requires:
+  platform: ios
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_MYSELFMD_SCENARIO
+          - connected
+  - await:
+      visible:
+        id: glass.tab.automations
+      timeout: 30000
+  - tap:
+      id: glass.tab.automations
+  - await:
+      visible:
+        id: glass.automation.card
+      timeout: 5000
+  - tap:
+      id: glass.automation.card
+  - await:
+      visible:
+        id: glass.automation.output
+      timeout: 5000
+  - tap:
+      id: glass.automation.output
+  - await:
+      visible:
+        id: glass.output.destination
+      timeout: 5000
+  - echo: Choose myself.md, the sixth destination. Expect the Connect to myself.md
+      sheet
+  - tap:
+      id: glass.output.destination
+  - await:
+      visible:
+        text: myself.md
+        role: AXButton
+      timeout: 5000
+  - tap:
+      text: myself.md
+      role: AXButton
+  - await:
+      visible:
+        id: myselfmd.connect.title
+      timeout: 5000
+  - await:
+      idle: true
+  - echo: Continue with Apple (synthetic sign-in). Expect the sheet to close and
+      Account to show the masked email, Connected
+  - tap:
+      id: myselfmd.connect.apple
+  - await:
+      visible:
+        text: Connected
+        id: glass.output.myselfmd.account
+      timeout: 8000
+  - assert:
+      visible:
+        text: Records
+        id: glass.output.myselfmd.format
+  - assert:
+      visible:
+        id: glass.output.myselfmd.history.0
+        selected: true
+  - assert:
+      hidden:
+        id: glass.output.filename
+  - echo: Back to the automation. Expect the sentence to send to myself.md as records
+  - tap:
+      id: BackButton
+  - await:
+      visible:
+        text: to myself.md as records.
+      timeout: 5000
+  - echo: "Run now. The synthetic server accepts yesterday's header-only record.
+      Expect a Recent runs row: Sent 1 day"
+  - tap:
+      role: AXButton
+      text:
+        equals: Run now
+  - await:
+      visible:
+        text: myself.md
+        id: glass.exportNow.destination
+      timeout: 5000
+  - tap:
+      id: glass.exportNow.confirm
+  - await:
+      visible:
+        text:
+          equals: Sent 1 day
+      timeout: 15000
+  - tap:
+      id: glass.exportMoment.dismiss
+  - await:
+      hidden:
+        id: glass.exportMoment.dismiss
+      timeout: 5000
+  - echo: Stop sending from Output. Expect the confirmation, then the destination
+      back on Vault on this iPhone
+  - tap:
+      id: glass.automation.output
+  - scroll-to:
+      target:
+        id: glass.output.myselfmd.stop
+      direction: down
+  - tap:
+      id: glass.output.myselfmd.stop
+  - assert:
+      visible:
+        text: Data already in myself.md stays there
+  - tap:
+      id: glass.output.myselfmd.stop.confirm
+  - await:
+      visible:
+        text: Vault on this iPhone
+        id: glass.output.destination
+      timeout: 5000
+  - tap:
+      id: BackButton
+  - await:
+      visible:
+        text: 216 metrics to TestVault.
+      timeout: 5000
+  - assert:
+      visible:
+        text:
+          equals: Sent 1 day

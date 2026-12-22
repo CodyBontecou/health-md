@@ -80,6 +80,7 @@ struct ExportMomentDestination: Equatable {
         case .apiEndpoint: systemImage = "network"
         case .googleDrive: systemImage = "icloud"
         case .agentDataGateway: systemImage = "server.rack"
+        case .myselfMd: systemImage = "icloud.and.arrow.up"
         case .localIPhoneFolder, nil: systemImage = fileName == nil ? "folder" : "doc.text"
         }
         self.fileName = fileName

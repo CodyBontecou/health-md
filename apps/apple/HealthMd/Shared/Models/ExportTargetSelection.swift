@@ -7,6 +7,8 @@ enum ExportTargetSelection: String, CaseIterable, Codable, Equatable, Identifiab
     case apiEndpoint
     case googleDrive
     case agentDataGateway
+    /// The person's own myself.md account, signed in per automation.
+    case myselfMd
 
     static let storageKey = "exportTargetSelection"
 
@@ -25,6 +27,9 @@ enum ExportTargetSelection: String, CaseIterable, Codable, Equatable, Identifiab
         case .agentDataGateway:
             // Terminology is identical on Android; do not relabel.
             return "Agent Data gateway"
+        case .myselfMd:
+            // Product name; never translated or capitalized.
+            return "myself.md"
         }
     }
 
@@ -32,7 +37,7 @@ enum ExportTargetSelection: String, CaseIterable, Codable, Equatable, Identifiab
         switch self {
         case .localIPhoneFolder:
             return false
-        case .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway:
+        case .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway, .myselfMd:
             return true
         }
     }
@@ -49,7 +54,8 @@ struct ExportTargetReadiness {
         canExportToConnectedMac: Bool,
         apiEndpointConfigured: Bool = false,
         googleDriveReady: Bool = false,
-        agentDataGatewayConfigured: Bool = false
+        agentDataGatewayConfigured: Bool = false,
+        myselfMdConnected: Bool = false
     ) -> Bool {
         guard isHealthKitAuthorized else { return false }
 
@@ -67,6 +73,9 @@ struct ExportTargetReadiness {
             // The gateway uploads the export's JSON artifacts; it cannot
             // resolve or mutate a filesystem daily note.
             return hasSelectedFormat && !dailyNotesOnlyModeEnabled && agentDataGatewayConfigured
+        case .myselfMd:
+            // The format is fixed to records for myself.md, so no format check.
+            return myselfMdConnected
         }
     }
 }
