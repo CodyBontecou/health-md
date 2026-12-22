@@ -8,7 +8,9 @@ import Foundation
 // step with `reference.py`.
 
 enum AutomationRunTrigger: String, CaseIterable, Sendable {
-    case scheduled, manual, shortcut
+    case scheduled, manual
+    /// An automation tool: iOS Shortcuts (Android: broadcast intents).
+    case automationApp = "automation_app"
 }
 
 enum AutomationRunDestination: String, CaseIterable, Sendable {
