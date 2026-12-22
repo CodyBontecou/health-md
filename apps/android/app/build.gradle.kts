@@ -413,6 +413,7 @@ dependencies {
 
     // AndroidX
     implementation(libs.core.ktx)
+    implementation(libs.androidx.browser)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)

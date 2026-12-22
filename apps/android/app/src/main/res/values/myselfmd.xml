@@ -18,4 +18,68 @@
     <string name="myselfmd_failure_consent_required_label">Waiting for a parent or guardian</string>
     <string name="myselfmd_guidance_consent_required">Not sent: a parent or guardian needs to approve myself.md. These days send on the next run after they do.</string>
     <string name="myselfmd_outcome_consent_required">Waiting for a parent or guardian</string>
+    <!-- Connect sheet (iOS GlassMyselfMdConnectSheet) -->
+    <string name="myselfmd_connect_title">Connect to myself.md</string>
+    <string name="myselfmd_connect_intro">Health.md sends records to your own myself.md account after each run. Explore your history on the web, next to your screen time and places.</string>
+    <string name="myselfmd_connect_encrypted_title">Encrypted at rest</string>
+    <string name="myselfmd_connect_encrypted_body">myself.md can read your data so it can run your agents and weekly insights.</string>
+    <string name="myselfmd_connect_shared_title">Shared with nobody</string>
+    <string name="myselfmd_connect_shared_body">until you choose who on myself.md: a person, or your whole family.</string>
+    <string name="myselfmd_connect_sensitive_title">Sensitive data stays private</string>
+    <string name="myselfmd_connect_sensitive_body">even when you share everything. Reproductive and mental health, symptoms, clinical records and medications each need their own switch.</string>
+    <string name="myselfmd_connect_google">Continue with Google</string>
+    <string name="myselfmd_connect_staging">Continue to staging sign-in</string>
+    <string name="myselfmd_connect_connecting">Connecting…</string>
+    <string name="myselfmd_connect_footnote">Included with your Health.md subscription or Lifetime purchase. The sign-in is stored in this phone\'s Android Keystore, never in your notes.</string>
+    <string name="myselfmd_connect_privacy">How myself.md handles your data</string>
+    <string name="myselfmd_connect_guardian">How a parent approves</string>
+    <string name="myselfmd_error_purchase_required">myself.md needs a Health.md subscription or Lifetime purchase on this Google account.</string>
+    <string name="myselfmd_error_sign_in_failed">Signing in to myself.md didn\'t finish. Try again.</string>
+    <string name="myselfmd_error_consent_required">A parent or guardian needs to approve myself.md first. They can do it on myself.md\'s Family page, then connect again.</string>
+    <string name="myselfmd_error_store_unavailable">Google Play isn\'t available right now, so Health.md can\'t check your purchase. Try again later.</string>
+    <string name="myselfmd_error_invalid_response">myself.md sent a response Health.md couldn\'t read. Try again later.</string>
+    <string name="myselfmd_error_network">Couldn\'t reach myself.md. Check your connection and try again.</string>
+
+    <!-- Output page (iOS GlassMyselfMdOutputSection) -->
+    <string name="myselfmd_output_account">Account</string>
+    <string name="myselfmd_output_connected">Connected</string>
+    <string name="myselfmd_output_signed_out">Signed out</string>
+    <string name="myselfmd_output_sign_in">Sign in</string>
+    <string name="myselfmd_output_not_connected">Not connected</string>
+    <string name="myselfmd_output_connect">Connect</string>
+    <string name="myselfmd_output_format">Format</string>
+    <string name="myselfmd_output_format_records">Records</string>
+    <string name="myselfmd_output_format_fixed">Fixed for myself.md</string>
+    <string name="myselfmd_output_resend_title">When a day was sent before</string>
+    <string name="myselfmd_output_resend_body">myself.md keeps the newest version of each day. Sending the same day again is safe.</string>
+    <string name="myselfmd_output_files_note">Folder, subfolder, filename and format folders don’t apply: myself.md stores records, not files.</string>
+    <string name="myselfmd_output_stop">Stop sending to myself.md</string>
+    <string name="myselfmd_stop_title">Stop sending to myself.md?</string>
+    <string name="myselfmd_stop_message">This automation goes back to %1$s. Your other automations keep running.\n\nData already in myself.md stays there. To delete it, use Apps and storage on myself.md.</string>
+    <string name="myselfmd_stop_confirm">Stop sending</string>
+    <string name="myselfmd_stop_open_storage">Open Apps and storage</string>
+    <string name="automation_summary_send_records_single">{when}, send {range}[’s {metrics}] to {where} as records.</string>
+    <string name="automation_summary_send_records_multi">{when}, send[ {metrics} for] {range} to {where} as records.</string>
+
+    <!-- Recent runs (iOS AutomationRecentRunsSection) -->
+    <string name="automation_recent_runs">Recent runs</string>
+    <plurals name="automation_run_sent">
+        <item quantity="one">Sent %d day</item>
+        <item quantity="other">Sent %d days</item>
+    </plurals>
+    <string name="automation_run_just_now">Just now</string>
+    <string name="automation_run_sent_partial">Sent %1$d of %2$d days</string>
+    <string name="automation_run_storage_full">Storage full</string>
+    <string name="automation_run_signed_out">Signed out of myself.md</string>
+    <string name="automation_run_consent_required">Waiting for a parent or guardian</string>
+    <string name="automation_run_failed">Didn\'t send</string>
+    <string name="automation_run_nothing">Nothing new to send</string>
+    <string name="automation_run_when_signed_out">%1$s. These days send on the next run after you sign in.</string>
+    <string name="automation_run_when_storage_full">%1$s. These days send on the next run once there is room.</string>
+    <string name="automation_run_when_consent_required">%1$s. These days send on the next run after a parent or guardian approves.</string>
+    <string name="automation_run_when_retry">%1$s. The days that didn\'t send go first on the next run.</string>
+    <string name="automation_run_fix_sign_in">Sign in</string>
+    <string name="automation_run_fix_manage_storage">Manage storage on myself.md</string>
+    <string name="automation_run_fix_ask_guardian">How a parent approves</string>
+    <string name="automation_run_fix_retry">Run now</string>
 </resources>

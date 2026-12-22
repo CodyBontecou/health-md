@@ -11,6 +11,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.FormBody
@@ -41,6 +43,10 @@ object MyselfMdService {
     const val PLATFORM = "android"
     /** Google first on Android: skips myself.md's provider chooser (unknown hints are ignored). */
     const val GOOGLE_PROVIDER_HINT = "google"
+    const val PRODUCTION_HOST = "myself.md"
+
+    /** False only in debug and e2e builds pointed at a staging server (`-PMYSELFMD_BASE_URL`). */
+    val usesProductionServer: Boolean get() = baseUrl.host == PRODUCTION_HOST
 
     /**
      * "Manage storage on myself.md" / "Open Apps and storage" when the server gave no link: the
@@ -86,17 +92,40 @@ data class MyselfMdConnectionStatus(
 }
 
 /** Proof of Health.md's own Google Play purchase, required to connect (app API §2). */
-data class MyselfMdPurchaseProof(val productId: String, val purchaseToken: String) {
-    fun toJson() = buildJsonObject {
-        put("store", "google_play")
-        put("product_id", productId)
-        put("purchase_token", purchaseToken)
+/** The purchase myself.md checks before connecting (app API `purchase`). */
+sealed interface MyselfMdPurchaseProof {
+    fun toJson(): JsonObject
+
+    /** A Google Play purchase of the app's own product: what release builds send. */
+    data class GooglePlay(val productId: String, val purchaseToken: String) : MyselfMdPurchaseProof {
+        override fun toJson() = buildJsonObject {
+            put("store", "google_play")
+            put("product_id", productId)
+            put("purchase_token", purchaseToken)
+        }
+
+        override fun toString(): String = "GooglePlay(productId=$productId, purchaseToken=<redacted>)"
     }
 
-    override fun toString(): String = "MyselfMdPurchaseProof(productId=$productId, purchaseToken=<redacted>)"
+    /**
+     * A test purchase, which only non-production myself.md servers accept. Debug and e2e builds
+     * pointed at staging send it, because staging can't verify Play purchases.
+     */
+    data class Test(val productId: String, val reference: String) : MyselfMdPurchaseProof {
+        override fun toJson() = buildJsonObject {
+            put("store", "test")
+            put("product_id", productId)
+            put("reference", reference)
+            put("expires_at", JsonNull)
+        }
+    }
 
     companion object {
-        fun from(proof: com.healthmd.domain.repository.StorePurchaseProof) = MyselfMdPurchaseProof(proof.productId, proof.purchaseToken)
+        fun from(proof: com.healthmd.domain.repository.StorePurchaseProof): MyselfMdPurchaseProof =
+            GooglePlay(proof.productId, proof.purchaseToken)
+
+        /** The product staging accepts for Health.md test purchases. */
+        const val TEST_PRODUCT_ID = "com.codybontecou.obsidianhealth.unlock"
     }
 }
 
@@ -140,6 +169,12 @@ sealed class MyselfMdApiException(message: String) : IOException(message) {
     class SignedOut : MyselfMdApiException("signed out")
     /** The sign-in was refused or expired before connecting. */
     class SignInFailed : MyselfMdApiException("sign-in failed")
+
+    /** The person closed the sign-in page; not an error to show. */
+    class Cancelled : MyselfMdApiException("cancelled")
+
+    /** Google Play couldn't be asked about the purchase. */
+    class StoreUnavailable : MyselfMdApiException("store unavailable")
 
     /** A child whose parent or guardian hasn't approved myself.md yet (HTTP 403 `consent_required`). */
     class ConsentRequired : MyselfMdApiException("guardian consent required")

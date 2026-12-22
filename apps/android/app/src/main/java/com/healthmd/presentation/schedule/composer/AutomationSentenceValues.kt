@@ -135,12 +135,17 @@ internal fun automationSummary(
     destination: String,
     sends: Boolean,
     tokenStyle: SpanStyle,
+    /** myself.md: "… to myself.md as records." */
+    records: Boolean = false,
 ): AnnotatedString {
     val values = automationSentenceValues(settings, entry, destination, summary = true)
     val multiDay = values.values[ComposerToken.RANGE] != stringResource(R.string.automation_range_today) &&
         ComposerSentence.isMultiDay(entry)
     val template = stringResource(
         when {
+            // myself.md stores records, not files: no formats, no daily note.
+            records && multiDay -> R.string.automation_summary_send_records_multi
+            records -> R.string.automation_summary_send_records_single
             sends && multiDay -> R.string.automation_summary_send_multi
             sends -> R.string.automation_summary_send_single
             multiDay -> R.string.automation_summary_multi

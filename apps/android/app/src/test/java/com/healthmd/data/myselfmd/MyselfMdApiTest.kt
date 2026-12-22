@@ -173,7 +173,7 @@ class MyselfMdApiTest {
 
     @Test
     fun `secrets are redacted from toString`() {
-        assertThat(MyselfMdPurchaseProof("p", "synthetic-token").toString()).doesNotContain("synthetic-token")
+        assertThat(MyselfMdPurchaseProof.GooglePlay("p", "synthetic-token").toString()).doesNotContain("synthetic-token")
     }
 
     private fun request() = MyselfMdConnectRequest(
@@ -182,7 +182,7 @@ class MyselfMdApiTest {
         profileId = "auto-3f2a",
         profileName = "Daily notes",
         schedule = "Daily at 08:00",
-        purchase = MyselfMdPurchaseProof("health_md_premium_yearly", "synthetic-token"),
+        purchase = MyselfMdPurchaseProof.GooglePlay("health_md_premium_yearly", "synthetic-token"),
     )
 
     private fun json(code: Int, body: String) =

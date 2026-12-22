@@ -768,6 +768,11 @@ fun HealthMdNavigation(
                     settingsViewModel.performConfigurationChange { settingsViewModel.updateSleepDayAttribution(mode) }
                 },
                 showsScheduleAccessNote = settingsViewModel.distributionPolicy.purchasesAvailable,
+                onOpenPaywall = {
+                    if (settingsViewModel.distributionPolicy.purchasesAvailable) {
+                        navController.navigate(PaywallEntryPoint.SCHEDULE.route)
+                    }
+                },
             )
             composable(SubRoutes.SCHEDULE_SETTINGS) {
                 SubScreenFrame(
