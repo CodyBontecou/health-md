@@ -3,13 +3,19 @@ import Foundation
 /// In-process synthetic myself.md for UI tests and Argent e2e runs. Active only
 /// in Debug UI-test launches with `-UITEST_MYSELFMD_SCENARIO`; it never reaches
 /// the network and every value it returns is made up.
+///
+/// The `staging` scenario keeps the synthetic Health side (header-only day
+/// documents, synthetic first record, test keychain) but talks to the real
+/// non-production server named by `-MYSELFMD_SERVER`, with the real sign-in.
 enum MyselfMdTestServer {
     static var isActive: Bool { TestMode.myselfMdScenario != nil }
+    /// Whether myself.md's answers come from this file instead of a server.
+    static var answersLocally: Bool { isActive && TestMode.myselfMdScenario != "staging" }
 
     /// A session whose requests to myself.md are answered locally, or nil when
-    /// the synthetic server is off.
+    /// the synthetic server is off or the run uses staging.
     static let session: URLSession? = {
-        guard isActive else { return nil }
+        guard answersLocally else { return nil }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubProtocol.self]
         return URLSession(configuration: configuration)

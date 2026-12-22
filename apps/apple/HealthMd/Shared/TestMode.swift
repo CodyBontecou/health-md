@@ -51,10 +51,14 @@ enum TestMode {
     /// consent_required|consent_required_connect`). `connected` accepts every
     /// upload; the others answer every upload with the matching 401/403
     /// transport error. `consent_required_connect` refuses the connect itself.
+    /// `staging` sends header-only synthetic days to the non-production server
+    /// given with `-MYSELFMD_SERVER`; it is refused when no such server is set.
     static var myselfMdScenario: String? {
         #if DEBUG
         guard isUITesting, let value = env("UITEST_MYSELFMD_SCENARIO"),
-              ["connected", "signed_out", "storage_full", "consent_required", "consent_required_connect"].contains(value) else { return nil }
+              ["connected", "signed_out", "storage_full", "consent_required", "consent_required_connect", "staging"].contains(value)
+        else { return nil }
+        if value == "staging", MyselfMdService.usesProductionServer { return nil }
         return value
         #else
         return nil
