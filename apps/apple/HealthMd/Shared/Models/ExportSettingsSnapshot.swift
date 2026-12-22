@@ -652,7 +652,12 @@ struct ExportSettingsSnapshot: Codable, Equatable {
         try container.encode(includeMetadata, forKey: .includeMetadata)
         try container.encode(groupByCategory, forKey: .groupByCategory)
         try container.encode(filenameFormat, forKey: .filenameFormat)
-        try container.encode(filenamePrefix, forKey: .filenamePrefix)
+        // Missing is the canonical no-prefix representation. A Mac built before this
+        // field drops the key when it re-encodes the manifest to check the request
+        // fingerprint, so always writing it made every Connected Mac job fail there.
+        if !filenamePrefix.isEmpty {
+            try container.encode(filenamePrefix, forKey: .filenamePrefix)
+        }
         try container.encode(folderStructure, forKey: .folderStructure)
         try container.encodeIfPresent(healthSubfolder, forKey: .healthSubfolder)
         try container.encode(organizeFormatsIntoFolders, forKey: .organizeFormatsIntoFolders)
