@@ -54,6 +54,11 @@ on:
         required: false
         default: false
         type: boolean
+      hosted:
+        description: 'Run the build on GitHub-hosted macOS instead of the Mac mini (only if the mini runner is down)'
+        required: false
+        default: false
+        type: boolean
       app_info:
         description: 'App Info ID override for asc metadata apply (use when multiple ASC app infos exist, e.g. during a concurrent platform submission)'
         required: false
@@ -140,10 +145,13 @@ jobs:
     permissions:
       contents: write
     if: ${{ github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && github.event.release.author.type != 'Bot' && github.event.release.author.login != 'github-actions[bot]') }}
-    # Keep releases available when the optional self-hosted Mac is offline. The
-    # Portable CI qualifies the source; this job supplies Xcode for packaging.
-    runs-on: macos-26
-    timeout-minutes: 90
+    # The Mac mini's health-md runner (ci-runner account, Xcode 27.3): hosted macOS arm64 ran out
+    # of capacity on 2026-12-21. Only release events and manual dispatches reach this job, never
+    # pull requests, so fork code never runs on the mini. `hosted: true` on a manual run picks
+    # GitHub-hosted macOS (the old setup) when the mini is down. The Portable CI qualifies the source.
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.hosted) && 'macos-26' || fromJSON('["self-hosted","health-md-mini"]') }}
+    # On the mini the job may first wait for one of the shared CI slots; long steps have their own limits.
+    timeout-minutes: 180
     env:
       RELEASE_SHA: ${{ needs.resolve-release-sha.outputs.sha }}
       RELEASE_TAG: ${{ needs.resolve-release-sha.outputs.tag }}
@@ -169,8 +177,14 @@ jobs:
       - name: Verify qualified source at checkout
         run: python3 "$RUNNER_TEMP/apple-release-source.py" verify
 
+      # On the mini, keep this out of ci-runner's own ~/.gitconfig (shared by every repo's runner).
       - name: Configure Git defaults
-        run: git config --global init.defaultBranch main
+        run: |
+          if [[ "$RUNNER_ENVIRONMENT" == "self-hosted" ]]; then
+            export GIT_CONFIG_GLOBAL="$RUNNER_TEMP/gitconfig"
+            echo "GIT_CONFIG_GLOBAL=$GIT_CONFIG_GLOBAL" >> "$GITHUB_ENV"
+          fi
+          git config --global init.defaultBranch main
 
       - name: Determine release metadata
         id: meta
@@ -188,19 +202,51 @@ jobs:
           echo "Running in $RELEASE_MODE mode via $RELEASE_TRIGGER (tag=$RELEASE_TAG, source=$RELEASE_SHA)"
 
       - name: Setup Xcode
+        if: runner.environment != 'self-hosted'
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
 
+      # Mini only: pin Xcode 27.3 without sudo (exports DEVELOPER_DIR). isobot's TestFlight train
+      # already ships Health.md builds made with it.
+      - name: Select Xcode 27.3 (mini)
+        if: runner.environment == 'self-hosted'
+        run: '"$HOME/ci-hooks/select-xcode.sh" 27.3'
+
+      # Mini only: rustup lives in ci-runner's own ~/.cargo and ~/.rustup (the shared defaults, kept
+      # across runs; nothing per run). The first run there installs rustup itself (pinned, checksum-
+      # verified, no PATH/profile edits, no toolchain); the build script then installs the pinned
+      # 1.88.0 toolchain and Apple targets into ~/.rustup if they are missing.
+      - name: Check Rust toolchain (mini)
+        if: runner.environment == 'self-hosted'
+        timeout-minutes: 15
+        env:
+          RUSTUP_VERSION: 1.29.4
+          RUSTUP_INIT_SHA256: 217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8
+        run: |
+          set -euo pipefail
+          export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+          if ! command -v rustup >/dev/null 2>&1; then
+            echo "rustup is not installed for $(whoami): installing rustup $RUSTUP_VERSION into ~/.cargo + ~/.rustup"
+            init="$RUNNER_TEMP/rustup-init"
+            curl -fsSL --retry 3 -o "$init" \
+              "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/aarch64-apple-darwin/rustup-init"
+            echo "$RUSTUP_INIT_SHA256  $init" | shasum -a 256 -c -
+            chmod 755 "$init"
+            "$init" -y --no-modify-path --profile minimal --default-toolchain none
+            rm -f "$init"
+          fi
+          rustup --version
+          rustup toolchain list
+          rustup target list --installed --toolchain 1.88.0 2>/dev/null || echo "toolchain 1.88.0 not installed yet: the build script installs it"
+
       - name: Prepare and validate shared Rust core for Apple
+        timeout-minutes: 45
         run: make prepare-healthmd-core-rust
 
+      # Pinned, checksum-verified asc under $RUNNER_TEMP (the mini's Homebrew asc is an old 5.x).
       - name: Install asc CLI
-        run: |
-          if ! command -v asc >/dev/null 2>&1; then
-            brew install asc
-          fi
-          asc --version
+        run: '"$GITHUB_WORKSPACE/.github/scripts/install-asc.sh"'
 
       - name: Validate canonical App Store metadata
         run: |
@@ -277,12 +323,12 @@ jobs:
           APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
         run: |
-          KEYCHAIN_PATH="$RUNNER_TEMP/signing.keychain-db"
-          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
-
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          set -euo pipefail
+          # Temp keychain under $RUNNER_TEMP, made default + first in the search list; the
+          # always-run cleanup step deletes it and restores the previous settings.
+          "$GITHUB_WORKSPACE/.github/scripts/release-keychain.sh" setup
+          KEYCHAIN_PATH=$(grep '^RELEASE_KEYCHAIN=' "$GITHUB_ENV" | tail -1 | cut -d= -f2-)
+          KEYCHAIN_PASSWORD=$(grep '^RELEASE_KEYCHAIN_PASSWORD=' "$GITHUB_ENV" | tail -1 | cut -d= -f2-)
 
           CERT_PATH="$RUNNER_TEMP/certificate.p12"
           echo "$APPLE_CERTIFICATE_P12" | base64 --decode > "$CERT_PATH"
@@ -292,15 +338,16 @@ jobs:
             -A -t cert -f pkcs12 \
             -k "$KEYCHAIN_PATH"
 
-          EXISTING_KEYCHAINS=()
-          while IFS= read -r keychain; do
-            [[ -n "$keychain" ]] && EXISTING_KEYCHAINS+=("$keychain")
-          done < <(security list-keychains -d user | tr -d '"' | sed 's/^[[:space:]]*//')
-          security list-keychains -d user -s "$KEYCHAIN_PATH" "${EXISTING_KEYCHAINS[@]}"
-          security default-keychain -s "$KEYCHAIN_PATH"
           security set-key-partition-list -S apple-tool:,apple:,codesign:,productsign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
 
           rm "$CERT_PATH"
+
+          # Names and validity of the signing identities this run can use (no secrets). On the mini a
+          # missing chain or trust shows up here as CSSMERR_TP_* instead of later as errSecInternalComponent.
+          echo "Code signing identities in the temp keychain:"
+          security find-identity -p codesigning "$KEYCHAIN_PATH" || true
+          echo "Valid code signing identities in the search list:"
+          security find-identity -v -p codesigning || true
           echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
 
       - name: Prepare automatic provisioning
@@ -319,6 +366,7 @@ jobs:
         run: python3 "$RUNNER_TEMP/apple-release-source.py" verify
 
       - name: Archive iOS (automatic signing)
+        timeout-minutes: 60
         run: |
           ARCHIVE_PATH="$RUNNER_TEMP/$APP_NAME-iOS.xcarchive"
           xcodebuild archive \
@@ -339,6 +387,7 @@ jobs:
         run: python3 "$RUNNER_TEMP/apple-release-source.py" verify
 
       - name: Export iOS .ipa (App Store)
+        timeout-minutes: 30
         id: ipa
         run: |
           cat > "$RUNNER_TEMP/ExportOptions-iOS-AppStore.plist" <<EOF
@@ -461,6 +510,7 @@ jobs:
         run: python3 "$RUNNER_TEMP/apple-release-source.py" verify
 
       - name: Upload .ipa to App Store Connect
+        timeout-minutes: 60
         id: asc_upload
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
@@ -786,12 +836,17 @@ jobs:
           gh release view "$TAG" >/dev/null
           echo "Release $TAG already exists; leaving its canonical notes unchanged"
 
+      # Always, also after a failure or cancel: nothing signing-related may stay in the runner account.
+      # Deletes the temp keychain, restores the previous default keychain + search list (falls back to
+      # the login keychain), removes provisioning profiles this run installed or downloaded, the API
+      # key and the .p12.
       - name: Cleanup keychain
         if: always()
         run: |
-          if [[ -n "$KEYCHAIN_PATH" ]]; then
-            security delete-keychain "$KEYCHAIN_PATH" 2>/dev/null || true
-          fi
+          status=0
+          "$GITHUB_WORKSPACE/.github/scripts/release-keychain.sh" cleanup || status=1
+          rm -rf "$RUNNER_TEMP/.asc-keys" "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP"/*.provisionprofile
+          exit $status
 
       - name: Summary
         if: always()
