@@ -102,7 +102,7 @@ struct AutomationRecentRunsSection: View {
         case .storageFull:
             return String(localized: "\(when). These days send on the next run once there is room.")
         case .consentRequired:
-            return String(localized: "\(when). Not sent: a parent or guardian needs to approve myself.md. These days send on the next run after they do.")
+            return String(localized: "\(when). These days send on the next run after a parent or guardian approves.")
         case .partial, .failed:
             return String(localized: "\(when). The days that didn’t send go first on the next run.")
         case .sent, .nothingToSend:
