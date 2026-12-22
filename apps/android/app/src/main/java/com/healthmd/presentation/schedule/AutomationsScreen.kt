@@ -76,7 +76,6 @@ import com.healthmd.presentation.common.ConfigurationProtectedRegion
 import com.healthmd.presentation.common.GeistCardClickable
 import com.healthmd.presentation.common.LocalAppFolderName
 import com.healthmd.presentation.common.LocalConfigurationProtection
-import com.healthmd.presentation.common.LocalFloatingActionClearance
 import com.healthmd.presentation.common.lockedReadOnlyDescription
 import com.healthmd.presentation.export.ExportProfileEditorDialog
 import com.healthmd.presentation.export.ExportProfilesViewModel
@@ -224,9 +223,6 @@ fun AutomationsScreen(
             Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = colors.secondary)
         }
 
-        // Clears the floating Export now action on compact layouts; zero beside the rail.
-        val clearance = LocalFloatingActionClearance.current - GeistSpacing.space4 - GeistSpacing.space3
-        if (clearance > 0.dp) Spacer(Modifier.height(clearance))
     }
 
     if (state.creatingProfile) {

@@ -307,6 +307,7 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
                     destinations = NavDestination.entries,
                     currentRoute = NavDestination.ARCHIVE.route,
                     onNavigate = { actions += it.route },
+                    onExportNow = {},
                 ) { modifier ->
                     Column(modifier = modifier.verticalScroll(rememberScrollState())) {
                         Spacer(Modifier.height(2_000.dp))
@@ -332,12 +333,17 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
             tab.performTouchInput { click() }
         }
         assertEquals(listOf(LAST_ACTION) + NavDestination.entries.map { it.route }, actions)
-        if (display.width < 601 && GeistAdaptiveLayout.wrapNavigation(display.width - 16f, display.fontScale, NavDestination.entries.size)) {
+        if (display.width < 601) {
+            // The floating bar measures its labels: one row of tabs, or two per row once they
+            // no longer fit beside Export now. Never a third arrangement.
             val archive = node(R.string.nav_archive).getUnclippedBoundsInRoot()
             val automations = node(R.string.nav_automations).getUnclippedBoundsInRoot()
             val settings = node(R.string.nav_settings).getUnclippedBoundsInRoot()
-            assertEquals("First row has two wide tabs", archive.top, automations.top)
-            assertTrue("Remaining tabs use a second row", settings.top >= archive.bottom)
+            assertEquals("Archive and Automations share a row", archive.top, automations.top)
+            assertTrue(
+                "Settings is in the first row or below it",
+                settings.top == archive.top || settings.top >= archive.bottom,
+            )
         }
     }
 
