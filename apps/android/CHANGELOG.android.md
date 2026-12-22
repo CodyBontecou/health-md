@@ -10,6 +10,19 @@ Notes for the next release go straight under `## [X.Y.Z]` (date optional, no `[U
 section): the app hides entries newer than its own version. CI requires an entry for the current
 `versionName` with at least one note that is not Play only (`scripts/ci/check_changelog_versions.py`).
 
+## [3.5.10] - 2026-12-22
+
+### Added
+- Subscribers can now switch to Lifetime right from the Subscription screen. <!-- play -->
+- Use {YR} in file names and folders to add a two-digit year, like 26 for 2026.
+
+### Changed
+- The Subscription screen now shows "Renews" or "Ends" with the date, depending on whether auto-renew is on. <!-- play -->
+- Every translation in the app has been reviewed for accuracy and consistent wording.
+
+### Fixed
+- Outdated paywall wording in several languages now matches the current plans. <!-- play -->
+
 ## [3.5.9] - 2026-12-10
 
 ### Added
