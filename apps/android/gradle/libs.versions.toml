@@ -15,6 +15,7 @@ navigation = "2.8.5"
 glance = "1.1.1"
 kotlinxSerialization = "1.10.0"
 activityCompose = "1.9.3"
+androidxBrowser = "1.10.0"
 cameraX = "1.4.2"
 coreKtx = "1.15.0"
 coroutines = "1.11.0"
@@ -59,6 +60,7 @@ compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-mani
 
 # AndroidX
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "androidxBrowser" }
 activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "cameraX" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "cameraX" }

@@ -271,6 +271,7 @@ internal fun AutomationCard(
             entry = entry,
             destination = destination,
             sends = profile.target != ExportTarget.DEVICE_FOLDER,
+            records = profile.target == ExportTarget.MYSELF_MD,
             tokenStyle = SpanStyle(color = colors.brandPrimary, fontWeight = FontWeight.Medium),
         )
     }

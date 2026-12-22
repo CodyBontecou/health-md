@@ -10,6 +10,9 @@
   - `data/automationrun/` holds the Room store (database v8); tests are in `RoomAutomationRunRepositoryTest` and `ExportHistoryMigrationTest`.
   - The Play purchase proof is in `play/.../MyselfClaimPurchase.kt` (`cloudPurchaseProof`).
   - `data/myselfmd/MyselfMdExportRunner.kt` sends a run and writes its record; tests are in `MyselfMdExportRunnerTest`.
+  - `data/myselfmd/MyselfMdConnector.kt` connects and stops sending; `MyselfMdAuthorizationBroker` hands the sign-in page to the screen and takes the redirect back (`presentation/oauth/MyselfMdOAuthRedirectActivity`, Play manifest only). Tests are in `MyselfMdConnectorTest`.
+  - `presentation/schedule/myselfmd/` holds the connect sheet, the Output section, Stop sending and Recent runs (iOS `GlassMyselfMdConnectSheet`, `GlassMyselfMdOutputSection`, `AutomationRecentRunsSection`).
+  - `testing/MyselfMdTestServer.kt` is the e2e build's synthetic myself.md; the Argent tests are `.argent/e2e/android-myselfmd-*.yaml`.
 
 ## What it does
 
@@ -23,6 +26,15 @@ Each automation can send its days to myself.md as records.
 - **Deleting an automation:** `ExportProfileCoordinator.delete` deletes its Recent runs, revokes its credential (`DELETE /v1/connection`, best effort) and forgets the connection. Data already in myself.md stays.
 - **Shared setup:** myself.md automations are left out of shared setup bundles, because their credential is bound to this device.
 
+### Screens
+
+- **Destination menu (Output):** offers "myself.md" on Play. Without a paid plan it reads "myself.md · Needs a subscription" and opens the existing paywall; the automation doesn't change.
+- **Connect to myself.md:** a bottom sheet with what myself.md does with the data and "Continue with Google", which opens the sign-in page in a Custom Tab. Closing the tab, or the sheet, cancels; an automation that never connected goes back to its previous destination. Errors show in a banner; guardian consent adds "How a parent approves".
+- **Output with myself.md:** Account (masked email and Connected, or Signed out · Sign in), Format "Records" (fixed), "When a day was sent before", and the note that folder and file settings don't apply. Those settings are hidden.
+- **Stop sending to myself.md:** confirms, then forgets the connection on this phone and revokes it on myself.md. The automation goes back to the phone folder; data in myself.md stays, and the dialog links to Apps and storage. Choosing another destination for a connected automation asks the same.
+- **Recent runs (automation detail):** the five newest runs with what was sent. The newest offers its fix: Sign in, Manage storage on myself.md, How a parent approves, or Run now.
+- **Sentence:** "…send yesterday's N metrics to myself.md as records."
+
 ## Setup and use
 
 Release builds always use `https://myself.md`. For end-to-end tests, debug and e2e builds can point at a staging Worker with synthetic data:
@@ -32,6 +44,10 @@ Release builds always use `https://myself.md`. For end-to-end tests, debug and e
 ```
 
 Only https values without quotes or whitespace are accepted; anything else falls back to production.
+
+Against a non-production server, debug and e2e builds connect with a test purchase (`store: test`, the app's unlock product), because staging can't verify Play purchases, and open the server's own sign-in chooser (no Google hint). Release builds always send the Play purchase.
+
+Device QA without a server uses the e2e build's synthetic myself.md: launch with `UITEST_MYSELFMD=connected` (or `signed_out`, `storage_full`, `consent_required`, `consent_required_connect`). See [UI test mode](../testing/argent-test-mode.md).
 
 ## Limitations and troubleshooting
 

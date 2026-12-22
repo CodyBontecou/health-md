@@ -63,6 +63,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.healthmd.domain.automationrun.AutomationRun
+import com.healthmd.presentation.schedule.myselfmd.AutomationRecentRunsSection
+import com.healthmd.presentation.schedule.myselfmd.MyselfMdConnectSheet
+import com.healthmd.presentation.schedule.myselfmd.MyselfMdViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.R
 import com.healthmd.rawexport.ExportMode
@@ -122,6 +126,7 @@ fun AutomationDetailPane(
     onOpenAutomation: ((String) -> Unit)? = null,
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
     schedulesViewModel: ProfileSchedulesViewModel = hiltViewModel(),
+    myselfMdViewModel: MyselfMdViewModel = hiltViewModel(),
 ) {
     val profiles by profilesViewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalGeistColors.current
@@ -180,9 +185,13 @@ fun AutomationDetailPane(
         ExportProfilesViewModel.initialEditDraft(row.profile, profiles.currentSettings).settings
     }
 
+    val recentRuns by remember(id) { myselfMdViewModel.recentRuns(id) }.collectAsStateWithLifecycle(emptyList())
+    var connectingMyselfMd by remember(id) { mutableStateOf(false) }
     frame(row.profile.name) {
         AutomationDetailContent(
             row = row,
+            recentRuns = recentRuns,
+            onSignInMyselfMd = { guarded { connectingMyselfMd = true } },
             settings = settings,
             canDelete = profiles.rows.size > 1,
             onCompose = { guarded { onCompose(id) } },
@@ -193,6 +202,15 @@ fun AutomationDetailPane(
             onOpenPage = { page -> guarded { onOpenPage(id, page) } },
             onOpenSchedule = { guarded { onOpenSchedule(id) } },
             onDelete = { guarded { confirmDelete = true } },
+        )
+    }
+
+    if (connectingMyselfMd) {
+        MyselfMdConnectSheet(
+            profileId = id,
+            profileName = row.profile.name,
+            viewModel = myselfMdViewModel,
+            onDismiss = { connectingMyselfMd = false },
         )
     }
 
@@ -225,6 +243,8 @@ fun AutomationDetailPane(
 @Composable
 private fun AutomationDetailContent(
     row: ExportProfileRow,
+    recentRuns: List<AutomationRun>,
+    onSignInMyselfMd: () -> Unit,
     settings: ExportSettings,
     canDelete: Boolean,
     onCompose: () -> Unit,
@@ -263,6 +283,7 @@ private fun AutomationDetailContent(
                     destination = AutomationSentence.destination(profile, LocalAppFolderName.current)
                         ?: stringResource(R.string.automation_destination_selected_folder),
                     sends = profile.target != ExportTarget.DEVICE_FOLDER,
+                    records = profile.target == ExportTarget.MYSELF_MD,
                     // iOS: the chosen values in semibold primary text inside secondary copy.
                     tokenStyle = SpanStyle(color = colors.primary, fontWeight = FontWeight.SemiBold),
                 ),
@@ -312,6 +333,8 @@ private fun AutomationDetailContent(
             }
         }
 
+        AutomationRecentRunsSection(runs = recentRuns, onSignIn = onSignInMyselfMd, onRunNow = onRunNow)
+
         SettingsGroupHeading(stringResource(R.string.nav_settings))
         val on = stringResource(R.string.automation_value_on)
         val off = stringResource(R.string.automation_value_off)
@@ -323,7 +346,11 @@ private fun AutomationDetailContent(
             Triple(stringResource(R.string.automation_row_formats), if (settings.exportMode == ExportMode.RAW_SNAPSHOT) settings.rawSnapshot.format.name else AutomationFacts.formatsShortLabel(settings.exportFormats).ifEmpty { "—" }) {
                 onOpenPage(AutomationPage.FORMATS)
             },
-            Triple(stringResource(R.string.automation_row_output), settings.writeMode.localizedDisplayName()) {
+            Triple(
+                stringResource(R.string.automation_row_output),
+                if (profile.target == ExportTarget.MYSELF_MD) stringResource(R.string.myselfmd_destination_label)
+                else settings.writeMode.localizedDisplayName(),
+            ) {
                 onOpenPage(AutomationPage.OUTPUT)
             },
             Triple(

@@ -24,7 +24,7 @@ The exact resolved graph is produced by:
 
 | Family | License evidence/result |
 | --- | --- |
-| AndroidX (Compose, Activity, Lifecycle, Navigation, CameraX, Health Connect client, WorkManager, DataStore, Room, Security, Glance) | Apache-2.0 project/artifact licenses |
+| AndroidX (Compose, Activity, Lifecycle, Navigation, CameraX, Health Connect client, WorkManager, DataStore, Room, Security, Glance, Browser/Custom Tabs) | Apache-2.0 project/artifact licenses |
 | Kotlin standard library and kotlinx serialization/coroutines | Apache-2.0 |
 | Dagger/Hilt | Apache-2.0 |
 | Guava | Apache-2.0 |
