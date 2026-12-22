@@ -29,7 +29,7 @@
     <string name="settings_section_app">অ্যাপ</string>
     <string name="automation_detail_destination">গন্তব্য</string>
     <string name="automation_detail_formats">ফরম্যাট</string>
-    <string name="automation_detail_metrics">মেট্রিক্স</string>
+    <string name="automation_detail_metrics">মেট্রিক</string>
     <string name="automation_detail_schedule">সময়সূচি</string>
     <string name="automation_detail_cli">অটোমেশন ও CLI</string>
     <string name="automation_detail_profile_id">প্রোফাইল ID</string>
@@ -50,10 +50,10 @@
     <string name="moment_keep_open">শেষ না হওয়া পর্যন্ত Health.md খোলা রাখুন।</string>
     <string name="moment_heart_description">দিন লেখার সঙ্গে সঙ্গে ভরে ওঠা একটি স্ফটিক হৃদয়</string>
     <string name="archive_automations_manage">পরিচালনা</string>
-    <string name="archive_action_reexport">আবার এক্সপোর্ট</string>
+    <string name="archive_action_reexport">আবার রপ্তানি</string>
     <string name="day_page_share">ফাইল শেয়ার করুন</string>
     <string name="day_page_empty">বর্তমান সেটিংসে এই তারিখের জন্য কিছুই লেখা হবে না।</string>
-    <string name="day_page_range_only">র স্ন্যাপশট পুরো সময়সীমার জন্য একটি ফাইল লেখে, তাই আলাদা দিনের ফাইল নেই।</string>
+    <string name="day_page_range_only">কাঁচা (raw) স্ন্যাপশট রপ্তানি পুরো সময়সীমার জন্য একটি ফাইল লেখে, তাই আলাদা দিনের ফাইল দেখানোর মতো নেই।</string>
     <string name="day_page_failed">Health Connect থেকে এই দিনটি পড়া যায়নি।</string>
     <string name="notification_open_archive">আর্কাইভ খুলুন</string>
     <string name="direct_cli_chip_connecting">CLI</string>
@@ -68,10 +68,10 @@
     <string name="paywall_destination_folder">ফোল্ডার</string>
     <string name="paywall_destination_cli">healthmd CLI</string>
     <string name="paywall_destination_api">API এন্ডপয়েন্ট</string>
-    <string name="paywall_trial_title">আপনার ফ্রি ট্রায়াল কীভাবে কাজ করে</string>
+    <string name="paywall_trial_title">আপনার বিনামূল্যে ট্রায়াল কীভাবে কাজ করে</string>
     <string name="paywall_trial_today">আজ</string>
-    <string name="paywall_trial_today_body">সম্পূর্ণ অ্যাক্সেস: সীমাহীন এক্সপোর্ট, শিডিউল ও অটোমেশন।</string>
-    <string name="paywall_trial_end_day">দিন ৭</string>
+    <string name="paywall_trial_today_body">Full Access: সীমাহীন রপ্তানি, সময়সূচি ও অটোমেশন।</string>
+    <string name="paywall_trial_end_day">৭ম দিন</string>
     <string name="paywall_trial_end_body_generic">আপনার ট্রায়াল শেষ হয়। আগে Google Play-তে বাতিল না করলে বেছে নেওয়া প্ল্যান শুরু হয়।</string>
     <string name="paywall_trial_no_trial_body">এই প্ল্যানে ট্রায়াল নেই: কেনার সঙ্গে সঙ্গে শুরু হয়।</string>
     <string name="paywall_trial_end_body">আপনার ট্রায়াল শেষ হয়। আগে Google Play-তে বাতিল না করলে %1$s শুরু হয়।</string>
@@ -80,21 +80,21 @@
     <string name="paywall_best_value">সেরা মূল্য</string>
     <string name="paywall_plan_weekly">সাপ্তাহিক</string>
     <string name="paywall_plan_yearly">বার্ষিক</string>
-    <string name="paywall_plan_lifetime">লাইফটাইম</string>
+    <string name="paywall_plan_lifetime">আজীবন</string>
     <string name="paywall_lifetime_terms">একবার পেমেন্ট, আজ নেওয়া হবে। নবায়ন নেই।</string>
-    <string name="paywall_cta_lifetime">লাইফটাইম কিনুন</string>
-    <string name="paywall_cta_trial">৭ দিনের ফ্রি ট্রায়াল শুরু করুন</string>
+    <string name="paywall_cta_lifetime">আজীবন কিনুন</string>
+    <string name="paywall_cta_trial">৭ দিনের বিনামূল্যে ট্রায়াল শুরু করুন</string>
     <string name="direct_cli_torch_on">টর্চ চালু করুন</string>
     <string name="direct_cli_torch_off">টর্চ বন্ধ করুন</string>
     <string name="direct_cli_scanner_privacy">ক্যামেরা শুধু আপনার বেছে নেওয়া কোড পড়ে। ক্যামেরা অ্যাক্সেস ব্লক থাকলে Android সেটিংসে অনুমতি দিন বা কোড লিখুন।</string>
     <string name="direct_cli_enter_code_instead">কোড লিখুন</string>
     <plurals name="large_export_title">
-        <item quantity="one">%1$d দিন এক্সপোর্ট করবেন?</item>
-        <item quantity="other">%1$d দিন এক্সপোর্ট করবেন?</item>
+        <item quantity="one">%1$d দিন রপ্তানি করবেন?</item>
+        <item quantity="other">%1$d দিন রপ্তানি করবেন?</item>
     </plurals>
     <plurals name="large_export_confirm">
-        <item quantity="one">%1$d দিন এক্সপোর্ট করুন</item>
-        <item quantity="other">%1$d দিন এক্সপোর্ট করুন</item>
+        <item quantity="one">%1$d দিন রপ্তানি করুন</item>
+        <item quantity="other">%1$d দিন রপ্তানি করুন</item>
     </plurals>
     <plurals name="large_export_body">
         <item quantity="one">এতে প্রায় %1$dটি ফাইল লেখা হবে এবং কয়েক মিনিট লাগতে পারে। শেষ না হওয়া পর্যন্ত Health.md খোলা রাখুন। থামালে সম্পন্ন দিনগুলো থেকে যায়।</item>
@@ -169,8 +169,8 @@
     <string name="date_from_label">থেকে</string>
     <string name="date_to_label">পর্যন্ত</string>
     <string name="export_will_write">লেখা হবে</string>
-    <string name="settings_plan_free">ফ্রি প্ল্যান</string>
-    <string name="settings_plan_full_access">সম্পূর্ণ অ্যাক্সেস</string>
+    <string name="settings_plan_free">বিনামূল্যের প্ল্যান</string>
+    <string name="settings_plan_full_access">Full Access</string>
     <string name="settings_plan_manage">%1$s · পুনরুদ্ধার বা পরিচালনা করুন</string>
     <string name="settings_status_ready">প্রস্তুত</string>
     <string name="settings_status_off">বন্ধ</string>
@@ -179,7 +179,7 @@
     <string name="settings_status_partly_allowed">আংশিক অনুমোদিত</string>
     <string name="settings_status_paired">পেয়ার করা</string>
     <string name="settings_health_connect_subtitle">অনুমতি এবং ইতিহাস অ্যাক্সেস</string>
-    <string name="settings_default_metrics">ডিফল্ট মেট্রিক্স</string>
+    <string name="settings_default_metrics">ডিফল্ট মেট্রিক</string>
     <string name="settings_connected_apps">সংযুক্ত অ্যাপ</string>
     <string name="archive_no_gaps">কোনো ফাঁক নেই</string>
     <plurals name="archive_gap_count">
@@ -196,7 +196,7 @@
 <string name="archive_when_today">আজ %1$s-এ</string>
 <string name="archive_when_tomorrow">আগামীকাল %1$s-এ</string>
 <string name="archive_nothing_scheduled">কিছুই নির্ধারিত নেই</string>
-<string name="archive_day_fix">এই দিনটি %1$s</string>
+<string name="archive_day_fix">এই দিনে %1$s</string>
 <string name="archive_see_this_day">এই দিনটি দেখুন</string>
 <string name="archive_note_missing">কোনো রপ্তানিতে এই তারিখটি অন্তর্ভুক্ত হয়নি।</string>
 <string name="archive_note_partial">কিছু ডেটা বাদ পড়েছে।</string>
@@ -267,7 +267,7 @@
 <string name="automation_row_output">আউটপুট</string>
 <string name="automation_row_format">ফরম্যাট</string>
 <string name="automation_row_daily_notes">দৈনিক নোট</string>
-<string name="automation_row_entries">পৃথক এন্ট্রি</string>
+<string name="automation_row_entries">আলাদা এন্ট্রি</string>
 <string name="automation_value_on">চালু</string>
 <string name="automation_value_off">বন্ধ</string>
 <string name="automation_format_standard">স্ট্যান্ডার্ড</string>
@@ -298,7 +298,7 @@
 <string name="schedule_every">প্রতি</string>
 <string name="schedule_starting">শুরু</string>
 <string name="schedule_preferred_time">পছন্দের সময়</string>
-<string name="schedule_look_back">আগের দিনগুলো</string>
+<string name="schedule_look_back">লুকব্যাক</string>
 <string name="schedule_look_back_sub">দেরিতে আসা ডেটা ধরতে সাম্প্রতিক দিনগুলো আবার রপ্তানি করে</string>
 <string name="schedule_decrease">%1$s কমান</string>
 <string name="schedule_increase">%1$s বাড়ান</string>
@@ -325,7 +325,7 @@
 <string name="formats_bases_description">Obsidian-এ ডেটাবেস ভিউ</string>
 <string name="formats_json_description">সম্পূর্ণ কাঠামোবদ্ধ ডেটা</string>
 <string name="formats_csv_description">স্প্রেডশিটের উপযোগী সারি</string>
-<string name="formats_include_metadata">ফ্রন্টম্যাটার মেটাডেটা অন্তর্ভুক্ত করুন</string>
+<string name="formats_include_metadata">frontmatter মেটাডেটা অন্তর্ভুক্ত করুন</string>
 <string name="formats_include_metadata_sub">Markdown ফাইলের শুরুতে YAML মেটাডেটা যোগ করে</string>
 <string name="formats_group_by_category">বিভাগ অনুযায়ী গ্রুপ করুন</string>
 <string name="formats_group_by_category_sub">বিভাগের শিরোনামের নিচে স্বাস্থ্য ডেটা সাজায়</string>
@@ -342,12 +342,12 @@
 <string name="output_use_app_folder">অ্যাপের ফোল্ডার ব্যবহার করুন</string>
 <string name="output_files">ফাইল</string>
 <string name="output_when_file_exists">ফাইল আগে থেকেই থাকলে</string>
-<string name="output_write_mode_note">অধিলিখন ফাইলটি প্রতিস্থাপন করে। যোগ করুন শেষে যোগ করে। আপডেট নতুন মান মার্জ করে এবং আপনার সম্পাদনা রাখে।</string>
+<string name="output_write_mode_note">“ওভাররাইট করুন” ফাইলটি প্রতিস্থাপন করে। “যোগ করুন” শেষে যোগ করে। “আপডেট করুন” নতুন মান মার্জ করে এবং আপনার সম্পাদনা রাখে।</string>
 <string name="output_writes_to">যেখানে লেখে</string>
 <string name="output_endpoint_invalid">একটি বৈধ http(s) URL লিখুন। বৈধ হলে পরিবর্তন সংরক্ষিত হবে।</string>
 <string name="output_reset_configuration">রপ্তানি কনফিগারেশন রিসেট করুন</string>
 <string name="output_reset_configuration_title">রপ্তানি কনফিগারেশন রিসেট করবেন?</string>
-<string name="output_reset_configuration_message">এই অটোমেশনের ফরম্যাট, মেট্রিক্স, ফাইলের নাম, ফরম্যাট কাস্টমাইজেশন, পৃথক এন্ট্রি ও দৈনিক নোট ডিফল্টে ফিরে যাবে। এর গন্তব্য, সাবফোল্ডার ও সময়সূচি একই থাকবে।</string>
+<string name="output_reset_configuration_message">এই অটোমেশনের ফরম্যাট, মেট্রিক, ফাইলের নাম, ফরম্যাট কাস্টমাইজেশন, আলাদা এন্ট্রি ও দৈনিক নোট ডিফল্টে ফিরে যাবে। এর গন্তব্য, সাবফোল্ডার ও সময়সূচি একই থাকবে।</string>
 <string name="automation_summary_single">{when}, {range}[-এর {metrics}][ {formats} হিসেবে] {where}-এ লিখুন[ এবং {note}]।</string>
 <string name="automation_summary_multi">{when}, {range}[-এর {metrics}][ {formats} হিসেবে] {where}-এ লিখুন[ এবং {note}]।</string>
 <string name="automation_summary_send_single">{when}, {range}[-এর {metrics}][ {formats} হিসেবে] {where}-এ পাঠান[ এবং {note}]।</string>
@@ -439,9 +439,9 @@
 <string name="export_result_retry">%1$s আবার চেষ্টা করুন</string>
 <string name="export_result_retry_note_one">সম্পূর্ণ তারিখগুলো সম্পূর্ণই থাকবে। আবার চেষ্টা করলে শুধু %1$s লেখা হবে।</string>
 <string name="export_result_retry_note">সম্পূর্ণ তারিখগুলো সম্পূর্ণই থাকবে। আবার চেষ্টা করলে %1$s লেখা হবে।</string>
-<string name="export_result_show_in_files">ফাইলসমূহে দেখুন</string>
+<string name="export_result_show_in_files">Files-এ দেখুন</string>
 <string name="export_result_open_in_obsidian">Obsidian-এ খুলুন</string>
-    <string name="frontmatter_fields_ownership_note">শুধু আপনি যে মেট্রিকগুলো এক্সপোর্ট করেন সেগুলোর ফিল্ড দেখানো হয়; মেট্রিক বেছে নিন মেট্রিকে। এখানে বন্ধ করা ফিল্ড ফ্রন্টম্যাটারে যায় না, আর তার ডেটা নোটের মূল অংশে থাকে।</string>
+    <string name="frontmatter_fields_ownership_note">শুধু আপনি যে মেট্রিকগুলো রপ্তানি করেন সেগুলোর ফিল্ড দেখানো হয়; মেট্রিক বেছে নিন মেট্রিকে। এখানে বন্ধ করা ফিল্ড frontmatter-এ যায় না, আর তার ডেটা নোটের মূল অংশে থাকে।</string>
     <string name="composer_fields_frontmatter_note">চিহ্নিত মেট্রিকগুলো এই নোটে যায়। প্রতিটি একটি প্রপার্টি হিসেবে সেভ হয় যা আপনি Obsidian-এ খুঁজতে পারেন, অথবা শুধু টেক্সট হিসেবে। বদলাতে প্রপার্টির নামে ট্যাপ করুন।</string>
     <string name="composer_placement_property">প্রপার্টি</string>
     <string name="composer_placement_all_properties">সবগুলো প্রপার্টি হিসেবে</string>
@@ -455,10 +455,10 @@
     <string name="metrics_fields_row">ফিল্ড</string>
     <string name="metrics_fields_count">%2$d-এর মধ্যে %1$d</string>
     <string name="metric_fields_title">%1$s ফিল্ড</string>
-    <string name="metric_fields_footnote">বন্ধ করা ফিল্ড প্রপার্টি হিসেবে লেখা হয় না। ফিল্ডের নাম বদলান ফরম্যাট → ফ্রন্টম্যাটার ফিল্ডসে।</string>
+    <string name="metric_fields_footnote">বন্ধ করা ফিল্ড প্রপার্টি হিসেবে লেখা হয় না। ফিল্ডের নাম বদলাতে ফরম্যাট → frontmatter ফিল্ড-এ যান।</string>
     <string name="metric_fields_all">সব ফিল্ড</string>
     <string name="metric_fields_none">কোনো ফিল্ড নয়</string>
-    <string name="frontmatter_fields_chosen_in_metrics_note">সুইচ ছাড়া ফিল্ডগুলো একাধিক ফিল্ডওয়ালা মেট্রিকের। এর কোনগুলো এক্সপোর্ট হবে তা মেট্রিকে বেছে নিন।</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">সুইচ ছাড়া ফিল্ডগুলো একাধিক ফিল্ডওয়ালা মেট্রিকের। এর কোনগুলো রপ্তানি হবে তা মেট্রিকে বেছে নিন।</string>
     <string name="composer_placement_opens_metric_fields">মেট্রিকের ফিল্ড খোলে</string>
     <string name="composer_placement_property_description">%1$s প্রপার্টি %2$s হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</string>
     <string name="composer_placement_text_only_description">%1$s শুধু টেক্সট হিসেবে সেভ হয়। প্রপার্টি অথবা শুধু টেক্সট বেছে নিন।</string>
@@ -478,12 +478,12 @@
         <item quantity="one">এবং আরও %1$dটি</item>
         <item quantity="other">এবং আরও %1$dটি</item>
     </plurals>
-    <string name="day_page_view_source">Source</string>
+    <string name="day_page_view_source">সোর্স</string>
     <string name="day_page_view_obsidian">Obsidian</string>
-    <string name="obsidian_preview_subtitle">Rendered by the Health.md Visualizations plugin for Obsidian.</string>
-    <string name="obsidian_preview_no_data">This file has no Health.md data to visualize.</string>
-    <string name="obsidian_preview_unavailable">Visualizations are unavailable.</string>
-    <string name="obsidian_preview_rollup_only">This chart needs Health.md roll-up summaries.</string>
-    <string name="obsidian_preview_multi_day_only">This chart compares several days; this note has one.</string>
-    <string name="obsidian_preview_needs_samples">This chart needs sample rows this note doesn’t include.</string>
+    <string name="obsidian_preview_subtitle">Obsidian-এর জন্য Health.md Visualizations প্লাগইন দিয়ে তৈরি।</string>
+    <string name="obsidian_preview_no_data">এই ফাইলে ভিজ্যুয়ালাইজ করার মতো কোনো Health.md ডেটা নেই।</string>
+    <string name="obsidian_preview_unavailable">ভিজ্যুয়ালাইজেশন উপলব্ধ নয়।</string>
+    <string name="obsidian_preview_rollup_only">এই চার্টের জন্য Health.md রোল-আপ সারাংশ প্রয়োজন।</string>
+    <string name="obsidian_preview_multi_day_only">এই চার্ট কয়েকটি দিনের তুলনা করে; এই নোটে একটি দিন আছে।</string>
+    <string name="obsidian_preview_needs_samples">এই চার্টের জন্য এমন স্যাম্পল সারি প্রয়োজন যা এই নোটে নেই।</string>
 </resources>

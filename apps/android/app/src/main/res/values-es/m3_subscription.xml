@@ -5,10 +5,10 @@
     <string name="m3_subscription_plan_weekly">Health.md Semanal</string>
     <string name="m3_subscription_plan_yearly">Health.md Anual</string>
     <string name="m3_subscription_plan_lifetime">Health.md De por vida</string>
-    <string name="m3_subscription_plan_full_access">Health.md acceso completo</string>
+    <string name="m3_subscription_plan_full_access">Health.md Full Access</string>
     <string name="m3_subscription_plan_free">Plan gratuito</string>
     <string name="m3_subscription_status_renews">Activa · se renueva automáticamente</string>
-    <string name="m3_subscription_status_cancelled">Cancelada · el acceso continúa hasta que termine el periodo pagado</string>
+    <string name="m3_subscription_status_cancelled">Cancelada · el acceso continúa hasta que termine el período pagado</string>
     <string name="m3_subscription_status_lifetime">De por vida · sin renovaciones</string>
     <string name="m3_subscription_status_included">Incluido con tu instalación anticipada · sin renovaciones</string>
     <string name="m3_subscription_status_free">Tu primera exportación es gratis. Los planes añaden exportaciones ilimitadas y automatizaciones.</string>
@@ -23,20 +23,20 @@
     <string name="m3_subscription_row_billed_by">Facturado por</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Incluye</string>
-    <string name="m3_subscription_value_includes">Exportaciones ilimitadas, notas diarias programadas, automatizaciones, informes clínicos y exportaciones con healthmd CLI</string>
+    <string name="m3_subscription_value_includes">Exportaciones ilimitadas, notas diarias programadas, automatizaciones, informes clínicos y exportaciones con la CLI de healthmd</string>
     <string name="m3_subscription_manage_or_cancel">Gestionar o cancelar</string>
     <string name="m3_subscription_manage_in_play">Gestionar en Google Play</string>
-    <string name="m3_subscription_cancel_note">Cancela cuando quieras en Google Play. Conservas el acceso hasta el final del periodo que has pagado.</string>
+    <string name="m3_subscription_cancel_note">Cancela cuando quieras en Google Play. Conservas el acceso hasta el final del período que has pagado.</string>
     <string name="m3_subscription_cancelled_note">Tu suscripción no se renovará. Puedes volver a suscribirte o cambiarla en Google Play.</string>
     <string name="m3_subscription_see_plans">Ver planes</string>
 
     <!-- "Before you go": factual only. Both actions are the same size. -->
     <string name="m3_subscription_sheet_title">Antes de irte</string>
-    <string name="m3_subscription_sheet_body">La cancelación se hace en Google Play. Conservas el acceso hasta el final del periodo que has pagado, y Google Play muestra esa fecha.</string>
+    <string name="m3_subscription_sheet_body">La cancelación se hace en Google Play. Conservas el acceso hasta el final del período que has pagado, y Google Play muestra esa fecha.</string>
     <!-- %1$s: the verified end of the paid period, e.g. "December 1, 2026". -->
     <string name="m3_subscription_sheet_body_dated">La cancelación se hace en Google Play. Conservas el acceso hasta el %1$s.</string>
     <string name="m3_subscription_stops_heading">Qué deja de funcionar cuando termina tu suscripción</string>
-    <string name="m3_subscription_stops_exports">Exportaciones ilimitadas, incluidas las exportaciones con healthmd CLI</string>
+    <string name="m3_subscription_stops_exports">Exportaciones ilimitadas, incluidas las exportaciones con la CLI de healthmd</string>
     <string name="m3_subscription_stops_automations">Notas diarias programadas y automatizaciones</string>
     <string name="m3_subscription_stops_reports">Informes clínicos</string>
     <string name="m3_subscription_keep_heading">Qué conservas</string>
@@ -64,7 +64,8 @@
     <string name="m3_subscription_works_health_connect_title">Acceso a Health Connect</string>
     <string name="m3_subscription_works_health_connect_body">Los permisos que concediste se mantienen. Puedes cambiarlos en Health Connect.</string>
     <string name="m3_subscription_paused_heading">En pausa hasta que te suscribas de nuevo</string>
-    <string name="m3_subscription_paused_body">Exportaciones ilimitadas · notas diarias programadas y automatizaciones · informes clínicos · exportaciones con healthmd CLI</string>
+    <string name="m3_subscription_paused_body">Exportaciones ilimitadas · notas diarias programadas y automatizaciones · informes clínicos · exportaciones con la CLI de healthmd</string>
     <string name="m3_subscription_paused_schedule_note">Las programaciones siguen activas, así que cada ejecución programada se registra como pendiente de acceso. Desactívalas en Automatizaciones si prefieres no ver esos avisos.</string>
     <string name="m3_subscription_play_subscriptions">Suscripciones de Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Cambiar al acceso de por vida</string>
 </resources>

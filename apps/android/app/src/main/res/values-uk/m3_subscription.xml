@@ -2,21 +2,21 @@
 <resources>
     <!-- Settings › Subscription. Dates appear only after myself.md has read them from Google Play; until then the row names Google Play. -->
     <string name="m3_subscription_title">Підписка</string>
-    <string name="m3_subscription_plan_weekly">Health.md — щотижня</string>
-    <string name="m3_subscription_plan_yearly">Health.md — щороку</string>
-    <string name="m3_subscription_plan_lifetime">Health.md — назавжди</string>
-    <string name="m3_subscription_plan_full_access">Health.md — повний доступ</string>
+    <string name="m3_subscription_plan_weekly">Health.md — тижнева підписка</string>
+    <string name="m3_subscription_plan_yearly">Health.md — річна підписка</string>
+    <string name="m3_subscription_plan_lifetime">Health.md — довічний доступ</string>
+    <string name="m3_subscription_plan_full_access">Health.md — Full Access</string>
     <string name="m3_subscription_plan_free">Безкоштовний план</string>
     <string name="m3_subscription_status_renews">Активна · поновлюється автоматично</string>
     <string name="m3_subscription_status_cancelled">Скасована · доступ зберігається до кінця оплаченого періоду</string>
-    <string name="m3_subscription_status_lifetime">Назавжди · поновлення не потрібне</string>
+    <string name="m3_subscription_status_lifetime">Довічний доступ · поновлення не потрібне</string>
     <string name="m3_subscription_status_included">Входить у доступ для раннього встановлення · поновлення не потрібне</string>
     <string name="m3_subscription_status_free">Перший експорт безкоштовний. Плани додають необмежений експорт і автоматизації.</string>
     <string name="m3_subscription_status_checking">Перевірка Google Play…</string>
     <string name="m3_subscription_row_plan">План</string>
-    <string name="m3_subscription_value_weekly">Щотижня</string>
-    <string name="m3_subscription_value_yearly">Щороку</string>
-    <string name="m3_subscription_value_lifetime">Назавжди · разова покупка</string>
+    <string name="m3_subscription_value_weekly">Тижнева</string>
+    <string name="m3_subscription_value_yearly">Річна</string>
+    <string name="m3_subscription_value_lifetime">Довічний доступ · разова покупка</string>
     <string name="m3_subscription_row_billing_date">Дата наступного списання</string>
     <string name="m3_subscription_value_billing_date">Указана в Google Play</string>
     <string name="m3_subscription_row_access_until">Доступ до</string>
@@ -45,17 +45,17 @@
     <string name="m3_subscription_continue_to_cancel">Продовжити скасування</string>
     <string name="m3_subscription_keep_subscription">Зберегти підписку</string>
     <!-- Weekly -> Yearly offer card (Play offer switch-yearly-1y). Prices come from Google Play. -->
-    <string name="m3_subscription_offer_eyebrow">Пропозиція для підписників плану «Щотижня»</string>
+    <string name="m3_subscription_offer_eyebrow">Пропозиція для тижневої підписки</string>
     <!-- %1$s: first-year offer price from Google Play, e.g. "$19.99". -->
-    <string name="m3_subscription_offer_title">План «Щороку» за %1$s у перший рік</string>
+    <string name="m3_subscription_offer_title">Річна підписка за %1$s у перший рік</string>
     <!-- %1$s: the regular Yearly price from Google Play, e.g. "$29.99". -->
     <string name="m3_subscription_offer_detail">Потім %1$s на рік. Перехід діє одразу, а Google Play зарахує невикористану частину тижня.</string>
-    <string name="m3_subscription_offer_action">Перейти на «Щороку»</string>
+    <string name="m3_subscription_offer_action">Перейти на річну підписку</string>
     <string name="m3_subscription_sheet_footnote">«Продовжити скасування» відкриває Google Play › Підписки для Health.md.</string>
 
     <!-- After a lapse: what still works and what is paused, without nagging. -->
     <string name="m3_subscription_ended_title">Підписка завершилася</string>
-    <string name="m3_subscription_ended_subtitle">%1$s більше не активний</string>
+    <string name="m3_subscription_ended_subtitle">План «%1$s» більше не діє</string>
     <string name="m3_subscription_still_works">Продовжує працювати</string>
     <string name="m3_subscription_works_files_title">Експортовані файли</string>
     <string name="m3_subscription_works_files_body">Звичайні файли Markdown, CSV або JSON у вибраній папці. Їх можна відкрити в будь-якому застосунку.</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">Необмежений експорт · щоденні нотатки за розкладом і автоматизації · звіти для лікаря · експорт через healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Розклади залишаються ввімкненими, тому кожен запуск за розкладом записується в журнал як такий, що потребує доступу. Якщо не хочете бачити ці сповіщення, вимкніть розклади в розділі «Автоматизації».</string>
     <string name="m3_subscription_play_subscriptions">Підписки Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Перейти на довічний доступ</string>
 </resources>

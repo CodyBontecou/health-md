@@ -19,6 +19,6 @@
     <string name="changelog_full">전체 변경 내역</string>
     <string name="changelog_done">완료</string>
     <string name="changelog_play">재생</string>
-    <string name="changelog_pause">일시정지</string>
+    <string name="changelog_pause">일시 중지</string>
     <string name="changelog_settings_subtitle">변경 내역 읽기</string>
 </resources>

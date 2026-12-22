@@ -35,7 +35,7 @@ class MetricSelectionLocalizationTests(unittest.TestCase):
     def test_missing_catalog_key_is_rejected(self) -> None:
         catalog, manifest, sources = self.inputs()
         del catalog["strings"]["Permission pending"]
-        self.assertEqual(len(validator.validate(catalog, manifest, sources)), 9)
+        self.assertEqual(len(validator.validate(catalog, manifest, sources)), len(validator.LOCALES))
 
     def test_empty_untranslated_and_unfinished_units_are_rejected(self) -> None:
         for value, state in [("", "translated"), ("Permission pending", "translated"), ("Berechtigung ausstehend", "needs_review")]:

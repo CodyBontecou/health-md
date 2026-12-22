@@ -10,7 +10,7 @@
     <string name="diagnostics_stop_private">Interrompi registrazione privata</string>
     <string name="diagnostics_private_description">Il contesto privato V1 registra i nomi dei peer, se disponibili. Non acquisisce dati di salute, credenziali o testo di errore arbitrario. I segmenti privati scadono entro 24 ore al successivo accesso all\'app.</string>
     <string name="diagnostics_private_until">La registrazione privata scade: %1$s</string>
-    <string name="diagnostics_clear">Cancella tutta la diagnostica</string>
+    <string name="diagnostics_clear">Elimina tutta la diagnostica</string>
     <string name="diagnostics_clear_question">Eliminare eventi locali, pacchetti preparati e copie degli allegati? La registrazione privata verrà interrotta. I file esportati e le copie condivise non sono interessati.</string>
     <string name="diagnostics_select">Seleziona eventi</string>
     <string name="diagnostics_hour">Ultima ora</string>
@@ -27,11 +27,11 @@
     <string name="diagnostics_choose">Scegli file…</string>
     <string name="diagnostics_remove">Rimuovi %1$s</string>
     <string name="diagnostics_prepare">Prepara pacchetto</string>
-    <string name="diagnostics_review">Prepara e rivedi</string>
+    <string name="diagnostics_review">Prepara e controlla</string>
     <string name="diagnostics_frozen">Istantanea bloccata. Eventi: %1$d. Contenuti sanitari: %2$s. Lo ZIP non è crittografato.</string>
-    <string name="diagnostics_reviewed">Ho rivisto i file che voglio condividere</string>
-    <string name="diagnostics_share">Condividi ZIP rivisto</string>
-    <string name="diagnostics_save">Salva ZIP rivisto</string>
+    <string name="diagnostics_reviewed">Ho controllato i file che voglio condividere</string>
+    <string name="diagnostics_share">Condividi ZIP controllato</string>
+    <string name="diagnostics_save">Salva ZIP controllato</string>
     <string name="diagnostics_share_question">Condividere questo pacchetto diagnostico?</string>
     <string name="diagnostics_share_warning">Lo ZIP non è crittografato. Il contesto privato e gli allegati inclusi potrebbero esporre dati di salute o segreti. I post pubblici su GitHub/Discord possono essere accessibili a chiunque. La destinazione gestisce le proprie copie; Health.md non può richiamarle.</string>
     <string name="diagnostics_share_confirm">Condividi questo pacchetto</string>
