@@ -53,7 +53,7 @@
 | JSON export | ✅ `json-export.md` | ✅ `json-export.md` | platform-distinct | Same `healthmd.health_data` family, independently versioned: Apple v8 (+ typed WHOOP section), Android frozen v4 + analytical v5; per-record detail successors Apple v12 and Android analytical v7 (selected by an explicit Detailed category override). Proposed unified v9. |
 | CSV export | ✅ `csv-export.md` | ✅ `csv-export.md` | shared | |
 | NDJSON raw output | — (raw via CLI `--raw-format ndjson`) | ✅ `raw-snapshots.md` | android_only | Raw snapshot artifact format. |
-| Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary. |
+| Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary, including `{YR}`. |
 | Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. |
 | Frontmatter customization | ✅ `frontmatter-customization.md` | ✅ `frontmatter-customization.md` | shared | |
 | Date/time/unit preferences | ✅ `date-time-units.md` | ✅ `date-time-units.md` | shared | Date, clock, and display-unit preferences; Android JSON stays frozen v4/analytical v5 with canonical numerics while Apple documents the v8 time-context and structured-unit contract. |
