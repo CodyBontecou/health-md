@@ -56,7 +56,9 @@ class AgentDataIngestStopException(val stop: Stop) :
     enum class Stop {
         /** HTTP 401 `unauthorized`: sign in again. */
         UNAUTHORIZED,
-        /** HTTP 403 `quota_exceeded`: storage is full. */
+        /** HTTP 403 `consent_required`: a child's guardian hasn't given verified consent. */
+        CONSENT_REQUIRED,
+        /** Any other HTTP 403 (`quota_exceeded`): storage is full. */
         QUOTA_EXCEEDED,
     }
 }
@@ -214,7 +216,13 @@ class AgentDataGatewayUploadClient(
                 throw AgentDataIngestStopException(AgentDataIngestStopException.Stop.UNAUTHORIZED)
             }
             if (authorization != null && it.code == 403) {
-                throw AgentDataIngestStopException(AgentDataIngestStopException.Stop.QUOTA_EXCEEDED)
+                // Consent only when the transport error says so; every other 403 is storage full.
+                val stop = if (MyselfMdTransportError.isConsentRequired(it.peekBody(MyselfMdTransportError.MAX_BYTES).bytes())) {
+                    AgentDataIngestStopException.Stop.CONSENT_REQUIRED
+                } else {
+                    AgentDataIngestStopException.Stop.QUOTA_EXCEEDED
+                }
+                throw AgentDataIngestStopException(stop)
             }
             if (!it.isSuccessful) {
                 // Transport-level health-free error: no receipt exists for this request.
@@ -278,4 +286,18 @@ class AgentDataGatewayUploadClient(
         private fun isRetryableStatus(code: Int): Boolean =
             code == 408 || code == 429 || code >= 500
     }
+}
+
+/**
+ * myself.md's `myselfmd.transport_error` body. Only `error` decides: a 403 is guardian consent
+ * when `error == "consent_required"`, never from `reason` or `fix_url`.
+ */
+object MyselfMdTransportError {
+    const val MAX_BYTES = 4_096L
+    const val CONSENT_REQUIRED = "consent_required"
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun isConsentRequired(body: ByteArray): Boolean = runCatching {
+        json.parseToJsonElement(body.decodeToString()).jsonObject["error"]?.jsonPrimitive?.contentOrNull
+    }.getOrNull() == CONSENT_REQUIRED
 }

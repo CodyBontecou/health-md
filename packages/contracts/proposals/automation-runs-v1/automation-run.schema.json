@@ -22,8 +22,10 @@
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
     },
-    "outcome": { "enum": ["sent", "partial", "storage_full", "signed_out", "failed", "nothing_to_send"] },
-    "fix": { "enum": ["none", "retry", "sign_in", "manage_storage"] },
+    "outcome": {
+      "enum": ["sent", "partial", "storage_full", "signed_out", "consent_required", "failed", "nothing_to_send"]
+    },
+    "fix": { "enum": ["none", "retry", "sign_in", "manage_storage", "ask_guardian"] },
     "sent_day_count": { "type": "integer", "minimum": 0 },
     "first_sent_date": { "anyOf": [{ "$ref": "#/$defs/owner_date" }, { "type": "null" }] },
     "last_sent_date": { "anyOf": [{ "$ref": "#/$defs/owner_date" }, { "type": "null" }] },

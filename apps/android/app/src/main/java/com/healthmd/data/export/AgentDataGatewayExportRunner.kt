@@ -329,6 +329,7 @@ class AgentDataGatewayExportRunner private constructor(
                         relativePath = artifact.outcome.relativePath,
                         state = when (error.stop) {
                             AgentDataIngestStopException.Stop.UNAUTHORIZED -> AgentDataArtifactOutcome.State.UNAUTHORIZED
+                            AgentDataIngestStopException.Stop.CONSENT_REQUIRED -> AgentDataArtifactOutcome.State.CONSENT_REQUIRED
                             AgentDataIngestStopException.Stop.QUOTA_EXCEEDED -> AgentDataArtifactOutcome.State.QUOTA_EXCEEDED
                         },
                     )
@@ -362,6 +363,7 @@ class AgentDataGatewayExportRunner private constructor(
                         reason = ExportFailureReason.NETWORK_ERROR,
                     )
                     AgentDataArtifactOutcome.State.UNAUTHORIZED,
+                    AgentDataArtifactOutcome.State.CONSENT_REQUIRED,
                     AgentDataArtifactOutcome.State.QUOTA_EXCEEDED -> failures += FailedDateDetail(
                         date = date,
                         reason = requireNotNull(stoppedBy).failureReason(),
@@ -384,6 +386,7 @@ class AgentDataGatewayExportRunner private constructor(
 
     private fun AgentDataIngestStopException.Stop.failureReason(): ExportFailureReason = when (this) {
         AgentDataIngestStopException.Stop.UNAUTHORIZED -> ExportFailureReason.MYSELFMD_SIGNED_OUT
+        AgentDataIngestStopException.Stop.CONSENT_REQUIRED -> ExportFailureReason.MYSELFMD_CONSENT_REQUIRED
         AgentDataIngestStopException.Stop.QUOTA_EXCEEDED -> ExportFailureReason.MYSELFMD_STORAGE_FULL
     }
 

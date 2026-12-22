@@ -38,6 +38,8 @@ Only https values without quotes or whitespace are accepted; anything else falls
 - The F-Droid build hides myself.md entirely. It has no Play purchase to prove, and sending needs the app's own paid plan (owner decision, 2026-12-22).
 - The purchase proof prefers Lifetime, then Yearly, then Weekly. `StoreUnavailableException` means Play couldn't be asked, which is different from owning no plan.
 - HTTP 401 on upload means signed out, and 403 `quota_exceeded` means storage full. Both stop the run without an automatic retry: the remaining days are recorded as not attempted, the scheduled worker ends without backoff, and the days stay pending for the next scheduled run after the fix. A 401 also marks the connection signed out.
+- Guardian consent: for a child whose parent or guardian hasn't approved myself.md, connect and upload answer 403 with `error: consent_required`. Only that `error` value means consent; every other 403 stays storage full. The run stops like the others (outcome `consent_required`, fix `ask_guardian`, which opens `/cloud/family`), and the connection stays signed in.
+- Dedupe: re-sending bytes the owner deleted on the web is accepted but not stored. Android counts any accepted receipt as sent and never calls `/v1/ingest/known`, so it needs nothing extra.
 - History's Retry doesn't resend myself.md entries, because history doesn't know the automation. It explains that the days send on the automation's next run.
 - The myself.md copy is English only for now (`values/myselfmd.xml`); it joins the translated set with the i18n train.
 

@@ -180,6 +180,7 @@ class MyselfMdExportRunner @Inject constructor(
         AgentDataArtifactOutcome.State.REJECTED -> AutomationRun.ArtifactResult.REJECTED
         AgentDataArtifactOutcome.State.UPLOAD_FAILED -> AutomationRun.ArtifactResult.FAILED
         AgentDataArtifactOutcome.State.UNAUTHORIZED -> AutomationRun.ArtifactResult.UNAUTHORIZED
+        AgentDataArtifactOutcome.State.CONSENT_REQUIRED -> AutomationRun.ArtifactResult.CONSENT_REQUIRED
         AgentDataArtifactOutcome.State.QUOTA_EXCEEDED -> AutomationRun.ArtifactResult.QUOTA_EXCEEDED
         AgentDataArtifactOutcome.State.NOT_ATTEMPTED -> AutomationRun.ArtifactResult.NOT_ATTEMPTED
     }

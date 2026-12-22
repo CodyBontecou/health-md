@@ -931,6 +931,7 @@ internal fun ExportFailureReason.localizedLabel(): String = stringResource(
         ExportFailureReason.RAW_CANCELLED -> R.string.raw_snapshot_cancelled_label
         ExportFailureReason.MYSELFMD_SIGNED_OUT -> R.string.myselfmd_failure_signed_out_label
         ExportFailureReason.MYSELFMD_STORAGE_FULL -> R.string.myselfmd_failure_storage_full_label
+        ExportFailureReason.MYSELFMD_CONSENT_REQUIRED -> R.string.myselfmd_failure_consent_required_label
         ExportFailureReason.UNKNOWN -> R.string.export_failure_unknown_label
     },
 )

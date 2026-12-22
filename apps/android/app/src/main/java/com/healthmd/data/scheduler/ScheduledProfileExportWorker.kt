@@ -651,10 +651,12 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 }
                 return Result.failure()
             }
-            // cloud-sharing-v1: signed out (401) and storage full (403) stop with no automatic
-            // retry. The days stay pending and send on the next scheduled run after the fix.
+            // cloud-sharing-v1: signed out (401), guardian consent and storage full (403) stop
+            // with no automatic retry. The days stay pending and send on the next scheduled run
+            // after the fix.
             if (target == ExportTarget.MYSELF_MD && result.failedDateDetails.any {
                     it.reason == ExportFailureReason.MYSELFMD_SIGNED_OUT ||
+                        it.reason == ExportFailureReason.MYSELFMD_CONSENT_REQUIRED ||
                         it.reason == ExportFailureReason.MYSELFMD_STORAGE_FULL
                 }
             ) {

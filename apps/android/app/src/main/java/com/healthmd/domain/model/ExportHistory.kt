@@ -41,6 +41,8 @@ enum class ExportFailureReason {
     MYSELFMD_SIGNED_OUT,
     /** myself.md answered 403 `quota_exceeded`: manage storage on myself.md. */
     MYSELFMD_STORAGE_FULL,
+    /** A child's parent or guardian hasn't approved myself.md yet. */
+    MYSELFMD_CONSENT_REQUIRED,
     UNKNOWN,
 }
 

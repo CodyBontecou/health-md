@@ -322,6 +322,7 @@ class APIExportEnvelopeBuilder @Inject constructor(
             // myself.md reasons never occur on an API endpoint export; the wire set is unchanged.
             ExportFailureReason.MYSELFMD_SIGNED_OUT,
             ExportFailureReason.MYSELFMD_STORAGE_FULL,
+            ExportFailureReason.MYSELFMD_CONSENT_REQUIRED,
             ExportFailureReason.UNKNOWN -> "unknown"
         }
         private val RESERVED_DAILY_RECORD_KEYS = setOf(

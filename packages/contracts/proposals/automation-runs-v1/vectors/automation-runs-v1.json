@@ -471,6 +471,81 @@
         ],
         "unsent_day_count": 38
       }
+    },
+    {
+      "name": "guardian consent required",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "consent_required"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "not_attempted"
+        }
+      ],
+      "expected": {
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "unauthorized wins over consent",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "consent_required"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "unauthorized"
+        }
+      ],
+      "expected": {
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "consent wins over quota",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "quota_exceeded"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "consent_required"
+        }
+      ],
+      "expected": {
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
     }
   ],
   "records": [
@@ -1224,6 +1299,99 @@
         "outcome": "sent",
         "fix": "none",
         "sent_day_count": 1.0,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "consent required",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": true
+    },
+    {
+      "name": "consent required with the wrong fix",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "manage_storage",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "consent required on another destination",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "local_folder",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "consent required without unsent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 1,
         "first_sent_date": "2026-12-20",
         "last_sent_date": "2026-12-20",
         "unsent_dates": [],
@@ -2238,6 +2406,30 @@
         "unsent_day_count": 0
       },
       "title": "Sent 3 days"
+    },
+    {
+      "name": "guardian consent required",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Waiting for a parent or guardian"
     }
   ]
 }

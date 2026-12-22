@@ -17,9 +17,10 @@ This proposal changes no export file, ingest wire format, schema version or shar
 ## Outcome
 
 Each automation's detail screen shows **Recent runs**: one row per run, newest first, saying what
-was sent or what went wrong and how to fix it. For the myself.md destination the two failures a
-person can fix are **Signed out** (sign in again) and **Storage full** (manage storage on
-myself.md). Today Apple only has a 14-dot strip on the Automations card and a single "Last run"
+was sent or what went wrong and how to fix it. For the myself.md destination the failures a
+person can fix are **Signed out** (sign in again), **Storage full** (manage storage on
+myself.md) and, for a child account, **Waiting for a parent or guardian** (the guardian approves
+on myself.md). Today Apple only has a 14-dot strip on the Automations card and a single "Last run"
 row; Android has an app-wide History screen. Both move to this per-automation list.
 
 ## Record: `healthmd.automation_run` v1
@@ -57,34 +58,36 @@ duplicate). Per artifact result values:
 | --- | --- |
 | `accepted` | v1 receipt `accepted` |
 | `unauthorized` | HTTP 401 transport error (cloud-sharing-v1) |
-| `quota_exceeded` | HTTP 403 transport error (cloud-sharing-v1) |
+| `consent_required` | HTTP 403 transport error with `error: consent_required` (myself.md app API: a child whose guardian hasn't given verified consent) |
+| `quota_exceeded` | any other HTTP 403 transport error (cloud-sharing-v1) |
 | `rejected` | v1 fix-and-reupload receipt (`truncated`, `checksum_invalid`, `manifest_incomplete`) |
 | `failed` | transport failures after bounded retries, `transient` through every retry, invalid receipt, write error on a file destination |
 | `not_attempted` | the run stopped before this artifact |
 
-After `unauthorized` or `quota_exceeded` the app stops the run: every remaining artifact is
+After `unauthorized`, `consent_required` or `quota_exceeded` the app stops the run: every remaining artifact is
 `not_attempted`. It does not retry automatically.
 
 `outcome`, first rule that matches:
 
 1. no owner dates at all → `nothing_to_send`
 2. any `unauthorized` → `signed_out`
-3. any `quota_exceeded` → `storage_full`
-4. every date sent → `sent`
-5. at least one date sent → `partial`
-6. otherwise → `failed`
+3. any `consent_required` → `consent_required`
+4. any `quota_exceeded` → `storage_full`
+5. every date sent → `sent`
+6. at least one date sent → `partial`
+7. otherwise → `failed`
 
-`fix`: `signed_out` → `sign_in`; `storage_full` → `manage_storage`; `partial` and `failed` →
+`fix`: `signed_out` → `sign_in`; `storage_full` → `manage_storage`; `consent_required` → `ask_guardian`; `partial` and `failed` →
 `retry`; `sent` and `nothing_to_send` → `none`.
 
-`signed_out` and `storage_full` occur only for `myself_md`. Other destinations map their existing
+`signed_out`, `consent_required` and `storage_full` occur only for `myself_md`. Other destinations map their existing
 results onto `accepted`/`failed`/`not_attempted`.
 
 ## Unsent dates are sent later
 
 The record is display history, not a work queue. Each platform keeps unsent owner dates in its
 existing pending/catch-up store, and the next run of the same automation after the fix (sign-in,
-freed storage, or plain retry) sends them first. Row copy may promise this ("They send on the next
+freed storage, a guardian's approval, or plain retry) sends them first. Row copy may promise this ("They send on the next
 run after you sign in.") only because both platforms do it.
 
 ## Store
@@ -108,11 +111,13 @@ Titles come from `outcome` and counts; native strings are localized from these.
 | `partial` | `Sent N of M days` (M = sent + unsent) |
 | `storage_full` | `Storage full` |
 | `signed_out` | `Signed out of myself.md` |
+| `consent_required` | `Waiting for a parent or guardian` |
 | `failed` | `Didn't send` |
 | `nothing_to_send` | `Nothing new to send` |
 
 Fix actions: `sign_in` → **Sign in**; `manage_storage` → **Manage storage on myself.md** (opens
-the web page, never an in-app purchase); `retry` → **Run now**.
+the web page, never an in-app purchase); `ask_guardian` → **How a parent approves** (opens
+myself.md's family page, the transport error's `fix_url`, `/cloud/family`); `retry` → **Run now**.
 
 ## Not in this proposal
 

@@ -43,6 +43,9 @@ object MyselfMdService {
 
     /** "Manage storage on myself.md" / "Open Apps and storage" when the server gave no link. */
     fun appsAndStorageUrl(base: HttpUrl = baseUrl): HttpUrl = base.newBuilder().addPathSegment("apps").build()
+
+    /** Where a parent approves a child's myself.md: the consent error's fixed `fix_url` path. */
+    fun familyUrl(base: HttpUrl = baseUrl): HttpUrl = base.newBuilder().addPathSegments("cloud/family").build()
 }
 
 /** What the app shows about the signed-in account. Health-free. */
@@ -133,6 +136,9 @@ sealed class MyselfMdApiException(message: String) : IOException(message) {
     class SignedOut : MyselfMdApiException("signed out")
     /** The sign-in was refused or expired before connecting. */
     class SignInFailed : MyselfMdApiException("sign-in failed")
+
+    /** A child whose parent or guardian hasn't approved myself.md yet (HTTP 403 `consent_required`). */
+    class ConsentRequired : MyselfMdApiException("guardian consent required")
     class Network(cause: IOException) : MyselfMdApiException("network: ${cause.javaClass.simpleName}")
     class InvalidResponse(val status: Int?) : MyselfMdApiException("invalid response $status")
 }
@@ -157,6 +163,11 @@ class MyselfMdApiClient(
             }
             401 -> throw MyselfMdApiException.SignInFailed()
             402 -> throw MyselfMdApiException.PurchaseRequired()
+            403 -> if (com.healthmd.data.export.MyselfMdTransportError.isConsentRequired(body.encodeToByteArray())) {
+                throw MyselfMdApiException.ConsentRequired()
+            } else {
+                throw MyselfMdApiException.InvalidResponse(status)
+            }
             else -> throw MyselfMdApiException.InvalidResponse(status)
         }
     }

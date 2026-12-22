@@ -126,6 +126,39 @@ class MyselfMdExportRunnerTest {
     }
 
     @Test
+    fun guardianConsentIsItsOwnStopKeyedOffTheErrorField() = runTest {
+        connect()
+        server.enqueue(
+            MockResponse().setResponseCode(403).setBody(
+                """{"schema":"myselfmd.transport_error","error":"consent_required",""" +
+                    """"reason":"guardian_consent_required","fix_url":"https://myself.md/cloud/family"}""",
+            ),
+        )
+
+        val result = runner().exportDates(days, settings, profileId, AutomationRun.Trigger.SCHEDULED, now = { now })
+
+        assertThat(server.requestCount).isEqualTo(1)
+        assertThat(result.failedDateDetails.map { it.reason }.toSet())
+            .containsExactly(ExportFailureReason.MYSELFMD_CONSENT_REQUIRED)
+        val run = runs.recorded.single()
+        assertThat(run.outcome).isEqualTo(AutomationRun.Outcome.CONSENT_REQUIRED)
+        assertThat(run.fix).isEqualTo(AutomationRun.Fix.ASK_GUARDIAN)
+        assertThat(run.unsentDayCount).isEqualTo(3)
+        // Consent isn't a sign-in problem: the connection stays signed in.
+        assertThat(connections.records.value.getValue(profileId).isSignedOut).isFalse()
+    }
+
+    @Test
+    fun aForbiddenWithAnotherErrorIsStillStorageFull() = runTest {
+        connect()
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"reason":"consent_required"}"""))
+
+        runner().exportDates(days, settings, profileId, AutomationRun.Trigger.SCHEDULED, now = { now })
+
+        assertThat(runs.recorded.single().outcome).isEqualTo(AutomationRun.Outcome.STORAGE_FULL)
+    }
+
+    @Test
     fun unauthorizedMarksTheConnectionSignedOut() = runTest {
         connect()
         server.enqueue(MockResponse().setResponseCode(401))

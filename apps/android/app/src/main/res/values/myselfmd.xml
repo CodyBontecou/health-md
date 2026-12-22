@@ -15,4 +15,7 @@
     <string name="myselfmd_outcome_storage_full">Storage full</string>
     <string name="myselfmd_outcome_not_attempted">Not sent</string>
     <string name="myselfmd_history_retry">These days send to myself.md on the automation\'s next run. To send now, use Export now on the automation.</string>
+    <string name="myselfmd_failure_consent_required_label">Waiting for a parent or guardian</string>
+    <string name="myselfmd_guidance_consent_required">Not sent: a parent or guardian needs to approve myself.md. These days send on the next run after they do.</string>
+    <string name="myselfmd_outcome_consent_required">Waiting for a parent or guardian</string>
 </resources>
