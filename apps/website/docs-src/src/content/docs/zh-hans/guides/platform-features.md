@@ -23,7 +23,7 @@ CLI 并不是一个独立的健康数据平台列：CLI 功能出现在自动化
 | 功能 | iPhone / iPad | Mac | Android | Wear OS |
 |---|---|---|---|---|
 | 健康数据权限（精确选择要读取的内容） | ✓ Apple Health 类型 | ◐ 通过已配对的 iPhone / Mac 目标读取 | ✓ Health Connect 类别 | — |
-| 选择导出目标位置 | ✓ Obsidian 知识库、iCloud Drive、文件 | ✓ 本地文件夹 | ✓ 任意 Android 文件夹提供程序（Drive、OneDrive、Syncthing、Obsidian Sync…） | — |
+| 选择导出目标位置 | ✓ Obsidian 仓库、iCloud Drive、文件 | ✓ 本地文件夹 | ✓ 任意 Android 文件夹提供程序（Drive、OneDrive、Syncthing、Obsidian Sync…） | — |
 | 带示例预览的初始设置 | ✓ | ✓ | ✓ | — |
 | Share My Setup（在设备间迁移偏好设置） | △ QA 中 | △ QA 中 | △ QA 中 | — |
 

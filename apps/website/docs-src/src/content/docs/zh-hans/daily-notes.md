@@ -34,7 +34,7 @@ Wrote launch notes...</code></pre>
 
 ## 位置
 <div class="options">
-<div class="option"><strong>文件夹</strong><p>每日笔记文件夹相对于知识库的路径。默认为 <code>Daily</code>。留空则使用知识库根目录。例如：<code>Daily</code>、<code>Journal/Daily</code>。</p></div>
+<div class="option"><strong>文件夹</strong><p>每日笔记文件夹相对于仓库的路径。默认为 <code>Daily</code>。留空则使用仓库根目录。例如：<code>Daily</code>、<code>Journal/Daily</code>。</p></div>
 <div class="option"><strong>文件名</strong><p>不含扩展名的笔记文件名格式。默认值 <code>{date}</code> 会解析为 <code>2026-04-28</code>。</p></div>
 </div>
 
