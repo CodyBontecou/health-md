@@ -1,8 +1,8 @@
 version: 2
 requires:
   platform: android
-# android-individual-entry-iphone-naming (#903): on a fresh install Settings › Advanced Export
-# Settings › Individual Entry Tracking offers the iPhone file name template: the field holds
+# android-individual-entry-iphone-naming (#903): on a fresh install an automation's Individual
+# entries page offers the iPhone file name template: the field holds
 # {date}_{time}_{metric} and the help text names the iPhone token formats. Installs that predate
 # the change keep Android's old names; that upgrade path is covered by unit tests
 # (IndividualEntryExporterTest), because an e2e test cannot start from an older build's data.
@@ -18,14 +18,16 @@ steps:
       - tap: { text: Not now }
   - await: { visible: { text: Next run }, timeout: 15000 }
   - await: { idle: true }
-  - echo: Open Settings › Advanced Export Settings › Individual Entry Tracking
-  - tap: { text: Settings }
-  - await: { visible: { text: Advanced Export Settings }, timeout: 8000 }
-  - tap: { text: Advanced Export Settings }
-  - await: { visible: { text: Individual Entry Tracking }, timeout: 8000 }
+  - echo: Open Automations › Default › Individual entries
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
   - scroll-to:
-      target: { text: Individual Entry Tracking }
-  - tap: { text: Individual Entry Tracking }
+      target: { text: Individual entries }
+  - tap: { text: Individual entries }
   - await: { visible: { text: Enable Individual Tracking }, timeout: 8000 }
   - await: { idle: true }
   - tap: { text: Enable Individual Tracking }
