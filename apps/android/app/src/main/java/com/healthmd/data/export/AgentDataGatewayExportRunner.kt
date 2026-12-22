@@ -166,12 +166,21 @@ class AgentDataGatewayExportRunner private constructor(
         dailyAggregatePlanner = dailyAggregatePlanner,
     )
 
+    /**
+     * A signed-in ingest endpoint (myself.md): uploads go to [baseUrl] with the upload credential,
+     * and a 401/403 stops the run (cloud-sharing-v1). Null keeps the plain gateway behaviour.
+     */
+    class SignedInIngest(val baseUrl: String, val authorization: AgentDataIngestAuthorization) {
+        override fun toString(): String = "SignedInIngest($baseUrl)"
+    }
+
     suspend fun exportDates(
         dates: List<LocalDate>,
         settings: ExportSettings,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
         expectedDestinationFingerprint: String? = null,
-    ): ExportResult = exportDatesWithoutNativeDetails(dates, settings, onProgress, expectedDestinationFingerprint)
+        signedIn: SignedInIngest? = null,
+    ): ExportResult = exportDatesWithoutNativeDetails(dates, settings, onProgress, expectedDestinationFingerprint, signedIn)
         .withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint)
 
     private suspend fun exportDatesWithoutNativeDetails(
@@ -179,21 +188,23 @@ class AgentDataGatewayExportRunner private constructor(
         settings: ExportSettings,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
         expectedDestinationFingerprint: String? = null,
+        signedIn: SignedInIngest? = null,
     ): ExportResult {
+        val target = if (signedIn != null) ExportTarget.MYSELF_MD else ExportTarget.AGENT_DATA_GATEWAY
         val normalizedDates = dates.distinct().sorted()
         if (normalizedDates.isEmpty()) {
-            return ExportResult(0, 0, target = ExportTarget.AGENT_DATA_GATEWAY)
+            return ExportResult(0, 0, target = target)
         }
-        val endpoint = AgentDataGatewayEndpoint.normalizedOrNull(settings.agentDataGatewayUrl)
-            ?: return configurationFailure(normalizedDates, ExportFailureReason.INVALID_API_ENDPOINT)
-        if (expectedDestinationFingerprint != null &&
+        val endpoint = signedIn?.baseUrl ?: AgentDataGatewayEndpoint.normalizedOrNull(settings.agentDataGatewayUrl)
+            ?: return configurationFailure(normalizedDates, ExportFailureReason.INVALID_API_ENDPOINT, target)
+        if (signedIn == null && expectedDestinationFingerprint != null &&
             AgentDataGatewayEndpoint.fingerprint(settings.agentDataGatewayUrl) != expectedDestinationFingerprint
         ) {
-            return configurationFailure(normalizedDates, ExportFailureReason.INVALID_API_ENDPOINT)
+            return configurationFailure(normalizedDates, ExportFailureReason.INVALID_API_ENDPOINT, target)
         }
 
         if (captureSource.isBeforeFirstUnlock()) {
-            return configurationFailure(normalizedDates, ExportFailureReason.DEVICE_LOCKED)
+            return configurationFailure(normalizedDates, ExportFailureReason.DEVICE_LOCKED, target)
         }
         val (capturedSettings, operationSource) = try {
             val frozen = snapshotForCapture(settings.frozenForAPIAction())
@@ -203,10 +214,10 @@ class AgentDataGatewayExportRunner private constructor(
             val source = scopedSource?.forCaptureOperation(frozen) ?: captureSource
             frozen to source
         } catch (_: CancellationException) {
-            return cancelledResult(normalizedDates, emptyList())
+            return cancelledResult(normalizedDates, emptyList(), target = target)
         } catch (error: Throwable) {
             if (error.isFatalExportEngineFailure()) throw error
-            return configurationFailure(normalizedDates, ExportFailureReason.UNKNOWN)
+            return configurationFailure(normalizedDates, ExportFailureReason.UNKNOWN, target)
         }
 
         var successCount = 0
@@ -218,18 +229,26 @@ class AgentDataGatewayExportRunner private constructor(
             try {
                 operationSource.authorizeExerciseRouteConsent(normalizedDates, capturedSettings)
             } catch (_: CancellationException) {
-                return cancelledResult(normalizedDates, outcomes)
+                return cancelledResult(normalizedDates, outcomes, target = target)
             } catch (_: Exception) {
                 // Consent is optional; preserve the established capture and failure behavior.
             }
         }
 
+        // Set when a signed-in endpoint answered 401/403: the run stops (never retried).
+        var stoppedBy: AgentDataIngestStopException.Stop? = null
+
         for ((index, date) in normalizedDates.withIndex()) {
+            stoppedBy?.let { stop ->
+                outcomes += AgentDataArtifactOutcome(date, relativePath = "", state = AgentDataArtifactOutcome.State.NOT_ATTEMPTED)
+                failures += FailedDateDetail(date, stop.failureReason())
+                continue
+            }
             try {
                 coroutineContext.ensureActive()
             } catch (_: CancellationException) {
                 val attempted = normalizedDates.subList(0, index + 1)
-                return cancelledResult(attempted, outcomes, successCount, failures)
+                return cancelledResult(attempted, outcomes, successCount, failures, target = target)
             }
             onProgress?.invoke(index + 1, normalizedDates.size, date.toString())
 
@@ -270,14 +289,18 @@ class AgentDataGatewayExportRunner private constructor(
 
             var daySucceeded = true
             for (artifact in artifacts) {
+                if (stoppedBy != null) {
+                    outcomes += AgentDataArtifactOutcome(date, artifact.outcome.relativePath, AgentDataArtifactOutcome.State.NOT_ATTEMPTED)
+                    continue
+                }
                 try {
                     coroutineContext.ensureActive()
                 } catch (_: CancellationException) {
                     val attempted = normalizedDates.subList(0, index + 1)
-                    return cancelledResult(attempted, outcomes, successCount, failures)
+                    return cancelledResult(attempted, outcomes, successCount, failures, target = target)
                 }
                 val outcome = try {
-                    val receipt = gatewayClient.upload(endpoint, artifact.manifest, artifact.bytes)
+                    val receipt = gatewayClient.upload(endpoint, artifact.manifest, artifact.bytes, signedIn?.authorization)
                     lastStatusCode = receipt.httpStatusCode
                     when (receipt) {
                         is AgentDataUploadReceipt.Accepted -> AgentDataArtifactOutcome(
@@ -297,6 +320,19 @@ class AgentDataGatewayExportRunner private constructor(
                     }
                 } catch (error: CancellationException) {
                     throw error
+                } catch (error: AgentDataIngestStopException) {
+                    // Signed out or storage full: stop the run; the rest is not attempted.
+                    daySucceeded = false
+                    stoppedBy = error.stop
+                    AgentDataArtifactOutcome(
+                        ownerDate = date,
+                        relativePath = artifact.outcome.relativePath,
+                        state = when (error.stop) {
+                            AgentDataIngestStopException.Stop.UNAUTHORIZED -> AgentDataArtifactOutcome.State.UNAUTHORIZED
+                            AgentDataIngestStopException.Stop.CONSENT_REQUIRED -> AgentDataArtifactOutcome.State.CONSENT_REQUIRED
+                            AgentDataIngestStopException.Stop.QUOTA_EXCEEDED -> AgentDataArtifactOutcome.State.QUOTA_EXCEEDED
+                        },
+                    )
                 } catch (error: AgentDataGatewayException) {
                     // A failed upload never blocks the remaining artifacts.
                     daySucceeded = false
@@ -326,6 +362,13 @@ class AgentDataGatewayExportRunner private constructor(
                         date = date,
                         reason = ExportFailureReason.NETWORK_ERROR,
                     )
+                    AgentDataArtifactOutcome.State.UNAUTHORIZED,
+                    AgentDataArtifactOutcome.State.CONSENT_REQUIRED,
+                    AgentDataArtifactOutcome.State.QUOTA_EXCEEDED -> failures += FailedDateDetail(
+                        date = date,
+                        reason = requireNotNull(stoppedBy).failureReason(),
+                    )
+                    AgentDataArtifactOutcome.State.NOT_ATTEMPTED -> Unit
                 }
             }
             if (daySucceeded) successCount += 1
@@ -335,10 +378,16 @@ class AgentDataGatewayExportRunner private constructor(
             successCount = successCount,
             totalCount = normalizedDates.size,
             failedDateDetails = failures,
-            target = ExportTarget.AGENT_DATA_GATEWAY,
+            target = target,
             httpStatusCode = lastStatusCode,
             agentDataOutcomes = outcomes.toList(),
         )
+    }
+
+    private fun AgentDataIngestStopException.Stop.failureReason(): ExportFailureReason = when (this) {
+        AgentDataIngestStopException.Stop.UNAUTHORIZED -> ExportFailureReason.MYSELFMD_SIGNED_OUT
+        AgentDataIngestStopException.Stop.CONSENT_REQUIRED -> ExportFailureReason.MYSELFMD_CONSENT_REQUIRED
+        AgentDataIngestStopException.Stop.QUOTA_EXCEEDED -> ExportFailureReason.MYSELFMD_STORAGE_FULL
     }
 
     /** Render-only preview mirroring the runner's artifact pipeline; never contacts the gateway. */
@@ -530,11 +579,12 @@ class AgentDataGatewayExportRunner private constructor(
     private fun configurationFailure(
         dates: List<LocalDate>,
         reason: ExportFailureReason,
+        target: ExportTarget = ExportTarget.AGENT_DATA_GATEWAY,
     ): ExportResult = ExportResult(
         successCount = 0,
         totalCount = dates.size,
         failedDateDetails = dates.map { FailedDateDetail(it, reason) },
-        target = ExportTarget.AGENT_DATA_GATEWAY,
+        target = target,
     )
 
     private fun cancelledResult(
@@ -542,12 +592,13 @@ class AgentDataGatewayExportRunner private constructor(
         outcomes: List<AgentDataArtifactOutcome>,
         successCount: Int = 0,
         failures: List<FailedDateDetail> = emptyList(),
+        target: ExportTarget = ExportTarget.AGENT_DATA_GATEWAY,
     ): ExportResult = ExportResult(
         successCount = successCount,
         totalCount = dates.size,
         failedDateDetails = failures,
         wasCancelled = true,
-        target = ExportTarget.AGENT_DATA_GATEWAY,
+        target = target,
         remainingDates = dates.toSet(),
         agentDataOutcomes = outcomes.toList(),
     )

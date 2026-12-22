@@ -16,7 +16,18 @@ data class AgentDataArtifactOutcome(
     /** Stable protocol rejection code when [state] is [State.REJECTED]. */
     val rejectionCode: String? = null,
 ) {
-    enum class State { ACCEPTED, REJECTED, UPLOAD_FAILED }
+    enum class State {
+        ACCEPTED,
+        REJECTED,
+        UPLOAD_FAILED,
+        /** myself.md: HTTP 401, the run stopped (sign in again). */
+        UNAUTHORIZED,
+        /** myself.md: HTTP 403 `quota_exceeded`, the run stopped (storage full). */
+        CONSENT_REQUIRED,
+        QUOTA_EXCEEDED,
+        /** myself.md: the run stopped before this owner date; it sends first on the next run. */
+        NOT_ATTEMPTED,
+    }
 }
 
 /** The four stable, health-free Agent Data ingestion v1 rejection codes. */

@@ -47,13 +47,15 @@ data class AutomationRun(
         GOOGLE_DRIVE("google_drive"),
     }
 
-    enum class Fix(val wire: String) { NONE("none"), RETRY("retry"), SIGN_IN("sign_in"), MANAGE_STORAGE("manage_storage") }
+    enum class Fix(val wire: String) { NONE("none"), RETRY("retry"), SIGN_IN("sign_in"), MANAGE_STORAGE("manage_storage"), ASK_GUARDIAN("ask_guardian") }
 
     enum class Outcome(val wire: String, val fix: Fix) {
         SENT("sent", Fix.NONE),
         PARTIAL("partial", Fix.RETRY),
         STORAGE_FULL("storage_full", Fix.MANAGE_STORAGE),
         SIGNED_OUT("signed_out", Fix.SIGN_IN),
+        /** A child whose guardian hasn't given verified consent (myself.md app API). */
+        CONSENT_REQUIRED("consent_required", Fix.ASK_GUARDIAN),
         FAILED("failed", Fix.RETRY),
         NOTHING_TO_SEND("nothing_to_send", Fix.NONE),
     }
@@ -62,6 +64,7 @@ data class AutomationRun(
     enum class ArtifactResult(val wire: String) {
         ACCEPTED("accepted"),
         UNAUTHORIZED("unauthorized"),
+        CONSENT_REQUIRED("consent_required"),
         QUOTA_EXCEEDED("quota_exceeded"),
         REJECTED("rejected"),
         FAILED("failed"),
@@ -81,6 +84,9 @@ data class AutomationRun(
     )
 
     companion object {
+        /** The myself.md stops: each needs at least one unsent day and the myself_md destination. */
+        val STOPPED_OUTCOMES: Set<Outcome> = setOf(Outcome.SIGNED_OUT, Outcome.CONSENT_REQUIRED, Outcome.STORAGE_FULL)
+
         const val SCHEMA = "healthmd.automation_run"
         const val SCHEMA_VERSION = 1
         const val MAX_RUNS_PER_AUTOMATION = 20
@@ -112,6 +118,7 @@ data class AutomationRun(
             val outcome = when {
                 byDate.isEmpty() -> Outcome.NOTHING_TO_SEND
                 ArtifactResult.UNAUTHORIZED in results -> Outcome.SIGNED_OUT
+                ArtifactResult.CONSENT_REQUIRED in results -> Outcome.CONSENT_REQUIRED
                 ArtifactResult.QUOTA_EXCEEDED in results -> Outcome.STORAGE_FULL
                 unsent.isEmpty() -> Outcome.SENT
                 sent.isNotEmpty() -> Outcome.PARTIAL
@@ -226,7 +233,7 @@ data class AutomationRun(
         if (!isValidId(runId)) return "run_id"
         if (!isValidId(automationId)) return "automation_id"
         if (!isInstant(finishedAt)) return "finished_at"
-        if ((outcome == Outcome.SIGNED_OUT || outcome == Outcome.STORAGE_FULL) && destination != Destination.MYSELF_MD) {
+        if (outcome in STOPPED_OUTCOMES && destination != Destination.MYSELF_MD) {
             return "myself.md outcome on another destination"
         }
         if (sentDayCount < 0 || unsentDayCount < 0 || metricCount < 0) return "count"
@@ -248,7 +255,8 @@ data class AutomationRun(
             Outcome.SENT -> "sent with unsent days".takeIf { unsent != 0 || sent == 0 }
             Outcome.PARTIAL -> "partial counts".takeIf { sent == 0 || unsent == 0 }
             Outcome.FAILED -> "failed counts".takeIf { sent != 0 || unsent == 0 }
-            Outcome.SIGNED_OUT, Outcome.STORAGE_FULL -> "stopped run without unsent days".takeIf { unsent == 0 }
+            Outcome.SIGNED_OUT, Outcome.CONSENT_REQUIRED, Outcome.STORAGE_FULL ->
+                "stopped run without unsent days".takeIf { unsent == 0 }
         }
     }
 
@@ -276,6 +284,7 @@ data class AutomationRun(
         Outcome.PARTIAL -> "Sent $sentDayCount of ${sentDayCount + unsentDayCount} days"
         Outcome.STORAGE_FULL -> "Storage full"
         Outcome.SIGNED_OUT -> "Signed out of myself.md"
+        Outcome.CONSENT_REQUIRED -> "Waiting for a parent or guardian"
         Outcome.FAILED -> "Didn't send"
         Outcome.NOTHING_TO_SEND -> "Nothing new to send"
     }

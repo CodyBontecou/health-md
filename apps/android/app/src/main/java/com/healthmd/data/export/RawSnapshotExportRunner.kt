@@ -494,6 +494,8 @@ class RawSnapshotExportRunner @Inject constructor(
             ExportTarget.AGENT_DATA_GATEWAY -> exportToAgentDataGateway(
                 providerId, repository, startDate, endDate, request, requireNotNull(gatewayEndpoint),
             )
+            // myself.md stores records; callers route it to MyselfMdExportRunner before raw mode.
+            ExportTarget.MYSELF_MD -> throw IllegalArgumentException("myself.md has no raw snapshot path")
         }
     } catch (_: CancellationException) {
         failure(startDate, target, ExportFailureReason.RAW_CANCELLED, cancelled = true)

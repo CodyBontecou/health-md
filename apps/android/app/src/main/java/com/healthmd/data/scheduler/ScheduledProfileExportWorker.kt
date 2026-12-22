@@ -73,6 +73,7 @@ internal fun scheduledProfileHistoryTargetLabel(profile: ExportProfile): String 
             APIExportEndpoint.redactedDescription(profile.apiEndpointUrl.orEmpty())
         ExportTarget.AGENT_DATA_GATEWAY ->
             AgentDataGatewayEndpoint.redactedDescription(profile.agentDataGatewayUrl.orEmpty())
+        ExportTarget.MYSELF_MD -> "myself.md"
     }
 
 internal fun shouldRequireExistingProfileFolderJournal(
@@ -111,6 +112,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val entitlementRepository: EntitlementRepository,
     private val distributionPolicy: DistributionPolicy,
     private val receiverCredentials: com.healthmd.data.export.APIExportCredentialStore = com.healthmd.data.export.EncryptedAPIExportCredentialStore(appContext),
+    private val myselfMdExportRunner: com.healthmd.data.myselfmd.MyselfMdExportRunner? = null,
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -380,6 +382,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             ExportTarget.API_ENDPOINT -> "profile-api-${due.pendingExport?.id ?: logicalOperationId}"
             ExportTarget.GOOGLE_DRIVE -> "profile-drive-${due.pendingExport?.id ?: logicalOperationId}"
             ExportTarget.AGENT_DATA_GATEWAY -> "profile-gateway-${due.pendingExport?.id ?: logicalOperationId}"
+            ExportTarget.MYSELF_MD -> "profile-myselfmd-${due.pendingExport?.id ?: logicalOperationId}"
         }
         // Durable folder journals require a non-legacy engine pin (mirrors ExportWorker's
         // gating); legacy-pin profiles use the plain non-durable export path instead.
@@ -397,7 +400,16 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         val result = try {
             ScheduledExportCancellationCoordinator.run(id) {
                 val exportProgress = ScheduledExportProgressNotification.updater(applicationContext, id)
-                if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
+                if (target == ExportTarget.MYSELF_MD) {
+                    // myself.md stores records, so it takes the records path in every export mode.
+                    requireNotNull(myselfMdExportRunner) { "myself.md runner missing" }.exportDates(
+                        dates = dates,
+                        settings = settings.copy(exportTarget = ExportTarget.MYSELF_MD),
+                        profileId = profileId,
+                        trigger = com.healthmd.domain.automationrun.AutomationRun.Trigger.SCHEDULED,
+                        onProgress = exportProgress,
+                    )
+                } else if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
                     val runRaw: suspend () -> ExportResult = {
                         if (target == ExportTarget.GOOGLE_DRIVE) {
                             rawSnapshotExportRunner.exportRange(
@@ -471,6 +483,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                             settings = settings.copy(exportTarget = ExportTarget.AGENT_DATA_GATEWAY),
                             onProgress = exportProgress,
                         )
+                    // Handled above, before the export-mode split.
+                    ExportTarget.MYSELF_MD -> error("unreachable")
                 }
             }
         } catch (_: kotlinx.coroutines.CancellationException) {
@@ -636,6 +650,17 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                     GoogleDriveRecoveryWorker.enqueue(applicationContext, operationId)
                 }
                 return Result.failure()
+            }
+            // cloud-sharing-v1: signed out (401), guardian consent and storage full (403) stop
+            // with no automatic retry. The days stay pending and send on the next scheduled run
+            // after the fix.
+            if (target == ExportTarget.MYSELF_MD && result.failedDateDetails.any {
+                    it.reason == ExportFailureReason.MYSELFMD_SIGNED_OUT ||
+                        it.reason == ExportFailureReason.MYSELFMD_CONSENT_REQUIRED ||
+                        it.reason == ExportFailureReason.MYSELFMD_STORAGE_FULL
+                }
+            ) {
+                return Result.success()
             }
             // Reconciliation already arms the next ordinary slot. Raw refresh-only failures
             // must not back off into another capture of this same slot or claim it succeeded.

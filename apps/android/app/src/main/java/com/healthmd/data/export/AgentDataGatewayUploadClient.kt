@@ -41,11 +41,41 @@ sealed interface AgentDataUploadReceipt {
 }
 
 /** A receipt could not be obtained after the bounded retry budget was exhausted. */
-class AgentDataGatewayException(
+open class AgentDataGatewayException(
     val retryable: Boolean,
     message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause)
+
+/**
+ * A signed-in endpoint (myself.md, cloud-sharing-v1 "Signed-in ingestion") answered with a
+ * health-free transport error before any receipt. The run stops; it is never retried.
+ */
+class AgentDataIngestStopException(val stop: Stop) :
+    AgentDataGatewayException(retryable = false, message = "The signed-in endpoint answered ${stop.name}.") {
+    enum class Stop {
+        /** HTTP 401 `unauthorized`: sign in again. */
+        UNAUTHORIZED,
+        /** HTTP 403 `consent_required`: a child's guardian hasn't given verified consent. */
+        CONSENT_REQUIRED,
+        /** Any other HTTP 403 (`quota_exceeded`): storage is full. */
+        QUOTA_EXCEEDED,
+    }
+}
+
+/**
+ * Bearer upload credential for a signed-in ingest endpoint. The plain Agent Data gateway sends
+ * none and keeps its v1 behavior.
+ */
+class AgentDataIngestAuthorization(
+    val uploadCredential: String,
+    val purpose: Purpose,
+) {
+    /** Value of the `Myselfmd-Upload` header: lets the server measure backfill; changes no processing. */
+    enum class Purpose(val header: String) { SCHEDULED("scheduled"), MANUAL("manual"), BACKFILL("backfill") }
+
+    override fun toString(): String = "AgentDataIngestAuthorization(<redacted>, ${purpose.header})"
+}
 
 /**
  * Client for the Agent Data ingestion protocol v1 HTTPS transport
@@ -84,11 +114,12 @@ class AgentDataGatewayUploadClient(
         baseUrl: String,
         manifest: AgentDataIngestManifest,
         artifactBytes: ByteArray,
+        authorization: AgentDataIngestAuthorization? = null,
     ): AgentDataUploadReceipt {
         var attempt = 1
         while (true) {
             try {
-                val receipt = uploadOnce(baseUrl, manifest, artifactBytes)
+                val receipt = uploadOnce(baseUrl, manifest, artifactBytes, authorization)
                 if (receipt is AgentDataUploadReceipt.Rejected &&
                     receipt.code == AgentDataRejectionCodes.TRANSIENT &&
                     attempt < maxAttempts
@@ -111,6 +142,7 @@ class AgentDataGatewayUploadClient(
         baseUrl: String,
         manifest: AgentDataIngestManifest,
         artifactBytes: ByteArray,
+        authorization: AgentDataIngestAuthorization?,
     ): AgentDataUploadReceipt = withContext(Dispatchers.IO) {
         val normalized = AgentDataGatewayEndpoint.normalizedOrNull(baseUrl)
             ?: throw AgentDataGatewayException(
@@ -152,6 +184,12 @@ class AgentDataGatewayUploadClient(
             .post(body)
             .header("Accept", "application/json")
             .header("User-Agent", USER_AGENT)
+            .apply {
+                authorization?.let {
+                    header("Authorization", "Bearer ${it.uploadCredential}")
+                    header("Myselfmd-Upload", it.purpose.header)
+                }
+            }
             .build()
 
         val response = try {
@@ -173,6 +211,19 @@ class AgentDataGatewayUploadClient(
         }
 
         response.use {
+            // A signed-in endpoint answers 401/403 before any receipt; never retried.
+            if (authorization != null && it.code == 401) {
+                throw AgentDataIngestStopException(AgentDataIngestStopException.Stop.UNAUTHORIZED)
+            }
+            if (authorization != null && it.code == 403) {
+                // Consent only when the transport error says so; every other 403 is storage full.
+                val stop = if (MyselfMdTransportError.isConsentRequired(it.peekBody(MyselfMdTransportError.MAX_BYTES).bytes())) {
+                    AgentDataIngestStopException.Stop.CONSENT_REQUIRED
+                } else {
+                    AgentDataIngestStopException.Stop.QUOTA_EXCEEDED
+                }
+                throw AgentDataIngestStopException(stop)
+            }
             if (!it.isSuccessful) {
                 // Transport-level health-free error: no receipt exists for this request.
                 throw AgentDataGatewayException(
@@ -235,4 +286,18 @@ class AgentDataGatewayUploadClient(
         private fun isRetryableStatus(code: Int): Boolean =
             code == 408 || code == 429 || code >= 500
     }
+}
+
+/**
+ * myself.md's `myselfmd.transport_error` body. Only `error` decides: a 403 is guardian consent
+ * when `error == "consent_required"`, never from `reason` or `fix_url`.
+ */
+object MyselfMdTransportError {
+    const val MAX_BYTES = 4_096L
+    const val CONSENT_REQUIRED = "consent_required"
+    private val json = Json { ignoreUnknownKeys = true }
+
+    fun isConsentRequired(body: ByteArray): Boolean = runCatching {
+        json.parseToJsonElement(body.decodeToString()).jsonObject["error"]?.jsonPrimitive?.contentOrNull
+    }.getOrNull() == CONSENT_REQUIRED
 }

@@ -40,6 +40,7 @@ object AutomationSentence {
         ExportTarget.GOOGLE_DRIVE -> "Google Drive"
         ExportTarget.API_ENDPOINT -> host(profile.apiEndpointUrl)
         ExportTarget.AGENT_DATA_GATEWAY -> host(profile.agentDataGatewayUrl)
+        ExportTarget.MYSELF_MD -> "myself.md"
     }
 
     /** [destination], else the app's export folder for a device-folder profile without its own. */

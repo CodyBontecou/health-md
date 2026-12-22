@@ -92,6 +92,7 @@ class AutomationReceiver : BroadcastReceiver() {
     @Inject lateinit var profileFolderAdoption: ProfileFolderAdoptionScope
     @Inject lateinit var apiEndpointExportRunner: APIEndpointExportRunner
     @Inject lateinit var agentDataGatewayExportRunner: AgentDataGatewayExportRunner
+    @Inject lateinit var myselfMdExportRunner: com.healthmd.data.myselfmd.MyselfMdExportRunner
     @Inject lateinit var entitlementRepository: EntitlementRepository
     @Inject lateinit var distributionPolicy: DistributionPolicy
 
@@ -380,6 +381,13 @@ class AutomationReceiver : BroadcastReceiver() {
                 dates = dates,
                 settings = settings.copy(exportTarget = target),
             )
+            // Tasker / MacroDroid intents are automation-runs-v1 `automation_app` runs.
+            ExportTarget.MYSELF_MD -> myselfMdExportRunner.exportDates(
+                dates = dates,
+                settings = settings.copy(exportTarget = target),
+                profileId = profile?.id,
+                trigger = com.healthmd.domain.automationrun.AutomationRun.Trigger.AUTOMATION_APP,
+            )
         }
         recordHistory(
             context,
@@ -453,6 +461,7 @@ class AutomationReceiver : BroadcastReceiver() {
                     ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.redactedDescription(
                         profile?.agentDataGatewayUrl ?: settings.agentDataGatewayUrl,
                     )
+                    ExportTarget.MYSELF_MD -> "myself.md"
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {

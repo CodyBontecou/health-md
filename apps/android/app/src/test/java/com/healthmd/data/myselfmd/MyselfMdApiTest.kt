@@ -59,6 +59,21 @@ class MyselfMdApiTest {
     }
 
     @Test
+    fun `connect maps a consent_required 403 to guardian consent and any other 403 to invalid`() = runTest {
+        server.enqueue(
+            json(
+                403,
+                """{"schema":"myselfmd.transport_error","error":"consent_required",""" +
+                    """"reason":"guardian_consent_required","fix_url":"https://myself.md/cloud/family"}""",
+            ),
+        )
+        server.enqueue(json(403, """{"error":"forbidden"}"""))
+        assertThrows(MyselfMdApiException.ConsentRequired::class.java) { kotlinx.coroutines.runBlocking { api.connect(request(), "at") } }
+        assertThrows(MyselfMdApiException.InvalidResponse::class.java) { kotlinx.coroutines.runBlocking { api.connect(request(), "at") } }
+        assertThat(MyselfMdService.familyUrl(server.url("/")).encodedPath).isEqualTo("/cloud/family")
+    }
+
+    @Test
     fun `connect refuses a response whose credential is not an upload credential`() = runTest {
         server.enqueue(json(201, CONNECTED.replace("mup_synthetic_0001", "secret_admin_key")))
         assertThrows(MyselfMdApiException.InvalidResponse::class.java) { kotlinx.coroutines.runBlocking { api.connect(request(), "at") } }
