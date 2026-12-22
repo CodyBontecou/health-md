@@ -61,6 +61,7 @@ enum MyselfMdExportRunner {
                 client: AgentDataIngestClient(session: MyselfMdTestServer.session ?? .shared),
                 materialize: materialize,
                 uploader: uploader?(authorization),
+                now: now,
                 onProgress: progress
             )
         }
