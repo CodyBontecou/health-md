@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">साप्ताहिक</string>
     <string name="m3_subscription_value_yearly">वार्षिक</string>
     <string name="m3_subscription_value_lifetime">लाइफ़टाइम · एक बार की खरीदारी</string>
-    <string name="m3_subscription_row_billing_date">अगली बिलिंग तारीख</string>
+    <string name="m3_subscription_row_billing_date">नवीनीकरण</string>
     <string name="m3_subscription_value_billing_date">Google Play में दिखाई जाती है</string>
-    <string name="m3_subscription_row_access_until">एक्सेस की अंतिम तारीख</string>
+    <string name="m3_subscription_row_access_until">समाप्त होगा</string>
     <string name="m3_subscription_row_billed_by">बिलिंग करने वाला</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">शामिल है</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">असीमित एक्सपोर्ट · शेड्यूल किए गए डेली नोट्स और ऑटोमेशन · चिकित्सक रिपोर्ट · healthmd CLI एक्सपोर्ट</string>
     <string name="m3_subscription_paused_schedule_note">शेड्यूल चालू रहते हैं, इसलिए हर शेड्यूल किया गया रन एक्सेस की ज़रूरत के रूप में लॉग होता है। अगर आप ये सूचनाएँ नहीं देखना चाहते, तो इन्हें ऑटोमेशन में बंद करें।</string>
     <string name="m3_subscription_play_subscriptions">Google Play सदस्यताएँ</string>
+    <string name="m3_subscription_switch_to_lifetime">लाइफ़टाइम पर स्विच करें</string>
 </resources>

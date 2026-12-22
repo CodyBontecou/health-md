@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">รายสัปดาห์</string>
     <string name="m3_subscription_value_yearly">รายปี</string>
     <string name="m3_subscription_value_lifetime">ตลอดชีพ · ซื้อครั้งเดียว</string>
-    <string name="m3_subscription_row_billing_date">วันเรียกเก็บเงินครั้งถัดไป</string>
+    <string name="m3_subscription_row_billing_date">ต่ออายุ</string>
     <string name="m3_subscription_value_billing_date">แสดงใน Google Play</string>
-    <string name="m3_subscription_row_access_until">เข้าถึงได้ถึง</string>
+    <string name="m3_subscription_row_access_until">สิ้นสุด</string>
     <string name="m3_subscription_row_billed_by">เรียกเก็บเงินโดย</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">รวมถึง</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">ส่งออกไม่จำกัด · โน้ตรายวันตามกำหนดเวลาและระบบอัตโนมัติ · รายงานสำหรับแพทย์ · การส่งออกด้วย healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">กำหนดเวลายังเปิดอยู่ ดังนั้นการรันตามกำหนดแต่ละครั้งจะถูกบันทึกว่าต้องมีสิทธิ์เข้าถึง หากไม่ต้องการเห็นการแจ้งเตือนเหล่านี้ ให้ปิดในระบบอัตโนมัติ</string>
     <string name="m3_subscription_play_subscriptions">การสมัครสมาชิก Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">เปลี่ยนเป็นแบบตลอดชีพ</string>
 </resources>

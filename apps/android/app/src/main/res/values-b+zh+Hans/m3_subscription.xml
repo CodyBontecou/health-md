@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">按周</string>
     <string name="m3_subscription_value_yearly">按年</string>
     <string name="m3_subscription_value_lifetime">终身 · 一次性购买</string>
-    <string name="m3_subscription_row_billing_date">下次扣费日期</string>
+    <string name="m3_subscription_row_billing_date">续订日期</string>
     <string name="m3_subscription_value_billing_date">在 Google Play 中查看</string>
-    <string name="m3_subscription_row_access_until">可使用至</string>
+    <string name="m3_subscription_row_access_until">结束日期</string>
     <string name="m3_subscription_row_billed_by">扣费方</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">包含</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">无限次导出 · 定时每日笔记和自动化 · 临床医生报告 · healthmd CLI 导出</string>
     <string name="m3_subscription_paused_schedule_note">定时任务仍处于开启状态，因此每次定时运行都会记录为需要访问权限。如果不想看到这些通知，可以在“自动化”中关闭它们。</string>
     <string name="m3_subscription_play_subscriptions">Google Play 订阅</string>
+    <string name="m3_subscription_switch_to_lifetime">切换到终身版</string>
 </resources>

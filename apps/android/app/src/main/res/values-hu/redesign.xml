@@ -419,4 +419,118 @@
     <string name="obsidian_preview_rollup_only">Ehhez a diagramhoz Health.md összesítő összegzések kellenek.</string>
     <string name="obsidian_preview_multi_day_only">Ez a diagram több napot hasonlít össze, ez a jegyzet viszont csak egyet tartalmaz.</string>
     <string name="obsidian_preview_needs_samples">Ehhez a diagramhoz mintasorok kellenek, amelyeket ez a jegyzet nem tartalmaz.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Exportálsz %1$d napot?</item>
+        <item quantity="other">Exportálsz %1$d napot?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">%1$d nap exportálása</item>
+        <item quantity="other">%1$d nap exportálása</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Ez körülbelül %1$d fájlt ír, és több percig is eltarthat. Tartsd nyitva a Health.md-t, amíg be nem fejeződik. A befejezett napok megmaradnak, ha leállítod.</item>
+        <item quantity="other">Ez körülbelül %1$d fájlt ír, és több percig is eltarthat. Tartsd nyitva a Health.md-t, amíg be nem fejeződik. A befejezett napok megmaradnak, ha leállítod.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">az utolsó %1$d nap</item>
+        <item quantity="other">az utolsó %1$d nap</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d mérőszám</item>
+        <item quantity="other">%1$d mérőszám</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d nap kiírva</item>
+        <item quantity="other">%1$d nap kiírva</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d hiány</item>
+        <item quantity="other">%1$d hiány</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d elemet érdemes megnézni.</item>
+        <item quantity="other">%d elemet érdemes megnézni.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="one">%1$s %3$s alkalommal ezt adta vissza: %2$s.</item>
+        <item quantity="other">%1$s %3$s alkalommal ezt adta vissza: %2$s.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="one">%1$s %3$s alkalommal sikertelen volt: %2$s.</item>
+        <item quantity="other">%1$s %3$s alkalommal sikertelen volt: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">%1$d naponta, ekkor: %2$s</item>
+        <item quantity="other">%1$d naponta, ekkor: %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">%1$d hetente, ekkor: %2$s</item>
+        <item quantity="other">%1$d hetente, ekkor: %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">%1$d havonta, ekkor: %2$s</item>
+        <item quantity="other">%1$d havonta, ekkor: %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d nap</item>
+        <item quantity="other">%1$d nap</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d hét</item>
+        <item quantity="other">%1$d hét</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d hónap</item>
+        <item quantity="other">%1$d hónap</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">%1$d percenként</item>
+        <item quantity="other">%1$d percenként</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="one">%1$d óránként</item>
+        <item quantity="other">%1$d óránként</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d mappa</item>
+        <item quantity="other">%1$d mappa</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Körülbelül %1$d fájl</item>
+        <item quantity="other">Körülbelül %1$d fájl</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d nap</item>
+        <item quantity="other">%1$d nap</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d fájl</item>
+        <item quantity="other">%1$d fájl</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">%1$d nap exportálása</item>
+        <item quantity="other">%1$d nap exportálása</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d/%2$d nap kiírva</item>
+        <item quantity="other">%1$d/%2$d nap kiírva</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d tulajdonság</item>
+        <item quantity="other">%1$d tulajdonság</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d/%2$d tulajdonság</item>
+        <item quantity="other">%1$d/%2$d tulajdonság</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s mentve: %2$d/%3$d tulajdonság. Válaszd a tulajdonságot vagy a csak szöveget.</item>
+        <item quantity="other">%1$s mentve: %2$d/%3$d tulajdonság. Válaszd a tulajdonságot vagy a csak szöveget.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">és még %1$d</item>
+        <item quantity="other">és még %1$d</item>
+    </plurals>
 </resources>

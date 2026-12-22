@@ -48,4 +48,16 @@
     <string name="wear_short_average_hr">דופק ממוצע</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="one">עודכן לפני דקה (%1$d)</item>
+        <item quantity="two">עודכן לפני %1$d דקות</item>
+        <item quantity="other">עודכן לפני %1$d דקות</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="one">עודכן לפני שעה (%1$d)</item>
+        <item quantity="two">עודכן לפני %1$d שעות</item>
+        <item quantity="other">עודכן לפני %1$d שעות</item>
+    </plurals>
 </resources>

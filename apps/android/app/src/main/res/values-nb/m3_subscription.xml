@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Ukentlig</string>
     <string name="m3_subscription_value_yearly">Årlig</string>
     <string name="m3_subscription_value_lifetime">Livstid · engangskjøp</string>
-    <string name="m3_subscription_row_billing_date">Neste fakturadato</string>
+    <string name="m3_subscription_row_billing_date">Fornyes</string>
     <string name="m3_subscription_value_billing_date">Vises i Google Play</string>
-    <string name="m3_subscription_row_access_until">Tilgang til</string>
+    <string name="m3_subscription_row_access_until">Utløper</string>
     <string name="m3_subscription_row_billed_by">Fakturert av</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Inkluderer</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Ubegrenset eksport · planlagte daglige notater og automatiseringer · klinikerrapporter · eksport med healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Planer forblir på, så hver planlagte kjøring logges som at den trenger tilgang. Slå dem av i Automatiseringer hvis du ikke vil se disse varslene.</string>
     <string name="m3_subscription_play_subscriptions">Google Play-abonnementer</string>
+    <string name="m3_subscription_switch_to_lifetime">Bytt til livstid</string>
 </resources>

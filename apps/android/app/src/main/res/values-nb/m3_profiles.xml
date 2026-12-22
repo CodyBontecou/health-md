@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">Rediger regler for oppføringer per måling på siden for enkeltoppføringer i denne automatiseringen.</string>
     <string name="m3_profiles_editor_overlap">Overlapper med %1$s: senere kjøringer overskriver tidligere. Velg en annen mappe eller filnavnmal for å holde dem adskilt.</string>
     <string name="m3_profiles_editor_create">Opprett</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d aktivert</item>
+        <item quantity="other">%1$d aktivert</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d metrikk</item>
+        <item quantity="other">%1$d metrikker</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategorier</item>
+    </plurals>
 </resources>

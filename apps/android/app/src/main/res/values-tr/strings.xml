@@ -1390,4 +1390,237 @@
     <string name="trial_reminder_title">Health.md denemesi yakında bitiyor</string>
     <string name="trial_reminder_body">Ücretsiz denemeniz %1$s sona eriyor. O zamana kadar Google Play’de iptal etmezseniz %2$s ücretlendirileceksiniz.</string>
     <string name="trial_reminder_body_no_price">Ücretsiz denemeniz %1$s sona eriyor. O zamana kadar Google Play’de iptal etmezseniz aboneliğiniz o zaman başlar.</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">%1$s dakika önce güncellendi</item>
+        <item quantity="other">%1$s dakika önce güncellendi</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">%1$s saat önce güncellendi</item>
+        <item quantity="other">%1$s saat önce güncellendi</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s widget yüklü</item>
+        <item quantity="other">%1$s widget yüklü</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">%1$d ücretsiz dışa aktarma kaldı</item>
+        <item quantity="other">%1$d ücretsiz dışa aktarma kaldı</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d gün dışa aktarılamadı</item>
+        <item quantity="other">%1$d gün dışa aktarılamadı</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d gün</item>
+        <item quantity="other">%1$s: %2$d gün</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%1$d/%2$d metrik etkin</item>
+        <item quantity="other">%1$d/%2$d metrik etkin</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">Etkin • %1$d metrik</item>
+        <item quantity="other">Etkin • %1$d metrik</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d metrik seçildi</item>
+        <item quantity="other">%1$d metrik seçildi</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">Health.md bekleyen %1$d zamanlanmış tarih buldu: %2$s. Telefon yeniden başlatmadan sonra kilitli olduğu, arka plan erişimi eksik olduğu veya Health Connect kullanılamadığı için zamanlanmış dışa aktarma kaçırıldıysa, Health.md uygulama açık ve kilidi açıkken bu tarihi şimdi yeniden deneyebilir. Gelecekte kaçırmamak için arka plan erişimi verin.</item>
+        <item quantity="other">Health.md bekleyen %1$d zamanlanmış tarih buldu: %2$s. Telefon yeniden başlatmadan sonra kilitli olduğu, arka plan erişimi eksik olduğu veya Health Connect kullanılamadığı için zamanlanmış dışa aktarmalar kaçırıldıysa, Health.md uygulama açık ve kilidi açıkken bu tarihleri şimdi yeniden deneyebilir. Gelecekte kaçırmamak için arka plan erişimi verin.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d işlem</item>
+        <item quantity="other">%1$s: %2$d işlem</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%2$d paketten %1$d</item>
+        <item quantity="other">%2$d paketten %1$d</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d tür</item>
+        <item quantity="other">%d tür</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d metrik seçildi</item>
+        <item quantity="other">%d metrik seçildi</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d tane daha</item>
+        <item quantity="other">… %1$d tane daha</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d not hazır. Önizlemek için bir güne dokunun.</item>
+        <item quantity="other">%d not hazır. Önizlemek için bir güne dokunun.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">%1$d notu %2$s konumuna kaydet</item>
+        <item quantity="other">%1$d notu %2$s konumuna kaydet</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">%1$d günü %2$s konumuna gönder</item>
+        <item quantity="other">%1$d günü %2$s konumuna gönder</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d not %2$s konumuna kaydedildi</item>
+        <item quantity="other">%1$d not %2$s konumuna kaydedildi</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">Kullanan: %1$s</item>
+        <item quantity="other">Kullanan: %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… günde %d metrik</item>
+        <item quantity="other">… günde %d metrik</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">%2$s konumuna %1$d metrik yazar</item>
+        <item quantity="other">%2$s konumuna %1$d metrik yazar</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">En fazla %1$d istek üst bilgisi yapılandırın.</item>
+        <item quantity="other">En fazla %1$d istek üst bilgisi yapılandırın.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%3$s için %1$d/%2$d gün dışa aktarıldı</item>
+        <item quantity="other">%3$s için %1$d/%2$d gün dışa aktarıldı</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d gün</item>
+        <item quantity="other">%1$d/%2$d gün</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d dosya</item>
+        <item quantity="other">%1$d dosya</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">Başarısız tarihler: %1$s, +%2$d tane daha</item>
+        <item quantity="other">Başarısız tarihler: %1$s, +%2$d tane daha</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">+%1$d tane daha</item>
+        <item quantity="other">+%1$d tane daha</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">Yeniden deneme %1$d başarısız tarihle bitti.</item>
+        <item quantity="other">Yeniden deneme %1$d başarısız tarihle bitti.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d başarısız tarih</item>
+        <item quantity="other">%1$d başarısız tarih</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d tamamlanmamış anlık görüntü işlemi</item>
+        <item quantity="other">%1$d tamamlanmamış anlık görüntü işlemi</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">gün</item>
+        <item quantity="other">gün</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">saat</item>
+        <item quantity="other">saat</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">dakika</item>
+        <item quantity="other">dakika</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">hafta</item>
+        <item quantity="other">hafta</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">Her çalıştırma, dün dahil son %1$d günü dışa aktarır.</item>
+        <item quantity="other">Her çalıştırma, dün dahil son %1$d günü dışa aktarır.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">Kurtarma %1$d/%2$d tarihi dışa aktardı.</item>
+        <item quantity="other">Kurtarma %1$d/%2$d tarihi dışa aktardı.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d tarih beklemede kalıyor.</item>
+        <item quantity="other">%1$d tarih beklemede kalıyor.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%2$d günün %1$d günü dışa aktarıldı</item>
+        <item quantity="other">%2$d günün %1$d günü dışa aktarıldı</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%2$d günün %1$d günü dışa aktarıldı. Geçerli tarih: %3$s</item>
+        <item quantity="other">%2$d günün %1$d günü dışa aktarıldı. Geçerli tarih: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%3$s - %4$s için %2$d ham anlık görüntü işleminin %1$d işlemi tamamlandı</item>
+        <item quantity="other">%3$s - %4$s için %2$d ham anlık görüntü işleminin %1$d işlemi tamamlandı</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">Başarısız tarihler: %1$s, +%2$d tarih daha</item>
+        <item quantity="other">Başarısız tarihler: %1$s, +%2$d tarih daha</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d gün dışa aktarılamadı</item>
+        <item quantity="other">%1$d gün dışa aktarılamadı</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d gün</item>
+        <item quantity="other">%1$s: %2$d gün</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d çıktı</item>
+        <item quantity="other">%1$d çıktı</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d gün</item>
+        <item quantity="other">%1$d/%2$d gün</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d dosya</item>
+        <item quantity="other">%1$d dosya</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">Verisi olan en son %1$d gün önizleniyor. Tam dışa aktarma seçilen her tarih için çalışır.</item>
+        <item quantity="other">Verisi olan en son %1$d gün önizleniyor. Tam dışa aktarma seçilen her tarih için çalışır.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d gün</item>
+        <item quantity="other">%1$d / %2$d gün</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d gün dışa aktarıldı</item>
+        <item quantity="other">%1$d/%2$d gün dışa aktarıldı</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d gün yüklendi</item>
+        <item quantity="other">%1$d/%2$d gün yüklendi</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">Tamamlanmamış anlık görüntü işlemleri: %1$d</item>
+        <item quantity="other">Tamamlanmamış anlık görüntü işlemleri: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d işlem</item>
+        <item quantity="other">%1$s: %2$d işlem</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">Anlık görüntü işlemleri: %1$d / %2$d işlem</item>
+        <item quantity="other">Anlık görüntü işlemleri: %1$d / %2$d işlem</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">Tamamlanan anlık görüntü işlemleri: %1$d/%2$d</item>
+        <item quantity="other">Tamamlanan anlık görüntü işlemleri: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s boşluk</item>
+        <item quantity="other">%1$s boşluk</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">%1$s içindeki gün</item>
+        <item quantity="other">%1$s içindeki gün</item>
+    </plurals>
 </resources>

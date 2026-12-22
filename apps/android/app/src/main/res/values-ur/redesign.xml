@@ -419,4 +419,106 @@
     <string name="obsidian_preview_rollup_only">اس چارٹ کے لیے Health.md کے مجموعی خلاصے درکار ہیں۔</string>
     <string name="obsidian_preview_multi_day_only">یہ چارٹ کئی دنوں کا موازنہ کرتا ہے؛ اس نوٹ میں ایک ہی دن ہے۔</string>
     <string name="obsidian_preview_needs_samples">اس چارٹ کے لیے نمونہ قطاریں درکار ہیں جو اس نوٹ میں شامل نہیں ہیں۔</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="one">%1$d دن ایکسپورٹ کریں؟</item>
+        <item quantity="other">%1$d دن ایکسپورٹ کریں؟</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">%1$d دن ایکسپورٹ کریں</item>
+        <item quantity="other">%1$d دن ایکسپورٹ کریں</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">یہ تقریباً %1$d فائل لکھے گا اور اس میں کئی منٹ لگ سکتے ہیں۔ مکمل ہونے تک Health.md کھلا رکھیں۔ روکنے پر مکمل ہو چکے دن محفوظ رہیں گے۔</item>
+        <item quantity="other">یہ تقریباً %1$d فائلیں لکھے گا اور اس میں کئی منٹ لگ سکتے ہیں۔ مکمل ہونے تک Health.md کھلا رکھیں۔ روکنے پر مکمل ہو چکے دن محفوظ رہیں گے۔</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">پچھلا %1$d دن</item>
+        <item quantity="other">پچھلے %1$d دن</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d میٹرک</item>
+        <item quantity="other">%1$d میٹرکس</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d دن لکھا گیا</item>
+        <item quantity="other">%1$d دن لکھے گئے</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d خلا</item>
+        <item quantity="other">%1$d خلا</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d آئٹم کو دیکھنے کی ضرورت ہے۔</item>
+        <item quantity="other">%d آئٹمز کو دیکھنے کی ضرورت ہے۔</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">ہر %1$d دن بعد، %2$s پر</item>
+        <item quantity="other">ہر %1$d دن بعد، %2$s پر</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">ہر %1$d ہفتے بعد، %2$s پر</item>
+        <item quantity="other">ہر %1$d ہفتے بعد، %2$s پر</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">ہر %1$d مہینے بعد، %2$s پر</item>
+        <item quantity="other">ہر %1$d مہینے بعد، %2$s پر</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d دن</item>
+        <item quantity="other">%1$d دن</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d ہفتہ</item>
+        <item quantity="other">%1$d ہفتے</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d مہینہ</item>
+        <item quantity="other">%1$d مہینے</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">ہر %1$d منٹ بعد</item>
+        <item quantity="other">ہر %1$d منٹ بعد</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d فولڈر</item>
+        <item quantity="other">%1$d فولڈرز</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">تقریباً %1$d فائل</item>
+        <item quantity="other">تقریباً %1$d فائلیں</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d دن</item>
+        <item quantity="other">%1$d دن</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d فائل</item>
+        <item quantity="other">%1$d فائلیں</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">%1$d دن ایکسپورٹ کریں</item>
+        <item quantity="other">%1$d دن ایکسپورٹ کریں</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%2$d میں سے %1$d دن لکھا گیا</item>
+        <item quantity="other">%2$d میں سے %1$d دن لکھے گئے</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d پراپرٹی</item>
+        <item quantity="other">%1$d پراپرٹیز</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%2$d میں سے %1$d پراپرٹی</item>
+        <item quantity="other">%2$d میں سے %1$d پراپرٹیز</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s %3$d میں سے %2$d پراپرٹی کے طور پر محفوظ ہے۔ صرف پراپرٹی یا صرف متن منتخب کریں۔</item>
+        <item quantity="other">%1$s %3$d میں سے %2$d پراپرٹیز کے طور پر محفوظ ہے۔ صرف پراپرٹی یا صرف متن منتخب کریں۔</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">اور %1$d مزید</item>
+        <item quantity="other">اور %1$d مزید</item>
+    </plurals>
 </resources>

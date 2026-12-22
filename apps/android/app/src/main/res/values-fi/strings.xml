@@ -1390,4 +1390,237 @@
     <string name="onboarding_daily_own_it">Osta omaksi</string>
     <string name="onboarding_daily_timeline_lifetime">Tänään · Google Play veloittaa kerran, sitten päivittäiset muistiinpanot otetaan käyttöön</string>
     <string name="onboarding_daily_buy_lifetime">Osta ikuinen · %1$s</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">Päivitetty %1$s minuutti sitten</item>
+        <item quantity="other">Päivitetty %1$s minuuttia sitten</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">Päivitetty %1$s tunti sitten</item>
+        <item quantity="other">Päivitetty %1$s tuntia sitten</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s widget asennettu</item>
+        <item quantity="other">%1$s widgetiä asennettu</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">%1$d ilmainen vienti jäljellä</item>
+        <item quantity="other">%1$d ilmaista vientiä jäljellä</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d päivää ei viety</item>
+        <item quantity="other">%1$d päivää ei viety</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d päivä</item>
+        <item quantity="other">%1$s: %2$d päivää</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%1$d/%2$d mittaria käytössä</item>
+        <item quantity="other">%1$d/%2$d mittaria käytössä</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">Käytössä • %1$d mittari</item>
+        <item quantity="other">Käytössä • %1$d mittaria</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d mittari valittu</item>
+        <item quantity="other">%1$d mittaria valittu</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">Health.md löysi %1$d odottavan ajastetun päivän: %2$s. Jos ajastettu vienti jäi väliin, koska puhelin oli lukittuna uudelleenkäynnistyksen jälkeen, taustakäyttö puuttui tai Health Connect ei ollut käytettävissä, Health.md voi yrittää juuri tätä päivää uudelleen nyt, kun sovellus on auki ja lukitus avattu. Myönnä taustakäyttö estääksesi tulevat väliin jäämiset.</item>
+        <item quantity="other">Health.md löysi %1$d odottavaa ajastettua päivää: %2$s. Jos ajastetut viennit jäivät väliin, koska puhelin oli lukittuna uudelleenkäynnistyksen jälkeen, taustakäyttö puuttui tai Health Connect ei ollut käytettävissä, Health.md voi yrittää juuri näitä päiviä uudelleen nyt, kun sovellus on auki ja lukitus avattu. Myönnä taustakäyttö estääksesi tulevat väliin jäämiset.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d toiminto</item>
+        <item quantity="other">%1$s: %2$d toimintoa</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d/%2$d paketista</item>
+        <item quantity="other">%1$d/%2$d pakettia</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d tyyppi</item>
+        <item quantity="other">%d tyyppiä</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d mittari valittu</item>
+        <item quantity="other">%d mittaria valittu</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d lisää</item>
+        <item quantity="other">… %1$d lisää</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d muistiinpano valmis. Esikatsele napauttamalla päivää.</item>
+        <item quantity="other">%d muistiinpanoa valmiina. Esikatsele napauttamalla päivää.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">Tallenna %1$d muistiinpano kohteeseen %2$s</item>
+        <item quantity="other">Tallenna %1$d muistiinpanoa kohteeseen %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">Lähetä %1$d päivä kohteeseen %2$s</item>
+        <item quantity="other">Lähetä %1$d päivää kohteeseen %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d muistiinpano tallennettu kohteeseen %2$s</item>
+        <item quantity="other">%1$d muistiinpanoa tallennettu kohteeseen %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">Käyttäjä: %1$s</item>
+        <item quantity="other">Käyttäjät: %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… %d mittari päivässä</item>
+        <item quantity="other">… %d mittaria päivässä</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">Kirjoittaa %1$d mittarin kohteeseen %2$s</item>
+        <item quantity="other">Kirjoittaa %1$d mittaria kohteeseen %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">Määritä enintään %1$d pyyntöotsake.</item>
+        <item quantity="other">Määritä enintään %1$d pyyntöotsaketta.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%1$d/%2$d päivä viety kohteelle %3$s</item>
+        <item quantity="other">%1$d/%2$d päivää viety kohteelle %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d päivää</item>
+        <item quantity="other">%1$d/%2$d päivää</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d tiedosto</item>
+        <item quantity="other">%1$d tiedostoa</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">Epäonnistuneet päivät: %1$s, +%2$d muu</item>
+        <item quantity="other">Epäonnistuneet päivät: %1$s, +%2$d muuta</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">+%1$d muu</item>
+        <item quantity="other">+%1$d muuta</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">Uudelleenyritys päättyi: %1$d päivä epäonnistui.</item>
+        <item quantity="other">Uudelleenyritys päättyi: %1$d päivää epäonnistui.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d päivä epäonnistui</item>
+        <item quantity="other">%1$d päivää epäonnistui</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d keskeneräinen tilannevedostoiminto</item>
+        <item quantity="other">%1$d keskeneräistä tilannevedostoimintoa</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">päivä</item>
+        <item quantity="other">päivää</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">tunti</item>
+        <item quantity="other">tuntia</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">minuutti</item>
+        <item quantity="other">minuuttia</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">viikko</item>
+        <item quantity="other">viikkoa</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">Jokainen ajo vie edellisen %1$d päivän, joka päättyy eiliseen.</item>
+        <item quantity="other">Jokainen ajo vie edelliset %1$d päivää, jotka päättyvät eiliseen.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">Palautus vei %1$d/%2$d päivämäärän.</item>
+        <item quantity="other">Palautus vei %1$d/%2$d päivämäärää.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d päivämäärä odottaa edelleen.</item>
+        <item quantity="other">%1$d päivämäärää odottaa edelleen.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%1$d/%2$d päivä viety</item>
+        <item quantity="other">%1$d/%2$d päivää viety</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%1$d/%2$d päivä viety. Nykyinen päivä: %3$s</item>
+        <item quantity="other">%1$d/%2$d päivää viety. Nykyinen päivä: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%1$d/%2$d raakatilannevedostoiminto valmis ajalle %3$s–%4$s</item>
+        <item quantity="other">%1$d/%2$d raakatilannevedostoimintoa valmis ajalle %3$s–%4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">Epäonnistuneet päivät: %1$s, +%2$d muu päivä</item>
+        <item quantity="other">Epäonnistuneet päivät: %1$s, +%2$d muuta päivää</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d päivää ei viety</item>
+        <item quantity="other">%1$d päivää ei viety</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d päivä</item>
+        <item quantity="other">%1$s: %2$d päivää</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d artefakti</item>
+        <item quantity="other">%1$d artefaktia</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d päivä</item>
+        <item quantity="other">%1$d päivää</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d päivää</item>
+        <item quantity="other">%1$d/%2$d päivää</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d tiedosto</item>
+        <item quantity="other">%1$d tiedostoa</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">Esikatselussa viimeisin %1$d päivä, jolla on tietoja. Koko vienti suoritetaan jokaiselle valitulle päivälle.</item>
+        <item quantity="other">Esikatselussa %1$d viimeisintä päivää, joilla on tietoja. Koko vienti suoritetaan jokaiselle valitulle päivälle.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d päivää</item>
+        <item quantity="other">%1$d / %2$d päivää</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d päivä viety</item>
+        <item quantity="other">%1$d/%2$d päivää viety</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d päivä lähetetty</item>
+        <item quantity="other">%1$d/%2$d päivää lähetetty</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">Keskeneräiset tilannevedostoiminnot: %1$d</item>
+        <item quantity="other">Keskeneräiset tilannevedostoiminnot: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d toiminto</item>
+        <item quantity="other">%1$s: %2$d toimintoa</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">Tilannevedostoiminnot: %1$d / %2$d</item>
+        <item quantity="other">Tilannevedostoiminnot: %1$d / %2$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">Tilannevedostoimintoja valmis: %1$d/%2$d</item>
+        <item quantity="other">Tilannevedostoimintoja valmis: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s aukko</item>
+        <item quantity="other">%1$s aukkoa</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">päivä kuussa %1$s</item>
+        <item quantity="other">päivää kuussa %1$s</item>
+    </plurals>
 </resources>

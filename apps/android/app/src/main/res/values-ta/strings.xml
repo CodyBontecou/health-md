@@ -1390,4 +1390,237 @@
     <string name="trial_reminder_title">Health.md சோதனை விரைவில் முடிகிறது</string>
     <string name="trial_reminder_body">உங்கள் இலவச சோதனை %1$s முடிகிறது. அதற்கு முன் Google Play இல் ரத்துசெய்யாவிட்டால் %2$s கட்டணம் வசூலிக்கப்படும்.</string>
     <string name="trial_reminder_body_no_price">உங்கள் இலவச சோதனை %1$s முடிகிறது. அதற்கு முன் Google Play இல் ரத்துசெய்யாவிட்டால் அப்போது உங்கள் சந்தா தொடங்கும்.</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">%1$s நிமிடத்திற்கு முன் புதுப்பிக்கப்பட்டது</item>
+        <item quantity="other">%1$s நிமிடங்களுக்கு முன் புதுப்பிக்கப்பட்டது</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">%1$s மணிநேரத்திற்கு முன் புதுப்பிக்கப்பட்டது</item>
+        <item quantity="other">%1$s மணிநேரங்களுக்கு முன் புதுப்பிக்கப்பட்டது</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s விட்ஜெட் நிறுவப்பட்டது</item>
+        <item quantity="other">%1$s விட்ஜெட்கள் நிறுவப்பட்டன</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">%1$d இலவச ஏற்றுமதி மீதமுள்ளது</item>
+        <item quantity="other">%1$d இலவச ஏற்றுமதிகள் மீதமுள்ளன</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d நாள் ஏற்றுமதியாகவில்லை</item>
+        <item quantity="other">%1$d நாட்கள் ஏற்றுமதியாகவில்லை</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d நாள்</item>
+        <item quantity="other">%1$s: %2$d நாட்கள்</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%2$d இல் %1$d அளவீடு இயக்கப்பட்டது</item>
+        <item quantity="other">%2$d இல் %1$d அளவீடுகள் இயக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">இயக்கப்பட்டது • %1$d அளவீடு</item>
+        <item quantity="other">இயக்கப்பட்டது • %1$d அளவீடுகள்</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d அளவீடு தேர்ந்தெடுக்கப்பட்டது</item>
+        <item quantity="other">%1$d அளவீடுகள் தேர்ந்தெடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">நிலுவையில் உள்ள %1$d திட்டமிடப்பட்ட தேதியை Health.md கண்டறிந்தது: %2$s. மறுதொடக்கத்திற்குப் பிறகு ஃபோன் பூட்டப்பட்டிருந்ததால், பின்னணி அணுகல் இல்லாததால் அல்லது Health Connect கிடைக்காததால் திட்டமிடப்பட்ட ஏற்றுமதி தவறியிருந்தால், ஆப்ஸ் திறந்து பூட்டு நீக்கப்பட்டிருக்கும்போது Health.md அந்தத் தேதியை இப்போதே மீண்டும் முயற்சிக்கலாம். எதிர்காலத்தில் தவறாமல் இருக்க பின்னணி அணுகலை வழங்கவும்.</item>
+        <item quantity="other">நிலுவையில் உள்ள %1$d திட்டமிடப்பட்ட தேதிகளை Health.md கண்டறிந்தது: %2$s. மறுதொடக்கத்திற்குப் பிறகு ஃபோன் பூட்டப்பட்டிருந்ததால், பின்னணி அணுகல் இல்லாததால் அல்லது Health Connect கிடைக்காததால் திட்டமிடப்பட்ட ஏற்றுமதிகள் தவறியிருந்தால், ஆப்ஸ் திறந்து பூட்டு நீக்கப்பட்டிருக்கும்போது Health.md அந்தத் தேதிகளை இப்போதே மீண்டும் முயற்சிக்கலாம். எதிர்காலத்தில் தவறாமல் இருக்க பின்னணி அணுகலை வழங்கவும்.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d செயல்</item>
+        <item quantity="other">%1$s: %2$d செயல்கள்</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%2$d இல் %1$d தொகுப்பு</item>
+        <item quantity="other">%2$d இல் %1$d தொகுப்புகள்</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d வகை</item>
+        <item quantity="other">%d வகைகள்</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d அளவீடு தேர்ந்தெடுக்கப்பட்டது</item>
+        <item quantity="other">%d அளவீடுகள் தேர்ந்தெடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… மேலும் %1$d</item>
+        <item quantity="other">… மேலும் %1$d</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d குறிப்பு தயாராக உள்ளது. முன்னோட்டம் பார்க்க ஒரு நாளைத் தட்டவும்.</item>
+        <item quantity="other">%d குறிப்புகள் தயாராக உள்ளன. முன்னோட்டம் பார்க்க ஒரு நாளைத் தட்டவும்.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">%1$d குறிப்பை %2$s இல் சேமி</item>
+        <item quantity="other">%1$d குறிப்புகளை %2$s இல் சேமி</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">%1$d நாளை %2$s க்கு அனுப்பு</item>
+        <item quantity="other">%1$d நாட்களை %2$s க்கு அனுப்பு</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d குறிப்பு %2$s இல் சேமிக்கப்பட்டது</item>
+        <item quantity="other">%1$d குறிப்புகள் %2$s இல் சேமிக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">%1$s பயன்படுத்துகிறது</item>
+        <item quantity="other">%1$s பயன்படுத்துகின்றன</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… ஒரு நாளுக்கு %d அளவீடு</item>
+        <item quantity="other">… ஒரு நாளுக்கு %d அளவீடுகள்</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">%1$d அளவீட்டை %2$s இல் எழுதும்</item>
+        <item quantity="other">%1$d அளவீடுகளை %2$s இல் எழுதும்</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">%1$d கோரிக்கைத் தலைப்புக்கு மேல் அமைக்க வேண்டாம்.</item>
+        <item quantity="other">%1$d கோரிக்கைத் தலைப்புகளுக்கு மேல் அமைக்க வேண்டாம்.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%3$s க்கு %1$d/%2$d நாள் ஏற்றுமதியானது</item>
+        <item quantity="other">%3$s க்கு %1$d/%2$d நாட்கள் ஏற்றுமதியானவை</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d நாள்</item>
+        <item quantity="other">%1$d/%2$d நாட்கள்</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d கோப்பு</item>
+        <item quantity="other">%1$d கோப்புகள்</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">தோல்வியடைந்த தேதிகள்: %1$s, மேலும் +%2$d</item>
+        <item quantity="other">தோல்வியடைந்த தேதிகள்: %1$s, மேலும் +%2$d</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">மேலும் +%1$d</item>
+        <item quantity="other">மேலும் +%1$d</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">மறுமுயற்சி %1$d தோல்வியடைந்த தேதியுடன் முடிந்தது.</item>
+        <item quantity="other">மறுமுயற்சி %1$d தோல்வியடைந்த தேதிகளுடன் முடிந்தது.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d தோல்வியடைந்த தேதி</item>
+        <item quantity="other">%1$d தோல்வியடைந்த தேதிகள்</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d முடிவடையாத ஸ்னாப்ஷாட் செயல்</item>
+        <item quantity="other">%1$d முடிவடையாத ஸ்னாப்ஷாட் செயல்கள்</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">நாள்</item>
+        <item quantity="other">நாட்கள்</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">மணிநேரம்</item>
+        <item quantity="other">மணிநேரங்கள்</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">நிமிடம்</item>
+        <item quantity="other">நிமிடங்கள்</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">வாரம்</item>
+        <item quantity="other">வாரங்கள்</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">ஒவ்வொரு ஓட்டமும் நேற்றுடன் முடியும் கடந்த %1$d நாளை ஏற்றுமதி செய்யும்.</item>
+        <item quantity="other">ஒவ்வொரு ஓட்டமும் நேற்றுடன் முடியும் கடந்த %1$d நாட்களை ஏற்றுமதி செய்யும்.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">மீட்பு %1$d/%2$d தேதியை ஏற்றுமதி செய்தது.</item>
+        <item quantity="other">மீட்பு %1$d/%2$d தேதிகளை ஏற்றுமதி செய்தது.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d தேதி நிலுவையில் உள்ளது.</item>
+        <item quantity="other">%1$d தேதிகள் நிலுவையில் உள்ளன.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%2$d இல் %1$d நாள் ஏற்றுமதியானது</item>
+        <item quantity="other">%2$d இல் %1$d நாட்கள் ஏற்றுமதியாயின</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%2$d இல் %1$d நாள் ஏற்றுமதியானது. தற்போதைய தேதி: %3$s</item>
+        <item quantity="other">%2$d இல் %1$d நாட்கள் ஏற்றுமதியாயின. தற்போதைய தேதி: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%3$s முதல் %4$s வரை %2$d இல் %1$d மூல ஸ்னாப்ஷாட் செயல் முடிந்தது</item>
+        <item quantity="other">%3$s முதல் %4$s வரை %2$d இல் %1$d மூல ஸ்னாப்ஷாட் செயல்கள் முடிந்தன</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">தோல்வியடைந்த தேதிகள்: %1$s, மேலும் +%2$d தேதி</item>
+        <item quantity="other">தோல்வியடைந்த தேதிகள்: %1$s, மேலும் +%2$d தேதிகள்</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d நாள் ஏற்றுமதியாகவில்லை</item>
+        <item quantity="other">%1$d நாட்கள் ஏற்றுமதியாகவில்லை</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d நாள்</item>
+        <item quantity="other">%1$s: %2$d நாட்கள்</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d கலைப்பொருள்</item>
+        <item quantity="other">%1$d கலைப்பொருட்கள்</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d நாள்</item>
+        <item quantity="other">%1$d நாட்கள்</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d நாள்</item>
+        <item quantity="other">%1$d/%2$d நாட்கள்</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d கோப்பு</item>
+        <item quantity="other">%1$d கோப்புகள்</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">தரவு உள்ள மிகச் சமீபத்திய %1$d நாளின் முன்னோட்டம். முழு ஏற்றுமதி தேர்ந்தெடுத்த ஒவ்வொரு தேதிக்கும் இயங்கும்.</item>
+        <item quantity="other">தரவு உள்ள மிகச் சமீபத்திய %1$d நாட்களின் முன்னோட்டம். முழு ஏற்றுமதி தேர்ந்தெடுத்த ஒவ்வொரு தேதிக்கும் இயங்கும்.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d நாள்</item>
+        <item quantity="other">%1$d / %2$d நாட்கள்</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d நாள் ஏற்றுமதியானது</item>
+        <item quantity="other">%1$d/%2$d நாட்கள் ஏற்றுமதியாயின</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d நாள் பதிவேற்றப்பட்டது</item>
+        <item quantity="other">%1$d/%2$d நாட்கள் பதிவேற்றப்பட்டன</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">முடிவடையாத ஸ்னாப்ஷாட் செயல்: %1$d</item>
+        <item quantity="other">முடிவடையாத ஸ்னாப்ஷாட் செயல்கள்: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d செயல்</item>
+        <item quantity="other">%1$s: %2$d செயல்கள்</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">ஸ்னாப்ஷாட் செயல்: %1$d / %2$d செயல்</item>
+        <item quantity="other">ஸ்னாப்ஷாட் செயல்கள்: %1$d / %2$d செயல்கள்</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">முடிந்த ஸ்னாப்ஷாட் செயல்: %1$d/%2$d</item>
+        <item quantity="other">முடிந்த ஸ்னாப்ஷாட் செயல்கள்: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s இடைவெளி</item>
+        <item quantity="other">%1$s இடைவெளிகள்</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">%1$s இல் நாள்</item>
+        <item quantity="other">%1$s இல் நாட்கள்</item>
+    </plurals>
 </resources>

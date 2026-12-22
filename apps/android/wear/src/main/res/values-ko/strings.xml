@@ -48,4 +48,12 @@
     <string name="wear_short_average_hr">평균 심박</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="other">%1$d분 전 업데이트됨</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="other">%1$d시간 전 업데이트됨</item>
+    </plurals>
 </resources>

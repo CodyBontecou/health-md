@@ -3,4 +3,8 @@
     <string name="m3_history_status_success">Vellykket</string>
     <string name="m3_history_status_partial">Delvis</string>
     <string name="m3_history_status_failed">Mislyktes</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="one">%1$d/%2$d øyeblikksbildehandling</item>
+        <item quantity="other">%1$d/%2$d øyeblikksbildehandlinger</item>
+    </plurals>
 </resources>

@@ -1390,4 +1390,179 @@
     <string name="trial_reminder_title">ช่วงทดลองใช้ Health.md ใกล้สิ้นสุด</string>
     <string name="trial_reminder_body">ช่วงทดลองใช้ฟรีของคุณจะสิ้นสุด %1$s คุณจะถูกเรียกเก็บเงิน %2$s เว้นแต่คุณจะยกเลิกใน Google Play ก่อนหน้านั้น</string>
     <string name="trial_reminder_body_no_price">ช่วงทดลองใช้ฟรีของคุณจะสิ้นสุด %1$s การสมัครสมาชิกของคุณจะเริ่มต้นเมื่อถึงเวลานั้น เว้นแต่คุณจะยกเลิกใน Google Play ก่อนหน้านั้น</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="other">อัปเดตเมื่อ %1$s นาทีที่แล้ว</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="other">อัปเดตเมื่อ %1$s ชั่วโมงที่แล้ว</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="other">ติดตั้งวิดเจ็ตแล้ว %1$s รายการ</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="other">เหลือการส่งออกฟรี %1$d ครั้ง</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="other">ส่งออก %1$d วันไม่สำเร็จ</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d วัน</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="other">เปิดใช้งาน %1$d/%2$d เมตริก</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="other">เปิดใช้งาน • %1$d เมตริก</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="other">เลือกแล้ว %1$d เมตริก</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="other">Health.md พบวันที่ตามกำหนดที่ค้างอยู่ %1$d วัน: %2$s หากการส่งออกตามกำหนดพลาดเพราะโทรศัพท์ถูกล็อกหลังรีบูต ไม่มีสิทธิ์เข้าถึงเบื้องหลัง หรือ Health Connect ใช้งานไม่ได้ Health.md สามารถลองวันที่เหล่านั้นใหม่ได้ตอนนี้ขณะที่แอปเปิดอยู่และปลดล็อกแล้ว ให้สิทธิ์เข้าถึงเบื้องหลังเพื่อป้องกันการพลาดในอนาคต</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d การดำเนินการ</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">%1$d จาก %2$d แพ็ก</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="other">%d ประเภท</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="other">เลือกแล้ว %d เมตริก</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… อีก %1$d</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="other">โน้ตพร้อมแล้ว %d รายการ แตะวันเพื่อดูตัวอย่าง</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="other">บันทึก %1$d โน้ตไปที่ %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="other">ส่ง %1$d วันไปที่ %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="other">บันทึก %1$d โน้ตไปที่ %2$s แล้ว</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="other">ใช้โดย %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="other">… %d เมตริกต่อวัน</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="other">เขียน %1$d เมตริกไปที่ %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="other">กำหนดส่วนหัวคำขอได้ไม่เกิน %1$d รายการ</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="other">ส่งออกแล้ว %1$d/%2$d วันสำหรับ %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="other">%1$d/%2$d วัน</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="other">%1$d ไฟล์</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="other">วันที่ล้มเหลว: %1$s และอีก %2$d</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="other">อีก %1$d</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="other">ลองใหม่เสร็จสิ้น มี %1$d วันที่ล้มเหลว</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="other">%1$d วันที่ล้มเหลว</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="other">การดำเนินการสแนปช็อตที่ไม่สมบูรณ์ %1$d รายการ</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="other">วัน</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="other">ชั่วโมง</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="other">นาที</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="other">สัปดาห์</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="other">การทำงานแต่ละครั้งจะส่งออก %1$d วันที่ผ่านมา จนถึงเมื่อวาน</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="other">การกู้คืนส่งออกแล้ว %1$d/%2$d วันที่</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="other">ยังเหลือ %1$d วันที่ค้างอยู่</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="other">ส่งออกแล้ว %1$d จาก %2$d วัน</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="other">ส่งออกแล้ว %1$d จาก %2$d วัน วันที่ปัจจุบัน: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="other">ดำเนินการสแนปช็อตดิบเสร็จแล้ว %1$d จาก %2$d รายการ สำหรับ %3$s ถึง %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="other">วันที่ล้มเหลว: %1$s และอีก %2$d วันที่</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="other">ส่งออก %1$d วันไม่สำเร็จ</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="other">%1$s: %2$d วัน</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="other">%1$d อาร์ติแฟกต์</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="other">%1$d/%2$d วัน</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="other">%1$d ไฟล์</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="other">แสดงตัวอย่าง %1$d วันล่าสุดที่มีข้อมูล การส่งออกเต็มรูปแบบจะทำงานกับทุกวันที่ที่เลือก</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="other">%1$d / %2$d วัน</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="other">ส่งออกแล้ว %1$d/%2$d วัน</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="other">อัปโหลดแล้ว %1$d/%2$d วัน</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="other">การดำเนินการสแนปช็อตที่ไม่สมบูรณ์: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="other">%1$s: %2$d การดำเนินการ</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="other">การดำเนินการสแนปช็อต: %1$d / %2$d รายการ</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="other">การดำเนินการสแนปช็อตเสร็จสิ้น: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="other">%1$s ช่องว่าง</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="other">วันใน%1$s</item>
+    </plurals>
 </resources>

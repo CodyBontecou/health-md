@@ -419,4 +419,90 @@
     <string name="obsidian_preview_rollup_only">Biểu đồ này cần bản tóm tắt tổng hợp của Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Biểu đồ này so sánh nhiều ngày; ghi chú này chỉ có một ngày.</string>
     <string name="obsidian_preview_needs_samples">Biểu đồ này cần các hàng mẫu mà ghi chú này không có.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="other">Xuất %1$d ngày?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="other">Xuất %1$d ngày</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="other">Thao tác này sẽ ghi khoảng %1$d tệp và có thể mất vài phút. Hãy giữ Health.md mở cho đến khi hoàn tất. Các ngày đã hoàn thành sẽ được giữ lại nếu bạn dừng.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="other">%1$d ngày qua</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="other">%1$d chỉ số</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="other">Đã ghi %1$d ngày</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="other">%1$d khoảng trống</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="other">%d mục cần xem.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="other">%1$s trả về %2$s %3$s lần.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="other">%1$s thất bại %3$s lần: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="other">Mỗi %1$d ngày lúc %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="other">Mỗi %1$d tuần lúc %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="other">Mỗi %1$d tháng lúc %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="other">%1$d tuần</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="other">%1$d tháng</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="other">Mỗi %1$d phút</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="other">Mỗi %1$d giờ</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="other">%1$d thư mục</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="other">Khoảng %1$d tệp</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="other">%1$d tệp</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="other">Xuất %1$d ngày</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="other">Đã ghi %1$d/%2$d ngày</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">%1$d thuộc tính</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">%1$d/%2$d thuộc tính</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s được lưu dưới dạng %2$d/%3$d thuộc tính. Hãy chọn chỉ thuộc tính hoặc chỉ văn bản.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">và %1$d mục khác</item>
+    </plurals>
 </resources>

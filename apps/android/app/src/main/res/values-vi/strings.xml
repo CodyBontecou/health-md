@@ -1390,4 +1390,179 @@
     <string name="trial_reminder_title">Bản dùng thử Health.md sắp hết hạn</string>
     <string name="trial_reminder_body">Bản dùng thử miễn phí của bạn kết thúc %1$s. Bạn sẽ bị tính %2$s trừ khi hủy trong Google Play trước đó.</string>
     <string name="trial_reminder_body_no_price">Bản dùng thử miễn phí của bạn kết thúc %1$s. Gói đăng ký sẽ bắt đầu khi đó trừ khi bạn hủy trong Google Play trước đó.</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="other">Cập nhật %1$s phút trước</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="other">Cập nhật %1$s giờ trước</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="other">Đã cài %1$s tiện ích</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="other">Còn %1$d lượt xuất miễn phí</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="other">%1$d ngày không xuất được</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d ngày</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="other">Đã bật %1$d/%2$d chỉ số</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="other">Đã bật • %1$d chỉ số</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="other">Đã chọn %1$d chỉ số</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="other">Health.md phát hiện %1$d ngày theo lịch đang chờ: %2$s. Nếu các lần xuất theo lịch bị lỡ do điện thoại bị khóa sau khi khởi động lại, thiếu quyền truy cập nền hoặc Health Connect không khả dụng, Health.md có thể thử lại đúng các ngày đó ngay bây giờ khi ứng dụng đang mở và đã mở khóa. Hãy cấp quyền truy cập nền để tránh bị lỡ trong tương lai.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d thao tác</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">%1$d/%2$d gói</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="other">%d loại</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="other">Đã chọn %d chỉ số</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… %1$d mục khác</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="other">%d ghi chú đã sẵn sàng. Chạm vào một ngày để xem trước.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="other">Lưu %1$d ghi chú vào %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="other">Gửi %1$d ngày đến %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="other">Đã lưu %1$d ghi chú vào %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="other">Được dùng bởi %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="other">… %d chỉ số mỗi ngày</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="other">Ghi %1$d chỉ số vào %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="other">Chỉ cấu hình tối đa %1$d tiêu đề yêu cầu.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="other">Đã xuất %1$d/%2$d ngày cho %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="other">%1$d/%2$d ngày</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="other">%1$d tệp</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="other">Ngày thất bại: %1$s, +%2$d ngày nữa</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="other">+%1$d mục khác</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="other">Thử lại đã xong với %1$d ngày thất bại.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="other">%1$d ngày thất bại</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="other">%1$d thao tác ảnh chụp chưa hoàn tất</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="other">ngày</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="other">giờ</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="other">phút</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="other">tuần</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="other">Mỗi lần chạy xuất %1$d ngày gần nhất, kết thúc vào hôm qua.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="other">Đã khôi phục xuất %1$d/%2$d ngày.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="other">Còn %1$d ngày đang chờ.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="other">Đã xuất %1$d/%2$d ngày</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="other">Đã xuất %1$d/%2$d ngày. Ngày hiện tại: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="other">Đã hoàn tất %1$d/%2$d thao tác ảnh chụp thô cho %3$s đến %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="other">Ngày thất bại: %1$s, +%2$d ngày nữa</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="other">%1$d ngày không xuất được</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="other">%1$s: %2$d ngày</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="other">%1$d sản phẩm</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="other">%1$d/%2$d ngày</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="other">%1$d tệp</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="other">Đang xem trước %1$d ngày gần nhất có dữ liệu. Lần xuất đầy đủ sẽ chạy cho mọi ngày đã chọn.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="other">%1$d / %2$d ngày</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="other">Đã xuất %1$d/%2$d ngày</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="other">Đã tải lên %1$d/%2$d ngày</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="other">Thao tác ảnh chụp chưa hoàn tất: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="other">%1$s: %2$d thao tác</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="other">Thao tác ảnh chụp: %1$d / %2$d thao tác</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="other">Đã hoàn tất thao tác ảnh chụp: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="other">%1$s khoảng trống</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="other">ngày trong %1$s</item>
+    </plurals>
 </resources>

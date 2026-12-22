@@ -1390,4 +1390,237 @@
     <string name="trial_reminder_title">Health.md ٹرائل جلد ختم ہو رہا ہے</string>
     <string name="trial_reminder_body">آپ کا مفت ٹرائل %1$s ختم ہو رہا ہے۔ اگر آپ اس سے پہلے Google Play میں منسوخ نہیں کرتے تو %2$s بل کیا جائے گا۔</string>
     <string name="trial_reminder_body_no_price">آپ کا مفت ٹرائل %1$s ختم ہو رہا ہے۔ اگر آپ اس سے پہلے Google Play میں منسوخ نہیں کرتے تو آپ کی سبسکرپشن تب شروع ہو جائے گی۔</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">%1$s منٹ پہلے اپ ڈیٹ ہوا</item>
+        <item quantity="other">%1$s منٹ پہلے اپ ڈیٹ ہوا</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">%1$s گھنٹہ پہلے اپ ڈیٹ ہوا</item>
+        <item quantity="other">%1$s گھنٹے پہلے اپ ڈیٹ ہوا</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s ویجٹ انسٹال ہے</item>
+        <item quantity="other">%1$s ویجٹس انسٹال ہیں</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">%1$d مفت ایکسپورٹ باقی ہے</item>
+        <item quantity="other">%1$d مفت ایکسپورٹس باقی ہیں</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d دن ایکسپورٹ نہیں ہوا</item>
+        <item quantity="other">%1$d دن ایکسپورٹ نہیں ہوئے</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d دن</item>
+        <item quantity="other">%1$s: %2$d دن</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%1$d/%2$d میٹرک فعال</item>
+        <item quantity="other">%1$d/%2$d میٹرکس فعال</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">فعال • %1$d میٹرک</item>
+        <item quantity="other">فعال • %1$d میٹرکس</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d میٹرک منتخب</item>
+        <item quantity="other">%1$d میٹرکس منتخب</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">Health.md کو %1$d زیر التوا شیڈول شدہ تاریخ ملی: %2$s۔ اگر ریبوٹ کے بعد فون لاک ہونے، پس منظر تک رسائی نہ ہونے یا Health Connect دستیاب نہ ہونے کی وجہ سے شیڈول شدہ ایکسپورٹ رہ گئی، تو ایپ کھلی اور ان لاک ہونے پر Health.md اسی تاریخ پر دوبارہ کوشش کر سکتا ہے۔ آئندہ ایسا ہونے سے بچنے کے لیے پس منظر تک رسائی دیں۔</item>
+        <item quantity="other">Health.md کو %1$d زیر التوا شیڈول شدہ تاریخیں ملیں: %2$s۔ اگر ریبوٹ کے بعد فون لاک ہونے، پس منظر تک رسائی نہ ہونے یا Health Connect دستیاب نہ ہونے کی وجہ سے شیڈول شدہ ایکسپورٹس رہ گئیں، تو ایپ کھلی اور ان لاک ہونے پر Health.md انہی تاریخوں پر دوبارہ کوشش کر سکتا ہے۔ آئندہ ایسا ہونے سے بچنے کے لیے پس منظر تک رسائی دیں۔</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d کارروائی</item>
+        <item quantity="other">%1$s: %2$d کارروائیاں</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%2$d میں سے %1$d پیک</item>
+        <item quantity="other">%2$d میں سے %1$d پیکس</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d قسم</item>
+        <item quantity="other">%d اقسام</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d میٹرک منتخب</item>
+        <item quantity="other">%d میٹرکس منتخب</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d مزید</item>
+        <item quantity="other">… %1$d مزید</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d نوٹ تیار ہے۔ پیش منظر کے لیے کسی دن پر ٹیپ کریں۔</item>
+        <item quantity="other">%d نوٹس تیار ہیں۔ پیش منظر کے لیے کسی دن پر ٹیپ کریں۔</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">%1$d نوٹ %2$s میں محفوظ کریں</item>
+        <item quantity="other">%1$d نوٹس %2$s میں محفوظ کریں</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">%1$d دن %2$s کو بھیجیں</item>
+        <item quantity="other">%1$d دن %2$s کو بھیجیں</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d نوٹ %2$s میں محفوظ ہوا</item>
+        <item quantity="other">%1$d نوٹس %2$s میں محفوظ ہوئے</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">%1$s استعمال کرتا ہے</item>
+        <item quantity="other">%1$s استعمال کرتے ہیں</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… %d میٹرک فی دن</item>
+        <item quantity="other">… %d میٹرکس فی دن</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">%1$d میٹرک %2$s میں لکھتا ہے</item>
+        <item quantity="other">%1$d میٹرکس %2$s میں لکھتا ہے</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">%1$d سے زیادہ درخواستی ہیڈر ترتیب نہ دیں۔</item>
+        <item quantity="other">%1$d سے زیادہ درخواستی ہیڈرز ترتیب نہ دیں۔</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%3$s کے لیے %1$d/%2$d دن ایکسپورٹ ہوا</item>
+        <item quantity="other">%3$s کے لیے %1$d/%2$d دن ایکسپورٹ ہوئے</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d دن</item>
+        <item quantity="other">%1$d/%2$d دن</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d فائل</item>
+        <item quantity="other">%1$d فائلیں</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">ناکام تاریخیں: %1$s، +%2$d مزید</item>
+        <item quantity="other">ناکام تاریخیں: %1$s، +%2$d مزید</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">+%1$d مزید</item>
+        <item quantity="other">+%1$d مزید</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">دوبارہ کوشش %1$d ناکام تاریخ کے ساتھ ختم ہوئی۔</item>
+        <item quantity="other">دوبارہ کوشش %1$d ناکام تاریخوں کے ساتھ ختم ہوئی۔</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d ناکام تاریخ</item>
+        <item quantity="other">%1$d ناکام تاریخیں</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d نامکمل اسنیپ شاٹ کارروائی</item>
+        <item quantity="other">%1$d نامکمل اسنیپ شاٹ کارروائیاں</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">دن</item>
+        <item quantity="other">دن</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">گھنٹہ</item>
+        <item quantity="other">گھنٹے</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">منٹ</item>
+        <item quantity="other">منٹ</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">ہفتہ</item>
+        <item quantity="other">ہفتے</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">ہر رن گزشتہ %1$d دن ایکسپورٹ کرتا ہے، جو کل پر ختم ہوتا ہے۔</item>
+        <item quantity="other">ہر رن گزشتہ %1$d دن ایکسپورٹ کرتا ہے، جو کل پر ختم ہوتے ہیں۔</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">ریکوری نے %1$d/%2$d تاریخ ایکسپورٹ کی۔</item>
+        <item quantity="other">ریکوری نے %1$d/%2$d تاریخیں ایکسپورٹ کیں۔</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d تاریخ زیر التوا ہے۔</item>
+        <item quantity="other">%1$d تاریخیں زیر التوا ہیں۔</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%2$d میں سے %1$d دن ایکسپورٹ ہوا</item>
+        <item quantity="other">%2$d میں سے %1$d دن ایکسپورٹ ہوئے</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%2$d میں سے %1$d دن ایکسپورٹ ہوا۔ موجودہ تاریخ: %3$s</item>
+        <item quantity="other">%2$d میں سے %1$d دن ایکسپورٹ ہوئے۔ موجودہ تاریخ: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%3$s سے %4$s تک %2$d میں سے %1$d خام اسنیپ شاٹ کارروائی مکمل ہوئی</item>
+        <item quantity="other">%3$s سے %4$s تک %2$d میں سے %1$d خام اسنیپ شاٹ کارروائیاں مکمل ہوئیں</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">ناکام تاریخیں: %1$s، +%2$d مزید تاریخ</item>
+        <item quantity="other">ناکام تاریخیں: %1$s، +%2$d مزید تاریخیں</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d دن ایکسپورٹ نہیں ہوا</item>
+        <item quantity="other">%1$d دن ایکسپورٹ نہیں ہوئے</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d دن</item>
+        <item quantity="other">%1$s: %2$d دن</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d آرٹیفیکٹ</item>
+        <item quantity="other">%1$d آرٹیفیکٹس</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d دن</item>
+        <item quantity="other">%1$d دن</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d دن</item>
+        <item quantity="other">%1$d/%2$d دن</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d فائل</item>
+        <item quantity="other">%1$d فائلیں</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">ڈیٹا والے سب سے حالیہ %1$d دن کا پیش منظر۔ مکمل ایکسپورٹ ہر منتخب تاریخ پر چلے گی۔</item>
+        <item quantity="other">ڈیٹا والے سب سے حالیہ %1$d دنوں کا پیش منظر۔ مکمل ایکسپورٹ ہر منتخب تاریخ پر چلے گی۔</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d دن</item>
+        <item quantity="other">%1$d / %2$d دن</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d دن ایکسپورٹ ہوا</item>
+        <item quantity="other">%1$d/%2$d دن ایکسپورٹ ہوئے</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d دن اپ لوڈ ہوا</item>
+        <item quantity="other">%1$d/%2$d دن اپ لوڈ ہوئے</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">نامکمل اسنیپ شاٹ کارروائی: %1$d</item>
+        <item quantity="other">نامکمل اسنیپ شاٹ کارروائیاں: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d کارروائی</item>
+        <item quantity="other">%1$s: %2$d کارروائیاں</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">اسنیپ شاٹ کارروائی: %1$d / %2$d کارروائی</item>
+        <item quantity="other">اسنیپ شاٹ کارروائیاں: %1$d / %2$d کارروائیاں</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">اسنیپ شاٹ کارروائی مکمل: %1$d/%2$d</item>
+        <item quantity="other">اسنیپ شاٹ کارروائیاں مکمل: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s خلا</item>
+        <item quantity="other">%1$s خلا</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">%1$s میں دن</item>
+        <item quantity="other">%1$s میں دن</item>
+    </plurals>
 </resources>

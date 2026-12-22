@@ -1390,4 +1390,179 @@
     <string name="onboarding_daily_own_it">Miliki selamanya</string>
     <string name="onboarding_daily_timeline_lifetime">Hari ini · Ditagih sekali oleh Google Play, lalu catatan harian aktif</string>
     <string name="onboarding_daily_buy_lifetime">Beli Seumur Hidup · %1$s</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="other">Diperbarui %1$s menit lalu</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="other">Diperbarui %1$s jam lalu</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="other">%1$s widget terpasang</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="other">Sisa %1$d ekspor gratis</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="other">%1$d hari tidak diekspor</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d hari</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="other">%1$d/%2$d metrik diaktifkan</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="other">Diaktifkan • %1$d metrik</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="other">%1$d metrik dipilih</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="other">Health.md menemukan %1$d tanggal terjadwal yang tertunda: %2$s. Jika ekspor terjadwal terlewat karena ponsel terkunci setelah reboot, akses latar belakang tidak ada, atau Health Connect tidak tersedia, Health.md dapat mencoba ulang tanggal-tanggal tersebut sekarang selagi aplikasi terbuka dan tidak terkunci. Berikan akses latar belakang untuk mencegah terlewat lagi.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d tindakan</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">%1$d dari %2$d paket</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="other">%d jenis</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="other">%d metrik dipilih</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… %1$d lainnya</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="other">%d catatan siap. Ketuk satu hari untuk melihat pratinjau.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="other">Simpan %1$d catatan ke %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="other">Kirim %1$d hari ke %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="other">%1$d catatan disimpan ke %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="other">Digunakan oleh %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="other">… %d metrik per hari</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="other">Menulis %1$d metrik ke %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="other">Konfigurasikan maksimal %1$d header permintaan.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="other">%1$d/%2$d hari diekspor untuk %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="other">%1$d/%2$d hari</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="other">Tanggal gagal: %1$s, +%2$d lainnya</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="other">+%1$d lainnya</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="other">Percobaan ulang selesai dengan %1$d tanggal gagal.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="other">%1$d tanggal gagal</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="other">%1$d tindakan snapshot tidak lengkap</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="other">hari</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="other">jam</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="other">menit</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="other">minggu</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="other">Setiap proses mengekspor %1$d hari terakhir hingga kemarin.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="other">Pemulihan mengekspor %1$d/%2$d tanggal.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="other">%1$d tanggal masih tertunda.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="other">%1$d dari %2$d hari diekspor</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="other">%1$d dari %2$d hari diekspor. Tanggal saat ini: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="other">%1$d dari %2$d tindakan snapshot mentah selesai untuk %3$s hingga %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="other">Tanggal gagal: %1$s, +%2$d tanggal lainnya</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="other">%1$d hari tidak diekspor</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="other">%1$s: %2$d hari</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="other">%1$d artefak</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="other">%1$d/%2$d hari</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="other">Menampilkan pratinjau %1$d hari terbaru yang memiliki data. Ekspor penuh akan berjalan untuk setiap tanggal yang dipilih.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="other">%1$d / %2$d hari</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="other">%1$d/%2$d hari diekspor</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="other">%1$d/%2$d hari diunggah</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="other">Tindakan snapshot tidak lengkap: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="other">%1$s: %2$d tindakan</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="other">Tindakan snapshot: %1$d / %2$d tindakan</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="other">Tindakan snapshot selesai: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="other">%1$s celah</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="other">hari di %1$s</item>
+    </plurals>
 </resources>

@@ -419,4 +419,131 @@
     <string name="obsidian_preview_rollup_only">Questo grafico richiede i riepiloghi aggregati di Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Questo grafico confronta più giorni; questa nota ne contiene uno solo.</string>
     <string name="obsidian_preview_needs_samples">Questo grafico richiede righe di campioni che questa nota non include.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Esportare %1$d giorno?</item>
+        <item quantity="many">Esportare %1$d giorni?</item>
+        <item quantity="other">Esportare %1$d giorni?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">Esporta %1$d giorno</item>
+        <item quantity="many">Esporta %1$d giorni</item>
+        <item quantity="other">Esporta %1$d giorni</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Verrà scritto circa %1$d file e l’operazione può richiedere alcuni minuti. Tieni aperta Health.md finché non termina. I giorni completati vengono conservati se interrompi.</item>
+        <item quantity="many">Verranno scritti circa %1$d file e l’operazione può richiedere alcuni minuti. Tieni aperta Health.md finché non termina. I giorni completati vengono conservati se interrompi.</item>
+        <item quantity="other">Verranno scritti circa %1$d file e l’operazione può richiedere alcuni minuti. Tieni aperta Health.md finché non termina. I giorni completati vengono conservati se interrompi.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">l’ultimo giorno (%1$d)</item>
+        <item quantity="many">gli ultimi %1$d giorni</item>
+        <item quantity="other">gli ultimi %1$d giorni</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d metrica</item>
+        <item quantity="many">%1$d metriche</item>
+        <item quantity="other">%1$d metriche</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d giorno scritto</item>
+        <item quantity="many">%1$d giorni scritti</item>
+        <item quantity="other">%1$d giorni scritti</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d lacuna</item>
+        <item quantity="many">%1$d lacune</item>
+        <item quantity="other">%1$d lacune</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d elemento richiede attenzione.</item>
+        <item quantity="many">%d elementi richiedono attenzione.</item>
+        <item quantity="other">%d elementi richiedono attenzione.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">Ogni %1$d giorno alle %2$s</item>
+        <item quantity="many">Ogni %1$d giorni alle %2$s</item>
+        <item quantity="other">Ogni %1$d giorni alle %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">Ogni %1$d settimana alle %2$s</item>
+        <item quantity="many">Ogni %1$d settimane alle %2$s</item>
+        <item quantity="other">Ogni %1$d settimane alle %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">Ogni %1$d mese alle %2$s</item>
+        <item quantity="many">Ogni %1$d mesi alle %2$s</item>
+        <item quantity="other">Ogni %1$d mesi alle %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d settimana</item>
+        <item quantity="many">%1$d settimane</item>
+        <item quantity="other">%1$d settimane</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d mese</item>
+        <item quantity="many">%1$d mesi</item>
+        <item quantity="other">%1$d mesi</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">Ogni %1$d minuto</item>
+        <item quantity="many">Ogni %1$d minuti</item>
+        <item quantity="other">Ogni %1$d minuti</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d cartella</item>
+        <item quantity="many">%1$d cartelle</item>
+        <item quantity="other">%1$d cartelle</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Circa %1$d file</item>
+        <item quantity="many">Circa %1$d file</item>
+        <item quantity="other">Circa %1$d file</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="many">%1$d file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">Esporta %1$d giorno</item>
+        <item quantity="many">Esporta %1$d giorni</item>
+        <item quantity="other">Esporta %1$d giorni</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d giorno su %2$d scritto</item>
+        <item quantity="many">%1$d giorni su %2$d scritti</item>
+        <item quantity="other">%1$d giorni su %2$d scritti</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d proprietà</item>
+        <item quantity="many">%1$d proprietà</item>
+        <item quantity="other">%1$d proprietà</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d di %2$d proprietà</item>
+        <item quantity="many">%1$d di %2$d proprietà</item>
+        <item quantity="other">%1$d di %2$d proprietà</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s è salvato come %2$d di %3$d proprietà. Scegli solo proprietà o solo testo.</item>
+        <item quantity="many">%1$s è salvato come %2$d di %3$d proprietà. Scegli solo proprietà o solo testo.</item>
+        <item quantity="other">%1$s è salvato come %2$d di %3$d proprietà. Scegli solo proprietà o solo testo.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">e altri %1$d</item>
+        <item quantity="many">e altri %1$d</item>
+        <item quantity="other">e altri %1$d</item>
+    </plurals>
 </resources>

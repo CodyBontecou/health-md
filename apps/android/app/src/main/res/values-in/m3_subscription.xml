@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Mingguan</string>
     <string name="m3_subscription_value_yearly">Tahunan</string>
     <string name="m3_subscription_value_lifetime">Seumur hidup · pembelian sekali bayar</string>
-    <string name="m3_subscription_row_billing_date">Tanggal penagihan berikutnya</string>
+    <string name="m3_subscription_row_billing_date">Diperpanjang</string>
     <string name="m3_subscription_value_billing_date">Ditampilkan di Google Play</string>
-    <string name="m3_subscription_row_access_until">Akses hingga</string>
+    <string name="m3_subscription_row_access_until">Berakhir</string>
     <string name="m3_subscription_row_billed_by">Ditagih oleh</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Termasuk</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Ekspor tanpa batas · catatan harian terjadwal dan otomatisasi · laporan klinisi · ekspor healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Jadwal tetap aktif, sehingga setiap eksekusi terjadwal dicatat sebagai memerlukan akses. Matikan di Otomatisasi jika Anda tidak ingin melihat pemberitahuan tersebut.</string>
     <string name="m3_subscription_play_subscriptions">Langganan Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Beralih ke Seumur Hidup</string>
 </resources>

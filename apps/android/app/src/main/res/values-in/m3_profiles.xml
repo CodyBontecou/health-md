@@ -62,4 +62,13 @@
     <string name="m3_profiles_editor_entry_rules_note">Ubah aturan entri per metrik di halaman Entri individual otomatisasi ini.</string>
     <string name="m3_profiles_editor_overlap">Tumpang tindih dengan %1$s: eksekusi berikutnya menimpa yang sebelumnya. Pilih folder atau templat nama file lain agar tetap terpisah.</string>
     <string name="m3_profiles_editor_create">Buat</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">%1$d diaktifkan</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="other">%1$d metrik</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
 </resources>

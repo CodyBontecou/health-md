@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">每週</string>
     <string name="m3_subscription_value_yearly">每年</string>
     <string name="m3_subscription_value_lifetime">終身 · 一次性購買</string>
-    <string name="m3_subscription_row_billing_date">下次扣款日期</string>
+    <string name="m3_subscription_row_billing_date">續訂日期</string>
     <string name="m3_subscription_value_billing_date">顯示於 Google Play</string>
-    <string name="m3_subscription_row_access_until">存取期限至</string>
+    <string name="m3_subscription_row_access_until">結束日期</string>
     <string name="m3_subscription_row_billed_by">扣款方</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">包含</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">無限匯出 · 排程每日筆記與自動化 · 醫療人員報告 · healthmd CLI 匯出</string>
     <string name="m3_subscription_paused_schedule_note">排程仍會保持開啟，因此每次排程執行都會記錄為需要存取權限。若不想看到這些通知，請在「自動化」中將其關閉。</string>
     <string name="m3_subscription_play_subscriptions">Google Play 訂閱</string>
+    <string name="m3_subscription_switch_to_lifetime">改為終身方案</string>
 </resources>

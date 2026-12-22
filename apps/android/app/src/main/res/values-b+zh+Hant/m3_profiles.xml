@@ -62,4 +62,13 @@
     <string name="m3_profiles_editor_entry_rules_note">請在此自動化的「個別項目」頁面編輯各指標的項目規則。</string>
     <string name="m3_profiles_editor_overlap">與 %1$s 重疊：後執行的作業會覆寫先前的內容。請選擇不同的資料夾或檔名範本以分開存放。</string>
     <string name="m3_profiles_editor_create">建立</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">已啟用 %1$d 個</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="other">%1$d 個指標</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="other">%1$d 個類別</item>
+    </plurals>
 </resources>

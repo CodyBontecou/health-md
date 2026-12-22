@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">주간</string>
     <string name="m3_subscription_value_yearly">연간</string>
     <string name="m3_subscription_value_lifetime">평생 · 일회성 구매</string>
-    <string name="m3_subscription_row_billing_date">다음 결제일</string>
+    <string name="m3_subscription_row_billing_date">갱신일</string>
     <string name="m3_subscription_value_billing_date">Google Play에서 확인</string>
-    <string name="m3_subscription_row_access_until">이용 가능 기간</string>
+    <string name="m3_subscription_row_access_until">종료일</string>
     <string name="m3_subscription_row_billed_by">결제 주체</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">포함 내용</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">무제한 내보내기 · 예약 데일리 노트 및 자동화 · 의료진 리포트 · healthmd CLI 내보내기</string>
     <string name="m3_subscription_paused_schedule_note">일정은 켜진 상태로 유지되므로 예약 실행마다 접근 권한이 필요하다는 기록이 남습니다. 이 알림이 보기 싫다면 자동화에서 끄세요.</string>
     <string name="m3_subscription_play_subscriptions">Google Play 구독</string>
+    <string name="m3_subscription_switch_to_lifetime">평생 이용권으로 전환</string>
 </resources>

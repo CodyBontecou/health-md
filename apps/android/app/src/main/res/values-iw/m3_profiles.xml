@@ -62,4 +62,19 @@
     <string name="m3_profiles_editor_entry_rules_note">ערכו כללי רשומה לכל מדד בעמוד \"רשומות נפרדות\" של האוטומציה הזו.</string>
     <string name="m3_profiles_editor_overlap">חופף ל-%1$s: הרצות מאוחרות יותר ידרסו קודמות. בחרו תיקייה או תבנית שם קובץ אחרת כדי להפריד ביניהן.</string>
     <string name="m3_profiles_editor_create">יצירה</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d מופעל</item>
+        <item quantity="two">%1$d מופעלים</item>
+        <item quantity="other">%1$d מופעלים</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d מדד</item>
+        <item quantity="two">%1$d מדדים</item>
+        <item quantity="other">%1$d מדדים</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d קטגוריה</item>
+        <item quantity="two">%1$d קטגוריות</item>
+        <item quantity="other">%1$d קטגוריות</item>
+    </plurals>
 </resources>

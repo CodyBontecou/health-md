@@ -1390,4 +1390,237 @@
     <string name="trial_reminder_title">Health.md-prøveperioden utløper snart</string>
     <string name="trial_reminder_body">Den gratis prøveperioden din utløper %1$s. Du faktureres %2$s med mindre du sier opp i Google Play før det.</string>
     <string name="trial_reminder_body_no_price">Den gratis prøveperioden din utløper %1$s. Abonnementet starter da med mindre du sier opp i Google Play før det.</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">Oppdatert for %1$s minutt siden</item>
+        <item quantity="other">Oppdatert for %1$s minutter siden</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">Oppdatert for %1$s time siden</item>
+        <item quantity="other">Oppdatert for %1$s timer siden</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s widget installert</item>
+        <item quantity="other">%1$s widgets installert</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">%1$d gratis eksport igjen</item>
+        <item quantity="other">%1$d gratis eksporter igjen</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d dag ble ikke eksportert</item>
+        <item quantity="other">%1$d dager ble ikke eksportert</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d dag</item>
+        <item quantity="other">%1$s: %2$d dager</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%1$d/%2$d metrikk aktivert</item>
+        <item quantity="other">%1$d/%2$d metrikker aktivert</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">Aktivert • %1$d metrikk</item>
+        <item quantity="other">Aktivert • %1$d metrikker</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d metrikk valgt</item>
+        <item quantity="other">%1$d metrikker valgt</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">Health.md fant %1$d ventende planlagt dato: %2$s. Hvis en planlagt eksport uteble fordi telefonen var låst etter omstart, bakgrunnstilgang manglet eller Health Connect var utilgjengelig, kan Health.md prøve akkurat den datoen på nytt nå mens appen er åpen og opplåst. Gi bakgrunnstilgang for å unngå fremtidige feil.</item>
+        <item quantity="other">Health.md fant %1$d ventende planlagte datoer: %2$s. Hvis planlagte eksporter uteble fordi telefonen var låst etter omstart, bakgrunnstilgang manglet eller Health Connect var utilgjengelig, kan Health.md prøve akkurat disse datoene på nytt nå mens appen er åpen og opplåst. Gi bakgrunnstilgang for å unngå fremtidige feil.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d handling</item>
+        <item quantity="other">%1$s: %2$d handlinger</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d av %2$d pakke</item>
+        <item quantity="other">%1$d av %2$d pakker</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d type</item>
+        <item quantity="other">%d typer</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d metrikk valgt</item>
+        <item quantity="other">%d metrikker valgt</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… %1$d til</item>
+        <item quantity="other">… %1$d til</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d notat klart. Trykk på en dag for å forhåndsvise.</item>
+        <item quantity="other">%d notater klare. Trykk på en dag for å forhåndsvise.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">Lagre %1$d notat i %2$s</item>
+        <item quantity="other">Lagre %1$d notater i %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">Send %1$d dag til %2$s</item>
+        <item quantity="other">Send %1$d dager til %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d notat lagret i %2$s</item>
+        <item quantity="other">%1$d notater lagret i %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">Brukes av %1$s</item>
+        <item quantity="other">Brukes av %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… %d metrikk per dag</item>
+        <item quantity="other">… %d metrikker per dag</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">Skriver %1$d metrikk til %2$s</item>
+        <item quantity="other">Skriver %1$d metrikker til %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">Konfigurer maks %1$d forespørselshode.</item>
+        <item quantity="other">Konfigurer maks %1$d forespørselshoder.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%1$d/%2$d dag eksportert for %3$s</item>
+        <item quantity="other">%1$d/%2$d dager eksportert for %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d dag</item>
+        <item quantity="other">%1$d/%2$d dager</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d fil</item>
+        <item quantity="other">%1$d filer</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">Mislykkede datoer: %1$s, +%2$d til</item>
+        <item quantity="other">Mislykkede datoer: %1$s, +%2$d til</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">+%1$d til</item>
+        <item quantity="other">+%1$d til</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">Nytt forsøk ble fullført med %1$d mislykket dato.</item>
+        <item quantity="other">Nytt forsøk ble fullført med %1$d mislykkede datoer.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d mislykket dato</item>
+        <item quantity="other">%1$d mislykkede datoer</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d ufullstendig øyeblikksbildehandling</item>
+        <item quantity="other">%1$d ufullstendige øyeblikksbildehandlinger</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">dag</item>
+        <item quantity="other">dager</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">time</item>
+        <item quantity="other">timer</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">minutt</item>
+        <item quantity="other">minutter</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">uke</item>
+        <item quantity="other">uker</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">Hver kjøring eksporterer den siste %1$d dagen, til og med i går.</item>
+        <item quantity="other">Hver kjøring eksporterer de siste %1$d dagene, til og med i går.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">Gjenoppretting eksporterte %1$d/%2$d dato.</item>
+        <item quantity="other">Gjenoppretting eksporterte %1$d/%2$d datoer.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d dato venter fortsatt.</item>
+        <item quantity="other">%1$d datoer venter fortsatt.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%1$d av %2$d dag eksportert</item>
+        <item quantity="other">%1$d av %2$d dager eksportert</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%1$d av %2$d dag eksportert. Gjeldende dato: %3$s</item>
+        <item quantity="other">%1$d av %2$d dager eksportert. Gjeldende dato: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%1$d av %2$d rå øyeblikksbildehandling fullført for %3$s til %4$s</item>
+        <item quantity="other">%1$d av %2$d rå øyeblikksbildehandlinger fullført for %3$s til %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">Mislykkede datoer: %1$s, +%2$d dato til</item>
+        <item quantity="other">Mislykkede datoer: %1$s, +%2$d datoer til</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d dag ble ikke eksportert</item>
+        <item quantity="other">%1$d dager ble ikke eksportert</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d dag</item>
+        <item quantity="other">%1$s: %2$d dager</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d artefakt</item>
+        <item quantity="other">%1$d artefakter</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dager</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d dag</item>
+        <item quantity="other">%1$d/%2$d dager</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d fil</item>
+        <item quantity="other">%1$d filer</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">Forhåndsviser den siste %1$d dagen med data. Hele eksporten kjøres for hver valgte dato.</item>
+        <item quantity="other">Forhåndsviser de siste %1$d dagene med data. Hele eksporten kjøres for hver valgte dato.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d dag</item>
+        <item quantity="other">%1$d / %2$d dager</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d dag eksportert</item>
+        <item quantity="other">%1$d/%2$d dager eksportert</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d dag lastet opp</item>
+        <item quantity="other">%1$d/%2$d dager lastet opp</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">Ufullstendig øyeblikksbildehandling: %1$d</item>
+        <item quantity="other">Ufullstendige øyeblikksbildehandlinger: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d handling</item>
+        <item quantity="other">%1$s: %2$d handlinger</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">Øyeblikksbildehandlinger: %1$d / %2$d handling</item>
+        <item quantity="other">Øyeblikksbildehandlinger: %1$d / %2$d handlinger</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">Øyeblikksbildehandling fullført: %1$d/%2$d</item>
+        <item quantity="other">Øyeblikksbildehandlinger fullført: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s hull</item>
+        <item quantity="other">%1$s hull</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">dag i %1$s</item>
+        <item quantity="other">dager i %1$s</item>
+    </plurals>
 </resources>

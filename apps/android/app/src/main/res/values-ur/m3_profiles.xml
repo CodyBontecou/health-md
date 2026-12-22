@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">فی میٹرک اندراج کے اصول اس آٹومیشن کے انفرادی اندراجات کے صفحے پر ترمیم کریں۔</string>
     <string name="m3_profiles_editor_overlap">%1$s سے ٹکراؤ: بعد کی رنز پہلے والی کو اوور رائٹ کر دیتی ہیں۔ انہیں الگ رکھنے کے لیے مختلف فولڈر یا فائل نام کا ٹیمپلیٹ منتخب کریں۔</string>
     <string name="m3_profiles_editor_create">بنائیں</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d فعال</item>
+        <item quantity="other">%1$d فعال</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d میٹرک</item>
+        <item quantity="other">%1$d میٹرکس</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d زمرہ</item>
+        <item quantity="other">%1$d زمرے</item>
+    </plurals>
 </resources>

@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">Rediger regler for poster pr. måling på denne automatiserings side Individuelle poster.</string>
     <string name="m3_profiles_editor_overlap">Overlapper med %1$s: senere kørsler overskriver tidligere. Vælg en anden mappe eller filnavnsskabelon for at holde dem adskilt.</string>
     <string name="m3_profiles_editor_create">Opret</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d aktiveret</item>
+        <item quantity="other">%1$d aktiveret</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d måling</item>
+        <item quantity="other">%1$d målinger</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategorier</item>
+    </plurals>
 </resources>

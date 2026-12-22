@@ -3,4 +3,8 @@
     <string name="m3_history_status_success">வெற்றி</string>
     <string name="m3_history_status_partial">பகுதியளவு</string>
     <string name="m3_history_status_failed">தோல்வி</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="one">%1$d/%2$d ஸ்னாப்ஷாட் செயல்</item>
+        <item quantity="other">%1$d/%2$d ஸ்னாப்ஷாட் செயல்கள்</item>
+    </plurals>
 </resources>

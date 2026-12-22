@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">Wekelijks</string>
     <string name="m3_subscription_value_yearly">Jaarlijks</string>
     <string name="m3_subscription_value_lifetime">Levenslang · eenmalige aankoop</string>
-    <string name="m3_subscription_row_billing_date">Volgende factuurdatum</string>
+    <string name="m3_subscription_row_billing_date">Verlengt op</string>
     <string name="m3_subscription_value_billing_date">Zichtbaar in Google Play</string>
-    <string name="m3_subscription_row_access_until">Toegang tot</string>
+    <string name="m3_subscription_row_access_until">Eindigt op</string>
     <string name="m3_subscription_row_billed_by">Gefactureerd door</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Inclusief</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">Onbeperkte exports · geplande dagnotities en automatiseringen · rapporten voor zorgverleners · exports via de healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Schema’s blijven aan, dus elke geplande run wordt gelogd als ‘toegang nodig’. Zet ze uit in Automatiseringen als je die meldingen liever niet ziet.</string>
     <string name="m3_subscription_play_subscriptions">Google Play-abonnementen</string>
+    <string name="m3_subscription_switch_to_lifetime">Overstappen naar Levenslang</string>
 </resources>

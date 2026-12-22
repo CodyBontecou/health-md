@@ -48,4 +48,18 @@
     <string name="wear_short_average_hr">Śr. tętno</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="one">Zaktualizowano %1$d minutę temu</item>
+        <item quantity="few">Zaktualizowano %1$d minuty temu</item>
+        <item quantity="many">Zaktualizowano %1$d minut temu</item>
+        <item quantity="other">Zaktualizowano %1$d minuty temu</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="one">Zaktualizowano %1$d godzinę temu</item>
+        <item quantity="few">Zaktualizowano %1$d godziny temu</item>
+        <item quantity="many">Zaktualizowano %1$d godzin temu</item>
+        <item quantity="other">Zaktualizowano %1$d godziny temu</item>
+    </plurals>
 </resources>

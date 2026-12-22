@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">ہفتہ وار</string>
     <string name="m3_subscription_value_yearly">سالانہ</string>
     <string name="m3_subscription_value_lifetime">تاحیات · ایک بار کی خریداری</string>
-    <string name="m3_subscription_row_billing_date">اگلی بلنگ کی تاریخ</string>
+    <string name="m3_subscription_row_billing_date">تجدید</string>
     <string name="m3_subscription_value_billing_date">Google Play میں دکھائی گئی ہے</string>
-    <string name="m3_subscription_row_access_until">رسائی تک</string>
+    <string name="m3_subscription_row_access_until">اختتام</string>
     <string name="m3_subscription_row_billed_by">بل کرنے والا</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">شامل ہے</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">لامحدود ایکسپورٹس · شیڈول کردہ روزانہ نوٹس اور آٹومیشنز · معالج کی رپورٹس · healthmd CLI ایکسپورٹس</string>
     <string name="m3_subscription_paused_schedule_note">شیڈولز آن رہتے ہیں، اس لیے ہر شیڈول کردہ رن رسائی درکار ہونے کے طور پر لاگ ہوتی ہے۔ اگر آپ یہ اطلاعات نہیں دیکھنا چاہتے تو آٹومیشنز میں انہیں بند کر دیں۔</string>
     <string name="m3_subscription_play_subscriptions">Google Play سبسکرپشنز</string>
+    <string name="m3_subscription_switch_to_lifetime">لائف ٹائم پر جائیں</string>
 </resources>

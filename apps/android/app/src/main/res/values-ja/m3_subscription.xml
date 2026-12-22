@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">週間</string>
     <string name="m3_subscription_value_yearly">年間</string>
     <string name="m3_subscription_value_lifetime">買い切り · 一回払い</string>
-    <string name="m3_subscription_row_billing_date">次回の請求日</string>
+    <string name="m3_subscription_row_billing_date">更新日</string>
     <string name="m3_subscription_value_billing_date">Google Play で確認できます</string>
-    <string name="m3_subscription_row_access_until">利用期限</string>
+    <string name="m3_subscription_row_access_until">終了日</string>
     <string name="m3_subscription_row_billed_by">請求元</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">含まれる内容</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">無制限のエクスポート · スケジュールされたデイリーノートとオートメーション · 医療従事者向けレポート · healthmd CLI エクスポート</string>
     <string name="m3_subscription_paused_schedule_note">スケジュールはオンのままのため、スケジュールされた各実行はアクセスが必要として記録されます。この通知を表示したくない場合は、オートメーションでスケジュールをオフにしてください。</string>
     <string name="m3_subscription_play_subscriptions">Google Play の定期購入</string>
+    <string name="m3_subscription_switch_to_lifetime">買い切りに切り替える</string>
 </resources>

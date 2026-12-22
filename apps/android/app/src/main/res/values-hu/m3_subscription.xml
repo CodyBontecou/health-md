@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Heti</string>
     <string name="m3_subscription_value_yearly">Éves</string>
     <string name="m3_subscription_value_lifetime">Örökös · egyszeri vásárlás</string>
-    <string name="m3_subscription_row_billing_date">Következő számlázás</string>
+    <string name="m3_subscription_row_billing_date">Megújul</string>
     <string name="m3_subscription_value_billing_date">A Google Playben látható</string>
-    <string name="m3_subscription_row_access_until">Hozzáférés eddig</string>
+    <string name="m3_subscription_row_access_until">Lejár</string>
     <string name="m3_subscription_row_billed_by">Számlázó</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Tartalma</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Korlátlan exportálás · ütemezett napi jegyzetek és automatizálások · orvosi jelentések · healthmd CLI-exportok</string>
     <string name="m3_subscription_paused_schedule_note">Az ütemezések bekapcsolva maradnak, így minden ütemezett futás hozzáférést igénylőként kerül naplózásra. Kapcsolja ki őket az Automatizálásoknál, ha nem szeretne ilyen értesítéseket látni.</string>
     <string name="m3_subscription_play_subscriptions">Google Play-előfizetések</string>
+    <string name="m3_subscription_switch_to_lifetime">Váltás élethosszigra</string>
 </resources>

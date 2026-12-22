@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">أسبوعي</string>
     <string name="m3_subscription_value_yearly">سنوي</string>
     <string name="m3_subscription_value_lifetime">مدى الحياة · شراء لمرة واحدة</string>
-    <string name="m3_subscription_row_billing_date">تاريخ الفوترة التالي</string>
+    <string name="m3_subscription_row_billing_date">يتجدد في</string>
     <string name="m3_subscription_value_billing_date">يظهر في Google Play</string>
-    <string name="m3_subscription_row_access_until">الوصول حتى</string>
+    <string name="m3_subscription_row_access_until">ينتهي في</string>
     <string name="m3_subscription_row_billed_by">جهة الفوترة</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">يتضمن</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">عمليات تصدير غير محدودة · ملاحظات يومية مجدولة وأتمتة · تقارير للطبيب · عمليات التصدير عبر healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">تبقى الجداول مفعّلة، لذا يُسجَّل كل تشغيل مجدول على أنه يحتاج إلى وصول. أوقفها في الأتمتة إذا كنت لا تريد رؤية هذه الإشعارات.</string>
     <string name="m3_subscription_play_subscriptions">اشتراكات Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">التبديل إلى الاشتراك مدى الحياة</string>
 </resources>

@@ -419,4 +419,131 @@
     <string name="obsidian_preview_rollup_only">This chart needs Health.md roll-up summaries.</string>
     <string name="obsidian_preview_multi_day_only">This chart compares several days; this note has one.</string>
     <string name="obsidian_preview_needs_samples">This chart needs sample rows this note doesn’t include.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="one">לייצא %1$d יום?</item>
+        <item quantity="two">לייצא %1$d ימים?</item>
+        <item quantity="other">לייצא %1$d ימים?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">ייצוא %1$d יום</item>
+        <item quantity="two">ייצוא %1$d ימים</item>
+        <item quantity="other">ייצוא %1$d ימים</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">הפעולה תכתוב כ-%1$d קובץ ועשויה להימשך כמה דקות. השאירו את Health.md פתוח עד לסיומה. ימים שהושלמו יישמרו אם תעצרו.</item>
+        <item quantity="two">הפעולה תכתוב כ-%1$d קבצים ועשויה להימשך כמה דקות. השאירו את Health.md פתוח עד לסיומה. ימים שהושלמו יישמרו אם תעצרו.</item>
+        <item quantity="other">הפעולה תכתוב כ-%1$d קבצים ועשויה להימשך כמה דקות. השאירו את Health.md פתוח עד לסיומה. ימים שהושלמו יישמרו אם תעצרו.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">%1$d הימים האחרונים</item>
+        <item quantity="two">%1$d הימים האחרונים</item>
+        <item quantity="other">%1$d הימים האחרונים</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d מדד</item>
+        <item quantity="two">%1$d מדדים</item>
+        <item quantity="other">%1$d מדדים</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d יום נכתב</item>
+        <item quantity="two">%1$d ימים נכתבו</item>
+        <item quantity="other">%1$d ימים נכתבו</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d פער</item>
+        <item quantity="two">%1$d פערים</item>
+        <item quantity="other">%1$d פערים</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d פריט דורש בדיקה.</item>
+        <item quantity="two">%d פריטים דורשים בדיקה.</item>
+        <item quantity="other">%d פריטים דורשים בדיקה.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">כל %1$d יום בשעה %2$s</item>
+        <item quantity="two">כל %1$d ימים בשעה %2$s</item>
+        <item quantity="other">כל %1$d ימים בשעה %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">כל %1$d שבוע בשעה %2$s</item>
+        <item quantity="two">כל %1$d שבועות בשעה %2$s</item>
+        <item quantity="other">כל %1$d שבועות בשעה %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">כל %1$d חודש בשעה %2$s</item>
+        <item quantity="two">כל %1$d חודשים בשעה %2$s</item>
+        <item quantity="other">כל %1$d חודשים בשעה %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d יום</item>
+        <item quantity="two">%1$d ימים</item>
+        <item quantity="other">%1$d ימים</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d שבוע</item>
+        <item quantity="two">%1$d שבועות</item>
+        <item quantity="other">%1$d שבועות</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d חודש</item>
+        <item quantity="two">%1$d חודשים</item>
+        <item quantity="other">%1$d חודשים</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">כל %1$d דקה</item>
+        <item quantity="two">כל %1$d דקות</item>
+        <item quantity="other">כל %1$d דקות</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d תיקייה</item>
+        <item quantity="two">%1$d תיקיות</item>
+        <item quantity="other">%1$d תיקיות</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">כ-%1$d קובץ</item>
+        <item quantity="two">כ-%1$d קבצים</item>
+        <item quantity="other">כ-%1$d קבצים</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d יום</item>
+        <item quantity="two">%1$d ימים</item>
+        <item quantity="other">%1$d ימים</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d קובץ</item>
+        <item quantity="two">%1$d קבצים</item>
+        <item quantity="other">%1$d קבצים</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">ייצוא %1$d יום</item>
+        <item quantity="two">ייצוא %1$d ימים</item>
+        <item quantity="other">ייצוא %1$d ימים</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d מתוך %2$d יום נכתב</item>
+        <item quantity="two">%1$d מתוך %2$d ימים נכתבו</item>
+        <item quantity="other">%1$d מתוך %2$d ימים נכתבו</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d מאפיין</item>
+        <item quantity="two">%1$d מאפיינים</item>
+        <item quantity="other">%1$d מאפיינים</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d מתוך %2$d מאפיין</item>
+        <item quantity="two">%1$d מתוך %2$d מאפיינים</item>
+        <item quantity="other">%1$d מתוך %2$d מאפיינים</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s נשמר כ-%2$d מתוך %3$d מאפיין. בחרו מאפיין או טקסט בלבד.</item>
+        <item quantity="two">%1$s נשמר כ-%2$d מתוך %3$d מאפיינים. בחרו מאפיין או טקסט בלבד.</item>
+        <item quantity="other">%1$s נשמר כ-%2$d מתוך %3$d מאפיינים. בחרו מאפיין או טקסט בלבד.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">ועוד %1$d</item>
+        <item quantity="two">ועוד %1$d</item>
+        <item quantity="other">ועוד %1$d</item>
+    </plurals>
 </resources>

@@ -419,4 +419,90 @@
     <string name="obsidian_preview_rollup_only">Grafik ini memerlukan ringkasan rekapitulasi Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Grafik ini membandingkan beberapa hari; catatan ini hanya memiliki satu hari.</string>
     <string name="obsidian_preview_needs_samples">Grafik ini memerlukan baris sampel yang tidak disertakan dalam catatan ini.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="other">Ekspor %1$d hari?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="other">Ekspor %1$d hari</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="other">Ini menulis sekitar %1$d file dan bisa memakan waktu beberapa menit. Biarkan Health.md tetap terbuka sampai selesai. Hari yang sudah selesai tetap disimpan jika Anda berhenti.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="other">%1$d hari terakhir</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="other">%1$d metrik</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="other">%1$d hari ditulis</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="other">%1$d celah</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="other">%d item perlu diperiksa.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="other">%1$s mengembalikan %2$s sebanyak %3$s kali.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="other">%1$s gagal %3$s kali: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="other">Setiap %1$d hari pukul %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="other">Setiap %1$d minggu pukul %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="other">Setiap %1$d bulan pukul %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="other">%1$d minggu</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="other">%1$d bulan</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="other">Setiap %1$d menit</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="other">Setiap %1$d jam</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="other">%1$d folder</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="other">Sekitar %1$d file</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="other">Ekspor %1$d hari</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="other">%1$d dari %2$d hari ditulis</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">%1$d properti</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">%1$d dari %2$d properti</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s disimpan sebagai %2$d dari %3$d properti. Pilih hanya properti atau teks.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">dan %1$d lainnya</item>
+    </plurals>
 </resources>

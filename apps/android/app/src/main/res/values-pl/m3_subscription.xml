@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Tygodniowo</string>
     <string name="m3_subscription_value_yearly">Rocznie</string>
     <string name="m3_subscription_value_lifetime">Dożywotnio · zakup jednorazowy</string>
-    <string name="m3_subscription_row_billing_date">Następna płatność</string>
+    <string name="m3_subscription_row_billing_date">Odnawia się</string>
     <string name="m3_subscription_value_billing_date">Widoczna w Google Play</string>
-    <string name="m3_subscription_row_access_until">Dostęp do</string>
+    <string name="m3_subscription_row_access_until">Kończy się</string>
     <string name="m3_subscription_row_billed_by">Rozlicza</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Zawiera</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Nielimitowane eksporty · zaplanowane notatki dzienne i automatyzacje · raporty dla lekarzy · eksporty healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Harmonogramy pozostają włączone, więc każde zaplanowane uruchomienie jest zapisywane jako wymagające dostępu. Wyłącz je w Automatyzacjach, jeśli nie chcesz widzieć tych powiadomień.</string>
     <string name="m3_subscription_play_subscriptions">Subskrypcje Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Przejdź na plan dożywotni</string>
 </resources>

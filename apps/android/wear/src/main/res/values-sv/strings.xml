@@ -48,4 +48,14 @@
     <string name="wear_short_average_hr">Medelpuls</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="one">Uppdaterad för %1$d minut sedan</item>
+        <item quantity="other">Uppdaterad för %1$d minuter sedan</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="one">Uppdaterad för %1$d timme sedan</item>
+        <item quantity="other">Uppdaterad för %1$d timmar sedan</item>
+    </plurals>
 </resources>

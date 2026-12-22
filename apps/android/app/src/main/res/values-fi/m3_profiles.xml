@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">Muokkaa mittarikohtaisia merkintäsääntöjä tämän automaation Yksittäiset merkinnät -sivulla.</string>
     <string name="m3_profiles_editor_overlap">Menee päällekkäin kohteen %1$s kanssa: myöhemmät ajot korvaavat aiemmat. Valitse eri kansio tai tiedostonimen malli, jotta ne pysyvät erillään.</string>
     <string name="m3_profiles_editor_create">Luo</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d käytössä</item>
+        <item quantity="other">%1$d käytössä</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d mittari</item>
+        <item quantity="other">%1$d mittaria</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d kategoria</item>
+        <item quantity="other">%1$d kategoriaa</item>
+    </plurals>
 </resources>

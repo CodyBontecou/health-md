@@ -1390,4 +1390,179 @@
     <string name="trial_reminder_title">Health.md 체험 곧 종료</string>
     <string name="trial_reminder_body">무료 체험이 %1$s에 종료됩니다. 그 전에 Google Play에서 취소하지 않으면 %2$s이(가) 결제됩니다.</string>
     <string name="trial_reminder_body_no_price">무료 체험이 %1$s에 종료됩니다. 그 전에 Google Play에서 취소하지 않으면 그때 구독이 시작됩니다.</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="other">%1$s분 전 업데이트됨</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="other">%1$s시간 전 업데이트됨</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="other">위젯 %1$s개 설치됨</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="other">무료 내보내기 %1$d회 남음</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="other">%1$d일치를 내보내지 못했습니다</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d일</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="other">지표 %2$d개 중 %1$d개 사용 중</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="other">사용 중 • 지표 %1$d개</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="other">지표 %1$d개 선택됨</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="other">Health.md에서 대기 중인 예약 날짜 %1$d개를 찾았습니다: %2$s. 재부팅 후 휴대폰이 잠겨 있었거나, 백그라운드 접근 권한이 없었거나, Health Connect를 사용할 수 없어서 예약 내보내기가 누락된 경우, 앱이 열려 있고 잠금 해제된 상태에서 해당 날짜를 지금 다시 시도할 수 있습니다. 이후 누락을 방지하려면 백그라운드 접근 권한을 허용하세요.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="other">%1$s: 작업 %2$d개</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">팩 %2$d개 중 %1$d개</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="other">유형 %d개</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="other">지표 %d개 선택됨</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… 외 %1$d개</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="other">노트 %d개가 준비되었습니다. 날짜를 탭하면 미리 볼 수 있습니다.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="other">노트 %1$d개를 %2$s에 저장</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="other">%1$d일치를 %2$s(으)로 보내기</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="other">노트 %1$d개를 %2$s에 저장함</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="other">사용처: %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="other">… 하루 지표 %d개</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="other">지표 %1$d개를 %2$s에 기록</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="other">요청 헤더는 %1$d개까지만 설정할 수 있습니다.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="other">%3$s: %2$d일 중 %1$d일 내보냄</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="other">%1$d/%2$d일</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="other">실패한 날짜: %1$s 외 %2$d개</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="other">외 %1$d개</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="other">다시 시도가 완료되었으며 실패한 날짜는 %1$d개입니다.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="other">실패한 날짜 %1$d개</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="other">미완료 스냅샷 작업 %1$d개</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="other">일</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="other">시간</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="other">분</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="other">주</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="other">실행할 때마다 어제까지의 지난 %1$d일을 내보냅니다.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="other">복구로 %2$d개 중 %1$d개 날짜를 내보냈습니다.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="other">%1$d개 날짜가 아직 대기 중입니다.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="other">%2$d일 중 %1$d일 내보냄</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="other">%2$d일 중 %1$d일 내보냄. 현재 날짜: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="other">%3$s~%4$s 원본 스냅샷 작업 %2$d개 중 %1$d개 완료</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="other">실패한 날짜: %1$s 외 %2$d개 날짜</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="other">%1$d일치를 내보내지 못했습니다</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="other">%1$s: %2$d일</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="other">산출물 %1$d개</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="other">%1$d/%2$d일</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="other">데이터가 있는 최근 %1$d일을 미리 봅니다. 전체 내보내기는 선택한 모든 날짜에 실행됩니다.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="other">%1$d / %2$d일</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="other">%2$d일 중 %1$d일 내보냄</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="other">%2$d일 중 %1$d일 업로드됨</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="other">미완료 스냅샷 작업: %1$d개</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="other">%1$s: 작업 %2$d개</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="other">스냅샷 작업: %1$d / %2$d개</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="other">완료된 스냅샷 작업: %1$d/%2$d개</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="other">누락 %1$s건</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="other">%1$s의 일수</item>
+    </plurals>
 </resources>

@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Hằng tuần</string>
     <string name="m3_subscription_value_yearly">Hằng năm</string>
     <string name="m3_subscription_value_lifetime">Trọn đời · mua một lần</string>
-    <string name="m3_subscription_row_billing_date">Ngày thanh toán tiếp theo</string>
+    <string name="m3_subscription_row_billing_date">Gia hạn</string>
     <string name="m3_subscription_value_billing_date">Hiển thị trong Google Play</string>
-    <string name="m3_subscription_row_access_until">Truy cập đến</string>
+    <string name="m3_subscription_row_access_until">Kết thúc</string>
     <string name="m3_subscription_row_billed_by">Thanh toán qua</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Bao gồm</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Xuất không giới hạn · ghi chú hằng ngày theo lịch và tự động hóa · báo cáo cho bác sĩ · xuất bằng healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Lịch vẫn bật, nên mỗi lần chạy theo lịch sẽ được ghi nhận là cần quyền truy cập. Hãy tắt chúng trong Tự động hóa nếu bạn không muốn thấy các thông báo đó.</string>
     <string name="m3_subscription_play_subscriptions">Gói đăng ký Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Chuyển sang Trọn đời</string>
 </resources>

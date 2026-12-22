@@ -1390,4 +1390,179 @@
     <string name="trial_reminder_title">Health.md 試用即將結束</string>
     <string name="trial_reminder_body">您的免費試用將於 %1$s 結束。除非在此之前於 Google Play 取消,否則將向您收費 %2$s。</string>
     <string name="trial_reminder_body_no_price">您的免費試用將於 %1$s 結束。除非在此之前於 Google Play 取消,否則屆時將開始訂閱。</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="other">%1$s 分鐘前更新</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="other">%1$s 小時前更新</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="other">已安裝 %1$s 個小工具</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="other">剩餘 %1$d 次免費匯出</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="other">%1$d 天未匯出</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="other">%1$s:%2$d 天</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="other">已啟用 %1$d/%2$d 個指標</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="other">已啟用 • %1$d 個指標</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="other">已選取 %1$d 個指標</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="other">Health.md 發現 %1$d 個待處理的排程日期:%2$s。若排程匯出因重新開機後手機鎖定、缺少背景存取權或 Health Connect 無法使用而失敗,Health.md 可在應用程式開啟且已解鎖時立即重試這些日期。請授予背景存取權以避免日後再次錯過。</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="other">%1$s:%2$d 個操作</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">%1$d/%2$d 個套件</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="other">%d 種類型</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="other">已選取 %d 個指標</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… 還有 %1$d 項</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="other">已備妥 %d 則筆記。點一下某天即可預覽。</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="other">將 %1$d 則筆記儲存至 %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="other">將 %1$d 天傳送至 %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="other">已將 %1$d 則筆記儲存至 %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="other">使用者:%1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="other">… 每天 %d 個指標</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="other">將 %1$d 個指標寫入 %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="other">請設定不超過 %1$d 個請求標頭。</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="other">已匯出 %3$s 的 %1$d/%2$d 天</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="other">%1$d/%2$d 天</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="other">%1$d 個檔案</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="other">失敗日期:%1$s,另有 %2$d 個</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="other">另有 %1$d 項</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="other">重試完成,仍有 %1$d 個日期失敗。</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="other">%1$d 個日期失敗</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="other">%1$d 個未完成的快照操作</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="other">天</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="other">小時</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="other">分鐘</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="other">週</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="other">每次執行會匯出截至昨天的過去 %1$d 天。</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="other">復原已匯出 %1$d/%2$d 個日期。</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="other">仍有 %1$d 個日期待處理。</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="other">已匯出 %1$d/%2$d 天</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="other">已匯出 %1$d/%2$d 天。目前日期:%3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="other">已完成 %3$s 至 %4$s 的 %1$d/%2$d 個原始快照操作</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="other">失敗日期:%1$s,另有 %2$d 個日期</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="other">%1$d 天未匯出</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="other">%1$s:%2$d 天</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="other">%1$d 個產出項目</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="other">%1$d/%2$d 天</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="other">%1$d 個檔案</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="other">正在預覽最近 %1$d 天有資料的日期。完整匯出會對所有選取的日期執行。</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="other">%1$d / %2$d 天</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="other">已匯出 %1$d/%2$d 天</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="other">已上傳 %1$d/%2$d 天</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="other">未完成的快照操作:%1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="other">%1$s:%2$d 個操作</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="other">快照操作:%1$d / %2$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="other">已完成的快照操作:%1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="other">%1$s 個缺口</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="other">%1$s的天數</item>
+    </plurals>
 </resources>

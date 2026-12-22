@@ -3,4 +3,8 @@
     <string name="m3_history_status_success">کامیاب</string>
     <string name="m3_history_status_partial">جزوی</string>
     <string name="m3_history_status_failed">ناکام</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="one">%1$d/%2$d اسنیپ شاٹ کارروائی</item>
+        <item quantity="other">%1$d/%2$d اسنیپ شاٹ کارروائیاں</item>
+    </plurals>
 </resources>

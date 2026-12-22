@@ -48,4 +48,16 @@
     <string name="wear_short_average_hr">FC media</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="one">Aggiornato %1$d minuto fa</item>
+        <item quantity="many">Aggiornato %1$d di minuti fa</item>
+        <item quantity="other">Aggiornato %1$d minuti fa</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="one">Aggiornato %1$d ora fa</item>
+        <item quantity="many">Aggiornato %1$d di ore fa</item>
+        <item quantity="other">Aggiornato %1$d ore fa</item>
+    </plurals>
 </resources>

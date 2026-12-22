@@ -3,4 +3,8 @@
     <string name="m3_history_status_success">Lykkedes</string>
     <string name="m3_history_status_partial">Delvis</string>
     <string name="m3_history_status_failed">Mislykkedes</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="one">%1$d/%2$d snapshothandling</item>
+        <item quantity="other">%1$d/%2$d snapshothandlinger</item>
+    </plurals>
 </resources>

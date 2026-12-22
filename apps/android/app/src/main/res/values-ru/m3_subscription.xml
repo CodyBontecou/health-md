@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">Еженедельно</string>
     <string name="m3_subscription_value_yearly">Ежегодно</string>
     <string name="m3_subscription_value_lifetime">Навсегда · разовая покупка</string>
-    <string name="m3_subscription_row_billing_date">Дата следующего списания</string>
+    <string name="m3_subscription_row_billing_date">Продлевается</string>
     <string name="m3_subscription_value_billing_date">Указана в Google Play</string>
-    <string name="m3_subscription_row_access_until">Доступ до</string>
+    <string name="m3_subscription_row_access_until">Заканчивается</string>
     <string name="m3_subscription_row_billed_by">Оплата через</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Включает</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">Неограниченный экспорт · ежедневные заметки по расписанию и автоматизации · отчёты для врача · экспорт через healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Расписания остаются включёнными, поэтому каждый запуск по расписанию записывается в журнал как требующий доступа. Если не хотите видеть эти уведомления, отключите расписания в разделе «Автоматизации».</string>
     <string name="m3_subscription_play_subscriptions">Подписки Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Перейти на пожизненный доступ</string>
 </resources>

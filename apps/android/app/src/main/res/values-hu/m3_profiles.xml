@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">A mérőszámonkénti bejegyzésszabályokat az automatizálás Egyedi bejegyzések oldalán szerkesztheti.</string>
     <string name="m3_profiles_editor_overlap">Ütközik ezzel: %1$s. A későbbi futtatások felülírják a korábbiakat. A szétválasztáshoz válasszon másik mappát vagy fájlnévsablont.</string>
     <string name="m3_profiles_editor_create">Létrehozás</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d engedélyezve</item>
+        <item quantity="other">%1$d engedélyezve</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d mérőszám</item>
+        <item quantity="other">%1$d mérőszám</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d kategória</item>
+        <item quantity="other">%1$d kategória</item>
+    </plurals>
 </resources>

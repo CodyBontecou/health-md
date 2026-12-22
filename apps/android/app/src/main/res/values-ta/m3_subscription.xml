@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">வாராந்திரம்</string>
     <string name="m3_subscription_value_yearly">ஆண்டுதோறும்</string>
     <string name="m3_subscription_value_lifetime">வாழ்நாள் · ஒரு முறை வாங்குதல்</string>
-    <string name="m3_subscription_row_billing_date">அடுத்த கட்டணத் தேதி</string>
+    <string name="m3_subscription_row_billing_date">புதுப்பிப்பு</string>
     <string name="m3_subscription_value_billing_date">Google Play இல் காட்டப்படும்</string>
-    <string name="m3_subscription_row_access_until">அணுகல் முடிவு</string>
+    <string name="m3_subscription_row_access_until">முடிவு</string>
     <string name="m3_subscription_row_billed_by">கட்டணம் வசூலிப்பவர்</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">உள்ளடக்கம்</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">வரம்பற்ற ஏற்றுமதிகள் · திட்டமிட்ட தினசரி குறிப்புகள் மற்றும் தானியக்கங்கள் · மருத்துவர் அறிக்கைகள் · healthmd CLI ஏற்றுமதிகள்</string>
     <string name="m3_subscription_paused_schedule_note">அட்டவணைகள் இயக்கத்திலேயே இருக்கும், எனவே திட்டமிட்ட ஒவ்வொரு இயக்கமும் அணுகல் தேவை எனப் பதிவாகும். அந்த அறிவிப்புகள் வேண்டாமெனில் தானியக்கங்களில் அவற்றை முடக்கவும்.</string>
     <string name="m3_subscription_play_subscriptions">Google Play சந்தாக்கள்</string>
+    <string name="m3_subscription_switch_to_lifetime">வாழ்நாளுக்கு மாறு</string>
 </resources>

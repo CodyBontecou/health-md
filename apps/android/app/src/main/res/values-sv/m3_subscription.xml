@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Veckovis</string>
     <string name="m3_subscription_value_yearly">Årsvis</string>
     <string name="m3_subscription_value_lifetime">Livstid · engångsköp</string>
-    <string name="m3_subscription_row_billing_date">Nästa debiteringsdatum</string>
+    <string name="m3_subscription_row_billing_date">Förnyas</string>
     <string name="m3_subscription_value_billing_date">Visas i Google Play</string>
-    <string name="m3_subscription_row_access_until">Åtkomst till</string>
+    <string name="m3_subscription_row_access_until">Slutar</string>
     <string name="m3_subscription_row_billed_by">Debiteras av</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Ingår</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Obegränsade exporter · schemalagda dagliga anteckningar och automatiseringar · läkarrapporter · healthmd CLI-exporter</string>
     <string name="m3_subscription_paused_schedule_note">Scheman förblir på, så varje schemalagd körning loggas som att den kräver åtkomst. Stäng av dem under Automatiseringar om du inte vill se de aviseringarna.</string>
     <string name="m3_subscription_play_subscriptions">Google Play-prenumerationer</string>
+    <string name="m3_subscription_switch_to_lifetime">Byt till livstid</string>
 </resources>

@@ -1390,4 +1390,295 @@
     <string name="trial_reminder_body">La tua prova gratuita termina %1$s. Ti verrà addebitato %2$s a meno che tu non annulli su Google Play prima di allora.</string>
     <string name="trial_reminder_body_no_price">La tua prova gratuita termina %1$s. L’abbonamento inizierà allora, a meno che tu non annulli su Google Play prima di allora.</string>
     <string name="privacy_category_body_exports">Campi esportati: peso, altezza, IMC, massa grassa %, massa magra, massa idrica corporea, massa ossea</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">Aggiornato %1$s minuto fa</item>
+        <item quantity="many">Aggiornato %1$s minuti fa</item>
+        <item quantity="other">Aggiornato %1$s minuti fa</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">Aggiornato %1$s ora fa</item>
+        <item quantity="many">Aggiornato %1$s ore fa</item>
+        <item quantity="other">Aggiornato %1$s ore fa</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s widget installato</item>
+        <item quantity="many">%1$s widget installati</item>
+        <item quantity="other">%1$s widget installati</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">%1$d esportazione gratuita rimasta</item>
+        <item quantity="many">%1$d esportazioni gratuite rimaste</item>
+        <item quantity="other">%1$d esportazioni gratuite rimaste</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d giorno non esportato</item>
+        <item quantity="many">%1$d giorni non esportati</item>
+        <item quantity="other">%1$d giorni non esportati</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d giorno</item>
+        <item quantity="many">%1$s: %2$d giorni</item>
+        <item quantity="other">%1$s: %2$d giorni</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%1$d/%2$d metrica attiva</item>
+        <item quantity="many">%1$d/%2$d metriche attive</item>
+        <item quantity="other">%1$d/%2$d metriche attive</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">Attivo • %1$d metrica</item>
+        <item quantity="many">Attivo • %1$d metriche</item>
+        <item quantity="other">Attivo • %1$d metriche</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d metrica selezionata</item>
+        <item quantity="many">%1$d metriche selezionate</item>
+        <item quantity="other">%1$d metriche selezionate</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">Health.md ha trovato %1$d data pianificata in sospeso: %2$s. Se un’esportazione pianificata non è andata a buon fine perché il telefono era bloccato dopo il riavvio, mancava l’accesso in background o Health Connect non era disponibile, Health.md può riprovare questa data ora, mentre l’app è aperta e sbloccata. Concedi l’accesso in background per evitare future esportazioni mancate.</item>
+        <item quantity="many">Health.md ha trovato %1$d date pianificate in sospeso: %2$s. Se alcune esportazioni pianificate non sono andate a buon fine perché il telefono era bloccato dopo il riavvio, mancava l’accesso in background o Health Connect non era disponibile, Health.md può riprovare queste date ora, mentre l’app è aperta e sbloccata. Concedi l’accesso in background per evitare future esportazioni mancate.</item>
+        <item quantity="other">Health.md ha trovato %1$d date pianificate in sospeso: %2$s. Se alcune esportazioni pianificate non sono andate a buon fine perché il telefono era bloccato dopo il riavvio, mancava l’accesso in background o Health Connect non era disponibile, Health.md può riprovare queste date ora, mentre l’app è aperta e sbloccata. Concedi l’accesso in background per evitare future esportazioni mancate.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d azione</item>
+        <item quantity="many">%1$s: %2$d azioni</item>
+        <item quantity="other">%1$s: %2$d azioni</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d di %2$d pacchetto</item>
+        <item quantity="many">%1$d di %2$d pacchetti</item>
+        <item quantity="other">%1$d di %2$d pacchetti</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d tipo</item>
+        <item quantity="many">%d tipi</item>
+        <item quantity="other">%d tipi</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d metrica selezionata</item>
+        <item quantity="many">%d metriche selezionate</item>
+        <item quantity="other">%d metriche selezionate</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… altri %1$d</item>
+        <item quantity="many">… altri %1$d</item>
+        <item quantity="other">… altri %1$d</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d nota pronta. Tocca un giorno per vedere l’anteprima.</item>
+        <item quantity="many">%d note pronte. Tocca un giorno per vedere l’anteprima.</item>
+        <item quantity="other">%d note pronte. Tocca un giorno per vedere l’anteprima.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">Salva %1$d nota in %2$s</item>
+        <item quantity="many">Salva %1$d note in %2$s</item>
+        <item quantity="other">Salva %1$d note in %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">Invia %1$d giorno a %2$s</item>
+        <item quantity="many">Invia %1$d giorni a %2$s</item>
+        <item quantity="other">Invia %1$d giorni a %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d nota salvata in %2$s</item>
+        <item quantity="many">%1$d note salvate in %2$s</item>
+        <item quantity="other">%1$d note salvate in %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">Usato da %1$s</item>
+        <item quantity="many">Usato da %1$s</item>
+        <item quantity="other">Usato da %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… %d metrica al giorno</item>
+        <item quantity="many">… %d metriche al giorno</item>
+        <item quantity="other">… %d metriche al giorno</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">Scrive %1$d metrica in %2$s</item>
+        <item quantity="many">Scrive %1$d metriche in %2$s</item>
+        <item quantity="other">Scrive %1$d metriche in %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">Configura al massimo %1$d intestazione di richiesta.</item>
+        <item quantity="many">Configura al massimo %1$d intestazioni di richiesta.</item>
+        <item quantity="other">Configura al massimo %1$d intestazioni di richiesta.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%1$d/%2$d giorno esportato per %3$s</item>
+        <item quantity="many">%1$d/%2$d giorni esportati per %3$s</item>
+        <item quantity="other">%1$d/%2$d giorni esportati per %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d giorno</item>
+        <item quantity="many">%1$d/%2$d giorni</item>
+        <item quantity="other">%1$d/%2$d giorni</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="many">%1$d file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">Date non riuscite: %1$s, +altre %2$d</item>
+        <item quantity="many">Date non riuscite: %1$s, +altre %2$d</item>
+        <item quantity="other">Date non riuscite: %1$s, +altre %2$d</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">+altri %1$d</item>
+        <item quantity="many">+altri %1$d</item>
+        <item quantity="other">+altri %1$d</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">Nuovo tentativo terminato con %1$d data non riuscita.</item>
+        <item quantity="many">Nuovo tentativo terminato con %1$d date non riuscite.</item>
+        <item quantity="other">Nuovo tentativo terminato con %1$d date non riuscite.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d data non riuscita</item>
+        <item quantity="many">%1$d date non riuscite</item>
+        <item quantity="other">%1$d date non riuscite</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d azione snapshot incompleta</item>
+        <item quantity="many">%1$d azioni snapshot incomplete</item>
+        <item quantity="other">%1$d azioni snapshot incomplete</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">giorno</item>
+        <item quantity="many">giorni</item>
+        <item quantity="other">giorni</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">ora</item>
+        <item quantity="many">ore</item>
+        <item quantity="other">ore</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">minuto</item>
+        <item quantity="many">minuti</item>
+        <item quantity="other">minuti</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">settimana</item>
+        <item quantity="many">settimane</item>
+        <item quantity="other">settimane</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">Ogni esecuzione esporta l’ultimo giorno (%1$d) fino a ieri.</item>
+        <item quantity="many">Ogni esecuzione esporta gli ultimi %1$d giorni fino a ieri.</item>
+        <item quantity="other">Ogni esecuzione esporta gli ultimi %1$d giorni fino a ieri.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">Recupero: esportata %1$d/%2$d data.</item>
+        <item quantity="many">Recupero: esportate %1$d/%2$d date.</item>
+        <item quantity="other">Recupero: esportate %1$d/%2$d date.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d data resta in sospeso.</item>
+        <item quantity="many">%1$d date restano in sospeso.</item>
+        <item quantity="other">%1$d date restano in sospeso.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%1$d giorno su %2$d esportato</item>
+        <item quantity="many">%1$d giorni su %2$d esportati</item>
+        <item quantity="other">%1$d giorni su %2$d esportati</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%1$d giorno su %2$d esportato. Data corrente: %3$s</item>
+        <item quantity="many">%1$d giorni su %2$d esportati. Data corrente: %3$s</item>
+        <item quantity="other">%1$d giorni su %2$d esportati. Data corrente: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%1$d azione snapshot grezza su %2$d completata per %3$s – %4$s</item>
+        <item quantity="many">%1$d azioni snapshot grezze su %2$d completate per %3$s – %4$s</item>
+        <item quantity="other">%1$d azioni snapshot grezze su %2$d completate per %3$s – %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">Date non riuscite: %1$s, +altra %2$d data</item>
+        <item quantity="many">Date non riuscite: %1$s, +altre %2$d date</item>
+        <item quantity="other">Date non riuscite: %1$s, +altre %2$d date</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d giorno non esportato</item>
+        <item quantity="many">%1$d giorni non esportati</item>
+        <item quantity="other">%1$d giorni non esportati</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d giorno</item>
+        <item quantity="many">%1$s: %2$d giorni</item>
+        <item quantity="other">%1$s: %2$d giorni</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d artefatto</item>
+        <item quantity="many">%1$d artefatti</item>
+        <item quantity="other">%1$d artefatti</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d giorno</item>
+        <item quantity="many">%1$d/%2$d giorni</item>
+        <item quantity="other">%1$d/%2$d giorni</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="many">%1$d file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">Anteprima del giorno più recente con dati (%1$d). L’esportazione completa verrà eseguita per tutte le date selezionate.</item>
+        <item quantity="many">Anteprima dei %1$d giorni più recenti con dati. L’esportazione completa verrà eseguita per tutte le date selezionate.</item>
+        <item quantity="other">Anteprima dei %1$d giorni più recenti con dati. L’esportazione completa verrà eseguita per tutte le date selezionate.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d giorno</item>
+        <item quantity="many">%1$d / %2$d giorni</item>
+        <item quantity="other">%1$d / %2$d giorni</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d giorno esportato</item>
+        <item quantity="many">%1$d/%2$d giorni esportati</item>
+        <item quantity="other">%1$d/%2$d giorni esportati</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d giorno caricato</item>
+        <item quantity="many">%1$d/%2$d giorni caricati</item>
+        <item quantity="other">%1$d/%2$d giorni caricati</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">Azione snapshot incompleta: %1$d</item>
+        <item quantity="many">Azioni snapshot incomplete: %1$d</item>
+        <item quantity="other">Azioni snapshot incomplete: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d azione</item>
+        <item quantity="many">%1$s: %2$d azioni</item>
+        <item quantity="other">%1$s: %2$d azioni</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">Azioni snapshot: %1$d / %2$d azione</item>
+        <item quantity="many">Azioni snapshot: %1$d / %2$d azioni</item>
+        <item quantity="other">Azioni snapshot: %1$d / %2$d azioni</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">Azione snapshot completata: %1$d/%2$d</item>
+        <item quantity="many">Azioni snapshot completate: %1$d/%2$d</item>
+        <item quantity="other">Azioni snapshot completate: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s lacuna</item>
+        <item quantity="many">%1$s lacune</item>
+        <item quantity="other">%1$s lacune</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">giorno in %1$s</item>
+        <item quantity="many">giorni in %1$s</item>
+        <item quantity="other">giorni in %1$s</item>
+    </plurals>
 </resources>

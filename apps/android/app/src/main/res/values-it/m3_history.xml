@@ -3,4 +3,9 @@
     <string name="m3_history_status_success">Riuscito</string>
     <string name="m3_history_status_partial">Parziale</string>
     <string name="m3_history_status_failed">Non riuscito</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="one">%1$d/%2$d azione snapshot</item>
+        <item quantity="many">%1$d/%2$d azioni snapshot</item>
+        <item quantity="other">%1$d/%2$d azioni snapshot</item>
+    </plurals>
 </resources>

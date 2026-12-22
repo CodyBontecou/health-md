@@ -62,4 +62,13 @@
     <string name="m3_profiles_editor_entry_rules_note">แก้ไขกฎรายการของแต่ละเมตริกได้ที่หน้ารายการแยกของระบบอัตโนมัตินี้</string>
     <string name="m3_profiles_editor_overlap">ทับซ้อนกับ %1$s: การรันครั้งหลังจะเขียนทับครั้งก่อน เลือกโฟลเดอร์หรือรูปแบบชื่อไฟล์อื่นเพื่อแยกออกจากกัน</string>
     <string name="m3_profiles_editor_create">สร้าง</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">เปิดใช้งาน %1$d รายการ</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="other">%1$d เมตริก</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="other">%1$d หมวดหมู่</item>
+    </plurals>
 </resources>

@@ -62,4 +62,22 @@
     <string name="m3_profiles_editor_entry_rules_note">Reguły wpisów dla poszczególnych metryk edytujesz na stronie Pojedyncze wpisy tej automatyzacji.</string>
     <string name="m3_profiles_editor_overlap">Pokrywa się z: %1$s. Późniejsze uruchomienia nadpiszą wcześniejsze. Wybierz inny folder lub szablon nazwy pliku, aby je rozdzielić.</string>
     <string name="m3_profiles_editor_create">Utwórz</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">Włączono: %1$d</item>
+        <item quantity="few">Włączono: %1$d</item>
+        <item quantity="many">Włączono: %1$d</item>
+        <item quantity="other">Włączono: %1$d</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d metryka</item>
+        <item quantity="few">%1$d metryki</item>
+        <item quantity="many">%1$d metryk</item>
+        <item quantity="other">%1$d metryki</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d kategoria</item>
+        <item quantity="few">%1$d kategorie</item>
+        <item quantity="many">%1$d kategorii</item>
+        <item quantity="other">%1$d kategorii</item>
+    </plurals>
 </resources>

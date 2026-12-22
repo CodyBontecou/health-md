@@ -419,4 +419,106 @@
     <string name="obsidian_preview_rollup_only">Bu grafik için Health.md özet toplamları gerekir.</string>
     <string name="obsidian_preview_multi_day_only">Bu grafik birkaç günü karşılaştırır; bu notta yalnızca bir gün var.</string>
     <string name="obsidian_preview_needs_samples">Bu grafik için bu notta bulunmayan örnek satırlar gerekir.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="one">%1$d gün dışa aktarılsın mı?</item>
+        <item quantity="other">%1$d gün dışa aktarılsın mı?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">%1$d günü dışa aktar</item>
+        <item quantity="other">%1$d günü dışa aktar</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Bu işlem yaklaşık %1$d dosya yazar ve birkaç dakika sürebilir. Bitene kadar Health.md\'yi açık tutun. Durdurursanız tamamlanan günler korunur.</item>
+        <item quantity="other">Bu işlem yaklaşık %1$d dosya yazar ve birkaç dakika sürebilir. Bitene kadar Health.md\'yi açık tutun. Durdurursanız tamamlanan günler korunur.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">son %1$d gün</item>
+        <item quantity="other">son %1$d gün</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d metrik</item>
+        <item quantity="other">%1$d metrik</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d gün yazıldı</item>
+        <item quantity="other">%1$d gün yazıldı</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d boşluk</item>
+        <item quantity="other">%1$d boşluk</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d öğeye göz atmak gerekiyor.</item>
+        <item quantity="other">%d öğeye göz atmak gerekiyor.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">Her %1$d günde bir, %2$s</item>
+        <item quantity="other">Her %1$d günde bir, %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">Her %1$d haftada bir, %2$s</item>
+        <item quantity="other">Her %1$d haftada bir, %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">Her %1$d ayda bir, %2$s</item>
+        <item quantity="other">Her %1$d ayda bir, %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d hafta</item>
+        <item quantity="other">%1$d hafta</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d ay</item>
+        <item quantity="other">%1$d ay</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">Her %1$d dakikada bir</item>
+        <item quantity="other">Her %1$d dakikada bir</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d klasör</item>
+        <item quantity="other">%1$d klasör</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Yaklaşık %1$d dosya</item>
+        <item quantity="other">Yaklaşık %1$d dosya</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d dosya</item>
+        <item quantity="other">%1$d dosya</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">%1$d günü dışa aktar</item>
+        <item quantity="other">%1$d günü dışa aktar</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%2$d günün %1$d günü yazıldı</item>
+        <item quantity="other">%2$d günün %1$d günü yazıldı</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d özellik</item>
+        <item quantity="other">%1$d özellik</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%2$d özellikten %1$d</item>
+        <item quantity="other">%2$d özellikten %1$d</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s, %3$d özellikten %2$d olarak kaydedildi. Yalnızca özellik veya yalnızca metin seçin.</item>
+        <item quantity="other">%1$s, %3$d özellikten %2$d olarak kaydedildi. Yalnızca özellik veya yalnızca metin seçin.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">ve %1$d tane daha</item>
+        <item quantity="other">ve %1$d tane daha</item>
+    </plurals>
 </resources>

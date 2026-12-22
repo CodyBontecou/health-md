@@ -1390,4 +1390,237 @@
     <string name="onboarding_daily_own_it">Legyen a tiéd</string>
     <string name="onboarding_daily_timeline_lifetime">Ma · A Google Play egyszer terheli meg a kártyád, utána bekapcsolnak a napi jegyzetek</string>
     <string name="onboarding_daily_buy_lifetime">Örökös megvásárlása · %1$s</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">Frissítve %1$s perccel ezelőtt</item>
+        <item quantity="other">Frissítve %1$s perccel ezelőtt</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">Frissítve %1$s órával ezelőtt</item>
+        <item quantity="other">Frissítve %1$s órával ezelőtt</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s widget telepítve</item>
+        <item quantity="other">%1$s widget telepítve</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">%1$d ingyenes export maradt</item>
+        <item quantity="other">%1$d ingyenes export maradt</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d nap nem lett exportálva</item>
+        <item quantity="other">%1$d nap nem lett exportálva</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d nap</item>
+        <item quantity="other">%1$s: %2$d nap</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%1$d/%2$d mérőszám engedélyezve</item>
+        <item quantity="other">%1$d/%2$d mérőszám engedélyezve</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">Engedélyezve • %1$d mérőszám</item>
+        <item quantity="other">Engedélyezve • %1$d mérőszám</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d mérőszám kiválasztva</item>
+        <item quantity="other">%1$d mérőszám kiválasztva</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">A Health.md %1$d függőben lévő ütemezett dátumot talált: %2$s. Ha az ütemezett exportok kimaradtak, mert a telefon újraindítás után zárolva volt, hiányzott a háttérhozzáférés, vagy a Health Connect nem volt elérhető, a Health.md most újra megpróbálhatja pontosan ezeket a dátumokat, amíg az alkalmazás nyitva van és a telefon fel van oldva. Adj háttérhozzáférést, hogy elkerüld a további kimaradásokat.</item>
+        <item quantity="other">A Health.md %1$d függőben lévő ütemezett dátumot talált: %2$s. Ha az ütemezett exportok kimaradtak, mert a telefon újraindítás után zárolva volt, hiányzott a háttérhozzáférés, vagy a Health Connect nem volt elérhető, a Health.md most újra megpróbálhatja pontosan ezeket a dátumokat, amíg az alkalmazás nyitva van és a telefon fel van oldva. Adj háttérhozzáférést, hogy elkerüld a további kimaradásokat.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d művelet</item>
+        <item quantity="other">%1$s: %2$d művelet</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d/%2$d csomag</item>
+        <item quantity="other">%1$d/%2$d csomag</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d típus</item>
+        <item quantity="other">%d típus</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d mérőszám kiválasztva</item>
+        <item quantity="other">%d mérőszám kiválasztva</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… még %1$d</item>
+        <item quantity="other">… még %1$d</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d jegyzet kész. Koppints egy napra az előnézethez.</item>
+        <item quantity="other">%d jegyzet kész. Koppints egy napra az előnézethez.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">%1$d jegyzet mentése ide: %2$s</item>
+        <item quantity="other">%1$d jegyzet mentése ide: %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">%1$d nap küldése ide: %2$s</item>
+        <item quantity="other">%1$d nap küldése ide: %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d jegyzet mentve ide: %2$s</item>
+        <item quantity="other">%1$d jegyzet mentve ide: %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">Használja: %1$s</item>
+        <item quantity="other">Használja: %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… %d mérőszám naponta</item>
+        <item quantity="other">… %d mérőszám naponta</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">%1$d mérőszámot ír ide: %2$s</item>
+        <item quantity="other">%1$d mérőszámot ír ide: %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">Legfeljebb %1$d kérésfejlécet állíthatsz be.</item>
+        <item quantity="other">Legfeljebb %1$d kérésfejlécet állíthatsz be.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%1$d/%2$d nap exportálva: %3$s</item>
+        <item quantity="other">%1$d/%2$d nap exportálva: %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d nap</item>
+        <item quantity="other">%1$d/%2$d nap</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d fájl</item>
+        <item quantity="other">%1$d fájl</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">Sikertelen dátumok: %1$s, +%2$d további</item>
+        <item quantity="other">Sikertelen dátumok: %1$s, +%2$d további</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">+%1$d további</item>
+        <item quantity="other">+%1$d további</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">Az újrapróbálás %1$d sikertelen dátummal fejeződött be.</item>
+        <item quantity="other">Az újrapróbálás %1$d sikertelen dátummal fejeződött be.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d sikertelen dátum</item>
+        <item quantity="other">%1$d sikertelen dátum</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d befejezetlen pillanatkép-művelet</item>
+        <item quantity="other">%1$d befejezetlen pillanatkép-művelet</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">nap</item>
+        <item quantity="other">nap</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">óra</item>
+        <item quantity="other">óra</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">perc</item>
+        <item quantity="other">perc</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">hét</item>
+        <item quantity="other">hét</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">Minden futás a tegnapi napig tartó elmúlt %1$d napot exportálja.</item>
+        <item quantity="other">Minden futás a tegnapi napig tartó elmúlt %1$d napot exportálja.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">A helyreállítás %1$d/%2$d dátumot exportált.</item>
+        <item quantity="other">A helyreállítás %1$d/%2$d dátumot exportált.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d dátum továbbra is függőben van.</item>
+        <item quantity="other">%1$d dátum továbbra is függőben van.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%1$d/%2$d nap exportálva</item>
+        <item quantity="other">%1$d/%2$d nap exportálva</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%1$d/%2$d nap exportálva. Jelenlegi dátum: %3$s</item>
+        <item quantity="other">%1$d/%2$d nap exportálva. Jelenlegi dátum: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%1$d/%2$d nyers pillanatkép-művelet befejezve: %3$s – %4$s</item>
+        <item quantity="other">%1$d/%2$d nyers pillanatkép-művelet befejezve: %3$s – %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">Sikertelen dátumok: %1$s, +%2$d további dátum</item>
+        <item quantity="other">Sikertelen dátumok: %1$s, +%2$d további dátum</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d nap nem lett exportálva</item>
+        <item quantity="other">%1$d nap nem lett exportálva</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d nap</item>
+        <item quantity="other">%1$s: %2$d nap</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d elem</item>
+        <item quantity="other">%1$d elem</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d nap</item>
+        <item quantity="other">%1$d nap</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d nap</item>
+        <item quantity="other">%1$d/%2$d nap</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d fájl</item>
+        <item quantity="other">%1$d fájl</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">Előnézet a legutóbbi %1$d adatot tartalmazó napról. A teljes export minden kiválasztott dátumra lefut.</item>
+        <item quantity="other">Előnézet a legutóbbi %1$d adatot tartalmazó napról. A teljes export minden kiválasztott dátumra lefut.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d nap</item>
+        <item quantity="other">%1$d / %2$d nap</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d nap exportálva</item>
+        <item quantity="other">%1$d/%2$d nap exportálva</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d nap feltöltve</item>
+        <item quantity="other">%1$d/%2$d nap feltöltve</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">Befejezetlen pillanatkép-műveletek: %1$d</item>
+        <item quantity="other">Befejezetlen pillanatkép-műveletek: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d művelet</item>
+        <item quantity="other">%1$s: %2$d művelet</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">Pillanatkép-műveletek: %1$d / %2$d művelet</item>
+        <item quantity="other">Pillanatkép-műveletek: %1$d / %2$d művelet</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">Befejezett pillanatkép-műveletek: %1$d/%2$d</item>
+        <item quantity="other">Befejezett pillanatkép-műveletek: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s hiány</item>
+        <item quantity="other">%1$s hiány</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">nap itt: %1$s</item>
+        <item quantity="other">nap itt: %1$s</item>
+    </plurals>
 </resources>

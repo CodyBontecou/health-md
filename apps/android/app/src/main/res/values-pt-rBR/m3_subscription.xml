@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">Semanal</string>
     <string name="m3_subscription_value_yearly">Anual</string>
     <string name="m3_subscription_value_lifetime">Vitalício · compra única</string>
-    <string name="m3_subscription_row_billing_date">Próxima data de cobrança</string>
+    <string name="m3_subscription_row_billing_date">Renova em</string>
     <string name="m3_subscription_value_billing_date">Exibida no Google Play</string>
-    <string name="m3_subscription_row_access_until">Acesso até</string>
+    <string name="m3_subscription_row_access_until">Termina em</string>
     <string name="m3_subscription_row_billed_by">Cobrado por</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Inclui</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">Exportações ilimitadas · notas diárias agendadas e automações · relatórios clínicos · exportações pela healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Os agendamentos continuam ativos, então cada execução agendada é registrada como precisando de acesso. Desative-os em Automações se preferir não ver esses avisos.</string>
     <string name="m3_subscription_play_subscriptions">Assinaturas do Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Mudar para vitalício</string>
 </resources>

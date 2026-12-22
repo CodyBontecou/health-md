@@ -62,4 +62,13 @@
     <string name="m3_profiles_editor_entry_rules_note">지표별 항목 규칙은 이 자동화의 개별 항목 페이지에서 편집하세요.</string>
     <string name="m3_profiles_editor_overlap">%1$s과(와) 겹칩니다. 나중에 실행한 내용이 이전 내용을 덮어씁니다. 서로 분리하려면 다른 폴더나 파일 이름 템플릿을 선택하세요.</string>
     <string name="m3_profiles_editor_create">만들기</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">%1$d개 사용 중</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="other">지표 %1$d개</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="other">카테고리 %1$d개</item>
+    </plurals>
 </resources>

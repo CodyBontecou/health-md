@@ -419,4 +419,106 @@
     <string name="obsidian_preview_rollup_only">This chart needs Health.md roll-up summaries.</string>
     <string name="obsidian_preview_multi_day_only">This chart compares several days; this note has one.</string>
     <string name="obsidian_preview_needs_samples">This chart needs sample rows this note doesn’t include.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Eksportér %1$d dag?</item>
+        <item quantity="other">Eksportér %1$d dage?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">Eksportér %1$d dag</item>
+        <item quantity="other">Eksportér %1$d dage</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Dette skriver omkring %1$d fil og kan tage flere minutter. Hold Health.md åben, indtil det er færdigt. Færdige dage bevares, hvis du stopper.</item>
+        <item quantity="other">Dette skriver omkring %1$d filer og kan tage flere minutter. Hold Health.md åben, indtil det er færdigt. Færdige dage bevares, hvis du stopper.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">den seneste %1$d dag</item>
+        <item quantity="other">de seneste %1$d dage</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d måling</item>
+        <item quantity="other">%1$d målinger</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d dag skrevet</item>
+        <item quantity="other">%1$d dage skrevet</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d hul</item>
+        <item quantity="other">%1$d huller</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d element skal gennemses.</item>
+        <item quantity="other">%d elementer skal gennemses.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">Hver %1$d. dag kl. %2$s</item>
+        <item quantity="other">Hver %1$d. dag kl. %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">Hver %1$d. uge kl. %2$s</item>
+        <item quantity="other">Hver %1$d. uge kl. %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">Hver %1$d. måned kl. %2$s</item>
+        <item quantity="other">Hver %1$d. måned kl. %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d uge</item>
+        <item quantity="other">%1$d uger</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d måned</item>
+        <item quantity="other">%1$d måneder</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">Hvert %1$d. minut</item>
+        <item quantity="other">Hvert %1$d. minut</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d mappe</item>
+        <item quantity="other">%1$d mapper</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Cirka %1$d fil</item>
+        <item quantity="other">Cirka %1$d filer</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d fil</item>
+        <item quantity="other">%1$d filer</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">Eksportér %1$d dag</item>
+        <item quantity="other">Eksportér %1$d dage</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d af %2$d dag skrevet</item>
+        <item quantity="other">%1$d af %2$d dage skrevet</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d egenskab</item>
+        <item quantity="other">%1$d egenskaber</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d af %2$d egenskab</item>
+        <item quantity="other">%1$d af %2$d egenskaber</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s er gemt som %2$d af %3$d egenskab. Vælg kun egenskab eller kun tekst.</item>
+        <item quantity="other">%1$s er gemt som %2$d af %3$d egenskaber. Vælg kun egenskab eller kun tekst.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">og %1$d mere</item>
+        <item quantity="other">og %1$d mere</item>
+    </plurals>
 </resources>

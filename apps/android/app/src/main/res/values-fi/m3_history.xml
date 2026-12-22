@@ -3,4 +3,8 @@
     <string name="m3_history_status_success">Onnistui</string>
     <string name="m3_history_status_partial">Osittainen</string>
     <string name="m3_history_status_failed">Epäonnistui</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="one">%1$d/%2$d tilannevedostoiminto</item>
+        <item quantity="other">%1$d/%2$d tilannevedostoimintoa</item>
+    </plurals>
 </resources>

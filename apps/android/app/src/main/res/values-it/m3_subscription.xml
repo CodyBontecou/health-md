@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Settimanale</string>
     <string name="m3_subscription_value_yearly">Annuale</string>
     <string name="m3_subscription_value_lifetime">A vita · acquisto singolo</string>
-    <string name="m3_subscription_row_billing_date">Prossima data di fatturazione</string>
+    <string name="m3_subscription_row_billing_date">Rinnovo</string>
     <string name="m3_subscription_value_billing_date">Mostrata in Google Play</string>
-    <string name="m3_subscription_row_access_until">Accesso fino al</string>
+    <string name="m3_subscription_row_access_until">Termina</string>
     <string name="m3_subscription_row_billed_by">Fatturato da</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Include</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Esportazioni illimitate · note giornaliere programmate e automazioni · report per il medico · esportazioni con la CLI healthmd</string>
     <string name="m3_subscription_paused_schedule_note">Le programmazioni restano attive, quindi ogni esecuzione programmata viene registrata come bisognosa di accesso. Disattivale in Automazioni se non vuoi vedere questi avvisi.</string>
     <string name="m3_subscription_play_subscriptions">Abbonamenti Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Passa a Lifetime</string>
 </resources>

@@ -62,4 +62,19 @@
     <string name="m3_profiles_editor_entry_rules_note">Modifica le regole delle voci per metrica nella pagina Voci singole di questa automazione.</string>
     <string name="m3_profiles_editor_overlap">Si sovrappone a %1$s: le esecuzioni successive sovrascrivono le precedenti. Scegli una cartella o un modello di nome file diverso per tenerle separate.</string>
     <string name="m3_profiles_editor_create">Crea</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d attiva</item>
+        <item quantity="many">%1$d attive</item>
+        <item quantity="other">%1$d attive</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d metrica</item>
+        <item quantity="many">%1$d metriche</item>
+        <item quantity="other">%1$d metriche</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d categoria</item>
+        <item quantity="many">%1$d categorie</item>
+        <item quantity="other">%1$d categorie</item>
+    </plurals>
 </resources>

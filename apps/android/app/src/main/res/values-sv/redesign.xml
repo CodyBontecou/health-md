@@ -419,4 +419,90 @@
     <string name="obsidian_preview_rollup_only">Det här diagrammet kräver sammanfattningar från Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Det här diagrammet jämför flera dagar, men anteckningen har bara en.</string>
     <string name="obsidian_preview_needs_samples">Det här diagrammet kräver provrader som den här anteckningen inte innehåller.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Exportera %1$d dag?</item>
+        <item quantity="other">Exportera %1$d dagar?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">Exportera %1$d dag</item>
+        <item quantity="other">Exportera %1$d dagar</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Detta skriver cirka %1$d fil och kan ta flera minuter. Håll Health.md öppet tills det är klart. Slutförda dagar behålls om du avbryter.</item>
+        <item quantity="other">Detta skriver cirka %1$d filer och kan ta flera minuter. Håll Health.md öppet tills det är klart. Slutförda dagar behålls om du avbryter.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">senaste %1$d dagen</item>
+        <item quantity="other">senaste %1$d dagarna</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d mätvärde</item>
+        <item quantity="other">%1$d mätvärden</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d dag skriven</item>
+        <item quantity="other">%1$d dagar skrivna</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d lucka</item>
+        <item quantity="other">%1$d luckor</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d objekt behöver ses över.</item>
+        <item quantity="other">%d objekt behöver ses över.</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d vecka</item>
+        <item quantity="other">%1$d veckor</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d månad</item>
+        <item quantity="other">%1$d månader</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d mapp</item>
+        <item quantity="other">%1$d mappar</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Cirka %1$d fil</item>
+        <item quantity="other">Cirka %1$d filer</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d fil</item>
+        <item quantity="other">%1$d filer</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">Exportera %1$d dag</item>
+        <item quantity="other">Exportera %1$d dagar</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d av %2$d dag skriven</item>
+        <item quantity="other">%1$d av %2$d dagar skrivna</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d egenskap</item>
+        <item quantity="other">%1$d egenskaper</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d av %2$d egenskap</item>
+        <item quantity="other">%1$d av %2$d egenskaper</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s sparas som %2$d av %3$d egenskap. Välj endast egenskap eller text.</item>
+        <item quantity="other">%1$s sparas som %2$d av %3$d egenskaper. Välj endast egenskap eller text.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">och %1$d till</item>
+        <item quantity="other">och %1$d till</item>
+    </plurals>
 </resources>

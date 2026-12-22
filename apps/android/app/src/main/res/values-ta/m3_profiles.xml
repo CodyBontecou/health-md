@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">ஒவ்வொரு அளவீட்டுக்கான பதிவு விதிகளை இந்த தானியக்கத்தின் தனிப்பட்ட பதிவுகள் பக்கத்தில் திருத்தவும்.</string>
     <string name="m3_profiles_editor_overlap">%1$s உடன் ஒன்றுபடுகிறது: பின்வரும் இயக்கங்கள் முந்தையவற்றை மேலெழுதும். தனியாக வைக்க வேறு கோப்புறை அல்லது கோப்புப் பெயர் வார்ப்புருவைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="m3_profiles_editor_create">உருவாக்கு</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d இயக்கப்பட்டது</item>
+        <item quantity="other">%1$d இயக்கப்பட்டவை</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d அளவீடு</item>
+        <item quantity="other">%1$d அளவீடுகள்</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d வகை</item>
+        <item quantity="other">%1$d வகைகள்</item>
+    </plurals>
 </resources>

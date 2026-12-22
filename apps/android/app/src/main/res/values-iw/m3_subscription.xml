@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">שבועי</string>
     <string name="m3_subscription_value_yearly">שנתי</string>
     <string name="m3_subscription_value_lifetime">לכל החיים · רכישה חד-פעמית</string>
-    <string name="m3_subscription_row_billing_date">מועד החיוב הבא</string>
+    <string name="m3_subscription_row_billing_date">מתחדש</string>
     <string name="m3_subscription_value_billing_date">מוצג ב-Google Play</string>
-    <string name="m3_subscription_row_access_until">גישה עד</string>
+    <string name="m3_subscription_row_access_until">מסתיים</string>
     <string name="m3_subscription_row_billed_by">מחויב דרך</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">כולל</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">ייצוא ללא הגבלה · הערות יומיות מתוזמנות ואוטומציות · דוחות לרופאים · ייצוא healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">התזמונים נשארים פעילים, ולכן כל הרצה מתוזמנת נרשמת כזקוקה לגישה. כבו אותם באוטומציות אם אינכם רוצים לראות את ההודעות.</string>
     <string name="m3_subscription_play_subscriptions">מנויי Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">מעבר לגישה לכל החיים</string>
 </resources>

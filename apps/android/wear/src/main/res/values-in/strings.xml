@@ -48,4 +48,12 @@
     <string name="wear_short_average_hr">DJ rata-rata</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="other">Diperbarui %1$d menit lalu</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="other">Diperbarui %1$d jam lalu</item>
+    </plurals>
 </resources>

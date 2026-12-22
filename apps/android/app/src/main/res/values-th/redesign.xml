@@ -419,4 +419,90 @@
     <string name="obsidian_preview_rollup_only">แผนภูมินี้ต้องใช้สรุปรวมของ Health.md</string>
     <string name="obsidian_preview_multi_day_only">แผนภูมินี้เปรียบเทียบหลายวัน แต่โน้ตนี้มีเพียงวันเดียว</string>
     <string name="obsidian_preview_needs_samples">แผนภูมินี้ต้องใช้แถวข้อมูลตัวอย่างที่โน้ตนี้ไม่มี</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="large_export_title">
+        <item quantity="other">ส่งออก %1$d วันไหม</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="other">ส่งออก %1$d วัน</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="other">การดำเนินการนี้จะเขียนไฟล์ประมาณ %1$d ไฟล์ และอาจใช้เวลาหลายนาที โปรดเปิด Health.md ไว้จนกว่าจะเสร็จ วันที่เสร็จแล้วจะยังคงอยู่หากคุณหยุด</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="other">%1$d วันที่ผ่านมา</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="other">%1$d เมตริก</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="other">เขียนแล้ว %1$d วัน</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="other">%1$d ช่องว่าง</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="other">%d รายการที่ต้องตรวจสอบ</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="other">%1$s ส่งกลับ %2$s %3$s ครั้ง</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="other">%1$s ล้มเหลว %3$s ครั้ง: %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="other">ทุก %1$d วัน เวลา %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="other">ทุก %1$d สัปดาห์ เวลา %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="other">ทุก %1$d เดือน เวลา %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="other">%1$d สัปดาห์</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="other">%1$d เดือน</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="other">ทุก %1$d นาที</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="other">ทุก %1$d ชั่วโมง</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="other">%1$d โฟลเดอร์</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="other">ประมาณ %1$d ไฟล์</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="other">%1$d ไฟล์</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="other">ส่งออก %1$d วัน</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="other">เขียนแล้ว %1$d จาก %2$d วัน</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">%1$d พร็อพเพอร์ตี้</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">%1$d จาก %2$d พร็อพเพอร์ตี้</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s ถูกบันทึกเป็น %2$d จาก %3$d พร็อพเพอร์ตี้ เลือกพร็อพเพอร์ตี้หรือข้อความเท่านั้น</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">และอีก %1$d</item>
+    </plurals>
 </resources>

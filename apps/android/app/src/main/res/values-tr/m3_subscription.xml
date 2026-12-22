@@ -16,9 +16,9 @@
     <string name="m3_subscription_value_weekly">Haftalık</string>
     <string name="m3_subscription_value_yearly">Yıllık</string>
     <string name="m3_subscription_value_lifetime">Ömür boyu · tek seferlik satın alma</string>
-    <string name="m3_subscription_row_billing_date">Sonraki faturalama tarihi</string>
+    <string name="m3_subscription_row_billing_date">Yenilenme</string>
     <string name="m3_subscription_value_billing_date">Google Play\'de gösterilir</string>
-    <string name="m3_subscription_row_access_until">Erişim bitiş tarihi</string>
+    <string name="m3_subscription_row_access_until">Bitiş</string>
     <string name="m3_subscription_row_billed_by">Faturalayan</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Kapsam</string>
@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Sınırsız dışa aktarma · zamanlanmış günlük notlar ve otomasyonlar · klinisyen raporları · healthmd CLI dışa aktarmaları</string>
     <string name="m3_subscription_paused_schedule_note">Zamanlamalar açık kalır, bu yüzden her zamanlanmış çalıştırma erişim gerektirdiği için kaydedilir. Bu bildirimleri görmek istemiyorsanız Otomasyonlar\'dan kapatın.</string>
     <string name="m3_subscription_play_subscriptions">Google Play abonelikleri</string>
+    <string name="m3_subscription_switch_to_lifetime">Ömür boyu plana geç</string>
 </resources>

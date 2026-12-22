@@ -48,4 +48,12 @@
     <string name="wear_short_average_hr">HR เฉลี่ย</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="other">อัปเดตเมื่อ %1$d นาทีที่แล้ว</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="other">อัปเดตเมื่อ %1$d ชั่วโมงที่แล้ว</item>
+    </plurals>
 </resources>

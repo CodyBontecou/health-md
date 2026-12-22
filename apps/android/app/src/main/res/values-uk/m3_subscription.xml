@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">Щотижня</string>
     <string name="m3_subscription_value_yearly">Щороку</string>
     <string name="m3_subscription_value_lifetime">Назавжди · разова покупка</string>
-    <string name="m3_subscription_row_billing_date">Дата наступного списання</string>
+    <string name="m3_subscription_row_billing_date">Поновлення</string>
     <string name="m3_subscription_value_billing_date">Указана в Google Play</string>
-    <string name="m3_subscription_row_access_until">Доступ до</string>
+    <string name="m3_subscription_row_access_until">Завершується</string>
     <string name="m3_subscription_row_billed_by">Оплата через</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">Включає</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">Необмежений експорт · щоденні нотатки за розкладом і автоматизації · звіти для лікаря · експорт через healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Розклади залишаються ввімкненими, тому кожен запуск за розкладом записується в журнал як такий, що потребує доступу. Якщо не хочете бачити ці сповіщення, вимкніть розклади в розділі «Автоматизації».</string>
     <string name="m3_subscription_play_subscriptions">Підписки Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Перейти на довічну</string>
 </resources>

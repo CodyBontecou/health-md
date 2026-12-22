@@ -48,4 +48,14 @@
     <string name="wear_short_average_hr">சராசரி HR</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="one">%1$d நிமிடத்துக்கு முன் புதுப்பிக்கப்பட்டது</item>
+        <item quantity="other">%1$d நிமிடங்களுக்கு முன் புதுப்பிக்கப்பட்டது</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="one">%1$d மணிநேரத்துக்கு முன் புதுப்பிக்கப்பட்டது</item>
+        <item quantity="other">%1$d மணிநேரங்களுக்கு முன் புதுப்பிக்கப்பட்டது</item>
+    </plurals>
 </resources>

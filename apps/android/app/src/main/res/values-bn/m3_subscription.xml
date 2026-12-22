@@ -17,9 +17,9 @@
     <string name="m3_subscription_value_weekly">সাপ্তাহিক</string>
     <string name="m3_subscription_value_yearly">বার্ষিক</string>
     <string name="m3_subscription_value_lifetime">লাইফটাইম · একবারের কেনাকাটা</string>
-    <string name="m3_subscription_row_billing_date">পরবর্তী বিলিংয়ের তারিখ</string>
+    <string name="m3_subscription_row_billing_date">নবায়ন হবে</string>
     <string name="m3_subscription_value_billing_date">Google Play-তে দেখানো হয়</string>
-    <string name="m3_subscription_row_access_until">অ্যাক্সেস শেষের তারিখ</string>
+    <string name="m3_subscription_row_access_until">শেষ হবে</string>
     <string name="m3_subscription_row_billed_by">বিল করে</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">অন্তর্ভুক্ত</string>
@@ -67,4 +67,5 @@
     <string name="m3_subscription_paused_body">সীমাহীন এক্সপোর্ট · নির্ধারিত দৈনিক নোট ও অটোমেশন · চিকিৎসকের প্রতিবেদন · healthmd CLI এক্সপোর্ট</string>
     <string name="m3_subscription_paused_schedule_note">শিডিউল চালু থাকে, তাই প্রতিটি নির্ধারিত রান অ্যাক্সেস প্রয়োজন হিসেবে লগ হয়। এই নোটিস দেখতে না চাইলে অটোমেশনে গিয়ে এগুলো বন্ধ করুন।</string>
     <string name="m3_subscription_play_subscriptions">Google Play সাবস্ক্রিপশন</string>
+    <string name="m3_subscription_switch_to_lifetime">লাইফটাইমে পরিবর্তন করুন</string>
 </resources>
