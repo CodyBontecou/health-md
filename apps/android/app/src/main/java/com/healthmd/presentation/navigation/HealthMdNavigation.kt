@@ -32,6 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -1364,6 +1366,7 @@ internal object FloatingTabBarTags {
 }
 
 /** iOS `FloatingTabBar`: the tab capsule and the round Export now button, centered. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun FloatingTabBar(
     destinations: List<NavDestination>,
@@ -1391,6 +1394,8 @@ private fun FloatingTabBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // Argent and adb read the tags as resource ids in debug and e2e builds.
+            .then(if (BuildConfig.DEBUG) Modifier.semantics { testTagsAsResourceId = true } else Modifier)
             .testTag(FloatingTabBarTags.BAR)
             .padding(horizontal = GlassMetrics.screenMargin)
             .padding(top = Spacing.xs, bottom = GlassMetrics.tabBarBottomGap),
