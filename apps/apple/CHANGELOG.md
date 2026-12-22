@@ -25,6 +25,7 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 - Your subscription now shows "Renews" with the date when auto-renew is on, and "Ends" with the date when it's off.
 
 ### Fixed
+- Exports from iPhone to a Mac running Health.md 4.0.1 failed every time after the iPhone updated to 4.1.1. They work again without updating the Mac, unless you set a filename prefix.
 - Fixed a crash on iPhone that could happen when the Mac app connected after earlier exports had failed.
 - The widget and Apple Watch no longer count your sleep twice when more than one app or device recorded the same night.
 - The Terms of Use in other languages now match the current English terms.
