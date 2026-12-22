@@ -740,24 +740,10 @@ fun ExportScreen(
             }
             profileSelector?.invoke()
         } else if (onBack != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = AppColors.textPrimary,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.export_now_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = AppColors.textPrimary,
-                )
-            }
+            com.healthmd.presentation.common.SubScreenTopBar(
+                title = stringResource(R.string.export_now_title),
+                onBack = onBack,
+            )
         } else {
         Spacer(modifier = Modifier.height(Spacing.md))
         }

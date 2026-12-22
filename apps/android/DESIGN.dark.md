@@ -418,9 +418,17 @@ components:
     padding: 20px
   list-group:
     backgroundColor: "{colors.background-200}"
-    outerRadius: 20px
-    innerRadius: 4px
-    gap: 2px
+    outerRadius: 26px
+    innerRadius: 0px
+    gap: 1px
+    rowMinHeight: 48px
+    rowWithSubtitleMinHeight: 58px
+  top-bar:
+    titleTypography: "{typography.heading-16}"
+    titleAlign: center
+    backButtonSize: 46px
+    backButtonBackground: "{colors.background-200}"
+    rounded: "{rounded.full}"
   floating-tab-bar:
     backgroundColor: "#28282F"
     borderColor: "#2E2E36"
@@ -475,7 +483,7 @@ UI copy uses Inter (bundled, SIL OFL), the open-licence face closest to iOS’s 
 
 ## Layout
 
-Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 16px side gutter; cards use 20px padding (16px compact). Group settings rows in list groups whose first and last rows take 20px outer corners and inner rows 4px corners with 2px gaps. Breakpoints are `sm` 401px, `md` 601px, `lg` 961px, `xl` 1200px and `2xl` 1400px: below `md` the app uses the floating tab bar with the round Export now button; from `md` up it uses a navigation rail with the Export now button at the top of the rail, the Archive shows the calendar beside the selected day, and single-column screens such as Automations and Settings center at a readable 840px width.
+Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 16px side gutter; cards use 20px padding (16px compact). Group settings rows as iOS does: one card per group with 26px outer corners, square inner corners and a 1px hairline of the page color between rows; rows are 48px tall (58px with a subtitle) with the value right-aligned before a chevron, under a small 13px semibold section label in secondary text. A choice with more options than fit in one row is a menu row (the title, the chosen value and an up/down chevron) that opens a menu, like Output’s Destination. Pushed screens share one top bar: a 46px round Back button and a centered 17px semibold title, with actions such as Save as glass pills at the end. Breakpoints are `sm` 401px, `md` 601px, `lg` 961px, `xl` 1200px and `2xl` 1400px: below `md` the app uses the floating tab bar with the round Export now button; from `md` up it uses a navigation rail with the Export now button at the top of the rail, the Archive shows the calendar beside the selected day, and single-column screens such as Automations and Settings center at a readable 840px width.
 
 ### Android text and display scaling
 

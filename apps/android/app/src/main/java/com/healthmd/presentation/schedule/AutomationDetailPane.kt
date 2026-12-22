@@ -1,5 +1,9 @@
 package com.healthmd.presentation.schedule
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.size
+import com.healthmd.presentation.theme.glassPanelShadow
+import androidx.compose.material3.Button
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -245,12 +249,13 @@ private fun AutomationDetailContent(
         Column(
             Modifier
                 .fillMaxWidth()
+                .glassPanelShadow(RoundedCornerShape(GeistRadii.large))
                 .clip(RoundedCornerShape(GeistRadii.large))
                 .background(colors.background200)
-                .padding(start = GeistSpacing.space6 - GeistSpacing.space1, end = GeistSpacing.space6 - GeistSpacing.space1, top = GeistSpacing.space6 - GeistSpacing.space1, bottom = GeistSpacing.space2),
-            verticalArrangement = Arrangement.spacedBy(GeistSpacing.space2),
+                .padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = GeistSpacing.space1),
+            verticalArrangement = Arrangement.spacedBy(GeistSpacing.space1),
         ) {
-            Text(stringResource(R.string.automation_section_automation), style = GeistType.label12, color = colors.secondary)
+            Text(stringResource(R.string.automation_section_automation), style = GeistType.button12, color = colors.secondary)
             Text(
                 automationSummary(
                     settings = settings,
@@ -258,10 +263,11 @@ private fun AutomationDetailContent(
                     destination = AutomationSentence.destination(profile, LocalAppFolderName.current)
                         ?: stringResource(R.string.automation_destination_selected_folder),
                     sends = profile.target != ExportTarget.DEVICE_FOLDER,
-                    tokenStyle = SpanStyle(color = colors.brandPrimary, fontWeight = FontWeight.Medium),
+                    // iOS: the chosen values in semibold primary text inside secondary copy.
+                    tokenStyle = SpanStyle(color = colors.primary, fontWeight = FontWeight.SemiBold),
                 ),
                 style = GeistType.copy18,
-                color = colors.secondary,
+                color = colors.gray.c800,
             )
             TextButton(onClick = onCompose, modifier = Modifier.testTag(AutomationDetailTags.EDIT_SENTENCE)) {
                 Text(stringResource(R.string.composer_edit_sentence) + " →", style = GeistType.button14, color = colors.brandPrimary)
@@ -338,7 +344,7 @@ private fun AutomationDetailContent(
             },
             Triple(stringResource(R.string.automation_detail_schedule), scheduleShortLabel(entry), onOpenSchedule),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             rows.forEachIndexed { index, (title, value, onClick) ->
                 DetailRow(groupRowShape(index, rows.size), title, value, onClick)
             }
@@ -375,16 +381,20 @@ private fun AutomationDetailContent(
 @Composable
 private fun DetailAction(label: String, onClick: () -> Unit, modifier: Modifier) {
     val colors = LocalGeistColors.current
-    FilledTonalButton(
+    // iOS: a white glass pill with primary text.
+    Button(
         onClick = onClick,
         shape = CircleShape,
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.background200,
+            contentColor = colors.primary,
         ),
-        modifier = modifier.heightIn(min = GeistSizes.minimumTouchTarget),
+        elevation = null,
+        modifier = modifier
+            .heightIn(min = GeistSizes.minimumTouchTarget)
+            .glassPanelShadow(CircleShape),
     ) {
-        Text(label, style = GeistType.button14, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(label, style = GeistType.button16, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
@@ -398,7 +408,7 @@ private fun DetailRow(shape: Shape, title: String, value: String, onClick: () ->
             .clip(shape)
             .background(colors.background200)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp)
+            .heightIn(min = GeistSizes.minimumTouchTarget)
             .padding(start = GeistSpacing.space4, end = GeistSpacing.space3, top = GeistSpacing.space2, bottom = GeistSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space3),
@@ -410,9 +420,15 @@ private fun DetailRow(shape: Shape, title: String, value: String, onClick: () ->
             color = colors.secondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            // The title takes the free space so the value sits by the chevron, as on iOS.
+                modifier = Modifier.widthIn(max = 200.dp),
         )
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = colors.secondary)
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.disabled,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -422,7 +438,7 @@ private fun CliSection(profileId: String) {
     val clipboard = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
     var copied by remember(profileId) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
