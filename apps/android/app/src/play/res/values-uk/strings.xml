@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="health_provider_sign_in_failed">Помилка входу в джерело здоров’я</string>
-    <string name="health_provider_connected">Підключено %s</string>
+    <string name="health_provider_sign_in_failed">Не вдалося ввійти в джерело даних про здоров’я</string>
+    <string name="health_provider_connected">Підключено: %s</string>
     <string name="health_provider_sign_in_denied">Вхід до джерела даних про здоров’я не схвалено.</string>
     <string name="health_provider_sign_in_invalid_callback">Не вдалося перевірити вхід до джерела даних про здоров’я. Повторіть спробу.</string>
     <string name="health_provider_sign_in_connection_failed">Не вдалося підключити джерело даних про здоров’я. Повторіть спробу.</string>
-    <string name="wear_settings_title">Синхронізація годинника</string>
-    <string name="wear_settings_body">Синхронізуйте мінімальні щоденні підсумки активності, сну, серця, HRV RMSSD і кисню в крові зі спареним годинником. Health.md не вимірює дані здоров’я на годиннику.</string>
+    <string name="wear_settings_title">Wear OS</string>
+    <string name="wear_settings_body">Синхронізує мінімізовані щоденні підсумки активності, сну, серця, HRV RMSSD і кисню в крові зі сполученим годинником. Health.md не вимірює дані про здоров’я на годиннику.</string>
     <string name="wear_settings_sync">Синхронізувати годинник</string>
     <string name="wear_settings_clear">Очистити дані годинника</string>
-    <string name="wear_settings_source">Джерело здоров’я: %1$s</string>
+    <string name="wear_settings_source">Джерело даних про здоров’я: %1$s</string>
     <string name="wear_settings_delivery">Доставка: %1$s · %2$s</string>
     <string name="wear_settings_attempt">Остання спроба: %1$s · %2$s</string>
     <string name="wear_settings_ack">Підтвердження годинника #%1$s: %2$s</string>
@@ -25,11 +25,11 @@
     <string name="wear_delivery_clear_requested">постійний знімок видалено; очікується підтвердження</string>
     <string name="wear_status_sent">Надіслано на доступний годинник</string>
     <string name="wear_status_queued">У черзі для офлайн-годинника</string>
-    <string name="wear_status_no_watch">Застосунок спареного годинника не знайдено</string>
+    <string name="wear_status_no_watch">Застосунок на сполученому годиннику не знайдено</string>
     <string name="wear_status_unreachable">Годинник недоступний</string>
     <string name="wear_status_permission">Потрібен дозвіл Health Connect</string>
     <string name="wear_status_unavailable">Health Connect недоступний</string>
-    <string name="wear_status_retry">Помилка синхронізації; повторіть спробу</string>
+    <string name="wear_status_retry">Помилка синхронізації; повторна спроба</string>
     <string name="wear_status_cleared">Запит очищення надіслано</string>
     <string name="wear_ack_applied">дані збережено</string>
     <string name="wear_ack_duplicate">уже збережено</string>
@@ -52,7 +52,7 @@
     <string name="health_provider_polar_summary">Тренування Polar, пристрої вимірювання пульсу, сон і активність через AccessLink.</string>
     <string name="health_provider_polar_setup_description">Для імпорту історії Polar слід використовувати Polar AccessLink OAuth. Підтримка датчиків BLE — окрема майбутня функція сеансів наживо, а не заміна експорту історії.</string>
     <string name="health_provider_whoop_summary">Відновлення, навантаження, сон, тренування та фізіологія WHOOP.</string>
-    <string name="health_provider_whoop_setup_description">Прямий імпорт WHOOP використовує WHOOP API з областями OAuth для циклів, відновлення, сну, тренувань і даних профілю.</string>
+    <string name="health_provider_whoop_setup_description">Прямий імпорт WHOOP використовує WHOOP API з областями OAuth для циклів, відновлення, сну, тренувань і вимірювань тіла.</string>
     <string name="health_provider_integration_health_connect_source">Джерело Health Connect</string>
     <string name="health_provider_integration_vendor_sdk">SDK постачальника</string>
     <string name="health_provider_integration_cloud_api">Хмарний API</string>

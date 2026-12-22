@@ -8,9 +8,9 @@
     <string name="m3_tools_direct_cli_pairing">আপনার কম্পিউটারের সাথে পেয়ার করুন</string>
     <string name="m3_tools_direct_cli_manual">ম্যানুয়ালি লিখুন</string>
     <string name="m3_tools_direct_cli_computer">পেয়ার করা কম্পিউটার</string>
-    <string name="m3_tools_direct_cli_export">এক্সপোর্ট</string>
+    <string name="m3_tools_direct_cli_export">রপ্তানি</string>
     <string name="m3_tools_clinic_title">ক্লিনিক অ্যাক্সেস</string>
-    <string name="m3_tools_clinic_intro">আপনার ক্লিনিক তার অনুমোদিত এন্ডপয়েন্টে ডেলিভারি স্পনসর করতে পারে। কী শেয়ার করবেন তা আপনি বেছে নেন। অন্যান্য এক্সপোর্ট গন্তব্যের জন্য আপনার নিজের Health.md অ্যাক্সেস প্রয়োজন।</string>
+    <string name="m3_tools_clinic_intro">আপনার ক্লিনিক তার অনুমোদিত এন্ডপয়েন্টে ডেলিভারি স্পনসর করতে পারে। কী শেয়ার করবেন তা আপনি বেছে নেন। অন্যান্য রপ্তানি গন্তব্যের জন্য আপনার নিজের Health.md অ্যাক্সেস প্রয়োজন।</string>
     <string name="m3_tools_clinic_storage_unavailable">আপনার ফোন আনলক করে আবার চেষ্টা করুন। ক্লিনিক অ্যাক্সেস নিরাপদে পড়া যায়নি।</string>
     <string name="m3_tools_clinic_fallback_name">ক্লিনিক</string>
     <string name="m3_tools_clinic_sharing">শেয়ারিং</string>

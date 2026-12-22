@@ -5,7 +5,7 @@
     <string name="m3_subscription_plan_weekly">Health.md أسبوعي</string>
     <string name="m3_subscription_plan_yearly">Health.md سنوي</string>
     <string name="m3_subscription_plan_lifetime">Health.md مدى الحياة</string>
-    <string name="m3_subscription_plan_full_access">وصول كامل إلى Health.md</string>
+    <string name="m3_subscription_plan_full_access">Health.md Full Access</string>
     <string name="m3_subscription_plan_free">الخطة المجانية</string>
     <string name="m3_subscription_status_renews">نشط · يتجدد تلقائيًا</string>
     <string name="m3_subscription_status_cancelled">ملغى · يستمر الوصول حتى نهاية الفترة المدفوعة</string>
@@ -23,7 +23,7 @@
     <string name="m3_subscription_row_billed_by">جهة الفوترة</string>
     <string name="m3_subscription_value_google_play">Google Play</string>
     <string name="m3_subscription_row_includes">يتضمن</string>
-    <string name="m3_subscription_value_includes">عمليات تصدير غير محدودة، وملاحظات يومية مجدولة، والأتمتة، وتقارير للطبيب، وعمليات التصدير عبر healthmd CLI</string>
+    <string name="m3_subscription_value_includes">عمليات تصدير غير محدودة، وملاحظات يومية مجدولة، والأتمتة، وتقارير الطبيب، وعمليات التصدير عبر healthmd CLI</string>
     <string name="m3_subscription_manage_or_cancel">الإدارة أو الإلغاء</string>
     <string name="m3_subscription_manage_in_play">الإدارة في Google Play</string>
     <string name="m3_subscription_cancel_note">يمكنك الإلغاء في أي وقت من Google Play. يستمر وصولك حتى نهاية الفترة التي دفعت مقابلها.</string>
@@ -38,10 +38,10 @@
     <string name="m3_subscription_stops_heading">ما يتوقف عند انتهاء اشتراكك</string>
     <string name="m3_subscription_stops_exports">عمليات التصدير غير المحدودة، بما فيها عمليات التصدير عبر healthmd CLI</string>
     <string name="m3_subscription_stops_automations">الملاحظات اليومية المجدولة والأتمتة</string>
-    <string name="m3_subscription_stops_reports">تقارير للطبيب</string>
+    <string name="m3_subscription_stops_reports">تقارير الطبيب</string>
     <string name="m3_subscription_keep_heading">ما تحتفظ به</string>
     <string name="m3_subscription_keep_files">كل ملاحظة صدّرتها. إنها ملفات Markdown أو CSV أو JSON عادية في المجلد الذي اخترته، وتبقى هناك.</string>
-    <string name="m3_subscription_keep_setup">إعداداتك. تبقى المقاييس والتنسيقات والوجهات والأتمتة محفوظة، وتعمل الجداول مجددًا إذا اشتركت من جديد.</string>
+    <string name="m3_subscription_keep_setup">إعداداتك. تبقى المقاييس والصيغ والوجهات والأتمتة محفوظة، وتعمل الجدولة مجددًا إذا اشتركت من جديد.</string>
     <string name="m3_subscription_continue_to_cancel">متابعة الإلغاء</string>
     <string name="m3_subscription_keep_subscription">الاحتفاظ بالاشتراك</string>
     <!-- Weekly -> Yearly offer card (Play offer switch-yearly-1y). Prices come from Google Play. -->
@@ -60,11 +60,12 @@
     <string name="m3_subscription_works_files_title">ملفاتك المصدَّرة</string>
     <string name="m3_subscription_works_files_body">ملفات Markdown أو CSV أو JSON عادية في المجلد الذي اخترته. افتحها في أي تطبيق.</string>
     <string name="m3_subscription_works_setup_title">إعداداتك محفوظة</string>
-    <string name="m3_subscription_works_setup_body">تبقى المقاييس والتنسيقات والوجهات والأتمتة كما تركتها.</string>
+    <string name="m3_subscription_works_setup_body">تبقى المقاييس والصيغ والوجهات والأتمتة كما تركتها.</string>
     <string name="m3_subscription_works_health_connect_title">الوصول إلى Health Connect</string>
     <string name="m3_subscription_works_health_connect_body">تبقى الأذونات التي منحتها كما هي. يمكنك تغييرها في Health Connect.</string>
     <string name="m3_subscription_paused_heading">متوقف مؤقتًا حتى تشترك من جديد</string>
-    <string name="m3_subscription_paused_body">عمليات تصدير غير محدودة · ملاحظات يومية مجدولة وأتمتة · تقارير للطبيب · عمليات التصدير عبر healthmd CLI</string>
-    <string name="m3_subscription_paused_schedule_note">تبقى الجداول مفعّلة، لذا يُسجَّل كل تشغيل مجدول على أنه يحتاج إلى وصول. أوقفها في الأتمتة إذا كنت لا تريد رؤية هذه الإشعارات.</string>
+    <string name="m3_subscription_paused_body">عمليات تصدير غير محدودة · ملاحظات يومية مجدولة وأتمتة · تقارير الطبيب · عمليات التصدير عبر healthmd CLI</string>
+    <string name="m3_subscription_paused_schedule_note">تبقى الجدولة مفعّلة، لذا يُسجَّل كل تشغيل مجدول على أنه يحتاج إلى وصول. أوقفها من «الأتمتة» إذا كنت لا تريد رؤية هذه الإشعارات.</string>
     <string name="m3_subscription_play_subscriptions">اشتراكات Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">التبديل إلى خطة مدى الحياة</string>
 </resources>

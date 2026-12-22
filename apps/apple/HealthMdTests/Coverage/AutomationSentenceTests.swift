@@ -575,7 +575,7 @@ final class AutomationSentenceTests: XCTestCase {
 
     /// A translation that drops a token would silently lose a user's choice.
     func testEveryLocalizedTemplateKeepsEveryToken() throws {
-        for locale in ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"] {
+        for locale in ["en", "ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko", "nl", "pa", "pt-BR", "ro", "ru", "uk", "zh-Hans"] {
             let path = try XCTUnwrap(Bundle.main.path(forResource: locale, ofType: "lproj"), locale)
             let bundle = try XCTUnwrap(Bundle(path: path))
             for key in AutomationSentence.allTemplates {

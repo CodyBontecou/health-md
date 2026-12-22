@@ -41,7 +41,7 @@
     <string name="m3_subscription_stops_reports">Дәрігерге арналған есептер</string>
     <string name="m3_subscription_keep_heading">Сізде не қалады</string>
     <string name="m3_subscription_keep_files">Экспорттаған әр жазбаңыз. Олар таңдаған қалтаңыздағы қарапайым Markdown, CSV немесе JSON файлдары және сол жерде қалады.</string>
-    <string name="m3_subscription_keep_setup">Баптауларыңыз. Көрсеткіштер, пішімдер, мақсаттар мен автоматтандырулар сақталады, ал қайта жазылсаңыз, кестелер қайта іске қосылады.</string>
+    <string name="m3_subscription_keep_setup">Баптауларыңыз. Көрсеткіштер, пішімдер, межелі орындар мен автоматтандырулар сақталады, ал қайта жазылсаңыз, кестелер қайта іске қосылады.</string>
     <string name="m3_subscription_continue_to_cancel">Бас тартуды жалғастыру</string>
     <string name="m3_subscription_keep_subscription">Жазылымды сақтау</string>
     <!-- Weekly -> Yearly offer card (Play offer switch-yearly-1y). Prices come from Google Play. -->
@@ -60,11 +60,12 @@
     <string name="m3_subscription_works_files_title">Экспортталған файлдарыңыз</string>
     <string name="m3_subscription_works_files_body">Таңдаған қалтаңыздағы қарапайым Markdown, CSV немесе JSON. Оларды кез келген қолданбада ашыңыз.</string>
     <string name="m3_subscription_works_setup_title">Баптауларыңыз сақталған</string>
-    <string name="m3_subscription_works_setup_body">Көрсеткіштер, пішімдер, мақсаттар мен автоматтандырулар сіз қалдырған күйінде қалады.</string>
-    <string name="m3_subscription_works_health_connect_title">Health Connect қолжетімділігі</string>
-    <string name="m3_subscription_works_health_connect_body">Берген рұқсаттарыңыз сол күйінде қалады. Оларды Health Connect-те өзгертіңіз.</string>
+    <string name="m3_subscription_works_setup_body">Көрсеткіштер, пішімдер, межелі орындар мен автоматтандырулар сіз қалдырған күйінде қалады.</string>
+    <string name="m3_subscription_works_health_connect_title">Health Connect деректеріне қол жеткізу</string>
+    <string name="m3_subscription_works_health_connect_body">Берген рұқсаттарыңыз сол күйінде қалады. Оларды Health Connect қолданбасында өзгертіңіз.</string>
     <string name="m3_subscription_paused_heading">Қайта жазылғанша кідіртілді</string>
     <string name="m3_subscription_paused_body">Шексіз экспорт · жоспарланған күнделікті жазбалар мен автоматтандырулар · дәрігерге арналған есептер · healthmd CLI экспорттары</string>
     <string name="m3_subscription_paused_schedule_note">Кестелер қосулы қалады, сондықтан әр жоспарланған іске қосу қолжетімділік қажет деп журналға жазылады. Бұл хабарландыруларды көргіңіз келмесе, оларды Автоматтандырулар бөлімінде өшіріңіз.</string>
     <string name="m3_subscription_play_subscriptions">Google Play жазылымдары</string>
+    <string name="m3_subscription_switch_to_lifetime">Өмір бойы қолжетімділікке ауысу</string>
 </resources>

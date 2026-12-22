@@ -14,21 +14,21 @@
     <string name="status_disconnected">Verbroken</string>
     <string name="health_access_missing_badge">Geen toegang: %1$s</string>
     <string name="health_access_missing_title">Sommige geselecteerde gegevens kunnen niet worden gelezen</string>
-    <string name="health_access_missing_message">Health Connect heeft Health.md geen toegang gegeven tot %1$s, dus die metingen ontbreken in je export. Geef toegang en exporteer opnieuw.</string>
+    <string name="health_access_missing_message">Health Connect heeft Health.md geen toegang gegeven tot %1$s, dus die meetwaarden ontbreken in je export. Geef toegang en exporteer opnieuw.</string>
     <string name="health_access_missing_button">Toegang geven</string>
     <string name="health_access_category_separator">", "</string>
-    <string name="status_vault_default">Vault</string>
+    <string name="status_vault_default">Kluis</string>
 
     <!-- Health Connect states -->
     <string name="hc_required_title">Health Connect vereist</string>
     <string name="hc_required_message">Installeer Health Connect vanuit de Play Store om je gezondheidsgegevens te lezen.</string>
     <string name="hc_install_button">Health Connect installeren</string>
     <string name="hc_setup_title">Health Connect moet worden ingesteld</string>
-    <string name="hc_setup_message">Open Health Connect, voltooi de eerste configuratie en kom daarna terug om machtigingen te verlenen.</string>
+    <string name="hc_setup_message">Open Health Connect, voltooi de eerste configuratie en kom daarna terug om toestemmingen te verlenen.</string>
     <string name="hc_open_button">Health Connect openen</string>
-    <string name="permissions_required_title">Machtigingen vereist</string>
-    <string name="permissions_required_message">Verleen Health Connect-machtigingen om je gezondheidsgegevens te exporteren.</string>
-    <string name="permissions_grant_button">Machtigingen verlenen</string>
+    <string name="permissions_required_title">Toestemmingen vereist</string>
+    <string name="permissions_required_message">Verleen Health Connect-toestemmingen om je gezondheidsgegevens te exporteren.</string>
+    <string name="permissions_grant_button">Toestemmingen verlenen</string>
 
     <!-- Android home-screen widgets -->
     <string name="widget_health_summary_name">Gezondheidsoverzicht</string>
@@ -85,7 +85,7 @@
     <string name="widget_setup_add">Widget toevoegen</string>
     <string name="widget_setup_adding">Widget wordt toegevoegd…</string>
     <string name="widget_setup_access_ready">Toegang tot Health Connect is gereed.</string>
-    <string name="widget_setup_partial_access">De widget toont de gegevens die je hebt gekozen om te delen.</string>
+    <string name="widget_setup_partial_access">De widget toont de meetwaarden die je hebt gekozen om te delen.</string>
     <string name="widget_setup_error">De widget kon niet worden ingesteld. Controleer Health Connect en probeer het opnieuw.</string>
     <string name="widget_preview_summary_value">8.742 stappen</string>
     <string name="widget_preview_summary_detail">7,5 uur slaap · 58 bpm</string>
@@ -114,19 +114,19 @@
     <string name="section_date_range">Datumbereik</string>
 
     <!-- Export format -->
-    <string name="section_export_format">Exportformaat</string>
+    <string name="section_export_format">Exportindeling</string>
 
     <!-- Export folder -->
     <string name="export_folder_label">Exportmap</string>
-    <string name="export_folder_placeholder">Selecteer een map</string>
+    <string name="export_folder_placeholder">Map selecteren</string>
     <string name="export_folder_change">Wijzigen</string>
     <string name="export_folder_select">Selecteren</string>
 
     <!-- Export button and result -->
-    <string name="export_button">Gezondheidsgegevens exporteren</string>
+    <string name="export_button">Exporteren</string>
     <string name="export_preview_button">Voorbeeld</string>
     <string name="export_preview_title">Exportvoorbeeld</string>
-    <string name="export_preview_done">Gereed</string>
+    <string name="export_preview_done">Klaar</string>
     <string name="export_preview_building">Voorbeeld maken…</string>
     <string name="export_preview_device_destination">Apparaatmap</string>
     <string name="export_preview_complete_file">Je ziet het volledige %1$s-bestand dat wordt geëxporteerd.</string>
@@ -150,7 +150,7 @@
     <string name="debug_sdk_status">SDK-status</string>
     <string name="debug_hc_available">HC beschikbaar</string>
     <string name="debug_hc_needs_setup">HC moet worden ingesteld</string>
-    <string name="debug_has_permissions">Heeft machtigingen</string>
+    <string name="debug_has_permissions">Heeft toestemmingen</string>
     <string name="debug_granted">Verleend</string>
     <string name="debug_sdk_status_available">SDK_AVAILABLE (%1$d)</string>
     <string name="debug_sdk_status_unavailable">SDK_UNAVAILABLE (%1$d)</string>
@@ -160,7 +160,7 @@
     <!-- Settings screen -->
     <string name="configuration_protection_title">Onbedoelde wijzigingen voorkomen</string>
     <string name="configuration_protection_toggle">Configuratiewijzigingen vergrendelen</string>
-    <string name="configuration_protection_description">Voorkomt onbedoelde wijzigingen aan instellingen voor export, synchronisatie, planning, mappen, verbindingen en meer. Handmatige exports blijven beschikbaar.</string>
+    <string name="configuration_protection_description">Voorkomt onbedoelde wijzigingen aan instellingen voor export, synchronisatie, schema’s, mappen, verbindingen en meer. Handmatige exports blijven beschikbaar.</string>
     <string name="configuration_protection_blocked_title">Instellingen zijn vergrendeld</string>
     <string name="configuration_protection_blocked_body">Schakel Onbedoelde wijzigingen voorkomen uit in Instellingen om je configuratie te bewerken.</string>
     <string name="configuration_protection_blocked_action">Tonen waarom configuratiewijzigingen zijn geblokkeerd</string>
@@ -174,35 +174,35 @@
     <string name="toggle_group_by_category">Groeperen op categorie</string>
     <string name="toggle_emoji_headers">Emoji in koppen</string>
     <string name="label_units">Eenheden</string>
-    <string name="advanced_settings_nav_title">Geavanceerde export-instellingen</string>
-    <string name="advanced_settings_nav_subtitle">Metingen, dagelijkse notities, afzonderlijke registraties, opmaak aanpassen</string>
+    <string name="advanced_settings_nav_title">Geavanceerde exportinstellingen</string>
+    <string name="advanced_settings_nav_subtitle">Meetwaarden, dagelijkse notities, afzonderlijke items, opmaak aanpassen</string>
     <string name="feedback_send_title">Feedback verzenden</string>
-    <string name="reset_to_defaults">Standaardinstellingen herstellen</string>
+    <string name="reset_to_defaults">Standaardwaarden terugzetten</string>
 
     <!-- Advanced settings screen -->
-    <string name="advanced_settings_title">Export-instellingen</string>
-    <string name="section_health_metrics">Gezondheidsmetingen</string>
+    <string name="advanced_settings_title">Exportinstellingen</string>
+    <string name="section_health_metrics">Gezondheidsmeetwaarden</string>
     <plurals name="metrics_enabled_summary">
-        <item quantity="one">%1$d/%2$d metriek ingeschakeld</item>
-        <item quantity="other">%1$d/%2$d metrieken ingeschakeld</item>
+        <item quantity="one">%1$d/%2$d meetwaarde ingeschakeld</item>
+        <item quantity="other">%1$d/%2$d meetwaarden ingeschakeld</item>
     </plurals>
     <string name="section_current_format">Huidige opmaak</string>
     <string name="write_mode_summary">Schrijfmodus: %s</string>
-    <string name="section_format_customization">Opmakaanpassingen</string>
-    <string name="section_daily_note_injection">In dagelijkse notities invoegen</string>
+    <string name="section_format_customization">Opmaak aanpassen</string>
+    <string name="section_daily_note_injection">Invoegen in dagelijkse notities</string>
     <string name="daily_note_enabled_summary">Ingeschakeld • %s</string>
     <string name="daily_note_disabled">Uitgeschakeld</string>
-    <string name="section_individual_tracking">Afzonderlijke registraties bijhouden</string>
+    <string name="section_individual_tracking">Afzonderlijke items</string>
     <plurals name="individual_tracking_enabled_summary">
-        <item quantity="one">Ingeschakeld • %1$d metriek</item>
-        <item quantity="other">Ingeschakeld • %1$d metrieken</item>
+        <item quantity="one">Ingeschakeld • %1$d meetwaarde</item>
+        <item quantity="other">Ingeschakeld • %1$d meetwaarden</item>
     </plurals>
 
     <!-- Metric selection screen -->
-    <string name="metric_selection_title">Gezondheidsmetingen</string>
-    <string name="search_metrics_hint">Metingen zoeken…</string>
+    <string name="metric_selection_title">Gezondheidsmeetwaarden</string>
+    <string name="search_metrics_hint">Meetwaarden zoeken…</string>
     <string name="select_all">Alles selecteren</string>
-    <string name="metric_search_no_results">Geen overeenkomende metingen. Probeer een andere zoekopdracht.</string>
+    <string name="metric_search_no_results">Geen overeenkomende meetwaarden. Probeer een andere zoekopdracht.</string>
     <string name="deselect_all">Alles deselecteren</string>
     <string name="metrics_enabled_category">%1$d/%2$d ingeschakeld</string>
 
@@ -232,18 +232,18 @@
     <string name="metric_name_total_calories">Totale calorieën</string>
     <string name="metric_name_basal_calories">Basale calorieën</string>
     <string name="metric_name_exercise_minutes">Trainingsminuten</string>
-    <string name="metric_name_flights_climbed">Verdiepingen beklommen</string>
+    <string name="metric_name_flights_climbed">Beklommen verdiepingen</string>
     <string name="metric_name_distance">Afstand</string>
     <string name="metric_name_cycling_distance">Fietsafstand</string>
     <string name="metric_name_elevation_gained">Hoogtewinst</string>
     <string name="metric_name_wheelchair_pushes">Rolstoelduwen</string>
-    <string name="metric_name_resting_hr">Hartslag in rust</string>
+    <string name="metric_name_resting_hr">Rusthartslag</string>
     <string name="metric_name_avg_hr">Gemiddelde hartslag</string>
     <string name="metric_name_min_hr">Minimale hartslag</string>
     <string name="metric_name_max_hr">Maximale hartslag</string>
     <string name="metric_name_hrv">HRV (RMSSD)</string>
     <string name="metric_name_respiratory_rate">Ademhalingsfrequentie</string>
-    <string name="metric_name_blood_oxygen">Bloedzuurstofgehalte</string>
+    <string name="metric_name_blood_oxygen">Bloedzuurstof</string>
     <string name="metric_name_body_temp">Lichaamstemperatuur</string>
     <string name="metric_name_bp_systolic">Bloeddruk (systolisch)</string>
     <string name="metric_name_bp_diastolic">Bloeddruk (diastolisch)</string>
@@ -275,32 +275,32 @@
     <string name="metric_name_power_avg">Gemiddeld vermogen</string>
     <string name="metric_name_power_max">Maximaal vermogen</string>
     <string name="metric_name_audio_exposure">Geluidsblootstelling</string>
-    <string name="metric_name_mindful_minutes">Mindfulness-minuten</string>
-    <string name="metric_name_mindful_sessions">Mindfulness-sessies</string>
+    <string name="metric_name_mindful_minutes">Mindfulnessminuten</string>
+    <string name="metric_name_mindful_sessions">Mindfulnesssessies</string>
     <string name="metric_name_menstrual_flow">Menstruatiebloeding</string>
     <string name="metric_name_cervical_mucus">Cervixslijmkwaliteit</string>
     <string name="metric_name_ovulation_test">Ovulatietest</string>
     <string name="metric_name_sexual_activity">Seksuele activiteit</string>
     <string name="metric_name_intermenstrual_bleeding">Intermenstruele bloeding</string>
     <string name="metric_name_workouts">Trainingen</string>
-    <string name="metric_name_unknown">Onbekende metriek</string>
+    <string name="metric_name_unknown">Onbekende meetwaarde</string>
 
     <!-- Daily note injection screen -->
-    <string name="daily_note_description">Voeg gezondheidsmetingen in de YAML-frontmatter van je bestaande dagelijkse Obsidian-notities in.</string>
+    <string name="daily_note_description">Voeg gezondheidsmeetwaarden in de YAML-frontmatter van je bestaande dagelijkse Obsidian-notities in.</string>
     <string name="daily_note_enable_title">Invoegen inschakelen</string>
     <string name="daily_note_enable_subtitle">Gezondheidsgegevens in dagelijkse notities invoegen</string>
     <string name="section_daily_notes_folder">Map voor dagelijkse notities</string>
     <string name="daily_notes_folder_hint">Daily</string>
-    <string name="daily_notes_folder_help">Relatief aan je exportmap (bijvoorbeeld "Daily" of "Journal/Daily")</string>
+    <string name="daily_notes_folder_help">Relatief aan je exportmap (bijvoorbeeld \"Daily\" of \"Journal/Daily\")</string>
     <string name="section_filename_pattern">Bestandsnaampatroon</string>
     <string name="section_preview_path">Voorbeeldpad</string>
     <string name="create_note_if_missing_title">Notitie maken als die ontbreekt</string>
     <string name="create_note_if_missing_subtitle">Dagelijkse notitie maken als deze niet bestaat</string>
 
     <!-- Format customization screen -->
-    <string name="format_customization_title">Opmakaanpassingen</string>
-    <string name="section_date_format">Datumopmaak</string>
-    <string name="section_time_format">Tijdopmaak</string>
+    <string name="format_customization_title">Opmaak aanpassen</string>
+    <string name="section_date_format">Datumnotatie</string>
+    <string name="section_time_format">Tijdnotatie</string>
     <string name="section_unit_system">Eenheidsstelsel</string>
     <string name="section_markdown_template">Stijl van het Markdown-sjabloon</string>
     <string name="section_bullet_style">Opsommingstekenstijl</string>
@@ -309,23 +309,23 @@
     <string name="toggle_include_summary">Samenvatting opnemen</string>
 
     <!-- Individual tracking screen -->
-    <string name="individual_tracking_title">Afzonderlijke registraties bijhouden</string>
-    <string name="individual_tracking_description">Exporteer afzonderlijke gezondheidsregistraties met tijdstempel als aparte bestanden. Handig voor trainingen, bloeddrukmetingen en andere losse metingen.</string>
-    <string name="individual_tracking_enable_title">Afzonderlijke registraties bijhouden</string>
+    <string name="individual_tracking_title">Afzonderlijke items</string>
+    <string name="individual_tracking_description">Exporteer afzonderlijke gezondheidsitems met tijdstempel als aparte bestanden. Handig voor trainingen, bloeddrukmetingen en andere losse metingen.</string>
+    <string name="individual_tracking_enable_title">Afzonderlijke items inschakelen</string>
     <plurals name="individual_tracking_metrics_count">
-        <item quantity="one">%1$d metriek geselecteerd</item>
-        <item quantity="other">%1$d metrieken geselecteerd</item>
+        <item quantity="one">%1$d meetwaarde geselecteerd</item>
+        <item quantity="other">%1$d meetwaarden geselecteerd</item>
     </plurals>
     <string name="action_suggested">Aanbevolen</string>
     <string name="action_all">Alles</string>
     <string name="action_none">Geen</string>
-    <string name="section_entries_folder">Mapnaam voor registraties</string>
+    <string name="section_entries_folder">Mapnaam voor items</string>
     <string name="entries_folder_hint">entries</string>
     <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Plaatshouders: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_tokens">Variabelen: {date}, {time}, {metric}, {category}</string>
     <string name="individual_tracking_suggested_badge">Aanbevolen</string>
     <string name="organize_by_category_title">Ordenen op categorie</string>
-    <string name="organize_by_category_subtitle">Groepeer registraties in submappen per categorie</string>
+    <string name="organize_by_category_subtitle">Groepeer items in submappen per categorie</string>
 
     <!-- History screen -->
     <string name="no_history_title">Geen\nexportgeschiedenis</string>
@@ -336,7 +336,7 @@
     <string name="export_source_scheduled">Gepland</string>
 
     <!-- Schedule screen -->
-    <string name="section_schedule">Planning</string>
+    <string name="section_schedule">Schema</string>
     <string name="automatic_export_title">Automatische export</string>
     <string name="automatic_export_subtitle">Exporteer je gezondheidsgegevens automatisch</string>
     <string name="schedule_exact_background_note">Exacte timing gebruikt de Android-toegang voor Wekkers en herinneringen. Achtergrondtoegang tot Health Connect blijft vereist. Een onbeschikbaar netwerk of uitgeschakelde telefoon kan de voltooiing vertragen.</string>
@@ -359,7 +359,7 @@
 
     <!-- Paywall screen -->
     <string name="paywall_title">Health.md ontgrendelen</string>
-    <string name="paywall_subtitle">Je hebt je 5 gratis exports opgebruikt</string>
+    <string name="paywall_subtitle">Kies een abonnement of levenslange toegang om je privé-gezondheidsarchief te beginnen. In aanmerking komende abonnementen bevatten een gratis proefperiode van 7 dagen.</string>
     <string name="paywall_unlimited_exports">Onbeperkte exports</string>
     <string name="paywall_scheduled_exports">Automatische geplande exports</string>
     <string name="paywall_future_features">Alle toekomstige functies inbegrepen</string>
@@ -373,10 +373,10 @@
     <string name="nav_settings">Instellingen</string>
 
     <!-- Privacy policy (HealthPermissionsRationaleActivity) -->
-    <string name="privacy_policy_title">Health Connect-machtigingen</string>
+    <string name="privacy_policy_title">Health Connect-toestemmingen</string>
 
     <!-- Feedback helper -->
-    <string name="feedback_email_subject">Health.md feedback</string>
+    <string name="feedback_email_subject">Health.md-feedback</string>
     <string name="feedback_send_chooser">Feedback verzenden</string>
 
 
@@ -421,11 +421,11 @@
     <string name="template_display_standard">Standaard</string>
     <string name="template_desc_standard">Gebalanceerde opmaak met secties en opsommingen</string>
     <string name="template_display_compact">Compact</string>
-    <string name="template_desc_compact">Compacte metingen op één regel, met minimale witruimte</string>
+    <string name="template_desc_compact">Compacte meetwaarden op één regel, met minimale witruimte</string>
     <string name="template_display_detailed">Gedetailleerd</string>
     <string name="template_desc_detailed">Uitgebreide opmaak met beschrijvingen en context</string>
     <string name="template_display_custom">Aangepast</string>
-    <string name="template_desc_custom">Je eigen sjabloon met plaatshouders</string>
+    <string name="template_desc_custom">Je eigen sjabloon met variabelen</string>
 
     <!-- BulletStyle display names -->
     <string name="bullet_display_dash">Streepje (-)</string>
@@ -448,7 +448,7 @@
     <string name="health_connect_error_title">Health Connect-actie mislukt</string>
     <string name="health_connect_error_access_check">Health.md kon je toegang tot Health Connect niet controleren. Open Health Connect, rond eventuele openstaande instellingen af en probeer het opnieuw.</string>
     <string name="health_connect_error_permission_request">Health Connect kon het toestemmingsscherm niet openen. Update Health Connect en probeer het opnieuw.</string>
-    <string name="health_connect_error_permission_denied">Er zijn geen Health Connect-machtigingen verleend. Kies welke gegevens je wilt delen en probeer het opnieuw.</string>
+    <string name="health_connect_error_permission_denied">Er zijn geen Health Connect-toestemmingen verleend. Kies welke gegevens je wilt delen en probeer het opnieuw.</string>
     <string name="health_connect_error_settings_launch">De instellingen van Health Connect konden niet worden geopend op dit apparaat.</string>
     <string name="health_connect_error_install_launch">De Play Store-pagina van Health Connect kon niet worden geopend op dit apparaat.</string>
     <string name="health_connect_error_history_unavailable">Deze versie van Health Connect kan geen volledige toegang tot de geschiedenis verlenen. Update Health Connect of kies datums van de afgelopen 30 dagen.</string>
@@ -458,7 +458,7 @@
     <string name="history_permission_grant_button">Toegang tot geschiedenis verlenen</string>
     <string name="date_option_today">Vandaag</string>
     <string name="date_option_yesterday">Gisteren</string>
-    <string name="date_option_all_time">Altijd</string>
+    <string name="date_option_all_time">Volledige periode</string>
     <string name="date_option_custom">Aangepast</string>
     <string name="export_preview_api_destination">API-endpoint</string>
     <string name="export_diagnostics_title_partial">Gedeeltelijke export</string>
@@ -466,7 +466,7 @@
     <string name="export_diagnostics_title_cancelled">Export geannuleerd</string>
     <plurals name="export_diagnostics_failed_count">
         <item quantity="one">%1$d dag is niet geëxporteerd</item>
-        <item quantity="other">%1$d dagen niet geëxporteerd</item>
+        <item quantity="other">%1$d dagen zijn niet geëxporteerd</item>
     </plurals>
     <string name="export_diagnostics_cancelled_message">De export is gestopt voordat alle dagen konden worden verwerkt.</string>
     <string name="export_diagnostics_reasons_title">Diagnostiek</string>
@@ -475,7 +475,7 @@
         <item quantity="other">%1$s: %2$d dagen</item>
     </plurals>
     <string name="export_diagnostics_date_list">Mislukte datums: %s</string>
-    <string name="export_diagnostics_no_details">Er zijn geen details per dag opgeslagen. Probeer een kleiner bereik en controleer de Health Connect-machtigingen.</string>
+    <string name="export_diagnostics_no_details">Er zijn geen details per dag vastgelegd. Probeer een kleiner bereik en controleer de Health Connect-toestemmingen.</string>
     <string name="export_diagnostics_use_failed_range">Mislukt bereik gebruiken</string>
     <string name="export_failure_no_folder_label">Geen map geselecteerd</string>
     <string name="export_failure_no_data_label">Geen Health Connect-gegevens</string>
@@ -490,13 +490,13 @@
     <string name="export_failure_api_rejected_label">API heeft export geweigerd</string>
     <string name="export_failure_unknown_label">Onbekende fout</string>
     <string name="export_guidance_rate_limit">Health Connect heeft het aantal leesacties beperkt. Wacht even, probeer een kleiner datumbereik of exporteer de resterende datums later.</string>
-    <string name="export_guidance_historical_permission">Open Health Connect en verleen de ontbrekende machtigingen voor gegevens of geschiedenis. Probeer daarna het mislukte bereik opnieuw.</string>
+    <string name="export_guidance_historical_permission">Open Health Connect en verleen de ontbrekende toestemmingen voor gegevens of geschiedenis. Probeer daarna het mislukte bereik opnieuw.</string>
     <string name="export_guidance_file_write">Kies je exportmap opnieuw, zodat Health.md daar bestanden kan schrijven, en probeer het opnieuw.</string>
     <string name="export_guidance_no_data">Dagen zonder leesbare Health Connect-gegevens worden overgeslagen. Als deze datums wel gegevens zouden moeten bevatten, controleer dan of je tracker-app synchroniseert met Health Connect, verleen toegang tot de geschiedenis en probeer het mislukte bereik opnieuw.</string>
     <string name="export_guidance_background_permission">Verleen Health Connect achtergrondtoegang voor geplande exports en probeer het opnieuw.</string>
     <string name="export_guidance_device_locked">Ontgrendel je telefoon één keer na een herstart en probeer het opnieuw.</string>
     <string name="export_guidance_no_folder">Selecteer een exportmap en probeer het opnieuw.</string>
-    <string name="export_guidance_health_connect">Controleer de Health Connect-machtigingen en probeer een kleiner datumbereik opnieuw.</string>
+    <string name="export_guidance_health_connect">Controleer de Health Connect-toestemmingen en probeer het opnieuw met een kleiner datumbereik.</string>
     <string name="export_guidance_api_configuration">Open de instellingen van het API-endpoint en voer een geldige HTTP- of HTTPS-URL in.</string>
     <string name="export_guidance_network">Controleer je verbinding en het TLS-certificaat van het endpoint en probeer het opnieuw.</string>
     <string name="export_guidance_api_rejected">Controleer het endpointpad, opgeslagen autorisatie of aangepaste headers, aanvraaglimieten en serverlogs voordat je het opnieuw probeert.</string>
@@ -504,8 +504,8 @@
     <string name="debug_has_history_permission">Heeft toegang tot geschiedenis</string>
     <string name="debug_requires_history_permission">Bereik heeft geschiedenis nodig</string>
     <string name="debug_first_permission_grant">Eerste toestemming verleend</string>
-    <string name="health_diagnostics_description">Deel een providerrapport waaruit gevoelige gegevens zijn verwijderd met bètatesters of support. Het bevat providerinstellingen, machtigingsstatussen en categorieën van de laatste exportfouten, zonder gezondheidsmetingen, inloggegevens of paden naar ruwe bestanden.</string>
-    <string name="health_diagnostics_share_title">Technisch rapport zonder gevoelige gegevens delen</string>
+    <string name="health_diagnostics_description">Deel een providerrapport met bètatesters of support. Het bevat geselecteerde providers, exportdatumbereiken, toestemmingsstatussen en foutcategorieën. Het bevat geen gezondheidsmetingen, toegangsgegevens of ruwe paden, maar is niet beperkt tot operationele gegevens en niet anoniem.</string>
+    <string name="health_diagnostics_share_title">Providerrapport delen (bevat instellingen)</string>
     <string name="health_diagnostics_share_subject">Technisch rapport van Health.md zonder gevoelige gegevens</string>
     <string name="health_diagnostics_share_chooser">Technisch rapport delen</string>
     <string name="settings_upgrade_subtitle">Onbeperkte exports, geplande exports en meer</string>
@@ -526,7 +526,7 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Gedetailleerde tijdreeksen opnemen</string>
-    <string name="granular_data_description">Voeg meetwaarden met tijdstempel, zoals hartslag en slaapfasen, toe aan compatibiliteitsexports. Gebruik de ruwe API-snapshot voor een API-volledige kopie.</string>
+    <string name="granular_data_description">Voeg metingen met tijdstempel, zoals hartslag en slaapfasen, toe aan compatibiliteitsexports. Gebruik Ruwe API-momentopname voor een kopie die volledig met de API overeenkomt.</string>
     <string name="detail_overrides_title">Detail per categorie</string>
     <string name="detail_overrides_description">Overschrijf de standaard voor afzonderlijke categorieën. Samenvatting bewaart alleen dagtotalen; dagelijkse samenvattingen veranderen nooit.</string>
     <string name="detail_choice_default">Standaard</string>
@@ -538,7 +538,7 @@
     <string name="sleep_attribution_title">Toewijzing slaapdag</string>
     <string name="sleep_attribution_night_begins">Nacht begint</string>
     <string name="sleep_attribution_morning_ends">Ochtend eindigt</string>
-    <string name="sleep_attribution_night_begins_description">Slaap gebruikt het venster van middag tot middag van de dagnotitie. Dit is de standaard en komt overeen met eerdere exports.</string>
+    <string name="sleep_attribution_night_begins_description">Slaap gebruikt de periode van 12.00 tot 12.00 uur van de dagelijkse notitie. Dit is de standaard en komt overeen met eerdere exports.</string>
     <string name="sleep_attribution_morning_ends_description">Ochtend eindigt is niet beschikbaar voor de huidige exportprofielen. Kies Nacht begint voor een nieuwe export.</string>
     <string name="sleep_attribution_morning_ends_wake_description">Wijst de hele slaapsessie toe aan de datum waarop je wakker wordt, in de tijdzone van de export.</string>
 
@@ -590,13 +590,13 @@
     <string name="metric_name_menstruation_period_days">Menstruatiedagen</string>
     <string name="metric_name_planned_workouts">Geplande trainingen</string>
     <string name="metric_name_medical_resources">Medische resources</string>
-    <string name="inject_markdown_sections_title">Metrieksecties invoegen</string>
+    <string name="inject_markdown_sections_title">Secties met meetwaarden invoegen</string>
     <string name="inject_markdown_sections_subtitle">Voeg ook app-beheerde Markdown-secties zoals Slaap, Activiteit, Hart en Vitale functies samen, terwijl je notitietekst behouden blijft.</string>
     <string name="custom_markdown_template_label">Aangepast sjabloon</string>
-    <string name="custom_markdown_template_help">Schrijf je eigen Markdown-indeling. Health.md vervangt plaatshouders en verwijdert voorwaardelijke secties als die categorie geen gegevens heeft.</string>
+    <string name="custom_markdown_template_help">Schrijf je eigen Markdown-indeling. Health.md vervangt variabelen en verwijdert voorwaardelijke secties als die categorie geen gegevens heeft.</string>
     <string name="custom_markdown_template_placeholder"># Gezondheidsgegevens — {{date}}\n\n{{metrics}}</string>
     <string name="custom_markdown_template_tokens">Tokens: {{date}}, {{metrics}}, {{sleep_metrics}}, {{activity_metrics}}, {{heart_metrics}}, {{vitals_metrics}}, {{workout_list}} en blokken zoals {{#sleep}}…{{/sleep}} of {{#activity}}…{{/activity}}.</string>
-    <string name="custom_markdown_template_reset">Sjabloon resetten</string>
+    <string name="custom_markdown_template_reset">Sjabloon terugzetten</string>
     <string name="custom_markdown_template_preview">Voorbeeld</string>
     <string name="toggle_android_native_fields">Android-native gezondheidsvelden opnemen</string>
     <string name="toggle_legacy_android_aliases">Verouderde Android-sleutels en labels dupliceren</string>
@@ -607,24 +607,24 @@
     <string name="schedule_date_window">Datums</string>
     <string name="schedule_date_window_past_complete_days">Afgelopen volledige dagen</string>
     <string name="schedule_date_window_past_complete_days_through_today">Afgelopen volledige dagen + vandaag</string>
-    <string name="schedule_through_today_summary">Elke run exporteert de afgelopen volledige dagen plus het gedeeltelijke bestand van vandaag, zodat een run overdag ook de slaap van afgelopen nacht vastlegt. Combineer met een uurlijkse frequentie om beide bestanden de hele dag vers te houden. Gebruik de schrijfmodus Overschrijven of Bijwerken om dubbele inhoud op dezelfde dag te voorkomen.</string>
-    <string name="profile_schedule_today_refresh">Export van vandaag verversen</string>
-    <string name="profile_schedule_refresh_interval">Verversingsinterval</string>
+    <string name="schedule_through_today_summary">Elke uitvoering exporteert de afgelopen volledige dagen plus het gedeeltelijke bestand van vandaag, zodat een uitvoering overdag ook de slaap van afgelopen nacht vastlegt. Combineer met een uurlijkse frequentie om beide bestanden de hele dag actueel te houden. Gebruik de schrijfmodus Overschrijven of Bijwerken om dubbele inhoud op dezelfde dag te voorkomen.</string>
+    <string name="profile_schedule_today_refresh">Export van vandaag vernieuwen</string>
+    <string name="profile_schedule_refresh_interval">Vernieuwingsinterval</string>
     <string name="profile_schedule_refresh_interval_minutes">%1$d min</string>
-    <string name="profile_schedule_refresh_summary_minutes">Ververst vandaag elke %1$d min</string>
+    <string name="profile_schedule_refresh_summary_minutes">Vernieuwt vandaag elke %1$d min</string>
     <string name="profile_schedule_refresh_interval_hours">%1$d u</string>
-    <string name="profile_schedule_refresh_summary">Ververst vandaag elke %1$d u</string>
-    <string name="profile_schedule_discard_recovery">Openstaand herstel verwerpen</string>
-    <string name="profile_schedule_discard_recovery_named">Openstaand herstel voor %1$s verwerpen</string>
-    <string name="profile_schedule_discard_recovery_title">Openstaand herstel voor %1$s verwerpen?</string>
-    <string name="profile_schedule_discard_recovery_body">Stopt de geplande nieuwe poging van dit profiel en verwijdert de openstaande datums en opgeslagen exportinstellingen. De volgende geplande uitvoering gebruikt het huidige profiel en schema. Je profiel, API-inloggegevens, exportgeschiedenis en al geëxporteerde gegevens blijven bewaard. Dit kan een voltooide upload of een al geschreven bestand niet ongedaan maken.</string>
-    <string name="profile_schedule_discard_recovery_failed">Het openstaande herstel kon niet volledig worden verworpen. Controleer het profiel en probeer het opnieuw.</string>
+    <string name="profile_schedule_refresh_summary">Vernieuwt vandaag elke %1$d u</string>
+    <string name="profile_schedule_discard_recovery">Openstaand herstel wissen</string>
+    <string name="profile_schedule_discard_recovery_named">Openstaand herstel voor %1$s wissen</string>
+    <string name="profile_schedule_discard_recovery_title">Openstaand herstel voor %1$s wissen?</string>
+    <string name="profile_schedule_discard_recovery_body">Stopt de geplande nieuwe poging van dit profiel en verwijdert de openstaande datums en vastgelegde exportinstellingen. De volgende geplande uitvoering gebruikt het huidige profiel en schema. Je profiel, API-toegangsgegevens, exportgeschiedenis en al geëxporteerde gegevens blijven bewaard. Dit kan een voltooide upload of een al geschreven bestand niet ongedaan maken.</string>
+    <string name="profile_schedule_discard_recovery_failed">Het openstaande herstel kon niet volledig worden gewist. Controleer het profiel en probeer het opnieuw.</string>
     <string name="schedule_date_window_today">Vandaag</string>
     <string name="schedule_export_past_days">Afgelopen dagen exporteren</string>
     <string name="schedule_today_summary">Bij elke uitvoering worden de gegevens van vandaag geëxporteerd, zodat je huidige dagbestand up-to-date blijft. Gebruik de schrijfmodus Overschrijven of Bijwerken om dubbele inhoud van dezelfde dag te voorkomen.</string>
     <string name="schedule_next_export_at_datetime">Volgende export: %1$s</string>
     <string name="background_health_permission_needed_title">Achtergrondtoegang voor Health Connect vereist</string>
-    <string name="background_health_permission_needed_body">Geplande exports hebben de machtiging ‘Gegevens op de achtergrond openen’ van Health Connect nodig, zodat WorkManager gezondheidsgegevens kan lezen terwijl de app gesloten is.</string>
+    <string name="background_health_permission_needed_body">Geplande exports hebben de toestemming ‘Gegevens op de achtergrond openen’ van Health Connect nodig, zodat WorkManager gezondheidsgegevens kan lezen terwijl de app gesloten is.</string>
     <string name="background_health_permission_enable_button">Achtergrondtoegang inschakelen</string>
     <string name="scheduled_recovery_title">Gemiste geplande exports herstellen?</string>
     <plurals name="scheduled_recovery_body">
@@ -638,13 +638,13 @@
     <string name="scheduled_recovery_blocked_api">Stel een API-endpoint in voordat je geplande API-exports herstelt.</string>
     <string name="scheduled_recovery_blocked_api_changed">Het API-endpoint is gewijzigd nadat deze exports waren mislukt. Zet het oorspronkelijke endpoint terug om ze te herstellen; Health.md stuurt ze niet automatisch naar de nieuwe service.</string>
     <string name="scheduled_recovery_blocked_locked">Ontgrendel je telefoon één keer na een herstart en open daarna Health.md opnieuw om deze datums te herstellen.</string>
-    <string name="scheduled_recovery_blocked_permissions">Geef Health Connect-machtigingen voordat je geplande exports herstelt.</string>
+    <string name="scheduled_recovery_blocked_permissions">Geef Health Connect-toestemmingen voordat je geplande exports herstelt.</string>
     <string name="scheduled_recovery_blocked_running">Er wordt al een herstel van geplande exports uitgevoerd.</string>
     <string name="scheduled_recovery_no_pending">Er wachten geen geplande exportdatums op herstel.</string>
     <string name="scheduled_recovery_result_complete">Herstel van geplande exports voltooid.</string>
     <string name="scheduled_recovery_result_blocked">Herstel van geplande exports is nog niet mogelijk.</string>
-    <string name="not_now">Nu niet</string>
-    <string name="export_notification_background_permission_required">Geplande exports hebben achtergrondtoegang voor Health Connect nodig. Open Health.md &gt; Planning om dit in te schakelen.</string>
+    <string name="not_now">Niet nu</string>
+    <string name="export_notification_background_permission_required">Geplande exports hebben achtergrondtoegang voor Health Connect nodig. Open Health.md &gt; Schema om dit in te schakelen.</string>
     <string name="paywall_restoring">Herstellen\u2026</string>
     <string name="debug_purchase_title">Debug-opties</string>
     <string name="debug_current_state">Huidige status: %s</string>
@@ -652,26 +652,26 @@
     <string name="debug_state_locked">Vergrendeld (debug)</string>
     <string name="debug_state_normal">Normaal (gebruikt echte status)</string>
     <string name="debug_toggle_unlock">Ontgrendeling omschakelen</string>
-    <string name="debug_reset_state">Status resetten</string>
+    <string name="debug_reset_state">Status terugzetten</string>
     <string name="shortcut_export_short">Exporteren</string>
     <string name="shortcut_export_long">Health.md-export openen</string>
-    <string name="shortcut_schedule_short">Planning</string>
+    <string name="shortcut_schedule_short">Schema</string>
     <string name="shortcut_schedule_long">Geplande exports openen</string>
     <string name="shortcut_history_short">Geschiedenis</string>
     <string name="shortcut_history_long">Exportgeschiedenis openen</string>
-    <string name="privacy_policy_subtitle">Health.md is een app voor het exporteren van gezondheidsgegevens. Elke machtiging hieronder komt direct overeen met gegevens die uit Health Connect worden gelezen en alleen worden geëxporteerd naar de bestemming die je kiest. Mapexports blijven in lokale of door een provider beheerde opslag. Als je expliciet API-endpoint selecteert, worden records rechtstreeks verzonden naar de HTTP- of HTTPS-URL die je instelt; HTTP is niet versleuteld tijdens transport. Als je expliciet een gekoppelde Direct CLI verbindt, worden records via een geauthenticeerde, versleutelde verbinding naar die computer verzonden. Personal Health Record-resources worden alleen geëxporteerd als je die metriek selecteert en de bijbehorende machtigingen verleent. Toegang tot de geschiedenis wordt gebruikt voor grote handmatige exports. Achtergrondtoegang wordt alleen gebruikt als je geplande exports inschakelt.</string>
+    <string name="privacy_policy_subtitle">Health.md is een app voor het exporteren van gezondheidsgegevens. Elke toestemming hieronder komt direct overeen met gegevens die uit Health Connect worden gelezen en alleen worden geëxporteerd naar de bestemming die je kiest. Mapexports blijven in lokale of door een provider beheerde opslag. Als je expliciet API-endpoint selecteert, worden records rechtstreeks verzonden naar de HTTP- of HTTPS-URL die je instelt; HTTP is niet gecodeerd tijdens transport. Als je expliciet een gekoppelde Direct CLI verbindt, worden records via een geauthenticeerde, gecodeerde verbinding naar die computer verzonden. Personal Health Record-resources worden alleen geëxporteerd als je die meetwaarde selecteert en de bijbehorende toestemmingen verleent. Toegang tot de geschiedenis wordt gebruikt voor grote handmatige exports. Achtergrondtoegang wordt alleen gebruikt als je geplande exports inschakelt.</string>
     <string name="privacy_category_sleep">Slaap</string>
     <string name="privacy_category_sleep_permissions">SleepSession</string>
     <string name="privacy_category_sleep_exports">Geëxporteerde velden: totale slaapduur, diepe slaap, REM-slaap, lichte slaap, wakkere tijd, tijd in bed</string>
     <string name="privacy_category_activity">Activiteit</string>
     <string name="privacy_category_activity_permissions">Steps, StepsCadence, ActiveCaloriesBurned, TotalCaloriesBurned, Distance, ElevationGained, FloorsClimbed, WheelchairPushes, ExerciseSession, PlannedExerciseSession, ActivityIntensity, BasalMetabolicRate</string>
-    <string name="privacy_category_activity_exports">Geëxporteerde velden: aantal stappen, stappencadans, actieve calorieën, totale calorieën, basale calorieën, trainingsminuten, geplande trainingen, minuten activiteitsintensiteit, verdiepingen geklommen, wandel-/hardloopafstand, fiets-/zwem-/rolstoel-/sneeuwsportafstand, hoogtewinst, rolstoelduwen, zwemslagen</string>
+    <string name="privacy_category_activity_exports">Geëxporteerde velden: aantal stappen, stappencadans, actieve calorieën, totale calorieën, basale calorieën, trainingsminuten, geplande trainingen, minuten activiteitsintensiteit, beklommen verdiepingen, wandel-/hardloopafstand, fiets-/zwem-/rolstoel-/sneeuwsportafstand, hoogtewinst, rolstoelduwen, zwemslagen</string>
     <string name="privacy_category_heart">Hart</string>
     <string name="privacy_category_heart_permissions">HeartRate, RestingHeartRate, HeartRateVariabilityRmssd</string>
     <string name="privacy_category_heart_exports">Geëxporteerde velden: rusthartslag, gemiddelde/min/max-hartslag, gemiddelde hartslag tijdens wandelen, hartslagvariabiliteit (HRV)</string>
     <string name="privacy_category_vitals">Vitale functies</string>
     <string name="privacy_category_vitals_permissions">RespiratoryRate, OxygenSaturation, BodyTemperature, BloodPressure, BloodGlucose, BasalBodyTemperature, SkinTemperature</string>
-    <string name="privacy_category_vitals_exports">Geëxporteerde velden: ademhalingsfrequentie, zuurstofsaturatie, lichaamstemperatuur, bloeddruk (systolisch/diastolisch), bloedglucose, basale lichaamstemperatuur, huidtemperatuur</string>
+    <string name="privacy_category_vitals_exports">Geëxporteerde velden: ademhalingsfrequentie, bloedzuurstof, lichaamstemperatuur, bloeddruk (systolisch/diastolisch), bloedglucose, basale lichaamstemperatuur, huidtemperatuur</string>
     <string name="privacy_category_body">Lichaam</string>
     <string name="privacy_category_body_permissions">Weight, Height, BodyFat, LeanBodyMass, BodyWaterMass, BoneMass</string>
     <string name="privacy_category_body_exports">Geëxporteerde velden: gewicht, lengte, BMI, lichaamsvet %, vetvrije massa, lichaamswatermassa, botmassa</string>
@@ -688,73 +688,73 @@
     <string name="privacy_category_mindfulness_permissions">MindfulnessSession</string>
     <string name="privacy_category_mindfulness_exports">Geëxporteerde velden: mindfulnessminuten en sessieaantallen</string>
     <string name="privacy_category_medical">Medische resources</string>
-    <string name="privacy_category_medical_permissions">Medische allergieën/intoleranties, aandoeningen, laboratoriumresultaten, medicatie, persoonlijke gegevens, gegevens van zorgverleners, zwangerschap, procedures, sociale voorgeschiedenis, vaccins, bezoeken en vitale functies</string>
+    <string name="privacy_category_medical_permissions">Medische allergieën/intoleranties, aandoeningen, laboratoriumresultaten, medicijnen, persoonlijke gegevens, gegevens van zorgverleners, zwangerschap, procedures, sociale voorgeschiedenis, vaccins, bezoeken en vitale functies</string>
     <string name="privacy_category_medical_exports">Geëxporteerde velden: aantallen lokale Personal Health Record-resources, resourcetypen, weergavenamen, codes, tijdstempels en bronmetadata wanneer Health Connect die beschikbaar stelt</string>
-    <string name="privacy_category_background">Geplande toegang op de achtergrond</string>
+    <string name="privacy_category_background">Geplande achtergrondtoegang</string>
     <string name="privacy_category_background_permissions">READ_HEALTH_DATA_IN_BACKGROUND</string>
-    <string name="privacy_category_background_exports">Wordt alleen gebruikt wanneer geplande exports zijn ingeschakeld, zodat Health.md de Health Connect-data van gisteren op de achtergrond kan lezen en naar je geselecteerde lokale exportmap kan schrijven</string>
-    <string name="privacy_category_history">Toegang tot historische gezondheidsdata</string>
+    <string name="privacy_category_background_exports">Wordt alleen gebruikt wanneer geplande exports zijn ingeschakeld, zodat Health.md de Health Connect-gegevens van gisteren op de achtergrond kan lezen en naar je geselecteerde lokale exportmap kan schrijven</string>
+    <string name="privacy_category_history">Toegang tot historische gezondheidsgegevens</string>
     <string name="privacy_category_history_permissions">READ_HEALTH_DATA_HISTORY</string>
-    <string name="privacy_category_history_exports">Wordt alleen gebruikt voor grote handmatige exports, zoals 90 dagen of de volledige geschiedenis, zodat Health.md Health Connect-data kan lezen die ouder is dan het standaardvenster van 30 dagen</string>
-    <string name="privacy_policy_direct_cli">Direct CLI-exports vinden alleen plaats nadat je expliciet hebt gekoppeld met en verbinding hebt gemaakt met je computer. Gezondheidsgegevens worden verzonden via een geauthenticeerde, versleutelde verbinding, maximaal zeven dagen privé bewaard om de overdracht te kunnen hervatten en eerder verwijderd wanneer je annuleert of de koppeling verwijdert.</string>
+    <string name="privacy_category_history_exports">Wordt alleen gebruikt voor grote handmatige exports, zoals 90 dagen of de volledige periode, zodat Health.md Health Connect-gegevens kan lezen die ouder zijn dan de standaardperiode van 30 dagen</string>
+    <string name="privacy_policy_direct_cli">Direct CLI-exports vinden alleen plaats nadat je expliciet hebt gekoppeld met en verbinding hebt gemaakt met je computer. Gezondheidsgegevens worden verzonden via een geauthenticeerde, gecodeerde verbinding, maximaal zeven dagen privé bewaard om de overdracht te kunnen hervatten en eerder verwijderd wanneer je annuleert of de koppeling vergeet.</string>
     <string name="privacy_policy_footer">Deze versie verzamelt geen eigen gebruiksanalyses of advertentietoewijzing. Voor aankopen, planning en optionele diensten gelden aparte privacyverklaringen.</string>
     <string name="section_export_type">Exporttype</string>
     <string name="export_type_compatibility">Compatibiliteitsexport</string>
     <string name="export_type_compatibility_description">Dagelijkse Markdown-, Bases-, JSON- of CSV-bestanden voor bestaande Health.md-workflows</string>
-    <string name="export_type_raw_snapshot">Ruwe API-snapshot</string>
+    <string name="export_type_raw_snapshot">Ruwe API-momentopname</string>
     <string name="export_type_raw_snapshot_description">Volledige native Health Connect-API-records in één onveranderlijk artefact voor het geselecteerde bereik</string>
-    <string name="raw_snapshot_about_title">Eigenschappen van ruwe snapshots</string>
-    <string name="raw_snapshot_about_body">Legt elk veld vast dat beschikbaar is via de API van de geselecteerde provider. Leesacties zijn niet transactioneel, dus gegevens kunnen tijdens de export veranderen. Snapshots bevatten geen verwijderingen, ontoegankelijke records, oorspronkelijke invoereenheden die niet via de API beschikbaar zijn of velden die deze appversie niet kent.</string>
-    <string name="raw_snapshot_format_title">Snapshot-indeling</string>
+    <string name="raw_snapshot_about_title">Eigenschappen van ruwe momentopnamen</string>
+    <string name="raw_snapshot_about_body">Legt elk veld vast dat beschikbaar is via de API van de geselecteerde provider. Leesacties zijn niet transactioneel, dus gegevens kunnen tijdens de export veranderen. Momentopnamen bevatten geen verwijderingen, ontoegankelijke records, oorspronkelijke invoereenheden die niet via de API beschikbaar zijn of velden die deze appversie niet kent.</string>
+    <string name="raw_snapshot_format_title">Indeling van momentopname</string>
     <string name="raw_snapshot_format_json">JSON</string>
     <string name="raw_snapshot_format_json_description">Eén canoniek JSON-document met header, records, issues en manifest</string>
     <string name="raw_snapshot_format_ndjson">NDJSON</string>
-    <string name="raw_snapshot_format_ndjson_description">Een streambaar, door regeleinden gescheiden formaat voor grote snapshots</string>
+    <string name="raw_snapshot_format_ndjson_description">Een streambare, door regeleinden gescheiden envelop voor grote momentopnamen</string>
     <string name="raw_snapshot_one_artifact_note">Elke exportactie voert één leesactie op de bron uit en maakt één artefact in de geselecteerde indeling.</string>
     <string name="raw_snapshot_scope_title">Recordbereik</string>
     <string name="raw_snapshot_scope_selected">Geselecteerde recordtypen</string>
-    <string name="raw_snapshot_scope_selected_description">Gebruik de recordtypen die overeenkomen met je geselecteerde Health.md-metrieken</string>
-    <string name="raw_snapshot_scope_all">Alle geautoriseerde ondersteunde data</string>
+    <string name="raw_snapshot_scope_selected_description">Gebruik de recordtypen die overeenkomen met je geselecteerde Health.md-meetwaarden</string>
+    <string name="raw_snapshot_scope_all">Alle geautoriseerde ondersteunde gegevens</string>
     <string name="raw_snapshot_scope_all_description">Neem elk ondersteund native recordtype op waarvoor Health Connect toegang verleent</string>
     <string name="raw_snapshot_routes_title">Nauwkeurige sportroutes</string>
     <string name="raw_snapshot_routes_control">Nauwkeurige routes opnemen</string>
     <string name="raw_snapshot_routes_description">Sportroutes kunnen je exacte thuis-, werk- en reislocaties onthullen. Health Connect kan hiervoor aparte toestemming vereisen.</string>
-    <string name="raw_snapshot_immutable_destination_note">Ruwe snapshots zijn onveranderlijke exports met één artefact per bereik, opgeslagen onder health/raw (of je geconfigureerde submap/raw). Dagelijkse bestandsnaamsjablonen en de modi Toevoegen, Bijwerken en Overschrijven zijn niet van toepassing.</string>
+    <string name="raw_snapshot_immutable_destination_note">Ruwe momentopnamen zijn onveranderlijke exports met één artefact per bereik, opgeslagen onder health/raw (of je geconfigureerde submap/raw). Dagelijkse bestandsnaamsjablonen en de modi Toevoegen, Bijwerken en Overschrijven zijn niet van toepassing.</string>
     <string name="raw_snapshot_provider_unsupported">Deze provider biedt geen native adapter voor ruwe API-data. Kies Health Connect, Fitbit, Withings, Oura, WHOOP of schakel over naar Compatibiliteitsexport.</string>
-    <string name="raw_snapshot_selection_required">Selecteer minimaal één gezondheidsmetriek of kies ‘Alle geautoriseerde ondersteunde data’.</string>
-    <string name="raw_snapshot_https_required">Ruwe API-snapshots vereisen een HTTPS-endpoint.</string>
-    <string name="raw_snapshot_partial_label">Gedeeltelijke ruwe snapshot</string>
-    <string name="raw_snapshot_cancelled_label">Ruwe snapshot geannuleerd</string>
-    <string name="raw_snapshot_result_created">Ruwe snapshot gemaakt</string>
-    <string name="raw_snapshot_result_uploaded">Ruwe snapshot geüpload</string>
+    <string name="raw_snapshot_selection_required">Selecteer minstens één gezondheidsmeetwaarde of kies ‘Alle geautoriseerde ondersteunde gegevens’.</string>
+    <string name="raw_snapshot_https_required">Ruwe API-momentopnamen vereisen een HTTPS-endpoint.</string>
+    <string name="raw_snapshot_partial_label">Ruwe momentopname gedeeltelijk</string>
+    <string name="raw_snapshot_cancelled_label">Ruwe momentopname geannuleerd</string>
+    <string name="raw_snapshot_result_created">Ruwe momentopname gemaakt</string>
+    <string name="raw_snapshot_result_uploaded">Ruwe momentopname geüpload</string>
     <plurals name="raw_snapshot_diagnostics_reason_count">
         <item quantity="one">%1$s: %2$d actie</item>
         <item quantity="other">%1$s: %2$d acties</item>
     </plurals>
-    <string name="raw_snapshot_diagnostics_cancelled_message">De ruwe snapshot is gestopt voordat de native bron volledig was gelezen en het artefact was voltooid.</string>
-    <string name="raw_snapshot_diagnostics_no_details">Er zijn geen snapshotdiagnostische gegevens vastgelegd. Controleer de toegang tot de provider en probeer het bereik opnieuw.</string>
+    <string name="raw_snapshot_diagnostics_cancelled_message">De ruwe momentopname is gestopt voordat de native bron volledig was gelezen en het artefact was vrijgegeven.</string>
+    <string name="raw_snapshot_diagnostics_no_details">Er is geen diagnostiek van de momentopname vastgelegd. Controleer de toegang tot de provider en probeer het bereik opnieuw.</string>
     <string name="raw_snapshot_guidance_provider">Controleer de toegang van de geselecteerde provider en het manifest van het ruwe artefact voordat je het opnieuw probeert.</string>
     <string name="raw_snapshot_guidance_cancelled">Er is geen ruw artefact gepubliceerd. Probeer het opnieuw wanneer je klaar bent.</string>
-    <string name="raw_snapshot_history_detail_diagnostics">Snapshotdiagnostiek</string>
-    <string name="raw_snapshot_notification_message">Ruwe snapshot voor het bereik tot %1$s: %2$s</string>
+    <string name="raw_snapshot_history_detail_diagnostics">Diagnostiek momentopname</string>
+    <string name="raw_snapshot_notification_message">Ruwe momentopname voor het bereik tot %1$s: %2$s</string>
     <string name="raw_snapshot_status_complete">voltooid</string>
     <string name="raw_snapshot_status_failed">mislukt</string>
-    <string name="onboarding_continue">Verder</string>
+    <string name="onboarding_continue">Doorgaan</string>
     <string name="onboarding_skip">Overslaan</string>
     <string name="onboarding_back">Terug</string>
     <string name="onboarding_progress">Stap %1$d van %2$d</string>
     <string name="onboarding_welcome_title_lead">Je gezondheid,</string>
-    <string name="onboarding_welcome_title_accent">als notities van jezelf.</string>
+    <string name="onboarding_welcome_title_accent">als notities die van jou zijn.</string>
     <string name="onboarding_welcome_body">Een dagelijkse Markdown-notitie van je slaap-, activiteits- en hartgegevens, opgeslagen in Obsidian of een map naar keuze.</string>
     <string name="onboarding_welcome_step_label">Stap %1$d</string>
     <string name="onboarding_welcome_step_1">Kies wat je bijhoudt</string>
     <string name="onboarding_welcome_step_2">Kies een map</string>
     <string name="onboarding_welcome_step_3">Bekijk je afgelopen week</string>
-    <string name="onboarding_welcome_saved_badge">Opgeslagen in je vault</string>
+    <string name="onboarding_welcome_saved_badge">Opgeslagen in je kluis</string>
     <string name="onboarding_welcome_privacy">Geen account. Je gegevens blijven op je telefoon.</string>
     <string name="onboarding_get_started">Aan de slag</string>
     <string name="onboarding_packs_title_lead">Wat komt er in je</string>
-    <string name="onboarding_packs_title_accent">dagnotitie?</string>
+    <string name="onboarding_packs_title_accent">dagelijkse notitie?</string>
     <string name="onboarding_packs_body">Health.md vraagt Health Connect alleen om deze gegevens. Je kunt er altijd meer toevoegen.</string>
     <string name="onboarding_packs_select_all">Alles selecteren</string>
     <string name="onboarding_packs_deselect_all">Alles deselecteren</string>
@@ -770,13 +770,13 @@
         <item quantity="other">%d typen</item>
     </plurals>
     <plurals name="onboarding_packs_metrics_selected">
-        <item quantity="one">%d meting geselecteerd</item>
-        <item quantity="other">%d metingen geselecteerd</item>
+        <item quantity="one">%d meetwaarde geselecteerd</item>
+        <item quantity="other">%d meetwaarden geselecteerd</item>
     </plurals>
     <string name="onboarding_pack_sleep">Slaap &amp; herstel</string>
     <string name="onboarding_pack_sleep_detail">Fasen, HRV, rusthartslag</string>
     <string name="onboarding_pack_activity">Activiteit</string>
-    <string name="onboarding_pack_activity_detail">Stappen, energie, beweging, trainingen</string>
+    <string name="onboarding_pack_activity_detail">Stappen, energie, training, trainingen</string>
     <string name="onboarding_pack_heart">Hart</string>
     <string name="onboarding_pack_heart_detail">Hartslag, bloedzuurstof, bloeddruk</string>
     <string name="onboarding_pack_body">Lichaam</string>
@@ -787,7 +787,7 @@
     <string name="onboarding_pack_nutrition_detail">Calorieën, macro’s, water, cafeïne</string>
     <string name="onboarding_pack_cycle">Cyclus bijhouden</string>
     <string name="onboarding_pack_cycle_detail">Menstruatie, ovulatie. Standaard uit</string>
-    <string name="onboarding_health_title_lead">Koppel</string>
+    <string name="onboarding_health_title_lead">Verbinden</string>
     <string name="onboarding_health_title_accent">Health Connect</string>
     <string name="onboarding_health_body">Daarna vraagt Health Connect je deze gegevens goed te keuren. Tik op %1$s. Je kunt ze allemaal afzonderlijk uitzetten.</string>
     <string name="onboarding_health_allow_all">Alles toestaan</string>
@@ -798,7 +798,7 @@
     <string name="onboarding_health_continue">Doorgaan naar Health Connect</string>
     <string name="onboarding_health_install">Health Connect installeren</string>
     <string name="onboarding_health_open_settings">Health Connect openen</string>
-    <string name="onboarding_skip_for_now">Voorlopig overslaan</string>
+    <string name="onboarding_skip_for_now">Nu overslaan</string>
     <string name="onboarding_folder_title_lead">Waar moeten je</string>
     <string name="onboarding_folder_title_accent">notities komen?</string>
     <string name="onboarding_folder_body">Eén bestand per dag, in je map %1$s.</string>
@@ -809,7 +809,7 @@
         <item quantity="other">… nog %1$d</item>
     </plurals>
     <string name="onboarding_folder_local">Lokale map</string>
-    <string name="onboarding_folder_local_detail">Je Obsidian-vault of een andere map op deze telefoon</string>
+    <string name="onboarding_folder_local_detail">Je Obsidian-kluis of een andere map op deze telefoon</string>
     <string name="onboarding_folder_recommended">Aanbevolen</string>
     <string name="onboarding_folder_api">API-endpoint</string>
     <string name="onboarding_folder_api_detail">Stuur elke dag als JSON naar je URL</string>
@@ -831,7 +831,7 @@
     <string name="onboarding_note_sample_title_lead">Zo ziet een</string>
     <string name="onboarding_note_sample_title_accent">notitie eruit</string>
     <string name="onboarding_note_sample_no_data">Voorbeeldgegevens. Echte notities gebruiken je Health Connect-gegevens.</string>
-    <string name="onboarding_note_sample_no_access">Voorbeeldgegevens. Koppel Health Connect om je eigen notities te zien.</string>
+    <string name="onboarding_note_sample_no_access">Voorbeeldgegevens. Verbind Health Connect om je eigen notities te zien.</string>
     <string name="onboarding_note_sample_badge">Voorbeeld</string>
     <string name="onboarding_note_chart_sleep">Slaap</string>
     <string name="onboarding_note_chart_steps">Stappen</string>
@@ -853,7 +853,7 @@
     </plurals>
     <string name="onboarding_note_range">Van %1$s tot en met %2$s.</string>
     <string name="onboarding_note_free">Je eerste export is gratis en bevat de afgelopen 7 dagen.</string>
-    <string name="onboarding_note_finish">Installatie voltooien</string>
+    <string name="onboarding_note_finish">Configuratie voltooien</string>
     <string name="onboarding_note_finish_fine">Je gratis export blijft ongebruikt tot er gegevens zijn om te schrijven.</string>
     <string name="onboarding_note_choose_folder">Kies een map om op te slaan</string>
     <string name="onboarding_note_free_used">Je gratis export is al gebruikt. Start in de volgende stap een proefperiode om je notities bij te houden.</string>
@@ -863,18 +863,18 @@
         <item quantity="one">%1$d notitie opgeslagen in %2$s</item>
         <item quantity="other">%1$d notities opgeslagen in %2$s</item>
     </plurals>
-    <string name="onboarding_daily_nothing_saved">Installatie voltooid, nog niets geëxporteerd</string>
+    <string name="onboarding_daily_nothing_saved">Configuratie voltooid, nog niets geëxporteerd</string>
     <string name="onboarding_daily_title">Elke dag automatisch?</string>
-    <string name="onboarding_daily_body">Elke ochtend schrijft Health.md de notitie van gisteren, zodat je vault bijgewerkt blijft zonder dat je de app opent.</string>
+    <string name="onboarding_daily_body">Elke ochtend schrijft Health.md de notitie van gisteren, zodat je kluis bijgewerkt blijft zonder dat je de app opent.</string>
     <string name="onboarding_daily_sentence">Elke ochtend om %1$s de notitie van gisteren schrijven naar %2$s</string>
     <string name="onboarding_daily_destination_fallback">je map</string>
     <string name="onboarding_daily_timeline_today">Vandaag · Achtergrondtoegang toestaan, gratis proefperiode starten</string>
     <string name="onboarding_daily_timeline_reminder">Dag 5 · Herinnering voordat er wordt afgeschreven</string>
     <string name="onboarding_daily_timeline_billing">Dag 7 · %1$s in rekening gebracht tenzij opgezegd</string>
-    <string name="onboarding_daily_start_trial">Start gratis proef van 7 dagen</string>
+    <string name="onboarding_daily_start_trial">Gratis proefperiode van 7 dagen starten</string>
     <string name="onboarding_daily_not_now">Niet nu, ik exporteer handmatig</string>
     <string name="onboarding_daily_cancel_anytime">Altijd op te zeggen via Google Play › Abonnementen.</string>
-    <string name="onboarding_daily_enable">Dagnotities inschakelen</string>
+    <string name="onboarding_daily_enable">Dagelijkse notities inschakelen</string>
     <string name="onboarding_daily_background_note">Health Connect vraagt om achtergrondtoegang zodat notities worden geschreven terwijl de app gesloten is.</string>
     <string name="onboarding_daily_loading_price">Prijs van Google Play laden…</string>
     <string name="onboarding_daily_billing_unavailable">Betalen via Google Play is nu niet beschikbaar. Je kunt later een proefperiode starten via Automatiseringen.</string>
@@ -890,7 +890,7 @@
     <string name="endpoint_sheet_url_duplicate">Je hebt al een endpoint met deze URL opgeslagen.</string>
     <string name="endpoint_sheet_token">Bearertoken (optioneel)</string>
     <string name="endpoint_sheet_token_saved">Opgeslagen token (laat leeg om het te behouden)</string>
-    <string name="endpoint_sheet_token_help">Versleuteld op deze telefoon met de Android Keystore.</string>
+    <string name="endpoint_sheet_token_help">Gecodeerd op deze telefoon met de Android Keystore.</string>
     <string name="endpoint_sheet_token_invalid">Voer een geldig bearertoken of een geldige Authorization-waarde in.</string>
     <string name="endpoint_sheet_show_token">Token tonen</string>
     <string name="endpoint_sheet_hide_token">Token verbergen</string>
@@ -921,30 +921,30 @@
     <string name="endpoint_not_configured">Endpoint niet geconfigureerd</string>
     <string name="onboarding_folder_api_body">Eén JSON-payload per dag, verzonden naar je URL.</string>
     <string name="onboarding_folder_api_add">Endpoint toevoegen</string>
-    <string name="onboarding_folder_payload_label">Voorbeeld van de payload: een POST naar %1$s met de metingen van één dag</string>
+    <string name="onboarding_folder_payload_label">Voorbeeld van de payload: een POST naar %1$s met de meetwaarden van één dag</string>
     <plurals name="onboarding_folder_payload_more">
-        <item quantity="one">… %d meting per dag</item>
-        <item quantity="other">… %d metingen per dag</item>
+        <item quantity="one">… %d meetwaarde per dag</item>
+        <item quantity="other">… %d meetwaarden per dag</item>
     </plurals>
     <string name="automations_manual">Handmatig</string>
     <plurals name="automations_writes_metrics">
-        <item quantity="one">Schrijft %1$d meting naar %2$s</item>
-        <item quantity="other">Schrijft %1$d metingen naar %2$s</item>
+        <item quantity="one">Schrijft %1$d meetwaarde naar %2$s</item>
+        <item quantity="other">Schrijft %1$d meetwaarden naar %2$s</item>
     </plurals>
     <string name="automations_daily_off">Dagelijks om %1$s staat uit</string>
     <string name="automations_needs_subscription">Automatische notities vereisen een abonnement</string>
     <string name="automations_try_free">Gratis proberen</string>
     <string name="export_failure_paywall_label">Ontgrendeling vereist</string>
-    <string name="export_guidance_paywall">Geplande exports vereisen een actieve proefperiode of een actief abonnement, of levenslange toegang. Open het betaalscherm om de toegangsopties te bekijken.</string>
+    <string name="export_guidance_paywall">Geplande exports vereisen een actieve proefperiode, een actief abonnement of levenslange toegang. Open het betaalscherm om de toegangsopties te bekijken.</string>
     <string name="export_source_retry">Opnieuw proberen</string>
     <string name="export_source_shortcut">Snelkoppeling</string>
     <string name="export_source_remote">Extern</string>
-    <string name="schedule_unlock_required_title">Ontgrendel geplande exports</string>
-    <string name="schedule_unlock_required_body">Handmatige exports zijn 5 keer gratis. Automatische geplande exports zijn inbegrepen bij de eenmalige levenslange ontgrendeling.</string>
+    <string name="schedule_unlock_required_title">Geplande exports ontgrendelen</string>
+    <string name="schedule_unlock_required_body">Handmatige en geplande exports vereisen een actieve proefperiode, een actief abonnement of levenslange toegang.</string>
     <string name="schedule_unlock_required_short">Ontgrendel Health.md om geplande exports in te schakelen.</string>
     <string name="export_folder_root_label">Exportmap</string>
     <string name="history_clear_title">Exportgeschiedenis wissen?</string>
-    <string name="history_clear_body">Hiermee verwijder je alle lokale vermeldingen uit de exportgeschiedenis. Geëxporteerde bestanden worden niet verwijderd.</string>
+    <string name="history_clear_body">Hiermee verwijder je alle lokale items uit de exportgeschiedenis. Geëxporteerde bestanden worden niet verwijderd.</string>
     <string name="history_detail_title">Exportdetails</string>
     <string name="history_detail_source">Bron</string>
     <string name="history_detail_profile">Profiel</string>
@@ -972,28 +972,28 @@
     <string name="frontmatter_type_key">Typesleutel</string>
     <string name="frontmatter_type_value">Typewaarde</string>
     <string name="frontmatter_custom_fields_section">Statische aangepaste velden</string>
-    <string name="frontmatter_placeholder_fields_section">Plaatshoudervelden</string>
-    <string name="frontmatter_metric_fields_section">Metriekvelden</string>
+    <string name="frontmatter_placeholder_fields_section">Invulvelden</string>
+    <string name="frontmatter_metric_fields_section">Meetwaardevelden</string>
     <string name="frontmatter_field_key">Sleutel</string>
     <string name="frontmatter_field_value">Waarde</string>
-    <string name="frontmatter_placeholder_value">Lege plaatshouder</string>
+    <string name="frontmatter_placeholder_value">Leeg invulveld</string>
     <string name="frontmatter_output_key">Uitvoersleutel</string>
     <string name="search">Zoeken</string>
     <string name="enabled">Ingeschakeld</string>
     <string name="disabled">Uitgeschakeld</string>
     <!-- Direct CLI, API, provider, history, scheduling, widget, and accessibility additions. -->
     <string name="direct_cli_title">Direct CLI</string>
-    <string name="direct_cli_intro_title">Versleutelde desktop-exports</string>
+    <string name="direct_cli_intro_title">Gecodeerde desktopexports</string>
     <string name="direct_cli_intro_body">De CLI luistert op je computer. Health.md maakt rechtstreeks verbinding en verzendt de export zonder tussenstation in de cloud.</string>
     <string name="direct_cli_pair_step_run">1. Voer op je computer het volgende uit:</string>
-    <string name="direct_cli_pair_step_enter">2. Scan de universele QR-code hieronder of voer het computeradres, de poort en de gedeelde 20-cijferige koppelingscode in.</string>
+    <string name="direct_cli_pair_step_enter">Of voer het computeradres, de poort en de gedeelde 20-cijferige code handmatig in.</string>
     <string name="direct_cli_scan_qr">QR-code voor koppelen scannen</string>
     <string name="direct_cli_camera_unavailable">Scannen met de camera is niet beschikbaar. Sta indien mogelijk cameratoegang toe of voer adres, poort en code handmatig in.</string>
     <string name="direct_cli_invalid_qr">Dit is geen geldige Health.md Direct CLI-QR-code voor koppelen.</string>
     <string name="direct_cli_scan_qr_hint">Richt de camera op de QR-code die healthmd direct pair toont.</string>
     <string name="direct_cli_computer_address">Computeradres</string>
     <string name="direct_cli_port">Poort</string>
-    <string name="direct_cli_pairing_code">Koppelingscode</string>
+    <string name="direct_cli_pairing_code">20-cijferige koppelcode</string>
     <string name="direct_cli_pair_button">Koppelen met CLI</string>
     <string name="direct_cli_paired_listener">Gekoppeld met %1$s</string>
     <string name="direct_cli_save_address">Adres opslaan</string>
@@ -1013,14 +1013,14 @@
     <string name="direct_cli_status_export_cancelled">Android-export geannuleerd.</string>
     <string name="direct_cli_failure_connection">Kan geen verbinding maken met de Health.md CLI. Controleer of de CLI op verbindingen wacht en probeer het opnieuw.</string>
     <string name="direct_cli_failure_timeout">De Direct CLI-sessie heeft de tijdslimiet van Android bereikt.</string>
-    <string name="direct_cli_failure_quota">De limiet voor gratis exports is bereikt.</string>
+    <string name="direct_cli_failure_quota">Een actieve proefperiode, een actief abonnement of levenslange toegang is vereist.</string>
     <string name="direct_cli_failure_provider_range">Voor de ruwe export van een provider is een expliciet bereik van maximaal 366 dagen vereist.</string>
-    <string name="direct_cli_failure_profile_not_found">The referenced export profile does not exist on this device.</string>
+    <string name="direct_cli_failure_profile_not_found">Het opgegeven exportprofiel bestaat niet op dit apparaat.</string>
     <string name="direct_cli_failure_source_unavailable">De gevraagde gezondheidsbron is niet beschikbaar op dit apparaat.</string>
     <string name="direct_cli_failure_health_access">Toegang tot gezondheidsgegevens is vereist op het Android-apparaat.</string>
     <string name="direct_cli_failure_device_locked">Ontgrendel het Android-apparaat voordat je gezondheidsgegevens exporteert.</string>
     <string name="direct_cli_failure_historical_access">Voor de gevraagde datums is toegang tot historische gezondheidsgegevens vereist.</string>
-    <string name="direct_cli_failure_file_limit">De gegenereerde export bevat meer dan 4.096 bestanden. Gebruik minder datums of schakel het bijhouden van afzonderlijke registraties uit.</string>
+    <string name="direct_cli_failure_file_limit">De gegenereerde export bevat meer dan 4.096 bestanden. Gebruik minder datums of schakel afzonderlijke items uit.</string>
     <string name="direct_cli_failure_spool_missing">De bewaarde export ontbreekt en moet opnieuw worden gestart.</string>
     <string name="direct_cli_failure_export">De Android-export kon niet veilig worden voltooid.</string>
     <string name="direct_cli_notification_waiting">Wachten op Health.md CLI</string>
@@ -1030,15 +1030,15 @@
     <string name="direct_cli_notification_transferring">Android-gezondheidsexport overzetten</string>
     <string name="direct_cli_notification_title">Health.md Direct CLI</string>
     <string name="direct_cli_notification_channel_name">Direct CLI-exports</string>
-    <string name="direct_cli_notification_channel_description">Versleutelde directe exportverbinding en overdrachtsvoortgang</string>
+    <string name="direct_cli_notification_channel_description">Gecodeerde directe exportverbinding en overdrachtsvoortgang</string>
     <string name="api_export_target_title">Exportbestemming</string>
     <string name="api_export_section_endpoint">Endpoint</string>
     <string name="api_export_endpoint_url_label">Endpoint-URL</string>
     <string name="api_export_endpoint_help">Vereist. Houd API-sleutels en andere geheimen uit de URL.</string>
     <string name="api_export_authorization_saved">%1$s opgeslagen</string>
-    <string name="api_export_remove_credential">Inloggegevens verwijderen</string>
+    <string name="api_export_remove_credential">Toegangsgegevens verwijderen</string>
     <string name="api_export_new_authorization_label">Nieuwe %1$s</string>
-    <string name="api_export_authorization_label">%1$s-token of %2$s-inloggegevens</string>
+    <string name="api_export_authorization_label">%1$s-token of %2$s-toegangsgegevens</string>
     <string name="api_export_authorization_replacement_placeholder">Voer een waarde in om de opgeslagen waarde te vervangen</string>
     <string name="api_export_authorization_placeholder">Token- of %1$s-waarde</string>
     <string name="api_export_authorization_saved_help">Laat dit leeg om de opgeslagen waarde te behouden. Tokens zonder schema gebruiken automatisch %1$s.</string>
@@ -1088,17 +1088,17 @@
         <item quantity="one">Configureer niet meer dan %1$d requestheader.</item>
         <item quantity="other">Configureer niet meer dan %1$d requestheaders.</item>
     </plurals>
-    <string name="settings_direct_cli_subtitle">Koppel met de desktop-CLI voor veilig versleutelde exports die compatibel zijn met iOS of Android.</string>
+    <string name="settings_direct_cli_subtitle">Koppel met de desktop-CLI voor gecodeerde exports die compatibel zijn met iOS of Android.</string>
     <string name="health_provider_health_connect_summary">Standaard Android-gezondheidshub die wordt gebruikt voor privé-exports op het apparaat.</string>
-    <string name="health_provider_health_connect_setup_description">Verleen Health Connect-machtigingen vanuit het scherm Exporteren. Health.md leest records lokaal en schrijft ze rechtstreeks naar je map.</string>
+    <string name="health_provider_health_connect_setup_description">Verleen Health Connect-toestemmingen vanuit het scherm Exporteren. Health.md leest records lokaal en schrijft ze rechtstreeks naar je map.</string>
     <string name="health_provider_integration_android_system">Android-systeem</string>
     <string name="health_provider_direct_export_available">Klaar voor export</string>
     <string name="health_provider_action_open">Openen</string>
-    <string name="health_provider_action_install_setup">Installeren / instellen</string>
-    <string name="privacy_permissions_label">Machtigingen:</string>
+    <string name="health_provider_action_install_setup">Installeren / configureren</string>
+    <string name="privacy_permissions_label">Toestemmingen:</string>
     <string name="privacy_export_label">Export:</string>
     <string name="onboarding_storage_selected_folder_fallback">Geselecteerde map</string>
-    <string name="advanced_settings_no_formats_selected">Geen formaten geselecteerd</string>
+    <string name="advanced_settings_no_formats_selected">Geen indelingen geselecteerd</string>
     <string name="custom_markdown_template_empty_preview">(leeg voorbeeld)</string>
     <string name="billing_error_product_unavailable">Kan productinformatie niet laden. Probeer het opnieuw.</string>
     <string name="billing_error_service_unavailable">Factureringsservice is niet beschikbaar. Probeer het opnieuw.</string>
@@ -1106,7 +1106,7 @@
     <string name="billing_error_no_previous_purchase">Geen eerdere aankoop gevonden.</string>
     <string name="billing_error_restore_failed">Kon aankopen niet herstellen. Probeer het opnieuw.</string>
     <string name="health_provider_label_health_connect">Health Connect</string>
-    <string name="health_provider_label_all_connected">Alle aangesloten bronnen</string>
+    <string name="health_provider_label_all_connected">Alle verbonden bronnen</string>
     <string name="health_provider_label_fitbit">Fitbit</string>
     <string name="health_provider_label_withings">Withings</string>
     <string name="health_provider_label_oura">Oura</string>
@@ -1128,21 +1128,21 @@
     <string name="history_retry_complete">Nieuwe poging voltooid.</string>
     <string name="history_retry_failed">Opnieuw proberen mislukt. Bekijk de exportgeschiedenis voor meer informatie.</string>
     <string name="history_retry_folder_required">Selecteer een exportmap voordat je het opnieuw probeert.</string>
-    <string name="history_retry_permissions_required">Verleen Health Connect-machtigingen voordat je het opnieuw probeert.</string>
-    <string name="history_retry_raw_failed">Nieuwe poging voor de ruwe snapshot mislukt. Bekijk de exportgeschiedenis voor meer informatie.</string>
+    <string name="history_retry_permissions_required">Verleen Health Connect-toestemmingen voordat je het opnieuw probeert.</string>
+    <string name="history_retry_raw_failed">Nieuwe poging voor de ruwe momentopname mislukt. Bekijk de exportgeschiedenis voor meer informatie.</string>
     <string name="history_warning_details_unavailable">Waarschuwingsdetails zijn niet beschikbaar.</string>
     <string name="schedule_decrease_hour">Uur verlagen</string>
-    <string name="schedule_decrease_lookback_days">Verlaag het aantal terugkijkdagen</string>
+    <string name="schedule_decrease_lookback_days">Aantal terugblikdagen verlagen</string>
     <string name="schedule_decrease_minute">Minuut verlagen</string>
     <string name="schedule_destination_not_ready_title">Exportbestemming niet gereed</string>
-    <string name="schedule_error_api_required">Configureer een API-endpoint voordat je de planning inschakelt.</string>
+    <string name="schedule_error_api_required">Configureer een API-endpoint voordat je het schema inschakelt.</string>
     <string name="schedule_error_folder_required">Kies eerst een exportmap op het scherm Exporteren.</string>
     <string name="schedule_error_invalid_api_settings">Controleer het API-endpoint en de requestinstellingen en probeer het daarna opnieuw.</string>
     <string name="schedule_error_invalid_api_url">Voer een geldige HTTP- of HTTPS-URL in zonder een fragment of ingesloten gebruikersnaam/wachtwoord.</string>
     <string name="schedule_error_invalid_headers">Voer geldige requestheaders in, één naam en waarde per regel.</string>
     <string name="schedule_error_save_api_settings">Kan API-requestinstellingen niet veilig opslaan.</string>
     <string name="schedule_increase_hour">Uur verhogen</string>
-    <string name="schedule_increase_lookback_days">Aantal terugkijkdagen verhogen</string>
+    <string name="schedule_increase_lookback_days">Aantal terugblikdagen verhogen</string>
     <string name="schedule_increase_minute">Minuut verhogen</string>
     <string name="schedule_next_export_datetime">%1$s om %2$s</string>
     <string name="schedule_target_api_configured">POST JSON naar %1$s</string>
@@ -1180,8 +1180,8 @@
         <item quantity="other">%1$d mislukte datums</item>
     </plurals>
     <plurals name="raw_snapshot_diagnostics_incomplete_count">
-        <item quantity="one">%1$d onvolledige snapshotactie</item>
-        <item quantity="other">%1$d onvolledige snapshotacties</item>
+        <item quantity="one">%1$d onvolledige momentopnameactie</item>
+        <item quantity="other">%1$d onvolledige momentopnameacties</item>
     </plurals>
     <plurals name="schedule_cadence_unit_days">
         <item quantity="one">dag</item>
@@ -1213,20 +1213,20 @@
     </plurals>
     <string name="export_api_action_edit">Bewerken</string>
     <string name="export_api_authorization_secure">Autorisatie veilig opgeslagen</string>
-    <string name="export_api_compatibility_mode_description">API-exports verzenden altijd JSON. Instellingen voor metingen en tijdreeksen zijn van toepassing; bestandspaden en schrijfmodi niet.</string>
+    <string name="export_api_compatibility_mode_description">API-exports verzenden altijd JSON. Instellingen voor meetwaarden en tijdreeksen zijn van toepassing; bestandspaden en schrijfmodi niet.</string>
     <string name="export_api_configure_endpoint">Configureer een API-endpoint</string>
     <string name="export_api_error_invalid_endpoint">Voer een geldige HTTP- of HTTPS-URL in zonder een fragment of ingesloten gebruikersnaam/wachtwoord.</string>
     <string name="export_api_error_invalid_headers">Voer geldige requestheaders in, één naam en waarde per regel.</string>
     <string name="export_api_error_secure_save">Kan API-requestinstellingen niet veilig opslaan.</string>
     <string name="export_api_headers_secure">Aangepaste requestheaders veilig opgeslagen</string>
     <string name="export_api_post_endpoint">POST %1$s</string>
-    <string name="export_api_raw_mode_description">Ruwe snapshots streamen het voltooide artefact met headers voor het schema, de export-ID en de controlesom.</string>
-    <string name="export_no_format_selected">Selecteer ten minste één exportformaat om door te gaan.</string>
+    <string name="export_api_raw_mode_description">Ruwe momentopnamen streamen het voltooide artefact met headers voor het schema, de export-ID en de controlesom.</string>
+    <string name="export_no_format_selected">Selecteer minstens één exportindeling om door te gaan.</string>
     <string name="export_preview_action_create_daily_note">Dagelijkse notitie maken</string>
     <string name="export_preview_action_daily_note_failed">Dagelijkse notitie mislukt</string>
     <string name="export_preview_action_skip_daily_note">Dagelijkse notitie overslaan</string>
     <string name="export_preview_action_update_daily_note">Dagelijkse notitie bijwerken</string>
-    <string name="export_preview_action_write_individual_entry">Afzonderlijke registratie schrijven</string>
+    <string name="export_preview_action_write_individual_entry">Afzonderlijk item schrijven</string>
     <string name="export_preview_api_preparation_failed">Voorbereiding van API-export mislukt.</string>
     <string name="export_preview_artifacts_per_range">Artefacten per bereik</string>
     <string name="export_preview_back_description">Terug naar exportvoorbeeld</string>
@@ -1234,19 +1234,19 @@
     <string name="export_preview_format_text">Tekst opmaken</string>
     <string name="export_preview_destination_label">Bestemming</string>
     <string name="export_preview_empty_file">(leeg bestand)</string>
-    <string name="export_preview_formats_per_day">Formaten per dag</string>
+    <string name="export_preview_formats_per_day">Indelingen per dag</string>
     <string name="export_preview_no_exportable_file">Geen exporteerbaar bestand voor deze datum.</string>
     <string name="export_preview_no_files_written">Er zouden geen bestanden worden geschreven.</string>
     <string name="export_preview_planning_failed">Exportplanning mislukt.</string>
-    <string name="export_preview_raw_access_denied">Toegang tot het voorbeeld van de ruwe snapshot van %1$s is geweigerd. Controleer de providermachtigingen.</string>
-    <string name="export_preview_raw_failed">Het voorbeeld van de ruwe snapshot van %1$s mislukte voordat het artefact volledig was.</string>
-    <string name="export_preview_raw_failed_manifest">%1$s heeft een mislukt manifest voor de ruwe snapshot gemaakt. Controleer de providertoegang.</string>
-    <string name="export_preview_raw_invalid_range">De einddatum van de ruwe snapshot ligt vóór de startdatum.</string>
-    <string name="export_preview_raw_no_final_status">Het voorbeeld van %1$s is beëindigd zonder definitieve status voor de ruwe snapshot.</string>
-    <string name="export_preview_raw_partial">%1$s heeft een gedeeltelijk voorbeeld van de ruwe snapshot gemaakt. Bekijk het artefactmanifest.</string>
-    <string name="export_preview_raw_provider_unavailable">Er is geen verbonden provider beschikbaar voor een voorbeeld van een ruwe snapshot.</string>
-    <string name="export_preview_raw_provider_unregistered">%1$s is niet geregistreerd voor providereigen ruwe snapshots; er is niet teruggevallen op Health Connect.</string>
-    <string name="export_preview_raw_service_unavailable">De voorbeeldservice voor ruwe snapshots is niet beschikbaar.</string>
+    <string name="export_preview_raw_access_denied">Toegang tot het voorbeeld van de ruwe momentopname van %1$s is geweigerd. Controleer de providertoestemmingen.</string>
+    <string name="export_preview_raw_failed">Het voorbeeld van de ruwe momentopname van %1$s mislukte voordat het artefact volledig was.</string>
+    <string name="export_preview_raw_failed_manifest">%1$s heeft een mislukt manifest voor de ruwe momentopname gemaakt. Controleer de providertoegang.</string>
+    <string name="export_preview_raw_invalid_range">De einddatum van de ruwe momentopname ligt vóór de startdatum.</string>
+    <string name="export_preview_raw_no_final_status">Het voorbeeld van %1$s is beëindigd zonder definitieve status voor de ruwe momentopname.</string>
+    <string name="export_preview_raw_partial">%1$s heeft een gedeeltelijk voorbeeld van de ruwe momentopname gemaakt. Bekijk het artefactmanifest.</string>
+    <string name="export_preview_raw_provider_unavailable">Er is geen verbonden provider beschikbaar voor een voorbeeld van een ruwe momentopname.</string>
+    <string name="export_preview_raw_provider_unregistered">%1$s is niet geregistreerd voor providereigen ruwe momentopnamen; er is niet teruggevallen op Health Connect.</string>
+    <string name="export_preview_raw_service_unavailable">De voorbeeldservice voor ruwe momentopnamen is niet beschikbaar.</string>
     <string name="export_preview_selected_folder">Geselecteerde map</string>
     <string name="export_preview_selected_range">Geselecteerd bereik</string>
     <string name="export_preview_summary">%1$s • %2$s • %3$s</string>
@@ -1255,7 +1255,7 @@
     <string name="export_selected_range">%1$s – %2$s</string>
     <string name="export_target_api_configured_subtitle">POST %1$s naar %2$s</string>
     <string name="export_target_api_json_unconfigured_subtitle">Stuur JSON naar je API-endpoint</string>
-    <string name="export_target_api_raw_unconfigured_subtitle">Stream een ruwe snapshot naar een HTTPS-endpoint</string>
+    <string name="export_target_api_raw_unconfigured_subtitle">Stream een ruwe momentopname naar een HTTPS-endpoint</string>
     <string name="export_target_folder_selected_subtitle">Schrijf bestanden naar %1$s</string>
     <string name="export_target_folder_unselected_subtitle">Kies een lokale of door een provider beheerde map</string>
     <string name="folder_organization_flat_label">Zonder submappen</string>
@@ -1272,16 +1272,16 @@
         <item quantity="other">%1$d van %2$d dagen geëxporteerd. Huidige datum: %3$s</item>
     </plurals>
     <plurals name="export_progress_state_raw">
-        <item quantity="one">%1$d van %2$d actie voor een ruwe snapshot voltooid voor %3$s tot %4$s</item>
-        <item quantity="other">%1$d van %2$d acties voor ruwe snapshots voltooid voor %3$s tot %4$s</item>
+        <item quantity="one">%1$d van %2$d actie voor een ruwe momentopname voltooid voor %3$s tot %4$s</item>
+        <item quantity="other">%1$d van %2$d acties voor ruwe momentopnamen voltooid voor %3$s tot %4$s</item>
     </plurals>
     <plurals name="export_diagnostics_date_list_more_count">
         <item quantity="one">Mislukte datums: %1$s, +%2$d extra datum</item>
-        <item quantity="other">Mislukte datums: %1$s, +%2$d meer datums</item>
+        <item quantity="other">Mislukte datums: %1$s, +%2$d extra datums</item>
     </plurals>
     <plurals name="export_diagnostics_failed_days">
         <item quantity="one">%1$d dag is niet geëxporteerd</item>
-        <item quantity="other">%1$d dagen niet geëxporteerd</item>
+        <item quantity="other">%1$d dagen zijn niet geëxporteerd</item>
     </plurals>
     <plurals name="export_diagnostics_reason_days">
         <item quantity="one">%1$s: %2$d dag</item>
@@ -1304,8 +1304,8 @@
         <item quantity="other">%1$d bestanden</item>
     </plurals>
     <plurals name="export_preview_limited_days">
-        <item quantity="one">Een voorbeeld van de meest recente %1$d dag met gegevens bekijken. De volledige export wordt op elke geselecteerde datum uitgevoerd.</item>
-        <item quantity="other">Een voorbeeld bekijken van de %1$d meest recente dagen met gegevens. De volledige export wordt op elke geselecteerde datum uitgevoerd.</item>
+        <item quantity="one">Voorbeeld van de meest recente %1$d dag met gegevens. De volledige export wordt voor elke geselecteerde datum uitgevoerd.</item>
+        <item quantity="other">Voorbeeld van de %1$d meest recente dagen met gegevens. De volledige export wordt voor elke geselecteerde datum uitgevoerd.</item>
     </plurals>
     <plurals name="export_progress_days_count">
         <item quantity="one">%1$d / %2$d dag</item>
@@ -1320,20 +1320,20 @@
         <item quantity="other">%1$d/%2$d dagen geüpload</item>
     </plurals>
     <plurals name="raw_snapshot_diagnostics_failed_actions">
-        <item quantity="one">Onvolledige snapshotactie: %1$d</item>
-        <item quantity="other">Onvolledige snapshotacties: %1$d</item>
+        <item quantity="one">Onvolledige momentopnameactie: %1$d</item>
+        <item quantity="other">Onvolledige momentopnameacties: %1$d</item>
     </plurals>
     <plurals name="raw_snapshot_diagnostics_reason_actions">
         <item quantity="one">%1$s: %2$d actie</item>
         <item quantity="other">%1$s: %2$d acties</item>
     </plurals>
     <plurals name="raw_snapshot_progress_actions">
-        <item quantity="one">Snapshotacties: %1$d / %2$d actie</item>
-        <item quantity="other">Snapshotacties: %1$d / %2$d acties</item>
+        <item quantity="one">Momentopnameacties: %1$d / %2$d actie</item>
+        <item quantity="other">Momentopnameacties: %1$d / %2$d acties</item>
     </plurals>
     <plurals name="raw_snapshot_result_actions">
-        <item quantity="one">Snapshotactie voltooid: %1$d/%2$d</item>
-        <item quantity="other">Snapshotacties voltooid: %1$d/%2$d</item>
+        <item quantity="one">Momentopnameactie voltooid: %1$d/%2$d</item>
+        <item quantity="other">Momentopnameacties voltooid: %1$d/%2$d</item>
     </plurals>
 
     <!-- Clinician Report -->
@@ -1369,7 +1369,7 @@
     <string name="clinician_report_selected">Geselecteerd</string>
     <string name="clinician_report_not_selected">Niet geselecteerd</string>
     <string name="clinician_report_metric_blood_pressure">Bloeddruk</string>
-    <string name="clinician_report_metric_resting_heart_rate">Hartslag in rust</string>
+    <string name="clinician_report_metric_resting_heart_rate">Rusthartslag</string>
     <string name="clinician_report_metric_heart_rate">Hartslag</string>
     <string name="clinician_report_metric_weight">Gewicht</string>
     <string name="clinician_report_metric_blood_glucose">Bloedglucose</string>
@@ -1378,10 +1378,10 @@
     <string name="clinician_report_metric_body_temperature">Lichaamstemperatuur</string>
     <string name="clinician_report_metric_sleep_duration">Slaapduur</string>
     <string name="clinician_report_metric_steps">Stappen</string>
-    <string name="clinician_report_metric_workouts">Lichaamsbeweging / trainingen</string>
+    <string name="clinician_report_metric_workouts">Beweging / trainingen</string>
     <string name="clinician_report_document_title">Gezondheidsoverzicht</string>
-    <string name="clinician_report_no_data">Voor deze meting zijn in de geselecteerde periode geen gegevens beschikbaar.</string>
-    <string name="clinician_report_disclaimer">Dit rapport bevat een samenvatting van gezondheidsgegevens die door de patiënt zijn geselecteerd en goedgekeurd. Health.md stelt geen diagnoses en geeft geen medisch advies. De volledigheid van de gegevens hangt af van gekoppelde apparaten, apps, machtigingen en registratiegedrag.</string>
+    <string name="clinician_report_no_data">Voor deze meetwaarde zijn in de geselecteerde periode geen gegevens beschikbaar.</string>
+    <string name="clinician_report_disclaimer">Dit rapport bevat een samenvatting van gezondheidsgegevens die door de patiënt zijn geselecteerd en goedgekeurd. Health.md stelt geen diagnoses en geeft geen medisch advies. De volledigheid van de gegevens hangt af van gekoppelde apparaten, apps, toestemmingen en registratiegedrag.</string>
     <string name="clinician_report_attribution">Privé gegenereerd met Health.md op basis van gezondheidsgegevens die door de patiënt zijn goedgekeurd.</string>
     <string name="clinician_report_practice_line">Voor zorgpraktijken die vóór afspraken door patiënten gegenereerde rapporten willen ontvangen: %1$s</string>
     <string name="clinician_report_manual_entry">Handmatige invoer</string>
@@ -1405,7 +1405,7 @@
     <string name="clinician_report_fact_workout_type">Per trainingstype</string>
     <string name="clinician_report_table_blood_pressure">Bloeddrukmetingen</string>
     <string name="clinician_report_table_metric_readings">%1$s-metingen</string>
-    <string name="clinician_report_table_sleep">Slaapduur</string>
+    <string name="clinician_report_table_sleep">Slaapduren</string>
     <string name="clinician_report_table_workouts">Trainingssessies</string>
     <string name="clinician_report_column_date">Datum</string>
     <string name="clinician_report_column_time">Tijd</string>
@@ -1452,7 +1452,7 @@
     <string name="clinician_report_workout_type_walking">Wandelen</string>
     <string name="clinician_report_workout_type_cycling">Fietsen</string>
     <string name="clinician_report_workout_type_swimming">Zwemmen</string>
-    <string name="clinician_report_workout_type_hiking">Wandelen</string>
+    <string name="clinician_report_workout_type_hiking">Hiken</string>
     <string name="clinician_report_workout_type_yoga">Yoga</string>
     <string name="clinician_report_workout_type_strength_training">Krachttraining</string>
     <string name="clinician_report_workout_type_core_training">Coretraining</string>
@@ -1491,28 +1491,28 @@
     <string name="clinician_report_workout_type_flexibility">Lenigheid</string>
     <string name="clinician_report_workout_type_other">Overig</string>
     <string name="clinician_report_unit_respiratory_rate">ademhalingen/min</string>
-    <string name="shared_setup_title">Mijn setup delen</string>
-    <string name="shared_setup_intro">Kopieer exportvoorkeuren tussen Health.md-apparaten zonder gezondheidsgegevens, inloggegevens, machtigingen, aankopen of maptoegang te delen.</string>
+    <string name="shared_setup_title">Mijn configuratie delen</string>
+    <string name="shared_setup_intro">Kopieer exportvoorkeuren tussen Health.md-apparaten zonder gezondheidsgegevens, toegangsgegevens, toestemmingen, aankopen of maptoegang te delen.</string>
     <string name="shared_setup_sender_disclosure">Aangepaste Markdown, frontmatterwaarden en de host/het pad van het endpoint worden letterlijk gekopieerd. Controleer ze vóór verzending op persoonlijke, tenant-, routerings- of geheime tekst.</string>
-    <string name="shared_setup_use">Gedeelde setup gebruiken</string>
+    <string name="shared_setup_use">Gedeelde configuratie gebruiken</string>
     <string name="shared_setup_use_detail">Kies een .healthmdconfig-bestand om te controleren</string>
-    <string name="shared_setup_settings_detail">Controleer, importeer, bewaar of deel een draagbare setup zonder gezondheidsgegevens of inloggegevens.</string>
+    <string name="shared_setup_settings_detail">Controleer, importeer, bewaar of deel een draagbare configuratie zonder gezondheidsgegevens of toegangsgegevens.</string>
     <string name="shared_setup_share_detail">Android-deelvenster gebruiken</string>
-    <string name="shared_setup_save">Setupbestand opslaan</string>
+    <string name="shared_setup_save">Configuratiebestand opslaan</string>
     <string name="shared_setup_save_detail">Kies waar het document wordt aangemaakt</string>
-    <string name="shared_setup_checking">Deze setup wordt veilig gecontroleerd…</string>
-    <string name="shared_setup_selected_metrics">Geselecteerde metingen</string>
-    <string name="shared_setup_schedule">Planning</string>
+    <string name="shared_setup_checking">Deze configuratie wordt veilig gecontroleerd…</string>
+    <string name="shared_setup_selected_metrics">Geselecteerde meetwaarden</string>
+    <string name="shared_setup_schedule">Schema</string>
     <string name="shared_setup_remains_off">Blijft uit</string>
-    <string name="shared_setup_device_requirements">Apparaatinstellingen blijven nodig voor maptoegang, Health Connect-machtigingen, planning, rechten, endpointbevestiging en verificatie.</string>
-    <string name="shared_setup_apply">Gedeelde setup toepassen</string>
+    <string name="shared_setup_device_requirements">Configuratie op het apparaat blijft nodig voor maptoegang, Health Connect-toestemmingen, schema’s, rechten, endpointbevestiging en verificatie.</string>
+    <string name="shared_setup_apply">Gedeelde configuratie toepassen</string>
     <string name="shared_setup_cancel">Annuleren</string>
     <string name="shared_setup_undo">Ongedaan maken</string>
-    <string name="shared_setup_finish">Setup afronden</string>
+    <string name="shared_setup_finish">Configuratie voltooien</string>
     <string name="shared_setup_authorization_label">Bearer-token of Authorization-waarde</string>
-    <string name="shared_setup_open_error">Gedeelde setup kon niet worden geopend</string>
-    <string name="shared_setup_done">Gereed</string>
-    <string name="shared_setup_v2_review">Gedeelde setupbundel controleren</string>
+    <string name="shared_setup_open_error">Gedeelde configuratie kon niet worden geopend</string>
+    <string name="shared_setup_done">Klaar</string>
+    <string name="shared_setup_v2_review">Gedeelde configuratiebundel controleren</string>
     <string name="shared_setup_v2_profiles">Profielen in deze bundel</string>
     <string name="shared_setup_v2_select_hint">Selecteer minstens één profiel om te importeren.</string>
     <string name="shared_setup_v2_import_mode">Importmodus</string>
@@ -1520,8 +1520,8 @@
     <string name="shared_setup_v2_mode_add_detail">Behoudt alle huidige profielen en voegt de geselecteerde toe.</string>
     <string name="shared_setup_v2_mode_replace">Mijn profielen vervangen</string>
     <string name="shared_setup_v2_mode_replace_detail">Importeert alleen de geselecteerde profielen en verwijdert de huidige lijst.</string>
-    <string name="shared_setup_v2_unavailable_metrics">Niet-beschikbare metingen</string>
-    <string name="shared_setup_v2_attention_items">Onderdelen die aandacht vereisen</string>
+    <string name="shared_setup_v2_unavailable_metrics">Niet-beschikbare meetwaarden</string>
+    <string name="shared_setup_v2_attention_items">Items die aandacht vragen</string>
     <string name="shared_setup_v2_destination">Bestemming</string>
     <string name="shared_setup_v2_destination_device_folder">Apparaatmap</string>
     <string name="shared_setup_v2_destination_connected_mac">Verbonden Mac</string>
@@ -1531,17 +1531,17 @@
     <string name="shared_setup_v2_applied">Profielen geïmporteerd</string>
     <string name="shared_setup_v2_applied_count">Geïmporteerde profielen</string>
     <string name="shared_setup_v2_blocked_title">Herkoppeling van bestemming in behandeling</string>
-    <string name="shared_setup_v2_blocked_notice">Geïmporteerde profielen blijven inactief — geen export, planning, automatisering of toegang tot de bestemming — totdat je de bestemming ervan lokaal opnieuw koppelt.</string>
+    <string name="shared_setup_v2_blocked_notice">Geïmporteerde profielen blijven inactief — geen export, schema, automatisering of toegang tot de bestemming — totdat je de bestemming ervan lokaal opnieuw koppelt.</string>
     <string name="shared_setup_v2_rebind_folder">Map kiezen</string>
     <string name="shared_setup_v2_rebind_api_url_hint">Geïmporteerde endpoint-URL die nog lokaal bevestigd moet worden:</string>
     <string name="shared_setup_v2_rebind_api_url_action">Endpoint-URL bevestigen</string>
     <string name="shared_setup_v2_rebind_api_url_title">Geïmporteerd endpoint bevestigen</string>
-    <string name="shared_setup_v2_rebind_api_url_body">Verbind dit profiel met het API-endpoint dat de gedeelde setup heeft bewaard. De getoonde URL is precies wat de import heeft bewaard — hij wordt hier nooit gewijzigd of geraden. Het profiel blijft inactief totdat geverifieerde inloggegevens het bevestigen.</string>
-    <string name="shared_setup_v2_rebind_api_url_confirm">Endpoint bevestigen en verbinden</string>
-    <string name="shared_setup_v2_rebind_api_unretained">De geïmporteerde endpoint-identiteit van dit profiel is niet bewaard, dus deze kan hier niet bevestigd worden. Verbind het endpoint opnieuw in de profieleditor.</string>
-    <string name="shared_setup_v2_rebind_api_title">Inloggegevens van API-endpoint bevestigen</string>
-    <string name="shared_setup_v2_rebind_api_hint">Voer nieuwe inloggegevens in voor het geïmporteerde API-endpoint van dit profiel. Bestaande autorisatie en aangepaste headers worden nooit overgenomen; het profiel blijft inactief totdat de inloggegevens zijn geverifieerd tegen het lokaal bevestigde endpoint.</string>
-    <string name="shared_setup_v2_rebind_api_confirm">Inloggegevens bevestigen en deblokkeren</string>
+    <string name="shared_setup_v2_rebind_api_url_body">Koppel dit profiel aan het API-endpoint dat de gedeelde configuratie heeft bewaard. De getoonde URL is precies wat de import heeft bewaard — hij wordt hier nooit gewijzigd of geraden. Het profiel blijft inactief totdat geverifieerde toegangsgegevens het bevestigen.</string>
+    <string name="shared_setup_v2_rebind_api_url_confirm">Endpoint bevestigen en koppelen</string>
+    <string name="shared_setup_v2_rebind_api_unretained">De geïmporteerde endpointidentiteit van dit profiel is niet bewaard, dus deze kan hier niet worden bevestigd. Koppel het endpoint opnieuw in de profieleditor.</string>
+    <string name="shared_setup_v2_rebind_api_title">Toegangsgegevens van API-endpoint bevestigen</string>
+    <string name="shared_setup_v2_rebind_api_hint">Voer nieuwe toegangsgegevens in voor het geïmporteerde API-endpoint van dit profiel. Bestaande autorisatie en aangepaste headers worden nooit overgenomen; het profiel blijft inactief totdat de toegangsgegevens zijn geverifieerd tegen het lokaal bevestigde endpoint.</string>
+    <string name="shared_setup_v2_rebind_api_confirm">Toegangsgegevens bevestigen en deblokkeren</string>
     <string name="shared_setup_v2_rebind_mac_title">Mac-koppeling bevestigen</string>
     <string name="shared_setup_v2_rebind_mac_body">Dit profiel is geïmporteerd vanaf een Mac-bestemming. Bevestig dit alleen als dit apparaat momenteel met die Mac gekoppeld is. De koppelingsbevestiging is het enige lokale bewijs dat het profiel deblokkeert.</string>
     <string name="shared_setup_v2_rebind_mac_action">Mac-koppeling bevestigen</string>
@@ -1549,8 +1549,8 @@
     <string name="shared_setup_v2_rebind_cloud_unavailable">Cloud-bestemmingen worden op Android niet ondersteund. Dit profiel blijft inactief.</string>
     <string name="shared_setup_v2_rebinding">Bestemming wordt opnieuw gekoppeld…</string>
     <string name="shared_setup_v2_undone">Import ongedaan gemaakt</string>
-    <string name="shared_setup_v2_undone_detail">Je eerdere profielen, planningen en actieve profiel zijn hersteld.</string>
-    <string name="shared_setup_v2_transaction_failed">Importeren van gedeelde setup mislukt</string>
+    <string name="shared_setup_v2_undone_detail">Je eerdere profielen, schema’s en actieve profiel zijn hersteld.</string>
+    <string name="shared_setup_v2_transaction_failed">Importeren van gedeelde configuratie mislukt</string>
     <string name="shared_setup_v2_try_again">Opnieuw controleren</string>
     <string name="shared_setup_v2_undoing">Import wordt ongedaan gemaakt…</string>
     <string name="distribution_channel_play">Google Play-versie</string>
@@ -1559,14 +1559,14 @@
     <string name="about_license_summary">Health.md is vrije software onder de licentie AGPL-3.0-only.</string>
     <string name="about_source_code">Broncode</string>
     <string name="about_license">AGPL-3.0-licentie</string>
-    <string name="fdroid_full_access_included">Volledige toegang inbegrepen</string>
+    <string name="fdroid_full_access_included">Full Access inbegrepen</string>
 
     <string name="myself_claim_entry">Toegang tot myself.md claimen</string>
     <string name="myself_claim_entry_subtitle">Controleer een bestaande levenslange Google Play-aankoop.</string>
     <string name="myself_claim_title">Toegang tot myself.md</string>
     <string name="myself_claim_intro">Je levenslange Health.md-aankoop omvat gratis levenslange toegang tot myself.md.</string>
     <string name="myself_claim_disclosure">Als je doorgaat, lezen we je Google Play-aankoopbewijs en sturen we het naar myself.md ter controle. Je gezondheids- en locatiegegevens blijven op je apparaat.</string>
-    <string name="myself_claim_account">Meld je daarna aan om het myself.md-account te kiezen dat toegang krijgt. Elke oorspronkelijke aankoop kan aan één account worden gekoppeld. Gratis of behouden oude Android-toegang alleen komt niet in aanmerking.</string>
+    <string name="myself_claim_account">Log daarna in om het myself.md-account te kiezen dat toegang krijgt. Elke oorspronkelijke aankoop kan aan één account worden gekoppeld. Alleen gratis toegang of toegang via een eerdere Android-installatie is niet voldoende.</string>
     <string name="myself_claim_verify">Aankoop controleren en doorgaan</string>
     <string name="myself_claim_verifying">Aankoop controleren…</string>
     <string name="myself_claim_awaiting_user">Meld je aan en bevestig het ontvangende account in je browser. Gebruik daarna hetzelfde account in myself.md. Toegang wordt pas na jouw bevestiging geclaimd.</string>
@@ -1575,34 +1575,34 @@
     <string name="myself_claim_verification_failed">Je aankoop kon niet worden gecontroleerd. Controleer je verbinding en probeer opnieuw. Neem bij aanhoudende problemen contact op met ondersteuning; er is geen toegang geclaimd.</string>
     <string name="myself_claim_browser_unavailable">De browser kon niet worden geopend. Schakel een browser in en controleer de aankoop opnieuw.</string>
     <string name="google_drive_destination_label">Google Drive</string>
-    <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_connect">Connect Google Drive</string>
-    <string name="google_drive_reauthorize">Reauthorize</string>
-    <string name="google_drive_disconnect">Disconnect</string>
-    <string name="google_drive_configuration_missing">Google Drive is unavailable because this build has no public OAuth client configuration.</string>
+    <string name="google_drive_title">Uploaden naar Google Drive</string>
+    <string name="google_drive_connect">Google Drive verbinden</string>
+    <string name="google_drive_reauthorize">Opnieuw autoriseren</string>
+    <string name="google_drive_disconnect">Verbinding verbreken</string>
+    <string name="google_drive_configuration_missing">Google Drive is niet beschikbaar omdat deze versie geen openbare OAuth-clientconfiguratie heeft.</string>
     <string name="google_drive_connected_destination">%1$s · %2$s</string>
-    <string name="google_drive_target_ready">Connected folder: %1$s</string>
-    <string name="google_drive_target_ready_generic">Connected Drive folder</string>
-    <string name="google_drive_target_not_connected">Connect a Drive folder in Settings before exporting.</string>
-    <string name="google_drive_privacy_note">Uses only Drive file access. Health data and authorization go directly between this device and Google; Health.md has no token or health-data server.</string>
-    <string name="google_drive_reauthorization_title">Google Drive authorization needed</string>
-    <string name="google_drive_reauthorization_message">Open Health.md to authorize the same account and resume the retained export.</string>
-    <string name="google_drive_error_reauthorization_required">Authorization is required before this export can resume.</string>
-    <string name="google_drive_error_account_mismatch">The authorized Google account does not match this destination.</string>
-    <string name="google_drive_error_folder_unavailable">The selected Drive folder is unavailable or no longer writable.</string>
-    <string name="google_drive_error_permission_denied">Google Drive denied this operation.</string>
-    <string name="google_drive_error_remote_conflict">The remote file changed, moved, was renamed, or is ambiguous. Nothing was force-replaced.</string>
-    <string name="google_drive_error_ambiguous_commit">Drive could not confirm whether the upload committed. The retained operation can be reconciled safely.</string>
-    <string name="google_drive_error_quota_exceeded">Google Drive storage quota is unavailable.</string>
-    <string name="google_drive_error_rate_limited">Google Drive is temporarily unavailable. The retained operation can retry.</string>
-    <string name="google_drive_error_checksum_mismatch">Drive could not verify the uploaded bytes.</string>
-    <string name="google_drive_error_partial_completion">Some files were verified before the operation stopped. Remaining files are retained for recovery.</string>
+    <string name="google_drive_target_ready">Verbonden map: %1$s</string>
+    <string name="google_drive_target_ready_generic">Verbonden Drive-map</string>
+    <string name="google_drive_target_not_connected">Verbind een Drive-map in Instellingen voordat je exporteert.</string>
+    <string name="google_drive_privacy_note">Gebruikt alleen toegang tot Drive-bestanden. Gezondheidsgegevens en autorisatie gaan rechtstreeks tussen dit apparaat en Google; Health.md heeft geen token- of gezondheidsgegevensserver.</string>
+    <string name="google_drive_reauthorization_title">Autorisatie voor Google Drive nodig</string>
+    <string name="google_drive_reauthorization_message">Open Health.md om hetzelfde account te autoriseren en de bewaarde export te hervatten.</string>
+    <string name="google_drive_error_reauthorization_required">Autorisatie is vereist voordat deze export kan worden hervat.</string>
+    <string name="google_drive_error_account_mismatch">Het geautoriseerde Google-account komt niet overeen met deze bestemming.</string>
+    <string name="google_drive_error_folder_unavailable">De geselecteerde Drive-map is niet beschikbaar of niet meer beschrijfbaar.</string>
+    <string name="google_drive_error_permission_denied">Google Drive heeft deze bewerking geweigerd.</string>
+    <string name="google_drive_error_remote_conflict">Het externe bestand is gewijzigd, verplaatst of hernoemd, of is niet eenduidig. Er is niets geforceerd vervangen.</string>
+    <string name="google_drive_error_ambiguous_commit">Drive kon niet bevestigen of de upload is doorgevoerd. De bewaarde bewerking kan veilig worden afgestemd.</string>
+    <string name="google_drive_error_quota_exceeded">Het opslagquotum van Google Drive is niet beschikbaar.</string>
+    <string name="google_drive_error_rate_limited">Google Drive is tijdelijk niet beschikbaar. De bewaarde bewerking kan opnieuw worden geprobeerd.</string>
+    <string name="google_drive_error_checksum_mismatch">Drive kon de geüploade bytes niet verifiëren.</string>
+    <string name="google_drive_error_partial_completion">Sommige bestanden zijn geverifieerd voordat de bewerking stopte. De overige bestanden worden bewaard voor herstel.</string>
     <string name="export_preview_gateway_destination">Agent Data-gateway</string>
     <string name="export_failure_gateway_format_label">JSON-indeling vereist</string>
-    <string name="export_guidance_gateway_format">De Agent Data-gateway uploadt JSON-export. Kies JSON onder Indelingen en probeer opnieuw.</string>
+    <string name="export_guidance_gateway_format">De Agent Data-gateway uploadt JSON-exports. Kies JSON onder Indelingen en probeer het opnieuw.</string>
     <string name="agent_data_gateway_dialog_title">Agent Data-gateway</string>
     <string name="agent_data_gateway_dialog_description">Elk geëxporteerd bestand wordt ongewijzigd geüpload naar het /v1/ingest-endpoint van de gateway.</string>
-    <string name="agent_data_gateway_section_endpoint">Gateway-endpunt</string>
+    <string name="agent_data_gateway_section_endpoint">Gateway-endpoint</string>
     <string name="agent_data_gateway_url_label">Gateway-URL</string>
     <string name="agent_data_gateway_url_example">http://127.0.0.1:8791</string>
     <string name="agent_data_gateway_url_help">Vereist. Basis-URL van je gateway; Health.md voegt /v1/ingest toe. Houd API-sleutels en andere geheime gegevens buiten de URL.</string>
@@ -1616,11 +1616,11 @@
     <string name="agent_data_gateway_outcome_upload_failed">Upload mislukt</string>
     <string name="agent_data_gateway_result_uploaded">Geüpload naar de gateway</string>
     <string name="export_target_gateway_configured_subtitle">Elke export uploaden naar %1$s</string>
-    <string name="export_target_gateway_unconfigured_subtitle">Export uploaden naar je Agent Data-gateway</string>
+    <string name="export_target_gateway_unconfigured_subtitle">Exports uploaden naar je Agent Data-gateway</string>
     <string name="post_export_first_title">Je eerste export is voltooid</string>
-    <string name="post_export_first_body">Stel dagelijkse exports in om deze stappen niet te herhalen. Planning vereist levenslange toegang; handmatige exports gebruiken je gratis tegoed.</string>
+    <string name="post_export_first_body">Maak je volgende export eenvoudiger. Bekijk een dagelijks schema om nieuwe gezondheidsnotities te blijven opslaan zonder deze stappen te herhalen. Geplande exports vereisen levenslange toegang; handmatige exports gebruiken je gratis tegoed.</string>
     <string name="post_export_third_title">Ga door met je gezondheidsnotities</string>
-    <string name="post_export_third_body">Je hebt drie exports voltooid. Eén aankoop ontgrendelt onbeperkte handmatige exports en planning. Geen abonnement. Je geëxporteerde bestanden blijven van jou.</string>
+    <string name="post_export_third_body">Je hebt drie exports voltooid. Ontgrendel eenmalig voor onbeperkte handmatige exports en schema’s. Je geëxporteerde bestanden blijven van jou.</string>
     <string name="post_export_schedule_action">Dagelijkse exports bekijken</string>
     <string name="post_export_upgrade_action">Levenslange toegang bekijken</string>
     <string name="post_export_manual_action">Handmatig blijven exporteren</string>
@@ -1631,14 +1631,14 @@
     <string name="export_sleep_date_guidance_morning_ends">Volledige slaapsessies horen bij de datum waarop ze eindigen in de tijdzone van de export. Kies Vandaag voor de slaap van afgelopen nacht.</string>
     <string name="export_sleep_preview_window_morning_ends">Einddatums van slaap: %1$s tot %2$s (%3$s).</string>
     <string name="export_sleep_preview_guidance_morning_ends">Volledige slaapsessies horen bij hun einddatum in de tijdzone van deze export, zonder afkapping om 12:00. Queryfouten worden apart vermeld; een leeg resultaat kan ook betekenen dat leestoegang ontbreekt.</string>
-    <string name="whoop_connection_description">Verbind WHOOP om herstel, belasting, slaap, trainingen en lichaamsmetingen te exporteren. Aanmelden gebeurt in je browser; Health.md bewaart tokens versleuteld op dit apparaat. Verbreken verwijdert de opgeslagen verbinding op dit apparaat.</string>
+    <string name="whoop_connection_description">Verbind WHOOP om herstel, belasting, slaap, trainingen en lichaamsmetingen te exporteren. Aanmelden gebeurt in je browser; Health.md bewaart tokens gecodeerd op dit apparaat. Verbreken verwijdert de opgeslagen verbinding op dit apparaat.</string>
     <string name="whoop_connect">WHOOP verbinden</string>
     <string name="whoop_sign_in_failed">Aanmelden bij WHOOP kon niet worden gestart. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="whoop_use_health_connect">Health Connect gebruiken voor exports</string>
     <string name="whoop_reconnect">WHOOP opnieuw verbinden</string>
     <string name="whoop_disconnect">WHOOP-verbinding verbreken</string>
     <string name="whoop_use_for_exports">WHOOP gebruiken voor exports</string>
-    <string name="paywall_access_subtitle">Kies een abonnement of levenslange toegang om je privégezondheidsarchief te beginnen. In aanmerking komende abonnementen bevatten een gratis proefperiode van 7 dagen.</string>
+    <string name="paywall_access_subtitle">Kies een abonnement of levenslange toegang om je privé-gezondheidsarchief te beginnen. In aanmerking komende abonnementen bevatten een gratis proefperiode van 7 dagen.</string>
     <string name="paywall_plan_choices">Wekelijkse, jaarlijkse of levenslange toegang</string>
     <string name="paywall_weekly_price">%1$s / week</string>
     <string name="paywall_yearly_price">%1$s / jaar</string>
@@ -1648,7 +1648,7 @@
     <string name="paywall_manage_subscriptions">Abonnementen beheren</string>
     <string name="paywall_terms">Voorwaarden</string>
     <string name="paywall_privacy">Privacy</string>
-    <string name="paywall_subscription_disclosure">In aanmerking komende abonnementen bevatten een gratis proefperiode van 7 dagen en worden daarna automatisch verlengd tegen de getoonde prijs, tenzij je opzegt voordat de proefperiode of huidige periode eindigt. Beheer of annuleer in Google Play. Levenslange toegang wordt direct als eenmalige aankoop in rekening gebracht. Bestaande betaalde toegang blijft behouden. Levenslang kent geen proces. Het verwijderen van de app of het kopen van Lifetime annuleert een bestaand abonnement niet.</string>
+    <string name="paywall_subscription_disclosure">In aanmerking komende abonnementen bevatten een gratis proefperiode van 7 dagen en worden daarna automatisch verlengd tegen de getoonde prijs, tenzij je opzegt voordat de proefperiode of huidige periode eindigt. Beheer of zeg op in Google Play. Levenslange toegang wordt direct als eenmalige aankoop in rekening gebracht. Bestaande betaalde toegang blijft behouden. Levenslange toegang heeft geen proefperiode. De app verwijderen of levenslange toegang kopen beëindigt geen bestaand abonnement.</string>
     <plurals name="widget_archive_gaps">
         <item quantity="one">%1$s hiaat</item>
         <item quantity="other">%1$s hiaten</item>
@@ -1662,21 +1662,21 @@
     <string name="clinic_sync_request_body">Je kliniek vraagt om je nieuwste gezondheidsgegevens. Tik om ze te versturen.</string>
     <string name="clinic_sync_result_sent">Je nieuwste gegevens zijn naar je kliniek verstuurd.</string>
     <string name="clinic_sync_result_failed">Je gegevens konden niet naar je kliniek worden verstuurd. Open Health.md en probeer het opnieuw.</string>
-    <string name="clinic_sync_result_profile_missing">Open Klinische toegang in Health.md en kies eerst Klinische bestemming gebruiken.</string>
+    <string name="clinic_sync_result_profile_missing">Open Toegang kliniek in Health.md en kies eerst Kliniekbestemming gebruiken.</string>
     <string name="date_picker_enter_date">Datum invoeren</string>
     <string name="date_picker_show_calendar">Kalender tonen</string>
     <string name="date_picker_input_label">Datum (YYYY-MM-DD)</string>
     <string name="date_picker_invalid_date">Voer een geldige, beschikbare datum in de notatie YYYY-MM-DD in.</string>
-    <string name="receiver_coverage_title">Ontvangerbewuste planning</string>
+    <string name="receiver_coverage_title">Ontvangerbewuste schema’s</string>
     <string name="receiver_coverage_enable">Bewaarde voltooide dagen overslaan</string>
-    <string name="receiver_coverage_default_note">Uit verzendt de volledige terugblikperiode opnieuw. Het vernieuwen van vandaag blijft onafhankelijk. Wijzigingen gelden voor nieuwe uitvoeringen; openstaand werk houdt het oorspronkelijke plan.</string>
+    <string name="receiver_coverage_default_note">Uit verzendt de volledige terugblikperiode opnieuw. Vandaag vernieuwen blijft onafhankelijk. Wijzigingen gelden voor nieuwe uitvoeringen; openstaand werk houdt het oorspronkelijke plan.</string>
     <string name="receiver_coverage_url">Expliciete HTTPS-preflight-URL</string>
     <string name="receiver_coverage_scope">Scope-ID van ontvanger</string>
     <string name="receiver_coverage_correction">Correctievenster (0–30 dagen)</string>
     <string name="receiver_coverage_scope_note">Gebruik het gedocumenteerde preflight-endpoint met dezelfde origin van je ontvanger en een scope voor dit platform, dit account en dit uitvoerprofiel. Kies een nieuwe scope nadat je de uitvoerinstellingen hebt gewijzigd. Kies expliciet 0 om het correctievernieuwen van voltooide dagen uit te schakelen.</string>
-    <string name="receiver_coverage_warning">Al bewaarde voltooide dagen kunnen worden overgeslagen. Late bronupdates buiten het correctievenster worden niet automatisch opnieuw verzonden. Gebruik de volledige terugblikperiode of een handmatige nieuwe export om oudere snapshots te vernieuwen.</string>
-    <string name="receiver_coverage_personal_only">Alleen persoonlijke compatibele API-bestemmingen. Beheerde inloggegevens van praktijken worden niet ondersteund voor ontvangerbewuste planning.</string>
-    <string name="receiver_coverage_save_error">Kan ontvangerbewuste planning niet opslaan. Controleer het endpoint, de scope, de correctiekeuze en de beveiligde opslag van inloggegevens.</string>
+    <string name="receiver_coverage_warning">Al bewaarde voltooide dagen kunnen worden overgeslagen. Late bronupdates buiten het correctievenster worden niet automatisch opnieuw verzonden. Gebruik de volledige terugblikperiode of een handmatige nieuwe export om oudere momentopnamen te vernieuwen.</string>
+    <string name="receiver_coverage_personal_only">Alleen persoonlijke compatibiliteits-API-bestemmingen. Beheerde toegangsgegevens van klinieken worden niet ondersteund voor ontvangerbewuste schema’s.</string>
+    <string name="receiver_coverage_save_error">Kan ontvangerbewuste schema’s niet opslaan. Controleer het endpoint, de scope, de correctiekeuze en de beveiligde opslag van toegangsgegevens.</string>
     <string name="folder_organization_by_year_week_label">Op jaar en week</string>
     <string name="frontmatter_review_conflict">Conflict bekijken</string>
     <string name="frontmatter_conflict_duplicate_key">De sleutel “%1$s” wordt gebruikt door:</string>
@@ -1684,18 +1684,18 @@
     <string name="frontmatter_key_conflict_title">Conflict in frontmatter-sleutel</string>
     <string name="frontmatter_key_conflict_toast">Conflict in frontmatter-sleutel. Controleer Frontmatter-velden.</string>
     <string name="frontmatter_key_conflict_inline">Kies een unieke veldnaam die niet gereserveerd is.</string>
-    <string name="frontmatter_key_conflict_message">Conflict in frontmatter-sleutel. Geef elk ingeschakeld veld in Frontmatter-velden een unieke naam die niet gereserveerd is. Je dagnotitie is niet gewijzigd.</string>
+    <string name="frontmatter_key_conflict_message">Conflict in frontmatter-sleutel. Geef elk ingeschakeld veld in Frontmatter-velden een unieke naam die niet gereserveerd is. Je dagelijkse notitie is niet gewijzigd.</string>
     <string name="automation_run_now_switch_failed">Kon niet naar deze automatisering overschakelen, dus deze is niet uitgevoerd. Open hem en probeer het opnieuw.</string>
     <string name="trial_reminder_channel_name">Abonnementsherinneringen</string>
     <string name="trial_reminder_channel_description">Een herinnering voordat een gratis proefperiode wordt gefactureerd</string>
     <string name="trial_reminder_title">Proefperiode van Health.md eindigt binnenkort</string>
     <string name="trial_reminder_body">Je gratis proefperiode eindigt op %1$s. Je betaalt %2$s tenzij je vóór die tijd opzegt in Google Play.</string>
     <string name="trial_reminder_body_no_price">Je gratis proefperiode eindigt op %1$s. Dan start je abonnement, tenzij je vóór die tijd opzegt in Google Play.</string>
-    <string name="onboarding_daily_choice_label">Hoe te betalen</string>
+    <string name="onboarding_daily_choice_label">Betaalwijze</string>
     <string name="onboarding_daily_choice_trial_title">7 dagen gratis, daarna jaarlijks</string>
     <string name="onboarding_daily_choice_trial_detail">Herinnering op dag 5, altijd opzegbaar.</string>
     <string name="onboarding_daily_choice_lifetime_detail">Eenmalig betalen. Geen abonnement, niets om op te zeggen.</string>
-    <string name="onboarding_daily_own_it">Maak het van jou</string>
+    <string name="onboarding_daily_own_it">Voor altijd van jou</string>
     <string name="onboarding_daily_timeline_lifetime">Vandaag · Eenmalig in rekening gebracht door Google Play, daarna worden dagelijkse notities ingeschakeld</string>
     <string name="onboarding_daily_buy_lifetime">Levenslang kopen · %1$s</string>
 </resources>
