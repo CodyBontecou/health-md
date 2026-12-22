@@ -43,6 +43,7 @@ Draft candidates negotiate observation version 1 on implemented portable and Mac
 | Path | Purpose |
 |---|---|
 | [`proposals/receiver-coverage-v1`](proposals/receiver-coverage-v1/contract.md) | Deferred opt-in scheduled API receiver coverage query, strict explicit-hole selection, correction/Today Refresh policy, and frozen-retry reference model; neither native app implements it yet |
+| [`proposals/automation-runs-v1`](proposals/automation-runs-v1/contract.md) | Health-free per-automation run history ("Recent runs") shared by Apple and Android: outcome/fix classification from ingest results, 20-run store with in-place retries; myself.md Cloud launch |
 
 The receiver-coverage proposal is not a canonical/shipped manifest entry. Its
 behavior tests run in Core Rust CI's `Receiver coverage proposal behavior` job.

@@ -31,3 +31,5 @@ python3 packages/healthmd-core-rust/scripts/generate-registry-adapters.py --chec
 node --test apps/licensing/test/*.test.mjs
 python3 -m unittest scripts.tests.test_clinic_export_authorization
 python3 packages/healthmd-core-rust/scripts/update-package-fixtures.py --check
+# Automation run history proposal (Recent runs): reference model against synthetic vectors.
+python3 -m unittest discover -s packages/contracts/proposals/automation-runs-v1 -p 'test_*.py'
