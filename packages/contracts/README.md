@@ -43,9 +43,11 @@ Draft candidates negotiate observation version 1 on implemented portable and Mac
 | Path | Purpose |
 |---|---|
 | [`proposals/receiver-coverage-v1`](proposals/receiver-coverage-v1/contract.md) | Deferred opt-in scheduled API receiver coverage query, strict explicit-hole selection, correction/Today Refresh policy, and frozen-retry reference model; neither native app implements it yet |
+| [`proposals/cloud-sharing-v1`](proposals/cloud-sharing-v1/contract.md) | Proposed myself.md Cloud sharing rules for a hosted store: shares to one person or a whole family over the Agent Data v1 grant, sensitive-class opt-ins, combined-insight visibility, management authority, app-bound signed-in ingestion and deletion, with an executable reference model and synthetic vectors; no producer or hosted implementation yet |
 
 The receiver-coverage proposal is not a canonical/shipped manifest entry. Its
 behavior tests run in Core Rust CI's `Receiver coverage proposal behavior` job.
+The cloud-sharing proposal's reference tests run in `scripts/ci/contracts.sh`.
 Query request/response v1 is separate from recovery-plan JSON v2, which retains
 bounded validated coverage to check the exact original selection; evidence-less
 v1 plans fail closed for explicit recovery. Native networking, secure binding,
