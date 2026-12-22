@@ -29,7 +29,7 @@ internal object HealthSummaryAutomation {
         raw?.let { runCatching { LocalDate.parse(it.trim()) }.getOrNull() }
 
     fun sleepHours(data: HealthData): Double? =
-        data.sleep.totalDuration.toMillis().takeIf { it > 0 }?.let { it / 3_600_000.0 }
+        data.sleep.totalDuration.inWholeMilliseconds.takeIf { it > 0 }?.let { it / 3_600_000.0 }
 
     fun toBundle(date: LocalDate, data: HealthData): Bundle = Bundle().apply {
         putString(EXTRA_SUMMARY_DATE, date.toString())

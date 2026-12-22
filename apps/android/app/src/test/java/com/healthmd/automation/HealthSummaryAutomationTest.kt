@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
@@ -34,7 +34,7 @@ class HealthSummaryAutomationTest {
         val data = HealthData(
             date = date,
             activity = ActivityData(steps = 8000, activeCalories = 412.6, flightsClimbed = 5),
-            sleep = SleepData(totalDuration = Duration.ofMinutes(450)),
+            sleep = SleepData(totalDuration = 450.minutes),
             heart = HeartData(restingHeartRate = 58.4, hrv = 42.0),
         )
         val b = HealthSummaryAutomation.toBundle(date, data)
