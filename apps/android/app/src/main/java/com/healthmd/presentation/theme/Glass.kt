@@ -1,6 +1,11 @@
 package com.healthmd.presentation.theme
 
+import androidx.compose.foundation.border
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -82,4 +87,15 @@ object GlassMetrics {
     val tabMinWidth = 64.dp
     val tabIconSize = 22.dp
     val touchTarget = 44.dp
+}
+
+/**
+ * The iOS panel's soft lift (`0 1px 2px` + `0 8px 24px` at 4–5%) and its hairline edge. A low,
+ * tinted elevation approximates the wide, faint iOS shadow.
+ */
+fun Modifier.glassPanelShadow(shape: Shape): Modifier = composed {
+    val glass = LocalGlassPalette.current
+    this
+        .shadow(6.dp, shape, clip = false, ambientColor = glass.shadow, spotColor = glass.shadow)
+        .border(1.dp, glass.edge, shape)
 }
