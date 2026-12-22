@@ -24,6 +24,8 @@ enum GatewayBehavior {
     case reject(AgentDataIngestRejectionCode)
     /// Answer a non-2xx transport-level rejection.
     case transportStatus(Int)
+    /// Answer a non-2xx status with an exact body (myself.md transport errors).
+    case transportError(Int, String)
     /// Accept the connection, read nothing, and close without a receipt.
     case closeWithoutReceipt
     /// Behave per-request from a queue; the last entry repeats.
@@ -318,6 +320,8 @@ final class LoopbackGateway: @unchecked Sendable {
             )
         case .transportStatus(let status):
             respond(connection, status: status, body: Data("{\"code\":\"gateway\",\"message\":\"transport\"}".utf8))
+        case .transportError(let status, let body):
+            respond(connection, status: status, body: Data(body.utf8))
         case .closeWithoutReceipt:
             connection.cancel()
         case .scripted:
@@ -539,6 +543,72 @@ final class AgentDataIngestClientLoopbackTests: XCTestCase {
 
             XCTAssertEqual(outcome.result, .accepted)
             XCTAssertEqual(outcome.attempts, 2)
+        }
+
+        // MARK: - Signed-in endpoint (myself.md): 401/403 stop the run
+
+        private func uploadOnce(
+            _ gateway: LoopbackGateway,
+            authorization: AgentDataIngestAuthorization?
+        ) async throws -> AgentDataIngestUploadOutcome {
+            let (artifactURL, artifactBytes) = try makeArtifact()
+            let manifest = try makeManifest(artifactBytes: artifactBytes)
+            let staging = FileManager.default.temporaryDirectory
+                .appendingPathComponent("bodies-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: staging) }
+            return await makeClient().upload(
+                manifest: manifest,
+                artifactFileURL: artifactURL,
+                destination: try makeDestination(gateway),
+                stagingDirectory: staging,
+                authorization: authorization
+            )
+        }
+
+        func testSignedInUploadSendsBearerCredentialAndPurpose() async throws {
+            let gateway = try makeGateway(.accept)
+            let outcome = try await uploadOnce(
+                gateway,
+                authorization: AgentDataIngestAuthorization(uploadCredential: "mup_synthetic", purpose: .backfill)
+            )
+            XCTAssertEqual(outcome.result, .accepted)
+            let headers = try XCTUnwrap(gateway.capturedRequests.first).headers
+            XCTAssertEqual(headers.first { $0.0 == "authorization" }?.1, "Bearer mup_synthetic")
+            XCTAssertEqual(headers.first { $0.0 == "myselfmd-upload" }?.1, "backfill")
+        }
+
+        func testUnauthorizedStopsWithoutRetryAndKeepsReason() async throws {
+            let gateway = try makeGateway(.transportError(
+                401,
+                #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"unauthorized","reason":"disconnected","fix_url":"https://myself.md/apps"}"#
+            ))
+            let outcome = try await uploadOnce(
+                gateway,
+                authorization: AgentDataIngestAuthorization(uploadCredential: "mup_synthetic", purpose: .scheduled)
+            )
+            XCTAssertEqual(outcome.result, .stopped(.unauthorized(.disconnected)))
+            XCTAssertEqual(outcome.attempts, 1)
+            XCTAssertEqual(gateway.capturedRequests.count, 1)
+        }
+
+        func testQuotaExceededWithoutBodyStopsWithoutRetry() async throws {
+            let gateway = try makeGateway(.transportError(403, ""))
+            let outcome = try await uploadOnce(
+                gateway,
+                authorization: AgentDataIngestAuthorization(uploadCredential: "mup_synthetic", purpose: .manual)
+            )
+            XCTAssertEqual(outcome.result, .stopped(.quotaExceeded(nil)))
+            XCTAssertEqual(gateway.capturedRequests.count, 1)
+        }
+
+        func testUnauthenticatedGatewayKeepsRetrying401() async throws {
+            let gateway = try makeGateway(.transportStatus(401))
+            let outcome = try await uploadOnce(gateway, authorization: nil)
+            guard case .uploadFailed = outcome.result else {
+                return XCTFail("expected uploadFailed, got \(outcome.result)")
+            }
+            XCTAssertEqual(gateway.capturedRequests.count, AgentDataIngestClient.defaultMaximumAttempts)
+            XCTAssertNil(gateway.capturedRequests.first?.headers.first { $0.0 == "authorization" })
         }
 
         func testConnectionCloseWithoutReceiptIsRetried() async throws {
