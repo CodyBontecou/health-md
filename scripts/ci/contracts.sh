@@ -24,6 +24,8 @@ python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_info_plist_dev
 # All manifests, fixtures and producer/consumer mirrors; source-only checkout omits media links.
 python3 packages/contracts/validate.py --product-parity-only
 python3 -m unittest discover -s packages/contracts -p 'test_validate_manifest.py'
+# myself.md Cloud sharing proposal: reference model, synthetic vectors and isolation properties.
+python3 -m unittest discover -s packages/contracts/proposals/cloud-sharing-v1 -p 'test_*.py'
 python3 packages/healthmd-core-rust/scripts/import-native-registry.py --check
 python3 packages/healthmd-core-rust/scripts/generate-registry-adapters.py --check
 

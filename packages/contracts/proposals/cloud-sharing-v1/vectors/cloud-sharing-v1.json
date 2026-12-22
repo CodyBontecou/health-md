@@ -1,0 +1,3889 @@
+{
+  "schema": "healthmd.cloud_sharing_vectors",
+  "schema_version": 1,
+  "note": "Synthetic accounts and records only. No production health data, account identity, credential or device identifier.",
+  "world": {
+    "directory": {
+      "parent_a": {
+        "family_id": "fam1",
+        "guardian": null,
+        "consent_age_reached": true
+      },
+      "parent_b": {
+        "family_id": "fam1",
+        "guardian": null,
+        "consent_age_reached": true
+      },
+      "teen_c": {
+        "family_id": "fam1",
+        "guardian": "parent_a",
+        "consent_age_reached": true
+      },
+      "child_d": {
+        "family_id": "fam1",
+        "guardian": "parent_a",
+        "consent_age_reached": false
+      },
+      "friend_e": {
+        "family_id": "fam2",
+        "guardian": null,
+        "consent_age_reached": true
+      },
+      "leaver_f": {
+        "family_id": null,
+        "guardian": null,
+        "consent_age_reached": true
+      },
+      "stranger_g": {
+        "family_id": null,
+        "guardian": null,
+        "consent_age_reached": true
+      },
+      "kid_h": {
+        "family_id": "fam2",
+        "guardian": "friend_e",
+        "consent_age_reached": false
+      }
+    },
+    "stores": {
+      "parent_a": [
+        {
+          "record_id": "r_steps_15",
+          "artifact_id": "art1",
+          "metric_ids": [
+            "healthmd.health_data#/activity/steps"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "common",
+          "owner_date": "2026-03-15",
+          "start_time": null,
+          "end_time": null,
+          "sensitivity": []
+        },
+        {
+          "record_id": "r_multi_15",
+          "artifact_id": "art1",
+          "metric_ids": [
+            "healthmd.health_data#/activity/steps",
+            "healthmd.health_data#/activity/active_energy"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "common",
+          "owner_date": "2026-03-15",
+          "start_time": null,
+          "end_time": null,
+          "sensitivity": []
+        },
+        {
+          "record_id": "r_sleep_15",
+          "artifact_id": "art1",
+          "metric_ids": [
+            "healthmd.health_data#/sleep/total_hours"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "common",
+          "owner_date": "2026-03-15",
+          "start_time": null,
+          "end_time": null,
+          "sensitivity": []
+        },
+        {
+          "record_id": "r_hr_16_lossless",
+          "artifact_id": "art2",
+          "metric_ids": [
+            "healthmd.healthkit_records#metric:heart_rate_avg"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "lossless",
+          "owner_date": "2026-03-16",
+          "start_time": "2026-03-16T08:00:00Z",
+          "end_time": "2026-03-16T08:05:00Z",
+          "sensitivity": []
+        },
+        {
+          "record_id": "r_cycle_16",
+          "artifact_id": "art2",
+          "metric_ids": [
+            "healthmd.health_data#/reproductive_health/menstrual_flow"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "common",
+          "owner_date": "2026-03-16",
+          "start_time": null,
+          "end_time": null,
+          "sensitivity": [
+            "reproductive_health"
+          ]
+        },
+        {
+          "record_id": "r_mood_17",
+          "artifact_id": "art3",
+          "metric_ids": [
+            "healthmd.health_data#/mindfulness/state_of_mind"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "common",
+          "owner_date": "2026-03-17",
+          "start_time": null,
+          "end_time": null,
+          "sensitivity": [
+            "mental_health"
+          ]
+        },
+        {
+          "record_id": "r_route_17",
+          "artifact_id": "art3",
+          "metric_ids": [
+            "healthmd.healthkit_records#metric:workout_route"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "lossless",
+          "owner_date": "2026-03-17",
+          "start_time": "2026-03-17T07:00:00Z",
+          "end_time": "2026-03-17T07:30:00Z",
+          "sensitivity": [
+            "location"
+          ]
+        },
+        {
+          "record_id": "r_whoop_17",
+          "artifact_id": "art4",
+          "metric_ids": [
+            "provider:whoop#/recovery/score"
+          ],
+          "source_id": "provider:whoop",
+          "detail_level": "common",
+          "owner_date": "2026-03-17",
+          "start_time": null,
+          "end_time": null,
+          "sensitivity": null
+        }
+      ],
+      "parent_b": [
+        {
+          "record_id": "rb_steps_15",
+          "artifact_id": "artb1",
+          "metric_ids": [
+            "healthmd.health_data#/activity/steps"
+          ],
+          "source_id": "healthmd.health_data",
+          "detail_level": "common",
+          "owner_date": "2026-03-15",
+          "start_time": null,
+          "end_time": null,
+          "sensitivity": []
+        }
+      ]
+    },
+    "shares": [
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_b"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_c",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "teen_c"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "explicit",
+            "metric_ids": [
+              "healthmd.health_data#/activity/steps"
+            ]
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "exact",
+            "start_date": "2026-03-15",
+            "end_date": "2026-03-16"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_e",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "friend_e"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_fam1",
+        "owner": "parent_a",
+        "audience": {
+          "type": "family",
+          "family_id": "fam1"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "explicit",
+            "metric_ids": [
+              "healthmd.health_data#/sleep/total_hours"
+            ]
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_fam2",
+        "owner": "parent_a",
+        "audience": {
+          "type": "family",
+          "family_id": "fam2"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_g",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "stranger_g"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "explicit",
+            "metric_ids": [
+              "healthmd.health_data#/activity/steps"
+            ]
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_h",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "kid_h"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_b_a",
+        "owner": "parent_b",
+        "audience": {
+          "type": "person",
+          "account": "parent_a"
+        },
+        "revision": 1,
+        "expires_at": "2026-03-20T00:00:00Z",
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_d",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "child_d"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "explicit",
+            "metric_ids": [
+              "provider:whoop#/recovery/score"
+            ]
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      }
+    ]
+  },
+  "upload_tokens": [
+    {
+      "token_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "account": "parent_a",
+      "app": "health_md",
+      "device": "dev_a1",
+      "profile": "default",
+      "last_used_at": "2026-03-10T00:00:00Z",
+      "revoked": false,
+      "device_connected": true
+    },
+    {
+      "token_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "account": "parent_a",
+      "app": "health_md",
+      "device": "dev_a2",
+      "profile": "default",
+      "last_used_at": "2026-03-10T00:00:00Z",
+      "revoked": true,
+      "device_connected": true
+    },
+    {
+      "token_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+      "account": "parent_b",
+      "app": "whereday",
+      "device": "dev_b1",
+      "profile": "default",
+      "last_used_at": "2026-03-10T00:00:00Z",
+      "revoked": false,
+      "device_connected": false
+    },
+    {
+      "token_hash": "4444444444444444444444444444444444444444444444444444444444444444",
+      "account": "parent_b",
+      "app": "screentime_md",
+      "device": "dev_b2",
+      "profile": "default",
+      "last_used_at": "2026-01-01T00:00:00Z",
+      "revoked": false,
+      "device_connected": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "owner sees every own common record",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "parent_a",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_cycle_16",
+        "r_mood_17",
+        "r_multi_15",
+        "r_sleep_15",
+        "r_steps_15",
+        "r_whoop_17"
+      ]
+    },
+    {
+      "name": "all share hides sensitive and unclassified records",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "parent_b",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_multi_15",
+        "r_sleep_15",
+        "r_steps_15"
+      ]
+    },
+    {
+      "name": "all share hides location records at lossless detail",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "parent_b",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "lossless"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_hr_16_lossless"
+      ]
+    },
+    {
+      "name": "person and family shares add up",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "teen_c",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_sleep_15",
+        "r_steps_15"
+      ]
+    },
+    {
+      "name": "common-only shares return nothing at lossless",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "teen_c",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "lossless"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": []
+    },
+    {
+      "name": "person share works across families",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "friend_e",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_multi_15",
+        "r_sleep_15",
+        "r_steps_15"
+      ]
+    },
+    {
+      "name": "person share reaches an adult with no family",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "stranger_g",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_steps_15"
+      ]
+    },
+    {
+      "name": "a minor receives nothing from outside their family",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "kid_h",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": []
+    },
+    {
+      "name": "explicit grant may name an unclassified metric",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "child_d",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_sleep_15",
+        "r_whoop_17"
+      ]
+    },
+    {
+      "name": "family share does not reach someone outside the family",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "leaver_f",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": []
+    },
+    {
+      "name": "no share means nothing",
+      "kind": "visible_records",
+      "owner": "parent_b",
+      "viewer": "teen_c",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": []
+    },
+    {
+      "name": "family share to a family the owner is not in is inactive",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "friend_e",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [],
+      "shares": [
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_b",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "parent_b"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_c",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "teen_c"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "exact",
+              "start_date": "2026-03-15",
+              "end_date": "2026-03-16"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam1",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam1"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/sleep/total_hours"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam2",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam2"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_g",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "stranger_g"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_h",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "kid_h"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_b_a",
+          "owner": "parent_b",
+          "audience": {
+            "type": "person",
+            "account": "parent_a"
+          },
+          "revision": 1,
+          "expires_at": "2026-03-20T00:00:00Z",
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_d",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "child_d"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "provider:whoop#/recovery/score"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        }
+      ]
+    },
+    {
+      "name": "opting in a sensitive class reveals only that class",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "parent_b",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_cycle_16",
+        "r_multi_15",
+        "r_sleep_15",
+        "r_steps_15"
+      ],
+      "shares": [
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_c",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "teen_c"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "exact",
+              "start_date": "2026-03-15",
+              "end_date": "2026-03-16"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_e",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "friend_e"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam1",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam1"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/sleep/total_hours"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam2",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam2"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_g",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "stranger_g"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_h",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "kid_h"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_b_a",
+          "owner": "parent_b",
+          "audience": {
+            "type": "person",
+            "account": "parent_a"
+          },
+          "revision": 1,
+          "expires_at": "2026-03-20T00:00:00Z",
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_d",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "child_d"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "provider:whoop#/recovery/score"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_b",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "parent_b"
+          },
+          "revision": 2,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": [
+            "reproductive_health"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "share before expiry",
+      "kind": "visible_records",
+      "owner": "parent_b",
+      "viewer": "parent_a",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "rb_steps_15"
+      ]
+    },
+    {
+      "name": "share at expiry is over",
+      "kind": "visible_records",
+      "owner": "parent_b",
+      "viewer": "parent_a",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-20T00:00:00Z",
+      "expected": []
+    },
+    {
+      "name": "request narrows the shares",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "parent_b",
+      "request": {
+        "metrics": {
+          "type": "explicit",
+          "metric_ids": [
+            "healthmd.health_data#/sleep/total_hours"
+          ]
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "exact",
+          "start_date": "2026-03-15",
+          "end_date": "2026-03-15"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_sleep_15"
+      ]
+    },
+    {
+      "name": "time-bounded share overlaps a lossless interval",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "teen_c",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "lossless"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_hr_16_lossless"
+      ],
+      "shares": [
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_b",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "parent_b"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_e",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "friend_e"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam1",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam1"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/sleep/total_hours"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam2",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam2"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_g",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "stranger_g"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_h",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "kid_h"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_b_a",
+          "owner": "parent_b",
+          "audience": {
+            "type": "person",
+            "account": "parent_a"
+          },
+          "revision": 1,
+          "expires_at": "2026-03-20T00:00:00Z",
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_d",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "child_d"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "provider:whoop#/recovery/score"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_c",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "teen_c"
+          },
+          "revision": 2,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "exact",
+              "start_inclusive": "2026-03-16T08:03:00Z",
+              "end_exclusive": "2026-03-16T09:00:00Z"
+            },
+            "detail_levels": [
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        }
+      ]
+    },
+    {
+      "name": "time-bounded share excludes records without instants",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "teen_c",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "r_sleep_15"
+      ],
+      "shares": [
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_b",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "parent_b"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_e",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "friend_e"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam1",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam1"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/sleep/total_hours"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam2",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam2"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_g",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "stranger_g"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_h",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "kid_h"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_b_a",
+          "owner": "parent_b",
+          "audience": {
+            "type": "person",
+            "account": "parent_a"
+          },
+          "revision": 1,
+          "expires_at": "2026-03-20T00:00:00Z",
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_d",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "child_d"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "provider:whoop#/recovery/score"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_c",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "teen_c"
+          },
+          "revision": 2,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "exact",
+              "start_inclusive": "2026-03-15T00:00:00Z",
+              "end_exclusive": "2026-03-18T00:00:00Z"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        }
+      ]
+    },
+    {
+      "name": "leaving the family ends family shares and keeps person shares",
+      "kind": "visible_records",
+      "owner": "parent_a",
+      "viewer": "teen_c",
+      "request": {
+        "metrics": {
+          "type": "all_available"
+        },
+        "sources": {
+          "type": "all_available"
+        },
+        "dates": {
+          "type": "all_available"
+        },
+        "times": {
+          "type": "all_available"
+        },
+        "detail_level": "common"
+      },
+      "now": "2026-03-19T12:00:00Z",
+      "directory": {
+        "parent_a": {
+          "family_id": "fam1",
+          "guardian": null,
+          "consent_age_reached": true
+        },
+        "parent_b": {
+          "family_id": "fam1",
+          "guardian": null,
+          "consent_age_reached": true
+        },
+        "teen_c": {
+          "family_id": null,
+          "guardian": "parent_a",
+          "consent_age_reached": true
+        },
+        "child_d": {
+          "family_id": "fam1",
+          "guardian": "parent_a",
+          "consent_age_reached": false
+        },
+        "friend_e": {
+          "family_id": "fam2",
+          "guardian": null,
+          "consent_age_reached": true
+        },
+        "leaver_f": {
+          "family_id": null,
+          "guardian": null,
+          "consent_age_reached": true
+        },
+        "stranger_g": {
+          "family_id": null,
+          "guardian": null,
+          "consent_age_reached": true
+        },
+        "kid_h": {
+          "family_id": "fam2",
+          "guardian": "friend_e",
+          "consent_age_reached": false
+        }
+      },
+      "expected": [
+        "r_steps_15"
+      ]
+    },
+    {
+      "name": "owner downloads every own artifact",
+      "kind": "visible_artifacts",
+      "owner": "parent_a",
+      "viewer": "parent_a",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "art1",
+        "art2",
+        "art3",
+        "art4"
+      ]
+    },
+    {
+      "name": "no bulk download without the bulk flag",
+      "kind": "visible_artifacts",
+      "owner": "parent_a",
+      "viewer": "parent_b",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": []
+    },
+    {
+      "name": "bulk share skips artifacts holding sensitive or unclassified records",
+      "kind": "visible_artifacts",
+      "owner": "parent_a",
+      "viewer": "parent_b",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "art1"
+      ],
+      "shares": [
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_c",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "teen_c"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "exact",
+              "start_date": "2026-03-15",
+              "end_date": "2026-03-16"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_e",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "friend_e"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam1",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam1"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/sleep/total_hours"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam2",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam2"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_g",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "stranger_g"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_h",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "kid_h"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_b_a",
+          "owner": "parent_b",
+          "audience": {
+            "type": "person",
+            "account": "parent_a"
+          },
+          "revision": 1,
+          "expires_at": "2026-03-20T00:00:00Z",
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_d",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "child_d"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "provider:whoop#/recovery/score"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_b",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "parent_b"
+          },
+          "revision": 2,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": true
+          },
+          "sensitive_classes": []
+        }
+      ]
+    },
+    {
+      "name": "bulk share with every class still skips unclassified records",
+      "kind": "visible_artifacts",
+      "owner": "parent_a",
+      "viewer": "parent_b",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": [
+        "art1",
+        "art2",
+        "art3"
+      ],
+      "shares": [
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_c",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "teen_c"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "exact",
+              "start_date": "2026-03-15",
+              "end_date": "2026-03-16"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_e",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "friend_e"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam1",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam1"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/sleep/total_hours"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_fam2",
+          "owner": "parent_a",
+          "audience": {
+            "type": "family",
+            "family_id": "fam2"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_g",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "stranger_g"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "healthmd.health_data#/activity/steps"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_h",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "kid_h"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_b_a",
+          "owner": "parent_b",
+          "audience": {
+            "type": "person",
+            "account": "parent_a"
+          },
+          "revision": 1,
+          "expires_at": "2026-03-20T00:00:00Z",
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_d",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "child_d"
+          },
+          "revision": 1,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "explicit",
+              "metric_ids": [
+                "provider:whoop#/recovery/score"
+              ]
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common"
+            ],
+            "bulk_download": false
+          },
+          "sensitive_classes": []
+        },
+        {
+          "schema": "healthmd.data_share",
+          "schema_version": 1,
+          "share_id": "s_a_b",
+          "owner": "parent_a",
+          "audience": {
+            "type": "person",
+            "account": "parent_b"
+          },
+          "revision": 2,
+          "expires_at": null,
+          "grant": {
+            "schema": "healthmd.agent_data_grant",
+            "schema_version": 1,
+            "metrics": {
+              "type": "all_available"
+            },
+            "sources": {
+              "type": "all_available"
+            },
+            "dates": {
+              "type": "all_available"
+            },
+            "times": {
+              "type": "all_available"
+            },
+            "detail_levels": [
+              "common",
+              "lossless"
+            ],
+            "bulk_download": true
+          },
+          "sensitive_classes": [
+            "clinical",
+            "location",
+            "medications",
+            "mental_health",
+            "reproductive_health",
+            "symptoms"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "combined insight visible to a member who can read both inputs",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_household_sleep",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_sleep_15"
+            ]
+          },
+          {
+            "owner": "parent_b",
+            "record_ids": [
+              "rb_steps_15"
+            ]
+          }
+        ]
+      },
+      "viewer": "parent_a",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": true
+    },
+    {
+      "name": "combined insight hidden once a share expires",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_household_sleep",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_sleep_15"
+            ]
+          },
+          {
+            "owner": "parent_b",
+            "record_ids": [
+              "rb_steps_15"
+            ]
+          }
+        ]
+      },
+      "viewer": "parent_a",
+      "now": "2026-03-21T00:00:00Z",
+      "expected": false
+    },
+    {
+      "name": "combined insight visible to the other contributor",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_household_sleep",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_sleep_15"
+            ]
+          },
+          {
+            "owner": "parent_b",
+            "record_ids": [
+              "rb_steps_15"
+            ]
+          }
+        ]
+      },
+      "viewer": "parent_b",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": true
+    },
+    {
+      "name": "combined insight hidden from a member missing one input",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_household_sleep",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_sleep_15"
+            ]
+          },
+          {
+            "owner": "parent_b",
+            "record_ids": [
+              "rb_steps_15"
+            ]
+          }
+        ]
+      },
+      "viewer": "teen_c",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": false
+    },
+    {
+      "name": "insight follows a person share across families",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_steps",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_steps_15"
+            ]
+          }
+        ]
+      },
+      "viewer": "friend_e",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": true
+    },
+    {
+      "name": "insight citing a sensitive record is hidden without opt-in",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_cycle_steps",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_steps_15",
+              "r_cycle_16"
+            ]
+          }
+        ]
+      },
+      "viewer": "parent_b",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": false
+    },
+    {
+      "name": "owner sees an insight built on their own data",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_cycle_steps",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_steps_15",
+              "r_cycle_16"
+            ]
+          }
+        ]
+      },
+      "viewer": "parent_a",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": true
+    },
+    {
+      "name": "insight citing a deleted record is hidden from everyone",
+      "kind": "insight_visible",
+      "insight": {
+        "insight_id": "i_deleted",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_gone"
+            ]
+          }
+        ]
+      },
+      "viewer": "parent_a",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": false
+    },
+    {
+      "name": "owner widens own share",
+      "kind": "may_manage",
+      "actor": "parent_a",
+      "principal": "person",
+      "action": "share_widen",
+      "owner": "parent_a",
+      "expected": true
+    },
+    {
+      "name": "another member cannot change a share",
+      "kind": "may_manage",
+      "actor": "parent_b",
+      "principal": "person",
+      "action": "share_widen",
+      "owner": "parent_a",
+      "expected": false
+    },
+    {
+      "name": "an agent never manages shares",
+      "kind": "may_manage",
+      "actor": "parent_a",
+      "principal": "agent",
+      "action": "share_narrow",
+      "owner": "parent_a",
+      "expected": false
+    },
+    {
+      "name": "an upload token never deletes",
+      "kind": "may_manage",
+      "actor": "parent_a",
+      "principal": "upload_token",
+      "action": "delete",
+      "owner": "parent_a",
+      "expected": false
+    },
+    {
+      "name": "child under consent age cannot widen",
+      "kind": "may_manage",
+      "actor": "child_d",
+      "principal": "person",
+      "action": "share_widen",
+      "owner": "child_d",
+      "expected": false
+    },
+    {
+      "name": "guardian widens for a child under consent age",
+      "kind": "may_manage",
+      "actor": "parent_a",
+      "principal": "person",
+      "action": "share_widen",
+      "owner": "child_d",
+      "expected": true
+    },
+    {
+      "name": "child under consent age may narrow",
+      "kind": "may_manage",
+      "actor": "child_d",
+      "principal": "person",
+      "action": "share_narrow",
+      "owner": "child_d",
+      "expected": true
+    },
+    {
+      "name": "child under consent age may delete",
+      "kind": "may_manage",
+      "actor": "child_d",
+      "principal": "person",
+      "action": "delete",
+      "owner": "child_d",
+      "expected": true
+    },
+    {
+      "name": "a non-guardian adult cannot widen for a child",
+      "kind": "may_manage",
+      "actor": "parent_b",
+      "principal": "person",
+      "action": "share_widen",
+      "owner": "child_d",
+      "expected": false
+    },
+    {
+      "name": "guardian loses control at consent age",
+      "kind": "may_manage",
+      "actor": "parent_a",
+      "principal": "person",
+      "action": "share_widen",
+      "owner": "teen_c",
+      "expected": false
+    },
+    {
+      "name": "teen past consent age deletes own data",
+      "kind": "may_manage",
+      "actor": "teen_c",
+      "principal": "person",
+      "action": "delete",
+      "owner": "teen_c",
+      "expected": true
+    },
+    {
+      "name": "guardian cannot delete a teen's data",
+      "kind": "may_manage",
+      "actor": "parent_a",
+      "principal": "person",
+      "action": "delete",
+      "owner": "teen_c",
+      "expected": false
+    },
+    {
+      "name": "person read",
+      "kind": "operation_allowed",
+      "principal": "person",
+      "operation": "read",
+      "expected": true
+    },
+    {
+      "name": "person ingest",
+      "kind": "operation_allowed",
+      "principal": "person",
+      "operation": "ingest",
+      "expected": false
+    },
+    {
+      "name": "agent read",
+      "kind": "operation_allowed",
+      "principal": "agent",
+      "operation": "read",
+      "expected": true
+    },
+    {
+      "name": "agent manage",
+      "kind": "operation_allowed",
+      "principal": "agent",
+      "operation": "manage",
+      "expected": false
+    },
+    {
+      "name": "upload_token ingest",
+      "kind": "operation_allowed",
+      "principal": "upload_token",
+      "operation": "ingest",
+      "expected": true
+    },
+    {
+      "name": "upload_token read",
+      "kind": "operation_allowed",
+      "principal": "upload_token",
+      "operation": "read",
+      "expected": false
+    },
+    {
+      "name": "missing credential",
+      "kind": "classify_upload",
+      "presented_hash": "",
+      "artifact_app": "health_md",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "unauthorized",
+        "owner": null
+      }
+    },
+    {
+      "name": "unknown credential",
+      "kind": "classify_upload",
+      "presented_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "artifact_app": "health_md",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "unauthorized",
+        "owner": null
+      }
+    },
+    {
+      "name": "valid credential files under its account",
+      "kind": "classify_upload",
+      "presented_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "artifact_app": "health_md",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "admit",
+        "owner": "parent_a"
+      }
+    },
+    {
+      "name": "revoked credential",
+      "kind": "classify_upload",
+      "presented_hash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "artifact_app": "health_md",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "unauthorized",
+        "owner": null
+      }
+    },
+    {
+      "name": "disconnected device",
+      "kind": "classify_upload",
+      "presented_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+      "artifact_app": "whereday",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "unauthorized",
+        "owner": null
+      }
+    },
+    {
+      "name": "credential idle past 30 days",
+      "kind": "classify_upload",
+      "presented_hash": "4444444444444444444444444444444444444444444444444444444444444444",
+      "artifact_app": "screentime_md",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "unauthorized",
+        "owner": null
+      }
+    },
+    {
+      "name": "upload past quota",
+      "kind": "classify_upload",
+      "presented_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "artifact_app": "health_md",
+      "byte_count": 1000,
+      "used_bytes": 9500,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "quota_exceeded",
+        "owner": null
+      }
+    },
+    {
+      "name": "upload exactly filling quota",
+      "kind": "classify_upload",
+      "presented_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "artifact_app": "health_md",
+      "byte_count": 1000,
+      "used_bytes": 9000,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "admit",
+        "owner": "parent_a"
+      }
+    },
+    {
+      "name": "a credential uploads only its own app's data",
+      "kind": "classify_upload",
+      "presented_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "artifact_app": "screentime_md",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-03-20T00:00:00Z",
+      "expected": {
+        "outcome": "unauthorized",
+        "owner": null
+      }
+    },
+    {
+      "name": "credential idle exactly 30 days",
+      "kind": "classify_upload",
+      "presented_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+      "artifact_app": "health_md",
+      "byte_count": 1000,
+      "used_bytes": 0,
+      "quota_bytes": 10000,
+      "now": "2026-04-09T00:00:00Z",
+      "expected": {
+        "outcome": "admit",
+        "owner": "parent_a"
+      }
+    },
+    {
+      "name": "delete everything",
+      "kind": "apply_delete",
+      "owner": "parent_a",
+      "selection": {
+        "type": "all"
+      },
+      "expected_removed": [
+        "r_cycle_16",
+        "r_hr_16_lossless",
+        "r_mood_17",
+        "r_multi_15",
+        "r_route_17",
+        "r_sleep_15",
+        "r_steps_15",
+        "r_whoop_17"
+      ]
+    },
+    {
+      "name": "delete one day",
+      "kind": "apply_delete",
+      "owner": "parent_a",
+      "selection": {
+        "type": "dates",
+        "start_date": "2026-03-15",
+        "end_date": "2026-03-15"
+      },
+      "expected_removed": [
+        "r_multi_15",
+        "r_sleep_15",
+        "r_steps_15"
+      ]
+    },
+    {
+      "name": "delete a metric removes every record attributed to it",
+      "kind": "apply_delete",
+      "owner": "parent_a",
+      "selection": {
+        "type": "metrics",
+        "metric_ids": [
+          "healthmd.health_data#/activity/steps"
+        ]
+      },
+      "expected_removed": [
+        "r_multi_15",
+        "r_steps_15"
+      ]
+    },
+    {
+      "name": "delete an unclassified provider metric",
+      "kind": "apply_delete",
+      "owner": "parent_a",
+      "selection": {
+        "type": "metrics",
+        "metric_ids": [
+          "provider:whoop#/recovery/score"
+        ]
+      },
+      "expected_removed": [
+        "r_whoop_17"
+      ]
+    },
+    {
+      "name": "deleting a cited record hides the insight",
+      "kind": "delete_then_insight",
+      "owner": "parent_a",
+      "selection": {
+        "type": "metrics",
+        "metric_ids": [
+          "healthmd.health_data#/activity/steps"
+        ]
+      },
+      "insight": {
+        "insight_id": "i_cycle_steps",
+        "inputs": [
+          {
+            "owner": "parent_a",
+            "record_ids": [
+              "r_steps_15",
+              "r_cycle_16"
+            ]
+          }
+        ]
+      },
+      "viewer": "parent_a",
+      "now": "2026-03-19T12:00:00Z",
+      "expected": false
+    },
+    {
+      "name": "valid share",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_b"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "owner and viewer must differ",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "x",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_a"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "unknown audience type",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "group",
+          "group_id": "g1"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "valid family share",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_fam1",
+        "owner": "parent_a",
+        "audience": {
+          "type": "family",
+          "family_id": "fam1"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "explicit",
+            "metric_ids": [
+              "healthmd.health_data#/sleep/total_hours"
+            ]
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      "expected_valid": true
+    },
+    {
+      "name": "unknown field",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_b"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": [],
+        "note": "x"
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "unknown sensitive class",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_b"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": [
+          "genetics"
+        ]
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "grant without detail levels",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_b"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "revision starts at 1",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_b"
+        },
+        "revision": 0,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "all_available"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      "expected_valid": false
+    },
+    {
+      "name": "reversed date range",
+      "kind": "parse_share",
+      "share": {
+        "schema": "healthmd.data_share",
+        "schema_version": 1,
+        "share_id": "s_a_b",
+        "owner": "parent_a",
+        "audience": {
+          "type": "person",
+          "account": "parent_b"
+        },
+        "revision": 1,
+        "expires_at": null,
+        "grant": {
+          "schema": "healthmd.agent_data_grant",
+          "schema_version": 1,
+          "metrics": {
+            "type": "all_available"
+          },
+          "sources": {
+            "type": "all_available"
+          },
+          "dates": {
+            "type": "exact",
+            "start_date": "2026-03-16",
+            "end_date": "2026-03-15"
+          },
+          "times": {
+            "type": "all_available"
+          },
+          "detail_levels": [
+            "common",
+            "lossless"
+          ],
+          "bulk_download": false
+        },
+        "sensitive_classes": []
+      },
+      "expected_valid": false
+    }
+  ]
+}
