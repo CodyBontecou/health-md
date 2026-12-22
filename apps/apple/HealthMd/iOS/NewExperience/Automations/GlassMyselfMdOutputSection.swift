@@ -33,11 +33,12 @@ struct GlassMyselfMdOutputSection: View {
             GlassSectionLabel(title: String(localized: "Also send history"))
             GlassPanel {
                 VStack(alignment: .leading, spacing: 8) {
-                    if let queued = record?.historyQueuedAt {
-                        Text("History was added to the first run on \(queued.formatted(date: .abbreviated, time: .omitted)). Later runs send new days.")
+                    if let record, record.historyQueuedAt != nil {
+                        Text(Self.historyStatus(record))
                             .glassFont(.rowSubtitle)
                             .foregroundStyle(palette.sec)
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("glass.output.myselfmd.historyStatus")
                     } else {
                         GlassSegmentedControl(
                             segments: MyselfMdHistoryRange.allCases.map { .init(value: $0, title: Self.title($0)) },
@@ -132,9 +133,23 @@ struct GlassMyselfMdOutputSection: View {
         }
     }
 
+    /// Where queued history stands: days left, done, or nothing to send.
+    static func historyStatus(_ record: MyselfMdConnectionRecord, calendar: Calendar = .current) -> String {
+        guard let from = record.historyFrom else {
+            return String(localized: "There was no earlier Health data to send. Later runs send new days.")
+        }
+        let fromText = MyselfMdHistory.date(from, calendar: calendar)?
+            .formatted(date: .abbreviated, time: .omitted) ?? from
+        guard let next = record.historyNext else {
+            return String(localized: "History from \(fromText) is sent. Later runs send new days.")
+        }
+        let left = MyselfMdHistory.remainingDayCount(next: next, from: from, calendar: calendar)
+        return String(localized: "Sending history from \(fromText): \(left) days left. Each run sends the newest days first and continues where the last one stopped.")
+    }
+
     static func historyFootnote(_ range: MyselfMdHistoryRange, today: Date = Date(), calendar: Calendar = .current) -> String {
         guard let days = range.lookbackDays else {
-            return String(localized: "The first run also sends every day back to your first Health record. Later runs send new days.")
+            return String(localized: "Also sends every day back to your first Health record, newest first, starting with the first run.")
         }
         guard days > 0,
               let end = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: today)),
@@ -142,7 +157,7 @@ struct GlassMyselfMdOutputSection: View {
             return String(localized: "Only new days are sent.")
         }
         let range = (start..<end.addingTimeInterval(1)).formatted(.interval.month(.abbreviated).day().year())
-        return String(localized: "The first run also sends \(range). Later runs send new days.")
+        return String(localized: "Also sends \(range), newest first, starting with the first run.")
     }
 }
 #endif

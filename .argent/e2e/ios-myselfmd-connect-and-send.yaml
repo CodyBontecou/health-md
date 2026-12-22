@@ -12,9 +12,9 @@
 # Side effects: none kept beyond the UI-test sandbox. The automation ends on Vault on this iPhone with
 # its connection removed (DELETE answered by the synthetic server); its Recent runs row stays, as the
 # contract (automation-runs-v1) requires.
-# Known flake: on this iOS 27 simulator the first replay or two after a fresh install can lose the
-# runner's UI tree on the first push to Output ("not the foreground app" / "tree fetch did not
-# complete"); the existing ios-api-endpoint-editor-sheet test does the same. Later replays pass.
+# Known flake (Argent runner, not the app): about 1 replay in 6 fails when Output opens with "not the
+# foreground app (no app is)", while the failure screenshot shows the app on Output and the simulator log
+# has no crash or termination. Replays pass otherwise; ios-api-endpoint-editor-sheet does the same.
 # Coordinate exceptions: none. "Run now" has no identifier and is matched by its exact text.
 version: 3
 requires:

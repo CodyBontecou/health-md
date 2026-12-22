@@ -26,6 +26,7 @@ enum AutomationRunOutcome: String, CaseIterable, Sendable {
     case sent, partial
     case storageFull = "storage_full"
     case signedOut = "signed_out"
+    case consentRequired = "consent_required"
     case failed
     case nothingToSend = "nothing_to_send"
 
@@ -35,6 +36,7 @@ enum AutomationRunOutcome: String, CaseIterable, Sendable {
         case .partial, .failed: return .retry
         case .signedOut: return .signIn
         case .storageFull: return .manageStorage
+        case .consentRequired: return .askGuardian
         }
     }
 }
@@ -43,11 +45,13 @@ enum AutomationRunFix: String, CaseIterable, Sendable {
     case none, retry
     case signIn = "sign_in"
     case manageStorage = "manage_storage"
+    case askGuardian = "ask_guardian"
 }
 
 /// One artifact's upload result, in upload order.
 enum AutomationRunArtifactResult: String, CaseIterable, Sendable {
     case accepted, unauthorized
+    case consentRequired = "consent_required"
     case quotaExceeded = "quota_exceeded"
     case rejected, failed
     case notAttempted = "not_attempted"
@@ -95,6 +99,8 @@ struct AutomationRunSummary: Equatable, Sendable {
             outcome = .nothingToSend
         } else if results.contains(.unauthorized) {
             outcome = .signedOut
+        } else if results.contains(.consentRequired) {
+            outcome = .consentRequired
         } else if results.contains(.quotaExceeded) {
             outcome = .storageFull
         } else if unsent.isEmpty {
@@ -206,7 +212,7 @@ struct AutomationRunRecord: Equatable, Identifiable, Sendable {
         try Self.checkID(runID, "run_id")
         try Self.checkID(automationID, "automation_id")
         let s = summary
-        if (outcome == .signedOut || outcome == .storageFull) && destination != .myselfMd {
+        if [.signedOut, .consentRequired, .storageFull].contains(outcome) && destination != .myselfMd {
             throw AutomationRunError.invalid("myself.md outcome on another destination")
         }
         guard s.sentDayCount >= 0, s.unsentDayCount >= 0, metricCount >= 0 else {
@@ -242,7 +248,7 @@ struct AutomationRunRecord: Equatable, Identifiable, Sendable {
         case .sent: countsMatch = unsent == 0 && sent > 0
         case .partial: countsMatch = sent > 0 && unsent > 0
         case .failed: countsMatch = sent == 0 && unsent > 0
-        case .signedOut, .storageFull: countsMatch = unsent > 0
+        case .signedOut, .consentRequired, .storageFull: countsMatch = unsent > 0
         }
         guard countsMatch else { throw AutomationRunError.invalid("outcome does not match counts") }
     }
@@ -360,6 +366,7 @@ enum AutomationRunTitle: Equatable, Sendable {
     case partial(sent: Int, total: Int)
     case storageFull
     case signedOut
+    case consentRequired
     case failed
     case nothingToSend
 
@@ -370,6 +377,7 @@ enum AutomationRunTitle: Equatable, Sendable {
         case .partial: self = .partial(sent: summary.sentDayCount, total: summary.sentDayCount + summary.unsentDayCount)
         case .storageFull: self = .storageFull
         case .signedOut: self = .signedOut
+        case .consentRequired: self = .consentRequired
         case .failed: self = .failed
         case .nothingToSend: self = .nothingToSend
         }
@@ -382,6 +390,7 @@ enum AutomationRunTitle: Equatable, Sendable {
         case .partial(let sent, let total): return "Sent \(sent) of \(total) days"
         case .storageFull: return "Storage full"
         case .signedOut: return "Signed out of myself.md"
+        case .consentRequired: return "Waiting for a parent or guardian"
         case .failed: return "Didn't send"
         case .nothingToSend: return "Nothing new to send"
         }

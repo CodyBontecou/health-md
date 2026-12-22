@@ -580,7 +580,7 @@ final class AgentDataIngestClientLoopbackTests: XCTestCase {
         func testUnauthorizedStopsWithoutRetryAndKeepsReason() async throws {
             let gateway = try makeGateway(.transportError(
                 401,
-                #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"unauthorized","reason":"disconnected","fix_url":"https://myself.md/apps"}"#
+                #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"unauthorized","reason":"disconnected","fix_url":"https://myself.md/cloud/apps"}"#
             ))
             let outcome = try await uploadOnce(
                 gateway,
@@ -598,6 +598,20 @@ final class AgentDataIngestClientLoopbackTests: XCTestCase {
                 authorization: AgentDataIngestAuthorization(uploadCredential: "mup_synthetic", purpose: .manual)
             )
             XCTAssertEqual(outcome.result, .stopped(.quotaExceeded(nil)))
+            XCTAssertEqual(gateway.capturedRequests.count, 1)
+        }
+
+        func testConsentRequiredIsItsOwnStopNotQuota() async throws {
+            let gateway = try makeGateway(.transportError(
+                403,
+                #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"consent_required","reason":"guardian_consent_required","fix_url":"https://myself.md/cloud/family"}"#
+            ))
+            let outcome = try await uploadOnce(
+                gateway,
+                authorization: AgentDataIngestAuthorization(uploadCredential: "mup_synthetic", purpose: .scheduled)
+            )
+            XCTAssertEqual(outcome.result, .stopped(.consentRequired(.guardianConsentRequired)))
+            XCTAssertEqual(outcome.attempts, 1, "never retried automatically")
             XCTAssertEqual(gateway.capturedRequests.count, 1)
         }
 

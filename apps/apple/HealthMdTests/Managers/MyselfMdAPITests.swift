@@ -55,7 +55,7 @@ final class MyselfMdAPITests: XCTestCase {
      "plan":{"tier":"included","source_app":"health_md","active":true},
      "storage":{"used_bytes":10,"quota_bytes":100,"available_bytes":90},
      "backfill":{"earliest_date":"2025-01-01"},
-     "open_url":"https://myself.md/apps"}
+     "open_url":"https://myself.md/cloud/apps"}
     """
 
     private func connectRequest() -> MyselfMdConnectRequest {
@@ -113,13 +113,39 @@ final class MyselfMdAPITests: XCTestCase {
         }
     }
 
+    func testConnectMapsGuardianConsentRequiredOnlyFromItsTransportError() async throws {
+        Stub.responder = { _, _ in
+            (403, Data(#"{"schema":"myselfmd.transport_error","schema_version":1,"error":"consent_required","reason":"guardian_consent_required","fix_url":"https://myself.md/cloud/family"}"#.utf8))
+        }
+        do {
+            _ = try await client.connect(connectRequest(), accessToken: "t")
+            XCTFail("expected guardianConsentRequired")
+        } catch let error as MyselfMdAPIError {
+            XCTAssertEqual(error, .guardianConsentRequired)
+        }
+
+        Stub.responder = { _, _ in (403, Data()) }
+        do {
+            _ = try await client.connect(connectRequest(), accessToken: "t")
+            XCTFail("expected invalidResponse")
+        } catch let error as MyselfMdAPIError {
+            XCTAssertEqual(error, .invalidResponse(403), "a bare 403 is not consent")
+        }
+    }
+
+    func testWebLinksPointAtMyselfMdCloudPages() {
+        // The server's fix_url / open_url use these pages (app-api.md); /apps is not a Cloud page.
+        XCTAssertEqual(MyselfMdService.appsAndStorageURL.absoluteString, "https://myself.md/cloud/apps")
+        XCTAssertEqual(MyselfMdService.familyURL.absoluteString, "https://myself.md/cloud/family")
+    }
+
     // MARK: Status / disconnect
 
     func testStatusDecodesAndMapsUnauthorizedToSignedOut() async throws {
         Stub.responder = { _, _ in (200, Data(Self.statusJSON.utf8)) }
         let status = try await client.status(credential: "mup_test_credential")
         XCTAssertEqual(status.storage?.availableBytes, 90)
-        XCTAssertEqual(status.openURL, URL(string: "https://myself.md/apps"))
+        XCTAssertEqual(status.openURL, URL(string: "https://myself.md/cloud/apps"))
         XCTAssertEqual(Stub.requests.last?.0.value(forHTTPHeaderField: "Authorization"), "Bearer mup_test_credential")
 
         Stub.responder = { _, _ in (401, Data()) }

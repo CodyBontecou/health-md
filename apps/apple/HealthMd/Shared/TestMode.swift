@@ -47,13 +47,14 @@ enum TestMode {
     }
 
     /// Debug builds only: answer myself.md routes from the in-process synthetic
-    /// server (`-UITEST_MYSELFMD_SCENARIO connected|signed_out|storage_full`).
-    /// `connected` accepts every upload; the others answer every upload with
-    /// the matching 401/403 transport error.
+    /// server (`-UITEST_MYSELFMD_SCENARIO connected|signed_out|storage_full|
+    /// consent_required|consent_required_connect`). `connected` accepts every
+    /// upload; the others answer every upload with the matching 401/403
+    /// transport error. `consent_required_connect` refuses the connect itself.
     static var myselfMdScenario: String? {
         #if DEBUG
         guard isUITesting, let value = env("UITEST_MYSELFMD_SCENARIO"),
-              ["connected", "signed_out", "storage_full"].contains(value) else { return nil }
+              ["connected", "signed_out", "storage_full", "consent_required", "consent_required_connect"].contains(value) else { return nil }
         return value
         #else
         return nil

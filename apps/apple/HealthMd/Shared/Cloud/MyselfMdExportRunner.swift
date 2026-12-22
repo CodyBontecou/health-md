@@ -9,6 +9,10 @@ enum MyselfMdExportRunner {
         endpointURLString: MyselfMdService.baseURL.absoluteString
     )!
 
+    /// Builds the upload seam for one authorization (normal or backfill
+    /// purpose). Tests inject one; production uses the ingest client.
+    typealias UploaderFactory = (AgentDataIngestAuthorization) -> AgentDataGatewayExportRunner.Uploader
+
     static func export(
         dates: [Date],
         profileID: UUID?,
@@ -18,14 +22,17 @@ enum MyselfMdExportRunner {
         externalIntegrations: ExternalIntegrationDailyRecordProviding? = nil,
         connections: MyselfMdConnectionStore = .shared,
         runs: AutomationRunStore = .shared,
-        uploader: AgentDataGatewayExportRunner.Uploader? = nil,
+        uploader: UploaderFactory? = nil,
         materialize: AgentDataGatewayExportRunner.Materializer? = nil,
+        firstRecordDate: (() async -> Date?)? = nil,
+        serverEarliestDate: ((String) async -> String?)? = nil,
         now: () -> Date = Date.init,
         onProgress: AgentDataGatewayExportRunner.ProgressHandler? = nil
     ) async -> AgentDataGatewayExportResult {
         let runID = UUID().uuidString.lowercased()
         let metricCount = settings.metricSelection.totalEnabledCount
-        let ownerDates = dates.map { APIExportClient.dayString(from: $0, timeZone: settings.exportTimeZoneOverride ?? .current) }
+        let timeZone = settings.exportTimeZoneOverride ?? .current
+        let ownerDates = dates.map { APIExportClient.dayString(from: $0, timeZone: timeZone) }
 
         guard let profileID, let credential = connections.credential(profileID: profileID),
               connections.record(profileID: profileID)?.signedOutAt == nil else {
@@ -39,31 +46,149 @@ enum MyselfMdExportRunner {
             return signedOutResult(dates: dates)
         }
 
-        let outcome = await AgentDataGatewayExportRunner.export(
-            dates: dates,
-            healthKitManager: healthKitManager,
-            settings: settings,
-            destination: destination,
-            authorization: AgentDataIngestAuthorization(
-                uploadCredential: credential,
-                purpose: trigger == .scheduled ? .scheduled : .manual
-            ),
-            sendsRecordsOnly: true,
-            externalIntegrations: externalIntegrations,
-            client: AgentDataIngestClient(session: MyselfMdTestServer.session ?? .shared),
-            materialize: materialize ?? MyselfMdTestServer.materializer,
-            uploader: uploader,
-            onProgress: onProgress
-        )
+        let materialize = materialize ?? MyselfMdTestServer.materializer
+        func send(_ sendDates: [Date], purpose: AgentDataIngestAuthorization.Purpose,
+                  progress: AgentDataGatewayExportRunner.ProgressHandler?) async -> AgentDataGatewayExportResult {
+            let authorization = AgentDataIngestAuthorization(uploadCredential: credential, purpose: purpose)
+            return await AgentDataGatewayExportRunner.export(
+                dates: sendDates,
+                healthKitManager: healthKitManager,
+                settings: settings,
+                destination: destination,
+                authorization: authorization,
+                sendsRecordsOnly: true,
+                externalIntegrations: externalIntegrations,
+                client: AgentDataIngestClient(session: MyselfMdTestServer.session ?? .shared),
+                materialize: materialize,
+                uploader: uploader?(authorization),
+                onProgress: progress
+            )
+        }
 
-        let artifacts = outcome.uploads.automationRunArtifacts
+        let outcome = await send(dates, purpose: trigger == .scheduled ? .scheduled : .manual, progress: onProgress)
+        var artifacts = outcome.uploads.automationRunArtifacts
+        if artifacts.isEmpty { artifacts = failedArtifacts(outcome.export, ownerDates: ownerDates) }
+        var results = [outcome]
+
+        // History goes after the run's own days, and only while myself.md
+        // still accepts uploads: a stop (signed out, storage full) ends the run.
+        let stopped = artifacts.contains { [.unauthorized, .consentRequired, .quotaExceeded].contains($0.result) }
+        if !stopped, !Task.isCancelled {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            if connections.record(profileID: profileID)?.historyQueuedAt == nil,
+               let range = connections.record(profileID: profileID)?.historyRange, range != .none {
+                let first: Date?
+                if let firstRecordDate {
+                    first = await firstRecordDate()
+                } else if let synthetic = MyselfMdTestServer.firstRecordDate {
+                    first = synthetic
+                } else {
+                    first = await healthKitManager.discoverEarliestHealthDataDate(
+                        enabledMetricIDs: settings.metricSelection.enabledMetrics, timeZone: timeZone
+                    ).earliestDate
+                }
+                let earliest: String?
+                if let serverEarliestDate {
+                    earliest = await serverEarliestDate(credential)
+                } else {
+                    earliest = try? await MyselfMdAPIClient(session: MyselfMdTestServer.session ?? .shared)
+                        .status(credential: credential).backfill?.earliestDate
+                }
+                connections.startHistory(
+                    MyselfMdHistory.plan(range: range, today: now(), firstRecordDate: first,
+                                         serverEarliestDate: earliest, calendar: calendar),
+                    profileID: profileID, at: now()
+                )
+            }
+            let history = await sendHistory(
+                profileID: profileID, skipping: Set(ownerDates), limit: MyselfMdHistory.daysPerRun(for: trigger),
+                connections: connections, calendar: calendar, onProgress: onProgress,
+                send: { day in await send([day], purpose: .backfill, progress: nil) }
+            )
+            artifacts += history.artifacts
+            results += history.results
+        }
+
         record(runID: runID, profileID: profileID, trigger: trigger, metricCount: metricCount, at: now(),
-               artifacts: artifacts.isEmpty ? failedArtifacts(outcome.export, ownerDates: ownerDates) : artifacts,
-               into: runs)
+               artifacts: artifacts, into: runs)
         if artifacts.contains(where: { $0.result == .unauthorized }) {
             connections.markSignedOut(profileID: profileID)
         }
-        return outcome
+        return results.count == 1 ? outcome : combined(results)
+    }
+
+    /// Sends queued history newest first, one day per request, and moves the
+    /// connection's cursor after each day. Stops at the first day that isn't
+    /// fully accepted; that day stays queued for the next run.
+    private static func sendHistory(
+        profileID: UUID,
+        skipping runDays: Set<String>,
+        limit: Int,
+        connections: MyselfMdConnectionStore,
+        calendar: Calendar,
+        onProgress: AgentDataGatewayExportRunner.ProgressHandler?,
+        send: (Date) async -> AgentDataGatewayExportResult
+    ) async -> (artifacts: [AutomationRunArtifact], results: [AgentDataGatewayExportResult]) {
+        guard let record = connections.record(profileID: profileID),
+              let next = record.historyNext, let from = record.historyFrom else { return ([], []) }
+        let days = MyselfMdHistory.days(next: next, from: from, limit: limit, calendar: calendar)
+        var artifacts: [AutomationRunArtifact] = []
+        var results: [AgentDataGatewayExportResult] = []
+        for (index, day) in days.enumerated() {
+            if Task.isCancelled { break }
+            let advanced = MyselfMdHistory.next(after: day, from: from, calendar: calendar)
+            // This run already sent its own days.
+            if runDays.contains(day) {
+                connections.advanceHistory(to: advanced, profileID: profileID)
+                continue
+            }
+            guard let date = MyselfMdHistory.date(day, calendar: calendar) else { break }
+            onProgress?(.materializing(dateString: day, processed: index, total: days.count))
+            let result = await send(date)
+            let dayArtifacts = result.uploads.automationRunArtifacts
+            if dayArtifacts.isEmpty {
+                // A day with no Health data has nothing to send; anything
+                // else that left nothing to upload is a failed day.
+                let isEmptyDay = !result.export.failedDateDetails.isEmpty
+                    && result.export.failedDateDetails.allSatisfy { $0.reason == .noHealthData }
+                if isEmptyDay || result.export.totalCount == 0 {
+                    connections.advanceHistory(to: advanced, profileID: profileID)
+                    continue
+                }
+                artifacts.append(AutomationRunArtifact(ownerDate: day, result: .failed))
+                results.append(result)
+                break
+            }
+            artifacts += dayArtifacts
+            results.append(result)
+            guard dayArtifacts.allSatisfy({ $0.result == .accepted }) else { break }
+            connections.advanceHistory(to: advanced, profileID: profileID)
+        }
+        if !days.isEmpty { onProgress?(.uploading(processed: days.count, total: days.count)) }
+        return (artifacts, results)
+    }
+
+    /// One result for the run's own days plus its history days.
+    private static func combined(_ results: [AgentDataGatewayExportResult]) -> AgentDataGatewayExportResult {
+        let exports = results.map(\.export)
+        return AgentDataGatewayExportResult(
+            export: ExportOrchestrator.ExportResult(
+                successCount: exports.reduce(0) { $0 + $1.successCount },
+                totalCount: exports.reduce(0) { $0 + $1.totalCount },
+                failedDateDetails: exports.flatMap(\.failedDateDetails),
+                partialFailures: exports.flatMap(\.partialFailures),
+                formatsPerDate: 1,
+                looseAggregateFileCount: exports.reduce(0) { $0 + $1.looseAggregateFileCount },
+                isFileCategoryBreakdownComplete: exports.allSatisfy(\.isFileCategoryBreakdownComplete),
+                wasCancelled: exports.contains(where: \.wasCancelled),
+                completedDates: exports.flatMap { $0.completedDates ?? [] }
+            ),
+            uploads: AgentDataGatewayUploadSummary(
+                outcomes: results.flatMap(\.uploads.outcomes),
+                ineligibleStagedFileCount: results.reduce(0) { $0 + $1.uploads.ineligibleStagedFileCount }
+            )
+        )
     }
 
     /// A run that failed before uploading (capture or staging) still gets a row.

@@ -6,7 +6,9 @@
 # Prerequisites: an iPhone simulator with a Debug build of Health.md installed. No -UITEST_PURCHASE_UNLOCKED,
 # so the app runs as a free user; the synthetic myself.md scenario is set but must never be reached.
 # Side effects: none. Nothing is bought; the paywall is closed with its Close button.
-# Known flake: see ios-myselfmd-connect-and-send (first replays after a fresh install).
+# Known flake (Argent runner, not the app): about 1 replay in 6 fails when Output opens with "not the
+# foreground app (no app is)", while the failure screenshot shows the app on Output and the simulator log
+# has no crash or termination. Replays pass otherwise; ios-api-endpoint-editor-sheet does the same.
 # Coordinate exceptions: none. The locked menu item has no identifier and is matched by its exact text.
 version: 3
 requires:

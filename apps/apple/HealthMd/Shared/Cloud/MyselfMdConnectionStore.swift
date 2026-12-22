@@ -29,6 +29,10 @@ nonisolated struct MyselfMdConnectionRecord: Codable, Equatable, Sendable {
     var historyRange: MyselfMdHistoryRange
     /// Set once the first run has queued the chosen history.
     var historyQueuedAt: Date?
+    /// Oldest owner date of the queued history (`MyselfMdHistory.Plan.from`).
+    var historyFrom: String?
+    /// Newest history owner date still to send; nil when history is done.
+    var historyNext: String?
     /// Set when the server answered 401: the automation shows Signed out.
     var signedOutAt: Date?
 }
@@ -99,6 +103,8 @@ final class MyselfMdConnectionStore: ObservableObject {
                 connectedAt: Date(),
                 historyRange: previous?.historyRange ?? historyRange,
                 historyQueuedAt: previous?.historyQueuedAt,
+                historyFrom: previous?.historyFrom,
+                historyNext: previous?.historyNext,
                 signedOutAt: nil
             )
         }
@@ -108,8 +114,19 @@ final class MyselfMdConnectionStore: ObservableObject {
         update(profileID) { $0?.historyRange = range }
     }
 
-    func markHistoryQueued(profileID: UUID, at date: Date = Date()) {
-        update(profileID) { $0?.historyQueuedAt = date }
+    /// Queues the chosen history once: later runs only advance it.
+    func startHistory(_ plan: MyselfMdHistory.Plan?, profileID: UUID, at date: Date = Date()) {
+        update(profileID) { record in
+            guard record?.historyQueuedAt == nil else { return }
+            record?.historyQueuedAt = date
+            record?.historyFrom = plan?.from
+            record?.historyNext = plan?.next
+        }
+    }
+
+    /// Moves the history cursor after a day was sent (nil: history is done).
+    func advanceHistory(to next: String?, profileID: UUID) {
+        update(profileID) { $0?.historyNext = next }
     }
 
     func markSignedOut(profileID: UUID, at date: Date = Date()) {
