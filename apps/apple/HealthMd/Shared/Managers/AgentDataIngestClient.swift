@@ -60,7 +60,8 @@ nonisolated struct AgentDataIngestAuthorization: Equatable, Sendable {
 }
 
 /// Health-free transport errors a signed-in endpoint answers before any
-/// receipt: HTTP 401 `unauthorized` and HTTP 403 `quota_exceeded`.
+/// receipt: HTTP 401 `unauthorized`, and HTTP 403 `consent_required` or
+/// `quota_exceeded`.
 nonisolated enum AgentDataIngestStop: Equatable, Sendable {
     /// `reason` from a `myselfmd.transport_error` body, when present.
     enum Reason: String, Equatable, Sendable {
@@ -69,20 +70,32 @@ nonisolated enum AgentDataIngestStop: Equatable, Sendable {
         case wrongApp = "wrong_app"
         case storageFull = "storage_full"
         case planInactive = "plan_inactive"
+        case appPlanInactive = "app_plan_inactive"
+        case guardianConsentRequired = "guardian_consent_required"
     }
 
     case unauthorized(Reason?)
     case quotaExceeded(Reason?)
+    /// A child whose parent or guardian hasn't given verified consent: nothing
+    /// is stored until they approve on myself.md.
+    case consentRequired(Reason?)
 
-    /// Parses the optional JSON body; the status code alone decides the case.
+    /// Parses the optional JSON body. The status code decides the case, except
+    /// that a 403 whose `myselfmd.transport_error` body says `consent_required`
+    /// is consent, not quota.
     static func from(statusCode: Int, body: Data) -> AgentDataIngestStop? {
         let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
-        let reason = (object?["schema"] as? String == "myselfmd.transport_error")
+        let isTransportError = object?["schema"] as? String == "myselfmd.transport_error"
+        let reason = isTransportError
             ? (object?["reason"] as? String).flatMap(Reason.init(rawValue:))
             : nil
         switch statusCode {
         case 401: return .unauthorized(reason)
-        case 403: return .quotaExceeded(reason)
+        case 403:
+            if isTransportError, object?["error"] as? String == "consent_required" {
+                return .consentRequired(reason)
+            }
+            return .quotaExceeded(reason)
         default: return nil
         }
     }

@@ -69,6 +69,10 @@ struct AutomationRecentRunsSection: View {
             fix(String(localized: "Manage storage on myself.md"), index: index) {
                 openURL(MyselfMdService.appsAndStorageURL)
             }
+        case .askGuardian:
+            fix(String(localized: "How a parent approves"), index: index) {
+                openURL(MyselfMdService.familyURL)
+            }
         case .retry:
             fix(String(localized: "Run now"), index: index, action: onRunNow)
         case .none:
@@ -97,6 +101,8 @@ struct AutomationRecentRunsSection: View {
             return String(localized: "\(when). These days send on the next run after you sign in.")
         case .storageFull:
             return String(localized: "\(when). These days send on the next run once there is room.")
+        case .consentRequired:
+            return String(localized: "\(when). Not sent: a parent or guardian needs to approve myself.md. These days send on the next run after they do.")
         case .partial, .failed:
             return String(localized: "\(when). The days that didn’t send go first on the next run.")
         case .sent, .nothingToSend:
@@ -116,6 +122,8 @@ struct AutomationRecentRunsSection: View {
             return String(localized: "Storage full")
         case .signedOut:
             return String(localized: "Signed out of myself.md")
+        case .consentRequired:
+            return String(localized: "Waiting for a parent or guardian")
         case .failed:
             return String(localized: "Didn’t send")
         case .nothingToSend:
@@ -126,7 +134,7 @@ struct AutomationRecentRunsSection: View {
     static func isProblem(_ outcome: AutomationRunOutcome) -> Bool {
         switch outcome {
         case .sent, .nothingToSend: return false
-        case .partial, .failed, .storageFull, .signedOut: return true
+        case .partial, .failed, .storageFull, .signedOut, .consentRequired: return true
         }
     }
 
@@ -137,6 +145,7 @@ struct AutomationRecentRunsSection: View {
         case .partial, .failed: return "exclamationmark.circle.fill"
         case .storageFull: return "externaldrive.fill.badge.exclamationmark"
         case .signedOut: return "person.crop.circle.badge.exclamationmark"
+        case .consentRequired: return "figure.and.child.holdinghands"
         }
     }
 }

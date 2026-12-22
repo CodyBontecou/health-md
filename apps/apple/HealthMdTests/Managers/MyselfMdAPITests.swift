@@ -113,6 +113,26 @@ final class MyselfMdAPITests: XCTestCase {
         }
     }
 
+    func testConnectMapsGuardianConsentRequiredOnlyFromItsTransportError() async throws {
+        Stub.responder = { _, _ in
+            (403, Data(#"{"schema":"myselfmd.transport_error","schema_version":1,"error":"consent_required","reason":"guardian_consent_required","fix_url":"https://myself.md/cloud/family"}"#.utf8))
+        }
+        do {
+            _ = try await client.connect(connectRequest(), accessToken: "t")
+            XCTFail("expected guardianConsentRequired")
+        } catch let error as MyselfMdAPIError {
+            XCTAssertEqual(error, .guardianConsentRequired)
+        }
+
+        Stub.responder = { _, _ in (403, Data()) }
+        do {
+            _ = try await client.connect(connectRequest(), accessToken: "t")
+            XCTFail("expected invalidResponse")
+        } catch let error as MyselfMdAPIError {
+            XCTAssertEqual(error, .invalidResponse(403), "a bare 403 is not consent")
+        }
+    }
+
     // MARK: Status / disconnect
 
     func testStatusDecodesAndMapsUnauthorizedToSignedOut() async throws {

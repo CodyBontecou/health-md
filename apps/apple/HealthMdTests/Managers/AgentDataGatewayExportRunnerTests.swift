@@ -821,6 +821,37 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
     }
 
     @MainActor
+    func testMyselfMdConsentRequiredRecordsAskGuardianAndStopsTheRun() async throws {
+        let dates = makeDates(2)
+        let settings = makeSettings(formats: [.json])
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID)
+        var uploads = 0
+
+        let result = await MyselfMdExportRunner.export(
+            dates: dates, profileID: profileID, trigger: .scheduled,
+            healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
+            connections: connections, runs: runs,
+            uploader: { _ in { manifest, _, _ in
+                uploads += 1
+                return AgentDataIngestUploadOutcome(
+                    result: .stopped(.consentRequired(.guardianConsentRequired)), attempts: 1, byteCount: manifest.byteCount
+                )
+            } },
+            materialize: myselfMdMaterializer { _, _ in }
+        )
+
+        XCTAssertEqual(uploads, 1, "the first refusal stops the run")
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .consentRequired)
+        XCTAssertEqual(run.fix, .askGuardian)
+        XCTAssertEqual(run.summary.unsentDayCount, 2)
+        XCTAssertFalse(result.export.failedDateDetails.isEmpty)
+        XCTAssertTrue(result.export.failedDateDetails.allSatisfy { $0.reason == .myselfMdConsentRequired })
+        XCTAssertTrue(connections.isReady(profileID: profileID), "consent is not signed out")
+    }
+
+    @MainActor
     func testMyselfMdQuotaExceededRecordsStorageFull() async throws {
         let dates = makeDates(2)
         let settings = makeSettings(formats: [.json])

@@ -21,6 +21,10 @@ nonisolated enum MyselfMdService {
     /// Where "Manage storage on myself.md" and "Open myself.md" go when the
     /// server didn't give a more specific link.
     static let appsAndStorageURL = URL(string: "https://myself.md/apps")!
+    /// Where a child's parent or guardian approves myself.md (the
+    /// `consent_required` error's `fix_url`). Run records can't hold URLs, so
+    /// the app keeps this fixed link.
+    static let familyURL = URL(string: "https://myself.md/cloud/family")!
 }
 
 /// What the app shows about the signed-in account. Health-free.
@@ -115,6 +119,9 @@ nonisolated enum MyselfMdAPIError: LocalizedError, Equatable, Sendable {
     case signedOut
     /// The sign-in was refused or expired before connecting.
     case signInFailed
+    /// A child whose parent or guardian hasn't given verified consent
+    /// (HTTP 403 `consent_required`). Nothing is connected or stored until they approve.
+    case guardianConsentRequired
     case cancelled
     case network(String)
     case invalidResponse(Int?)
@@ -127,6 +134,8 @@ nonisolated enum MyselfMdAPIError: LocalizedError, Equatable, Sendable {
             return String(localized: "You're signed out of myself.md. Sign in again to keep sending.", comment: "myself.md error: credential no longer valid")
         case .signInFailed:
             return String(localized: "Signing in to myself.md didn't finish. Try again.", comment: "myself.md error: OAuth sign-in failed")
+        case .guardianConsentRequired:
+            return String(localized: "A parent or guardian needs to approve myself.md first. They can do it on myself.md's Family page, then connect again.", comment: "myself.md connect error: a child's parent or guardian hasn't approved yet")
         case .cancelled:
             return nil
         case .network(let description):
@@ -179,8 +188,15 @@ nonisolated struct MyselfMdAPIClient: Sendable {
             )
         case 401: throw MyselfMdAPIError.signInFailed
         case 402: throw MyselfMdAPIError.purchaseRequired
+        case 403 where Self.isConsentRequired(data): throw MyselfMdAPIError.guardianConsentRequired
         default: throw MyselfMdAPIError.invalidResponse(status)
         }
+    }
+
+    /// A `myselfmd.transport_error` body whose `error` is `consent_required`.
+    static func isConsentRequired(_ body: Data) -> Bool {
+        if case .consentRequired = AgentDataIngestStop.from(statusCode: 403, body: body) { return true }
+        return false
     }
 
     /// `GET /v1/connection` with the upload credential.

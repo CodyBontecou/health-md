@@ -72,7 +72,7 @@ enum MyselfMdExportRunner {
 
         // History goes after the run's own days, and only while myself.md
         // still accepts uploads: a stop (signed out, storage full) ends the run.
-        let stopped = artifacts.contains { $0.result == .unauthorized || $0.result == .quotaExceeded }
+        let stopped = artifacts.contains { [.unauthorized, .consentRequired, .quotaExceeded].contains($0.result) }
         if !stopped, !Task.isCancelled {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone

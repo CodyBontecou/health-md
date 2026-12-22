@@ -138,6 +138,8 @@ enum MyselfMdTestServer {
                 return (200, #"{"authorization_endpoint":"https://myself.md/auth/realms/myselfmd/protocol/openid-connect/auth","token_endpoint":"https://myself.md/auth/realms/myselfmd/protocol/openid-connect/token"}"#)
             case ("POST", let p) where p.hasSuffix("/openid-connect/token"):
                 return (200, #"{"access_token":"synthetic-access-token","token_type":"Bearer","expires_in":600}"#)
+            case ("POST", "/v1/connections") where scenario == "consent_required_connect":
+                return (403, transportError("consent_required", "guardian_consent_required"))
             case ("POST", "/v1/connections"):
                 return (201, #"{"connection_id":"c_synthetic","upload_credential":"mup_syntheticSYNTHETICsyntheticSYNTHETIC0123","idle_expiry_days":30,"account":{"display_name":"Jordan","email":"j•••@example.com"},"status":"# + syntheticStatus + "}")
             case ("GET", "/v1/connection"):
@@ -150,6 +152,8 @@ enum MyselfMdTestServer {
                 switch scenario {
                 case "signed_out": return (401, transportError("unauthorized", "signed_out"))
                 case "storage_full": return (403, transportError("quota_exceeded", "storage_full"))
+                case "consent_required", "consent_required_connect":
+                    return (403, transportError("consent_required", "guardian_consent_required"))
                 default: return (200, acceptedReceipt)
                 }
             default:
@@ -158,7 +162,8 @@ enum MyselfMdTestServer {
         }
 
         private static func transportError(_ error: String, _ reason: String) -> String {
-            #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"\#(error)","reason":"\#(reason)","fix_url":"https://myself.md/apps"}"#
+            let fixURL = error == "consent_required" ? "https://myself.md/cloud/family" : "https://myself.md/apps"
+            return #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"\#(error)","reason":"\#(reason)","fix_url":"\#(fixURL)"}"#
         }
 
         private static let syntheticRevision = String(repeating: "0", count: 63) + "1"

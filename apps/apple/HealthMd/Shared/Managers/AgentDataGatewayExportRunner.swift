@@ -74,6 +74,8 @@ struct AgentDataGatewayUploadSummary: Equatable {
                 return "myself.md needs you to sign in again before \(ownerDate) can be sent."
             case .stopped(.quotaExceeded):
                 return "myself.md storage is full, so \(ownerDate) wasn't sent."
+            case .stopped(.consentRequired):
+                return "A parent or guardian needs to approve myself.md before \(ownerDate) can be sent."
             case .notAttempted:
                 return "\(ownerDate) wasn't sent because the run stopped early."
             }
@@ -619,6 +621,7 @@ struct AgentDataGatewayExportRunner {
             switch outcome.result {
             case .stopped(.unauthorized): return .myselfMdSignedOut
             case .stopped(.quotaExceeded): return .myselfMdStorageFull
+            case .stopped(.consentRequired): return .myselfMdConsentRequired
             default: return nil
             }
         }.first
@@ -730,6 +733,7 @@ extension AutomationRunArtifactResult {
         case .uploadFailed: self = .failed
         case .stopped(.unauthorized): self = .unauthorized
         case .stopped(.quotaExceeded): self = .quotaExceeded
+        case .stopped(.consentRequired): self = .consentRequired
         case .notAttempted: self = .notAttempted
         }
     }
