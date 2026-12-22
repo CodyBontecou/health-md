@@ -37,6 +37,11 @@ nonisolated enum ScheduledExportNotificationCopy {
                 localized: "\(profile) couldn’t send — myself.md storage is full.",
                 comment: "Scheduled export failure: myself.md storage full"
             )
+        case .myselfMdConsentRequired:
+            return String(
+                localized: "\(profile) couldn’t send — a parent or guardian needs to approve myself.md.",
+                comment: "Scheduled export failure: myself.md needs a parent's or guardian's approval"
+            )
         case .healthKitError:
             return String(
                 localized: "\(profile) couldn’t read Apple Health — Health access needs review.",

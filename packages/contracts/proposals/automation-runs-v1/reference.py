@@ -10,9 +10,10 @@ MAX_LISTED_UNSENT_DATES = 31
 TRIGGERS = ("scheduled", "manual", "automation_app")
 DESTINATIONS = ("myself_md", "agent_data_gateway", "local_folder", "connected_mac",
                 "api_endpoint", "google_drive")
-OUTCOMES = ("sent", "partial", "storage_full", "signed_out", "failed", "nothing_to_send")
-ARTIFACT_RESULTS = ("accepted", "unauthorized", "quota_exceeded", "rejected", "failed",
-                    "not_attempted")
+OUTCOMES = ("sent", "partial", "storage_full", "signed_out", "consent_required", "failed",
+            "nothing_to_send")
+ARTIFACT_RESULTS = ("accepted", "unauthorized", "consent_required", "quota_exceeded", "rejected",
+                    "failed", "not_attempted")
 FIX_BY_OUTCOME = {
     "sent": "none",
     "nothing_to_send": "none",
@@ -20,7 +21,9 @@ FIX_BY_OUTCOME = {
     "failed": "retry",
     "signed_out": "sign_in",
     "storage_full": "manage_storage",
+    "consent_required": "ask_guardian",
 }
+STOPPED_OUTCOMES = ("signed_out", "consent_required", "storage_full")
 ID_PATTERN = re.compile(r"[A-Za-z0-9._:-]{1,64}")
 INSTANT_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -55,6 +58,8 @@ def classify(artifacts):
         outcome = "nothing_to_send"
     elif "unauthorized" in results:
         outcome = "signed_out"
+    elif "consent_required" in results:
+        outcome = "consent_required"
     elif "quota_exceeded" in results:
         outcome = "storage_full"
     elif not unsent:
@@ -118,7 +123,7 @@ def validate(record):
     outcome = need("outcome")
     if outcome not in OUTCOMES or need("fix") != FIX_BY_OUTCOME[outcome]:
         raise ValueError("outcome/fix")
-    if outcome in ("signed_out", "storage_full") and record["destination"] != "myself_md":
+    if outcome in STOPPED_OUTCOMES and record["destination"] != "myself_md":
         raise ValueError("myself.md outcome on another destination")
 
     def count(key):
@@ -156,7 +161,7 @@ def validate(record):
         raise ValueError("partial counts")
     if outcome == "failed" and (sent != 0 or unsent == 0):
         raise ValueError("failed counts")
-    if outcome in ("signed_out", "storage_full") and unsent == 0:
+    if outcome in STOPPED_OUTCOMES and unsent == 0:
         raise ValueError("stopped run without unsent days")
     return record
 
@@ -193,6 +198,7 @@ def title(record):
     return {
         "storage_full": "Storage full",
         "signed_out": "Signed out of myself.md",
+        "consent_required": "Waiting for a parent or guardian",
         "failed": "Didn't send",
         "nothing_to_send": "Nothing new to send",
     }[outcome]

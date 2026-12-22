@@ -17,6 +17,7 @@ struct GlassMyselfMdConnectSheet: View {
     @Environment(\.openURL) private var openURL
     @State private var busyProvider: String?
     @State private var errorText: String?
+    @State private var needsGuardian = false
 
     static let privacyURL = URL(string: "https://myself.md/privacy")!
     private static let logger = Logger(subsystem: "com.codybontecou.healthmd", category: "MyselfMd")
@@ -55,6 +56,14 @@ struct GlassMyselfMdConnectSheet: View {
                     if let errorText {
                         GlassBanner(title: errorText, systemImage: "exclamationmark.triangle", tone: .warning)
                             .accessibilityIdentifier("myselfmd.connect.error")
+                        if needsGuardian {
+                            Button(String(localized: "How a parent approves")) { openURL(MyselfMdService.familyURL) }
+                                .glassFont(.rowSubtitle)
+                                .foregroundStyle(palette.accent)
+                                .buttonStyle(.plain)
+                                .frame(minHeight: GlassMetrics.touchTarget)
+                                .accessibilityIdentifier("myselfmd.connect.guardian")
+                        }
                     }
 
                     Text("Included with your Health.md subscription or Lifetime purchase. The sign-in is stored in the iPhone Keychain, never in your notes.")
@@ -148,6 +157,7 @@ struct GlassMyselfMdConnectSheet: View {
     @MainActor private func connect(providerHint: String) async {
         busyProvider = providerHint
         errorText = nil
+        needsGuardian = false
         defer { busyProvider = nil }
         do {
             let connection = try await MyselfMdConnector().connect(
@@ -166,6 +176,7 @@ struct GlassMyselfMdConnectSheet: View {
             let kind: String = (error as? MyselfMdAPIError).map { String(describing: $0) }
                 ?? "\(type(of: error)) \((error as NSError).code)"
             Self.logger.error("myself.md connect failed: \(kind, privacy: .public)")
+            needsGuardian = (error as? MyselfMdAPIError) == .guardianConsentRequired
             errorText = (error as? MyselfMdAPIError)?.errorDescription
                 ?? MyselfMdAPIError.signInFailed.errorDescription
         }
