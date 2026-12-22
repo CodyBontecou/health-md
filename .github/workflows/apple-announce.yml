@@ -68,19 +68,28 @@ jobs:
     # for BOTH platforms. Promote it only when both platforms' versions for
     # that version string are approved, so a fast macOS approval can never
     # publish the release while iOS is still unsubmitted.
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: app-store
     outputs:
       promote: ${{ steps.gate.outputs.promote }}
     steps:
+      # asc's Linux build, pinned and checksum-verified, for this job only (keep in step with
+      # .github/scripts/install-asc.sh). These jobs only call the App Store Connect API, so they run
+      # on Linux instead of macOS (hosted macOS arm64 ran out of capacity on 2026-12-21).
       - name: Install asc
+        env:
+          ASC_VERSION: 7.21.4
+          ASC_SHA256: 4cdf335388377de67fafd2d895445ab149db04a6d67c09483e9ed46dde6140c0
         run: |
           set -euo pipefail
-          if ! command -v asc >/dev/null 2>&1; then
-            brew install asc
-          fi
-          asc --version
+          mkdir -p "$RUNNER_TEMP/asc-bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/asc-bin/asc" \
+            "https://github.com/rorkai/App-Store-Connect-CLI/releases/download/${ASC_VERSION}/asc_${ASC_VERSION}_linux_amd64"
+          echo "${ASC_SHA256}  $RUNNER_TEMP/asc-bin/asc" | sha256sum -c -
+          chmod 755 "$RUNNER_TEMP/asc-bin/asc"
+          echo "$RUNNER_TEMP/asc-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/asc-bin/asc" --version
 
       - name: Setup App Store Connect key
         env:
