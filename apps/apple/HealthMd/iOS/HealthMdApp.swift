@@ -414,6 +414,13 @@ struct HealthMdApp: App {
             // Purchase: set unlock/quota state without StoreKit
             if TestMode.purchaseUnlocked {
                 PurchaseManager.shared.setUnlocked(true)
+                if let raw = TestMode.subscriptionOptionRawValue,
+                   let option = HealthMdPurchaseOption(rawValue: raw) {
+                    PurchaseManager.shared.setUnlockedProductID(option.productID)
+                    PurchaseManager.shared.setSubscriptionRenewalForTesting(SubscriptionRenewal(
+                        willAutoRenew: TestMode.subscriptionAutoRenews,
+                        date: Date().addingTimeInterval(30 * 24 * 3600)))
+                }
             }
             if TestMode.lifetimeRenewingSubscription {
                 PurchaseManager.shared.seedLifetimeWithRenewingSubscriptionForTesting()

@@ -18,10 +18,15 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 
 ### Changed
 - Update vulnerable dependencies in apps/wake/package-lock.json
+- Messages about a missing vault or a saved vault that needs review now appear in your language.
+- Folder and iPhone labels for your export destinations are now translated.
 
 ### Fixed
 - Fixed a crash on iPhone that could happen when the Mac app connected after earlier exports had failed.
 - The widget and Apple Watch no longer count your sleep twice when more than one app or device recorded the same night.
+- The Terms of Use in other languages now match the current English terms.
+- On Android, the text describing the free version and subscriptions is now accurate in English, German and Chinese.
+- The Mac app's free version now includes one free export, the same as on iPhone.
 
 ## [4.1.1] - 2026-12-12
 

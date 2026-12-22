@@ -18,6 +18,52 @@ final class PurchaseManagerTests: XCTestCase {
         return manager
     }
 
+    func testSubscribersSwitchToMatchingLifetimeAndLifetimeOwnersAreNotOffered() {
+        let cases: [(String, HealthMdPurchaseOption?)] = [
+            (HealthMdPurchaseOption.weekly.productID, .individual),
+            (HealthMdPurchaseOption.yearly.productID, .individual),
+            (HealthMdPurchaseOption.familyWeekly.productID, .family),
+            (HealthMdPurchaseOption.familyYearly.productID, .family),
+            (HealthMdPurchaseOption.individual.productID, nil),
+            (HealthMdPurchaseOption.family.productID, nil),
+        ]
+        for (productID, expected) in cases {
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: productID)
+            XCTAssertEqual(manager.lifetimeSwitchOption, expected, productID)
+        }
+        XCTAssertNil(makeManager().lifetimeSwitchOption)
+    }
+
+    func testSwitchedLifetimeWithRenewingSubscriptionPromptsToCancelAfterPurchase() {
+        // #777's cancel step: Lifetime owned while the old subscription still renews.
+        for (sub, lifetime) in [(HealthMdPurchaseOption.weekly, HealthMdPurchaseOption.individual),
+                                (.yearly, .individual), (.familyWeekly, .family), (.familyYearly, .family)] {
+            XCTAssertTrue(LifetimeCancelPolicy.warnsBeforePurchase(lifetime, renewingSubscriptionProductID: sub.productID), sub.rawValue)
+            XCTAssertEqual(
+                LifetimeCancelPolicy.prompt(unlockedProductID: lifetime.productID,
+                                            renewingSubscriptionProductID: sub.productID,
+                                            afterPurchase: true, noticeAlreadyShown: false),
+                .afterPurchase, sub.rawValue)
+            // The matching Lifetime is the only one-time option offered to this subscriber.
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: sub.productID)
+            XCTAssertEqual(manager.lifetimeSwitchOption, lifetime)
+        }
+        // Lifetime owners are never offered subscriptions.
+        XCTAssertFalse(LifetimeCancelPolicy.isOffered(.yearly, unlockedProductID: HealthMdPurchaseOption.individual.productID))
+    }
+
+    func testRenewalLabelSaysRenewsOnlyWhenAutoRenewIsOn() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let locale = Locale(identifier: "en_US")
+        let on = SubscriptionRenewal(willAutoRenew: true, date: date).label(locale: locale)
+        let off = SubscriptionRenewal(willAutoRenew: false, date: date).label(locale: locale)
+        XCTAssertTrue(on.hasPrefix("Renews "), on)
+        XCTAssertTrue(off.hasPrefix("Ends "), off)
+        XCTAssertFalse(off.contains("Renews"))
+    }
+
     func testLegacyCutoffIsUnchangedAndStrict() {
         let cutoff = PurchaseManager.grandfatherCutoffDate
         XCTAssertTrue(PurchaseManager.isLegacyUnlock(originalPurchaseDate: cutoff.addingTimeInterval(-1)))

@@ -125,7 +125,15 @@ class FdroidRecipeTest(unittest.TestCase):
         self.assertIn("apt-get install -y -t bookworm openjdk-17-jdk-headless", recipe)
         # fdroidserver runs Gradle with its original PATH; Debian's rustup puts cargo and rustc
         # in /usr/bin, but cargo-ndk is installed by the build step into ~/.cargo/bin.
-        self.assertIn("ln -s /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/", recipe)
+        # -f: fdroiddata CI builds every version in one container, so the link may already exist.
+        self.assertIn("ln -sf /home/vagrant/.cargo/bin/cargo-ndk /usr/local/bin/", recipe)
+        self.assertNotIn("ln -s /home/vagrant/", recipe)
+        # :app:obsidianNotePreviewAssets reads the note preview from apps/apple, so the newest
+        # build removes everything under apps/apple except that directory.
+        newest = recipe[recipe.rindex("- versionName: "):]
+        self.assertNotIn("      - apps/apple\n", newest)
+        self.assertIn("      - apps/apple/HealthMd/iOS/[!R]*\n", newest)
+        self.assertIn("      - apps/apple/HealthMd/iOS/Resources/ReleaseNotes\n", newest)
         # The Wear module shares the application ID and declares versionCode 1_000_039, so
         # checkupdates must read the phone app's build file explicitly.
         self.assertIn("UpdateCheckData: apps/android/app/build.gradle.kts|", recipe)
