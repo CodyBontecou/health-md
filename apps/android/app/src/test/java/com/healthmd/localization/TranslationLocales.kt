@@ -14,7 +14,7 @@ import java.io.File
  */
 internal object TranslationLocales {
     val complete = listOf(
-        "ar", "bn", "de", "es", "fr", "hi", "ja", "kk",
+        "ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko",
         "nl", "b+pa+Guru", "pt-rBR", "ro", "ru", "uk", "b+zh+Hans",
     )
 

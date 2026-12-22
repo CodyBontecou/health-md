@@ -1,10 +1,10 @@
 <resources>
     <string name="app_name">Health.md</string>
     <string name="wear_dashboard_title">Health.md</string>
-    <string name="wear_setup">Öffne Health.md auf dem Smartphone, um die Einrichtung abzuschließen.</string>
+    <string name="wear_setup">Öffne Health.md auf deinem Smartphone, um die Einrichtung abzuschließen.</string>
     <string name="wear_phone_missing">Smartphone-App nicht gefunden</string>
     <string name="wear_unreachable">Das Smartphone ist derzeit nicht erreichbar. Die letzten gespeicherten Daten bleiben verfügbar.</string>
-    <string name="wear_permissions">Health-Connect-Zugriff ist auf dem Smartphone erforderlich.</string>
+    <string name="wear_permissions">Health Connect-Zugriff ist auf deinem Smartphone erforderlich.</string>
     <string name="wear_version_mismatch">Aktualisiere Health.md auf Smartphone und Uhr.</string>
     <string name="wear_no_data">Noch keine Gesundheitsdaten</string>
     <string name="wear_expired">Daten sind älter als 24 Stunden. Synchronisiere, um Messwerte anzuzeigen.</string>

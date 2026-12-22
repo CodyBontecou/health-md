@@ -3,4 +3,7 @@
     <string name="m3_history_status_success">성공</string>
     <string name="m3_history_status_partial">일부 성공</string>
     <string name="m3_history_status_failed">실패</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="other">스냅샷 작업 %1$d/%2$d개</item>
+    </plurals>
 </resources>

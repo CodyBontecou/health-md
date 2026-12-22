@@ -5,6 +5,6 @@
     <string name="m3_history_status_partial">一部完了</string>
     <string name="m3_history_status_failed">失敗</string>
     <plurals name="m3_history_snapshot_actions">
-        <item quantity="other">スナップショットアクション %1$d/%2$d件</item>
+        <item quantity="other">スナップショットアクション%1$d/%2$d件</item>
     </plurals>
 </resources>

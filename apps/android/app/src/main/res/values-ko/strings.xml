@@ -8,7 +8,7 @@
     <string name="export_sleep_preview_guidance">수면이 없으면 이전 날짜를 시도해 보세요. 아침 수면은 원본 기록이 오늘 날짜여도 해당 날짜의 요약에 표시될 수 있습니다. 조회 실패는 별도로 표시되며, 결과가 비어 있으면 읽기 권한이 없는 것일 수도 있습니다.</string>
     <string name="app_name">Health.md</string>
     <string name="cancel">취소</string>
-    <string name="whoop_connection_description">WHOOP을 연결하여 회복, 스트레인, 수면, 운동, 신체 측정값을 내보내세요. 로그인은 브라우저를 사용하며, Health.md는 토큰을 이 기기에 암호화하여 저장합니다. 연결 해제하면 이 기기에 저장된 연결이 삭제됩니다.</string>
+    <string name="whoop_connection_description">WHOOP을 연결하여 회복, 운동 부하, 수면, 운동, 신체 측정값을 내보내세요. 로그인은 브라우저를 사용하며, Health.md는 토큰을 이 기기에 암호화하여 저장합니다. 연결을 해제하면 이 기기에 저장된 연결이 삭제됩니다.</string>
     <string name="whoop_connect">WHOOP 연결</string>
     <string name="whoop_sign_in_failed">WHOOP 로그인을 시작할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.</string>
     <string name="whoop_use_health_connect">내보내기에 Health Connect 사용</string>
@@ -17,7 +17,7 @@
     <string name="whoop_use_for_exports">내보내기에 WHOOP 사용</string>
     <string name="back">뒤로</string>
     <string name="close">닫기</string>
-    <string name="refresh">새로고침</string>
+    <string name="refresh">새로 고침</string>
     <string name="action_cancel_export">내보내기 취소</string>
     <string name="action_close_options">옵션 닫기</string>
     <string name="action_set_start_date">시작일 설정</string>
@@ -35,7 +35,7 @@
     <string name="status_disconnected">연결 안 됨</string>
     <string name="health_access_missing_badge">접근 불가: %1$s</string>
     <string name="health_access_missing_title">선택한 일부 데이터를 읽을 수 없습니다</string>
-    <string name="health_access_missing_message">Health Connect에서 Health.md의 %1$s 접근을 허용하지 않아 해당 지표가 내보내기에서 누락됩니다. 접근을 허용한 후 다시 내보내세요.</string>
+    <string name="health_access_missing_message">Health Connect에서 Health.md의 %1$s 접근을 허용하지 않아 해당 측정항목이 내보내기에서 누락됩니다. 접근을 허용한 후 다시 내보내세요.</string>
     <string name="health_access_missing_button">접근 허용</string>
     <string name="status_vault_default">보관함</string>
     <string name="hc_required_title">Health Connect 필요</string>
@@ -51,7 +51,7 @@
     <string name="health_connect_error_settings_launch">이 기기에서 Health Connect 설정을 열 수 없습니다.</string>
     <string name="health_connect_error_install_launch">이 기기에서 Health Connect의 Play 스토어 페이지를 열 수 없습니다.</string>
     <string name="health_connect_error_history_unavailable">이 버전의 Health Connect는 전체 기록 접근을 허용할 수 없습니다. Health Connect를 업데이트하거나 최근 30일 이내의 날짜를 선택하세요.</string>
-    <string name="health_connect_error_background_unavailable">이 Health Connect 제공자는 백그라운드에서 데이터를 읽을 수 없습니다. 예약된 내보내기나 백그라운드 위젯 새로고침을 사용하기 전에 Health Connect를 업데이트하세요.</string>
+    <string name="health_connect_error_background_unavailable">이 Health Connect 제공자는 백그라운드에서 데이터를 읽을 수 없습니다. 예약된 내보내기나 백그라운드 위젯 새로 고침을 사용하기 전에 Health Connect를 업데이트하세요.</string>
     <string name="permissions_required_title">권한 필요</string>
     <string name="permissions_required_message">건강 데이터를 내보내려면 Health Connect 권한을 허용하세요.</string>
     <string name="permissions_grant_button">권한 허용</string>
@@ -59,7 +59,7 @@
     <string name="history_permission_required_message">Health Connect는 이 앱이 처음 권한을 받은 시점으로부터 약 30일 전까지만 읽을 수 있습니다. 이전 날짜가 조용히 누락되지 않고 내보내지도록 기록 접근을 허용하세요.</string>
     <string name="history_permission_grant_button">기록 접근 허용</string>
     <string name="widget_health_summary_name">건강 요약</string>
-    <string name="widget_health_summary_description">Health.md의 오늘 활동, 수면, 심박, 회복 지표입니다.</string>
+    <string name="widget_health_summary_description">Health.md의 오늘 활동, 수면, 심박, 회복 측정항목입니다.</string>
     <string name="widget_activity_name">활동</string>
     <string name="widget_activity_description">Health.md의 걸음 수, 활동 칼로리, 운동 진행 상황입니다.</string>
     <string name="widget_heart_range_name">심박 범위</string>
@@ -67,7 +67,7 @@
     <string name="widget_sleep_name">수면</string>
     <string name="widget_sleep_description">Health.md의 지난밤 수면과 7일 수면 차트입니다.</string>
     <string name="widget_label_today">오늘</string>
-    <string name="widget_label_move">움직임</string>
+    <string name="widget_label_move">움직이기</string>
     <string name="widget_label_exercise">운동</string>
     <string name="widget_label_sleep">수면</string>
     <string name="widget_label_resting">안정 시</string>
@@ -91,11 +91,11 @@
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="reset_to_defaults">기본값으로 재설정</string>
     <string name="advanced_settings_title">내보내기 설정</string>
-    <string name="section_health_metrics">건강 지표</string>
+    <string name="section_health_metrics">건강 측정항목</string>
     <string name="section_current_format">현재 형식</string>
     <string name="write_mode_summary">쓰기 모드: %s</string>
     <string name="section_format_customization">형식 사용자 지정</string>
-    <string name="section_daily_note_injection">일일 노트 삽입</string>
+    <string name="section_daily_note_injection">데일리 노트 삽입</string>
     <string name="daily_note_enabled_summary">사용 • %s</string>
     <string name="daily_note_disabled">사용 안 함</string>
     <string name="section_individual_tracking">개별 항목 추적</string>
@@ -112,13 +112,13 @@
     <string name="sleep_attribution_title">수면 날짜 기준</string>
     <string name="sleep_attribution_night_begins">밤 시작 기준</string>
     <string name="sleep_attribution_morning_ends">아침 종료 기준</string>
-    <string name="sleep_attribution_night_begins_description">수면은 일일 노트의 정오~정오 구간을 사용합니다. 기본값이며 이전 내보내기와 동일합니다.</string>
+    <string name="sleep_attribution_night_begins_description">수면은 데일리 노트의 정오~정오 구간을 사용합니다. 기본값이며 이전 내보내기와 동일합니다.</string>
     <string name="sleep_attribution_morning_ends_description">현재 내보내기 프로필에서는 아침 종료 기준을 사용할 수 없습니다. 새 내보내기에는 밤 시작 기준을 선택하세요.</string>
     <string name="sleep_attribution_morning_ends_wake_description">내보내기의 시간대를 기준으로 전체 수면 세션을 기상한 날짜에 지정합니다.</string>
-    <string name="metric_selection_title">건강 지표</string>
-    <string name="search_metrics_hint">지표 검색…</string>
+    <string name="metric_selection_title">건강 측정항목</string>
+    <string name="search_metrics_hint">측정항목 검색…</string>
     <string name="select_all">모두 선택</string>
-    <string name="metric_search_no_results">일치하는 지표가 없습니다. 다른 검색어를 시도해 보세요.</string>
+    <string name="metric_search_no_results">일치하는 측정항목이 없습니다. 다른 검색어를 시도해 보세요.</string>
     <string name="deselect_all">모두 선택 해제</string>
     <string name="metrics_enabled_category">%1$d/%2$d 사용 중</string>
     <string name="metric_category_sleep">수면</string>
@@ -139,7 +139,7 @@
     <string name="metric_category_workouts">운동</string>
     <string name="metric_name_sleep_total">총 수면</string>
     <string name="metric_name_sleep_deep">깊은 수면</string>
-    <string name="metric_name_sleep_rem">REM 수면</string>
+    <string name="metric_name_sleep_rem">렘 수면</string>
     <string name="metric_name_sleep_light">얕은 수면</string>
     <string name="metric_name_sleep_awake">깨어 있던 시간</string>
     <string name="metric_name_sleep_in_bed">침대에 있던 시간</string>
@@ -218,7 +218,7 @@
     <string name="metric_name_pantothenic_acid">판토텐산</string>
     <string name="metric_name_biotin">비오틴</string>
     <string name="metric_name_cholesterol">콜레스테롤</string>
-    <string name="metric_name_water">물</string>
+    <string name="metric_name_water">수분</string>
     <string name="metric_name_caffeine">카페인</string>
     <string name="metric_name_walking_speed">걷기 속도</string>
     <string name="metric_name_vo2_max">최대 산소 섭취량(VO2 Max)</string>
@@ -237,24 +237,24 @@
     <string name="widget_unit_bpm">%1$s bpm</string>
     <string name="widget_unit_milliseconds">%1$s ms</string>
     <string name="widget_goal_eight_hours">목표: %1$s시간</string>
-    <string name="widget_state_loading">건강 데이터 로드 중…</string>
+    <string name="widget_state_loading">건강 데이터 불러오는 중…</string>
     <string name="widget_state_open_for_access">Health Connect 접근을 허용하려면 Health.md를 여세요.</string>
-    <string name="widget_state_background_access">이 위젯을 새로고침하려면 Health.md를 여세요.</string>
+    <string name="widget_state_background_access">이 위젯을 새로 고침하려면 Health.md를 여세요.</string>
     <string name="widget_state_health_connect_unavailable">Health Connect를 설정한 다음 Health.md를 여세요.</string>
-    <string name="widget_state_unlock">Health.md를 새로고침하려면 휴대전화의 잠금을 해제하세요.</string>
+    <string name="widget_state_unlock">Health.md를 새로 고침하려면 휴대전화의 잠금을 해제하세요.</string>
     <string name="widget_state_no_summary_data">건강 요약 데이터 없음</string>
     <string name="widget_state_no_activity_data">활동 데이터 없음</string>
     <string name="widget_state_no_heart_data">심박 데이터 없음</string>
     <string name="widget_state_no_sleep_data">수면 데이터 없음</string>
     <string name="widget_setup_title">%1$s 설정</string>
-    <string name="widget_setup_body">Health.md는 이 위젯에 표시되는 활동, 수면 또는 심박 지표만 읽습니다. 측정값은 이 기기에만 보관됩니다.</string>
-    <string name="widget_setup_foreground_access">위젯 건강 접근 허용</string>
-    <string name="widget_setup_background_access">백그라운드 새로고침 허용</string>
+    <string name="widget_setup_body">Health.md는 이 위젯에 표시되는 활동, 수면 또는 심박 측정항목만 읽습니다. 측정값은 이 기기에만 보관됩니다.</string>
+    <string name="widget_setup_foreground_access">위젯의 건강 데이터 접근 허용</string>
+    <string name="widget_setup_background_access">백그라운드 새로 고침 허용</string>
     <string name="widget_setup_background_body">백그라운드 접근을 허용하면 Health.md가 열려 있지 않아도 위젯이 최신 상태로 유지됩니다. 허용하지 않아도 위젯을 추가할 수 있습니다.</string>
     <string name="widget_setup_add">위젯 추가</string>
     <string name="widget_setup_adding">위젯 추가 중…</string>
     <string name="widget_setup_access_ready">Health Connect 접근 준비가 완료되었습니다.</string>
-    <string name="widget_setup_partial_access">위젯에는 공유하도록 선택한 지표가 표시됩니다.</string>
+    <string name="widget_setup_partial_access">위젯에는 공유하도록 선택한 측정항목이 표시됩니다.</string>
     <string name="widget_setup_error">위젯을 설정할 수 없습니다. Health Connect를 확인한 후 다시 시도하세요.</string>
     <string name="widget_preview_summary_value">8,742걸음</string>
     <string name="widget_preview_summary_detail">수면 7.5시간 · 58 bpm</string>
@@ -267,12 +267,12 @@
     <string name="widget_settings_title">홈 화면 위젯</string>
     <string name="widget_settings_none">설치된 위젯 없음</string>
     <string name="widget_settings_add_from_home">홈 화면의 위젯 선택기에서 Health.md를 추가하세요.</string>
-    <string name="widget_settings_current">위젯이 최신 상태이며 백그라운드에서 새로고침할 수 있습니다.</string>
-    <string name="widget_settings_foreground_only">Health.md가 열려 있을 때 위젯이 새로고침됩니다.</string>
-    <string name="widget_settings_stale">캐시된 값이 오래되었습니다. 측정값을 사용하기 전에 새로고침하세요.</string>
+    <string name="widget_settings_current">위젯이 최신 상태이며 백그라운드에서 새로 고침할 수 있습니다.</string>
+    <string name="widget_settings_foreground_only">Health.md가 열려 있을 때 위젯이 새로 고침됩니다.</string>
+    <string name="widget_settings_stale">캐시된 값이 오래되었습니다. 측정값을 사용하기 전에 새로 고침하세요.</string>
     <string name="widget_settings_access_required">Health Connect 접근 권한이 필요합니다.</string>
     <string name="widget_settings_no_data">아직 사용할 수 있는 위젯 데이터가 없습니다.</string>
-    <string name="widget_settings_refresh">위젯 새로고침</string>
+    <string name="widget_settings_refresh">위젯 새로 고침</string>
     <string name="widget_settings_manage_access">위젯 접근 관리</string>
     <string name="section_date_range">날짜 범위</string>
     <string name="date_option_today">오늘</string>
@@ -294,7 +294,7 @@
     <string name="export_preview_gateway_destination">Agent Data 게이트웨이</string>
     <string name="export_preview_complete_file">내보낼 전체 %1$s 파일을 표시하고 있습니다.</string>
     <string name="export_preview_truncated_file">이 %1$s 파일의 간단한 미리보기를 표시하고 있습니다. 실제 내보내기에는 모든 데이터가 포함됩니다.</string>
-    <string name="export_preview_no_data_title">미리볼 데이터 없음</string>
+    <string name="export_preview_no_data_title">미리 볼 데이터 없음</string>
     <string name="export_preview_no_data_message">선택한 날짜에 건강 데이터가 없거나 선택된 형식이 없습니다.</string>
     <string name="unlock_button">Health.md 잠금 해제</string>
     <string name="open_folder">폴더 열기</string>
@@ -310,7 +310,7 @@
     <string name="export_diagnostics_use_failed_range">실패한 범위 사용</string>
     <string name="export_failure_no_folder_label">선택된 폴더 없음</string>
     <string name="export_failure_no_data_label">Health Connect 데이터 없음</string>
-    <string name="export_failure_access_denied_label">건강 접근 거부됨</string>
+    <string name="export_failure_access_denied_label">건강 데이터 접근 거부됨</string>
     <string name="export_failure_file_write_label">파일 쓰기 실패</string>
     <string name="export_failure_rate_limited_label">Health Connect 요청 제한</string>
     <string name="export_failure_health_connect_label">Health Connect 오류</string>
@@ -335,7 +335,7 @@
     <string name="export_guidance_api_rejected">다시 시도하기 전에 엔드포인트 경로, 저장된 인증 또는 사용자 지정 헤더, 요청 제한, 서버 로그를 확인하세요.</string>
     <string name="export_guidance_unknown">더 짧은 범위로 다시 시도하세요. 계속 실패하면 이 내보내기 기록과 함께 피드백을 보내 주세요.</string>
     <string name="debug_panel_title">디버그 정보</string>
-    <string name="debug_loading">로드 중…</string>
+    <string name="debug_loading">불러오는 중…</string>
     <string name="debug_missing_count">누락됨 (%d):</string>
     <string name="debug_sdk_status">SDK 상태</string>
     <string name="debug_hc_available">HC 사용 가능</string>
@@ -356,67 +356,67 @@
     <string name="configuration_protection_blocked_body">구성을 편집하려면 설정에서 ‘실수로 인한 변경 방지’를 끄세요.</string>
     <string name="configuration_protection_blocked_action">구성 변경이 차단된 이유 보기</string>
     <string name="configuration_protection_open_setting">설정 열기</string>
-    <string name="health_diagnostics_description">베타 테스터나 지원팀과 공급자 보고서를 공유하세요. 선택한 공급자, 내보내기 날짜 범위, 권한 상태, 오류 범주가 포함됩니다. 건강 측정값, 자격 증명, 원본 경로는 제외되지만, 운영 정보만 포함되거나 익명인 것은 아닙니다.</string>
-    <string name="health_diagnostics_share_title">공급자 보고서 공유(설정 포함)</string>
-    <string name="health_diagnostics_share_subject">Health.md 민감 정보 제거 기술 보고서</string>
+    <string name="health_diagnostics_description">베타 테스터나 지원팀과 제공자 보고서를 공유하세요. 선택한 제공자, 내보내기 날짜 범위, 권한 상태, 오류 카테고리가 포함됩니다. 건강 측정값, 인증 정보, 원본 경로는 제외되지만, 운영 정보만 담긴 것도 익명인 것도 아닙니다.</string>
+    <string name="health_diagnostics_share_title">제공자 보고서 공유(설정 포함)</string>
+    <string name="health_diagnostics_share_subject">Health.md 기술 보고서(민감 정보 제거됨)</string>
     <string name="health_diagnostics_share_chooser">기술 보고서 공유</string>
     <string name="section_write_mode">쓰기 모드</string>
     <string name="section_filename_template">파일 이름 템플릿</string>
     <string name="filename_template_hint">{date}</string>
     <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">형식 옵션</string>
-    <string name="toggle_include_frontmatter">프런트매터 포함</string>
+    <string name="toggle_include_frontmatter">frontmatter 포함</string>
     <string name="toggle_group_by_category">카테고리별로 그룹화</string>
     <string name="toggle_emoji_headers">헤더에 이모지 사용</string>
     <string name="label_units">단위</string>
     <string name="advanced_settings_nav_title">고급 내보내기 설정</string>
-    <string name="advanced_settings_nav_subtitle">지표, 일일 노트, 개별 추적, 형식 사용자 지정</string>
-    <string name="settings_upgrade_subtitle">무제한 내보내기, 예약 내보내기 &amp; 기타 기능</string>
+    <string name="advanced_settings_nav_subtitle">측정항목, 데일리 노트, 개별 추적, 형식 사용자 지정</string>
+    <string name="settings_upgrade_subtitle">무제한 내보내기, 예약 내보내기 등</string>
     <string name="feedback_send_title">피드백 보내기</string>
     <string name="feedback_discord_title">Discord 참여하기</string>
     <string name="feedback_fallback_title_email">이메일을 열 수 없습니다</string>
-    <string name="feedback_fallback_title_github">GitHub를 열 수 없습니다</string>
+    <string name="feedback_fallback_title_github">GitHub을 열 수 없습니다</string>
     <string name="feedback_fallback_title_discord">Discord를 열 수 없습니다</string>
     <string name="feedback_fallback_message">이 기기에서 열 수 있는 앱이 없어 아무것도 전송되지 않았습니다. 보고서를 편집한 후 복사하여 나중에 또는 다른 기기에서 보내세요. 개인 건강 데이터는 포함하지 마세요.</string>
     <string name="metric_name_activity_intensity_minutes">활동 강도 시간(분)</string>
     <string name="metric_name_energy_from_fat">지방 에너지</string>
-    <string name="metric_name_nutrition_meals">영양 식사</string>
+    <string name="metric_name_nutrition_meals">식사 기록</string>
     <string name="metric_name_menstruation_periods">생리 기간</string>
     <string name="metric_name_menstruation_period_days">생리 일수</string>
     <string name="metric_name_planned_workouts">계획된 운동</string>
     <string name="metric_name_medical_resources">의료 리소스</string>
     <string name="metric_name_audio_exposure">오디오 노출</string>
-    <string name="metric_name_mindful_minutes">마음 챙김 시간(분)</string>
-    <string name="metric_name_mindful_sessions">마음 챙김 세션</string>
+    <string name="metric_name_mindful_minutes">마음챙김 시간(분)</string>
+    <string name="metric_name_mindful_sessions">마음챙김 세션</string>
     <string name="metric_name_menstrual_flow">생리량</string>
     <string name="metric_name_cervical_mucus">자궁경부 점액 상태</string>
     <string name="metric_name_ovulation_test">배란 테스트</string>
     <string name="metric_name_sexual_activity">성적 활동</string>
     <string name="metric_name_intermenstrual_bleeding">월경 중간 출혈</string>
     <string name="metric_name_workouts">운동</string>
-    <string name="metric_name_unknown">알 수 없는 지표</string>
-    <string name="daily_note_description">기존 Obsidian 일일 노트의 YAML 프런트매터에 건강 지표를 삽입합니다.</string>
+    <string name="metric_name_unknown">알 수 없는 측정항목</string>
+    <string name="daily_note_description">기존 Obsidian 데일리 노트의 YAML frontmatter에 건강 측정항목을 삽입합니다.</string>
     <string name="daily_note_enable_title">삽입 사용</string>
-    <string name="daily_note_enable_subtitle">일일 노트에 건강 데이터 삽입</string>
-    <string name="section_daily_notes_folder">일일 노트 폴더</string>
+    <string name="daily_note_enable_subtitle">데일리 노트에 건강 데이터 삽입</string>
+    <string name="section_daily_notes_folder">데일리 노트 폴더</string>
     <string name="daily_notes_folder_hint">Daily</string>
     <string name="daily_notes_folder_help">내보내기 폴더 기준 상대 경로(예: \"Daily\" 또는 \"Journal/Daily\")</string>
     <string name="section_filename_pattern">파일 이름 패턴</string>
     <string name="section_preview_path">경로 미리보기</string>
-    <string name="inject_markdown_sections_title">지표 섹션 삽입</string>
+    <string name="inject_markdown_sections_title">측정항목 섹션 삽입</string>
     <string name="inject_markdown_sections_subtitle">노트 내용은 그대로 두고 수면, 활동, 심장, 활력 징후 같은 앱 관리 Markdown 섹션도 함께 병합합니다.</string>
     <string name="create_note_if_missing_title">없으면 노트 만들기</string>
-    <string name="create_note_if_missing_subtitle">일일 노트가 없으면 새로 만듭니다</string>
+    <string name="create_note_if_missing_subtitle">데일리 노트가 없으면 새로 만듭니다</string>
     <string name="format_customization_title">형식 사용자 지정</string>
     <string name="section_date_format">날짜 형식</string>
     <string name="section_time_format">시간 형식</string>
     <string name="section_unit_system">단위 체계</string>
     <string name="section_markdown_template">Markdown 템플릿 스타일</string>
     <string name="custom_markdown_template_label">사용자 지정 템플릿</string>
-    <string name="custom_markdown_template_help">나만의 Markdown 레이아웃을 작성하세요. 해당 카테고리에 데이터가 없으면 Health.md가 플레이스홀더를 치환하고 조건부 섹션을 제거합니다.</string>
+    <string name="custom_markdown_template_help">나만의 Markdown 레이아웃을 작성하세요. Health.md가 자리 표시자를 치환하고, 해당 카테고리에 데이터가 없으면 조건부 섹션을 제거합니다.</string>
     <string name="custom_markdown_template_placeholder"># 건강 데이터 — {{date}}\n\n{{metrics}}</string>
     <string name="custom_markdown_template_tokens">토큰: {{date}}, {{metrics}}, {{sleep_metrics}}, {{activity_metrics}}, {{heart_metrics}}, {{vitals_metrics}}, {{workout_list}}, 그리고 {{#sleep}}…{{/sleep}} 또는 {{#activity}}…{{/activity}} 같은 블록.</string>
-    <string name="custom_markdown_template_reset">템플릿 초기화</string>
+    <string name="custom_markdown_template_reset">템플릿 재설정</string>
     <string name="custom_markdown_template_preview">미리보기</string>
     <string name="section_bullet_style">글머리 기호 스타일</string>
     <string name="section_header_level">섹션 제목 수준</string>
@@ -460,18 +460,18 @@
     <string name="schedule_date_window_past_complete_days_through_today">지난 완료된 날 + 오늘</string>
     <string name="schedule_date_window_today">오늘</string>
     <string name="schedule_export_past_days">지난 일수 내보내기</string>
-    <string name="schedule_today_summary">실행할 때마다 오늘 데이터를 내보내 현재 일일 파일을 최신 상태로 유지합니다. 같은 날 내용이 중복되지 않도록 덮어쓰기 또는 업데이트 쓰기 모드를 사용하세요.</string>
+    <string name="schedule_today_summary">실행할 때마다 오늘 데이터를 내보내 현재 일별 파일을 최신 상태로 유지합니다. 같은 날 내용이 중복되지 않도록 덮어쓰기 또는 업데이트 쓰기 모드를 사용하세요.</string>
     <string name="schedule_through_today_summary">실행할 때마다 직전의 완료된 날과 오늘의 일부 파일을 내보내므로, 낮에 실행해도 어젯밤 수면이 함께 기록됩니다. 매시간 빈도와 함께 사용하면 두 파일이 하루 종일 갱신됩니다. 같은 날 내용이 중복되지 않도록 덮어쓰기 또는 업데이트 쓰기 모드를 사용하세요.</string>
-    <string name="profile_schedule_today_refresh">오늘 내보내기 새로고침</string>
-    <string name="profile_schedule_refresh_interval">새로고침 간격</string>
+    <string name="profile_schedule_today_refresh">오늘 내보내기 새로 고침</string>
+    <string name="profile_schedule_refresh_interval">새로 고침 간격</string>
     <string name="profile_schedule_refresh_interval_minutes">%1$d분</string>
-    <string name="profile_schedule_refresh_summary_minutes">%1$d분마다 오늘 데이터 새로고침</string>
+    <string name="profile_schedule_refresh_summary_minutes">%1$d분마다 오늘 데이터 새로 고침</string>
     <string name="profile_schedule_refresh_interval_hours">%1$d시간</string>
-    <string name="profile_schedule_refresh_summary">%1$d시간마다 오늘 데이터 새로고침</string>
+    <string name="profile_schedule_refresh_summary">%1$d시간마다 오늘 데이터 새로 고침</string>
     <string name="profile_schedule_discard_recovery">대기 중인 복구 삭제</string>
     <string name="profile_schedule_discard_recovery_named">%1$s의 대기 중인 복구 삭제</string>
     <string name="profile_schedule_discard_recovery_title">%1$s의 대기 중인 복구를 삭제할까요?</string>
-    <string name="profile_schedule_discard_recovery_body">이 프로필의 예약 재시도를 중지하고 대기 중인 날짜와 고정된 내보내기 설정을 삭제합니다. 다음 예약 실행에는 현재 프로필과 일정이 사용됩니다. 프로필, API 자격 증명, 내보내기 기록, 이미 내보낸 데이터는 유지됩니다. 이미 완료된 업로드나 파일 쓰기는 되돌릴 수 없습니다.</string>
+    <string name="profile_schedule_discard_recovery_body">이 프로필의 예약 재시도를 중지하고 대기 중인 날짜와 고정된 내보내기 설정을 삭제합니다. 다음 예약 실행에는 현재 프로필과 일정이 사용됩니다. 프로필, API 인증 정보, 내보내기 기록, 이미 내보낸 데이터는 유지됩니다. 이미 완료된 업로드나 파일 쓰기는 되돌릴 수 없습니다.</string>
     <string name="profile_schedule_discard_recovery_failed">대기 중인 복구를 완전히 삭제하지 못했습니다. 프로필을 확인한 후 다시 시도하세요.</string>
     <string name="schedule_next_export_at_datetime">다음 내보내기: %1$s</string>
     <string name="notifications_needed_title">알림이 꺼져 있습니다</string>
@@ -482,7 +482,7 @@
     <string name="background_health_permission_needed_body">앱이 닫혀 있는 동안 WorkManager가 건강 데이터를 읽으려면 예약 내보내기에 Health Connect의 “백그라운드에서 데이터 접근” 권한이 필요합니다.</string>
     <string name="background_health_permission_enable_button">백그라운드 접근 허용</string>
     <string name="scheduled_recovery_title">누락된 예약 내보내기를 복구할까요?</string>
-    <string name="scheduled_recovery_retry_button">대기 중인 날짜 재시도</string>
+    <string name="scheduled_recovery_retry_button">대기 중인 날짜 다시 시도</string>
     <string name="scheduled_recovery_running_button">복구 중…</string>
     <string name="scheduled_recovery_blocked_paywall">예약 내보내기를 복구하기 전에 Health.md를 잠금 해제하세요.</string>
     <string name="scheduled_recovery_blocked_folder">예약 내보내기를 복구하기 전에 내보내기 폴더를 선택하세요.</string>
@@ -526,7 +526,7 @@
     <string name="debug_state_locked">잠김(디버그)</string>
     <string name="debug_state_normal">일반(실제 상태 사용)</string>
     <string name="debug_toggle_unlock">잠금 해제 전환</string>
-    <string name="debug_reset_state">상태 초기화</string>
+    <string name="debug_reset_state">상태 재설정</string>
     <string name="export_progress_title">건강 데이터 내보내는 중</string>
     <string name="nav_history">기록</string>
     <string name="nav_settings">설정</string>
@@ -537,10 +537,10 @@
     <string name="shortcut_history_short">기록</string>
     <string name="shortcut_history_long">내보내기 기록 열기</string>
     <string name="privacy_policy_title">Health Connect 권한</string>
-    <string name="privacy_policy_subtitle">Health.md는 건강 데이터 내보내기 앱입니다. 아래의 모든 권한은 Health Connect에서 읽은 데이터에 직접 대응하며, 사용자가 선택한 대상으로만 내보내집니다. 폴더 내보내기는 로컬 또는 제공업체 기반 저장소에 보관됩니다. API 엔드포인트를 직접 선택한 경우, 기록은 사용자가 설정한 HTTP 또는 HTTPS URL로 바로 전송되며, HTTP는 전송 중 암호화되지 않습니다. 페어링된 Direct CLI를 직접 연결한 경우, 기록은 인증된 암호화 연결을 통해 해당 컴퓨터로 전송됩니다. 개인 건강 기록 리소스는 해당 지표를 선택하고 관련 권한을 허용한 경우에만 내보내집니다. 과거 데이터 접근은 대용량 수동 내보내기에 사용됩니다. 백그라운드 접근은 예약된 내보내기를 사용할 때만 사용됩니다.</string>
+    <string name="privacy_policy_subtitle">Health.md는 건강 데이터 내보내기 앱입니다. 아래의 모든 권한은 Health Connect에서 읽은 데이터에 직접 대응하며, 사용자가 선택한 대상으로만 내보내집니다. 폴더 내보내기는 로컬 또는 제공업체 기반 저장소에 보관됩니다. API 엔드포인트를 직접 선택한 경우, 기록은 사용자가 설정한 HTTP 또는 HTTPS URL로 바로 전송되며, HTTP는 전송 중 암호화되지 않습니다. 페어링된 Direct CLI를 직접 연결한 경우, 기록은 인증된 암호화 연결을 통해 해당 컴퓨터로 전송됩니다. 개인 건강 기록 리소스는 해당 측정항목을 선택하고 관련 권한을 허용한 경우에만 내보내집니다. 기록 접근은 대용량 수동 내보내기에 사용됩니다. 백그라운드 접근은 예약된 내보내기를 사용할 때만 사용됩니다.</string>
     <string name="privacy_category_sleep">수면</string>
     <string name="privacy_category_sleep_permissions">SleepSession</string>
-    <string name="privacy_category_sleep_exports">내보내는 항목: 총 수면 시간, 깊은 수면, REM 수면, 얕은 수면, 깨어 있던 시간, 침대에서 보낸 시간</string>
+    <string name="privacy_category_sleep_exports">내보내는 항목: 총 수면 시간, 깊은 수면, 렘 수면, 얕은 수면, 깨어 있던 시간, 침대에 있던 시간</string>
     <string name="privacy_category_activity">활동</string>
     <string name="privacy_category_activity_permissions">Steps, StepsCadence, ActiveCaloriesBurned, TotalCaloriesBurned, Distance, ElevationGained, FloorsClimbed, WheelchairPushes, ExerciseSession, PlannedExerciseSession, ActivityIntensity, BasalMetabolicRate</string>
     <string name="privacy_category_activity_exports">내보내는 항목: 걸음 수, 걸음 케이던스, 활동 칼로리, 총 칼로리, 기초 칼로리, 운동 시간, 계획된 운동, 활동 강도 시간, 오른 층수, 걷기/달리기 거리, 자전거/수영/휠체어/설상 스포츠 거리, 상승 고도, 휠체어 밀기 횟수, 수영 스트로크</string>
@@ -561,10 +561,10 @@
     <string name="privacy_category_mobility_exports">내보내는 항목: 걷기 속도, 최대 산소 섭취량(VO2 max), 자전거 케이던스, 걸음 케이던스, 평균 및 최대 출력, 달리기 속도, 달리기 파워</string>
     <string name="privacy_category_reproductive">생식 건강</string>
     <string name="privacy_category_reproductive_permissions">MenstruationFlow, MenstruationPeriod, CervicalMucus, OvulationTest, IntermenstrualBleeding, SexualActivity</string>
-    <string name="privacy_category_reproductive_exports">내보내는 항목: 월경량, 월경 기간 횟수/일수, 자궁경부 점액 상태/느낌, 배란 테스트 결과, 월경 사이 출혈, 성行위 활동</string>
-    <string name="privacy_category_mindfulness">마음 챙김</string>
+    <string name="privacy_category_reproductive_exports">내보내는 항목: 월경량, 월경 기간 횟수/일수, 자궁경부 점액 상태/느낌, 배란 테스트 결과, 월경 사이 출혈, 성행위</string>
+    <string name="privacy_category_mindfulness">마음챙김</string>
     <string name="privacy_category_mindfulness_permissions">MindfulnessSession</string>
-    <string name="privacy_category_mindfulness_exports">내보내는 항목: 마음 챙김 시간 및 세션 횟수</string>
+    <string name="privacy_category_mindfulness_exports">내보내는 항목: 마음챙김 시간 및 세션 횟수</string>
     <string name="privacy_category_medical">의료 리소스</string>
     <string name="privacy_category_medical_permissions">의료 알레르기/불내증, 질환, 검사 결과, 약물, 개인 정보, 의료진 정보, 임신, 시술, 사회력, 백신, 방문, 활력 징후</string>
     <string name="privacy_category_medical_exports">내보내는 항목: Health Connect에서 제공하는 경우 로컬 개인 건강 기록 리소스 수, 리소스 유형, 표시 이름, 코드, 타임스탬프, 소스 메타데이터</string>
@@ -584,7 +584,7 @@
     <string name="export_type_raw_snapshot">원시 API 스냅샷</string>
     <string name="export_type_raw_snapshot_description">API 전체 범위의 네이티브 Health Connect 기록을 변경 불가능한 하나의 범위 결과물로 저장</string>
     <string name="raw_snapshot_about_title">원시 스냅샷 동작 방식</string>
-    <string name="raw_snapshot_about_body">선택한 제공업체의 API가 노출하는 모든 필드를 가져옵니다. 읽기는 트랜잭션 방식이 아니므로 내보내는 동안 데이터가 변경될 수 있습니다. 스냅샷에는 삭제 내역, 접근할 수 없는 기록, API에서 제공하지 않는 원래 입력 단위, 이 앱 버전에서 알 수 없는 필드가 포함될 수 없습니다.</string>
+    <string name="raw_snapshot_about_body">선택한 제공자의 API가 노출하는 모든 필드를 가져옵니다. 읽기는 트랜잭션 방식이 아니므로 내보내는 동안 데이터가 변경될 수 있습니다. 스냅샷에는 삭제 내역, 접근할 수 없는 기록, API에서 제공하지 않는 원래 입력 단위, 이 앱 버전에서 알 수 없는 필드가 포함될 수 없습니다.</string>
     <string name="raw_snapshot_format_title">스냅샷 형식</string>
     <string name="raw_snapshot_format_json">JSON</string>
     <string name="raw_snapshot_format_json_description">헤더, 기록, 문제, 매니페스트를 포함한 하나의 표준 JSON 문서</string>
@@ -593,23 +593,23 @@
     <string name="raw_snapshot_one_artifact_note">내보내기 작업을 한 번 실행할 때마다 소스를 한 번 읽고 선택한 형식으로 결과물 하나를 만듭니다.</string>
     <string name="raw_snapshot_scope_title">기록 범위</string>
     <string name="raw_snapshot_scope_selected">선택한 기록 유형</string>
-    <string name="raw_snapshot_scope_selected_description">선택한 Health.md 지표에 해당하는 기록 유형 사용</string>
+    <string name="raw_snapshot_scope_selected_description">선택한 Health.md 측정항목에 해당하는 기록 유형 사용</string>
     <string name="raw_snapshot_scope_all">승인된 모든 지원 데이터</string>
     <string name="raw_snapshot_scope_all_description">Health Connect가 접근을 허용하는 모든 지원 네이티브 기록 유형 포함</string>
     <string name="raw_snapshot_routes_title">정밀 운동 경로</string>
     <string name="raw_snapshot_routes_control">정밀 경로 포함</string>
     <string name="raw_snapshot_routes_description">운동 경로는 집, 직장, 이동 위치를 정확히 드러낼 수 있습니다. Health Connect에서 경로에 대한 별도 동의가 필요할 수 있습니다.</string>
     <string name="raw_snapshot_immutable_destination_note">원시 스냅샷은 범위당 결과물 하나로 health/raw(또는 설정한 하위 폴더/raw) 아래에 기록되는 변경 불가능한 내보내기입니다. 일별 파일 이름 템플릿과 추가, 업데이트, 덮어쓰기 모드는 적용되지 않습니다.</string>
-    <string name="raw_snapshot_provider_unsupported">이 제공업체는 네이티브 원시 API 어댑터를 제공하지 않습니다. Health Connect, Fitbit, Withings, Oura, WHOOP을 선택하거나 호환 내보내기로 전환하세요.</string>
-    <string name="raw_snapshot_selection_required">건강 지표를 하나 이상 선택하거나 승인된 모든 지원 데이터를 선택하세요.</string>
+    <string name="raw_snapshot_provider_unsupported">이 제공자는 네이티브 원시 API 어댑터를 제공하지 않습니다. Health Connect, Fitbit, Withings, Oura, WHOOP을 선택하거나 호환 내보내기로 전환하세요.</string>
+    <string name="raw_snapshot_selection_required">건강 측정항목을 하나 이상 선택하거나 승인된 모든 지원 데이터를 선택하세요.</string>
     <string name="raw_snapshot_https_required">원시 API 스냅샷에는 HTTPS 엔드포인트가 필요합니다.</string>
     <string name="raw_snapshot_partial_label">원시 스냅샷 부분 완료</string>
     <string name="raw_snapshot_cancelled_label">원시 스냅샷 취소됨</string>
     <string name="raw_snapshot_result_created">원시 스냅샷이 생성됨</string>
     <string name="raw_snapshot_result_uploaded">원시 스냅샷이 업로드됨</string>
     <string name="raw_snapshot_diagnostics_cancelled_message">네이티브 소스 읽기와 결과물 게시가 완료되기 전에 원시 스냅샷이 중단되었습니다.</string>
-    <string name="raw_snapshot_diagnostics_no_details">기록된 스냅샷 진단 정보가 없습니다. 제공업체 접근 권한을 확인하고 해당 범위를 다시 시도하세요.</string>
-    <string name="raw_snapshot_guidance_provider">다시 시도하기 전에 선택한 제공업체의 접근 권한과 원시 결과물 매니페스트를 확인하세요.</string>
+    <string name="raw_snapshot_diagnostics_no_details">기록된 스냅샷 진단 정보가 없습니다. 제공자 접근 권한을 확인하고 해당 범위를 다시 시도하세요.</string>
+    <string name="raw_snapshot_guidance_provider">다시 시도하기 전에 선택한 제공자의 접근 권한과 원시 결과물 매니페스트를 확인하세요.</string>
     <string name="raw_snapshot_guidance_cancelled">게시된 원시 결과물이 없습니다. 준비되면 다시 시도하세요.</string>
     <string name="raw_snapshot_history_detail_diagnostics">스냅샷 진단</string>
     <string name="raw_snapshot_notification_message">%1$s에 끝나는 원시 스냅샷 범위: %2$s</string>
@@ -645,11 +645,11 @@
     <string name="template_display_standard">표준</string>
     <string name="template_desc_standard">섹션과 글머리 기호로 구성된 균형 잡힌 형식</string>
     <string name="template_display_compact">간략</string>
-    <string name="template_desc_compact">한 줄로 압축된 지표, 최소한의 공백</string>
+    <string name="template_desc_compact">한 줄로 압축된 측정항목, 최소한의 공백</string>
     <string name="template_display_detailed">상세</string>
     <string name="template_desc_detailed">설명과 맥락을 포함한 확장 형식</string>
     <string name="template_display_custom">사용자 지정</string>
-    <string name="template_desc_custom">플레이스홀더를 사용하는 나만의 템플릿</string>
+    <string name="template_desc_custom">자리 표시자를 사용하는 나만의 템플릿</string>
     <string name="bullet_display_dash">대시 (-)</string>
     <string name="bullet_display_asterisk">별표 (*)</string>
     <string name="bullet_display_plus">더하기 (+)</string>
@@ -657,7 +657,7 @@
     <string name="onboarding_skip">건너뛰기</string>
     <string name="onboarding_back">뒤로</string>
     <string name="onboarding_progress">%2$d단계 중 %1$d단계</string>
-    <string name="onboarding_welcome_title_lead">당신의 건강을,</string>
+    <string name="onboarding_welcome_title_lead">내 건강 데이터를,</string>
     <string name="onboarding_welcome_title_accent">내가 소유하는 노트로.</string>
     <string name="onboarding_welcome_body">수면, 활동, 심장 데이터를 일별 Markdown 노트로 만들어 Obsidian 또는 원하는 폴더에 저장합니다.</string>
     <string name="onboarding_welcome_step_label">%1$d단계</string>
@@ -667,7 +667,7 @@
     <string name="onboarding_welcome_saved_badge">보관함에 저장됨</string>
     <string name="onboarding_welcome_privacy">계정이 필요 없습니다. 데이터는 내 휴대전화에만 보관됩니다.</string>
     <string name="onboarding_get_started">시작하기</string>
-    <string name="onboarding_packs_title_lead">일별 노트에</string>
+    <string name="onboarding_packs_title_lead">데일리 노트에</string>
     <string name="onboarding_packs_title_accent">무엇을 담을까요?</string>
     <string name="onboarding_packs_body">Health.md는 Health Connect에 이 항목만 요청합니다. 언제든지 더 추가할 수 있습니다.</string>
     <string name="onboarding_packs_select_all">모두 선택</string>
@@ -675,10 +675,10 @@
     <string name="onboarding_packs_none">팩을 하나 이상 선택하세요</string>
     <string name="onboarding_packs_next_hint">다음에 Health Connect에서 권한을 요청합니다</string>
     <string name="onboarding_packs_unavailable">이 휴대전화에서는 사용할 수 없음</string>
-    <string name="onboarding_pack_sleep">수면 &amp; 회복</string>
+    <string name="onboarding_pack_sleep">수면 및 회복</string>
     <string name="onboarding_pack_sleep_detail">수면 단계, HRV, 안정 시 심박수</string>
     <string name="onboarding_pack_activity">활동</string>
-    <string name="onboarding_pack_activity_detail">걸음 수, 에너지, 운동, 워크아웃</string>
+    <string name="onboarding_pack_activity_detail">걸음 수, 에너지, 운동 시간, 운동 기록</string>
     <string name="onboarding_pack_heart">심장</string>
     <string name="onboarding_pack_heart_detail">심박수, 혈중 산소, 혈압</string>
     <string name="onboarding_pack_body">신체</string>
@@ -689,7 +689,7 @@
     <string name="onboarding_pack_nutrition_detail">칼로리, 다량 영양소, 수분, 카페인</string>
     <string name="onboarding_pack_cycle">주기 추적</string>
     <string name="onboarding_pack_cycle_detail">생리, 배란. 기본값은 꺼짐</string>
-    <string name="onboarding_health_title_lead">연결하기:</string>
+    <string name="onboarding_health_title_lead">연결 대상</string>
     <string name="onboarding_health_title_accent">Health Connect</string>
     <string name="onboarding_health_body">다음으로 Health Connect에서 이 항목들의 승인을 요청합니다. %1$s을(를) 탭하세요. 원하지 않는 항목은 끌 수 있습니다.</string>
     <string name="onboarding_health_allow_all">모두 허용</string>
@@ -758,12 +758,12 @@
     <string name="onboarding_daily_choice_trial_title">7일 무료, 이후 연간 결제</string>
     <string name="onboarding_daily_choice_trial_detail">5일째에 알림, 언제든 취소 가능.</string>
     <string name="onboarding_daily_choice_lifetime_detail">한 번만 결제. 구독 없이 취소할 것도 없습니다.</string>
-    <string name="onboarding_daily_own_it">평생 소장</string>
-    <string name="onboarding_daily_timeline_lifetime">오늘 · Google Play에서 한 번 결제 후 매일 노트 켜짐</string>
+    <string name="onboarding_daily_own_it">평생 소유</string>
+    <string name="onboarding_daily_timeline_lifetime">오늘 · Google Play에서 한 번 결제 후 데일리 노트 켜짐</string>
     <string name="onboarding_daily_buy_lifetime">평생 이용권 구매 · %1$s</string>
     <string name="onboarding_daily_not_now">나중에, 수동으로 내보낼게요</string>
     <string name="onboarding_daily_cancel_anytime">Google Play › 구독에서 언제든 취소할 수 있습니다.</string>
-    <string name="onboarding_daily_enable">매일 노트 켜기</string>
+    <string name="onboarding_daily_enable">데일리 노트 켜기</string>
     <string name="onboarding_daily_background_note">앱이 닫혀 있어도 노트를 작성할 수 있도록 Health Connect에서 백그라운드 접근을 요청합니다.</string>
     <string name="onboarding_daily_loading_price">Google Play 가격 불러오는 중…</string>
     <string name="onboarding_daily_billing_unavailable">지금은 Google Play 결제를 사용할 수 없습니다. 나중에 자동화에서 체험을 시작할 수 있습니다.</string>
@@ -806,14 +806,14 @@
     <string name="endpoint_not_configured">엔드포인트가 설정되지 않음</string>
     <string name="onboarding_folder_api_body">하루에 JSON 페이로드 하나를 내 URL로 전송합니다.</string>
     <string name="onboarding_folder_api_add">엔드포인트 추가</string>
-    <string name="onboarding_folder_payload_label">페이로드 미리보기: 하루치 지표가 담긴 %1$s로의 POST</string>
+    <string name="onboarding_folder_payload_label">페이로드 미리보기: 하루치 측정항목이 담긴 %1$s로의 POST</string>
     <string name="automations_manual">수동</string>
     <string name="automations_daily_off">매일 %1$s 실행이 꺼져 있음</string>
     <string name="automations_needs_subscription">자동 노트에는 구독이 필요합니다</string>
     <string name="automations_try_free">무료 체험</string>
     <string name="export_failure_paywall_label">잠금 해제 필요</string>
     <string name="export_guidance_paywall">예약 내보내기에는 활성 체험, 구독 또는 평생 이용권이 필요합니다. 결제 화면을 열어 이용 옵션을 확인하세요.</string>
-    <string name="export_source_retry">재시도</string>
+    <string name="export_source_retry">다시 시도</string>
     <string name="export_source_shortcut">단축어</string>
     <string name="export_source_remote">원격</string>
     <string name="schedule_unlock_required_title">예약 내보내기 잠금 해제</string>
@@ -839,8 +839,8 @@
     <string name="folder_organization_label">자동 폴더</string>
     <string name="folder_structure_template_label">사용자 지정 폴더 템플릿</string>
     <string name="path_preview_label">경로 미리보기</string>
-    <string name="frontmatter_customization_title">Frontmatter 필드</string>
-    <string name="frontmatter_customization_subtitle">필드 이름을 바꾸고, YAML 값을 추가하고, Frontmatter에 넣을 항목을 선택하세요.</string>
+    <string name="frontmatter_customization_title">frontmatter 필드</string>
+    <string name="frontmatter_customization_subtitle">필드 이름을 바꾸고, YAML 값을 추가하고, frontmatter에 넣을 항목을 선택하세요.</string>
     <string name="frontmatter_key_style_section">키 스타일</string>
     <string name="frontmatter_date_type_section">날짜 및 유형</string>
     <string name="frontmatter_include_date">날짜 포함</string>
@@ -849,11 +849,11 @@
     <string name="frontmatter_type_key">유형 키</string>
     <string name="frontmatter_type_value">유형 값</string>
     <string name="frontmatter_custom_fields_section">고정 사용자 지정 필드</string>
-    <string name="frontmatter_placeholder_fields_section">플레이스홀더 필드</string>
-    <string name="frontmatter_metric_fields_section">지표 필드</string>
+    <string name="frontmatter_placeholder_fields_section">자리 표시자 필드</string>
+    <string name="frontmatter_metric_fields_section">측정항목 필드</string>
     <string name="frontmatter_field_key">키</string>
     <string name="frontmatter_field_value">값</string>
-    <string name="frontmatter_placeholder_value">빈 플레이스홀더</string>
+    <string name="frontmatter_placeholder_value">빈 자리 표시자</string>
     <string name="frontmatter_output_key">출력 키</string>
     <string name="search">검색</string>
     <string name="enabled">사용</string>
@@ -889,8 +889,8 @@
     <string name="direct_cli_status_export_cancelled">Android 내보내기가 취소되었습니다.</string>
     <string name="direct_cli_failure_connection">Health.md CLI에 연결할 수 없습니다. CLI가 대기 중인지 확인한 후 다시 시도하세요.</string>
     <string name="direct_cli_failure_timeout">Direct CLI 세션이 Android의 시간 제한에 도달했습니다.</string>
-    <string name="direct_cli_failure_quota">활성 체험판, 구독 또는 평생 이용권이 필요합니다.</string>
-    <string name="direct_cli_failure_provider_range">원본 제공자 내보내기에는 최대 366일의 명시적 범위가 필요합니다.</string>
+    <string name="direct_cli_failure_quota">활성 체험, 구독 또는 평생 이용권이 필요합니다.</string>
+    <string name="direct_cli_failure_provider_range">원시 제공자 내보내기에는 최대 366일의 명시적 범위가 필요합니다.</string>
     <string name="direct_cli_failure_profile_not_found">참조한 내보내기 프로필이 이 기기에 없습니다.</string>
     <string name="direct_cli_failure_source_unavailable">요청한 건강 데이터 제공자를 이 기기에서 사용할 수 없습니다.</string>
     <string name="direct_cli_failure_health_access">Android 기기에서 건강 데이터 접근 권한이 필요합니다.</string>
@@ -912,9 +912,9 @@
     <string name="api_export_endpoint_url_label">엔드포인트 URL</string>
     <string name="api_export_endpoint_help">필수 항목입니다. API 키 등 비밀 정보는 URL에 넣지 마세요.</string>
     <string name="api_export_authorization_saved">%1$s 저장됨</string>
-    <string name="api_export_remove_credential">자격 증명 삭제</string>
+    <string name="api_export_remove_credential">인증 정보 삭제</string>
     <string name="api_export_new_authorization_label">새 %1$s</string>
-    <string name="api_export_authorization_label">%1$s 토큰 또는 %2$s 자격 증명</string>
+    <string name="api_export_authorization_label">%1$s 토큰 또는 %2$s 인증 정보</string>
     <string name="api_export_authorization_replacement_placeholder">저장된 값을 바꿀 값을 입력하세요</string>
     <string name="api_export_authorization_placeholder">토큰 또는 %1$s 값</string>
     <string name="api_export_authorization_saved_help">저장된 값을 유지하려면 비워 두세요. 일반 토큰에는 %1$s이(가) 자동으로 사용됩니다.</string>
@@ -967,7 +967,7 @@
     <string name="agent_data_gateway_outcome_upload_failed">업로드 실패</string>
     <string name="agent_data_gateway_result_uploaded">게이트웨이에 업로드됨</string>
     <string name="api_export_headers_example">X-API-Key: secret\nX-Client-ID: healthmd</string>
-    <string name="api_export_header_line_syntax">이름: 값</string>
+    <string name="api_export_header_line_syntax">Name: value</string>
     <string name="api_export_literal_authorization">Authorization</string>
     <string name="api_export_literal_bearer">Bearer</string>
     <string name="api_export_literal_basic">Basic</string>
@@ -987,11 +987,11 @@
     <string name="onboarding_storage_selected_folder_fallback">선택한 폴더</string>
     <string name="advanced_settings_no_formats_selected">선택한 형식 없음</string>
     <string name="custom_markdown_template_empty_preview">(빈 미리보기)</string>
-    <string name="billing_error_product_unavailable">제품 정보를 불러올 수 없습니다. 다시 시도해 주세요.</string>
-    <string name="billing_error_service_unavailable">결제 서비스를 사용할 수 없습니다. 다시 시도해 주세요.</string>
-    <string name="billing_error_purchase_failed">구매를 완료하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="billing_error_product_unavailable">제품 정보를 불러올 수 없습니다. 다시 시도하세요.</string>
+    <string name="billing_error_service_unavailable">결제 서비스를 사용할 수 없습니다. 다시 시도하세요.</string>
+    <string name="billing_error_purchase_failed">구매를 완료하지 못했습니다. 다시 시도하세요.</string>
     <string name="billing_error_no_previous_purchase">이전 구매 내역이 없습니다.</string>
-    <string name="billing_error_restore_failed">구매를 복원하지 못했습니다. 다시 시도해 주세요.</string>
+    <string name="billing_error_restore_failed">구매를 복원하지 못했습니다. 다시 시도하세요.</string>
     <string name="health_provider_label_health_connect">Health Connect</string>
     <string name="health_provider_label_all_connected">연결된 모든 소스</string>
     <string name="health_provider_label_fitbit">Fitbit</string>
@@ -1016,7 +1016,7 @@
     <string name="history_retry_failed">다시 시도에 실패했습니다. 내보내기 기록에서 자세한 내용을 확인하세요.</string>
     <string name="history_retry_folder_required">다시 시도하기 전에 내보내기 폴더를 선택하세요.</string>
     <string name="history_retry_permissions_required">다시 시도하기 전에 Health Connect 권한을 허용하세요.</string>
-    <string name="history_retry_raw_failed">원본 스냅샷 다시 시도에 실패했습니다. 내보내기 기록에서 자세한 내용을 확인하세요.</string>
+    <string name="history_retry_raw_failed">원시 스냅샷 다시 시도에 실패했습니다. 내보내기 기록에서 자세한 내용을 확인하세요.</string>
     <string name="history_warning_details_unavailable">경고 세부 정보를 확인할 수 없습니다.</string>
     <string name="schedule_decrease_hour">시 줄이기</string>
     <string name="schedule_decrease_lookback_days">조회 기간 일수 줄이기</string>
@@ -1040,19 +1040,19 @@
     <string name="scheduled_recovery_result_summary">%1$s %2$s</string>
     <string name="export_api_action_edit">편집</string>
     <string name="export_api_authorization_secure">인증 정보가 안전하게 저장됨</string>
-    <string name="export_api_compatibility_mode_description">API 내보내기는 항상 JSON을 전송합니다. 지표 및 시계열 설정은 적용되며, 파일 경로와 쓰기 모드는 적용되지 않습니다.</string>
+    <string name="export_api_compatibility_mode_description">API 내보내기는 항상 JSON을 전송합니다. 측정항목 및 시계열 설정은 적용되며, 파일 경로와 쓰기 모드는 적용되지 않습니다.</string>
     <string name="export_api_configure_endpoint">API 엔드포인트 설정</string>
     <string name="export_api_error_invalid_endpoint">프래그먼트나 포함된 사용자 이름/비밀번호가 없는 올바른 HTTP 또는 HTTPS URL을 입력하세요.</string>
     <string name="export_api_error_invalid_headers">올바른 요청 헤더를 한 줄에 이름과 값 하나씩 입력하세요.</string>
     <string name="export_api_error_secure_save">API 요청 설정을 안전하게 저장하지 못했습니다.</string>
     <string name="export_api_headers_secure">사용자 지정 요청 헤더가 안전하게 저장됨</string>
     <string name="export_api_post_endpoint">POST %1$s</string>
-    <string name="export_api_raw_mode_description">원본 스냅샷은 스키마, 내보내기 ID, 체크섬 헤더와 함께 완성된 결과물을 스트리밍합니다.</string>
+    <string name="export_api_raw_mode_description">원시 스냅샷은 스키마, 내보내기 ID, 체크섬 헤더와 함께 완성된 결과물을 스트리밍합니다.</string>
     <string name="export_no_format_selected">계속하려면 내보내기 형식을 하나 이상 선택하세요.</string>
-    <string name="export_preview_action_create_daily_note">일일 노트 만들기</string>
-    <string name="export_preview_action_daily_note_failed">일일 노트 실패</string>
-    <string name="export_preview_action_skip_daily_note">일일 노트 건너뛰기</string>
-    <string name="export_preview_action_update_daily_note">일일 노트 업데이트</string>
+    <string name="export_preview_action_create_daily_note">데일리 노트 만들기</string>
+    <string name="export_preview_action_daily_note_failed">데일리 노트 실패</string>
+    <string name="export_preview_action_skip_daily_note">데일리 노트 건너뛰기</string>
+    <string name="export_preview_action_update_daily_note">데일리 노트 업데이트</string>
     <string name="export_preview_action_write_individual_entry">개별 항목 쓰기</string>
     <string name="export_preview_api_preparation_failed">API 내보내기 준비에 실패했습니다.</string>
     <string name="export_preview_artifacts_per_range">기간별 결과물</string>
@@ -1065,15 +1065,15 @@
     <string name="export_preview_no_exportable_file">이 날짜에는 내보낼 파일이 없습니다.</string>
     <string name="export_preview_no_files_written">작성될 파일이 없습니다.</string>
     <string name="export_preview_planning_failed">내보내기 계획에 실패했습니다.</string>
-    <string name="export_preview_raw_access_denied">%1$s 원본 스냅샷 미리보기 접근이 거부되었습니다. 제공자 권한을 확인하세요.</string>
-    <string name="export_preview_raw_failed">%1$s 원본 스냅샷 미리보기가 결과물 완성 전에 실패했습니다.</string>
-    <string name="export_preview_raw_failed_manifest">%1$s에서 실패한 원본 스냅샷 매니페스트가 생성되었습니다. 제공자 접근 권한을 확인하세요.</string>
-    <string name="export_preview_raw_invalid_range">원본 스냅샷 종료일이 시작일보다 앞섭니다.</string>
-    <string name="export_preview_raw_no_final_status">%1$s 미리보기가 최종 원본 스냅샷 상태 없이 종료되었습니다.</string>
-    <string name="export_preview_raw_partial">%1$s에서 일부만 포함된 원본 스냅샷 미리보기가 생성되었습니다. 결과물 매니페스트를 확인하세요.</string>
-    <string name="export_preview_raw_provider_unavailable">원본 스냅샷 미리보기에 사용할 수 있는 연결된 제공자가 없습니다.</string>
-    <string name="export_preview_raw_provider_unregistered">%1$s은(는) 제공자 기본 원본 스냅샷용으로 등록되지 않았으며, Health Connect 대체는 사용되지 않았습니다.</string>
-    <string name="export_preview_raw_service_unavailable">원본 스냅샷 미리보기 서비스를 사용할 수 없습니다.</string>
+    <string name="export_preview_raw_access_denied">%1$s 원시 스냅샷 미리보기 접근이 거부되었습니다. 제공자 권한을 확인하세요.</string>
+    <string name="export_preview_raw_failed">%1$s 원시 스냅샷 미리보기가 결과물 완성 전에 실패했습니다.</string>
+    <string name="export_preview_raw_failed_manifest">%1$s에서 실패한 원시 스냅샷 매니페스트가 생성되었습니다. 제공자 접근 권한을 확인하세요.</string>
+    <string name="export_preview_raw_invalid_range">원시 스냅샷 종료일이 시작일보다 앞섭니다.</string>
+    <string name="export_preview_raw_no_final_status">%1$s 미리보기가 최종 원시 스냅샷 상태 없이 종료되었습니다.</string>
+    <string name="export_preview_raw_partial">%1$s에서 일부만 포함된 원시 스냅샷 미리보기가 생성되었습니다. 결과물 매니페스트를 확인하세요.</string>
+    <string name="export_preview_raw_provider_unavailable">원시 스냅샷 미리보기에 사용할 수 있는 연결된 제공자가 없습니다.</string>
+    <string name="export_preview_raw_provider_unregistered">%1$s은(는) 제공자 기본 원시 스냅샷용으로 등록되지 않았으며, Health Connect 대체는 사용되지 않았습니다.</string>
+    <string name="export_preview_raw_service_unavailable">원시 스냅샷 미리보기 서비스를 사용할 수 없습니다.</string>
     <string name="export_preview_selected_folder">선택한 폴더</string>
     <string name="export_preview_selected_range">선택한 기간</string>
     <string name="export_preview_summary">%1$s • %2$s • %3$s</string>
@@ -1084,7 +1084,7 @@
     <string name="export_target_gateway_configured_subtitle">각 내보내기를 %1$s에 업로드</string>
     <string name="export_target_gateway_unconfigured_subtitle">내보내기를 Agent Data 게이트웨이에 업로드</string>
     <string name="export_target_api_json_unconfigured_subtitle">JSON을 API 엔드포인트로 전송</string>
-    <string name="export_target_api_raw_unconfigured_subtitle">원본 스냅샷을 HTTPS 엔드포인트로 스트리밍</string>
+    <string name="export_target_api_raw_unconfigured_subtitle">원시 스냅샷을 HTTPS 엔드포인트로 스트리밍</string>
     <string name="export_target_folder_selected_subtitle">%1$s에 파일 쓰기</string>
     <string name="export_target_folder_unselected_subtitle">로컬 또는 제공자 기반 폴더를 선택하세요</string>
     <string name="folder_organization_flat_label">단일 폴더</string>
@@ -1092,31 +1092,31 @@
     <string name="folder_organization_by_month_label">월별</string>
     <string name="folder_organization_by_year_month_label">연도/월별</string>
     <string name="folder_organization_flat_preview">자동 날짜 폴더 없음</string>
-    <string name="clinician_report_title">의료진용 리포트</string>
+    <string name="clinician_report_title">의료진용 보고서</string>
     <string name="clinician_report_entry_subtitle">의료진과 공유할 비공개 건강 요약 PDF를 만드세요.</string>
-    <string name="clinician_report_intro">기간과 측정 항목을 선택하고 사실 기반 요약을 미리 본 다음, 이 기기에서만 PDF를 생성하세요.</string>
-    <string name="clinician_report_period">리포트 기간</string>
+    <string name="clinician_report_intro">기간과 측정항목을 선택하고 사실 기반 요약을 미리 본 다음, 이 기기에서만 PDF를 생성하세요.</string>
+    <string name="clinician_report_period">보고서 기간</string>
     <string name="clinician_report_7_days">7일</string>
     <string name="clinician_report_30_days">30일</string>
     <string name="clinician_report_90_days">90일</string>
-    <string name="clinician_report_custom">직접 설정</string>
+    <string name="clinician_report_custom">사용자 지정</string>
     <string name="clinician_report_select_date">날짜 선택</string>
     <string name="clinician_report_start_date">시작일</string>
     <string name="clinician_report_end_date">종료일</string>
-    <string name="clinician_report_metrics">건강 측정 항목</string>
-    <string name="clinician_report_detail">리포트 상세 수준</string>
+    <string name="clinician_report_metrics">건강 측정항목</string>
+    <string name="clinician_report_detail">보고서 상세 수준</string>
     <string name="clinician_report_summary_only">요약만</string>
     <string name="clinician_report_summary_readings">요약 + 개별 측정값</string>
     <string name="clinician_report_display_name">표시 이름(선택 사항)</string>
-    <string name="clinician_report_display_name_hint">이 리포트에만 사용되며 Health.md에는 저장되지 않습니다.</string>
-    <string name="clinician_report_preview">리포트 미리보기</string>
-    <string name="clinician_report_select_metric">측정 항목을 하나 이상 선택하세요.</string>
-    <string name="clinician_report_preview_heading">리포트 미리보기</string>
+    <string name="clinician_report_display_name_hint">이 보고서에만 사용되며 Health.md에는 저장되지 않습니다.</string>
+    <string name="clinician_report_preview">보고서 미리보기</string>
+    <string name="clinician_report_select_metric">측정항목을 하나 이상 선택하세요.</string>
+    <string name="clinician_report_preview_heading">보고서 미리보기</string>
     <string name="clinician_report_generate_pdf">PDF 생성</string>
     <string name="clinician_report_share_pdf">PDF 공유</string>
     <string name="clinician_report_save_pdf">PDF 저장</string>
     <string name="clinician_report_share_or_save_pdf">PDF 공유 또는 저장</string>
-    <string name="clinician_report_preparing">리포트 준비 중…</string>
+    <string name="clinician_report_preparing">보고서 준비 중…</string>
     <string name="clinician_report_generating">PDF 생성 중…</string>
     <string name="clinician_report_close">닫기</string>
     <string name="clinician_report_selected">선택됨</string>
@@ -1131,9 +1131,9 @@
     <string name="clinician_report_metric_body_temperature">체온</string>
     <string name="clinician_report_metric_sleep_duration">수면 시간</string>
     <string name="clinician_report_metric_steps">걸음 수</string>
-    <string name="clinician_report_metric_workouts">운동 / 워크아웃</string>
+    <string name="clinician_report_metric_workouts">운동 / 운동 기록</string>
     <string name="clinician_report_document_title">건강 요약</string>
-    <string name="clinician_report_no_data">선택한 기간에 이 지표의 데이터가 없습니다.</string>
+    <string name="clinician_report_no_data">선택한 기간에 이 측정항목의 데이터가 없습니다.</string>
     <string name="clinician_report_disclaimer">이 보고서는 환자가 선택하고 승인한 건강 데이터를 요약한 것입니다. Health.md는 질환을 진단하거나 의학적 조언을 제공하지 않습니다. 데이터의 완전성은 연결된 기기, 앱, 권한, 기록 습관에 따라 달라집니다.</string>
     <string name="clinician_report_attribution">환자가 승인한 건강 데이터로 Health.md에서 비공개로 생성되었습니다.</string>
     <string name="clinician_report_practice_line">진료 전에 환자가 생성한 보고서를 받아보고 싶은 의료 기관은 다음을 확인하세요: %1$s</string>
@@ -1190,12 +1190,12 @@
     <string name="clinician_report_page_footer">Health.md • %1$d페이지</string>
     <string name="clinician_report_warning_read_failure">선택한 일부 건강 데이터를 읽을 수 없었습니다. 비어 있는 섹션은 접근 불가 또는 반환된 기록 없음을 의미할 수 있습니다.</string>
     <string name="clinician_report_warning_source_failure_date">%1$s에 연결된 일부 건강 소스를 읽을 수 없었습니다.</string>
-    <string name="clinician_report_warning_apple_read_failure_date">%1$s에 선택한 일부 Apple 건강 데이터를 읽을 수 없었습니다. 비어 있는 섹션은 접근 불가 또는 반환된 기록 없음을 의미할 수 있습니다.</string>
-    <string name="clinician_report_warning_apple_source_failure_date">%1$s에 선택한 일부 Apple 건강 소스 기록을 읽을 수 없었습니다.</string>
-    <string name="clinician_report_warning_apple_integrity_date">Apple 건강에서 %1$s의 소스 기록 무결성 경고를 보고했습니다.</string>
-    <string name="clinician_report_warning_apple_summary_fallback">이 보고서 일부 구간에서는 소스 수준의 Apple 건강 기록을 사용할 수 없어, 가능한 경우 요약 값을 사용했습니다.</string>
+    <string name="clinician_report_warning_apple_read_failure_date">%1$s에 선택한 일부 Apple Health 데이터를 읽을 수 없었습니다. 비어 있는 섹션은 접근 불가 또는 반환된 기록 없음을 의미할 수 있습니다.</string>
+    <string name="clinician_report_warning_apple_source_failure_date">%1$s에 선택한 일부 Apple Health 소스 기록을 읽을 수 없었습니다.</string>
+    <string name="clinician_report_warning_apple_integrity_date">Apple Health에서 %1$s의 소스 기록 무결성 경고를 보고했습니다.</string>
+    <string name="clinician_report_warning_apple_summary_fallback">이 보고서 일부 구간에서는 소스 수준의 Apple Health 기록을 사용할 수 없어, 가능한 경우 요약 값을 사용했습니다.</string>
     <string name="clinician_report_error_prepare_android">보고서를 준비할 수 없습니다. 건강 데이터 접근 권한을 확인한 후 다시 시도하세요.</string>
-    <string name="clinician_report_error_prepare_apple">보고서를 준비할 수 없습니다. Apple 건강 접근 권한을 확인한 후 다시 시도하세요.</string>
+    <string name="clinician_report_error_prepare_apple">보고서를 준비할 수 없습니다. Apple Health 접근 권한을 확인한 후 다시 시도하세요.</string>
     <string name="clinician_report_error_pdf">PDF를 생성할 수 없습니다. 다시 시도하세요.</string>
     <string name="clinician_report_saved">건강 요약이 저장됨</string>
     <string name="clinician_report_error_save">PDF를 저장할 수 없습니다. 다른 위치를 선택한 후 다시 시도하세요.</string>
@@ -1245,19 +1245,19 @@
     <string name="clinician_report_workout_type_other">기타</string>
     <string name="clinician_report_unit_respiratory_rate">회/분</string>
     <string name="shared_setup_title">내 설정 공유</string>
-    <string name="shared_setup_intro">건강 데이터, 자격 증명, 권한, 구매 내역, 폴더 접근 권한은 공유하지 않고 Health.md 기기 간에 내보내기 환경설정을 복사합니다.</string>
-    <string name="shared_setup_sender_disclosure">사용자 지정 Markdown, 프런트매터 값, 엔드포인트 호스트/경로는 그대로 복사됩니다. 보내기 전에 개인 정보, 테넌트, 라우팅 또는 비밀 텍스트가 없는지 확인하세요.</string>
+    <string name="shared_setup_intro">건강 데이터, 인증 정보, 권한, 구매 내역, 폴더 접근 권한은 공유하지 않고 Health.md 기기 간에 내보내기 환경설정을 복사합니다.</string>
+    <string name="shared_setup_sender_disclosure">사용자 지정 Markdown, frontmatter 값, 엔드포인트 호스트/경로는 그대로 복사됩니다. 보내기 전에 개인 정보, 테넌트, 라우팅 또는 비밀 텍스트가 없는지 확인하세요.</string>
     <string name="shared_setup_use">공유된 설정 사용</string>
     <string name="shared_setup_use_detail">검토할 .healthmdconfig 파일을 선택하세요</string>
-    <string name="shared_setup_settings_detail">건강 데이터나 자격 증명이 없는 이동 가능한 설정을 검토, 가져오기, 저장 또는 공유합니다.</string>
+    <string name="shared_setup_settings_detail">건강 데이터나 인증 정보가 없는 이동 가능한 설정을 검토, 가져오기, 저장 또는 공유합니다.</string>
     <string name="shared_setup_share_detail">Android 공유 시트 사용</string>
     <string name="shared_setup_save">설정 파일 저장</string>
     <string name="shared_setup_save_detail">문서를 만들 위치를 선택하세요</string>
     <string name="shared_setup_checking">이 설정을 안전하게 확인하는 중…</string>
-    <string name="shared_setup_selected_metrics">선택한 지표</string>
+    <string name="shared_setup_selected_metrics">선택한 측정항목</string>
     <string name="shared_setup_schedule">일정</string>
     <string name="shared_setup_remains_off">꺼진 상태로 유지됨</string>
-    <string name="shared_setup_device_requirements">폴더 접근, Health Connect 권한, 일정, 구독 권한, 엔드포인트 확인, 인증은 기기에서 따로 설정해야 합니다.</string>
+    <string name="shared_setup_device_requirements">폴더 접근, Health Connect 권한, 일정, 이용 권한, 엔드포인트 확인, 인증은 기기에서 따로 설정해야 합니다.</string>
     <string name="shared_setup_apply">공유된 설정 적용</string>
     <string name="shared_setup_cancel">취소</string>
     <string name="shared_setup_undo">실행 취소</string>
@@ -1273,7 +1273,7 @@
     <string name="shared_setup_v2_mode_add_detail">현재 프로필을 모두 유지하고 선택한 프로필을 추가합니다.</string>
     <string name="shared_setup_v2_mode_replace">내 프로필 바꾸기</string>
     <string name="shared_setup_v2_mode_replace_detail">선택한 프로필만 가져오고 현재 목록은 삭제합니다.</string>
-    <string name="shared_setup_v2_unavailable_metrics">사용할 수 없는 지표</string>
+    <string name="shared_setup_v2_unavailable_metrics">사용할 수 없는 측정항목</string>
     <string name="shared_setup_v2_attention_items">확인이 필요한 항목</string>
     <string name="shared_setup_v2_destination">대상</string>
     <string name="shared_setup_v2_destination_device_folder">기기 폴더</string>
@@ -1289,12 +1289,12 @@
     <string name="shared_setup_v2_rebind_api_url_hint">로컬 확인을 기다리는 가져온 엔드포인트 URL:</string>
     <string name="shared_setup_v2_rebind_api_url_action">엔드포인트 URL 확인</string>
     <string name="shared_setup_v2_rebind_api_url_title">가져온 엔드포인트 확인</string>
-    <string name="shared_setup_v2_rebind_api_url_body">이 프로필을 공유된 설정에 보존된 API 엔드포인트에 연결합니다. 표시된 URL은 가져올 때 보존된 그대로이며, 여기서 변경하거나 추측하지 않습니다. 확인된 자격 증명으로 검증하기 전까지 프로필은 비활성 상태로 유지됩니다.</string>
+    <string name="shared_setup_v2_rebind_api_url_body">이 프로필을 공유된 설정에 보존된 API 엔드포인트에 연결합니다. 표시된 URL은 가져올 때 보존된 그대로이며, 여기서 변경하거나 추측하지 않습니다. 확인된 인증 정보로 검증하기 전까지 프로필은 비활성 상태로 유지됩니다.</string>
     <string name="shared_setup_v2_rebind_api_url_confirm">확인 후 엔드포인트 연결</string>
     <string name="shared_setup_v2_rebind_api_unretained">이 프로필의 가져온 엔드포인트 정보가 보존되지 않아 여기서 확인할 수 없습니다. 프로필 편집기에서 엔드포인트를 다시 연결하세요.</string>
-    <string name="shared_setup_v2_rebind_api_title">API 엔드포인트 자격 증명 확인</string>
-    <string name="shared_setup_v2_rebind_api_hint">이 프로필의 가져온 API 엔드포인트에 사용할 새 자격 증명을 입력하세요. 기존 인증 정보와 사용자 지정 헤더는 상속되지 않으며, 로컬에서 확인된 엔드포인트로 자격 증명이 검증되지 않으면 프로필은 비활성 상태로 유지됩니다.</string>
-    <string name="shared_setup_v2_rebind_api_confirm">자격 증명 확인 및 차단 해제</string>
+    <string name="shared_setup_v2_rebind_api_title">API 엔드포인트 인증 정보 확인</string>
+    <string name="shared_setup_v2_rebind_api_hint">이 프로필의 가져온 API 엔드포인트에 사용할 새 인증 정보를 입력하세요. 기존 Authorization 값과 사용자 지정 헤더는 상속되지 않으며, 로컬에서 확인된 엔드포인트로 인증 정보가 검증되지 않으면 프로필은 비활성 상태로 유지됩니다.</string>
+    <string name="shared_setup_v2_rebind_api_confirm">인증 정보 확인 및 차단 해제</string>
     <string name="shared_setup_v2_rebind_mac_title">Mac 페어링 확인</string>
     <string name="shared_setup_v2_rebind_mac_body">이 프로필은 Mac 대상에서 가져온 것입니다. 이 기기가 현재 해당 Mac과 페어링되어 있는 경우에만 확인하세요. 페어링 확인이 프로필의 차단을 해제하는 유일한 로컬 증명입니다.</string>
     <string name="shared_setup_v2_rebind_mac_action">Mac 페어링 확인</string>
@@ -1309,7 +1309,7 @@
     <string name="distribution_channel_play">Google Play 빌드</string>
     <string name="distribution_channel_fdroid">F-Droid 빌드</string>
     <string name="section_about">정보 및 지원</string>
-    <string name="about_license_summary">Health.md는 AGPL-3.0-only 라이선스의 무료 소프트웨어입니다.</string>
+    <string name="about_license_summary">Health.md는 AGPL-3.0-only 라이선스의 자유 소프트웨어입니다.</string>
     <string name="about_source_code">소스 코드</string>
     <string name="about_license">AGPL-3.0 라이선스</string>
     <string name="fdroid_full_access_included">전체 기능 이용 포함</string>
@@ -1350,44 +1350,219 @@
     <string name="google_drive_error_checksum_mismatch">Drive에서 업로드된 바이트를 검증하지 못했습니다.</string>
     <string name="google_drive_error_partial_completion">작업이 중단되기 전에 일부 파일이 검증되었습니다. 나머지 파일은 복구를 위해 보류되었습니다.</string>
     <string name="post_export_first_title">첫 내보내기를 완료했습니다</string>
-    <string name="post_export_first_body">다음 내보내기를 더 쉽게 만들어 보세요. 일일 일정을 설정하면 이 과정을 반복하지 않고도 새 건강 노트를 계속 저장할 수 있습니다. 일정 내보내기는 평생 이용 권한이 필요하며, 수동 내보내기는 무료 허용량을 사용합니다.</string>
+    <string name="post_export_first_body">다음 내보내기를 더 쉽게 만들어 보세요. 매일 실행되는 일정을 설정하면 이 과정을 반복하지 않고도 새 건강 노트를 계속 저장할 수 있습니다. 예약 내보내기에는 평생 이용권이 필요하며, 수동 내보내기는 무료 제공 횟수를 사용합니다.</string>
     <string name="post_export_third_title">건강 노트를 계속 이어가세요</string>
-    <string name="post_export_third_body">내보내기를 세 번 완료하셨습니다. 한 번만 잠금 해제하면 수동 내보내기와 일정을 무제한으로 이용할 수 있습니다. 구독은 없습니다. 내보낸 파일은 계속 회원님의 것입니다.</string>
+    <string name="post_export_third_body">내보내기를 세 번 완료했습니다. 한 번만 잠금 해제하면 수동 내보내기와 일정을 무제한으로 이용할 수 있습니다. 내보낸 파일은 계속 내 것입니다.</string>
     <string name="post_export_schedule_action">일일 내보내기 알아보기</string>
     <string name="post_export_upgrade_action">평생 이용 권한 보기</string>
     <string name="post_export_manual_action">계속 수동으로 내보내기</string>
     <string name="post_export_continue_free">무료로 계속</string>
-    <string name="clinic_sync_channel_name">클리닉 동기화 요청</string>
-    <string name="clinic_sync_request_body">클리닉에서 최신 건강 데이터를 요청하고 있습니다. 탭하여 전송하세요.</string>
-    <string name="clinic_sync_result_sent">최신 데이터를 클리닉에 전송했습니다.</string>
-    <string name="clinic_sync_result_failed">클리닉에 데이터를 전송하지 못했습니다. Health.md를 열고 다시 시도하세요.</string>
-    <string name="clinic_sync_result_profile_missing">Health.md에서 클리닉 액세스를 열고 먼저 ‘클리닉 대상 사용’을 선택하세요.</string>
+    <string name="clinic_sync_channel_name">병원 동기화 요청</string>
+    <string name="clinic_sync_request_body">병원에서 최신 건강 데이터를 요청하고 있습니다. 탭하여 전송하세요.</string>
+    <string name="clinic_sync_result_sent">최신 데이터를 병원에 전송했습니다.</string>
+    <string name="clinic_sync_result_failed">병원에 데이터를 전송하지 못했습니다. Health.md를 열고 다시 시도하세요.</string>
+    <string name="clinic_sync_result_profile_missing">Health.md에서 병원 접근을 열고 먼저 ‘병원 대상 사용’을 선택하세요.</string>
     <string name="date_picker_enter_date">날짜 입력</string>
     <string name="date_picker_show_calendar">캘린더 보기</string>
     <string name="date_picker_input_label">날짜(YYYY-MM-DD)</string>
     <string name="date_picker_invalid_date">선택 가능한 올바른 날짜를 YYYY-MM-DD 형식으로 입력하세요.</string>
     <string name="receiver_coverage_title">수신기 인식 일정</string>
     <string name="receiver_coverage_enable">이미 보관된 완료 일자 건너뛰기</string>
-    <string name="receiver_coverage_default_note">끄면 전체 조회 기간을 다시 전송합니다. 오늘 새로고침은 별도로 유지됩니다. 변경 사항은 새 실행부터 적용되며, 보류 중인 작업은 기존 계획을 유지합니다.</string>
+    <string name="receiver_coverage_default_note">끄면 전체 조회 기간을 다시 전송합니다. 오늘 새로 고침은 별도로 유지됩니다. 변경 사항은 새 실행부터 적용되며, 보류 중인 작업은 기존 계획을 유지합니다.</string>
     <string name="receiver_coverage_url">명시적 HTTPS 사전 확인 URL</string>
     <string name="receiver_coverage_scope">수신기 범위 ID</string>
     <string name="receiver_coverage_correction">보정 기간(0–30일)</string>
-    <string name="receiver_coverage_scope_note">수신기의 문서화된 동일 출처 사전 확인 엔드포인트와 이 플랫폼, 계정, 출력 프로필에 맞는 범위를 사용하세요. 출력 설정을 변경한 후에는 새 범위를 선택하세요. 완료된 일자의 보정 새로고침을 끄려면 0을 직접 선택하세요.</string>
+    <string name="receiver_coverage_scope_note">수신기의 문서화된 동일 출처 사전 확인 엔드포인트와 이 플랫폼, 계정, 출력 프로필에 맞는 범위를 사용하세요. 출력 설정을 변경한 후에는 새 범위를 선택하세요. 완료된 일자의 보정 새로 고침을 끄려면 0을 직접 선택하세요.</string>
     <string name="receiver_coverage_warning">이미 보관된 완료 일자는 건너뛸 수 있습니다. 보정 기간 밖의 늦은 원본 업데이트는 자동으로 다시 전송되지 않습니다. 이전 스냅샷을 새로 고치려면 전체 조회 기간 또는 수동 재내보내기를 사용하세요.</string>
-    <string name="receiver_coverage_personal_only">개인용 호환 API 대상에만 해당합니다. 관리형 클리닉 자격 증명은 수신기 인식 일정에서 지원되지 않습니다.</string>
-    <string name="receiver_coverage_save_error">수신기 인식 일정을 저장하지 못했습니다. 엔드포인트, 범위, 보정 선택, 보안 자격 증명 저장소를 확인하세요.</string>
+    <string name="receiver_coverage_personal_only">개인용 호환 API 대상에만 해당합니다. 관리형 병원 인증 정보는 수신기 인식 일정에서 지원되지 않습니다.</string>
+    <string name="receiver_coverage_save_error">수신기 인식 일정을 저장하지 못했습니다. 엔드포인트, 범위, 보정 선택, 보안 인증 정보 저장소를 확인하세요.</string>
     <string name="folder_organization_by_year_week_label">연도 및 주별</string>
     <string name="frontmatter_review_conflict">충돌 검토</string>
     <string name="frontmatter_conflict_duplicate_key">“%1$s” 키를 사용하는 항목:</string>
     <string name="frontmatter_conflict_reserved_key">“%1$s” 키는 예약되어 있습니다:</string>
-    <string name="frontmatter_key_conflict_title">프론트매터 키 충돌</string>
-    <string name="frontmatter_key_conflict_toast">프론트매터 키가 충돌합니다. 프론트매터 필드를 검토하세요.</string>
+    <string name="frontmatter_key_conflict_title">frontmatter 키 충돌</string>
+    <string name="frontmatter_key_conflict_toast">frontmatter 키가 충돌합니다. frontmatter 필드를 검토하세요.</string>
     <string name="frontmatter_key_conflict_inline">예약되지 않은 고유한 필드 이름을 선택하세요.</string>
-    <string name="frontmatter_key_conflict_message">프론트매터 키가 충돌합니다. 프론트매터 필드에서 사용 중인 각 필드에 예약되지 않은 고유한 이름을 지정하세요. 일일 노트는 변경되지 않았습니다.</string>
+    <string name="frontmatter_key_conflict_message">frontmatter 키가 충돌합니다. frontmatter 필드에서 사용 중인 각 필드에 예약되지 않은 고유한 이름을 지정하세요. 데일리 노트는 변경되지 않았습니다.</string>
     <string name="automation_run_now_switch_failed">이 자동화로 전환하지 못해 실행되지 않았습니다. 자동화를 열고 다시 시도하세요.</string>
     <string name="trial_reminder_channel_name">구독 알림</string>
     <string name="trial_reminder_channel_description">무료 체험이 결제되기 전에 알려 드립니다</string>
     <string name="trial_reminder_title">Health.md 체험 곧 종료</string>
     <string name="trial_reminder_body">무료 체험이 %1$s에 종료됩니다. 그 전에 Google Play에서 취소하지 않으면 %2$s이(가) 결제됩니다.</string>
     <string name="trial_reminder_body_no_price">무료 체험이 %1$s에 종료됩니다. 그 전에 Google Play에서 취소하지 않으면 그때 구독이 시작됩니다.</string>
+    <string name="health_access_category_separator">", "</string>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="other">%1$s분 전 업데이트됨</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="other">%1$s시간 전 업데이트됨</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="other">위젯 %1$s개 설치됨</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="other">무료 내보내기 %1$d회 남음</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="other">%1$d일을 내보내지 못함</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="other">%1$s: %2$d일</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="other">측정항목 %1$d/%2$d개 활성화됨</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="other">사용 • 측정항목 %1$d개</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="other">측정항목 %1$d개 선택됨</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="other">Health.md에서 대기 중인 예약 날짜 %1$d개를 찾았습니다: %2$s. 재부팅 후 휴대전화가 잠겨 있었거나, 백그라운드 접근 권한이 없었거나, Health Connect를 사용할 수 없어서 예약 내보내기가 누락된 경우, 앱이 열려 있고 잠금 해제된 지금 Health.md가 해당 날짜를 정확히 다시 시도할 수 있습니다. 앞으로 누락되지 않도록 백그라운드 접근을 허용하세요.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="other">%1$s: 작업 %2$d개</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="other">팩 %1$d/%2$d개</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="other">유형 %d개</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="other">측정항목 %d개 선택됨</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="other">… 외 %1$d개</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="other">노트 %d개가 준비되었습니다. 날짜를 탭하면 미리 볼 수 있습니다.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="other">노트 %1$d개를 %2$s에 저장</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="other">%1$d일을 %2$s(으)로 보내기</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="other">노트 %1$d개를 %2$s에 저장했습니다</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="other">%1$s에서 사용 중</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="other">… 하루 측정항목 %d개</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="other">측정항목 %1$d개를 %2$s에 기록</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="other">요청 헤더는 최대 %1$d개까지 설정할 수 있습니다.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="other">%3$s: %1$d/%2$d일 내보냄</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="other">%1$d/%2$d일</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="other">실패한 날짜: %1$s 외 %2$d개</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="other">+%1$d개</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="other">다시 시도가 끝났습니다. 실패한 날짜 %1$d개.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="other">실패한 날짜 %1$d개</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="other">완료되지 않은 스냅샷 작업 %1$d개</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="other">일</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="other">시간</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="other">분</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="other">주</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="other">실행할 때마다 어제까지 지난 %1$d일을 내보냅니다.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="other">복구에서 날짜 %1$d/%2$d개를 내보냈습니다.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="other">날짜 %1$d개가 아직 대기 중입니다.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="other">%2$d일 중 %1$d일 내보냄</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="other">%2$d일 중 %1$d일 내보냄. 현재 날짜: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="other">%3$s~%4$s 원시 스냅샷 작업 %2$d개 중 %1$d개 완료</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="other">실패한 날짜: %1$s 외 %2$d일</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="other">%1$d일을 내보내지 못함</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="other">%1$s: %2$d일</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="other">결과물 %1$d개</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="other">%1$d/%2$d일</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="other">데이터가 있는 최근 %1$d일을 미리 보고 있습니다. 전체 내보내기는 선택한 모든 날짜에 실행됩니다.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="other">%1$d / %2$d일</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="other">%1$d/%2$d일 내보냄</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="other">%1$d/%2$d일 업로드됨</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="other">완료되지 않은 스냅샷 작업: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="other">%1$s: 작업 %2$d개</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="other">스냅샷 작업: %1$d / %2$d개</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="other">스냅샷 작업 완료: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="other">누락 %1$s일</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="other">%1$s 중 일수</item>
+    </plurals>
 </resources>

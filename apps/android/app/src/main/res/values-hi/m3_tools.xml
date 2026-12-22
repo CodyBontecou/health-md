@@ -8,9 +8,9 @@
     <string name="m3_tools_direct_cli_pairing">अपने कंप्यूटर से पेयर करें</string>
     <string name="m3_tools_direct_cli_manual">मैन्युअल रूप से दर्ज करें</string>
     <string name="m3_tools_direct_cli_computer">पेयर किया गया कंप्यूटर</string>
-    <string name="m3_tools_direct_cli_export">एक्सपोर्ट</string>
+    <string name="m3_tools_direct_cli_export">निर्यात</string>
     <string name="m3_tools_clinic_title">क्लिनिक एक्सेस</string>
-    <string name="m3_tools_clinic_intro">आपका क्लिनिक अपने स्वीकृत एंडपॉइंट पर डिलीवरी प्रायोजित कर सकता है। क्या साझा करना है, यह आप चुनते हैं। अन्य एक्सपोर्ट गंतव्यों के लिए आपका अपना Health.md एक्सेस आवश्यक है।</string>
+    <string name="m3_tools_clinic_intro">आपका क्लिनिक अपने स्वीकृत एंडपॉइंट पर डिलीवरी प्रायोजित कर सकता है। क्या साझा करना है, यह आप चुनते हैं। अन्य निर्यात गंतव्यों के लिए आपका अपना Health.md एक्सेस आवश्यक है।</string>
     <string name="m3_tools_clinic_storage_unavailable">अपना फ़ोन अनलॉक करें और फिर से कोशिश करें। क्लिनिक एक्सेस को सुरक्षित रूप से पढ़ा नहीं जा सका।</string>
     <string name="m3_tools_clinic_fallback_name">क्लिनिक</string>
     <string name="m3_tools_clinic_sharing">साझाकरण</string>
@@ -27,10 +27,10 @@
     <string name="m3_tools_clinic_accept_invitation">आमंत्रण स्वीकार करें</string>
     <string name="m3_tools_clinic_not_configured">Health.md के इस संस्करण में क्लिनिक एक्सेस कॉन्फ़िगर नहीं है।</string>
     <string name="m3_tools_clinic_enrollment_pending">आपका आमंत्रण सुरक्षित रूप से सहेजा गया है। नामांकन पूरा करने के लिए फिर से कोशिश करें; नए कोड की आवश्यकता नहीं है।</string>
-    <string name="m3_tools_clinic_retry_enrollment">नामांकन फिर से आज़माएँ</string>
+    <string name="m3_tools_clinic_retry_enrollment">नामांकन के लिए फिर से कोशिश करें</string>
     <string name="m3_tools_clinic_refresh">क्लिनिक एक्सेस रीफ़्रेश करें</string>
     <string name="m3_tools_clinic_disconnect_clinic">क्लिनिक डिस्कनेक्ट करें</string>
-    <string name="m3_tools_clinic_error">क्लिनिक एक्सेस अपडेट नहीं हो सका। अपना कनेक्शन जाँचें, या सहेजे गए नामांकन को फिर से आज़माएँ।</string>
+    <string name="m3_tools_clinic_error">क्लिनिक एक्सेस अपडेट नहीं हो सका। अपना कनेक्शन जाँचें, या सहेजे गए नामांकन के लिए फिर से कोशिश करें।</string>
     <string name="m3_tools_clinic_disconnect_question">इस क्लिनिक को डिस्कनेक्ट करें?</string>
     <string name="m3_tools_clinic_disconnect_body">क्लिनिक-प्रायोजित साझाकरण बंद हो जाएगा। आपका खुद खरीदा गया एक्सेस और स्थानीय स्वास्थ्य डेटा उपलब्ध रहेंगे।</string>
     <string name="m3_tools_clinic_disconnect">डिस्कनेक्ट करें</string>

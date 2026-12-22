@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lifetime_warning_title">আপনার সাবস্ক্রিপশনও বাতিল করুন</string>
-    <string name="lifetime_warning_body">আপনার আগে থেকেই একটি সাবস্ক্রিপশন আছে যা নবায়ন হয়। Lifetime কিনলে সেটি বাতিল হয় না, তাই আপনার কাছ থেকে টাকা কাটা চলতে থাকবে। কেনার পর Health.md আপনাকে বাতিল করতে Google Play-তে নিয়ে যাবে।</string>
+    <string name="lifetime_warning_body">আপনার আগে থেকেই একটি সাবস্ক্রিপশন আছে যা নবায়ন হয়। আজীবন কিনলে সেটি বাতিল হয় না, তাই আপনার কাছ থেকে টাকা কাটা চলতে থাকবে। কেনার পর Health.md আপনাকে বাতিল করতে Google Play-তে নিয়ে যাবে।</string>
     <string name="lifetime_warning_continue">চালিয়ে যান</string>
     <string name="lifetime_notice_title">আপনার সাবস্ক্রিপশন এখনও নবায়ন হচ্ছে</string>
-    <string name="lifetime_notice_body">আপনার কাছে Lifetime আছে, তাই সাবস্ক্রিপশনের প্রয়োজন নেই। আপনি বাতিল না করা পর্যন্ত Google Play টাকা কাটতে থাকবে।</string>
+    <string name="lifetime_notice_body">আপনার কাছে আজীবন অ্যাক্সেস আছে, তাই সাবস্ক্রিপশনের প্রয়োজন নেই। আপনি বাতিল না করা পর্যন্ত Google Play টাকা কাটতে থাকবে।</string>
     <string name="lifetime_notice_cancel">সাবস্ক্রিপশন বাতিল করুন</string>
     <string name="lifetime_notice_dismiss">এখন নয়</string>
 </resources>

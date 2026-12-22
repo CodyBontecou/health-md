@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="m3_profiles_new">Nieuw</string>
-    <string name="m3_profiles_intro">Alle opgeslagen exportconfiguraties op één plek. Activeer een profiel om het op het tabblad Exporteren te bewerken; planningen blijven lopen als dit scherm gesloten is.</string>
+    <string name="m3_profiles_intro">Alle opgeslagen exportconfiguraties op één plek. Activeer een profiel om het op het tabblad Exporteren te bewerken; schema’s blijven lopen als dit scherm gesloten is.</string>
     <string name="m3_profiles_empty_body">Gebruik Nieuw om er een te maken op basis van je huidige exportinstellingen.</string>
     <string name="m3_profiles_active">Actief</string>
     <string name="m3_profiles_section">Profielen</string>
@@ -13,7 +13,7 @@
     <string name="m3_profiles_status_active">Actief profiel — bewerk het op het tabblad Exporteren</string>
     <string name="m3_profiles_status_inactive">Niet actief</string>
     <string name="m3_profiles_overlap_title">Overlappende exports</string>
-    <string name="m3_profiles_overlap_body">Schrijft dezelfde bestanden als %1$s. De latere run overschrijft de eerdere. Geef elk profiel een eigen map of bestandsnaamsjabloon om ze gescheiden te houden.</string>
+    <string name="m3_profiles_overlap_body">Schrijft dezelfde bestanden als %1$s. De latere uitvoering overschrijft de eerdere. Geef elk profiel een eigen map of bestandsnaamsjabloon om ze gescheiden te houden.</string>
     <plurals name="m3_profiles_metrics_enabled">
         <item quantity="one">%1$d ingeschakeld</item>
         <item quantity="other">%1$d ingeschakeld</item>
@@ -22,7 +22,7 @@
     <string name="m3_profiles_on">Aan</string>
     <string name="m3_profiles_off">Uit</string>
     <string name="m3_profiles_detail_overrides">Detailoverschrijvingen</string>
-    <string name="m3_profiles_filename_format">Bestandsnaamindeling</string>
+    <string name="m3_profiles_filename_format">Bestandsnaamnotatie</string>
     <string name="m3_profiles_settings">Instellingen</string>
     <string name="m3_profiles_snapshot_undecodable">Opgeslagen momentopname kon niet worden gelezen</string>
     <string name="m3_profiles_id_hint">Gebruik deze ID om het profiel vast te zetten in automatiseringen en API-verwijzingen (bijvoorbeeld de CLI-optie `--profile`).</string>
@@ -32,19 +32,19 @@
     <string name="m3_profiles_duplicate">Dupliceren</string>
     <string name="m3_profiles_rename_title">Profielnaam wijzigen</string>
     <string name="m3_profiles_name_label">Profielnaam</string>
-    <string name="m3_profiles_delete_body">De opgeslagen instellingen, bestemmingskoppelingen en planning worden verwijderd. Het laatste resterende profiel kan niet worden verwijderd.</string>
+    <string name="m3_profiles_delete_body">De opgeslagen instellingen, bestemmingskoppelingen en het schema worden verwijderd. Het laatste resterende profiel kan niet worden verwijderd.</string>
     <string name="m3_profiles_editor_new_title">Nieuw profiel</string>
     <string name="m3_profiles_editor_edit_title">Profiel bewerken</string>
     <string name="m3_profiles_editor_new_body">Begint met de huidige exportinstellingen.</string>
-    <string name="m3_profiles_editor_edit_body">Geplande exports gebruiken de nieuwe instellingen bij hun volgende run.</string>
+    <string name="m3_profiles_editor_edit_body">Geplande exports gebruiken de nieuwe instellingen bij hun volgende uitvoering.</string>
     <string name="m3_profiles_editor_name">Naam</string>
     <string name="m3_profiles_editor_target">Doel</string>
     <string name="m3_profiles_editor_target_device">Apparaatmap</string>
-    <string name="m3_profiles_editor_target_api">API-eindpunt</string>
-    <string name="m3_profiles_editor_clinic_destination">Bestemming van de kliniek</string>
-    <string name="m3_profiles_editor_clinic_body">Je kliniek beheert deze bestemming. Gebruik Klinische toegang om haar te kiezen of het delen te beheren. Andere bestemmingen vereisen je eigen Health.md-toegang.</string>
+    <string name="m3_profiles_editor_target_api">API-endpoint</string>
+    <string name="m3_profiles_editor_clinic_destination">Kliniekbestemming</string>
+    <string name="m3_profiles_editor_clinic_body">Je kliniek beheert deze bestemming. Gebruik Toegang kliniek om deze te selecteren of het delen te beheren. Voor andere bestemmingen is je eigen Health.md-toegang vereist.</string>
     <string name="m3_profiles_editor_folder">Map</string>
-    <string name="m3_profiles_editor_folder_current">Standaardmap (Instellingen › Vault op dit apparaat)</string>
+    <string name="m3_profiles_editor_folder_current">Standaardmap (Instellingen › Kluis op dit apparaat)</string>
     <string name="m3_profiles_editor_folder_reset">Standaardmap gebruiken</string>
     <string name="m3_profiles_editor_gateway_invalid">Voer vóór het opslaan een geldige http(s)-gateway-URL in.</string>
     <string name="m3_profiles_editor_output">Uitvoer</string>
@@ -63,8 +63,8 @@
     <string name="m3_profiles_editor_entries_folder">Map voor items</string>
     <string name="m3_profiles_editor_category_folders">Mappen per categorie</string>
     <string name="m3_profiles_editor_entry_filename">Bestandsnaamsjabloon voor items</string>
-    <string name="m3_profiles_editor_entry_rules_note">Bewerk regels per meetwaarde op de pagina Afzonderlijke registraties van deze automatisering.</string>
-    <string name="m3_profiles_editor_overlap">Overlapt met %1$s: latere runs overschrijven eerdere. Kies een andere map of bestandsnaamsjabloon om ze gescheiden te houden.</string>
+    <string name="m3_profiles_editor_entry_rules_note">Bewerk regels per meetwaarde op de pagina Afzonderlijke items van deze automatisering.</string>
+    <string name="m3_profiles_editor_overlap">Overlapt met %1$s: latere uitvoeringen overschrijven eerdere. Kies een andere map of bestandsnaamsjabloon om ze gescheiden te houden.</string>
     <string name="m3_profiles_editor_create">Maken</string>
     <plurals name="m3_profiles_metrics_count">
         <item quantity="one">%1$d meetwaarde</item>

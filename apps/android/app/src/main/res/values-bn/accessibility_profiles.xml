@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a11y_profiles_title">প্রোফাইলের সময়সূচি</string>
-    <string name="a11y_profiles_empty">এখনও কোনো এক্সপোর্ট প্রোফাইল নেই।</string>
+    <string name="a11y_profiles_empty">এখনও কোনো রপ্তানি প্রোফাইল নেই।</string>
     <string name="a11y_profiles_add">বর্তমান সেটিংস থেকে নতুন প্রোফাইল</string>
     <string name="a11y_profiles_none_enabled">কোনো প্রোফাইলের সময়সূচি চালু নেই।</string>
     <string name="a11y_profiles_edit">সময়সূচি সম্পাদনা করুন</string>

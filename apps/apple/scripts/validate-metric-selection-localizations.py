@@ -19,7 +19,7 @@ SPEC = importlib.util.spec_from_file_location(
 assert SPEC and SPEC.loader
 helpers = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(helpers)
-LOCALES = ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"]
+LOCALES = ['ar', 'bn', 'de', 'es', 'fr', 'hi', 'it', 'ja', 'kk', 'ko', 'nl', 'pa', 'pt-BR', 'ro', 'ru', 'uk', 'zh-Hans']
 
 
 def source_keys(source: str, keys: list[str]) -> set[str]:
@@ -45,7 +45,7 @@ def validate(catalog: dict, manifest: dict, sources: dict[str, str]) -> list[str
     if not keys or keys != sorted(set(keys)):
         errors.append("reviewed keys must be nonempty, unique and sorted")
     if manifest["locales"] != LOCALES:
-        errors.append("reviewed locales must match all nine supported non-English locales")
+        errors.append("reviewed locales must match every supported non-English locale")
     retained = manifest.get("retainedKeys", {})
     if not set(retained).issubset(keys) or any(not reason.strip() for reason in retained.values()):
         errors.append("retained keys need a reviewed key and an explicit reason")

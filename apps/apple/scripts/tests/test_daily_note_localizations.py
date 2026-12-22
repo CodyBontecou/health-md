@@ -14,10 +14,18 @@ VIEW = "HealthMd/iOS/Views/DailyNoteInjectionView.swift"
 COPY = "HealthMd/Shared/Utilities/DailyNoteInjectionPresentation.swift"
 
 
+def reviewed_slice(catalog, manifest):
+    keys = set(manifest["keys"]) | set(manifest.get("displayDependencies", {})) | set(manifest.get("pluralKeys", []))
+    return {**catalog, "strings": {key: value for key, value in catalog["strings"].items() if key in keys}}
+
+
 class DailyNoteLocalizationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.catalog, cls.manifest, cls.sources = validator.load_inputs(MANIFEST)
+        # The validator reads only the reviewed keys, so the mutation cases copy that
+        # slice instead of the whole multi-megabyte catalog (keeps `contracts` in budget).
+        cls.catalog = reviewed_slice(cls.catalog, cls.manifest)
 
     def inputs(self):
         return deepcopy(self.catalog), deepcopy(self.manifest), dict(self.sources)

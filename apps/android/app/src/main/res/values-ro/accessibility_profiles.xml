@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_profiles_title">Programările profilurilor</string>
+    <string name="a11y_profiles_title">Programele profilurilor</string>
     <string name="a11y_profiles_empty">Nu există încă profiluri de export.</string>
     <string name="a11y_profiles_add">Profil nou din setările curente</string>
-    <string name="a11y_profiles_none_enabled">Nicio programare de profil activată.</string>
-    <string name="a11y_profiles_edit">Editează programarea</string>
-    <string name="a11y_profiles_edit_named">Editează programarea pentru %1$s</string>
+    <string name="a11y_profiles_none_enabled">Niciun program de profil activat.</string>
+    <string name="a11y_profiles_edit">Editează programul</string>
+    <string name="a11y_profiles_edit_named">Editează programul pentru %1$s</string>
     <string name="a11y_profiles_delete">Șterge</string>
     <string name="a11y_profiles_delete_named">Șterge profilul %1$s</string>
-    <string name="a11y_profiles_schedule_named">Programare pentru %1$s</string>
+    <string name="a11y_profiles_schedule_named">Program pentru %1$s</string>
     <string name="a11y_profiles_save">Salvează</string>
     <string name="a11y_profiles_delete_title">Ștergi „%1$s”?</string>
-    <string name="a11y_profiles_delete_body">Setările salvate și programarea vor fi eliminate. Ultimul profil rămas nu poate fi șters.</string>
+    <string name="a11y_profiles_delete_body">Setările salvate și programul sunt eliminate. Ultimul profil rămas nu poate fi șters.</string>
     <string name="a11y_profiles_cadence_unit">Unitate de frecvență</string>
     <string name="a11y_profiles_days">Zile</string>
     <string name="a11y_profiles_weeks">Săptămâni</string>
