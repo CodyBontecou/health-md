@@ -139,6 +139,29 @@ final class MyselfMdAPITests: XCTestCase {
         XCTAssertEqual(MyselfMdService.familyURL.absoluteString, "https://myself.md/cloud/family")
     }
 
+    func testDebugServerOverrideTakesOnlyABareHttpsOrigin() {
+        let staging = "https://myself-md-staging.example.workers.dev"
+        XCTAssertEqual(MyselfMdService.debugServerOverride(environment: ["MYSELFMD_SERVER": staging], arguments: [])?.absoluteString, staging)
+        XCTAssertEqual(MyselfMdService.debugServerOverride(environment: [:], arguments: ["app", "--uitesting", "-MYSELFMD_SERVER", staging + "/"])?.absoluteString, staging)
+        // The launch argument counts only in explicit UI-test launches.
+        XCTAssertNil(MyselfMdService.debugServerOverride(environment: [:], arguments: ["app", "-MYSELFMD_SERVER", staging]))
+        XCTAssertNil(MyselfMdService.debugServerOverride(environment: [:], arguments: ["app"]))
+        for bad in ["http://myself-md-staging.example.workers.dev", "https://", "https://u:p@example.com",
+                    "https://example.com/v1", "https://example.com?x=1", "myself.md"] {
+            XCTAssertNil(MyselfMdService.serverOrigin(bad), bad)
+        }
+    }
+
+    func testTestPurchaseEncodesTheStagingShape() throws {
+        let data = try JSONEncoder().encode(MyselfMdPurchaseProof.test(productID: "com.codybontecou.obsidianhealth.unlock", reference: "r1"))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(object["store"] as? String, "test")
+        XCTAssertEqual(object["product_id"] as? String, "com.codybontecou.obsidianhealth.unlock")
+        XCTAssertEqual(object["reference"] as? String, "r1")
+        XCTAssertTrue(object["expires_at"] is NSNull)
+        XCTAssertEqual(object.count, 4)
+    }
+
     // MARK: Status / disconnect
 
     func testStatusDecodesAndMapsUnauthorizedToSignedOut() async throws {

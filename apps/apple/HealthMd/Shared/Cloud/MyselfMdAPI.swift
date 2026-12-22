@@ -10,21 +10,58 @@ import Foundation
 // `AgentDataIngestClient` with the v1 wire format unchanged.
 
 nonisolated enum MyselfMdService {
-    static let baseURL = URL(string: "https://myself.md")!
-    static let issuer = URL(string: "https://myself.md/auth/realms/myselfmd")!
+    static let productionServer = URL(string: "https://myself.md")!
+    /// The myself.md server this build talks to. Release builds always use
+    /// production. Debug builds can use another server (the synthetic staging
+    /// Worker, myself.md `docs/cloud/staging.md`) with `MYSELFMD_SERVER=<https
+    /// origin>` in the launch environment or, in UI-test launches, the
+    /// `-MYSELFMD_SERVER <https origin>` argument. Every address below follows it.
+    static let baseURL: URL = debugServerOverride() ?? productionServer
+    static var usesProductionServer: Bool { baseURL == productionServer }
+    static var issuer: URL { baseURL.appendingPathComponent("auth/realms/myselfmd") }
     static let clientID = "healthmd-phone"
     static let redirectURI = "healthmd://myself-md/oauth"
     static let callbackScheme = "healthmd"
     static let scope = "myselfmd.connect"
-    static let resource = "https://myself.md/v1"
+    static var resource: String { baseURL.appendingPathComponent("v1").absoluteString }
     static let app = "health_md"
     /// Where "Manage storage on myself.md" and "Open myself.md" go when the
     /// server didn't give a more specific link.
-    static let appsAndStorageURL = URL(string: "https://myself.md/cloud/apps")!
+    static var appsAndStorageURL: URL { baseURL.appendingPathComponent("cloud/apps") }
     /// Where a child's parent or guardian approves myself.md (the
     /// `consent_required` error's `fix_url`). Run records can't hold URLs, so
     /// the app keeps this fixed link.
-    static let familyURL = URL(string: "https://myself.md/cloud/family")!
+    static var familyURL: URL { baseURL.appendingPathComponent("cloud/family") }
+
+    static func debugServerOverride(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        arguments: [String] = ProcessInfo.processInfo.arguments
+    ) -> URL? {
+        #if DEBUG
+        var value = environment["MYSELFMD_SERVER"]
+        if value == nil, arguments.contains("--uitesting"),
+           let index = arguments.firstIndex(of: "-MYSELFMD_SERVER"), index + 1 < arguments.count {
+            value = arguments[index + 1]
+        }
+        return value.flatMap(serverOrigin)
+        #else
+        return nil
+        #endif
+    }
+
+    /// A bare https origin (no path, query, fragment or credentials), or nil.
+    static func serverOrigin(_ value: String) -> URL? {
+        guard let components = URLComponents(string: value),
+              components.scheme == "https", let host = components.host, !host.isEmpty,
+              components.user == nil, components.password == nil,
+              components.path.isEmpty || components.path == "/",
+              components.query == nil, components.fragment == nil else { return nil }
+        var origin = URLComponents()
+        origin.scheme = "https"
+        origin.host = host
+        origin.port = components.port
+        return origin.url
+    }
 }
 
 /// What the app shows about the signed-in account. Health-free.
@@ -89,19 +126,33 @@ nonisolated enum MyselfMdPurchaseProof: Encodable, Equatable, Sendable {
     case transaction(jws: String)
     /// `AppTransaction` JWS of a paid download from before the app went freemium.
     case appTransaction(jws: String)
+    /// A test purchase. Only a non-production server (Debug builds pointed at
+    /// staging) accepts it; myself.md refuses it in production.
+    case test(productID: String, reference: String)
 
     private enum CodingKeys: String, CodingKey {
         case store
         case signedTransaction = "signed_transaction"
         case appTransaction = "app_transaction"
+        case productID = "product_id"
+        case reference
+        case expiresAt = "expires_at"
     }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode("app_store", forKey: .store)
         switch self {
-        case .transaction(let jws): try container.encode(jws, forKey: .signedTransaction)
-        case .appTransaction(let jws): try container.encode(jws, forKey: .appTransaction)
+        case .transaction(let jws):
+            try container.encode("app_store", forKey: .store)
+            try container.encode(jws, forKey: .signedTransaction)
+        case .appTransaction(let jws):
+            try container.encode("app_store", forKey: .store)
+            try container.encode(jws, forKey: .appTransaction)
+        case .test(let productID, let reference):
+            try container.encode("test", forKey: .store)
+            try container.encode(productID, forKey: .productID)
+            try container.encode(reference, forKey: .reference)
+            try container.encodeNil(forKey: .expiresAt)
         }
     }
 }

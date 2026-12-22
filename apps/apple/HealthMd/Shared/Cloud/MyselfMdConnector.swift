@@ -123,6 +123,13 @@ protocol MyselfMdWebAuthorizing {
 final class ASWebMyselfMdAuthorizer: NSObject, MyselfMdWebAuthorizing, ASWebAuthenticationPresentationContextProviding {
     nonisolated deinit {}
     private var session: ASWebAuthenticationSession?
+    private let ephemeral: Bool
+
+    /// `ephemeral` only for UI-test runs against staging, so every run signs in
+    /// from scratch; the app itself reuses the browser's myself.md sign-in.
+    init(ephemeral: Bool = false) {
+        self.ephemeral = ephemeral
+    }
 
     func authorize(url: URL, callbackScheme: String) async throws -> URL {
         try await withCheckedThrowingContinuation { continuation in
@@ -138,7 +145,7 @@ final class ASWebMyselfMdAuthorizer: NSObject, MyselfMdWebAuthorizing, ASWebAuth
             }
             session.presentationContextProvider = self
             // Reuse an existing myself.md browser sign-in (app API §1).
-            session.prefersEphemeralWebBrowserSession = false
+            session.prefersEphemeralWebBrowserSession = ephemeral
             self.session = session
             guard session.start() else {
                 self.session = nil
@@ -214,9 +221,18 @@ final class MyselfMdConnector {
         self.store = store
         self.api = MyselfMdAPIClient(session: session)
         self.oauth = MyselfMdOAuthClient(session: session)
-        self.authorizer = authorizer ?? (MyselfMdTestServer.isActive ? MyselfMdTestServer.Authorizer() : ASWebMyselfMdAuthorizer())
+        self.authorizer = authorizer ?? (
+            MyselfMdTestServer.answersLocally ? MyselfMdTestServer.Authorizer()
+                : ASWebMyselfMdAuthorizer(ephemeral: MyselfMdTestServer.isActive)
+        )
         self.purchaseProof = purchaseProof ?? {
-            MyselfMdTestServer.isActive ? .transaction(jws: "synthetic.jws.test") : try await MyselfMdPurchaseProofProvider.currentProof()
+            if MyselfMdTestServer.answersLocally { return .transaction(jws: "synthetic.jws.test") }
+            // Debug builds pointed at staging: staging doesn't verify App Store
+            // receipts, it takes a test purchase of the app's own product.
+            if !MyselfMdService.usesProductionServer {
+                return .test(productID: HealthMdPurchaseOption.individual.productID, reference: "healthmd-ios-debug")
+            }
+            return try await MyselfMdPurchaseProofProvider.currentProof()
         }
     }
 
@@ -232,7 +248,9 @@ final class MyselfMdConnector {
         let endpoints = try await oauth.endpoints()
         let request = MyselfMdAuthorizationRequest.make(
             authorizationEndpoint: endpoints.authorization,
-            providerHint: providerHint
+            // Staging has no Apple or Google sign-in: show its provider
+            // chooser (with Reviewer sign-in) instead of a provider that fails.
+            providerHint: MyselfMdService.usesProductionServer ? providerHint : nil
         )
         let callback = try await authorizer.authorize(url: request.authorizationURL, callbackScheme: MyselfMdService.callbackScheme)
         let code = try request.code(from: callback)
