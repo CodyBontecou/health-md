@@ -783,14 +783,22 @@
 			knownRegions = (
 				en,
 				Base,
+				ar,
+				bn,
 				de,
 				es,
 				fr,
+				hi,
 				it,
 				ja,
+				kk,
 				ko,
 				nl,
+				pa,
 				"pt-BR",
+				ro,
+				ru,
+				uk,
 				"zh-Hans",
 			);
 			mainGroup = 624B99E62F15D70300F9103F;

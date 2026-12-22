@@ -2,7 +2,7 @@
     <string name="app_name">Health.md</string>
     <string name="wear_dashboard_title">Health.md</string>
     <string name="wear_setup">Ouvrez Health.md sur le téléphone pour terminer la configuration.</string>
-    <string name="wear_phone_missing">Application téléphone introuvable</string>
+    <string name="wear_phone_missing">App du téléphone introuvable</string>
     <string name="wear_unreachable">Le téléphone est actuellement inaccessible. Les dernières données restent disponibles.</string>
     <string name="wear_permissions">L’accès à Health Connect est requis sur le téléphone.</string>
     <string name="wear_version_mismatch">Mettez à jour Health.md sur le téléphone et la montre.</string>
@@ -10,6 +10,7 @@
     <string name="wear_expired">Les données datent de plus de 24 heures. Synchronisez pour afficher les mesures.</string>
     <plurals name="wear_updated_hours">
         <item quantity="one">Mis à jour il y a %1$d heure</item>
+        <item quantity="many">Mis à jour il y a %1$d heures</item>
         <item quantity="other">Mis à jour il y a %1$d heures</item>
     </plurals>
     <string name="wear_sync">Synchroniser les données de santé</string>
@@ -29,6 +30,7 @@
     <string name="wear_health_connect_unavailable">Health Connect n’est pas disponible sur votre téléphone.</string>
     <plurals name="wear_updated_minutes">
         <item quantity="one">Mis à jour il y a %1$d minute</item>
+        <item quantity="many">Mis à jour il y a %1$d minutes</item>
         <item quantity="other">Mis à jour il y a %1$d minutes</item>
     </plurals>
     <string name="wear_value_kcal">%1$s kcal</string>

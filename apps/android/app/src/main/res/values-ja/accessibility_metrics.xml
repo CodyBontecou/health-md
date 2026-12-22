@@ -4,5 +4,5 @@
     <string name="a11y_metrics_collapse_category">%1$sを折りたたむ</string>
     <string name="a11y_metrics_expanded">展開済み</string>
     <string name="a11y_metrics_collapsed">折りたたみ済み</string>
-    <string name="a11y_metrics_category_selection">%1$sのすべてのメトリクス</string>
+    <string name="a11y_metrics_category_selection">%1$sのすべての指標</string>
 </resources>

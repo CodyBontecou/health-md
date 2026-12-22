@@ -16,7 +16,7 @@
     <string name="archive_row_last_export">Última exportación %1$s</string>
     <string name="archive_action_backfill">Recuperar</string>
     <string name="archive_empty_title">Tu archivo empieza aquí</string>
-    <string name="automations_subtitle">Exportaciones guardadas que puedes programar, iniciar desde apps de automatización o ejecutar con la CLI healthmd.</string>
+    <string name="automations_subtitle">Exportaciones guardadas que puedes programar, iniciar desde apps de automatización o ejecutar con la CLI de healthmd.</string>
     <string name="automations_profiles_title">Perfiles de exportación</string>
     <string name="automation_sentence_daily">Todos los días a las %1$s, exportar a %2$s.</string>
     <string name="automation_sentence_weekly">Cada semana, el %1$s a las %2$s, exportar a %3$s.</string>
@@ -70,20 +70,20 @@
     <string name="paywall_destination_api">Endpoint de API</string>
     <string name="paywall_trial_title">Cómo funciona tu prueba gratuita</string>
     <string name="paywall_trial_today">Hoy</string>
-    <string name="paywall_trial_today_body">Acceso completo: exportaciones ilimitadas, programaciones y automatizaciones.</string>
+    <string name="paywall_trial_today_body">Full Access: exportaciones, programaciones y automatizaciones ilimitadas.</string>
     <string name="paywall_trial_end_day">Día 7</string>
     <string name="paywall_trial_end_body_generic">Tu prueba termina. El plan elegido empieza salvo que canceles antes en Google Play.</string>
     <string name="paywall_trial_no_trial_body">Este plan no tiene prueba: empieza al comprarlo.</string>
     <string name="paywall_trial_end_body">Tu prueba termina. %1$s empieza salvo que canceles antes en Google Play.</string>
     <string name="paywall_privacy_line">Tus archivos solo van a los destinos que elijas. Cancela cuando quieras en Google Play.</string>
     <string name="paywall_plans_title">Elige tu plan</string>
-    <string name="paywall_best_value">Mejor precio</string>
+    <string name="paywall_best_value">Mejor oferta</string>
     <string name="paywall_plan_weekly">Semanal</string>
     <string name="paywall_plan_yearly">Anual</string>
     <string name="paywall_plan_lifetime">De por vida</string>
     <string name="paywall_lifetime_terms">Un solo pago, cobrado hoy. Sin renovaciones.</string>
-    <string name="paywall_cta_lifetime">Comprar de por vida</string>
-    <string name="paywall_cta_trial">Empezar prueba gratis de 7 días</string>
+    <string name="paywall_cta_lifetime">Comprar acceso de por vida</string>
+    <string name="paywall_cta_trial">Iniciar prueba gratuita de 7 días</string>
     <string name="direct_cli_torch_on">Encender la linterna</string>
     <string name="direct_cli_torch_off">Apagar la linterna</string>
     <string name="direct_cli_scanner_privacy">La cámara solo lee el código que elijas. Si el acceso a la cámara está bloqueado, permítelo en los ajustes de Android o introduce el código.</string>
@@ -99,7 +99,7 @@
         <item quantity="other">Exportar %1$d días</item>
     </plurals>
     <plurals name="large_export_body">
-        <item quantity="one">Se escribirá unos %1$d archivo y puede tardar varios minutos. Mantén Health.md abierto hasta que termine. Los días completados se conservan si te detienes.</item>
+        <item quantity="one">Se escribirá alrededor de %1$d archivo y puede tardar varios minutos. Mantén Health.md abierto hasta que termine. Los días completados se conservan si te detienes.</item>
         <item quantity="many">Se escribirán unos %1$d archivos y puede tardar varios minutos. Mantén Health.md abierto hasta que termine. Los días completados se conservan si te detienes.</item>
         <item quantity="other">Se escribirán unos %1$d archivos y puede tardar varios minutos. Mantén Health.md abierto hasta que termine. Los días completados se conservan si te detienes.</item>
     </plurals>
@@ -141,10 +141,10 @@
     </plurals>
     <string name="widget_archive_wide_name">Resumen del archivo</string>
     <string name="widget_archive_wide_description">Días archivados este mes, la próxima ejecución programada, Exportar ahora y las últimas dos semanas.</string>
-    <string name="widget_archive_next_run">Próxima %1$s</string>
+    <string name="widget_archive_next_run">Próxima: %1$s</string>
     <string name="widget_archive_empty_body">Exporta una vez para empezar tu archivo.</string>
     <string name="widget_archive_preview_next_time">7:30</string>
-    <string name="widget_archive_preview_next">Próxima 7:30</string>
+    <string name="widget_archive_preview_next">Próxima: 7:30</string>
     <string name="widget_archive_preview_archived_value">11</string>
     <string name="widget_archive_preview_archived_detail">días archivados · 2 huecos</string>
     <string name="widget_archive_preview_month_value">24</string>
@@ -153,16 +153,16 @@
     <string name="moment_see_in_archive">Ver en el archivo</string>
     <plurals name="moment_done_days">
         <item quantity="one">%1$d día escrito</item>
-        <item quantity="many">%1$d de días escritos</item>
+        <item quantity="many">%1$d días escritos</item>
         <item quantity="other">%1$d días escritos</item>
     </plurals>
     <string name="archive_status_updating">Actualizando</string>
-    <string name="archive_status_not_due">No toca</string>
+    <string name="archive_status_not_due">No previsto</string>
     <string name="archive_action_open">Abrir</string>
     <string name="archive_action_retry">Reintentar</string>
     <string name="archive_action_refresh">Actualizar</string>
     <string name="archive_day_nothing_due">Nada pendiente</string>
-    <string name="archive_row_not_due">No toca en esta fecha.</string>
+    <string name="archive_row_not_due">No previsto en esta fecha.</string>
     <string name="automations_new">Nueva automatización</string>
     <string name="automations_next">Próxima · %1$s</string>
     <string name="automations_paused">En pausa</string>
@@ -176,7 +176,7 @@
     <string name="date_to_label">Hasta</string>
     <string name="export_will_write">Se escribirá</string>
     <string name="settings_plan_free">Plan gratuito</string>
-    <string name="settings_plan_full_access">Acceso completo</string>
+    <string name="settings_plan_full_access">Full Access</string>
     <string name="settings_plan_manage">%1$s · restaurar o gestionar</string>
     <string name="settings_status_ready">Listo</string>
     <string name="settings_status_off">Desactivado</string>
@@ -208,7 +208,7 @@
     <string name="archive_note_missing">Ninguna exportación cubrió esta fecha.</string>
     <string name="archive_note_partial">Se omitieron algunos datos.</string>
     <string name="archive_note_in_progress">Hoy aún se está actualizando.</string>
-    <string name="archive_note_paused">En pausa — no cuenta como hueco.</string>
+    <string name="archive_note_paused">En pausa: no cuenta como hueco.</string>
     <string name="archive_profile_automation">Automatización %1$s</string>
     <string name="archive_edit">Editar</string>
     <string name="archive_sentence_none">Aún no hay nada programado. Las exportaciones que ejecutes por tu cuenta también aparecen en el Archivo.</string>
@@ -222,7 +222,7 @@
     <string name="archive_setup_folder">Elegir una carpeta</string>
     <string name="archive_setup_folder_subtitle">Tu bóveda de Obsidian o cualquier carpeta de este dispositivo</string>
     <string name="archive_setup_backfill">Recuperar el historial</string>
-    <string name="archive_setup_backfill_subtitle">Opcional — exporta meses anteriores de una vez</string>
+    <string name="archive_setup_backfill_subtitle">Opcional: exporta meses anteriores de una vez</string>
     <string name="archive_setup_body">Cada día que exportas llena una casilla del calendario. Antes, dos pasos:</string>
     <string name="archive_setup_choose_folder">Elegir carpeta</string>
     <string name="archive_setup_done">Listo</string>
@@ -318,7 +318,7 @@
     <string name="automation_composer_title">Automatización %1$s</string>
     <string name="composer_all_settings_hint">Salida · formato · entradas · programación</string>
     <string name="composer_all_count">Las %1$d</string>
-    <string name="schedule_run_on_schedule">Ejecutar según un horario</string>
+    <string name="schedule_run_on_schedule">Ejecutar según una programación</string>
     <string name="schedule_run_on_schedule_sub">Se ejecuta incluso con esta pantalla cerrada</string>
     <string name="schedule_when">Cuándo</string>
     <string name="schedule_repeat">Repetir</string>
@@ -329,7 +329,7 @@
     <string name="schedule_every">Cada</string>
     <string name="schedule_starting">A partir de</string>
     <string name="schedule_preferred_time">Hora preferida</string>
-    <string name="schedule_look_back">Días anteriores</string>
+    <string name="schedule_look_back">Período retrospectivo</string>
     <string name="schedule_look_back_sub">Vuelve a exportar los días recientes para incluir datos que llegan tarde</string>
     <string name="schedule_decrease">Reducir %1$s</string>
     <string name="schedule_increase">Aumentar %1$s</string>
@@ -357,14 +357,14 @@
     <string name="schedule_pending_recovery">Recuperación pendiente</string>
     <string name="schedule_pending_recovery_range">Hay una recuperación de %1$s pendiente. Al descartarla se conservan tu perfil, credenciales, historial y archivos completados; la programación se reanuda en la próxima ejecución.</string>
     <string name="schedule_pending_recovery_body">Hay una recuperación programada pendiente. Al descartarla se conservan tu perfil, credenciales, historial y archivos completados; la programación se reanuda en la próxima ejecución.</string>
-    <string name="schedule_background_timing">Horario en segundo plano</string>
+    <string name="schedule_background_timing">Ejecución en segundo plano</string>
     <string name="schedule_background_timing_sub">Sin acceso a Alarmas y recordatorios, Android trata la hora como un objetivo</string>
     <string name="schedule_access_note">Las exportaciones programadas requieren una prueba o suscripción activa, o acceso de por vida.</string>
     <string name="profile_page_discard_title">¿Descartar este cambio?</string>
     <string name="profile_page_discard">Descartar cambio</string>
     <string name="profile_page_keep_editing">Seguir editando</string>
     <string name="formats_page_title">Formatos</string>
-    <string name="formats_markdown_description">Notas legibles con propiedades planas</string>
+    <string name="formats_markdown_description">Notas legibles con propiedades sin anidar</string>
     <string name="formats_bases_description">Vistas de base de datos en Obsidian</string>
     <string name="formats_json_description">Datos estructurados completos</string>
     <string name="formats_csv_description">Filas para hojas de cálculo</string>
@@ -373,8 +373,8 @@
     <string name="formats_group_by_category">Agrupar por categoría</string>
     <string name="formats_group_by_category_sub">Organiza los datos de salud bajo encabezados de categoría</string>
     <string name="formats_need_one">Selecciona al menos un formato de exportación.</string>
-    <string name="formats_data_detail">Detalle de los datos</string>
-    <string name="formats_sleep_day">Día de sueño</string>
+    <string name="formats_data_detail">Detalle de datos</string>
+    <string name="formats_sleep_day">Día del sueño</string>
     <string name="formats_sleep_day_note">Se aplica a todas las automatizaciones de este dispositivo.</string>
     <string name="formats_uploads_note">Los envíos a la API y a la pasarela también usan este ajuste.</string>
     <string name="output_page_title">Salida</string>
@@ -414,7 +414,7 @@
         <item quantity="other">%1$d carpetas</item>
     </plurals>
     <string name="settings_cli_title">healthmd CLI</string>
-    <string name="settings_cli_paired_one">1 computadora emparejada</string>
+    <string name="settings_cli_paired_one">1 ordenador emparejado</string>
     <string name="settings_api_subtitle_off">Enviar JSON a tu servidor</string>
     <string name="settings_gateway_subtitle_off">Subir a /v1/ingest</string>
     <string name="settings_schedule_subtitle">Hora de ejecución, destino programado y acceso en segundo plano</string>
@@ -454,7 +454,7 @@
     <string name="api_page_token_help">Se guarda cifrado en este dispositivo. Es opcional si tu endpoint no lo necesita.</string>
     <string name="api_page_status">Estado</string>
     <string name="api_page_test_connection">Probar conexión</string>
-    <string name="api_page_test_subtitle">Envía una solicitud HEAD — sin datos de salud</string>
+    <string name="api_page_test_subtitle">Envía una solicitud HEAD, sin datos de salud</string>
     <string name="api_page_test_failed_detail">No se pudo acceder al endpoint. Comprueba la URL y tu conexión.</string>
     <string name="api_page_enter_valid_url">Introduce una URL HTTP o HTTPS válida</string>
     <string name="api_page_failed">Error</string>
@@ -556,7 +556,7 @@
     </plurals>
     <string name="day_page_view_source">Fuente</string>
     <string name="day_page_view_obsidian">Obsidian</string>
-    <string name="obsidian_preview_subtitle">Representado por el plugin de visualizaciones de Health.md para Obsidian.</string>
+    <string name="obsidian_preview_subtitle">Generado por el plugin de visualizaciones de Health.md para Obsidian.</string>
     <string name="obsidian_preview_no_data">Este archivo no tiene datos de Health.md para visualizar.</string>
     <string name="obsidian_preview_unavailable">Las visualizaciones no están disponibles.</string>
     <string name="obsidian_preview_rollup_only">Este gráfico necesita resúmenes agregados de Health.md.</string>

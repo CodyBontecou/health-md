@@ -133,6 +133,7 @@ The following render byte-identical to English because that is the natural, esta
 | ro | `shared_setup_v2_destination_cloud` | Cloud | Standard Romanian term (file's own cycle-4 render) |
 | fr | `shared_setup_v2_destination` | Destination | Identical French word (file's own cycle-4 render) |
 | fr | `shared_setup_v2_destination_cloud` | Cloud | Standard French term (file's own cycle-4 render) |
+| it | `shared_setup_v2_destination_cloud` | Cloud | Standard Italian term (2026-12 review, Italian added as a complete locale) |
 | es | `shared_setup_endpoint` | Endpoint | Established es-file term (`api_export_section_endpoint`, v2 `Endpoint de API`) |
 | nl | `shared_setup_endpoint` | Endpoint | Established nl-file term (`api_export_section_endpoint`, v2 `API-endpoint`) |
 | pt-rBR | `shared_setup_endpoint` | Endpoint | Established pt-file term (`api_export_section_endpoint`, v2 `Endpoint da API`) |

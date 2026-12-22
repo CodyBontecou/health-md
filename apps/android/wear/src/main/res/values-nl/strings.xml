@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Health.md</string>
     <string name="wear_dashboard_title">Health.md</string>
-    <string name="wear_setup">Open Health.md op je telefoon om de installatie te voltooien.</string>
+    <string name="wear_setup">Open Health.md op je telefoon om de configuratie te voltooien.</string>
     <string name="wear_phone_missing">Telefoon-app niet gevonden</string>
     <string name="wear_unreachable">De telefoon is momenteel onbereikbaar. Laatst opgeslagen gegevens blijven beschikbaar.</string>
     <string name="wear_permissions">Health Connect-toegang is nodig op je telefoon.</string>

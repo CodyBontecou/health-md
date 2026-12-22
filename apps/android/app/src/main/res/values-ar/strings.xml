@@ -20,27 +20,27 @@
     <string name="status_vault_default">الخزنة</string>
 
     <!-- Health Connect states -->
-    <string name="hc_required_title">يلزم تثبيت Health Connect</string>
+    <string name="hc_required_title">Health Connect مطلوب</string>
     <string name="hc_required_message">ثبّت Health Connect من متجر Play لقراءة بياناتك الصحية.</string>
-    <string name="hc_install_button">ثبّت Health Connect</string>
+    <string name="hc_install_button">تثبيت Health Connect</string>
     <string name="hc_setup_title">مطلوب إعداد Health Connect</string>
     <string name="hc_setup_message">افتح Health Connect وأكمل الإعداد الأولي، ثم عُد لمنح الأذونات.</string>
-    <string name="hc_open_button">افتح Health Connect</string>
+    <string name="hc_open_button">فتح Health Connect</string>
     <string name="permissions_required_title">الأذونات مطلوبة</string>
     <string name="permissions_required_message">امنح أذونات Health Connect لتصدير بياناتك الصحية.</string>
-    <string name="permissions_grant_button">امنح الأذونات</string>
+    <string name="permissions_grant_button">منح الأذونات</string>
 
     <!-- Date range -->
-    <string name="section_date_range">نطاق التواريخ</string>
+    <string name="section_date_range">النطاق الزمني</string>
 
     <!-- Export format -->
     <string name="section_export_format">صيغة التصدير</string>
 
     <!-- Export folder -->
     <string name="export_folder_label">مجلد التصدير</string>
-    <string name="export_folder_placeholder">اختر مجلدًا</string>
+    <string name="export_folder_placeholder">اختيار مجلد</string>
     <string name="export_folder_change">تغيير</string>
-    <string name="export_folder_select">اختر</string>
+    <string name="export_folder_select">اختيار</string>
 
     <!-- Export button and result -->
     <string name="export_button">تصدير</string>
@@ -62,7 +62,7 @@
         <item quantity="other">يتبقى %1$d تصدير مجاني</item>
     </plurals>
     <string name="unlock_button">إلغاء قفل Health.md</string>
-    <string name="open_folder">افتح المجلد</string>
+    <string name="open_folder">فتح المجلد</string>
     <string name="open_with_files">الملفات</string>
     <string name="open_with_obsidian">Obsidian</string>
 
@@ -99,7 +99,7 @@
     <string name="toggle_emoji_headers">رموز تعبيرية في العناوين</string>
     <string name="label_units">الوحدات</string>
     <string name="advanced_settings_nav_title">إعدادات التصدير المتقدمة</string>
-    <string name="advanced_settings_nav_subtitle">المقاييس والملاحظات اليومية والتتبع الفردي وتخصيص الصيغة</string>
+    <string name="advanced_settings_nav_subtitle">المقاييس والملاحظات اليومية والتتبع الفردي وتخصيص التنسيق</string>
     <string name="feedback_send_title">إرسال ملاحظات</string>
     <string name="reset_to_defaults">إعادة الضبط على الإعدادات الافتراضية</string>
 
@@ -116,8 +116,8 @@
     </plurals>
     <string name="section_current_format">الصيغة الحالية</string>
     <string name="write_mode_summary">وضع الكتابة: %s</string>
-    <string name="section_format_customization">تخصيص الصيغة</string>
-    <string name="section_daily_note_injection">إدراج البيانات في الملاحظات اليومية</string>
+    <string name="section_format_customization">تخصيص التنسيق</string>
+    <string name="section_daily_note_injection">الدمج في الملاحظات اليومية</string>
     <string name="daily_note_enabled_summary">مفعّل \u2022 %s</string>
     <string name="daily_note_disabled">معطّل</string>
     <string name="section_individual_tracking">تتبع الإدخالات الفردية</string>
@@ -133,9 +133,9 @@
     <!-- Metric selection screen -->
     <string name="metric_selection_title">المقاييس الصحية</string>
     <string name="search_metrics_hint">ابحث عن المقاييس…</string>
-    <string name="select_all">اختر الكل</string>
+    <string name="select_all">تحديد الكل</string>
     <string name="metric_search_no_results">لا توجد مقاييس مطابقة. جرّب بحثًا آخر.</string>
-    <string name="deselect_all">ألغِ اختيار الكل</string>
+    <string name="deselect_all">إلغاء تحديد الكل</string>
     <string name="metrics_enabled_category">المقاييس المفعّلة: %1$d/%2$d</string>
 
     <!-- Metric categories and labels -->
@@ -155,7 +155,7 @@
 
     <string name="metric_name_sleep_total">إجمالي النوم</string>
     <string name="metric_name_sleep_deep">النوم العميق</string>
-    <string name="metric_name_sleep_rem">نوم حركة العين السريعة (REM)</string>
+    <string name="metric_name_sleep_rem">نوم حركة العين السريعة</string>
     <string name="metric_name_sleep_light">النوم الخفيف</string>
     <string name="metric_name_sleep_awake">مدة الاستيقاظ</string>
     <string name="metric_name_sleep_in_bed">المدة في السرير</string>
@@ -175,11 +175,11 @@
     <string name="metric_name_max_hr">الحد الأقصى لمعدل ضربات القلب</string>
     <string name="metric_name_hrv">HRV (RMSSD)</string>
     <string name="metric_name_respiratory_rate">معدل التنفس</string>
-    <string name="metric_name_blood_oxygen">الأكسجين في الدم</string>
+    <string name="metric_name_blood_oxygen">أكسجين الدم</string>
     <string name="metric_name_body_temp">درجة حرارة الجسم</string>
     <string name="metric_name_bp_systolic">ضغط الدم (الانقباضي)</string>
     <string name="metric_name_bp_diastolic">ضغط الدم (الانبساطي)</string>
-    <string name="metric_name_blood_glucose">غلوكوز الدم</string>
+    <string name="metric_name_blood_glucose">سكر الدم</string>
     <string name="metric_name_basal_body_temp">درجة حرارة الجسم الأساسية</string>
     <string name="metric_name_skin_temperature">فرق درجة حرارة الجلد</string>
     <string name="metric_name_weight">الوزن</string>
@@ -218,21 +218,21 @@
     <string name="metric_name_unknown">مقياس غير معروف</string>
 
     <!-- Daily note injection screen -->
-    <string name="daily_note_description">أدرِج المقاييس الصحية في قسم Frontmatter بتنسيق YAML ضمن ملاحظاتك اليومية الحالية في Obsidian.</string>
+    <string name="daily_note_description">أدرِج المقاييس الصحية في frontmatter بصيغة YAML ضمن ملاحظاتك اليومية الحالية في Obsidian.</string>
     <string name="daily_note_enable_title">تفعيل الإدراج</string>
     <string name="daily_note_enable_subtitle">إدراج البيانات الصحية في الملاحظات اليومية</string>
     <string name="section_daily_notes_folder">مجلد الملاحظات اليومية</string>
     <string name="daily_notes_folder_hint">Daily</string>
-    <string name="daily_notes_folder_help">مسار نسبي إلى مجلد التصدير (مثل "Daily" أو "Journal/Daily")</string>
+    <string name="daily_notes_folder_help">مسار نسبي إلى مجلد التصدير (مثل \"Daily\" أو \"Journal/Daily\")</string>
     <string name="section_filename_pattern">نمط اسم الملف</string>
     <string name="section_preview_path">معاينة المسار</string>
     <string name="create_note_if_missing_title">إنشاء الملاحظة إن لم تكن موجودة</string>
     <string name="create_note_if_missing_subtitle">أنشئ ملاحظة يومية إذا لم تكن موجودة</string>
 
     <!-- Format customization screen -->
-    <string name="format_customization_title">تخصيص الصيغة</string>
-    <string name="section_date_format">صيغة التاريخ</string>
-    <string name="section_time_format">صيغة الوقت</string>
+    <string name="format_customization_title">تخصيص التنسيق</string>
+    <string name="section_date_format">تنسيق التاريخ</string>
+    <string name="section_time_format">تنسيق الوقت</string>
     <string name="section_unit_system">نظام الوحدات</string>
     <string name="section_markdown_template">نمط قالب Markdown</string>
     <string name="section_bullet_style">نمط التعداد النقطي</string>
@@ -258,15 +258,15 @@
     <string name="section_entries_folder">اسم مجلد الإدخالات</string>
     <string name="entries_folder_hint">entries</string>
     <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">الرموز: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_tokens">الرموز: {date}، {time}، {metric}، {category}</string>
     <string name="individual_tracking_suggested_badge">مقترح</string>
     <string name="organize_by_category_title">تنظيم حسب الفئة</string>
     <string name="organize_by_category_subtitle">تجميع الإدخالات في مجلدات فئات فرعية</string>
 
     <!-- History screen -->
     <string name="no_history_title">لا يوجد سجل\nللتصدير</string>
-    <string name="no_history_subtitle">ستظهر التصديرات هنا</string>
-    <string name="section_export_history">سجل التصديرات</string>
+    <string name="no_history_subtitle">ستظهر عمليات التصدير هنا</string>
+    <string name="section_export_history">سجل عمليات التصدير</string>
     <string name="history_timestamp_format">%1$s في %2$s</string>
     <string name="export_source_manual">يدوي</string>
     <string name="export_source_scheduled">مجدول</string>
@@ -282,20 +282,20 @@
     <string name="cadence_minutes_minimum">الحد الأدنى للتكرار هو 15 دقيقة.</string>
     <string name="notifications_needed_title">الإشعارات معطّلة</string>
     <string name="notifications_needed_body">ستظل عمليات التصدير المجدولة تعمل، لكنك لن تتلقى إشعارًا عند اكتمالها حتى تفعّل الإشعارات.</string>
-    <string name="notifications_enable_button">فعّل</string>
-    <string name="notifications_open_settings_button">افتح الإعدادات</string>
+    <string name="notifications_enable_button">تفعيل</string>
+    <string name="notifications_open_settings_button">فتح الإعدادات</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_scheduled_exports_name">التصديرات المجدولة</string>
-    <string name="notification_channel_scheduled_exports_description">إشعارات عند انتهاء أو فشل التصديرات الصحية المجدولة</string>
-    <string name="export_notification_title_complete">انتهى التصدير</string>
+    <string name="notification_channel_scheduled_exports_name">عمليات التصدير المجدولة</string>
+    <string name="notification_channel_scheduled_exports_description">إشعارات عند انتهاء أو فشل عمليات التصدير الصحية المجدولة</string>
+    <string name="export_notification_title_complete">اكتمل التصدير</string>
     <string name="export_notification_title_partial">تصدير جزئي</string>
     <string name="export_notification_title_failed">فشل التصدير</string>
     <string name="export_notification_unknown_error">خطأ غير معروف</string>
 
     <!-- Paywall screen -->
     <string name="paywall_title">إلغاء قفل Health.md</string>
-    <string name="paywall_subtitle">لقد استخدمت عمليات التصدير المجانية الخمس</string>
+    <string name="paywall_subtitle">اختر اشتراكًا أو وصولًا مدى الحياة لبدء أرشيفك الصحي الخاص. تتضمن الاشتراكات المؤهلة تجربة مجانية لمدة 7 أيام.</string>
     <string name="paywall_unlimited_exports">عمليات تصدير غير محدودة</string>
     <string name="paywall_scheduled_exports">عمليات تصدير تلقائية مجدولة</string>
     <string name="paywall_future_features">جميع الميزات المستقبلية مضمنة</string>
@@ -372,13 +372,13 @@
     <string name="action_cancel_export">إلغاء التصدير</string>
     <string name="action_close_options">إغلاق الخيارات</string>
     <string name="action_set_start_date">ضبط تاريخ البدء</string>
-    <string name="action_set_end_date">تعيين تاريخ الانتهاء</string>
+    <string name="action_set_end_date">ضبط تاريخ الانتهاء</string>
     <string name="action_cancel_selection">إلغاء التحديد</string>
-    <string name="action_configure_endpoint">تكوين نقطة النهاية</string>
+    <string name="action_configure_endpoint">إعداد نقطة النهاية</string>
     <string name="action_dismiss_error">تجاهل الخطأ</string>
     <string name="action_clear_history">مسح السجل</string>
     <string name="action_keep_history">الاحتفاظ بالسجل</string>
-    <string name="action_retry_export">أعد محاولة التصدير</string>
+    <string name="action_retry_export">إعادة محاولة التصدير</string>
     <string name="action_retrying_export">جارٍ إعادة محاولة التصدير…</string>
     <string name="action_delete_field">حذف الحقل</string>
     <string name="health_connect_error_title">فشل إجراء Health Connect</string>
@@ -399,7 +399,7 @@
     <string name="widget_activity_name">النشاط</string>
     <string name="widget_activity_description">الخطوات والسعرات الحرارية النشطة وتقدم التمارين من Health.md.</string>
     <string name="widget_heart_range_name">نطاق نبض القلب</string>
-    <string name="widget_heart_range_description">الحد الأدنى والمتوسط والحد الأقصى لمعدل نبض القلب خلال سبعة أيام من Health.md.</string>
+    <string name="widget_heart_range_description">الحد الأدنى والمتوسط والحد الأقصى لمعدل ضربات القلب خلال سبعة أيام من Health.md.</string>
     <string name="widget_sleep_name">النوم</string>
     <string name="widget_sleep_description">نوم الليلة الماضية ومخطط النوم لسبعة أيام من Health.md.</string>
     <string name="widget_label_today">اليوم</string>
@@ -420,9 +420,9 @@
     <string name="widget_unit_kilocalories">%1$s kcal</string>
     <string name="widget_unit_minutes">%1$s دقيقة</string>
     <string name="widget_unit_hours">%1$s ساعة</string>
-    <string name="widget_unit_bpm">%1$s bpm</string>
-    <string name="widget_unit_milliseconds">%1$s ms</string>
-    <string name="widget_goal_eight_hours">الهدف: %1$s ساعات</string>
+    <string name="widget_unit_bpm">%1$s نبضة/د</string>
+    <string name="widget_unit_milliseconds">%1$s مللي ث</string>
+    <string name="widget_goal_eight_hours">الهدف (بالساعات): %1$s</string>
     <string name="widget_state_loading">جارٍ تحميل البيانات الصحية…</string>
     <string name="widget_state_open_for_access">افتح Health.md للسماح بالوصول إلى Health Connect.</string>
     <string name="widget_state_background_access">افتح Health.md لتحديث هذه الأداة.</string>
@@ -433,7 +433,7 @@
     <string name="widget_state_no_heart_data">لا توجد بيانات للقلب</string>
     <string name="widget_state_no_sleep_data">لا توجد بيانات للنوم</string>
     <plurals name="widget_state_updated_minutes">
-        <item quantity="zero">تم التحديث الآن (%1$s دقيقة)</item>
+        <item quantity="zero">تم التحديث منذ %1$s دقيقة</item>
         <item quantity="one">تم التحديث منذ دقيقة واحدة (%1$s)</item>
         <item quantity="two">تم التحديث منذ دقيقتين (%1$s)</item>
         <item quantity="few">تم التحديث منذ %1$s دقائق</item>
@@ -441,7 +441,7 @@
         <item quantity="other">تم التحديث منذ %1$s دقيقة</item>
     </plurals>
     <plurals name="widget_state_updated_hours">
-        <item quantity="zero">تم التحديث الآن (%1$s ساعة)</item>
+        <item quantity="zero">تم التحديث منذ %1$s ساعة</item>
         <item quantity="one">تم التحديث منذ ساعة واحدة (%1$s)</item>
         <item quantity="two">تم التحديث منذ ساعتين (%1$s)</item>
         <item quantity="few">تم التحديث منذ %1$s ساعات</item>
@@ -459,11 +459,11 @@
     <string name="widget_setup_partial_access">ستعرض الأداة المقاييس التي اخترت مشاركتها.</string>
     <string name="widget_setup_error">تعذّر إعداد الأداة. تحقق من Health Connect وحاول مرة أخرى.</string>
     <string name="widget_preview_summary_value">8,742 خطوة</string>
-    <string name="widget_preview_summary_detail">7.5 ساعة نوم · 58 bpm</string>
+    <string name="widget_preview_summary_detail">7.5 ساعة نوم · 58 نبضة/د</string>
     <string name="widget_preview_activity_value">421 kcal · 37 دقيقة</string>
     <string name="widget_preview_activity_detail">8,742 / 10,000 خطوة</string>
-    <string name="widget_preview_heart_value">المتوسط: 72 bpm</string>
-    <string name="widget_preview_heart_detail">47 دقيقة · 151 كحد أقصى · 46 ms RMSSD</string>
+    <string name="widget_preview_heart_value">المتوسط: 72 نبضة/د</string>
+    <string name="widget_preview_heart_detail">الأدنى 47 · الأقصى 151 · 46 مللي ث RMSSD</string>
     <string name="widget_preview_sleep_value">7.5 ساعة الليلة الماضية</string>
     <string name="widget_preview_sleep_detail">10:30 م – 6:30 ص</string>
     <string name="widget_settings_title">أدوات الشاشة الرئيسية</string>
@@ -486,10 +486,10 @@
     </plurals>
     <string name="date_option_today">اليوم</string>
     <string name="date_option_yesterday">أمس</string>
-    <string name="date_option_all_time">كل المدة</string>
+    <string name="date_option_all_time">كل الأوقات</string>
     <string name="date_option_custom">مخصص</string>
     <string name="export_preview_api_destination">نقطة نهاية API</string>
-    <string name="export_diagnostics_title_partial">التصدير الجزئي</string>
+    <string name="export_diagnostics_title_partial">تصدير جزئي</string>
     <string name="export_diagnostics_title_failed">فشل التصدير</string>
     <string name="export_diagnostics_title_cancelled">تم إلغاء التصدير</string>
     <plurals name="export_diagnostics_failed_count">
@@ -512,7 +512,7 @@
     </plurals>
     <string name="export_diagnostics_date_list">التواريخ التي فشل تصديرها: %s</string>
     <string name="export_diagnostics_no_details">لم تُسجَّل أي تفاصيل لكل يوم. جرّب نطاقًا أصغر وتحقق من أذونات Health Connect.</string>
-    <string name="export_diagnostics_use_failed_range">استخدم نطاق التواريخ المتعذّرة</string>
+    <string name="export_diagnostics_use_failed_range">استخدام النطاق الفاشل</string>
     <string name="export_failure_no_folder_label">لم يتم تحديد أي مجلد</string>
     <string name="export_failure_no_data_label">لا توجد بيانات Health Connect</string>
     <string name="export_failure_access_denied_label">رُفض الوصول إلى البيانات الصحية</string>
@@ -523,14 +523,14 @@
     <string name="export_failure_background_permission_label">إذن الوصول في الخلفية غير ممنوح</string>
     <string name="export_failure_invalid_api_endpoint_label">نقطة نهاية API غير صالحة</string>
     <string name="export_failure_network_label">خطأ في شبكة API</string>
-    <string name="export_failure_api_rejected_label">رفضت واجهة API عملية التصدير</string>
+    <string name="export_failure_api_rejected_label">رفضت API عملية التصدير</string>
     <string name="export_failure_unknown_label">فشل غير معروف</string>
     <string name="export_guidance_rate_limit">حدّ Health Connect من عدد القراءات. انتظر قليلًا، أو أعد المحاولة بنطاق زمني أصغر، أو صدّر التواريخ المتبقية لاحقًا.</string>
-    <string name="export_guidance_historical_permission">افتح Health Connect وامنح أذونات البيانات والسجل الناقصة، ثم أعد محاولة نطاق التواريخ المتعذّرة.</string>
+    <string name="export_guidance_historical_permission">افتح Health Connect وامنح أذونات البيانات والسجل الناقصة، ثم أعد محاولة النطاق الفاشل.</string>
     <string name="export_guidance_file_write">أعد تحديد مجلد التصدير الخاص بك حتى يتمكن Health.md من كتابة الملفات هناك، ثم أعد المحاولة.</string>
-    <string name="export_guidance_no_data">تُتخطى الأيام التي لا تتضمن بيانات قابلة للقراءة في Health Connect. إذا كان يُفترض أن تتضمن هذه التواريخ بيانات، فتأكد من مزامنة تطبيق التتبع مع Health Connect، وامنح إذن الوصول إلى السجل، ثم أعد محاولة نطاق التواريخ المتعذّرة.</string>
+    <string name="export_guidance_no_data">تُتخطى الأيام التي لا تتضمن بيانات قابلة للقراءة في Health Connect. إذا كان يُفترض أن تتضمن هذه التواريخ بيانات، فتأكد من مزامنة تطبيق التتبع مع Health Connect، وامنح إذن الوصول إلى السجل، ثم أعد محاولة النطاق الفاشل.</string>
     <string name="export_guidance_background_permission">امنح Health Connect إمكانية الوصول في الخلفية لعمليات التصدير المجدولة، ثم أعد المحاولة.</string>
-    <string name="export_guidance_device_locked">قم بإلغاء قفل هاتفك مرة واحدة بعد إعادة التشغيل، ثم أعد المحاولة.</string>
+    <string name="export_guidance_device_locked">افتح قفل هاتفك مرة واحدة بعد إعادة التشغيل، ثم أعد المحاولة.</string>
     <string name="export_guidance_no_folder">حدد مجلد التصدير وأعد المحاولة.</string>
     <string name="export_guidance_health_connect">تحقق من أذونات Health Connect وأعد المحاولة في نطاق زمني أصغر.</string>
     <string name="export_guidance_api_configuration">افتح إعدادات نقطة نهاية API وأدخل عنوان URL صالحًا يستخدم HTTP أو HTTPS.</string>
@@ -540,8 +540,8 @@
     <string name="debug_has_history_permission">إذن السجل ممنوح</string>
     <string name="debug_requires_history_permission">النطاق يحتاج إلى إذن السجل</string>
     <string name="debug_first_permission_grant">أول منح للإذن</string>
-    <string name="health_diagnostics_description">شارك مع مختبري الإصدار التجريبي أو فريق الدعم تقريرًا عن الموفّر بعد حجب البيانات الحساسة منه. يتضمن التقرير إعداد الموفّر وحالات الأذونات وفئات أحدث أخطاء التصدير، من دون قياسات صحية أو بيانات اعتماد أو مسارات ملفات خام.</string>
-    <string name="health_diagnostics_share_title">مشاركة تقرير تقني بعد حجب البيانات الحساسة</string>
+    <string name="health_diagnostics_description">شارك تقريرًا عن الموفّر مع مختبري الإصدار التجريبي أو فريق الدعم. يتضمن الموفّرين المحددين والنطاقات الزمنية للتصدير وحالات الأذونات وفئات الأخطاء. ولا يتضمن القياسات الصحية أو بيانات الاعتماد أو المسارات الخام، لكنه ليس تقريرًا تشغيليًا فقط ولا مجهول الهوية.</string>
+    <string name="health_diagnostics_share_title">مشاركة تقرير الموفّر (يتضمن الإعدادات)</string>
     <string name="health_diagnostics_share_subject">تقرير تقني من Health.md بعد حجب البيانات الحساسة</string>
     <string name="health_diagnostics_share_chooser">مشاركة التقرير التقني</string>
     <string name="settings_upgrade_subtitle">عمليات تصدير غير محدودة، وتصدير مجدول، والمزيد</string>
@@ -556,13 +556,13 @@
     <string name="feedback_fallback_version_line">Health.md %1$s · Android %2$s</string>
     <string name="feedback_fallback_problem">المشكلة:</string>
     <string name="feedback_fallback_expected">ما توقعته:</string>
-    <string name="feedback_fallback_steps">خطوات إعادة الإنتاج:</string>
+    <string name="feedback_fallback_steps">خطوات تكرار المشكلة:</string>
     <string name="feedback_fallback_private_reminder">(أزل أي تفاصيل خاصة عن المجلدات أو الخوادم قبل المشاركة.)</string>
     <string name="feedback_fallback_destination_email">إلى: %1$s</string>
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
-    <string name="granular_data_title">تضمين سلاسل زمنية مفصّلة</string>
-    <string name="granular_data_description">أضف عينات مؤرخة زمنيًا، مثل معدل ضربات القلب ومراحل النوم، إلى عمليات تصدير التوافق. وللحصول على نسخة مكتملة عبر API، استخدم لقطة API خام.</string>
+    <string name="granular_data_title">تضمين «السلاسل الزمنية المفصّلة»</string>
+    <string name="granular_data_description">أضف عيّنات ذات طوابع زمنية، مثل معدل ضربات القلب ومراحل النوم، إلى عمليات تصدير التوافق. وللحصول على نسخة مكتملة عبر API، استخدم «لقطة API خام».</string>
     <string name="detail_overrides_title">التفاصيل حسب الفئة</string>
     <string name="detail_overrides_description">تجاوز الإعداد الافتراضي لفئات محددة. يحتفظ الملخص بالمجاميع اليومية فقط؛ ولا تتغير الملخصات اليومية أبدًا.</string>
     <string name="detail_choice_default">افتراضي</string>
@@ -570,12 +570,12 @@
     <string name="detail_choice_sessions">الجلسات</string>
     <string name="detail_choice_detailed">مفصّل</string>
     <string name="detail_group_sleep_hint">تعرض الجلسات كل جلسة نوم بالتاريخ والوقت الكاملين. ويضيف المفصّل مراحل النوم.</string>
-    <string name="detail_expansion_schema_hint">يضيف الخيار المفصّل للنشاط أو التغذية أو الجسم كل سجل مصدر، ويحوّل تصديرات JSON وCSV وMarkdown التحليلية إلى المخطط 7.</string>
-    <string name="sleep_attribution_title">إسناد نوم اليوم</string>
-    <string name="sleep_attribution_night_begins">تبدأ في الليل</string>
-    <string name="sleep_attribution_morning_ends">تنتهي في الصباح</string>
+    <string name="detail_expansion_schema_hint">يضيف الخيار المفصّل للنشاط أو التغذية أو الجسم كل سجل مصدر، ويحوّل عمليات تصدير JSON وCSV وMarkdown التحليلية إلى المخطط 7.</string>
+    <string name="sleep_attribution_title">إسناد يوم النوم</string>
+    <string name="sleep_attribution_night_begins">بداية الليل</string>
+    <string name="sleep_attribution_morning_ends">نهاية الصباح</string>
     <string name="sleep_attribution_night_begins_description">يستخدم النوم الفترة من الظهر إلى ظهر اليوم التالي في الملاحظة اليومية. هذا هو الخيار الافتراضي ويطابق عمليات التصدير السابقة.</string>
-    <string name="sleep_attribution_morning_ends_description">خيار تنتهي في الصباح غير متاح لملفات التصدير الحالية. اختر تبدأ في الليل لعملية تصدير جديدة.</string>
+    <string name="sleep_attribution_morning_ends_description">«نهاية الصباح» غير متاح لملفات التصدير الحالية. اختر «بداية الليل» لتصدير جديد.</string>
     <string name="sleep_attribution_morning_ends_wake_description">تُنسب جلسة النوم بأكملها إلى تاريخ استيقاظك، وفقًا للمنطقة الزمنية للتصدير.</string>
 
     <string name="metric_category_cycling">ركوب الدراجات</string>
@@ -627,17 +627,17 @@
     <string name="metric_name_planned_workouts">التمارين المخططة</string>
     <string name="metric_name_medical_resources">الموارد الطبية</string>
     <string name="inject_markdown_sections_title">إدراج أقسام المقاييس</string>
-    <string name="inject_markdown_sections_subtitle">ادمج أيضًا أقسام Markdown التي يديرها التطبيق، مثل النوم والنشاط والقلب والعلامات الحيوية، مع الحفاظ على نص الملاحظة.</string>
+    <string name="inject_markdown_sections_subtitle">ادمج أيضًا أقسام Markdown التي يديرها التطبيق، مثل النوم والنشاط والقلب والعلامات الحيوية، مع الحفاظ على متن الملاحظة.</string>
     <string name="custom_markdown_template_label">قالب مخصص</string>
     <string name="custom_markdown_template_help">اكتب تخطيط Markdown الخاص بك. يستبدل Health.md العناصر النائبة ويحذف الأقسام الشرطية عندما لا تتضمن الفئة بيانات.</string>
     <string name="custom_markdown_template_placeholder"># البيانات الصحية — {{date}}\n\n{{metrics}}</string>
     <string name="custom_markdown_template_tokens">الرموز: {{date}}، و{{metrics}}، و{{sleep_metrics}}، و{{activity_metrics}}، و{{heart_metrics}}، و{{vitals_metrics}}، و{{workout_list}}، وكتل مثل {{#sleep}}…{{/sleep}} أو {{#activity}}…{{/activity}}.</string>
-    <string name="custom_markdown_template_reset">إعادة تعيين القالب</string>
+    <string name="custom_markdown_template_reset">إعادة ضبط القالب</string>
     <string name="custom_markdown_template_preview">معاينة</string>
     <string name="toggle_android_native_fields">تضمين حقول البيانات الصحية الأصلية في Android</string>
-    <string name="toggle_legacy_android_aliases">إنشاء نسخة مكررة من مفاتيح Android وتسمياته القديمة</string>
-    <string name="schedule_enable_scheduled_exports">تمكين عمليات التصدير المجدولة</string>
-    <string name="schedule_automatic_export_body">تكتب عمليات التصدير المجدولة الملفات في مجلد تصدير Android الذي حددته. وتظل عمليات التصدير اليدوية متاحة من «التصدير الآن».</string>
+    <string name="toggle_legacy_android_aliases">تكرار مفاتيح Android القديمة وتسمياتها</string>
+    <string name="schedule_enable_scheduled_exports">تفعيل عمليات التصدير المجدولة</string>
+    <string name="schedule_automatic_export_body">تكتب عمليات التصدير المجدولة الملفات في مجلد تصدير Android الذي حددته. وتظل عمليات التصدير اليدوية متاحة من «تصدير الآن».</string>
     <string name="schedule_frequency">التكرار</string>
     <string name="schedule_time">الوقت</string>
     <string name="schedule_date_window">التواريخ</string>
@@ -650,34 +650,34 @@
     <string name="profile_schedule_refresh_summary_minutes">يحدّث اليوم كل %1$d د</string>
     <string name="profile_schedule_refresh_interval_hours">%1$d س</string>
     <string name="profile_schedule_refresh_summary">يحدّث اليوم كل %1$d س</string>
-    <string name="profile_schedule_discard_recovery">إلغاء الاستعادة المعلّقة</string>
-    <string name="profile_schedule_discard_recovery_named">إلغاء الاستعادة المعلّقة لـ %1$s</string>
-    <string name="profile_schedule_discard_recovery_title">هل تريد إلغاء الاستعادة المعلّقة لـ %1$s؟</string>
-    <string name="profile_schedule_discard_recovery_body">أوقف إعادة المحاولة المجدولة لهذا الملف الشخصي وامسح تواريخه المعلّقة وإعدادات التصدير المحفوظة. يستخدم التشغيل المجدول التالي الملف الشخصي والجدول الحاليين. يتم الاحتفاظ بملفك الشخصي وبيانات اعتماد API وسجل التصدير والبيانات التي سبق تصديرها. لا يمكن لهذا التراجع عن تحميل أو ملف تمت كتابته بالفعل.</string>
-    <string name="profile_schedule_discard_recovery_failed">تعذّر إلغاء الاستعادة المعلّقة بالكامل. تحقّق من الملف الشخصي وحاول مجددًا.</string>
+    <string name="profile_schedule_discard_recovery">تجاهل الاسترداد المعلّق</string>
+    <string name="profile_schedule_discard_recovery_named">تجاهل الاسترداد المعلّق لـ %1$s</string>
+    <string name="profile_schedule_discard_recovery_title">هل تريد تجاهل الاسترداد المعلّق لـ %1$s؟</string>
+    <string name="profile_schedule_discard_recovery_body">أوقف إعادة المحاولة المجدولة لملف التصدير هذا، وانسَ تواريخه المعلّقة وإعدادات التصدير المجمّدة. يستخدم التشغيل المجدول التالي ملف التصدير والجدولة الحاليين. يُحتفظ بملف التصدير وبيانات اعتماد API وسجل التصدير والبيانات التي سبق تصديرها. لا يمكن لهذا التراجع عن رفع أو ملف تمت كتابته بالفعل.</string>
+    <string name="profile_schedule_discard_recovery_failed">تعذّر تجاهل الاسترداد المعلّق بالكامل. تحقّق من ملف التصدير وحاول مجددًا.</string>
     <string name="schedule_date_window_today">اليوم</string>
     <string name="schedule_export_past_days">تصدير الأيام الماضية</string>
     <string name="schedule_today_summary">يصدّر كل تشغيل بيانات اليوم ليظل ملفك اليومي الحالي محدّثًا. استخدم وضع «الاستبدال» أو «التحديث» لتجنّب تكرار محتوى اليوم نفسه.</string>
     <string name="schedule_next_export_at_datetime">التصدير التالي: %1$s</string>
     <string name="background_health_permission_needed_title">يلزم وصول Health Connect في الخلفية</string>
     <string name="background_health_permission_needed_body">تحتاج عمليات التصدير المجدولة إلى إذن «الوصول إلى البيانات في الخلفية» في Health Connect كي يتمكن WorkManager من قراءة البيانات الصحية عندما يكون التطبيق مغلقًا.</string>
-    <string name="background_health_permission_enable_button">تمكين الوصول إلى الخلفية</string>
+    <string name="background_health_permission_enable_button">تفعيل الوصول في الخلفية</string>
     <string name="scheduled_recovery_title">هل تريد استعادة عمليات التصدير المجدولة الفائتة؟</string>
     <plurals name="scheduled_recovery_body">
-        <item quantity="zero">لم يجد Health.md أي تواريخ مجدولة معلّقة (%1$d): %2$s. امنح الوصول في الخلفية لتجنّب فوات عمليات تصدير مستقبلًا.</item>
-        <item quantity="one">وجد Health.md تاريخًا مجدولًا واحدًا معلّقًا (%1$d): %2$s. إذا فات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذا التاريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات مستقبلًا.</item>
-        <item quantity="two">وجد Health.md تاريخين مجدولين معلّقين (%1$d): %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذين التاريخين الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات مستقبلًا.</item>
-        <item quantity="few">وجد Health.md %1$d تواريخ مجدولة معلّقة: %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذه التواريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات مستقبلًا.</item>
-        <item quantity="many">وجد Health.md %1$d تاريخًا مجدولًا معلّقًا: %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذه التواريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات مستقبلًا.</item>
-        <item quantity="other">وجد Health.md %1$d من التواريخ المجدولة المعلّقة: %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذه التواريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات مستقبلًا.</item>
+        <item quantity="zero">وجد Health.md %1$d من التواريخ المجدولة المعلّقة: %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذه التواريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات تصدير مستقبلًا.</item>
+        <item quantity="one">وجد Health.md تاريخًا مجدولًا واحدًا معلّقًا (%1$d): %2$s. إذا فات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذا التاريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات تصدير مستقبلًا.</item>
+        <item quantity="two">وجد Health.md تاريخين مجدولين معلّقين (%1$d): %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذين التاريخين الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات تصدير مستقبلًا.</item>
+        <item quantity="few">وجد Health.md %1$d تواريخ مجدولة معلّقة: %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذه التواريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات تصدير مستقبلًا.</item>
+        <item quantity="many">وجد Health.md %1$d تاريخًا مجدولًا معلّقًا: %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذه التواريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات تصدير مستقبلًا.</item>
+        <item quantity="other">وجد Health.md %1$d من التواريخ المجدولة المعلّقة: %2$s. إذا فاتت عمليات التصدير لأن الهاتف كان مقفلًا بعد إعادة التشغيل، أو لعدم توفر الوصول في الخلفية، أو لعدم توفر Health Connect، فيمكن لـ Health.md إعادة محاولة هذه التواريخ الآن بينما التطبيق مفتوح والهاتف غير مقفل. امنح الوصول في الخلفية لتجنّب فوات عمليات تصدير مستقبلًا.</item>
     </plurals>
     <string name="scheduled_recovery_retry_button">إعادة محاولة التواريخ المعلّقة</string>
     <string name="scheduled_recovery_running_button">جارٍ الاستعادة…</string>
-    <string name="scheduled_recovery_blocked_paywall">قم بإلغاء قفل Health.md قبل استعادة عمليات التصدير المجدولة.</string>
+    <string name="scheduled_recovery_blocked_paywall">افتح قفل Health.md قبل استعادة عمليات التصدير المجدولة.</string>
     <string name="scheduled_recovery_blocked_folder">حدد مجلد التصدير قبل استعادة عمليات التصدير المجدولة.</string>
     <string name="scheduled_recovery_blocked_api">اضبط نقطة نهاية API قبل استعادة عمليات تصدير API المجدولة.</string>
     <string name="scheduled_recovery_blocked_api_changed">تغيّرت نقطة نهاية API بعد فشل عمليات التصدير هذه. أعد نقطة النهاية الأصلية لاستعادتها؛ فلن يرسلها Health.md تلقائيًا إلى الخدمة الجديدة.</string>
-    <string name="scheduled_recovery_blocked_locked">قم بإلغاء قفل هاتفك مرة واحدة بعد إعادة التشغيل، ثم افتح Health.md مرة أخرى لاستعادة هذه التواريخ.</string>
+    <string name="scheduled_recovery_blocked_locked">افتح قفل هاتفك مرة واحدة بعد إعادة التشغيل، ثم افتح Health.md مرة أخرى لاستعادة هذه التواريخ.</string>
     <string name="scheduled_recovery_blocked_permissions">امنح Health Connect الأذونات قبل استعادة عمليات التصدير المجدولة.</string>
     <string name="scheduled_recovery_blocked_running">تعمل بالفعل عملية استعادة لتصدير مجدول.</string>
     <string name="scheduled_recovery_no_pending">لا توجد تواريخ تصدير مجدولة في انتظار الاستعادة.</string>
@@ -699,7 +699,7 @@
     <string name="shortcut_schedule_long">فتح عمليات التصدير المجدولة</string>
     <string name="shortcut_history_short">السجل</string>
     <string name="shortcut_history_long">فتح سجل التصدير</string>
-    <string name="privacy_policy_subtitle">Health.md تطبيق لتصدير البيانات الصحية. يرتبط كل إذن أدناه مباشرةً ببيانات يقرأها التطبيق من Health Connect، ولا يصدّرها إلا إلى الوجهة التي تختارها. تبقى عمليات التصدير إلى المجلد في مساحة تخزين محلية أو مدعومة من موفّر. إذا اخترت «نقطة نهاية API» صراحةً، تُرسل السجلات مباشرةً إلى عنوان URL الذي تضبطه عبر HTTP أو HTTPS؛ ولا يكون النقل عبر HTTP مشفّرًا. وإذا وصّلت Direct CLI مقترنًا صراحةً، تُرسل السجلات إلى ذلك الكمبيوتر عبر اتصال مشفّر ومصادق عليه. لا تُصدّر موارد السجل الصحي الشخصي إلا عند تحديد المقياس المعني ومنح أذوناته. يُستخدم الوصول إلى السجل في عمليات التصدير اليدوية الكبيرة، ولا يُستخدم الوصول في الخلفية إلا عند تفعيل عمليات التصدير المجدولة.</string>
+    <string name="privacy_policy_subtitle">Health.md تطبيق لتصدير البيانات الصحية. يرتبط كل إذن أدناه مباشرةً ببيانات يقرأها التطبيق من Health Connect، ولا يصدّرها إلا إلى الوجهة التي تختارها. تبقى عمليات التصدير إلى المجلد في مساحة تخزين محلية أو مدعومة من موفّر. إذا اخترت «نقطة نهاية API» صراحةً، تُرسل السجلات مباشرةً إلى عنوان URL الذي تضبطه عبر HTTP أو HTTPS؛ ولا يكون النقل عبر HTTP مشفّرًا. وإذا ربطت صراحةً CLI المباشر المقترن، تُرسل السجلات إلى ذلك الكمبيوتر عبر اتصال مشفّر ومصادق عليه. لا تُصدّر موارد السجل الصحي الشخصي إلا عند تحديد المقياس المعني ومنح أذوناته. يُستخدم الوصول إلى السجل في عمليات التصدير اليدوية الكبيرة، ولا يُستخدم الوصول في الخلفية إلا عند تفعيل عمليات التصدير المجدولة.</string>
     <string name="privacy_category_sleep">النوم</string>
     <string name="privacy_category_sleep_permissions">SleepSession</string>
     <string name="privacy_category_sleep_exports">الحقول المصدّرة: إجمالي ساعات النوم، والنوم العميق، ونوم حركة العين السريعة (REM)، والنوم الخفيف، ومدة الاستيقاظ، والمدة في السرير</string>
@@ -711,7 +711,7 @@
     <string name="privacy_category_heart_exports">الحقول المصدّرة: معدل ضربات القلب أثناء الراحة، ومتوسط/أدنى/أقصى معدل لضربات القلب، ومتوسط معدل ضربات القلب أثناء المشي، وتباين معدل ضربات القلب (HRV)</string>
     <string name="privacy_category_vitals">العلامات الحيوية</string>
     <string name="privacy_category_vitals_permissions">RespiratoryRate, OxygenSaturation, BodyTemperature, BloodPressure, BloodGlucose, BasalBodyTemperature, SkinTemperature</string>
-    <string name="privacy_category_vitals_exports">الحقول المصدّرة: معدل التنفس، وأكسجين الدم، ودرجة حرارة الجسم، وضغط الدم (الانقباضي/الانبساطي)، وغلوكوز الدم، ودرجة حرارة الجسم الأساسية، ودرجة حرارة الجلد</string>
+    <string name="privacy_category_vitals_exports">الحقول المصدّرة: معدل التنفس، وأكسجين الدم، ودرجة حرارة الجسم، وضغط الدم (الانقباضي/الانبساطي)، وسكر الدم، ودرجة حرارة الجسم الأساسية، ودرجة حرارة الجلد</string>
     <string name="privacy_category_body">الجسم</string>
     <string name="privacy_category_body_permissions">Weight, Height, BodyFat, LeanBodyMass, BodyWaterMass, BoneMass</string>
     <string name="privacy_category_body_exports">الحقول المصدّرة: الوزن، الطول، مؤشر كتلة الجسم (BMI)، نسبة الدهون في الجسم، كتلة الجسم الخالية من الدهون، كتلة الماء في الجسم، كتلة العظام</string>
@@ -735,8 +735,8 @@
     <string name="privacy_category_background_exports">يُستخدم فقط عند تفعيل عمليات التصدير المجدولة كي يتمكن Health.md من قراءة بيانات يوم أمس من Health Connect في الخلفية وكتابتها في مجلد التصدير المحلي الذي حددته</string>
     <string name="privacy_category_history">الوصول إلى البيانات الصحية التاريخية</string>
     <string name="privacy_category_history_permissions">READ_HEALTH_DATA_HISTORY</string>
-    <string name="privacy_category_history_exports">يُستخدم فقط لعمليات التصدير اليدوية الكبيرة، مثل 90 يومًا أو كل المدة، كي يتمكن Health.md من قراءة بيانات Health Connect الأقدم من النافذة القياسية البالغة 30 يومًا</string>
-    <string name="privacy_policy_direct_cli">لا تحدث عمليات تصدير Direct CLI إلا بعد أن تقرن جهازك بالكمبيوتر وتتصل به صراحةً. تُرسل السجلات الصحية عبر اتصال مشفّر ومصادق عليه، وتُحفظ بصورة خاصة لإتاحة استئناف النقل لمدة لا تتجاوز سبعة أيام، وتُحذف قبل ذلك إذا ألغيت العملية أو نسيت الاقتران.</string>
+    <string name="privacy_category_history_exports">يُستخدم فقط لعمليات التصدير اليدوية الكبيرة، مثل 90 يومًا أو كل الأوقات، كي يتمكن Health.md من قراءة بيانات Health Connect الأقدم من النافذة القياسية البالغة 30 يومًا</string>
+    <string name="privacy_policy_direct_cli">لا تتم عمليات تصدير CLI المباشر إلا بعد أن تقرن جهازك بالكمبيوتر وتتصل به صراحةً. تُرسل السجلات الصحية عبر اتصال مشفّر ومصادق عليه، وتُحفظ بصورة خاصة لإتاحة استئناف النقل لمدة لا تتجاوز سبعة أيام، وتُحذف قبل ذلك إذا ألغيت العملية أو نسيت الاقتران.</string>
     <string name="privacy_policy_footer">لا يجمع هذا الإصدار تحليلات استخدام مخصصة أو بيانات إسناد الإعلانات. للمشتريات والجدولة والخدمات الاختيارية إفصاحات خصوصية منفصلة.</string>
     <string name="section_export_type">نوع التصدير</string>
     <string name="export_type_compatibility">تصدير التوافق</string>
@@ -747,7 +747,7 @@
     <string name="raw_snapshot_about_body">تلتقط اللقطة كل حقل تتيحه API الخاصة بالموفّر المحدد. ولا تُجرى القراءات ضمن معاملة واحدة، لذا قد تتغير البيانات أثناء التصدير. لا يمكن أن تتضمن اللقطات السجلات المحذوفة أو التي يتعذر الوصول إليها، أو وحدات الإدخال الأصلية غير المتاحة عبر API، أو الحقول التي لا يعرفها هذا الإصدار من التطبيق.</string>
     <string name="raw_snapshot_format_title">صيغة اللقطة</string>
     <string name="raw_snapshot_format_json">JSON</string>
-    <string name="raw_snapshot_format_json_description">مستند JSON معياري واحد يضم الترويسة والسجلات والمشكلات والبيان</string>
+    <string name="raw_snapshot_format_json_description">مستند JSON مرجعي واحد يضم الترويسة والسجلات والمشكلات والبيان</string>
     <string name="raw_snapshot_format_ndjson">NDJSON</string>
     <string name="raw_snapshot_format_ndjson_description">مغلّف متدفق محدد بأسطر جديدة للقطات الكبيرة</string>
     <string name="raw_snapshot_one_artifact_note">ينفّذ كل إجراء تصدير قراءة واحدة من المصدر وينشئ ملفًا ناتجًا واحدًا بالصيغة المحددة.</string>
@@ -761,7 +761,7 @@
     <string name="raw_snapshot_routes_description">قد تكشف مسارات التمرين مواقع دقيقة للمنزل والعمل والسفر. وقد يتطلب Health Connect موافقة منفصلة على المسارات.</string>
     <string name="raw_snapshot_immutable_destination_note">اللقطات الخام غير قابلة للتغيير، وهي عمليات تصدير بملف ناتج واحد لكل نطاق تُكتب ضمن health/raw (أو ضمن subfolder/raw الذي ضبطته). ولا تنطبق عليها قوالب أسماء الملفات اليومية أو أوضاع الإلحاق أو التحديث أو الاستبدال.</string>
     <string name="raw_snapshot_provider_unsupported">لا يوفّر هذا الموفّر محوّل API أصليًا للبيانات الخام. اختر Health Connect أو Fitbit أو Withings أو Oura أو WHOOP، أو انتقل إلى تصدير التوافق.</string>
-    <string name="raw_snapshot_selection_required">حدّد مقياسًا صحيًا واحدًا على الأقل، أو اختر جميع البيانات المدعومة والمصرّح بها.</string>
+    <string name="raw_snapshot_selection_required">حدّد مقياسًا صحيًا واحدًا على الأقل، أو اختر «جميع البيانات المدعومة والمصرّح بها».</string>
     <string name="raw_snapshot_https_required">تتطلب لقطات API الخام نقطة نهاية HTTPS.</string>
     <string name="raw_snapshot_partial_label">لقطة خام جزئية</string>
     <string name="raw_snapshot_cancelled_label">أُلغيت اللقطة الخام</string>
@@ -803,12 +803,12 @@
     <string name="onboarding_packs_select_all">تحديد الكل</string>
     <string name="onboarding_packs_deselect_all">إلغاء تحديد الكل</string>
     <plurals name="onboarding_packs_selected">
-        <item quantity="zero">%1$d من %2$d حزمة</item>
-        <item quantity="one">%1$d من %2$d حزمة</item>
-        <item quantity="two">%1$d من %2$d حزمتين</item>
-        <item quantity="few">%1$d من %2$d حزم</item>
-        <item quantity="many">%1$d من %2$d حزمة</item>
-        <item quantity="other">%1$d من %2$d حزمة</item>
+        <item quantity="zero">الحزم: %1$d من %2$d</item>
+        <item quantity="one">الحزم: %1$d من %2$d</item>
+        <item quantity="two">الحزم: %1$d من %2$d</item>
+        <item quantity="few">الحزم: %1$d من %2$d</item>
+        <item quantity="many">الحزم: %1$d من %2$d</item>
+        <item quantity="other">الحزم: %1$d من %2$d</item>
     </plurals>
     <string name="onboarding_packs_none">اختر حزمة واحدة على الأقل</string>
     <string name="onboarding_packs_next_hint">سيطلب Health Connect الإذن بعد ذلك</string>
@@ -830,11 +830,11 @@
         <item quantity="other">تم تحديد %d مقياس</item>
     </plurals>
     <string name="onboarding_pack_sleep">النوم والتعافي</string>
-    <string name="onboarding_pack_sleep_detail">المراحل، وتقلّب نبض القلب، ونبض الراحة</string>
+    <string name="onboarding_pack_sleep_detail">المراحل، وHRV، ونبض الراحة</string>
     <string name="onboarding_pack_activity">النشاط</string>
     <string name="onboarding_pack_activity_detail">الخطوات، والطاقة، والتمارين، والتدريبات</string>
     <string name="onboarding_pack_heart">القلب</string>
-    <string name="onboarding_pack_heart_detail">نبض القلب، وأكسجين الدم، وضغط الدم</string>
+    <string name="onboarding_pack_heart_detail">معدل ضربات القلب، وأكسجين الدم، وضغط الدم</string>
     <string name="onboarding_pack_body">الجسم</string>
     <string name="onboarding_pack_body_detail">الوزن، ودهون الجسم، ومؤشر كتلة الجسم، والكتلة الخالية من الدهون</string>
     <string name="onboarding_pack_mind">العقل</string>
@@ -885,7 +885,7 @@
     <string name="onboarding_note_title_lead">أسبوعك،</string>
     <string name="onboarding_note_title_accent">في ملاحظات.</string>
     <plurals name="onboarding_note_ready">
-        <item quantity="zero">لا توجد ملاحظات جاهزة (%d). انقر على يوم لمعاينته.</item>
+        <item quantity="zero">%d ملاحظة جاهزة. انقر على يوم لمعاينته.</item>
         <item quantity="one">ملاحظة واحدة جاهزة (%d). انقر على يوم لمعاينته.</item>
         <item quantity="two">ملاحظتان جاهزتان (%d). انقر على يوم لمعاينته.</item>
         <item quantity="few">%d ملاحظات جاهزة. انقر على يوم لمعاينته.</item>
@@ -942,11 +942,11 @@
     <string name="onboarding_daily_nothing_saved">اكتمل الإعداد، ولم يُصدَّر شيء بعد</string>
     <string name="onboarding_daily_title">هل تريد جعلها يومية؟</string>
     <string name="onboarding_daily_body">كل صباح، يكتب Health.md ملاحظة الأمس، فتبقى خزنتك محدّثة دون فتح التطبيق.</string>
-    <string name="onboarding_daily_sentence">كل صباح في %1$s، اكتب ملاحظة الأمس إلى %2$s</string>
+    <string name="onboarding_daily_sentence">كل صباح عند %1$s، اكتب ملاحظة الأمس إلى %2$s</string>
     <string name="onboarding_daily_destination_fallback">مجلدك</string>
     <string name="onboarding_daily_timeline_today">اليوم · اسمح بالوصول في الخلفية وابدأ الفترة التجريبية المجانية</string>
     <string name="onboarding_daily_timeline_reminder">اليوم 5 · تذكير قبل تحصيل الرسوم</string>
-    <string name="onboarding_daily_timeline_billing">اليوم 7 · تحصيل %1$s ما لم تُلغِ</string>
+    <string name="onboarding_daily_timeline_billing">اليوم 7 · تُحصَّل %1$s ما لم تُلغِ</string>
     <string name="onboarding_daily_start_trial">ابدأ تجربة مجانية لمدة 7 أيام</string>
     <string name="onboarding_daily_not_now">ليس الآن، سأصدّر يدويًا</string>
     <string name="onboarding_daily_cancel_anytime">يمكنك الإلغاء في أي وقت من Google Play › الاشتراكات.</string>
@@ -964,10 +964,10 @@
     <string name="endpoint_sheet_url_help">استخدم URL الكامل لخادمك. لا يرسل Health.md إلا إلى هذا العنوان.</string>
     <string name="endpoint_sheet_url_invalid">أدخل URL صالحًا يبدأ بـ https://.</string>
     <string name="endpoint_sheet_url_duplicate">سبق أن حفظت نقطة نهاية بهذا الـ URL.</string>
-    <string name="endpoint_sheet_token">رمز bearer (اختياري)</string>
+    <string name="endpoint_sheet_token">رمز Bearer (اختياري)</string>
     <string name="endpoint_sheet_token_saved">الرمز المحفوظ (اتركه فارغًا للإبقاء عليه)</string>
     <string name="endpoint_sheet_token_help">يُشفَّر على هذا الهاتف باستخدام Android Keystore.</string>
-    <string name="endpoint_sheet_token_invalid">أدخل رمز bearer صالحًا أو قيمة Authorization صالحة.</string>
+    <string name="endpoint_sheet_token_invalid">أدخل رمز Bearer صالحًا أو قيمة Authorization صالحة.</string>
     <string name="endpoint_sheet_show_token">إظهار الرمز</string>
     <string name="endpoint_sheet_hide_token">إخفاء الرمز</string>
     <string name="endpoint_sheet_remove_token">إزالة الرمز المحفوظ</string>
@@ -1019,20 +1019,20 @@
         <item quantity="many">تكتب %1$d مقياسًا إلى %2$s</item>
         <item quantity="other">تكتب %1$d مقياس إلى %2$s</item>
     </plurals>
-    <string name="automations_daily_off">يوميًا في %1$s، متوقفة</string>
+    <string name="automations_daily_off">يوميًا عند %1$s، متوقفة</string>
     <string name="automations_needs_subscription">تحتاج الملاحظات التلقائية إلى اشتراك</string>
     <string name="automations_try_free">جرّب مجانًا</string>
     <string name="export_failure_paywall_label">يلزم إلغاء القفل</string>
     <string name="export_guidance_paywall">تتطلب عمليات التصدير المجدولة تجربة أو اشتراكًا نشطًا أو وصولًا مدى الحياة. افتح شاشة الشراء لعرض خيارات الوصول.</string>
-    <string name="export_source_retry">أعد المحاولة</string>
+    <string name="export_source_retry">إعادة المحاولة</string>
     <string name="export_source_shortcut">الاختصار</string>
     <string name="export_source_remote">عن بُعد</string>
     <string name="schedule_unlock_required_title">إلغاء قفل عمليات التصدير المجدولة</string>
-    <string name="schedule_unlock_required_body">تتضمن عمليات التصدير اليدوية 5 مرات مجانية. وتصبح عمليات التصدير التلقائية المجدولة متاحة مع إلغاء القفل الدائم لمرة واحدة.</string>
-    <string name="schedule_unlock_required_short">قم بإلغاء قفل Health.md لتمكين عمليات التصدير المجدولة.</string>
+    <string name="schedule_unlock_required_body">تتطلب عمليات التصدير اليدوية والمجدولة تجربة أو اشتراكًا نشطًا أو خطة مدى الحياة.</string>
+    <string name="schedule_unlock_required_short">ألغِ قفل Health.md لتفعيل عمليات التصدير المجدولة.</string>
     <string name="export_folder_root_label">مجلد التصدير</string>
-    <string name="history_clear_title">هل تريد محو سجل التصدير؟</string>
-    <string name="history_clear_body">يؤدي هذا إلى إزالة كافة إدخالات سجل التصدير المحلي. لا يتم حذف الملفات المصدرة.</string>
+    <string name="history_clear_title">مسح سجل التصدير؟</string>
+    <string name="history_clear_body">يؤدي هذا إلى إزالة كل إدخالات سجل التصدير المحلي. لا تُحذف الملفات المصدّرة.</string>
     <string name="history_detail_title">تفاصيل التصدير</string>
     <string name="history_detail_source">المصدر</string>
     <string name="history_detail_profile">ملف التصدير</string>
@@ -1060,33 +1060,33 @@
     <string name="frontmatter_type_key">مفتاح النوع</string>
     <string name="frontmatter_type_value">قيمة النوع</string>
     <string name="frontmatter_custom_fields_section">الحقول المخصصة الثابتة</string>
-    <string name="frontmatter_placeholder_fields_section">حقول العناصر النائبة</string>
+    <string name="frontmatter_placeholder_fields_section">الحقول النائبة</string>
     <string name="frontmatter_metric_fields_section">حقول المقاييس</string>
     <string name="frontmatter_field_key">مفتاح</string>
     <string name="frontmatter_field_value">القيمة</string>
     <string name="frontmatter_placeholder_value">عنصر نائب فارغ</string>
     <string name="frontmatter_output_key">مفتاح الإخراج</string>
     <string name="search">بحث</string>
-    <string name="enabled">ممكّن</string>
+    <string name="enabled">مفعّل</string>
     <string name="disabled">معطّل</string>
 
     <!-- Canonical localization additions -->
-    <string name="direct_cli_title">Direct CLI</string>
+    <string name="direct_cli_title">CLI المباشر</string>
     <string name="direct_cli_intro_title">عمليات تصدير سطح المكتب المشفّرة</string>
     <string name="direct_cli_intro_body">ينتظر CLI الاتصالات على جهاز الكمبيوتر لديك. يتصل Health.md به مباشرةً ويرسل التصدير من دون وسيط سحابي.</string>
     <string name="direct_cli_pair_step_run">1. على جهاز الكمبيوتر، شغّل:</string>
-    <string name="direct_cli_pair_step_enter">2. امسح رمز QR العام أدناه، أو أدخل عنوان الكمبيوتر والمنفذ ورمز الاقتران المشترك المكوّن من 20 رقمًا.</string>
+    <string name="direct_cli_pair_step_enter">أو أدخل عنوان الكمبيوتر والمنفذ والرمز المشترك المكوّن من 20 رقمًا يدويًا.</string>
     <string name="direct_cli_scan_qr">مسح رمز QR للاقتران</string>
     <string name="direct_cli_camera_unavailable">المسح بالكاميرا غير متاح. اسمح بالوصول إلى الكاميرا إن أمكن، أو أدخل العنوان والمنفذ والرمز يدويًا.</string>
-    <string name="direct_cli_invalid_qr">هذا ليس رمز QR صالحًا لاقتران Health.md Direct CLI.</string>
+    <string name="direct_cli_invalid_qr">هذا ليس رمز QR صالحًا لاقتران CLI المباشر في Health.md.</string>
     <string name="direct_cli_scan_qr_hint">وجّه الكاميرا إلى رمز QR الذي يعرضه healthmd direct pair.</string>
     <string name="direct_cli_computer_address">عنوان الكمبيوتر</string>
     <string name="direct_cli_port">المنفذ</string>
-    <string name="direct_cli_pairing_code">رمز الاقتران</string>
+    <string name="direct_cli_pairing_code">رمز الاقتران المكوّن من 20 رقمًا</string>
     <string name="direct_cli_pair_button">الاقتران بـ CLI</string>
     <string name="direct_cli_paired_listener">مقترن بـ %1$s</string>
     <string name="direct_cli_save_address">حفظ العنوان</string>
-    <string name="direct_cli_export_instruction">شغّل أمر تصدير على جهاز الكمبيوتر، ثم اضغط على «اتصال»:</string>
+    <string name="direct_cli_export_instruction">شغّل أمر تصدير على جهاز الكمبيوتر، ثم انقر على «اتصال»:</string>
     <string name="direct_cli_connect">اتصال</string>
     <string name="direct_cli_disconnect">قطع الاتصال</string>
     <string name="direct_cli_forget">نسيان CLI المقترن</string>
@@ -1097,14 +1097,14 @@
     <string name="direct_cli_status_connected">متصل بـ %1$s</string>
     <string name="direct_cli_status_transferring">جارٍ نقل %1$s من %2$s</string>
     <string name="direct_cli_status_paired">مقترن بـ %1$s.</string>
-    <string name="direct_cli_status_session_finished">انتهت جلسة Direct CLI.</string>
+    <string name="direct_cli_status_session_finished">انتهت جلسة CLI المباشر.</string>
     <string name="direct_cli_status_export_completed">اكتمل تصدير Android.</string>
     <string name="direct_cli_status_export_cancelled">أُلغي تصدير Android.</string>
     <string name="direct_cli_failure_connection">تعذّر الاتصال بـ Health.md CLI. تأكد من أنه في وضع الاستماع، ثم أعد المحاولة.</string>
-    <string name="direct_cli_failure_timeout">بلغت جلسة Direct CLI المهلة الزمنية التي يفرضها Android.</string>
-    <string name="direct_cli_failure_quota">تم بلوغ حد التصدير المجاني.</string>
+    <string name="direct_cli_failure_timeout">بلغت جلسة CLI المباشر المهلة الزمنية التي يفرضها Android.</string>
+    <string name="direct_cli_failure_quota">يلزم وجود تجربة أو اشتراك نشط أو خطة مدى الحياة.</string>
     <string name="direct_cli_failure_provider_range">يتطلب تصدير البيانات الخام من الموفّر نطاقًا محددًا لا يتجاوز 366 يومًا.</string>
-    <string name="direct_cli_failure_profile_not_found">The referenced export profile does not exist on this device.</string>
+    <string name="direct_cli_failure_profile_not_found">ملف التصدير المشار إليه غير موجود على هذا الجهاز.</string>
     <string name="direct_cli_failure_source_unavailable">موفّر الصحة المطلوب غير متاح على هذا الجهاز.</string>
     <string name="direct_cli_failure_health_access">يلزم السماح بالوصول إلى البيانات الصحية على جهاز Android.</string>
     <string name="direct_cli_failure_device_locked">افتح قفل جهاز Android قبل تصدير البيانات الصحية.</string>
@@ -1113,12 +1113,12 @@
     <string name="direct_cli_failure_spool_missing">نسخة التصدير المحفوظة مؤقتًا غير موجودة، ويجب بدء التصدير من جديد.</string>
     <string name="direct_cli_failure_export">تعذّر إكمال تصدير Android بأمان.</string>
     <string name="direct_cli_notification_waiting">بانتظار Health.md CLI</string>
-    <string name="direct_cli_notification_idle">Direct CLI غير نشط</string>
+    <string name="direct_cli_notification_idle">CLI المباشر غير نشط</string>
     <string name="direct_cli_notification_pairing">جارٍ الاقتران مع Health.md CLI</string>
     <string name="direct_cli_notification_connecting">جارٍ الاتصال بـ Health.md CLI</string>
     <string name="direct_cli_notification_transferring">جارٍ نقل تصدير البيانات الصحية من Android</string>
-    <string name="direct_cli_notification_title">Health.md Direct CLI</string>
-    <string name="direct_cli_notification_channel_name">تصديرات Direct CLI</string>
+    <string name="direct_cli_notification_title">CLI المباشر في Health.md</string>
+    <string name="direct_cli_notification_channel_name">عمليات تصدير CLI المباشر</string>
     <string name="direct_cli_notification_channel_description">اتصال تصدير مباشر مشفّر وتقدّم النقل</string>
     <string name="api_export_target_title">وجهة التصدير</string>
     <string name="api_export_section_endpoint">نقطة النهاية</string>
@@ -1174,12 +1174,12 @@
     <string name="api_export_literal_http">HTTP</string>
     <string name="api_export_literal_https">HTTPS</string>
     <plurals name="api_export_error_header_count">
-        <item quantity="zero">لا تضبط أي رؤوس طلب (%1$d).</item>
-        <item quantity="one">اضبط رأس طلب واحدًا كحد أقصى (%1$d).</item>
-        <item quantity="two">اضبط رأسي طلب كحد أقصى (%1$d).</item>
-        <item quantity="few">اضبط %1$d رؤوس طلب كحد أقصى.</item>
-        <item quantity="many">اضبط %1$d رأس طلب كحد أقصى.</item>
-        <item quantity="other">اضبط %1$d رأس طلب كحد أقصى.</item>
+        <item quantity="zero">اضبط رؤوس طلب لا يزيد عددها على %1$d.</item>
+        <item quantity="one">اضبط رؤوس طلب لا يزيد عددها على %1$d.</item>
+        <item quantity="two">اضبط رؤوس طلب لا يزيد عددها على %1$d.</item>
+        <item quantity="few">اضبط رؤوس طلب لا يزيد عددها على %1$d.</item>
+        <item quantity="many">اضبط رؤوس طلب لا يزيد عددها على %1$d.</item>
+        <item quantity="other">اضبط رؤوس طلب لا يزيد عددها على %1$d.</item>
     </plurals>
     <string name="settings_direct_cli_subtitle">اقترن بـ CLI على سطح المكتب لإجراء عمليات تصدير مشفّرة متوافقة مع iOS أو Android.</string>
     <string name="health_provider_health_connect_summary">مركز البيانات الصحية الافتراضي في Android لعمليات تصدير تحافظ على الخصوصية وتُجرى على الجهاز.</string>
@@ -1225,7 +1225,7 @@
     <string name="history_retry_raw_failed">فشلت إعادة محاولة اللقطة الخام. راجع سجل التصدير للتفاصيل.</string>
     <string name="history_warning_details_unavailable">تفاصيل التحذير غير متاحة.</string>
     <string name="schedule_decrease_hour">تقليل الساعة</string>
-    <string name="schedule_decrease_lookback_days">تقليل عدد الأيام السابقة</string>
+    <string name="schedule_decrease_lookback_days">تقليل أيام فترة الرجوع</string>
     <string name="schedule_decrease_minute">تقليل الدقيقة</string>
     <string name="schedule_destination_not_ready_title">وجهة التصدير غير جاهزة</string>
     <string name="schedule_error_api_required">اضبط نقطة نهاية API قبل تفعيل الجدولة.</string>
@@ -1235,7 +1235,7 @@
     <string name="schedule_error_invalid_headers">أدخِل رؤوس طلب صالحة، اسمًا وقيمة في كل سطر.</string>
     <string name="schedule_error_save_api_settings">تعذّر حفظ إعدادات طلب API بأمان.</string>
     <string name="schedule_increase_hour">زيادة الساعة</string>
-    <string name="schedule_increase_lookback_days">زيادة عدد الأيام السابقة</string>
+    <string name="schedule_increase_lookback_days">زيادة أيام فترة الرجوع</string>
     <string name="schedule_increase_minute">زيادة الدقيقة</string>
     <string name="schedule_next_export_datetime">%1$s عند %2$s</string>
     <string name="schedule_target_api_configured">إرسال JSON بطريقة POST إلى %1$s</string>
@@ -1245,20 +1245,20 @@
     <string name="schedule_toggle_time_period">التبديل بين ص وم</string>
     <string name="scheduled_recovery_result_summary">%1$s %2$s</string>
     <plurals name="export_notification_days_exported">
-        <item quantity="zero">لم تُحدَّد أيام للتصدير (%1$d/%2$d) لـ %3$s</item>
-        <item quantity="one">تم تصدير %1$d من يوم واحد (%2$d) لـ %3$s</item>
-        <item quantity="two">تم تصدير %1$d من يومين (%2$d) لـ %3$s</item>
-        <item quantity="few">تم تصدير %1$d من %2$d أيام لـ %3$s</item>
-        <item quantity="many">تم تصدير %1$d من %2$d يومًا لـ %3$s</item>
-        <item quantity="other">تم تصدير %1$d من %2$d يوم لـ %3$s</item>
+        <item quantity="zero">الأيام المُصدَّرة لـ %3$s: %1$d/%2$d</item>
+        <item quantity="one">الأيام المُصدَّرة لـ %3$s: %1$d/%2$d</item>
+        <item quantity="two">الأيام المُصدَّرة لـ %3$s: %1$d/%2$d</item>
+        <item quantity="few">الأيام المُصدَّرة لـ %3$s: %1$d/%2$d</item>
+        <item quantity="many">الأيام المُصدَّرة لـ %3$s: %1$d/%2$d</item>
+        <item quantity="other">الأيام المُصدَّرة لـ %3$s: %1$d/%2$d</item>
     </plurals>
     <plurals name="history_detail_exported_days">
-        <item quantity="zero">لا أيام (%1$d/%2$d)</item>
-        <item quantity="one">يوم واحد (%1$d/%2$d)</item>
-        <item quantity="two">يومان (%1$d/%2$d)</item>
-        <item quantity="few">%1$d/%2$d أيام</item>
-        <item quantity="many">%1$d/%2$d يومًا</item>
-        <item quantity="other">%1$d/%2$d يوم</item>
+        <item quantity="zero">الأيام: %1$d/%2$d</item>
+        <item quantity="one">الأيام: %1$d/%2$d</item>
+        <item quantity="two">الأيام: %1$d/%2$d</item>
+        <item quantity="few">الأيام: %1$d/%2$d</item>
+        <item quantity="many">الأيام: %1$d/%2$d</item>
+        <item quantity="other">الأيام: %1$d/%2$d</item>
     </plurals>
     <plurals name="history_detail_file_count">
         <item quantity="zero">لا ملفات (%1$d)</item>
@@ -1269,20 +1269,20 @@
         <item quantity="other">%1$d ملف</item>
     </plurals>
     <plurals name="history_failed_date_sample_more">
-        <item quantity="zero">التواريخ التي فشل تصديرها: %1$s، لا تواريخ إضافية (%2$d)</item>
-        <item quantity="one">التواريخ التي فشل تصديرها: %1$s، وتاريخ إضافي واحد (%2$d)</item>
-        <item quantity="two">التواريخ التي فشل تصديرها: %1$s، وتاريخان إضافيان (%2$d)</item>
-        <item quantity="few">التواريخ التي فشل تصديرها: %1$s، و%2$d تواريخ إضافية</item>
-        <item quantity="many">التواريخ التي فشل تصديرها: %1$s، و%2$d تاريخًا إضافيًا</item>
-        <item quantity="other">التواريخ التي فشل تصديرها: %1$s، و%2$d تاريخ إضافي</item>
+        <item quantity="zero">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="one">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="two">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="few">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="many">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="other">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
     </plurals>
     <plurals name="history_more_items">
-        <item quantity="zero">لا عناصر إضافية (%1$d)</item>
-        <item quantity="one">عنصر إضافي واحد (%1$d)</item>
-        <item quantity="two">عنصران إضافيان (%1$d)</item>
-        <item quantity="few">%1$d عناصر إضافية</item>
-        <item quantity="many">%1$d عنصرًا إضافيًا</item>
-        <item quantity="other">%1$d عنصر إضافي</item>
+        <item quantity="zero">+%1$d أخرى</item>
+        <item quantity="one">+%1$d أخرى</item>
+        <item quantity="two">+%1$d أخرى</item>
+        <item quantity="few">+%1$d أخرى</item>
+        <item quantity="many">+%1$d أخرى</item>
+        <item quantity="other">+%1$d أخرى</item>
     </plurals>
     <plurals name="history_retry_failed_dates">
         <item quantity="zero">انتهت إعادة المحاولة بلا تواريخ فشل تصديرها (%1$d).</item>
@@ -1301,12 +1301,12 @@
         <item quantity="other">%1$d تاريخ فشل تصديره</item>
     </plurals>
     <plurals name="raw_snapshot_diagnostics_incomplete_count">
-        <item quantity="zero">لا إجراءات غير مكتملة للقطة (%1$d)</item>
-        <item quantity="one">إجراء واحد غير مكتمل للقطة (%1$d)</item>
-        <item quantity="two">إجراءان غير مكتملين للقطة (%1$d)</item>
-        <item quantity="few">%1$d إجراءات غير مكتملة للقطة</item>
-        <item quantity="many">%1$d إجراء غير مكتمل للقطة</item>
-        <item quantity="other">%1$d إجراء غير مكتمل للقطة</item>
+        <item quantity="zero">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="one">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="two">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="few">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="many">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="other">إجراءات اللقطة غير المكتملة: %1$d</item>
     </plurals>
     <plurals name="schedule_cadence_unit_days">
         <item quantity="zero">يوم</item>
@@ -1349,12 +1349,12 @@
         <item quantity="other">يصدّر كل تشغيل بيانات %1$d يوم سابق حتى أمس.</item>
     </plurals>
     <plurals name="scheduled_recovery_result_exported_dates">
-        <item quantity="zero">لم تصدّر عملية الاستعادة أي تواريخ (%1$d/%2$d).</item>
-        <item quantity="one">صدّرت عملية الاستعادة %1$d من تاريخ واحد (%2$d).</item>
-        <item quantity="two">صدّرت عملية الاستعادة %1$d من تاريخين (%2$d).</item>
-        <item quantity="few">صدّرت عملية الاستعادة %1$d من %2$d تواريخ.</item>
-        <item quantity="many">صدّرت عملية الاستعادة %1$d من %2$d تاريخًا.</item>
-        <item quantity="other">صدّرت عملية الاستعادة %1$d من %2$d تاريخ.</item>
+        <item quantity="zero">صدّرت عملية الاستعادة %1$d من أصل %2$d من التواريخ.</item>
+        <item quantity="one">صدّرت عملية الاستعادة %1$d من أصل %2$d من التواريخ.</item>
+        <item quantity="two">صدّرت عملية الاستعادة %1$d من أصل %2$d من التواريخ.</item>
+        <item quantity="few">صدّرت عملية الاستعادة %1$d من أصل %2$d من التواريخ.</item>
+        <item quantity="many">صدّرت عملية الاستعادة %1$d من أصل %2$d من التواريخ.</item>
+        <item quantity="other">صدّرت عملية الاستعادة %1$d من أصل %2$d من التواريخ.</item>
     </plurals>
     <plurals name="scheduled_recovery_result_pending_dates">
         <item quantity="zero">لا تبقى تواريخ معلّقة (%1$d).</item>
@@ -1417,36 +1417,36 @@
     <string name="folder_organization_by_year_month_label">حسب السنة/الشهر</string>
     <string name="folder_organization_flat_preview">لا توجد مجلدات تلقائية حسب التاريخ</string>
     <plurals name="export_progress_state_days">
-        <item quantity="zero">لا توجد أيام للتصدير (%1$d من %2$d)</item>
-        <item quantity="one">تم تصدير %1$d من يوم واحد (%2$d)</item>
-        <item quantity="two">تم تصدير %1$d من يومين (%2$d)</item>
-        <item quantity="few">تم تصدير %1$d من %2$d أيام</item>
-        <item quantity="many">تم تصدير %1$d من %2$d يومًا</item>
-        <item quantity="other">تم تصدير %1$d من %2$d يوم</item>
+        <item quantity="zero">الأيام المُصدَّرة: %1$d من %2$d</item>
+        <item quantity="one">الأيام المُصدَّرة: %1$d من %2$d</item>
+        <item quantity="two">الأيام المُصدَّرة: %1$d من %2$d</item>
+        <item quantity="few">الأيام المُصدَّرة: %1$d من %2$d</item>
+        <item quantity="many">الأيام المُصدَّرة: %1$d من %2$d</item>
+        <item quantity="other">الأيام المُصدَّرة: %1$d من %2$d</item>
     </plurals>
     <plurals name="export_progress_state_days_with_date">
-        <item quantity="zero">لا توجد أيام للتصدير (%1$d من %2$d). التاريخ الحالي: %3$s</item>
-        <item quantity="one">تم تصدير %1$d من يوم واحد (%2$d). التاريخ الحالي: %3$s</item>
-        <item quantity="two">تم تصدير %1$d من يومين (%2$d). التاريخ الحالي: %3$s</item>
-        <item quantity="few">تم تصدير %1$d من %2$d أيام. التاريخ الحالي: %3$s</item>
-        <item quantity="many">تم تصدير %1$d من %2$d يومًا. التاريخ الحالي: %3$s</item>
-        <item quantity="other">تم تصدير %1$d من %2$d يوم. التاريخ الحالي: %3$s</item>
+        <item quantity="zero">الأيام المُصدَّرة: %1$d من %2$d. التاريخ الحالي: %3$s</item>
+        <item quantity="one">الأيام المُصدَّرة: %1$d من %2$d. التاريخ الحالي: %3$s</item>
+        <item quantity="two">الأيام المُصدَّرة: %1$d من %2$d. التاريخ الحالي: %3$s</item>
+        <item quantity="few">الأيام المُصدَّرة: %1$d من %2$d. التاريخ الحالي: %3$s</item>
+        <item quantity="many">الأيام المُصدَّرة: %1$d من %2$d. التاريخ الحالي: %3$s</item>
+        <item quantity="other">الأيام المُصدَّرة: %1$d من %2$d. التاريخ الحالي: %3$s</item>
     </plurals>
     <plurals name="export_progress_state_raw">
-        <item quantity="zero">لا توجد إجراءات لقطة (%1$d/%2$d) للنطاق من %3$s إلى %4$s</item>
-        <item quantity="one">اكتمل %1$d/%2$d من إجراء اللقطة للنطاق من %3$s إلى %4$s</item>
-        <item quantity="two">اكتمل %1$d/%2$d من إجرائي اللقطة للنطاق من %3$s إلى %4$s</item>
-        <item quantity="few">اكتمل %1$d/%2$d من إجراءات اللقطة للنطاق من %3$s إلى %4$s</item>
-        <item quantity="many">اكتمل %1$d/%2$d من إجراءات اللقطة للنطاق من %3$s إلى %4$s</item>
-        <item quantity="other">اكتمل %1$d/%2$d من إجراءات اللقطة للنطاق من %3$s إلى %4$s</item>
+        <item quantity="zero">إجراءات اللقطة الخام المكتملة: %1$d من %2$d للنطاق من %3$s إلى %4$s</item>
+        <item quantity="one">إجراءات اللقطة الخام المكتملة: %1$d من %2$d للنطاق من %3$s إلى %4$s</item>
+        <item quantity="two">إجراءات اللقطة الخام المكتملة: %1$d من %2$d للنطاق من %3$s إلى %4$s</item>
+        <item quantity="few">إجراءات اللقطة الخام المكتملة: %1$d من %2$d للنطاق من %3$s إلى %4$s</item>
+        <item quantity="many">إجراءات اللقطة الخام المكتملة: %1$d من %2$d للنطاق من %3$s إلى %4$s</item>
+        <item quantity="other">إجراءات اللقطة الخام المكتملة: %1$d من %2$d للنطاق من %3$s إلى %4$s</item>
     </plurals>
     <plurals name="export_diagnostics_date_list_more_count">
-        <item quantity="zero">التواريخ التي فشل تصديرها: %1$s، لا تواريخ إضافية (%2$d)</item>
-        <item quantity="one">التواريخ التي فشل تصديرها: %1$s، وتاريخ إضافي واحد (%2$d)</item>
-        <item quantity="two">التواريخ التي فشل تصديرها: %1$s، وتاريخان إضافيان (%2$d)</item>
-        <item quantity="few">التواريخ التي فشل تصديرها: %1$s، و%2$d تواريخ إضافية</item>
-        <item quantity="many">التواريخ التي فشل تصديرها: %1$s، و%2$d تاريخًا إضافيًا</item>
-        <item quantity="other">التواريخ التي فشل تصديرها: %1$s، و%2$d تاريخ إضافي</item>
+        <item quantity="zero">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="one">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="two">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="few">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="many">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
+        <item quantity="other">التواريخ الفاشلة: %1$s، +%2$d أخرى</item>
     </plurals>
     <plurals name="export_diagnostics_failed_days">
         <item quantity="zero">لم يفشل تصدير أي يوم (%1$d)</item>
@@ -1481,12 +1481,12 @@
         <item quantity="other">%1$d يوم</item>
     </plurals>
     <plurals name="export_preview_days_previewed">
-        <item quantity="zero">لا أيام (%1$d/%2$d)</item>
-        <item quantity="one">يوم واحد (%1$d/%2$d)</item>
-        <item quantity="two">يومان (%1$d/%2$d)</item>
-        <item quantity="few">%1$d/%2$d أيام</item>
-        <item quantity="many">%1$d/%2$d يومًا</item>
-        <item quantity="other">%1$d/%2$d يوم</item>
+        <item quantity="zero">الأيام: %1$d/%2$d</item>
+        <item quantity="one">الأيام: %1$d/%2$d</item>
+        <item quantity="two">الأيام: %1$d/%2$d</item>
+        <item quantity="few">الأيام: %1$d/%2$d</item>
+        <item quantity="many">الأيام: %1$d/%2$d</item>
+        <item quantity="other">الأيام: %1$d/%2$d</item>
     </plurals>
     <plurals name="export_preview_file_count">
         <item quantity="zero">لا ملفات (%1$d)</item>
@@ -1497,7 +1497,7 @@
         <item quantity="other">%1$d ملف</item>
     </plurals>
     <plurals name="export_preview_limited_days">
-        <item quantity="zero">لا توجد أيام تحتوي على بيانات لمعاينتها (%1$d). وسيُجرى التصدير الكامل لكل تاريخ محدد.</item>
+        <item quantity="zero">تتم معاينة أحدث %1$d يوم يحتوي على بيانات. وسيُجرى التصدير الكامل لكل تاريخ محدد.</item>
         <item quantity="one">تتم معاينة أحدث يوم يحتوي على بيانات (%1$d). وسيُجرى التصدير الكامل لكل تاريخ محدد.</item>
         <item quantity="two">تتم معاينة أحدث يومين يحتويان على بيانات (%1$d). وسيُجرى التصدير الكامل لكل تاريخ محدد.</item>
         <item quantity="few">تتم معاينة أحدث %1$d أيام تحتوي على بيانات. وسيُجرى التصدير الكامل لكل تاريخ محدد.</item>
@@ -1505,36 +1505,36 @@
         <item quantity="other">تتم معاينة أحدث %1$d يوم يحتوي على بيانات. وسيُجرى التصدير الكامل لكل تاريخ محدد.</item>
     </plurals>
     <plurals name="export_progress_days_count">
-        <item quantity="zero">لا أيام (%1$d / %2$d)</item>
-        <item quantity="one">يوم واحد (%1$d / %2$d)</item>
-        <item quantity="two">يومان (%1$d / %2$d)</item>
-        <item quantity="few">%1$d / %2$d أيام</item>
-        <item quantity="many">%1$d / %2$d يومًا</item>
-        <item quantity="other">%1$d / %2$d يوم</item>
+        <item quantity="zero">الأيام: %1$d / %2$d</item>
+        <item quantity="one">الأيام: %1$d / %2$d</item>
+        <item quantity="two">الأيام: %1$d / %2$d</item>
+        <item quantity="few">الأيام: %1$d / %2$d</item>
+        <item quantity="many">الأيام: %1$d / %2$d</item>
+        <item quantity="other">الأيام: %1$d / %2$d</item>
     </plurals>
     <plurals name="export_result_exported_days">
-        <item quantity="zero">لم تُصدَّر أي أيام (%1$d/%2$d)</item>
-        <item quantity="one">تم تصدير %1$d من يوم واحد (%2$d)</item>
-        <item quantity="two">تم تصدير %1$d من يومين (%2$d)</item>
-        <item quantity="few">تم تصدير %1$d من %2$d أيام</item>
-        <item quantity="many">تم تصدير %1$d من %2$d يومًا</item>
-        <item quantity="other">تم تصدير %1$d من %2$d يوم</item>
+        <item quantity="zero">الأيام المُصدَّرة: %1$d/%2$d</item>
+        <item quantity="one">الأيام المُصدَّرة: %1$d/%2$d</item>
+        <item quantity="two">الأيام المُصدَّرة: %1$d/%2$d</item>
+        <item quantity="few">الأيام المُصدَّرة: %1$d/%2$d</item>
+        <item quantity="many">الأيام المُصدَّرة: %1$d/%2$d</item>
+        <item quantity="other">الأيام المُصدَّرة: %1$d/%2$d</item>
     </plurals>
     <plurals name="export_result_uploaded_days">
-        <item quantity="zero">لم تُرفع أي أيام (%1$d/%2$d)</item>
-        <item quantity="one">تم رفع %1$d من يوم واحد (%2$d)</item>
-        <item quantity="two">تم رفع %1$d من يومين (%2$d)</item>
-        <item quantity="few">تم رفع %1$d من %2$d أيام</item>
-        <item quantity="many">تم رفع %1$d من %2$d يومًا</item>
-        <item quantity="other">تم رفع %1$d من %2$d يوم</item>
+        <item quantity="zero">الأيام المرفوعة: %1$d/%2$d</item>
+        <item quantity="one">الأيام المرفوعة: %1$d/%2$d</item>
+        <item quantity="two">الأيام المرفوعة: %1$d/%2$d</item>
+        <item quantity="few">الأيام المرفوعة: %1$d/%2$d</item>
+        <item quantity="many">الأيام المرفوعة: %1$d/%2$d</item>
+        <item quantity="other">الأيام المرفوعة: %1$d/%2$d</item>
     </plurals>
     <plurals name="raw_snapshot_diagnostics_failed_actions">
-        <item quantity="zero">لا إجراءات غير مكتملة للقطة (%1$d)</item>
-        <item quantity="one">إجراء واحد غير مكتمل للقطة (%1$d)</item>
-        <item quantity="two">إجراءان غير مكتملين للقطة (%1$d)</item>
-        <item quantity="few">%1$d إجراءات غير مكتملة للقطة</item>
-        <item quantity="many">%1$d إجراء غير مكتمل للقطة</item>
-        <item quantity="other">%1$d إجراء غير مكتمل للقطة</item>
+        <item quantity="zero">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="one">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="two">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="few">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="many">إجراءات اللقطة غير المكتملة: %1$d</item>
+        <item quantity="other">إجراءات اللقطة غير المكتملة: %1$d</item>
     </plurals>
     <plurals name="raw_snapshot_diagnostics_reason_actions">
         <item quantity="zero">%1$s: لا إجراءات (%2$d)</item>
@@ -1545,26 +1545,26 @@
         <item quantity="other">%1$s: %2$d إجراء</item>
     </plurals>
     <plurals name="raw_snapshot_progress_actions">
-        <item quantity="zero">لا إجراءات للقطة (%1$d / %2$d)</item>
-        <item quantity="one">إجراء واحد للقطة (%1$d / %2$d)</item>
-        <item quantity="two">إجراءان للقطة (%1$d / %2$d)</item>
-        <item quantity="few">%1$d / %2$d إجراءات للقطة</item>
-        <item quantity="many">%1$d / %2$d إجراء للقطة</item>
-        <item quantity="other">%1$d / %2$d إجراء للقطة</item>
+        <item quantity="zero">إجراءات اللقطة: %1$d / %2$d</item>
+        <item quantity="one">إجراءات اللقطة: %1$d / %2$d</item>
+        <item quantity="two">إجراءات اللقطة: %1$d / %2$d</item>
+        <item quantity="few">إجراءات اللقطة: %1$d / %2$d</item>
+        <item quantity="many">إجراءات اللقطة: %1$d / %2$d</item>
+        <item quantity="other">إجراءات اللقطة: %1$d / %2$d</item>
     </plurals>
     <plurals name="raw_snapshot_result_actions">
-        <item quantity="zero">لم تكتمل أي إجراءات لقطة (%1$d/%2$d)</item>
-        <item quantity="one">اكتمل %1$d من إجراء لقطة واحد (%2$d)</item>
-        <item quantity="two">اكتمل %1$d من إجراءين للقطة (%2$d)</item>
-        <item quantity="few">اكتمل %1$d من %2$d إجراءات لقطة</item>
-        <item quantity="many">اكتمل %1$d من %2$d إجراء لقطة</item>
-        <item quantity="other">اكتمل %1$d من %2$d إجراء لقطة</item>
+        <item quantity="zero">إجراءات اللقطة المكتملة: %1$d/%2$d</item>
+        <item quantity="one">إجراءات اللقطة المكتملة: %1$d/%2$d</item>
+        <item quantity="two">إجراءات اللقطة المكتملة: %1$d/%2$d</item>
+        <item quantity="few">إجراءات اللقطة المكتملة: %1$d/%2$d</item>
+        <item quantity="many">إجراءات اللقطة المكتملة: %1$d/%2$d</item>
+        <item quantity="other">إجراءات اللقطة المكتملة: %1$d/%2$d</item>
     </plurals>
 
     <!-- Clinician Report -->
 
     <!-- Clinician Report: locale-pinned, local-only workflow and document vocabulary. -->
-    <string name="clinician_report_title">تقرير للطبيب</string>
+    <string name="clinician_report_title">تقرير الطبيب</string>
     <string name="clinician_report_entry_subtitle">أنشئ ملخصًا صحيًا خاصًا بصيغة PDF لمشاركته مع الطبيب.</string>
     <string name="clinician_report_intro">اختر فترة وقياسات، وعاين ملخصًا واقعيًا، ثم أنشئ ملف PDF بالكامل على هذا الجهاز.</string>
     <string name="clinician_report_period">فترة التقرير</string>
@@ -1597,7 +1597,7 @@
     <string name="clinician_report_metric_resting_heart_rate">معدل ضربات القلب أثناء الراحة</string>
     <string name="clinician_report_metric_heart_rate">معدل ضربات القلب</string>
     <string name="clinician_report_metric_weight">الوزن</string>
-    <string name="clinician_report_metric_blood_glucose">غلوكوز الدم</string>
+    <string name="clinician_report_metric_blood_glucose">سكر الدم</string>
     <string name="clinician_report_metric_oxygen_saturation">تشبع الأكسجين</string>
     <string name="clinician_report_metric_respiratory_rate">معدل التنفس</string>
     <string name="clinician_report_metric_body_temperature">درجة حرارة الجسم</string>
@@ -1605,7 +1605,7 @@
     <string name="clinician_report_metric_steps">الخطوات</string>
     <string name="clinician_report_metric_workouts">التمارين / جلسات التمرين</string>
     <string name="clinician_report_document_title">الملخص الصحي</string>
-    <string name="clinician_report_no_data">لا تتوفر بيانات لهذا القياس خلال الفترة المحددة.</string>
+    <string name="clinician_report_no_data">لا تتوفر بيانات لهذا المقياس خلال الفترة المحددة.</string>
     <string name="clinician_report_disclaimer">يلخص هذا التقرير البيانات الصحية التي حددها المريض وصرح باستخدامها. Health.md لا يشخص الحالات ولا يقدم نصائح طبية. يعتمد اكتمال البيانات على الأجهزة والتطبيقات المتصلة والأذونات وطريقة التسجيل.</string>
     <string name="clinician_report_attribution">أُنشئ بخصوصية باستخدام Health.md من بيانات صحية صرح المريض باستخدامها.</string>
     <string name="clinician_report_practice_line">لممارسات الرعاية الصحية المهتمة بتلقي تقارير أنشأها المرضى قبل الزيارات: %1$s</string>
@@ -1644,7 +1644,7 @@
     <string name="clinician_report_column_duration">المدة</string>
     <string name="clinician_report_column_type">النوع</string>
     <string name="clinician_report_value_on_date">%1$s في %2$s</string>
-    <string name="clinician_report_coverage">تتوفر بيانات في %1$d من أصل %2$d يومًا. لم تتوفر بيانات لـ Health.md خلال الأيام المتبقية وعددها %3$d.</string>
+    <string name="clinician_report_coverage">تتوفر بيانات في %1$d من أصل %2$d من الأيام. لم تتوفر بيانات لـ Health.md خلال الأيام المتبقية وعددها %3$d.</string>
     <string name="clinician_report_sources">المصادر: %1$s</string>
     <string name="clinician_report_step_total">%1$s خطوة</string>
     <string name="clinician_report_step_average">%1$s خطوة/يوم</string>
@@ -1661,10 +1661,10 @@
     <string name="clinician_report_about">حول هذا التقرير</string>
     <string name="clinician_report_page_footer">Health.md • الصفحة %1$d</string>
     <string name="clinician_report_warning_read_failure">تعذرت قراءة بعض البيانات الصحية المحددة. قد تعكس الأقسام الفارغة عدم توفر الوصول أو عدم إرجاع أي سجلات.</string>
-    <string name="clinician_report_warning_source_failure_date">تعذرت قراءة بعض مصادر البيانات الصحية المتصلة في %1$s.</string>
-    <string name="clinician_report_warning_apple_read_failure_date">تعذرت قراءة بعض بيانات Apple Health المحددة في %1$s. قد تعكس الأقسام الفارغة عدم توفر الوصول أو عدم إرجاع أي سجلات.</string>
-    <string name="clinician_report_warning_apple_source_failure_date">تعذرت قراءة بعض سجلات مصادر Apple Health المحددة في %1$s.</string>
-    <string name="clinician_report_warning_apple_integrity_date">أبلغ Apple Health عن تحذير بشأن سلامة سجل المصدر في %1$s.</string>
+    <string name="clinician_report_warning_source_failure_date">تعذرت قراءة بعض مصادر البيانات الصحية المتصلة لـ %1$s.</string>
+    <string name="clinician_report_warning_apple_read_failure_date">تعذرت قراءة بعض بيانات Apple Health المحددة لـ %1$s. قد تعكس الأقسام الفارغة عدم توفر الوصول أو عدم إرجاع أي سجلات.</string>
+    <string name="clinician_report_warning_apple_source_failure_date">تعذرت قراءة بعض سجلات مصادر Apple Health المحددة لـ %1$s.</string>
+    <string name="clinician_report_warning_apple_integrity_date">أبلغ Apple Health عن تحذير بشأن سلامة سجل المصدر لـ %1$s.</string>
     <string name="clinician_report_warning_apple_summary_fallback">لم تتوفر سجلات Apple Health على مستوى المصدر لجزء من هذا التقرير؛ وتُستخدم قيم الملخص عند توفرها.</string>
     <string name="clinician_report_error_prepare_android">تعذر إعداد التقرير. تحقق من إمكانية الوصول إلى البيانات الصحية وحاول مرة أخرى.</string>
     <string name="clinician_report_error_prepare_apple">تعذر إعداد التقرير. تحقق من إمكانية الوصول إلى Apple Health وحاول مرة أخرى.</string>
@@ -1698,7 +1698,7 @@
     <string name="clinician_report_workout_type_basketball">كرة السلة</string>
     <string name="clinician_report_workout_type_baseball">البيسبول</string>
     <string name="clinician_report_workout_type_softball">السوفتبول</string>
-    <string name="clinician_report_workout_type_volleyball">كرة الطائرة</string>
+    <string name="clinician_report_workout_type_volleyball">الكرة الطائرة</string>
     <string name="clinician_report_workout_type_american_football">كرة القدم الأمريكية</string>
     <string name="clinician_report_workout_type_rugby">الرجبي</string>
     <string name="clinician_report_workout_type_hockey">الهوكي</string>
@@ -1749,7 +1749,7 @@
     <string name="shared_setup_v2_attention_items">عناصر تتطلب انتباهك</string>
     <string name="shared_setup_v2_destination">الوجهة</string>
     <string name="shared_setup_v2_destination_device_folder">مجلد الجهاز</string>
-    <string name="shared_setup_v2_destination_connected_mac">جهاز Mac متصل</string>
+    <string name="shared_setup_v2_destination_connected_mac">جهاز Mac المتصل</string>
     <string name="shared_setup_v2_destination_api_endpoint">نقطة نهاية API</string>
     <string name="shared_setup_v2_destination_cloud">السحابة</string>
     <string name="shared_setup_v2_destination_unknown">غير معروف</string>
@@ -1765,10 +1765,10 @@
     <string name="shared_setup_v2_rebind_api_url_confirm">تأكيد نقطة النهاية وربطها</string>
     <string name="shared_setup_v2_rebind_api_unretained">لم يتم الاحتفاظ بهوية نقطة النهاية المستوردة لملف التصدير هذا، لذا لا يمكن تأكيدها هنا. أعد ربط نقطة النهاية في محرر ملفات التصدير.</string>
     <string name="shared_setup_v2_rebind_api_title">تأكيد بيانات اعتماد نقطة نهاية API</string>
-    <string name="shared_setup_v2_rebind_api_hint">أدخل بيانات اعتماد جديدة لنقطة نهاية API المستوردة في ملف التصدير هذا. لا تُورَّث التفويض الحالي ولا الرؤوس المخصصة أبدًا؛ يظل ملف التصدير غير نشط ما لم يتم التحقق من بيانات الاعتماد مقابل نقطة النهاية المؤكدة محليًا.</string>
+    <string name="shared_setup_v2_rebind_api_hint">أدخل بيانات اعتماد جديدة لنقطة نهاية API المستوردة في ملف التصدير هذا. لا يُورَّث التفويض الحالي ولا الرؤوس المخصصة أبدًا؛ يظل ملف التصدير غير نشط ما لم يتم التحقق من بيانات الاعتماد مقابل نقطة النهاية المؤكدة محليًا.</string>
     <string name="shared_setup_v2_rebind_api_confirm">تأكيد بيانات الاعتماد وإلغاء الحظر</string>
     <string name="shared_setup_v2_rebind_mac_title">تأكيد الاقتران بجهاز Mac</string>
-    <string name="shared_setup_v2_rebind_mac_body">استُورد ملف التصدير هذا من وجهة Mac. أكّد فقط إذا كان هذا الجهاز مقترنًا حاليًا بذلك الـ Mac. تأكيد الاقتران هو الإثبات المحلي الوحيد الذي يرفع الحظر عن ملف التصدير.</string>
+    <string name="shared_setup_v2_rebind_mac_body">استُورد ملف التصدير هذا من وجهة Mac. أكّد فقط إذا كان هذا الجهاز مقترنًا حاليًا بجهاز Mac ذلك. تأكيد الاقتران هو الإثبات المحلي الوحيد الذي يرفع الحظر عن ملف التصدير.</string>
     <string name="shared_setup_v2_rebind_mac_action">تأكيد الاقتران بجهاز Mac</string>
     <string name="shared_setup_v2_rebind_mac_confirm">جهاز Mac مقترن — إعادة الربط</string>
     <string name="shared_setup_v2_rebind_cloud_unavailable">وجهات السحابة غير مدعومة على Android. يظل ملف التصدير هذا غير نشط.</string>
@@ -1784,76 +1784,76 @@
     <string name="about_license_summary">Health.md برنامج حر مرخّص بموجب AGPL-3.0-only.</string>
     <string name="about_source_code">الشيفرة المصدرية</string>
     <string name="about_license">ترخيص AGPL-3.0</string>
-    <string name="fdroid_full_access_included">الوصول الكامل مشمول</string>
+    <string name="fdroid_full_access_included">Full Access مشمول</string>
 
     <string name="myself_claim_entry">المطالبة بالوصول إلى myself.md</string>
-    <string name="myself_claim_entry_subtitle">تحقق من عملية شراء دائمة سابقة عبر Google Play.</string>
+    <string name="myself_claim_entry_subtitle">تحقق من شراء مدى الحياة سابق عبر Google Play.</string>
     <string name="myself_claim_title">الوصول إلى myself.md</string>
-    <string name="myself_claim_intro">تتضمن عملية شراء Health.md الدائمة وصولاً مجانياً مدى الحياة إلى myself.md.</string>
-    <string name="myself_claim_disclosure">عند المتابعة، سنقرأ إثبات شراء Google Play ونرسله إلى myself.md للتحقق من الأهلية. تبقى بيانات صحتك وموقعك على جهازك.</string>
+    <string name="myself_claim_intro">يتضمن شراء Health.md مدى الحياة وصولًا مجانيًا مدى الحياة إلى myself.md.</string>
+    <string name="myself_claim_disclosure">عند المتابعة، سنقرأ إثبات شراء Google Play ونرسله إلى myself.md للتحقق من الأهلية. تبقى بياناتك الصحية وبيانات موقعك على جهازك.</string>
     <string name="myself_claim_account">ثم سجّل الدخول لاختيار حساب myself.md الذي سيحصل على الوصول. يمكن ربط كل عملية شراء أصلية بحساب واحد. الوصول المجاني أو المحتفظ به من إصدار Android قديم وحده لا يؤهل.</string>
     <string name="myself_claim_verify">التحقق من الشراء والمتابعة</string>
     <string name="myself_claim_verifying">جارٍ التحقق من الشراء…</string>
     <string name="myself_claim_awaiting_user">أكمل تسجيل الدخول وأكّد الحساب المستلم في المتصفح. ثم استخدم الحساب نفسه في myself.md. لن يُمنح الوصول قبل تأكيدك.</string>
-    <string name="myself_claim_no_purchase">لم يُعثر على عملية شراء دائمة مكتملة لـ Health.md. استخدم حساب Google Play الذي اشترى التطبيق وحاول مجدداً. المشتريات المعلّقة غير مؤهلة.</string>
+    <string name="myself_claim_no_purchase">لم يُعثر على شراء مكتمل لـ Health.md مدى الحياة. استخدم حساب Google Play الذي اشتراه، ثم حاول مجددًا. المشتريات المعلّقة غير مؤهلة.</string>
     <string name="myself_claim_store_unavailable">تعذّر على Google Play جلب عملية الشراء. تحقق من الاتصال وحساب Google Play وحاول مجدداً.</string>
     <string name="myself_claim_verification_failed">تعذّر التحقق من الشراء. تحقق من الاتصال وحاول مجدداً. إذا استمرت المشكلة، تواصل مع الدعم؛ لم يُمنح أي وصول.</string>
     <string name="myself_claim_browser_unavailable">تعذّر فتح المتصفح. فعّل متصفحاً وأعد التحقق من الشراء للمتابعة.</string>
     <string name="google_drive_destination_label">Google Drive</string>
-    <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_connect">Connect Google Drive</string>
-    <string name="google_drive_reauthorize">Reauthorize</string>
-    <string name="google_drive_disconnect">Disconnect</string>
-    <string name="google_drive_configuration_missing">Google Drive is unavailable because this build has no public OAuth client configuration.</string>
+    <string name="google_drive_title">الرفع إلى Google Drive</string>
+    <string name="google_drive_connect">ربط Google Drive</string>
+    <string name="google_drive_reauthorize">إعادة التفويض</string>
+    <string name="google_drive_disconnect">قطع الاتصال</string>
+    <string name="google_drive_configuration_missing">Google Drive غير متاح لأن هذا الإصدار لا يتضمن إعداد عميل OAuth عامًا.</string>
     <string name="google_drive_connected_destination">%1$s · %2$s</string>
-    <string name="google_drive_target_ready">Connected folder: %1$s</string>
-    <string name="google_drive_target_ready_generic">Connected Drive folder</string>
-    <string name="google_drive_target_not_connected">Connect a Drive folder in Settings before exporting.</string>
-    <string name="google_drive_privacy_note">Uses only Drive file access. Health data and authorization go directly between this device and Google; Health.md has no token or health-data server.</string>
-    <string name="google_drive_reauthorization_title">Google Drive authorization needed</string>
-    <string name="google_drive_reauthorization_message">Open Health.md to authorize the same account and resume the retained export.</string>
-    <string name="google_drive_error_reauthorization_required">Authorization is required before this export can resume.</string>
-    <string name="google_drive_error_account_mismatch">The authorized Google account does not match this destination.</string>
-    <string name="google_drive_error_folder_unavailable">The selected Drive folder is unavailable or no longer writable.</string>
-    <string name="google_drive_error_permission_denied">Google Drive denied this operation.</string>
-    <string name="google_drive_error_remote_conflict">The remote file changed, moved, was renamed, or is ambiguous. Nothing was force-replaced.</string>
-    <string name="google_drive_error_ambiguous_commit">Drive could not confirm whether the upload committed. The retained operation can be reconciled safely.</string>
-    <string name="google_drive_error_quota_exceeded">Google Drive storage quota is unavailable.</string>
-    <string name="google_drive_error_rate_limited">Google Drive is temporarily unavailable. The retained operation can retry.</string>
-    <string name="google_drive_error_checksum_mismatch">Drive could not verify the uploaded bytes.</string>
-    <string name="google_drive_error_partial_completion">Some files were verified before the operation stopped. Remaining files are retained for recovery.</string>
+    <string name="google_drive_target_ready">المجلد المتصل: %1$s</string>
+    <string name="google_drive_target_ready_generic">مجلد Drive المتصل</string>
+    <string name="google_drive_target_not_connected">اربط مجلد Drive من الإعدادات قبل التصدير.</string>
+    <string name="google_drive_privacy_note">يستخدم صلاحية الوصول إلى ملفات Drive فقط. تنتقل البيانات الصحية والتفويض مباشرةً بين هذا الجهاز وGoogle؛ ولا يملك Health.md خادمًا للرموز أو للبيانات الصحية.</string>
+    <string name="google_drive_reauthorization_title">يلزم تفويض Google Drive</string>
+    <string name="google_drive_reauthorization_message">افتح Health.md لتفويض الحساب نفسه واستئناف التصدير المحفوظ.</string>
+    <string name="google_drive_error_reauthorization_required">يلزم التفويض قبل استئناف هذا التصدير.</string>
+    <string name="google_drive_error_account_mismatch">حساب Google المفوَّض لا يطابق هذه الوجهة.</string>
+    <string name="google_drive_error_folder_unavailable">مجلد Drive المحدد غير متاح أو لم تعد الكتابة فيه ممكنة.</string>
+    <string name="google_drive_error_permission_denied">رفض Google Drive هذه العملية.</string>
+    <string name="google_drive_error_remote_conflict">تغيّر الملف البعيد أو نُقل أو أُعيدت تسميته أو أصبح ملتبسًا. لم يُستبدل أي شيء قسرًا.</string>
+    <string name="google_drive_error_ambiguous_commit">تعذّر على Drive تأكيد ما إذا كان الرفع قد اكتمل. يمكن تسوية العملية المحفوظة بأمان.</string>
+    <string name="google_drive_error_quota_exceeded">حصة تخزين Google Drive غير متاحة.</string>
+    <string name="google_drive_error_rate_limited">Google Drive غير متاح مؤقتًا. يمكن إعادة محاولة العملية المحفوظة.</string>
+    <string name="google_drive_error_checksum_mismatch">تعذّر على Drive التحقق من البايتات المرفوعة.</string>
+    <string name="google_drive_error_partial_completion">تم التحقق من بعض الملفات قبل توقف العملية. يُحتفظ بالملفات المتبقية للاستعادة.</string>
     <string name="export_preview_gateway_destination">بوابة Agent Data</string>
-    <string name="export_failure_gateway_format_label">مطلوب تنسيق JSON</string>
-    <string name="export_guidance_gateway_format">ترفع بوابة Agent Data تصديرات JSON. اختر JSON ضمن التنسيقات وأعد المحاولة.</string>
+    <string name="export_failure_gateway_format_label">صيغة JSON مطلوبة</string>
+    <string name="export_guidance_gateway_format">ترفع بوابة Agent Data عمليات تصدير JSON. اختر JSON ضمن «الصيغ» وأعد المحاولة.</string>
     <string name="agent_data_gateway_dialog_title">بوابة Agent Data</string>
     <string name="agent_data_gateway_dialog_description">يُرفع كل ملف مُصدَّر دون تغيير إلى نقطة النهاية /v1/ingest للبوابة.</string>
     <string name="agent_data_gateway_section_endpoint">نقطة نهاية البوابة</string>
     <string name="agent_data_gateway_url_label">عنوان URL للبوابة</string>
     <string name="agent_data_gateway_url_example">http://127.0.0.1:8791</string>
-    <string name="agent_data_gateway_url_help">مطلوب. عنوان URL الأساسي لبوابتك؛ يُلحقه Health.md بـ /v1/ingest. أبقِ مفاتيح API والأسرار الأخرى خارج عنوان URL.</string>
+    <string name="agent_data_gateway_url_help">مطلوب. عنوان URL الأساسي لبوابتك؛ يضيف Health.md إليه /v1/ingest. أبقِ مفاتيح API والأسرار الأخرى خارج عنوان URL.</string>
     <string name="agent_data_gateway_close_settings">إغلاق الإعدادات</string>
     <string name="agent_data_gateway_save_settings">حفظ الإعدادات</string>
     <string name="agent_data_gateway_error_invalid_endpoint">أدخِل عنوان URL صالحًا لـ %1$s أو %2$s من دون جزء أو اسم مستخدم أو كلمة مرور مضمّنين.</string>
     <string name="agent_data_gateway_close_content_description">إغلاق إعدادات البوابة</string>
-    <string name="agent_data_gateway_outcomes_title">عمليات رفع البوابة</string>
+    <string name="agent_data_gateway_outcomes_title">عمليات الرفع إلى البوابة</string>
     <string name="agent_data_gateway_outcome_accepted">تم الرفع</string>
     <string name="agent_data_gateway_outcome_rejected">مرفوض: %1$s</string>
     <string name="agent_data_gateway_outcome_upload_failed">فشل الرفع</string>
     <string name="agent_data_gateway_result_uploaded">تم الرفع إلى البوابة</string>
     <string name="export_target_gateway_configured_subtitle">ارفع كل تصدير إلى %1$s</string>
-    <string name="export_target_gateway_unconfigured_subtitle">ارفع التصديرات إلى بوابة Agent Data الخاصة بك</string>
+    <string name="export_target_gateway_unconfigured_subtitle">ارفع عمليات التصدير إلى بوابة Agent Data الخاصة بك</string>
     <string name="post_export_first_title">اكتمل التصدير الأول</string>
-    <string name="post_export_first_body">أعدّ تصديرًا يوميًا لتجنب تكرار هذه الخطوات. تتطلب الجدولة وصولًا مدى الحياة؛ ويستخدم التصدير اليدوي رصيدك المجاني.</string>
+    <string name="post_export_first_body">اجعل تصديرك القادم أسهل. استكشف جدولة يومية لمواصلة حفظ ملاحظات صحية جديدة دون تكرار هذه الخطوات. تتطلب عمليات التصدير المجدولة وصولًا مدى الحياة؛ وتستخدم عمليات التصدير اليدوية رصيدك المجاني.</string>
     <string name="post_export_third_title">واصل تدوين ملاحظاتك الصحية</string>
-    <string name="post_export_third_body">أكملت ثلاث عمليات تصدير. تتيح عملية شراء واحدة تصديرًا يدويًا غير محدود وجدولة التصدير. بلا اشتراك. تظل ملفاتك المصدّرة ملكًا لك.</string>
+    <string name="post_export_third_body">أكملت ثلاث عمليات تصدير. افتح القفل مرة واحدة لعمليات تصدير يدوية غير محدودة وجدولة. تظل ملفاتك المصدّرة ملكًا لك.</string>
     <string name="post_export_schedule_action">استكشاف التصدير اليومي</string>
     <string name="post_export_upgrade_action">عرض الوصول مدى الحياة</string>
     <string name="post_export_manual_action">متابعة التصدير اليدوي</string>
     <string name="post_export_continue_free">المتابعة مجانًا</string>
-    <string name="export_sleep_date_guidance">يشمل النوم الفترة من ظهر كل تاريخ محدد حتى ظهر اليوم التالي. لنوم الليلة الماضية، اختر أمس.</string>
+    <string name="export_sleep_date_guidance">يشمل النوم الفترة من ظهر كل تاريخ محدد حتى ظهر اليوم التالي. لنوم الليلة الماضية، اختر «أمس».</string>
     <string name="export_sleep_preview_window">نافذة النوم: من ظهر %1$s إلى ظهر %2$s (%3$s).</string>
     <string name="export_sleep_preview_guidance">إذا كانت بيانات النوم مفقودة، جرّب التاريخ السابق. قد يظهر نوم الصباح في ملخص ذلك التاريخ حتى لو كانت السجلات الخام مؤرخة اليوم. تُعرض أخطاء الاستعلام بشكل منفصل؛ وقد تعني النتيجة الفارغة أيضًا عدم توفر إذن القراءة.</string>
-    <string name="export_sleep_date_guidance_morning_ends">تُنسب جلسات النوم كاملةً إلى التاريخ الذي تنتهي فيه حسب المنطقة الزمنية للتصدير. لنوم الليلة الماضية، اختر اليوم.</string>
+    <string name="export_sleep_date_guidance_morning_ends">تُنسب جلسات النوم كاملةً إلى التاريخ الذي تنتهي فيه حسب المنطقة الزمنية للتصدير. لنوم الليلة الماضية، اختر «اليوم».</string>
     <string name="export_sleep_preview_window_morning_ends">تواريخ انتهاء النوم: من %1$s إلى %2$s (%3$s).</string>
     <string name="export_sleep_preview_guidance_morning_ends">تُنسب جلسات النوم كاملةً إلى تاريخ انتهائها حسب المنطقة الزمنية لهذا التصدير، دون اقتطاع عند الظهر. تُعرض أخطاء الاستعلام بشكل منفصل؛ وقد تعني النتيجة الفارغة أيضًا عدم توفر إذن القراءة.</string>
     <string name="whoop_connection_description">اربط WHOOP لتصدير التعافي والإجهاد والنوم والتمارين وقياسات الجسم. يتم تسجيل الدخول عبر متصفحك؛ ويخزن Health.md الرموز مشفرة على هذا الجهاز. يؤدي قطع الاتصال إلى إزالة الاتصال المحفوظ على هذا الجهاز.</string>
@@ -1873,9 +1873,9 @@
     <string name="paywall_manage_subscriptions">إدارة الاشتراكات</string>
     <string name="paywall_terms">الشروط</string>
     <string name="paywall_privacy">الخصوصية</string>
-    <string name="paywall_subscription_disclosure">تتضمن الاشتراكات المؤهلة تجربة مجانية لمدة 7 أيام، ثم تتجدد تلقائيًا بالسعر المعروض ما لم تُلغَ قبل انتهاء التجربة أو الفترة الحالية. يمكنك الإدارة أو الإلغاء في Google Play. يُحصّل ثمن الوصول مدى الحياة فورًا كعملية شراء لمرة واحدة. يظل الوصول المدفوع الحالي محفوظًا. العمر ليس لديه محاكمة. لا يؤدي حذف التطبيق أو شراء مدى الحياة إلى إلغاء الاشتراك الحالي.</string>
+    <string name="paywall_subscription_disclosure">تتضمن الاشتراكات المؤهلة تجربة مجانية لمدة 7 أيام، ثم تتجدد تلقائيًا بالسعر المعروض ما لم تُلغَ قبل انتهاء التجربة أو الفترة الحالية. يمكنك الإدارة أو الإلغاء من Google Play. يُحصَّل ثمن خطة مدى الحياة فورًا كعملية شراء لمرة واحدة. يُحتفظ بالوصول المدفوع الحالي. لا تتضمن خطة مدى الحياة فترة تجريبية. لا يؤدي حذف التطبيق أو شراء خطة مدى الحياة إلى إلغاء اشتراك قائم.</string>
     <plurals name="widget_archive_gaps">
-        <item quantity="zero">%1$s فجوات</item>
+        <item quantity="zero">%1$s فجوة</item>
         <item quantity="one">فجوة واحدة (%1$s)</item>
         <item quantity="two">فجوتان (%1$s)</item>
         <item quantity="few">%1$s فجوات</item>
@@ -1885,29 +1885,29 @@
     <plurals name="widget_archive_days_in_month">
         <item quantity="zero">يوم في %1$s</item>
         <item quantity="one">يوم في %1$s</item>
-        <item quantity="two">يومان في %1$s</item>
+        <item quantity="two">من الأيام في %1$s</item>
         <item quantity="few">أيام في %1$s</item>
         <item quantity="many">يومًا في %1$s</item>
         <item quantity="other">يوم في %1$s</item>
     </plurals>
 
     <string name="clinic_sync_channel_name">طلبات المزامنة من العيادة</string>
-    <string name="clinic_sync_request_body">تطلب عيادتك أحدث بياناتك الصحية. اضغط لإرسالها.</string>
+    <string name="clinic_sync_request_body">تطلب عيادتك أحدث بياناتك الصحية. انقر لإرسالها.</string>
     <string name="clinic_sync_result_sent">تم إرسال أحدث بياناتك إلى عيادتك.</string>
     <string name="clinic_sync_result_failed">تعذر إرسال بياناتك إلى العيادة. افتح Health.md وحاول مرة أخرى.</string>
-    <string name="clinic_sync_result_profile_missing">افتح وصول العيادة في Health.md واختر استخدام وجهة العيادة أولاً.</string>
+    <string name="clinic_sync_result_profile_missing">افتح «وصول العيادة» في Health.md واختر «استخدام وجهة العيادة» أولًا.</string>
     <string name="date_picker_enter_date">إدخال التاريخ</string>
     <string name="date_picker_show_calendar">عرض التقويم</string>
     <string name="date_picker_input_label">التاريخ (YYYY-MM-DD)</string>
     <string name="date_picker_invalid_date">أدخل تاريخًا صالحًا ومتاحًا بتنسيق YYYY-MM-DD.</string>
     <string name="receiver_coverage_title">جدولة مراعية للمستقبِل</string>
     <string name="receiver_coverage_enable">تخطّي الأيام المكتملة المحفوظة مسبقًا</string>
-    <string name="receiver_coverage_default_note">عند الإيقاف، تُعاد إرسال فترة الأيام السابقة كاملةً. يبقى تحديث تصدير اليوم مستقلًا. تُطبَّق التغييرات على عمليات التشغيل الجديدة؛ وتحتفظ المهام المعلّقة بخطتها الأصلية.</string>
+    <string name="receiver_coverage_default_note">عند الإيقاف، يُعاد إرسال فترة الرجوع كاملةً. يبقى «تحديث اليوم» مستقلًا. تُطبَّق التغييرات على التشغيلات الجديدة؛ وتحتفظ المهام المعلّقة بخطتها الأصلية.</string>
     <string name="receiver_coverage_url">URL صريح للفحص المسبق عبر HTTPS</string>
     <string name="receiver_coverage_scope">معرّف نطاق المستقبِل</string>
     <string name="receiver_coverage_correction">نافذة التصحيح (0–30 يومًا)</string>
     <string name="receiver_coverage_scope_note">استخدم نقطة نهاية الفحص المسبق الموثّقة من المصدر نفسه لدى مستقبِلك، ونطاقًا خاصًا بهذه المنصة والحساب وملف الإخراج. اختر نطاقًا جديدًا بعد تغيير إعدادات الإخراج. اختر 0 صراحةً لإيقاف تحديث تصحيح الأيام المكتملة.</string>
-    <string name="receiver_coverage_warning">قد تُتخطّى الأيام المكتملة المحفوظة مسبقًا. لن يُعاد إرسال تحديثات المصدر المتأخرة خارج نافذة التصحيح تلقائيًا. استخدم فترة الأيام السابقة كاملةً أو أعد التصدير يدويًا لتحديث اللقطات الأقدم.</string>
+    <string name="receiver_coverage_warning">قد تُتخطّى الأيام المكتملة المحفوظة مسبقًا. لن يُعاد إرسال تحديثات المصدر المتأخرة خارج نافذة التصحيح تلقائيًا. استخدم فترة الرجوع الكاملة أو أعد التصدير يدويًا لتحديث اللقطات الأقدم.</string>
     <string name="receiver_coverage_personal_only">لوجهات API التوافقية الشخصية فقط. لا تُدعم بيانات اعتماد العيادات المُدارة في الجدولة المراعية للمستقبِل.</string>
     <string name="receiver_coverage_save_error">تعذّر حفظ الجدولة المراعية للمستقبِل. تحقّق من نقطة النهاية والنطاق وخيار التصحيح والتخزين الآمن لبيانات الاعتماد.</string>
     <string name="folder_organization_by_year_week_label">حسب السنة والأسبوع</string>

@@ -54,7 +54,7 @@
     <string name="m3_profiles_editor_metrics_body">Escolha quais métricas este perfil exporta.</string>
     <string name="m3_profiles_editor_metrics_count">%1$d de %2$d</string>
     <string name="m3_profiles_editor_daily_notes">Notas diárias</string>
-    <string name="m3_profiles_editor_daily_inject">Inserir nas notas diárias</string>
+    <string name="m3_profiles_editor_daily_inject">Injetar nas notas diárias</string>
     <string name="m3_profiles_editor_notes_folder">Pasta das notas</string>
     <string name="m3_profiles_editor_notes_filename">Nome do arquivo das notas</string>
     <string name="m3_profiles_editor_create_missing">Criar se não existir</string>

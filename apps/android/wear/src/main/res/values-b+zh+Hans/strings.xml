@@ -25,7 +25,7 @@
     <string name="wear_blood_oxygen">血氧</string>
     <string name="wear_not_realtime">上次手机同步；非实时</string>
     <string name="wear_no_data_short">--</string>
-    <string name="wear_health_connect_unavailable">手机上的健康数据共享不可用。</string>
+    <string name="wear_health_connect_unavailable">手机上的 Health Connect 不可用。</string>
     <plurals name="wear_updated_minutes">
         <item quantity="other">%1$d 分钟前更新</item>
     </plurals>
@@ -48,7 +48,7 @@
     <string name="wear_short_activity">活动</string>
     <string name="wear_short_recovery">恢复</string>
     <string name="wear_short_steps">步数</string>
-    <string name="wear_short_move">能量</string>
+    <string name="wear_short_move">活动</string>
     <string name="wear_short_exercise">锻炼</string>
     <string name="wear_short_sleep">睡眠</string>
     <string name="wear_short_resting_hr">静息</string>

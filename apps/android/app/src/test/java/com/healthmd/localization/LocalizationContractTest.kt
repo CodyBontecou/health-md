@@ -15,20 +15,22 @@ class LocalizationContractTest {
         val benefits = mapOf(
             "values" to "Unlimited exports",
             "values-ar" to "عمليات تصدير غير محدودة",
-            "values-b+pa+Guru" to "ਅਨੰਤ ਨਿਰਯਾਤ",
-            "values-b+zh+Hans" to "无限导出",
+            "values-b+pa+Guru" to "ਅਸੀਮਤ ਨਿਰਯਾਤ",
+            "values-b+zh+Hans" to "无限次导出",
             "values-bn" to "সীমাহীন রপ্তানি",
             "values-de" to "Unbegrenzte Exporte",
             "values-es" to "Exportaciones ilimitadas",
-            "values-fr" to "Exports illimités",
+            "values-fr" to "Exportations illimitées",
             "values-hi" to "असीमित निर्यात",
-            "values-ja" to "無制限のエクスポート",
+            "values-it" to "Esportazioni illimitate",
+            "values-ja" to "無制限の書き出し",
             "values-kk" to "Шексіз экспорттар",
+            "values-ko" to "무제한 내보내기",
             "values-nl" to "Onbeperkte exports",
             "values-pt-rBR" to "Exportações ilimitadas",
             "values-ro" to "Exporturi nelimitate",
-            "values-ru" to "Неограниченные экспорты",
-            "values-uk" to "Необмежені експорти",
+            "values-ru" to "Неограниченный экспорт",
+            "values-uk" to "Необмежений експорт",
         )
         assertThat(benefits.keys)
             .containsExactlyElementsIn(listOf("values") + supportedLocales.map { "values-$it" })
@@ -48,17 +50,19 @@ class LocalizationContractTest {
             "values-b+pa+Guru" to listOf("ਅਜ਼ਮਾਇਸ਼", "ਗਾਹਕੀ", "ਉਮਰ ਭਰ", "ਵਿਕਲਪ"),
             "values-b+zh+Hans" to listOf("试用", "订阅", "终身访问权限", "访问选项"),
             "values-bn" to listOf("ট্রায়াল", "সাবস্ক্রিপশন", "আজীবন", "বিকল্প"),
-            "values-de" to listOf("Testphase", "Abo", "lebenslangen Zugriff", "Zugriffsoptionen"),
+            "values-de" to listOf("Testphase", "Abo", "Lifetime-Zugang", "Optionen"),
             "values-es" to listOf("prueba", "suscripción", "por vida", "opciones de acceso"),
             "values-fr" to listOf("essai", "abonnement", "à vie", "options d’accès"),
             "values-hi" to listOf("ट्रायल", "सदस्यता", "आजीवन", "विकल्प"),
-            "values-ja" to listOf("トライアル", "サブスクリプション", "永久アクセス", "選択肢"),
-            "values-kk" to listOf("сынақ мерзімі", "жазылым", "өмір бойы", "нұсқаларын"),
+            "values-it" to listOf("prova", "abbonamento", "a vita", "opzioni"),
+            "values-ja" to listOf("トライアル", "サブスクリプション", "買い切り", "選択肢"),
+            "values-kk" to listOf("сынақ кезеңі", "жазылым", "өмір бойы", "нұсқаларын"),
+            "values-ko" to listOf("체험", "구독", "평생 이용권", "이용 옵션"),
             "values-nl" to listOf("proefperiode", "abonnement", "levenslange toegang", "toegangsopties"),
             "values-pt-rBR" to listOf("teste", "assinatura", "vitalício", "opções de acesso"),
             "values-ro" to listOf("probă", "abonament", "pe viață", "opțiunile de acces"),
             "values-ru" to listOf("пробный период", "подписка", "пожизненный доступ", "варианты доступа"),
-            "values-uk" to listOf("пробний період", "передплата", "довічний доступ", "варіанти доступу"),
+            "values-uk" to listOf("пробний період", "підписка", "довічний доступ", "варіанти доступу"),
         )
         assertThat(terms.keys)
             .containsExactlyElementsIn(listOf("values") + supportedLocales.map { "values-$it" })
@@ -139,8 +143,10 @@ class LocalizationContractTest {
             "es" to setOf("one", "many", "other"),
             "fr" to setOf("one", "many", "other"),
             "hi" to setOf("one", "other"),
+            "it" to setOf("one", "many", "other"),
             "ja" to setOf("other"),
             "kk" to setOf("one", "other"),
+            "ko" to setOf("other"),
             "nl" to setOf("one", "other"),
             "b+pa+Guru" to setOf("one", "other"),
             "pt-rBR" to setOf("one", "many", "other"),
@@ -279,13 +285,14 @@ class LocalizationContractTest {
     fun sharedSetupValuesByteEqualToEnglishAreOnlyDocumentedIntentionalIdenticals() {
         // Allowlist transcribed 1:1 from the table "Documented intentional
         // identical-to-English values" in docs/qa/shared-setup-v2.md (5 cycle-4
-        // v2 stragglers + 4 v1 byte-equal terms = 9 pairs). That section's rule:
+        // v2 stragglers + 4 v1 byte-equal terms + 1 Italian (2026-12) = 10 pairs). That section's rule:
         // any future byte-equal-to-English value must be re-reviewed deliberately
         // and the QA-doc table updated BEFORE it may be whitelisted here.
         val documentedIntentionalIdenticals = setOf(
             "de" to "shared_setup_v2_destination_cloud", // Standard German term
             "nl" to "shared_setup_v2_destination_cloud", // Standard Dutch term
             "ro" to "shared_setup_v2_destination_cloud", // Standard Romanian term
+            "it" to "shared_setup_v2_destination_cloud", // Standard Italian term
             "fr" to "shared_setup_v2_destination", // Identical French word
             "fr" to "shared_setup_v2_destination_cloud", // Standard French term
             "es" to "shared_setup_endpoint", // Established es-file term
