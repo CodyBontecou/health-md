@@ -66,4 +66,14 @@ class ExportSettingsPathTest {
         assertThat(ExportSettings.applyDatePlaceholders("{year}/{month}/{day}/{quarter}/{custom}", LocalDate.of(2027, 1, 1)))
             .isEqualTo("2027/01/01/Q1/{custom}")
     }
+
+    @Test
+    fun twoDigitYearPlaceholder() {
+        assertThat(ExportSettings.applyDatePlaceholders("{day}-{month}-{YR}", LocalDate.of(2026, 7, 10)))
+            .isEqualTo("10-07-26")
+        assertThat(ExportSettings.applyDatePlaceholders("{YR}", LocalDate.of(2005, 1, 1))).isEqualTo("05")
+        assertThat(ExportSettings.applyDatePlaceholders("{year}-{YR}", LocalDate.of(2000, 1, 1))).isEqualTo("2000-00")
+        val daily = com.healthmd.domain.model.DailyNoteInjectionSettings(filenamePattern = "{YR}-{month}")
+        assertThat(daily.resolvedPath(LocalDate.of(2026, 7, 10))).isEqualTo("Daily/26-07.md")
+    }
 }

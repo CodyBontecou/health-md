@@ -331,6 +331,8 @@ data class ExportSettings(
             result = result.replace("{date}", date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")))
             // {year} -> yyyy
             result = result.replace("{year}", date.format(DateTimeFormatter.ofPattern("yyyy")))
+            // {YR} -> two-digit year (year mod 100, zero-padded; matches the Rust renderer and iOS)
+            result = result.replace("{YR}", Math.floorMod(date.year, 100).toString().padStart(2, '0'))
             // {month} -> MM
             result = result.replace("{month}", date.format(DateTimeFormatter.ofPattern("MM")))
             // {day} -> dd
