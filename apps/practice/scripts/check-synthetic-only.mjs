@@ -15,7 +15,8 @@ const approvedRuntimeHosts = new Set(["practice.invalid", "example.invalid", "lo
 const approvedTestHosts = new Set([...approvedRuntimeHosts, "practice.synthetic.invalid", "remote.invalid", "invalid.example", "other.invalid"]);
 const approvedDiscoveryReferenceHosts = new Set(["hl7.org", "fhir.epic.com", "www.mychart.org", "docs.athenahealth.com", "www.athenahealth.com", "fhir.eclinicalworks.com", "healow.com", "docs.oracle.com", "www.oracle.com"]);
 const approvedMobileBuildWiringHosts = new Map([
-  ["apps/android/app/build.gradle.kts", new Set(["health-md-pricing-analytics.costream.workers.dev"])],
+  // myself.md: the release default for the myself.md Cloud destination (owner-approved 2026-12-22).
+  ["apps/android/app/build.gradle.kts", new Set(["health-md-pricing-analytics.costream.workers.dev", "myself.md"])],
   ["apps/apple/HealthMd.xcodeproj/project.pbxproj", new Set(["github.com"])],
 ]);
 const analyticsDefinitionFiles = new Set(["apps/practice/scripts/check-synthetic-only.mjs", "apps/practice/scripts/test-declarations.mjs", "apps/practice/test/clinical-boundary.test.ts"]);
