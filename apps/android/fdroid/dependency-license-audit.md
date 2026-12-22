@@ -57,6 +57,7 @@ No crate has an unspecified license in the locked graph. The F-Droid recipe pins
 | Asset | License/evidence |
 | --- | --- |
 | Geist Sans and Geist Mono TTF files | SIL Open Font License 1.1; full OFL and source notice at `app/src/main/assets/licenses/geist-ofl.txt` and `geist-source.txt` |
+| Inter variable TTF (UI font) | SIL Open Font License 1.1; full OFL and source notice at `app/src/main/assets/licenses/inter-ofl.txt` and `inter-source.txt` |
 | Health.md icons, Compose resources, schemas, templates, and synthetic fixtures | AGPL-3.0-only under their component boundary unless a more specific file notice applies |
 | PDFBox notice | Packaged unchanged at `app/src/main/assets/licenses/pdfbox-android-notice.txt` |
 
