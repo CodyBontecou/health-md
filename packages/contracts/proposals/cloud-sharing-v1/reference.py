@@ -32,6 +32,8 @@ SENSITIVE_CLASSES = frozenset({
 UPLOAD_TOKEN_INACTIVITY = timedelta(days=30)
 APPS = frozenset({"health_md", "whereday", "screentime_md"})
 MAX_IDENTIFIERS = 512
+# A share's metric selection has no count limit: a share may name every metric.
+NO_LIMIT = None
 DETAIL_LEVELS = frozenset({"common", "lossless"})
 
 
@@ -75,7 +77,8 @@ def instant(value):
 
 
 def identifiers(values, limit=MAX_IDENTIFIERS):
-    if (not isinstance(values, list) or not values or len(values) > limit
+    if (not isinstance(values, list) or not values
+            or (limit is not None and len(values) > limit)
             or len(set(values)) != len(values)
             or not all(isinstance(v, str) and 0 < len(v) <= 512 for v in values)):
         raise ValueError("invalid identifiers")
@@ -105,7 +108,7 @@ class Selection:
         exact_object(value, ["type", field])
         if value["type"] != "explicit":
             raise ValueError("invalid selection")
-        limit = MAX_IDENTIFIERS if field == "metric_ids" else 128
+        limit = NO_LIMIT if field == "metric_ids" else 128
         return Selection("explicit", identifiers(value[field], limit))
 
     @staticmethod
@@ -541,7 +544,7 @@ def parse_delete_selection(value):
         return ("dates", start, end)
     if isinstance(value, dict) and value.get("type") == "metrics":
         exact_object(value, ["type", "metric_ids"])
-        return ("metrics", frozenset(identifiers(value["metric_ids"])))
+        return ("metrics", frozenset(identifiers(value["metric_ids"], NO_LIMIT)))
     raise ValueError("invalid delete selection")
 
 

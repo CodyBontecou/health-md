@@ -104,6 +104,21 @@ class SchemaParityTests(unittest.TestCase):
         classes = set(SCHEMA["properties"]["sensitive_classes"]["items"]["enum"])
         self.assertEqual(classes, set(ref.SENSITIVE_CLASSES))
 
+    def test_share_grant_is_agent_data_grant_without_metric_limit(self):
+        agent = json.loads((HERE / "../../agent-data/v1/agent-data-grant.schema.json").read_text())
+        defs = SCHEMA["$defs"]
+        grant = dict(defs["share_grant"])
+        self.assertEqual({k: v for k, v in grant.items() if k not in ("title", "properties")},
+                         {k: v for k, v in agent.items()
+                          if k not in ("$schema", "$id", "title", "properties", "$defs")})
+        for name, selection in agent["$defs"].items():
+            expected = json.loads(json.dumps(selection))
+            if name == "metric_selection":
+                del expected["oneOf"][1]["properties"]["metric_ids"]["maxItems"]
+            self.assertEqual(defs["share_grant_" + name], expected, name)
+        renamed = json.loads(json.dumps(grant["properties"]).replace("share_grant_", ""))
+        self.assertEqual(renamed, agent["properties"])
+
     def test_vector_shares_parse(self):
         for share in VECTORS["world"]["shares"]:
             ref.Share.parse(share)
