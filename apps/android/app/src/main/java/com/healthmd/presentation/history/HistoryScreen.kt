@@ -360,6 +360,7 @@ private fun destinationTypeLabel(entry: ExportHistoryEntry): String = stringReso
         ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
         ExportTarget.API_ENDPOINT -> R.string.export_preview_api_destination
         ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
+        ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
         ExportTarget.DEVICE_FOLDER -> R.string.export_preview_device_destination
     },
 )
@@ -928,6 +929,8 @@ internal fun ExportFailureReason.localizedLabel(): String = stringResource(
         ExportFailureReason.RAW_UNSUPPORTED_PROVIDER -> R.string.raw_snapshot_provider_unsupported
         ExportFailureReason.RAW_PARTIAL -> R.string.raw_snapshot_partial_label
         ExportFailureReason.RAW_CANCELLED -> R.string.raw_snapshot_cancelled_label
+        ExportFailureReason.MYSELFMD_SIGNED_OUT -> R.string.myselfmd_failure_signed_out_label
+        ExportFailureReason.MYSELFMD_STORAGE_FULL -> R.string.myselfmd_failure_storage_full_label
         ExportFailureReason.UNKNOWN -> R.string.export_failure_unknown_label
     },
 )

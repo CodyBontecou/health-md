@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  myself.md destination (Play build only; F-Droid hides it). English for now: the copy matches
+  iOS PR #931 and joins the translated set (strings.xml / m3_*.xml) with the i18n train.
+-->
+<resources>
+    <string name="myselfmd_destination_label">myself.md</string>
+    <string name="myselfmd_destination_locked">myself.md · Needs a subscription</string>
+    <string name="myselfmd_editor_note">Set up myself.md on the automation\'s Output page, where you sign in.</string>
+    <string name="myselfmd_failure_signed_out_label">Signed out of myself.md</string>
+    <string name="myselfmd_failure_storage_full_label">myself.md storage is full</string>
+    <string name="myselfmd_guidance_signed_out">Sign in to myself.md on the automation\'s Output page. These days send on the next run after you sign in.</string>
+    <string name="myselfmd_guidance_storage_full">Free up space in Apps and storage on myself.md. These days send on the next run once there is room.</string>
+    <string name="myselfmd_outcome_signed_out">Signed out</string>
+    <string name="myselfmd_outcome_storage_full">Storage full</string>
+    <string name="myselfmd_outcome_not_attempted">Not sent</string>
+    <string name="myselfmd_history_retry">These days send to myself.md on the automation\'s next run. To send now, use Export now on the automation.</string>
+</resources>

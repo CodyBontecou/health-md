@@ -350,6 +350,16 @@ class ScheduledExportRecoveryManager @Inject constructor(
                             ).also {
                                 Timber.w("Agent Data gateway service unavailable during scheduled recovery")
                             }
+                        // The app-wide schedule has no automation, so no myself.md connection;
+                        // myself.md automations recover through their own profile worker.
+                        ExportTarget.MYSELF_MD -> ExportResult(
+                            successCount = 0,
+                            totalCount = targetDates.size,
+                            failedDateDetails = targetDates.map {
+                                FailedDateDetail(it, ExportFailureReason.MYSELFMD_SIGNED_OUT)
+                            },
+                            target = ExportTarget.MYSELF_MD,
+                        )
                     }
                 } catch (error: Exception) {
                     Timber.e(error, "Scheduled export recovery failed")
@@ -645,6 +655,7 @@ class ScheduledExportRecoveryManager @Inject constructor(
         ExportTarget.AGENT_DATA_GATEWAY ->
             AgentDataGatewayEndpoint.isConfigured(settings.agentDataGatewayUrl) &&
                 destinationFingerprint == AgentDataGatewayEndpoint.fingerprint(settings.agentDataGatewayUrl)
+        ExportTarget.MYSELF_MD -> false
     }
 
     private fun historyEntry(
@@ -671,7 +682,7 @@ class ScheduledExportRecoveryManager @Inject constructor(
                 else -> result.successCount * settings.selectedExportFormats.size
             }
             ExportTarget.GOOGLE_DRIVE -> result.artifactCount
-            ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0
+            ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> 0
         },
         warningSummary = result.warningSummary(),
         exportMode = settings.exportMode,
@@ -697,6 +708,7 @@ class ScheduledExportRecoveryManager @Inject constructor(
         ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(settings.apiEndpointUrl)
         ExportTarget.GOOGLE_DRIVE -> "Google Drive"
         ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.redactedDescription(settings.agentDataGatewayUrl)
+        ExportTarget.MYSELF_MD -> "myself.md"
         ExportTarget.DEVICE_FOLDER -> buildString {
             val subfolder = settings.subfolder.trim('/').takeIf { it.isNotBlank() }
             append(subfolder ?: EXPORT_FOLDER_ROOT_TARGET_LABEL)

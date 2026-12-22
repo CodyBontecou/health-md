@@ -37,6 +37,10 @@ enum class ExportFailureReason {
     RAW_UNSUPPORTED_PROVIDER,
     RAW_PARTIAL,
     RAW_CANCELLED,
+    /** myself.md answered 401: sign in again (app history only; not a contract value). */
+    MYSELFMD_SIGNED_OUT,
+    /** myself.md answered 403 `quota_exceeded`: manage storage on myself.md. */
+    MYSELFMD_STORAGE_FULL,
     UNKNOWN,
 }
 

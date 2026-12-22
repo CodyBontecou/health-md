@@ -112,6 +112,7 @@ internal fun ExportDestinationSetupCard(target: ExportTarget, onSetUp: () -> Uni
                     ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
                     ExportTarget.API_ENDPOINT -> R.string.export_now_setup_api
                     ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_now_setup_gateway
+                    ExportTarget.MYSELF_MD -> R.string.myselfmd_editor_note
                 },
             ),
             style = GeistType.copy14,
@@ -163,6 +164,7 @@ internal fun ExportNowDestinationChoice(
                                 ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
                                 ExportTarget.API_ENDPOINT -> R.string.export_preview_api_destination
                                 ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_now_destination_gateway
+                                ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
                             },
                         ),
                         style = GeistType.button14,

@@ -614,6 +614,8 @@ private data class OutputDraft(
             ExportTarget.DEVICE_FOLDER -> true
             ExportTarget.API_ENDPOINT -> APIExportEndpoint.isConfigured(apiEndpointUrl)
             ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.isConfigured(agentDataGatewayUrl)
+            // Its connection lives in the encrypted store, not in the draft.
+            ExportTarget.MYSELF_MD -> true
         }
 
     fun applyTo(draft: ExportProfileEditorDraft): ExportProfileEditorDraft = draft.copy(
@@ -707,7 +709,8 @@ internal fun ProfileOutputPage(
                 SettingsMenuRow(
                     shape = groupRowShape(0, 2),
                     title = stringResource(R.string.output_destination),
-                    options = ExportTarget.entries.toList(),
+                    // myself.md joins with its sign-in rows (next PR); until then it isn't offered.
+                    options = ExportTarget.entries.filter { it != ExportTarget.MYSELF_MD || it == draft.target },
                     selected = draft.target,
                     label = { target ->
                         stringResource(
@@ -716,6 +719,7 @@ internal fun ProfileOutputPage(
                                 ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
                                 ExportTarget.API_ENDPOINT -> R.string.m3_profiles_editor_target_api
                                 ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
+                                ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
                             },
                         )
                     },
@@ -750,6 +754,7 @@ internal fun ProfileOutputPage(
                             }
                         }
                         ExportTarget.GOOGLE_DRIVE -> Text(stringResource(R.string.google_drive_title), style = GeistType.copy14, color = colors.secondary)
+                        ExportTarget.MYSELF_MD -> Text(stringResource(R.string.myselfmd_destination_label), style = GeistType.copy14, color = colors.secondary)
                         ExportTarget.API_ENDPOINT -> UrlField(
                             value = draft.apiEndpointUrl,
                             label = stringResource(R.string.api_export_endpoint_url_label),

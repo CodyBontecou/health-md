@@ -44,6 +44,14 @@ class SharedSetupV2Mapper(
         preservedAppleExtensionsByProfileId: Map<String, SharedSetupV2AppleExtension> = emptyMap(),
         pendingDestinationsByProfileId: Map<String, SharedSetupV2Destination> = emptyMap(),
     ): SharedSetupV2 {
+        // myself.md automations stay on this device: their upload credential is bound to this
+        // device and automation, so a shared setup leaves them out (as on iOS).
+        val allProfiles = profiles
+        @Suppress("NAME_SHADOWING")
+        val profiles = allProfiles.filterNot { it.target == ExportTarget.MYSELF_MD }
+        require(profiles.isNotEmpty() || allProfiles.isEmpty()) {
+            "Automations that send to myself.md stay on this device and can't be shared."
+        }
         require(profiles.size in 1..SHARED_SETUP_V2_MAX_PROFILES) {
             "Shared Setup v2 requires between 1 and 100 export profiles."
         }
@@ -55,7 +63,8 @@ class SharedSetupV2Mapper(
         val nativeIds = profiles.map { it.id }
         require(nativeIds.distinct().size == nativeIds.size) { "Export profile identities must be unique." }
 
-        val activeIndex = if (activeProfileId == null) {
+        val activeIsLeftOut = allProfiles.any { it.id == activeProfileId && it.target == ExportTarget.MYSELF_MD }
+        val activeIndex = if (activeProfileId == null || activeIsLeftOut) {
             0
         } else {
             profiles.indexOfFirst { it.id == activeProfileId }.also { index ->
@@ -324,6 +333,10 @@ class SharedSetupV2Mapper(
                 // branch only; no wire grammar change.)
                 ExportTarget.AGENT_DATA_GATEWAY -> throw IllegalArgumentException(
                     "Agent Data gateway destinations are not part of Shared Setup v2 bundles.",
+                )
+                // Filtered out in export(); never reached.
+                ExportTarget.MYSELF_MD -> throw IllegalArgumentException(
+                    "myself.md automations are not part of Shared Setup v2 bundles.",
                 )
             },
             schedule = schedule?.toSharedSetupV2Schedule(),
