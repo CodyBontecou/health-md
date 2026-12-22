@@ -79,7 +79,6 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.presentation.common.ConfigurationProtectedRegion
 import com.healthmd.presentation.common.EdgeToEdgeDialogWindow
 import com.healthmd.presentation.common.LocalConfigurationProtection
-import com.healthmd.presentation.common.LocalFloatingActionClearance
 import com.healthmd.presentation.common.PrimaryButton
 import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.dialogNavigationBarsPadding
@@ -182,8 +181,7 @@ fun HistoryScreen(
                     .widthIn(max = GeistSizes.readableContentMaxWidth)
                     .fillMaxSize(),
                 horizontalPadding = GeistSpacing.space4,
-                // Clears the floating Export now button where one is shown.
-                bottomPadding = LocalFloatingActionClearance.current + GeistSpacing.space6,
+                bottomPadding = GeistSpacing.space6,
             )
         }
     }

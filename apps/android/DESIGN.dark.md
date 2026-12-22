@@ -419,13 +419,11 @@ components:
     rounded: "{rounded.full}"
     padding: "0 12px"
     height: 40px
-  extended-fab:
-    backgroundColor: "{colors.brand-subtle}"
-    textColor: "{colors.brand-on-subtle}"
-    typography: "{typography.button-14}"
-    rounded: "{rounded.md}"
-    padding: "0 20px 0 16px"
-    height: 56px
+  export-now-button:
+    backgroundColor: "#CDB6FF"
+    iconColor: "#1A0F33"
+    rounded: "{rounded.full}"
+    size: 62px
   filter-chip:
     selectedBackgroundColor: "{colors.secondary-container}"
     selectedTextColor: "{colors.on-secondary-container}"
@@ -442,10 +440,19 @@ components:
     outerRadius: 20px
     innerRadius: 4px
     gap: 2px
-  navigation-bar:
-    backgroundColor: "{colors.gray-100}"
-    indicatorColor: "{colors.secondary-container}"
-    height: 80px
+  floating-tab-bar:
+    backgroundColor: "#28282F"
+    borderColor: "#2E2E36"
+    selectedColor: "#CDB6FF"
+    unselectedColor: "#DAD4E8"
+    labelSize: 11px
+    labelWeight: 600
+    rounded: "{rounded.full}"
+    height: 62px
+    tabMinWidth: 64px
+    gap: 10px
+    sideMargin: 16px
+    bottomGap: 10px
   input:
     textColor: "{colors.primary}"
     borderColor: "{colors.gray-700}"
@@ -463,7 +470,7 @@ components:
 
 ## Overview
 
-Health.md on Android follows Material 3 with a fixed, brand-seeded tonal palette. Hierarchy comes from tonal surfaces and shape rather than borders: pages sit on `background-100`, grouped content sits on `background-200` cards with large rounded corners, and the brand purple marks primary actions, selection and focus. The layout mirrors the cross-platform Health.md experience: an **Archive** coverage calendar, **Automations** described as sentences, and **Settings** grouped lists, with **Export now** as a persistent floating action.
+Health.md on Android follows Material 3 with a fixed, brand-seeded tonal palette. Hierarchy comes from tonal surfaces and shape rather than borders: pages sit on `background-100`, grouped content sits on `background-200` cards with large rounded corners, and the brand purple marks primary actions, selection and focus. The layout mirrors the cross-platform Health.md experience: an **Archive** coverage calendar, **Automations** described as sentences, and **Settings** grouped lists, with **Export now** as a round button beside the tabs. Navigation follows the iOS app: compact windows show the iOS floating tab bar (a capsule of Archive, Automations and Settings beside the round Export now button, above the gesture bar), and pushed screens hide it, as on iOS. Its colors come from the iOS glass tokens (`GlassTokens.swift`), ported in `presentation/theme/Glass.kt`.
 
 This is the Dark theme. The Light theme uses the same token names with different values and lives at `/design.md`. Both themes follow the system appearance. Do not use Material dynamic color or launcher wallpaper colors.
 
@@ -487,7 +494,7 @@ UI copy uses the platform sans-serif (Roboto on Android), which follows the user
 
 ## Layout
 
-Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 16px side gutter; cards use 20px padding (16px compact). Group settings rows in list groups whose first and last rows take 20px outer corners and inner rows 4px corners with 2px gaps. Breakpoints are `sm` 401px, `md` 601px, `lg` 961px, `xl` 1200px and `2xl` 1400px: below `md` the app uses a bottom navigation bar and an extended Export now button; from `md` up it uses a navigation rail with the Export now button at the top of the rail, the Archive shows the calendar beside the selected day, and single-column screens such as Automations and Settings center at a readable 840px width.
+Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 16px side gutter; cards use 20px padding (16px compact). Group settings rows in list groups whose first and last rows take 20px outer corners and inner rows 4px corners with 2px gaps. Breakpoints are `sm` 401px, `md` 601px, `lg` 961px, `xl` 1200px and `2xl` 1400px: below `md` the app uses the floating tab bar with the round Export now button; from `md` up it uses a navigation rail with the Export now button at the top of the rail, the Archive shows the calendar beside the selected day, and single-column screens such as Automations and Settings center at a readable 840px width.
 
 ### Android text and display scaling
 
@@ -496,7 +503,7 @@ Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 1
 - Onboarding bodies scroll independently of one persistent primary action. Back and optional Skip live in the header; incomplete permission/folder steps show their actual setup action rather than a disabled Continue button.
 - Reading-first onboarding and paywalls apply at font scales of 1.3× or greater, or below the `sm` (401 dp) width/height breakpoint. Use 16 dp page gutters, start-aligned text without forced title line breaks, text-only informational cards with 12 dp padding, and no decorative hero illustrations. Keep all explanatory copy and its scaled type sizes. Normal layouts retain their centered hero presentation.
 - Use `gray-900` for readable helper copy and enabled secondary actions; reserve the disabled token for disabled controls.
-- Paired actions stack primary-first when available width divided by font scale is below 256 dp (128 dp per action). Compact navigation uses a two-column, text-only tab layout when a row cannot provide 64 dp per tab at the chosen font scale. Labels retain their type tokens and full text in both arrangements.
+- Paired actions stack primary-first when available width divided by font scale is below 256 dp (128 dp per action). The floating tab bar measures its labels at the chosen font scale and switches to two text-only tabs per row when they no longer fit beside Export now. Labels retain their type tokens and full text in both arrangements.
 - Schedule labels sit above their controls. Numeric fields use `label-20-mono`, size for all five supported localized digits, and grow vertically. Value/unit fields stack below the paired-action width threshold; date menus wrap their full labels. Time editors use separated 48 dp minus/plus targets with an 8 dp gap, and a single AM/PM action. Move the period action to its own row when width divided by font scale is below 336 dp; preserve locale ordering and 12/24-hour conventions.
 - Settings entry cards use the reading-first presentation when their available width divided by font scale is below 336 dp: omit decorative leading icons and give descriptions the full card width. Configuration-lock rows have one whole-row switch target, with the explanation below rather than squeezed beside the switch. These cards use 16 dp padding.
 - Metric selection keeps only compact Back/Search navigation fixed; title, search editor, bulk actions and individually scrollable rows share the list. Separate category expansion from its labeled tri-state checkbox. Each metric has one whole-row checkbox action; crowded names use full width with unit/indicator below.
@@ -510,7 +517,7 @@ Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 1
 
 Surfaces are tonal; avoid borders around cards. Only floating actions are elevated. Apply this `box-shadow` for the dark theme:
 
-- Floating action (Export now): `0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15)`
+- Floating tab bar and Export now: soft 16dp elevation tinted with the text color (the tab capsule) and the accent (the Export now button), as on iOS
 
 Bottom sheets and dialogs use tonal containers (`gray-200`) over the scrim rather than heavy shadows.
 
@@ -520,7 +527,7 @@ Use Material standard easing. State changes take 150ms, popovers 200ms and sheet
 
 ## Shapes
 
-Corners scale with component size: `rounded.xs` (4px) for text fields, `rounded.sm` (8px) for chips and badges, `rounded.md` (16px) for floating actions and calendar days, `rounded.lg` (28px) for cards, sheets and dialogs, and `rounded.full` for buttons, switches and navigation indicators.
+Corners scale with component size: `rounded.xs` (4px) for text fields, `rounded.sm` (8px) for chips and badges, `rounded.md` (16px) for calendar days, `rounded.lg` (28px) for cards, sheets and dialogs, and `rounded.full` for buttons, switches, the floating tab bar and Export now.
 
 ## Components
 

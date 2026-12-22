@@ -15,7 +15,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -74,7 +81,6 @@ import com.healthmd.presentation.metrics.MetricSelectionScreen
 import com.healthmd.presentation.common.ConfigurationProtectionToast
 import com.healthmd.presentation.common.ConfigurationProtectionUi
 import com.healthmd.presentation.common.LocalConfigurationProtection
-import com.healthmd.presentation.common.LocalFloatingActionClearance
 import com.healthmd.presentation.common.LocalUsesNavigationRail
 import com.healthmd.presentation.onboarding.OnboardingScreen
 import com.healthmd.presentation.onboarding.OnboardingStep
@@ -99,7 +105,9 @@ import com.healthmd.presentation.theme.GeistRadii
 import com.healthmd.presentation.theme.GeistSizes
 import com.healthmd.presentation.theme.GeistSpacing
 import com.healthmd.presentation.theme.GeistType
+import com.healthmd.presentation.theme.GlassMetrics
 import com.healthmd.presentation.theme.LocalGeistColors
+import com.healthmd.presentation.theme.LocalGlassPalette
 import com.healthmd.presentation.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
@@ -343,9 +351,6 @@ fun HealthMdNavigation(
             } else {
                 null
             },
-            // The rail keeps Export now on every destination; the phone's floating button
-            // leaves Settings, as on the board.
-            showFloatingExportNow = currentRoute != NavDestination.SETTINGS.route,
             onNavigate = { dest ->
                 navController.navigate(dest.route) {
                     popUpTo(navController.graph.findStartDestination().id) {
@@ -1238,35 +1243,32 @@ private const val RELEASE_VERSION_LOADING = "\u0000loading"
 /** Export now routes shown as a sheet over the current screen. */
 private val EXPORT_SHEET_ROUTES = setOf(SubRoutes.EXPORT_NOW, SubRoutes.EXPORT_BACKFILL)
 
-/** Material 3 FAB container height and its margin above the bottom bar. */
-private val FLOATING_ACTION_MIN_HEIGHT = 56.dp
-private val FLOATING_ACTION_MARGIN = 16.dp
-
 /** Content width from which the Settings list column widens to 420dp. */
 private val SETTINGS_WIDE_LIST_MIN_WIDTH = 900.dp
 
 /** Window width below which the navigation rail takes the board's compact 80dp. */
 private val COMPACT_RAIL_BREAKPOINT = 1000.dp
 
-/** Reserve the measured navigation size, including wrapped labels, rather than a fixed inset. */
+/**
+ * Compact layouts show the iOS floating tab bar: a capsule of tabs beside the round Export now
+ * button, above the gesture bar. Its measured height is reserved below the content, so growing
+ * labels never cover a screen's last row. From `md` up a navigation rail takes its place.
+ */
 @Composable
 internal fun AppNavigationLayout(
     destinations: List<NavDestination>,
     currentRoute: String?,
     onNavigate: (NavDestination) -> Unit,
     onExportNow: (() -> Unit)? = null,
-    showFloatingExportNow: Boolean = true,
     content: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize().safeDrawingPadding(),
     ) {
-        val useNavigationRail = maxWidth >= GeistBreakpoints.medium.dp
-        val showsFloatingAction = onExportNow != null && !useNavigationRail && showFloatingExportNow
+        val windowWidth = maxWidth
+        val useNavigationRail = windowWidth >= GeistBreakpoints.medium.dp
         // The board's compact rail (below 1000dp) is 80dp; wider windows use 96dp.
         val railWidth = if (maxWidth < COMPACT_RAIL_BREAKPOINT) 80.dp else 96.dp
-        val density = LocalDensity.current
-        var floatingActionHeight by remember { mutableStateOf(FLOATING_ACTION_MIN_HEIGHT) }
         Row(modifier = Modifier.fillMaxSize()) {
             if (destinations.isNotEmpty() && useNavigationRail) {
                 AdaptiveNavigationRail(
@@ -1284,33 +1286,17 @@ internal fun AppNavigationLayout(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
                     if (destinations.isNotEmpty() && !useNavigationRail) {
-                        FloatingNavBar(
+                        FloatingTabBar(
                             destinations = destinations,
                             currentRoute = currentRoute,
                             onNavigate = onNavigate,
+                            onExportNow = onExportNow,
+                            windowWidth = windowWidth,
                         )
                     }
                 },
-                floatingActionButton = {
-                    if (onExportNow != null && showsFloatingAction) {
-                        // Measured so large font scales still clear the button.
-                        Box(
-                            Modifier.onSizeChanged {
-                                floatingActionHeight = maxOf(with(density) { it.height.toDp() }, FLOATING_ACTION_MIN_HEIGHT)
-                            },
-                        ) {
-                            ExportNowButton(onClick = onExportNow, expanded = true)
-                        }
-                    }
-                },
             ) { padding ->
-                val clearance = if (showsFloatingAction) {
-                    floatingActionHeight + FLOATING_ACTION_MARGIN + GeistSpacing.space6
-                } else {
-                    0.dp
-                }
                 CompositionLocalProvider(
-                    LocalFloatingActionClearance provides clearance,
                     LocalUsesNavigationRail provides (destinations.isNotEmpty() && useNavigationRail),
                 ) {
                     content(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding))
@@ -1338,7 +1324,7 @@ private fun AdaptiveNavigationRail(
         containerColor = colors.background100,
         contentColor = colors.primary,
         header = if (onExportNow != null) {
-            { ExportNowButton(onClick = onExportNow, expanded = false) }
+            { ExportNowButton(onClick = onExportNow) }
         } else {
             null
         },
@@ -1370,131 +1356,144 @@ private fun AdaptiveNavigationRail(
     }
 }
 
+/** Test tags for the floating tab bar, matching iOS's `glass.tab.*` and `glass.exportNow` ids. */
+internal object FloatingTabBarTags {
+    const val BAR = "glass.tabBar"
+    const val EXPORT_NOW = "glass.exportNow"
+    fun tab(destination: NavDestination): String = "glass.tab.${destination.route}"
+}
+
+/** iOS `FloatingTabBar`: the tab capsule and the round Export now button, centered. */
 @Composable
-private fun FloatingNavBar(
+private fun FloatingTabBar(
     destinations: List<NavDestination>,
     currentRoute: String?,
     onNavigate: (NavDestination) -> Unit,
+    onExportNow: (() -> Unit)?,
+    windowWidth: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalGeistColors.current
-    BoxWithConstraints(
+    val glass = LocalGlassPalette.current
+    val labels = destinations.map { stringResource(it.label) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // Measure the labels at the user's text size: when the tabs cannot sit in one row beside
+    // Export now, they go two per row, text only, rather than break mid-word.
+    val wrapTabs = remember(labels, density, windowWidth, onExportNow != null) {
+        val tabs = labels.sumOf { label ->
+            val textWidth = with(density) { measurer.measure(label, FloatingTabLabelStyle).size.width.toDp() }
+            maxOf(GlassMetrics.tabMinWidth, textWidth + GeistSpacing.space3 * 2).value.toDouble()
+        }.dp + 2.dp * (labels.size - 1) + GlassMetrics.tabBarInnerPadding * 2
+        val exportNow = if (onExportNow != null) GlassMetrics.tabBarHeight + GlassMetrics.tabBarSpacing else 0.dp
+        tabs > windowWidth - GlassMetrics.screenMargin * 2 - exportNow
+    }
+    val capsule = RoundedCornerShape(GlassMetrics.tabBarHeight / 2)
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.gray.c100)
-            .navigationBarsPadding()
-            .heightIn(min = 80.dp)
-            .padding(horizontal = Spacing.xs, vertical = Spacing.sm),
+            .testTag(FloatingTabBarTags.BAR)
+            .padding(horizontal = GlassMetrics.screenMargin)
+            .padding(top = Spacing.xs, bottom = GlassMetrics.tabBarBottomGap),
+        horizontalArrangement = Arrangement.spacedBy(GlassMetrics.tabBarSpacing, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.Bottom,
     ) {
-        val wrapTabs = GeistAdaptiveLayout.wrapNavigation(
-            maxWidth.value, LocalDensity.current.fontScale, destinations.size,
-        )
-        // Widen the reading/touch area instead of turning each label into a narrow
-        // stack of syllables. Scaffold still measures the resulting bar height.
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(
+            modifier = Modifier
+                .then(if (wrapTabs) Modifier.weight(1f) else Modifier)
+                .heightIn(min = GlassMetrics.tabBarHeight)
+                .shadow(16.dp, capsule, ambientColor = glass.shadow, spotColor = glass.shadow)
+                .background(glass.glassStrong, capsule)
+                .border(1.dp, glass.edge, capsule)
+                .padding(horizontal = GlassMetrics.tabBarInnerPadding, vertical = Spacing.xxs),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            // Large text: two text-only tabs per row rather than labels broken mid-word.
             val rows = if (wrapTabs) destinations.chunked(2) else listOf(destinations)
             rows.forEach { row ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    modifier = Modifier.height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     row.forEach { destination ->
-                        NavBarTab(
+                        FloatingTab(
                             destination = destination,
                             selected = currentRoute == destination.route,
                             onClick = { onNavigate(destination) },
-                            modifier = Modifier.weight(1f),
                             textOnly = wrapTabs,
+                            modifier = if (wrapTabs) Modifier.weight(1f) else Modifier,
                         )
                     }
                     if (wrapTabs && row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
+        if (onExportNow != null) ExportNowButton(onClick = onExportNow)
     }
 }
 
+/** iOS tab labels: 11 semibold. */
+private val FloatingTabLabelStyle = GeistType.button12.copy(fontSize = 11.sp, lineHeight = 13.sp)
+
+/** iOS `GlassNavigationButton`: icon over an 11sp label, accent when selected. */
 @Composable
-private fun NavBarTab(
+private fun FloatingTab(
     destination: NavDestination,
     selected: Boolean,
     onClick: () -> Unit,
+    textOnly: Boolean,
     modifier: Modifier = Modifier,
-    textOnly: Boolean = false,
 ) {
-    val colors = LocalGeistColors.current
-    val contentColor = if (selected) colors.primary else colors.secondary
-    val indicator = if (selected) colors.secondaryContainer else Color.Transparent
-    val label = stringResource(destination.label)
-
+    val glass = LocalGlassPalette.current
+    val contentColor = if (selected) glass.accent else glass.sec
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .heightIn(min = GeistSizes.minimumTouchTarget)
-            .selectable(
-                selected = selected,
-                onClick = onClick,
-                role = Role.Tab,
-            )
-            .padding(vertical = Spacing.xxs),
+            .widthIn(min = GlassMetrics.tabMinWidth)
+            .heightIn(min = GlassMetrics.touchTarget + 6.dp)
+            .clip(RoundedCornerShape(GlassMetrics.tabBarHeight / 2))
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab)
+            .testTag(FloatingTabBarTags.tab(destination))
+            .padding(horizontal = if (textOnly) Spacing.xs else GeistSpacing.space3),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         if (!textOnly) {
-            Box(
-                modifier = Modifier
-                    .size(width = 64.dp, height = 32.dp)
-                    .background(indicator, RoundedCornerShape(GeistRadii.full)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    destination.icon,
-                    contentDescription = null,
-                    tint = if (selected) colors.onSecondaryContainer else contentColor,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(Spacing.xxs))
+            Icon(
+                destination.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(GlassMetrics.tabIconSize),
+            )
         }
         Text(
-            label,
+            stringResource(destination.label),
             color = contentColor,
-            style = if (selected) GeistType.button12 else GeistType.label12,
+            style = FloatingTabLabelStyle,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = if (textOnly) {
-                Modifier
-                    .background(indicator, RoundedCornerShape(GeistRadii.full))
-                    .padding(horizontal = Spacing.sm, vertical = Spacing.xxs)
-            } else {
-                Modifier
-            },
         )
     }
 }
 
-/** The global Export now action: extended on compact layouts, an icon FAB atop the rail. */
+/** iOS `ExportNowAccessoryButton`: a 62dp accent circle; the label is its content description. */
 @Composable
-private fun ExportNowButton(onClick: () -> Unit, expanded: Boolean) {
-    val colors = LocalGeistColors.current
-    val label = stringResource(R.string.export_now_title)
-    if (expanded) {
-        ExtendedFloatingActionButton(
-            onClick = onClick,
-            icon = { Icon(Icons.Outlined.FileUpload, contentDescription = null) },
-            text = { Text(label, style = GeistType.button14) },
-            containerColor = colors.brandSubtle,
-            contentColor = colors.brandOnSubtle,
-            shape = RoundedCornerShape(GeistRadii.medium),
+private fun ExportNowButton(onClick: () -> Unit) {
+    val glass = LocalGlassPalette.current
+    Box(
+        modifier = Modifier
+            .size(GlassMetrics.tabBarHeight)
+            .shadow(12.dp, CircleShape, ambientColor = glass.accent, spotColor = glass.accent)
+            .clip(CircleShape)
+            .background(glass.accent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(FloatingTabBarTags.EXPORT_NOW),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Outlined.UploadFile,
+            contentDescription = stringResource(R.string.export_now_title),
+            tint = glass.accentInk,
+            modifier = Modifier.size(26.dp),
         )
-    } else {
-        FloatingActionButton(
-            onClick = onClick,
-            containerColor = colors.brandSubtle,
-            contentColor = colors.brandOnSubtle,
-            shape = RoundedCornerShape(GeistRadii.medium),
-        ) {
-            Icon(Icons.Outlined.FileUpload, contentDescription = label)
-        }
     }
 }
 
