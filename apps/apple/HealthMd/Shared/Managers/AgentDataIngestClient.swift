@@ -27,6 +27,11 @@ struct AgentDataIngestUploadOutcome: Equatable {
         /// through every bounded retry, or the response was not a valid
         /// v1 receipt. The error description is health-free.
         case uploadFailed(description: String)
+        /// A signed-in endpoint (myself.md) refused the upload credential or
+        /// the account's storage. Never retried; the run stops here.
+        case stopped(AgentDataIngestStop)
+        /// The run stopped before this artifact was sent.
+        case notAttempted
     }
 
     let result: Result
@@ -37,6 +42,49 @@ struct AgentDataIngestUploadOutcome: Equatable {
     var isAccepted: Bool {
         if case .accepted = result { return true }
         return false
+    }
+}
+
+/// Bearer upload credential for a signed-in ingest endpoint (myself.md,
+/// cloud-sharing-v1 "Signed-in ingestion"). The plain Agent Data gateway
+/// sends none and keeps its v1 behavior.
+nonisolated struct AgentDataIngestAuthorization: Equatable, Sendable {
+    /// Value of the `Myselfmd-Upload` header; it lets the server measure
+    /// backfill separately and changes no processing.
+    enum Purpose: String, Equatable, Sendable {
+        case scheduled, manual, backfill
+    }
+
+    let uploadCredential: String
+    let purpose: Purpose
+}
+
+/// Health-free transport errors a signed-in endpoint answers before any
+/// receipt: HTTP 401 `unauthorized` and HTTP 403 `quota_exceeded`.
+nonisolated enum AgentDataIngestStop: Equatable, Sendable {
+    /// `reason` from a `myselfmd.transport_error` body, when present.
+    enum Reason: String, Equatable, Sendable {
+        case signedOut = "signed_out"
+        case disconnected
+        case wrongApp = "wrong_app"
+        case storageFull = "storage_full"
+        case planInactive = "plan_inactive"
+    }
+
+    case unauthorized(Reason?)
+    case quotaExceeded(Reason?)
+
+    /// Parses the optional JSON body; the status code alone decides the case.
+    static func from(statusCode: Int, body: Data) -> AgentDataIngestStop? {
+        let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+        let reason = (object?["schema"] as? String == "myselfmd.transport_error")
+            ? (object?["reason"] as? String).flatMap(Reason.init(rawValue:))
+            : nil
+        switch statusCode {
+        case 401: return .unauthorized(reason)
+        case 403: return .quotaExceeded(reason)
+        default: return nil
+        }
     }
 }
 
@@ -90,6 +138,8 @@ private enum AttemptOutcome {
     case retryable(AgentDataIngestClientError)
     /// Terminal fix-and-reupload rejection; surface, never retry.
     case rejected(AgentDataIngestRejectionCode)
+    /// Signed-in endpoint refused the credential or storage; never retry.
+    case stopped(AgentDataIngestStop)
     /// Accepted.
     case accepted(AgentDataIngestReceipt)
 }
@@ -228,7 +278,8 @@ struct AgentDataIngestClient {
         manifest: AgentDataIngestManifest,
         artifactFileURL: URL,
         destination: AgentDataGatewayDestinationSnapshot,
-        stagingDirectory: URL
+        stagingDirectory: URL,
+        authorization: AgentDataIngestAuthorization? = nil
     ) async -> AgentDataIngestUploadOutcome {
         var lastRetryable: AgentDataIngestClientError?
         for attempt in 1...maximumAttempts {
@@ -243,7 +294,8 @@ struct AgentDataIngestClient {
                 let outcome = try await attemptUpload(
                     manifest: manifest,
                     stagedBodyURL: stagedBody,
-                    destination: destination
+                    destination: destination,
+                    authorization: authorization
                 )
                 switch outcome {
                 case .accepted:
@@ -255,6 +307,12 @@ struct AgentDataIngestClient {
                 case .rejected(let code):
                     return AgentDataIngestUploadOutcome(
                         result: .rejected(code),
+                        attempts: attempt,
+                        byteCount: manifest.byteCount
+                    )
+                case .stopped(let stop):
+                    return AgentDataIngestUploadOutcome(
+                        result: .stopped(stop),
                         attempts: attempt,
                         byteCount: manifest.byteCount
                     )
@@ -299,7 +357,8 @@ struct AgentDataIngestClient {
     private func attemptUpload(
         manifest: AgentDataIngestManifest,
         stagedBodyURL: URL,
-        destination: AgentDataGatewayDestinationSnapshot
+        destination: AgentDataGatewayDestinationSnapshot,
+        authorization: AgentDataIngestAuthorization?
     ) async throws -> AttemptOutcome {
         var request = URLRequest(url: destination.ingestURL)
         request.httpMethod = "POST"
@@ -311,6 +370,10 @@ struct AgentDataIngestClient {
         // An exact Content-Length is derived from the staged body file size;
         // never declared separately from the bytes actually sent.
         request.setValue("close", forHTTPHeaderField: "Connection")
+        if let authorization {
+            request.setValue("Bearer \(authorization.uploadCredential)", forHTTPHeaderField: "Authorization")
+            request.setValue(authorization.purpose.rawValue, forHTTPHeaderField: "Myselfmd-Upload")
+        }
 
         let data: Data
         let response: URLResponse
@@ -340,6 +403,12 @@ struct AgentDataIngestClient {
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw AgentDataIngestClientError.invalidReceipt(statusCode: nil)
+        }
+        // A signed-in endpoint answers 401/403 before any receipt; the phone
+        // signs in again or frees storage instead of retrying.
+        if authorization != nil,
+           let stop = AgentDataIngestStop.from(statusCode: httpResponse.statusCode, body: data) {
+            return .stopped(stop)
         }
         // Rejections are protocol outcomes carried by HTTP success responses.
         // A non-2xx status is a transport-level rejection: health-free and

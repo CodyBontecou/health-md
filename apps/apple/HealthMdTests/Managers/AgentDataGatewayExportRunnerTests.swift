@@ -603,6 +603,58 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
         )
     }
 
+    @MainActor
+    func testStoppedUploadMarksRemainingArtifactsNotAttempted() async throws {
+        let dates = makeDates(3)
+        let settings = makeSettings(formats: [.json])
+        settings.includeGranularData = false
+        let healthKitManager = try makeHealthKitManager(dates: dates)
+        var uploadCount = 0
+
+        let outcome = await AgentDataGatewayExportRunner.export(
+            dates: dates,
+            healthKitManager: healthKitManager,
+            settings: settings,
+            destination: try makeDestination(),
+            authorization: AgentDataIngestAuthorization(uploadCredential: "mup_synthetic", purpose: .scheduled),
+            materialize: { materializationDates, stagingVault, stagingSettings, _ in
+                try Self.writeDailyJSONArtifacts(
+                    into: try XCTUnwrap(stagingVault.vaultURL),
+                    dates: materializationDates,
+                    settings: stagingSettings
+                )
+                return ExportOrchestrator.ExportResult(
+                    successCount: materializationDates.count,
+                    totalCount: materializationDates.count,
+                    failedDateDetails: [],
+                    formatsPerDate: 1,
+                    looseAggregateFileCount: materializationDates.count,
+                    isFileCategoryBreakdownComplete: true,
+                    completedDates: materializationDates
+                )
+            },
+            uploader: { manifest, _, _ in
+                uploadCount += 1
+                return AgentDataIngestUploadOutcome(
+                    result: uploadCount == 1 ? .accepted : .stopped(.quotaExceeded(.storageFull)),
+                    attempts: 1,
+                    byteCount: manifest.byteCount
+                )
+            }
+        )
+
+        // One accepted, one refused, and the third never sent.
+        XCTAssertEqual(uploadCount, 2)
+        XCTAssertEqual(outcome.uploads.outcomes.map(\.result), [
+            .accepted, .stopped(.quotaExceeded(.storageFull)), .notAttempted,
+        ])
+        let summary = try AutomationRunSummary.classify(outcome.uploads.automationRunArtifacts)
+        XCTAssertEqual(summary.outcome, .storageFull)
+        XCTAssertEqual(summary.sentDayCount, 1)
+        XCTAssertEqual(summary.unsentDayCount, 2)
+        XCTAssertTrue(outcome.export.isFailure || outcome.export.successCount < dates.count)
+    }
+
     // MARK: - Preflight gates
 
     @MainActor

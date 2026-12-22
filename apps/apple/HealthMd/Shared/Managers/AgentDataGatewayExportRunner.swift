@@ -70,6 +70,12 @@ struct AgentDataGatewayUploadSummary: Equatable {
                 }
             case .uploadFailed(let description):
                 return description
+            case .stopped(.unauthorized):
+                return "myself.md needs you to sign in again before \(ownerDate) can be sent."
+            case .stopped(.quotaExceeded):
+                return "myself.md storage is full, so \(ownerDate) wasn't sent."
+            case .notAttempted:
+                return "\(ownerDate) wasn't sent because the run stopped early."
             }
         }
     }
@@ -102,9 +108,16 @@ struct AgentDataGatewayUploadSummary: Equatable {
 
     var uploadFailedCount: Int {
         outcomes.filter {
-            if case .uploadFailed = $0.result { return true }
-            return false
+            switch $0.result {
+            case .uploadFailed, .stopped, .notAttempted: return true
+            case .accepted, .rejected: return false
+            }
         }.count
+    }
+
+    /// Per-artifact results for the automation's Recent runs record.
+    var automationRunArtifacts: [AutomationRunArtifact] {
+        outcomes.map { AutomationRunArtifact(ownerDate: $0.ownerDate, result: AutomationRunArtifactResult($0.result)) }
     }
 
     var eligibleCount: Int { outcomes.count }
@@ -179,6 +192,7 @@ struct AgentDataGatewayExportRunner {
         healthKitManager: HealthKitManager,
         settings: AdvancedExportSettings,
         destination: AgentDataGatewayDestinationSnapshot,
+        authorization: AgentDataIngestAuthorization? = nil,
         externalIntegrations: ExternalIntegrationDailyRecordProviding? = nil,
         client: AgentDataIngestClient? = nil,
         materialize customMaterializer: Materializer? = nil,
@@ -333,7 +347,8 @@ struct AgentDataGatewayExportRunner {
                     manifest: manifest,
                     artifactFileURL: artifactURL,
                     destination: destination,
-                    stagingDirectory: stagingDirectory
+                    stagingDirectory: stagingDirectory,
+                    authorization: authorization
                 )
             }
         }
@@ -398,6 +413,7 @@ struct AgentDataGatewayExportRunner {
         var outcomes: [AgentDataGatewayUploadSummary.ArtifactOutcome] = []
         outcomes.reserveCapacity(eligibleArtifacts.count)
         var wasCancelled = materialization.wasCancelled
+        var stopped = false
         for (index, artifact) in eligibleArtifacts.enumerated() {
             if Task.isCancelled {
                 wasCancelled = true
@@ -416,8 +432,15 @@ struct AgentDataGatewayExportRunner {
                 ))
                 continue
             }
+            if stopped {
+                outcomes.append(outcome(for: artifact, result: .notAttempted))
+                continue
+            }
             let uploadOutcome = await uploader(manifest, artifact.url, bodySpool)
             outcomes.append(outcome(for: artifact, result: uploadOutcome.result))
+            // After a 401 or 403 every remaining artifact would be refused the
+            // same way (cloud-sharing-v1); stop sending and record the rest.
+            if case .stopped = uploadOutcome.result { stopped = true }
         }
         if !eligibleArtifacts.isEmpty {
             onProgress?(.uploading(
@@ -681,4 +704,17 @@ private final class AgentDataGatewayStagingBookmarkResolver: BookmarkResolving {
     func createBookmarkData(for url: URL) throws -> Data { Data(url.path.utf8) }
     func startAccessing(_ url: URL) -> Bool { true }
     func stopAccessing(_ url: URL) {}
+}
+
+extension AutomationRunArtifactResult {
+    init(_ result: AgentDataIngestUploadOutcome.Result) {
+        switch result {
+        case .accepted: self = .accepted
+        case .rejected: self = .rejected
+        case .uploadFailed: self = .failed
+        case .stopped(.unauthorized): self = .unauthorized
+        case .stopped(.quotaExceeded): self = .quotaExceeded
+        case .notAttempted: self = .notAttempted
+        }
+    }
 }
