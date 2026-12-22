@@ -156,6 +156,17 @@ fun SubscriptionScreen(
             }
         }
 
+        if (ui.showsSwitchToLifetime) {
+            OutlinedButton(
+                onClick = {
+                    viewModel.clearError()
+                    viewModel.switchToLifetime(context.findActivity())
+                },
+                enabled = !isPurchasing,
+                modifier = Modifier.fillMaxWidth().testTag("subscription.switchToLifetime"),
+            ) { Text(stringResource(R.string.m3_subscription_switch_to_lifetime)) }
+        }
+
         billingErrorText(error)?.let {
             Text(it, style = GeistType.copy14, color = LocalGeistColors.current.error, modifier = Modifier.padding(horizontal = GeistSpacing.space2))
         }
