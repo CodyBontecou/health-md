@@ -580,7 +580,7 @@ final class AgentDataIngestClientLoopbackTests: XCTestCase {
         func testUnauthorizedStopsWithoutRetryAndKeepsReason() async throws {
             let gateway = try makeGateway(.transportError(
                 401,
-                #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"unauthorized","reason":"disconnected","fix_url":"https://myself.md/apps"}"#
+                #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"unauthorized","reason":"disconnected","fix_url":"https://myself.md/cloud/apps"}"#
             ))
             let outcome = try await uploadOnce(
                 gateway,

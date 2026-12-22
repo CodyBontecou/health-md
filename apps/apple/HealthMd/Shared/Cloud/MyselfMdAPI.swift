@@ -20,7 +20,7 @@ nonisolated enum MyselfMdService {
     static let app = "health_md"
     /// Where "Manage storage on myself.md" and "Open myself.md" go when the
     /// server didn't give a more specific link.
-    static let appsAndStorageURL = URL(string: "https://myself.md/apps")!
+    static let appsAndStorageURL = URL(string: "https://myself.md/cloud/apps")!
     /// Where a child's parent or guardian approves myself.md (the
     /// `consent_required` error's `fix_url`). Run records can't hold URLs, so
     /// the app keeps this fixed link.
