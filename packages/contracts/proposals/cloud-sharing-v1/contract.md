@@ -15,8 +15,10 @@ reference model against every vector and runs seeded randomized isolation checks
 `scripts/ci/contracts.sh`. A hosted implementation must reproduce every vector exactly. If a
 vector and this text disagree, treat that as a bug to fix in both, not as a choice.
 
-Agent Data v1 is unchanged. Its grant, query, response and ingest manifest schemas are reused as
-they are.
+Agent Data v1 is unchanged. Its query, response and ingest manifest schemas are reused as they
+are. A share's grant has the Agent Data v1 grant's fields and rules with one difference: its
+explicit `metric_ids` have no count limit, so a share can name every metric. A share grant is
+judged only by the store; it is never sent to a phone or CLI as an Agent Data grant.
 
 ## Accounts and families
 
@@ -36,7 +38,7 @@ to an `audience`:
 | `audience` | `{"type":"person","account":…}`, one other account in any family or none; or `{"type":"family","family_id":…}`, every current member of the owner's family |
 | `revision` | Starts at 1; increases on every change |
 | `expires_at` | `null`, or the instant the share stops working |
-| `grant` | An unchanged `healthmd.agent_data_grant` v1 |
+| `grant` | A `healthmd.agent_data_grant` v1 without a limit on the number of `metric_ids` |
 | `sensitive_classes` | Sensitive classes the owner opts in to (see below) |
 
 At most one share exists for each owner and audience. A changed share replaces the previous

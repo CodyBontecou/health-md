@@ -81,7 +81,7 @@
       ]
     },
     "grant": {
-      "$ref": "../../agent-data/v1/agent-data-grant.schema.json"
+      "$ref": "#/$defs/share_grant"
     },
     "sensitive_classes": {
       "type": "array",
@@ -102,6 +102,211 @@
     "opaque_id": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "share_grant": {
+      "title": "Share grant: Agent Data Grant v1 without a limit on the number of metric ids",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "metrics",
+        "sources",
+        "dates",
+        "times",
+        "detail_levels",
+        "bulk_download"
+      ],
+      "properties": {
+        "schema": {
+          "const": "healthmd.agent_data_grant"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "metrics": {
+          "$ref": "#/$defs/share_grant_metric_selection"
+        },
+        "sources": {
+          "$ref": "#/$defs/share_grant_source_selection"
+        },
+        "dates": {
+          "$ref": "#/$defs/share_grant_date_selection"
+        },
+        "times": {
+          "$ref": "#/$defs/share_grant_time_selection"
+        },
+        "detail_levels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "common",
+              "lossless"
+            ]
+          }
+        },
+        "bulk_download": {
+          "type": "boolean"
+        }
+      }
+    },
+    "share_grant_metric_selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "all_available"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "metric_ids"
+          ],
+          "properties": {
+            "type": {
+              "const": "explicit"
+            },
+            "metric_ids": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            }
+          }
+        }
+      ]
+    },
+    "share_grant_source_selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "all_available"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "source_ids"
+          ],
+          "properties": {
+            "type": {
+              "const": "explicit"
+            },
+            "source_ids": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 128,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        }
+      ]
+    },
+    "share_grant_date_selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "all_available"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "start_date",
+            "end_date"
+          ],
+          "properties": {
+            "type": {
+              "const": "exact"
+            },
+            "start_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "end_date": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      ]
+    },
+    "share_grant_time_selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "all_available"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "start_inclusive",
+            "end_exclusive"
+          ],
+          "properties": {
+            "type": {
+              "const": "exact"
+            },
+            "start_inclusive": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end_exclusive": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      ]
     }
   }
 }
