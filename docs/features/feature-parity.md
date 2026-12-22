@@ -66,7 +66,7 @@
 
 | Capability | Apple doc | Android doc | Parity | Notes |
 |---|---|---|---|---|
-| Individual entry tracking | ✅ `individual-entry-tracking.md` | ✅ `individual-entry-tracking.md` | shared | Workouts / sleep stages / vitals timestamped files. |
+| Individual entry tracking | ✅ `individual-entry-tracking.md` | ✅ `individual-entry-tracking.md` | shared | Workouts / sleep stages / vitals timestamped files. File names follow the iPhone template for new Android installs (`{date}_{time}_{metric}`, pinned by `packages/contracts/individual-entry-filenames/path-matrix.json`); installs that predate it keep the earlier Android names via a stored legacy flag. Android folders still use short names (`body`, not `body_measurements`). |
 | Workout details | ✅ `workout-details.md` | ✅ `workout-details.md` | shared | Android correlates by time window; page documents HC limitations honestly. |
 | Per-category export detail | ✅ `time-series-data.md` | ✅ `csv-export.md` | shared | Default level plus per-category overrides ([per-group-export-detail.md](per-group-export-detail.md)); Android-only sleep sessions (`export.sleep-session-detail`). |
 | Lossless source archive | ✅ `time-series-data.md` (`healthmd.healthkit_records` v1) | — | apple_only | Health Connect records are not HealthKit objects; UUID/relationship semantics cannot exist (`apple.lossless-healthkit-archive`). |

@@ -1604,6 +1604,39 @@ final class IndividualTrackingSettingsTests: XCTestCase {
         XCTAssertEqual(filename, "2026_03_27_1030_weight.md")
     }
 
+    /// Shared with Android: packages/contracts/individual-entry-filenames/path-matrix.json.
+    func testFilename_matchesSharedPathMatrix() throws {
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("packages/contracts").path), directory.path != "/" {
+            directory.deleteLastPathComponent()
+        }
+        let url = directory.appendingPathComponent("packages/contracts/individual-entry-filenames/path-matrix.json")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let cases = try XCTUnwrap(root["cases"] as? [[String: String]])
+        XCTAssertFalse(cases.isEmpty)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let parser = DateFormatter()
+        parser.calendar = calendar
+        parser.timeZone = calendar.timeZone
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        for entry in cases {
+            let settings = IndividualTrackingSettings()
+            settings.filenameTemplate = try XCTUnwrap(entry["template"])
+            let category = try XCTUnwrap(HealthMetricCategory(rawValue: try XCTUnwrap(entry["appleCategory"])))
+            let metric = HealthMetricDefinition(
+                id: try XCTUnwrap(entry["appleMetricId"]), name: "", category: category,
+                unit: "", healthKitIdentifier: nil, metricType: .quantity, aggregation: .mostRecent
+            )
+            let date = try XCTUnwrap(parser.date(from: try XCTUnwrap(entry["localDateTime"])))
+            XCTAssertEqual(
+                settings.filename(for: metric, date: date, time: date, calendarTimeZone: calendar.timeZone),
+                entry["expectedFileName"]
+            )
+        }
+    }
+
     func testCodable() throws {
         let settings = LifecycleHarness.create({ IndividualTrackingSettings() }) { s in
             s.globalEnabled = true

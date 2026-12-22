@@ -2,8 +2,12 @@ package com.healthmd.export
 
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.export.IndividualEntryExporter
+import com.healthmd.data.settings.decodePersistedExportSettings
 import com.healthmd.domain.model.*
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -26,8 +30,10 @@ class IndividualEntryExporterTest {
             }
         """.trimIndent()
 
-        val settings = Json { ignoreUnknownKeys = true }
-            .decodeFromString(IndividualTrackingSettings.serializer(), legacyJson)
+        val settings = decodePersistedExportSettings(
+            """{"individualTracking": $legacyJson}""",
+        ).individualTracking
+        assertThat(settings.iphoneNaming).isFalse()
 
         assertThat(settings.isMetricEnabled("workouts")).isTrue()
         assertThat(settings.isMetricEnabled("bp_systolic")).isTrue()
@@ -67,8 +73,7 @@ class IndividualEntryExporterTest {
             metricId = "blood_oxygen",
             metricSlug = "blood-oxygen",
             category = HealthMetricCategory.RESPIRATORY,
-            date = date,
-            time = "08-30",
+            timestamp = LocalDateTime.of(2026, 3, 15, 8, 30),
         )
 
         assertThat(path).isEqualTo("entries/custom/vitals/respiratory-blood-oxygen-2026-03-15-08-30.md")
@@ -222,5 +227,88 @@ class IndividualEntryExporterTest {
         assertThat(workoutContent).contains("route_access: \"data\"")
         assertThat(workoutContent).contains("route_points: 2")
         assertThat(workoutContent).contains("- **Route:** data (2 points)")
+    }
+
+    @Test
+    fun newInstall_usesIphoneNaming() {
+        val settings = IndividualTrackingSettings.iphoneDefaults().copy(globalEnabled = true).enableAll(listOf("avg_hr", "workouts"))
+        val data = HealthData(
+            date = date,
+            heart = HeartData(samples = listOf(TimestampedSample(LocalDateTime.of(2026, 3, 15, 10, 30), 72.0))),
+        )
+
+        val paths = exporter.exportEntries(data, settings).map { it.first }
+
+        assertThat(settings.iphoneNaming).isTrue()
+        assertThat(paths).containsExactly("entries/heart/2026_03_15_1030_heart_rate_avg.md")
+    }
+
+    @Test
+    fun newInstall_sameMinuteReadingsKeepNumericSuffix() {
+        val settings = IndividualTrackingSettings.iphoneDefaults().copy(globalEnabled = true).enableAll(listOf("blood_glucose"))
+        val at = LocalDateTime.of(2026, 3, 15, 6, 10)
+        val data = HealthData(
+            date = date,
+            vitals = VitalsData(bloodGlucoseSamples = listOf(TimestampedSample(at, 95.0), TimestampedSample(at.plusSeconds(20), 96.0))),
+        )
+
+        val paths = exporter.exportEntries(data, settings).map { it.first }
+
+        assertThat(paths).containsExactly(
+            "entries/vitals/2026_03_15_0610_blood_glucose.md",
+            "entries/vitals/2026_03_15_0610_blood_glucose-2.md",
+        ).inOrder()
+    }
+
+    @Test
+    fun existingUserSettings_keepLegacyNamingWithoutRenaming() {
+        val stored = """{"individualTracking":{"globalEnabled":true,"enabledMetrics":["weight"]}}"""
+        val settings = decodePersistedExportSettings(stored).individualTracking
+
+        assertThat(settings.iphoneNaming).isFalse()
+        assertThat(settings.filenameTemplate).isEqualTo("{metric}-{date}-{time}")
+        val data = HealthData(date = date, body = BodyData(weight = 75.0))
+        assertThat(exporter.exportEntries(data, settings).map { it.first })
+            .containsExactly("entries/body/weight-2026-03-15-00-00.md")
+    }
+
+    @Test
+    fun existingUserWhoNeverConfiguredIndividualTracking_getsIphoneNaming() {
+        val settings = decodePersistedExportSettings("""{"subfolder":"Health"}""").individualTracking
+
+        assertThat(settings.iphoneNaming).isTrue()
+        assertThat(settings.filenameTemplate).isEqualTo("{date}_{time}_{metric}")
+    }
+
+    @Test
+    fun savedNewInstallSettings_roundTripWithoutBecomingLegacy() {
+        val json = Json { ignoreUnknownKeys = true }
+        val encoded = json.encodeToString(ExportSettings.serializer(), ExportSettings.newInstallDefaults())
+        val decoded = decodePersistedExportSettings(encoded)
+
+        assertThat(decoded.individualTracking.iphoneNaming).isTrue()
+        assertThat(decoded.individualTracking.filenameTemplate).isEqualTo("{date}_{time}_{metric}")
+    }
+
+    @Test
+    fun sharedPathMatrix_matchesApple() {
+        val matrix = Json.parseToJsonElement(
+            generateSequence(java.io.File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
+                .map { java.io.File(it, "packages/contracts/individual-entry-filenames/path-matrix.json") }
+                .first { it.isFile }.readText(),
+        ).jsonObject["cases"]!!.jsonArray
+        assertThat(matrix).isNotEmpty()
+        matrix.forEach { element ->
+            val case = element.jsonObject
+            fun text(key: String) = case.getValue(key).jsonPrimitive.content
+            val settings = IndividualTrackingSettings(filenameTemplate = text("template"), iphoneNaming = true)
+            val path = settings.relativePathFor(
+                metricId = text("androidMetricId"),
+                metricSlug = "ignored-slug",
+                category = HealthMetricCategory.valueOf(text("androidCategory")),
+                timestamp = LocalDateTime.parse(text("localDateTime")),
+            )
+            assertThat(path.substringAfterLast('/')).isEqualTo(text("expectedFileName"))
+        }
     }
 }
