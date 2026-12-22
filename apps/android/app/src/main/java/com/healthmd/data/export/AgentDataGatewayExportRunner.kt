@@ -30,6 +30,7 @@ import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
+import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -123,6 +124,9 @@ class AgentDataGatewayExportRunner private constructor(
 ) {
 
     private var nativeDetailService: RawSnapshotService? = null
+
+    /** Decides which days have ended (see [AgentDataIngestManifestBuilder.dailyCompleteness]). */
+    internal var clock: Clock = Clock.systemUTC()
 
     /** Production/Dagger constructor builds the shared folder-parity planner. */
     @Inject
@@ -478,9 +482,15 @@ class AgentDataGatewayExportRunner private constructor(
         )
     }
 
+    /** The capture time zone a run renders in: the frozen capture context, the pin, or the device. */
+    private fun captureZone(settings: ExportSettings): ZoneId = settings.executionSleepCaptureContext?.zoneId
+        ?: settings.executionEnginePin?.ianaTimeZone?.let(ZoneId::of) ?: ZoneId.systemDefault()
+
+    /** Today in the capture time zone: days from here on haven't ended and upload as partial. */
+    private fun today(settings: ExportSettings): LocalDate = LocalDate.now(clock.withZone(captureZone(settings)))
+
     private suspend fun snapshotForCapture(settings: ExportSettings): ExportSettings {
-        val zone = settings.executionSleepCaptureContext?.zoneId
-            ?: settings.executionEnginePin?.ianaTimeZone?.let(ZoneId::of) ?: ZoneId.systemDefault()
+        val zone = captureZone(settings)
         val context = if (settings.executionSleepCaptureAuthorityIsFrozen || settings.executionSleepCaptureContext != null) {
             AndroidCaptureContext.recovered(settings.executionSleepCaptureContext)
         } else (captureSource as? OperationScopedAgentDataGatewayCaptureSource)?.resolveCaptureContext(zone)
@@ -518,6 +528,7 @@ class AgentDataGatewayExportRunner private constructor(
         settings: ExportSettings,
     ): List<AgentDataPreparedArtifact> = withContext(Dispatchers.Default) {
         val ownerDate = data.date
+        val completeness = AgentDataIngestManifestBuilder.dailyCompleteness(ownerDate, today(settings))
         when (val selection = dailyAggregatePlanner.plan(data, settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER))) {
             LocalDailyAggregatePlanningResult.Legacy -> {
                 require(settings.executionSleepCaptureContext?.sleepDayAttribution != SleepDayAttribution.MORNING_ENDS) {
@@ -535,6 +546,7 @@ class AgentDataGatewayExportRunner private constructor(
                             manifest = AgentDataIngestManifestBuilder.dailyHealthData(
                                 ownerDate = ownerDate,
                                 artifactBytes = item.content,
+                                completeness = completeness,
                             ),
                             bytes = item.content,
                             outcome = AgentDataArtifactOutcome(
@@ -566,6 +578,7 @@ class AgentDataGatewayExportRunner private constructor(
             manifest = AgentDataIngestManifestBuilder.dailyHealthData(
                 ownerDate = ownerDate,
                 artifactBytes = bytes,
+                completeness = AgentDataIngestManifestBuilder.dailyCompleteness(ownerDate, today(settings)),
             ),
             bytes = bytes,
             outcome = AgentDataArtifactOutcome(
