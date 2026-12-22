@@ -727,7 +727,10 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
     // MARK: myself.md (records-only upload with a Recent runs record)
 
     @MainActor
-    private func makeMyselfMdStores(connected profileID: UUID?) throws -> (MyselfMdConnectionStore, AutomationRunStore) {
+    private func makeMyselfMdStores(
+        connected profileID: UUID?,
+        history: MyselfMdHistoryRange = .none
+    ) throws -> (MyselfMdConnectionStore, AutomationRunStore) {
         let defaults = makeIsolatedDefaults()
         let connections = MyselfMdConnectionStore(userDefaults: defaults, keychain: FakeKeychainStore())
         if let profileID {
@@ -739,7 +742,7 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
             )
             try connections.save(
                 MyselfMdConnection(connectionID: "con_test", uploadCredential: "mup_synthetic_credential_0000", status: status),
-                profileID: profileID, historyRange: .none
+                profileID: profileID, historyRange: history
             )
         }
         return (connections, AutomationRunStore(userDefaults: defaults))
@@ -771,9 +774,9 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
             dates: dates, profileID: profileID, trigger: .scheduled,
             healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
             connections: connections, runs: runs,
-            uploader: { manifest, _, _ in
+            uploader: { _ in { manifest, _, _ in
                 AgentDataIngestUploadOutcome(result: .accepted, attempts: 1, byteCount: manifest.byteCount)
-            },
+            } },
             materialize: myselfMdMaterializer { seen = ($0, $1) }
         )
 
@@ -800,10 +803,10 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
             dates: dates, profileID: profileID, trigger: .manual,
             healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
             connections: connections, runs: runs,
-            uploader: { manifest, _, _ in
+            uploader: { _ in { manifest, _, _ in
                 uploads += 1
                 return AgentDataIngestUploadOutcome(result: .stopped(.unauthorized(.signedOut)), attempts: 1, byteCount: manifest.byteCount)
-            },
+            } },
             materialize: myselfMdMaterializer { _, _ in }
         )
 
@@ -829,12 +832,12 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
             dates: dates, profileID: profileID, trigger: .scheduled,
             healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
             connections: connections, runs: runs,
-            uploader: { manifest, _, _ in
+            uploader: { _ in { manifest, _, _ in
                 uploads += 1
                 return uploads == 1
                     ? AgentDataIngestUploadOutcome(result: .accepted, attempts: 1, byteCount: manifest.byteCount)
                     : AgentDataIngestUploadOutcome(result: .stopped(.quotaExceeded(.storageFull)), attempts: 1, byteCount: manifest.byteCount)
-            },
+            } },
             materialize: myselfMdMaterializer { _, _ in }
         )
 
@@ -857,10 +860,10 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
             dates: dates, profileID: profileID, trigger: .automationApp,
             healthKitManager: try makeHealthKitManager(dates: []), settings: settings,
             connections: connections, runs: runs,
-            uploader: { manifest, _, _ in
+            uploader: { _ in { manifest, _, _ in
                 XCTFail("no upload without a credential")
                 return AgentDataIngestUploadOutcome(result: .accepted, attempts: 1, byteCount: manifest.byteCount)
-            },
+            } },
             materialize: myselfMdMaterializer { _, _ in materialized = true }
         )
 
@@ -869,6 +872,141 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
         let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
         XCTAssertEqual(run.outcome, .signedOut)
         XCTAssertEqual(run.trigger, .automationApp)
+    }
+
+    // MARK: myself.md history ("Also send history")
+
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private func day(_ offset: Int) -> String {
+        MyselfMdHistory.dayString(utc.date(byAdding: .day, value: offset, to: HealthKitFixtures.referenceDate)!, calendar: utc)
+    }
+
+    /// Like `myselfMdMaterializer`, but a day in `emptyDays` has no Health
+    /// data: nothing is written and the day reports `noHealthData`.
+    @MainActor
+    private func historyMaterializer(emptyDays: Set<String> = []) -> AgentDataGatewayExportRunner.Materializer {
+        let calendar = utc
+        return { dates, stagingVault, stagingSettings, _ in
+            let full = dates.filter { !emptyDays.contains(MyselfMdHistory.dayString($0, calendar: calendar)) }
+            try Self.writeDailyJSONArtifacts(into: try XCTUnwrap(stagingVault.vaultURL), dates: full, settings: stagingSettings)
+            let empty = dates.filter { emptyDays.contains(MyselfMdHistory.dayString($0, calendar: calendar)) }
+            return ExportOrchestrator.ExportResult(
+                successCount: full.count, totalCount: dates.count,
+                failedDateDetails: empty.map { FailedDateDetail(date: $0, reason: .noHealthData) },
+                formatsPerDate: 1, looseAggregateFileCount: full.count,
+                isFileCategoryBreakdownComplete: true, completedDates: full
+            )
+        }
+    }
+
+    /// Runs one myself.md export of the reference day with "today" the day
+    /// after it, and the first Health record three days before it.
+    @MainActor
+    private func runWithHistory(
+        profileID: UUID,
+        connections: MyselfMdConnectionStore,
+        runs: AutomationRunStore,
+        trigger: AutomationRunTrigger = .scheduled,
+        emptyDays: Set<String> = [],
+        serverEarliestDate: String? = nil,
+        respond: @escaping (String, AgentDataIngestAuthorization.Purpose) -> AgentDataIngestUploadOutcome.Result = { _, _ in .accepted }
+    ) async throws -> (AgentDataGatewayExportResult, [AgentDataIngestAuthorization.Purpose]) {
+        var purposes: [AgentDataIngestAuthorization.Purpose] = []
+        let today = utc.date(byAdding: .day, value: 1, to: HealthKitFixtures.referenceDate)!
+        let first = utc.date(byAdding: .day, value: -3, to: HealthKitFixtures.referenceDate)!
+        let outcome = await MyselfMdExportRunner.export(
+            dates: makeDates(1), profileID: profileID, trigger: trigger,
+            healthKitManager: try makeHealthKitManager(dates: []), settings: makeSettings(formats: [.json]),
+            connections: connections, runs: runs,
+            uploader: { authorization in { manifest, _, _ in
+                purposes.append(authorization.purpose)
+                return AgentDataIngestUploadOutcome(
+                    result: respond(manifest.ownerDate, authorization.purpose), attempts: 1, byteCount: manifest.byteCount
+                )
+            } },
+            materialize: historyMaterializer(emptyDays: emptyDays),
+            firstRecordDate: { first },
+            serverEarliestDate: { _ in serverEarliestDate },
+            now: { today }
+        )
+        return (outcome, purposes)
+    }
+
+    @MainActor
+    func testMyselfMdHistorySendsNewestFirstAsBackfillAfterTheRunsOwnDays() async throws {
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID, history: .month)
+
+        let (outcome, purposes) = try await runWithHistory(profileID: profileID, connections: connections, runs: runs)
+
+        // 30 days ending yesterday, clipped to the first Health record; the
+        // run's own day (yesterday) is not sent twice.
+        XCTAssertEqual(outcome.uploads.outcomes.map(\.ownerDate), [day(0), day(-1), day(-2), day(-3)])
+        XCTAssertEqual(purposes, [.scheduled, .backfill, .backfill, .backfill])
+        XCTAssertEqual(outcome.export.successCount, 4)
+        let record = try XCTUnwrap(connections.record(profileID: profileID))
+        XCTAssertNotNil(record.historyQueuedAt)
+        XCTAssertEqual(record.historyFrom, day(-3))
+        XCTAssertNil(record.historyNext, "history is done")
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .sent)
+        XCTAssertEqual(run.summary.sentDayCount, 4)
+    }
+
+    @MainActor
+    func testMyselfMdHistoryStopsAtStorageFullAndTheNextRunResumes() async throws {
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID, history: .month)
+        let fullDay = day(-2)
+
+        let (_, firstPurposes) = try await runWithHistory(profileID: profileID, connections: connections, runs: runs) { ownerDate, _ in
+            ownerDate == fullDay ? .stopped(.quotaExceeded(.storageFull)) : .accepted
+        }
+        XCTAssertEqual(firstPurposes, [.scheduled, .backfill, .backfill], "nothing after the first quota_exceeded")
+        XCTAssertEqual(connections.record(profileID: profileID)?.historyNext, fullDay, "the refused day stays queued")
+        let stoppedRun = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(stoppedRun.outcome, .storageFull)
+        XCTAssertEqual(stoppedRun.summary.sentDayCount, 2)
+
+        let (resumed, _) = try await runWithHistory(profileID: profileID, connections: connections, runs: runs)
+        XCTAssertEqual(resumed.uploads.outcomes.map(\.ownerDate), [day(0), day(-2), day(-3)],
+                       "the next run continues where the last stopped, without planning again")
+        XCTAssertNil(connections.record(profileID: profileID)?.historyNext)
+    }
+
+    @MainActor
+    func testMyselfMdHistorySkipsDaysWithoutHealthDataAndHonorsThePlansEarliestDate() async throws {
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID, history: .everything)
+
+        let (outcome, _) = try await runWithHistory(
+            profileID: profileID, connections: connections, runs: runs,
+            emptyDays: [day(-1)], serverEarliestDate: day(-2)
+        )
+
+        XCTAssertEqual(outcome.uploads.outcomes.map(\.ownerDate), [day(0), day(-2)])
+        XCTAssertEqual(connections.record(profileID: profileID)?.historyFrom, day(-2))
+        XCTAssertNil(connections.record(profileID: profileID)?.historyNext)
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .sent, "an empty history day is not a failure")
+    }
+
+    @MainActor
+    func testMyselfMdHistoryWaitsWhileTheRunsOwnDaysAreRefused() async throws {
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID, history: .month)
+
+        let (_, purposes) = try await runWithHistory(profileID: profileID, connections: connections, runs: runs) { _, _ in
+            .stopped(.quotaExceeded(.storageFull))
+        }
+
+        XCTAssertEqual(purposes, [.scheduled])
+        XCTAssertNil(connections.record(profileID: profileID)?.historyQueuedAt, "history is planned on the first run that can send")
     }
 
     /// Writes daily JSON artifacts at the writer's own expected paths using

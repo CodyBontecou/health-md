@@ -15,6 +15,13 @@ enum MyselfMdTestServer {
         return URLSession(configuration: configuration)
     }()
 
+    /// Synthetic first Health record for "Also send history: Everything":
+    /// 45 days ago, so the whole history is short and made up.
+    static var firstRecordDate: Date? {
+        guard isActive else { return nil }
+        return Calendar.current.date(byAdding: .day, value: -45, to: Calendar.current.startOfDay(for: Date()))
+    }
+
     /// Replaces HealthKit capture in UI-test runs: one daily JSON document per
     /// date carrying only the schema header and date, so the upload path, the
     /// stub server's answers and Recent runs are real while no health value is
