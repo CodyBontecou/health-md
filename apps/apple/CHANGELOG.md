@@ -15,11 +15,14 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 - On Android, archived days now have an Obsidian tab so you can see how a day's note looks in Obsidian.
 - If you still have a renewing subscription, Health.md now warns you before you buy Lifetime so you don't pay twice.
 - After you buy or restore Lifetime, Health.md reminds you to cancel your leftover subscription and takes you to where you can cancel it.
+- Subscribers can now switch to Lifetime right in the app, and Family subscribers on iPhone and iPad can switch to Family Lifetime.
+- On Android, you can now use {YR} in file names, folders and daily note paths for a two-digit year, like 26 for 2026.
 
 ### Changed
 - Update vulnerable dependencies in apps/wake/package-lock.json
 - Messages about a missing vault or a saved vault that needs review now appear in your language.
 - Folder and iPhone labels for your export destinations are now translated.
+- Your subscription now shows "Renews" with the date when auto-renew is on, and "Ends" with the date when it's off.
 
 ### Fixed
 - Fixed a crash on iPhone that could happen when the Mac app connected after earlier exports had failed.
