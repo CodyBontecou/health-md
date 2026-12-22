@@ -123,6 +123,13 @@ class MyselfMdApiTest {
     }
 
     @Test
+    fun `web links and the oauth resource follow the server`() {
+        val staging = "https://staging.example.invalid".toHttpUrl()
+        assertThat(MyselfMdService.appsAndStorageUrl(staging).toString()).isEqualTo("https://staging.example.invalid/cloud/apps")
+        assertThat(MyselfMdService.resource).isEqualTo(MyselfMdService.baseUrl.newBuilder().encodedPath("/v1").build().toString())
+    }
+
+    @Test
     fun `code challenge matches RFC 7636 appendix B`() {
         assertThat(MyselfMdAuthorizationRequest.codeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"))
             .isEqualTo("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")

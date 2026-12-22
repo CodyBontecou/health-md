@@ -35,14 +35,18 @@ object MyselfMdService {
     const val CLIENT_ID = "healthmd-phone"
     const val REDIRECT_URI = "healthmd://myself-md/oauth"
     const val SCOPE = "myselfmd.connect"
-    const val RESOURCE = "https://myself.md/v1"
+    /** The OAuth resource: the API root of whichever server the build talks to (staging too). */
+    val resource: String get() = baseUrl.newBuilder().encodedPath("/v1").build().toString()
     const val APP = "health_md"
     const val PLATFORM = "android"
     /** Google first on Android: skips myself.md's provider chooser (unknown hints are ignored). */
     const val GOOGLE_PROVIDER_HINT = "google"
 
-    /** "Manage storage on myself.md" / "Open Apps and storage" when the server gave no link. */
-    fun appsAndStorageUrl(base: HttpUrl = baseUrl): HttpUrl = base.newBuilder().addPathSegment("apps").build()
+    /**
+     * "Manage storage on myself.md" / "Open Apps and storage" when the server gave no link: the
+     * Cloud apps page the server's own `fix_url` and `open_url` point to.
+     */
+    fun appsAndStorageUrl(base: HttpUrl = baseUrl): HttpUrl = base.newBuilder().addPathSegments("cloud/apps").build()
 
     /** Where a parent approves a child's myself.md: the consent error's fixed `fix_url` path. */
     fun familyUrl(base: HttpUrl = baseUrl): HttpUrl = base.newBuilder().addPathSegments("cloud/family").build()
@@ -284,7 +288,7 @@ class MyselfMdAuthorizationRequest private constructor(
                 .addQueryParameter("client_id", MyselfMdService.CLIENT_ID)
                 .addQueryParameter("redirect_uri", MyselfMdService.REDIRECT_URI)
                 .addQueryParameter("scope", MyselfMdService.SCOPE)
-                .addQueryParameter("resource", MyselfMdService.RESOURCE)
+                .addQueryParameter("resource", MyselfMdService.resource)
                 .addQueryParameter("state", state)
                 .addQueryParameter("code_challenge", codeChallenge(verifier))
                 .addQueryParameter("code_challenge_method", "S256")
@@ -343,7 +347,7 @@ class MyselfMdOAuthClient(
             .add("redirect_uri", MyselfMdService.REDIRECT_URI)
             .add("client_id", MyselfMdService.CLIENT_ID)
             .add("code_verifier", verifier)
-            .add("resource", MyselfMdService.RESOURCE)
+            .add("resource", MyselfMdService.resource)
             .build()
         val body = fetch(Request.Builder().url(tokenEndpoint).post(form).build())
         return runCatching { MyselfMdApiClient.json.decodeFromString(TokenResponse.serializer(), body) }.getOrNull()
