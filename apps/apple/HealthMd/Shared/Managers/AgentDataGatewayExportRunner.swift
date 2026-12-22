@@ -200,6 +200,7 @@ struct AgentDataGatewayExportRunner {
         client: AgentDataIngestClient? = nil,
         materialize customMaterializer: Materializer? = nil,
         uploader customUploader: Uploader? = nil,
+        now: () -> Date = Date.init,
         onProgress: ProgressHandler? = nil
     ) async -> AgentDataGatewayExportResult {
         guard !dates.isEmpty else {
@@ -423,6 +424,10 @@ struct AgentDataGatewayExportRunner {
         outcomes.reserveCapacity(eligibleArtifacts.count)
         var wasCancelled = materialization.wasCancelled
         var stopped = false
+        // A day that hasn't ended yet (a "today refresh" run) is a snapshot,
+        // not the full day: it goes up as a finalized partial so the gateway
+        // never promotes it over the final upload after midnight.
+        let todayOwnerDate = APIExportClient.dayString(from: now(), timeZone: calendarTimeZone)
         for (index, artifact) in eligibleArtifacts.enumerated() {
             if Task.isCancelled {
                 wasCancelled = true
@@ -431,7 +436,7 @@ struct AgentDataGatewayExportRunner {
             onProgress?(.uploading(processed: index, total: eligibleArtifacts.count))
             let manifest: AgentDataIngestManifest
             do {
-                manifest = try ingestManifest(for: artifact)
+                manifest = try ingestManifest(for: artifact, today: todayOwnerDate)
             } catch {
                 outcomes.append(outcome(
                     for: artifact,
@@ -564,10 +569,17 @@ struct AgentDataGatewayExportRunner {
 
     /// Builds the v1 manifest over the EXACT staged bytes. `byte_count` and
     /// `sha256` are streamed from the file, so the manifest always describes
-    /// the bytes that will be sent. Apple daily artifacts are complete,
-    /// finalized snapshots of their exported day; the phone never emits an
+    /// the bytes that will be sent. A day that has ended is `complete`; a day
+    /// that hasn't (`today` or later, in the capture time zone) is a finalized
+    /// `partial` covering only its own date. The phone never emits an
     /// unfinalized partial on this surface.
-    private static func ingestManifest(for artifact: EligibleArtifact) throws -> AgentDataIngestManifest {
+    static func completeness(ownerDate: String, today: String) -> AgentDataIngestCompleteness {
+        // ISO yyyy-MM-dd strings order like the dates they name.
+        ownerDate >= today ? .partial(finalized: true, coveredOwnerDates: [ownerDate]) : .complete
+    }
+
+    private static func ingestManifest(for artifact: EligibleArtifact, today: String) throws -> AgentDataIngestManifest {
+        let completeness = completeness(ownerDate: artifact.ownerDate, today: today)
         switch artifact.family {
         case .healthDataDaily:
             let identity = try CanonicalDailyJSONStream.schemaIdentity(sourceURL: artifact.url)
@@ -583,7 +595,7 @@ struct AgentDataGatewayExportRunner {
                 physicalFormat: .json,
                 mediaType: "application/json",
                 artifactFileURL: artifact.url,
-                completeness: .complete
+                completeness: completeness
             )
         case .providerSidecar:
             return try AgentDataIngestManifestBuilder.manifest(
@@ -595,7 +607,7 @@ struct AgentDataGatewayExportRunner {
                 physicalFormat: .json,
                 mediaType: "application/json",
                 artifactFileURL: artifact.url,
-                completeness: .complete
+                completeness: completeness
             )
         }
     }

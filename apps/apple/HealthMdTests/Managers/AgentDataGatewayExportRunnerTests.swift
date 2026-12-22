@@ -87,6 +87,44 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
         XCTAssertTrue(outcome.uploads.didUploadAllEligibleArtifacts)
     }
 
+    /// A day that hasn't ended ("today refresh") is a snapshot: it goes up as a
+    /// finalized partial covering only itself, so the gateway never promotes it
+    /// over the final upload. Days that have ended stay complete.
+    @MainActor
+    func testTodayGoesUpAsFinalizedPartialAndEndedDaysAsComplete() async throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let today = HealthKitFixtures.referenceDate
+        let yesterday = try XCTUnwrap(utc.date(byAdding: .day, value: -1, to: today))
+        let settings = makeSettings(formats: [.json])
+        settings.exportTimeZoneOverride = TimeZone(identifier: "UTC")
+        var completeness: [String: AgentDataIngestCompleteness] = [:]
+        let outcome = await AgentDataGatewayExportRunner.export(
+            dates: [yesterday, today],
+            healthKitManager: try makeHealthKitManager(dates: [yesterday, today]),
+            settings: settings, destination: try makeDestination(),
+            uploader: { manifest, _, _ in
+                completeness[manifest.ownerDate] = manifest.completeness
+                return AgentDataIngestUploadOutcome(result: .accepted, attempts: 1, byteCount: manifest.byteCount)
+            },
+            now: { today.addingTimeInterval(12 * 3600) }
+        )
+        XCTAssertEqual(outcome.export.successCount, 2, "\(outcome.export.failedDateDetails)")
+        let todayString = APIExportClient.dayString(from: today, timeZone: utc.timeZone)
+        let yesterdayString = APIExportClient.dayString(from: yesterday, timeZone: utc.timeZone)
+        XCTAssertEqual(completeness[todayString], .partial(finalized: true, coveredOwnerDates: [todayString]))
+        XCTAssertEqual(completeness[yesterdayString], .complete)
+    }
+
+    func testCompletenessBoundary() {
+        XCTAssertEqual(AgentDataGatewayExportRunner.completeness(ownerDate: "2026-12-21", today: "2026-12-22"), .complete)
+        XCTAssertEqual(AgentDataGatewayExportRunner.completeness(ownerDate: "2026-12-22", today: "2026-12-22"),
+                       .partial(finalized: true, coveredOwnerDates: ["2026-12-22"]))
+        // A clock behind the data's time zone never labels a future date complete.
+        XCTAssertEqual(AgentDataGatewayExportRunner.completeness(ownerDate: "2026-12-23", today: "2026-12-22"),
+                       .partial(finalized: true, coveredOwnerDates: ["2026-12-23"]))
+    }
+
     // MARK: - End-to-end with the real engine + a real loopback gateway
 
     /// The real folder-destination engine materializes artifacts into the
