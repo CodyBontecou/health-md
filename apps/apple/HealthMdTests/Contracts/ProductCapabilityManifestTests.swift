@@ -102,6 +102,8 @@ final class ProductCapabilityManifestTests: XCTestCase {
         throw ManifestError.notFound
     }
 
+    // Capability ids expected to be `shared` in the manifest. This is a `Set<String>`,
+    // so list each capability id only once; repeated entries add nothing.
     private static let sharedCapabilities: Set<String> = [
         "analytics.app-milestones",
         "support.native-review-introduction",
