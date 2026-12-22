@@ -44,8 +44,9 @@ import com.healthmd.presentation.theme.GeistType
 import com.healthmd.presentation.theme.LocalGeistColors
 
 /**
- * A Settings list group (DESIGN.md `list-group`): a heading, then rows 2dp apart whose first
- * and last rows take 20dp outer corners and the rest 4dp corners, on `background-200`.
+ * A Settings list group, iOS style (DESIGN.md `list-group`): a small section label, then one
+ * card of rows: 26dp outer corners, square inner corners, and a 1dp hairline of the page color
+ * between rows.
  */
 @Composable
 internal fun SettingsGroup(
@@ -57,22 +58,22 @@ internal fun SettingsGroup(
     Column(modifier.fillMaxWidth()) {
         Text(
             text = title,
-            style = GeistType.heading14,
-            color = colors.brandPrimary,
+            style = GeistType.button12,
+            color = colors.secondary,
             modifier = Modifier
-                .padding(start = GeistSpacing.space4, top = GeistSpacing.space6, bottom = GeistSpacing.space2)
+                .padding(start = GeistSpacing.space1, top = GeistSpacing.space6, bottom = GeistSpacing.space2)
                 .semantics { heading() },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             rows.forEachIndexed { index, row -> row(groupRowShape(index, rows.size)) }
         }
     }
 }
 
-/** 20dp outer corners on the group's first and last rows, 4dp between rows. */
+/** The card's 26dp outer corners on the group's first and last rows, square between rows. */
 internal fun groupRowShape(index: Int, count: Int): Shape {
-    val outer = GeistRadii.listGroup
-    val inner = GeistRadii.extraSmall
+    val outer = GeistRadii.large
+    val inner = 0.dp
     val top = if (index == 0) outer else inner
     val bottom = if (index == count - 1) outer else inner
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
@@ -136,8 +137,9 @@ internal fun SettingsRow(
             .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
             // Only the entry open beside the list reports selection; phones have none.
             .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
-            .heightIn(min = if (subtitle != null) 72.dp else 56.dp)
-            .padding(start = GeistSpacing.space4, end = GeistSpacing.space6 - GeistSpacing.space1, top = GeistSpacing.space2, bottom = GeistSpacing.space2),
+            // iOS row heights: 48dp, 58dp with a subtitle (GlassMetrics.rowMinHeight).
+            .heightIn(min = if (subtitle != null) 58.dp else GeistSizes.minimumTouchTarget)
+            .padding(start = GeistSpacing.space4, end = GeistSpacing.space3, top = GeistSpacing.space2, bottom = GeistSpacing.space2),
         verticalArrangement = Arrangement.Center,
     ) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -145,20 +147,24 @@ internal fun SettingsRow(
             val reading = GeistAdaptiveLayout.stackDetailedControls(maxWidth.value, LocalDensity.current.fontScale)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space4),
+                horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space3),
             ) {
                 if (!reading && icon != null) {
+                    // iOS icon tile: a 30dp rounded square in the accent tint.
                     Box(
                         Modifier
-                            .size(GeistSizes.control)
-                            .background(if (selected) colors.brandPrimary else colors.gray.c300, CircleShape),
+                            .size(30.dp)
+                            .background(
+                                if (selected) colors.brandPrimary else colors.secondaryContainer,
+                                RoundedCornerShape(GeistRadii.small),
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             icon,
                             contentDescription = null,
-                            tint = if (selected) colors.brandOnPrimary else colors.secondary,
-                            modifier = Modifier.size(22.dp),
+                            tint = if (selected) colors.brandOnPrimary else colors.brandPrimary,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
@@ -173,7 +179,7 @@ internal fun SettingsRow(
                         },
                     )
                     subtitle?.let {
-                        Text(it, style = GeistType.copy14, color = if (selected) colors.onSecondaryContainer else colors.secondary)
+                        Text(it, style = GeistType.copy13, color = if (selected) colors.onSecondaryContainer else colors.secondary)
                     }
                     if (reading && trailing != null) {
                         Text(
@@ -200,8 +206,8 @@ internal fun SettingsRow(
                     Icon(
                         if (external) Icons.Outlined.ArrowOutward else Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = colors.secondary,
-                        modifier = Modifier.size(if (external) 18.dp else 24.dp),
+                        tint = colors.disabled,
+                        modifier = Modifier.size(if (external) 16.dp else 20.dp),
                     )
                 }
             }

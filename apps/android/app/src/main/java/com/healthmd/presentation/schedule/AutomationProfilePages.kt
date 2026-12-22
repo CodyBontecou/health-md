@@ -81,6 +81,7 @@ import com.healthmd.presentation.settings.AutomationOutputPathValidation
 import com.healthmd.presentation.settings.SettingsFieldRow
 import com.healthmd.presentation.settings.SettingsGroupHeading
 import com.healthmd.presentation.settings.SettingsSegmentedChoice
+import com.healthmd.presentation.settings.SettingsMenuRow
 import com.healthmd.presentation.settings.SettingsToggleRow
 import com.healthmd.presentation.settings.groupRowShape
 import com.healthmd.presentation.settings.settingsTextFieldColors
@@ -701,25 +702,27 @@ internal fun ProfileOutputPage(
     SubScreen(title = stringResource(R.string.output_page_title), onBack = back) {
         PageColumn(Modifier.imePadding()) {
             SettingsGroupHeading(stringResource(R.string.output_where))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsFieldRow(shape = groupRowShape(0, 2)) {
-                    Text(stringResource(R.string.output_destination), style = GeistType.label16, color = colors.primary)
-                    SettingsSegmentedChoice(
-                        options = ExportTarget.entries.toList(),
-                        selected = draft.target,
-                        label = { target ->
-                            stringResource(
-                                when (target) {
-                                    ExportTarget.DEVICE_FOLDER -> R.string.m3_profiles_editor_target_device
-                                    ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
-                                    ExportTarget.API_ENDPOINT -> R.string.m3_profiles_editor_target_api
-                                    ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
-                                },
-                            )
-                        },
-                        onSelect = { state.value = draft.copy(target = it) },
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                // A menu row, as on iOS: room for every destination, including myself.md.
+                SettingsMenuRow(
+                    shape = groupRowShape(0, 2),
+                    title = stringResource(R.string.output_destination),
+                    options = ExportTarget.entries.toList(),
+                    selected = draft.target,
+                    label = { target ->
+                        stringResource(
+                            when (target) {
+                                ExportTarget.DEVICE_FOLDER -> R.string.m3_profiles_editor_target_device
+                                ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
+                                ExportTarget.API_ENDPOINT -> R.string.m3_profiles_editor_target_api
+                                ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
+                            },
+                        )
+                    },
+                    onSelect = { state.value = draft.copy(target = it) },
+                    modifier = Modifier.testTag(OutputPageTags.DESTINATION),
+                    optionModifier = { Modifier.testTag(OutputPageTags.destination(it)) },
+                )
                 SettingsFieldRow(shape = groupRowShape(1, 2)) {
                     when (draft.target) {
                         ExportTarget.DEVICE_FOLDER -> {
@@ -965,4 +968,10 @@ fun AutomationMetricFieldsPage(
         },
         onBack = onBack,
     )
+}
+
+/** Test tags on the Output page. */
+internal object OutputPageTags {
+    const val DESTINATION = "output.destination"
+    fun destination(target: ExportTarget): String = "output.destination.${target.name.lowercase()}"
 }

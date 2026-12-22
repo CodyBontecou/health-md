@@ -1,5 +1,7 @@
 package com.healthmd.presentation.schedule.composer
 
+import com.healthmd.presentation.theme.glassPanelShadow
+import com.healthmd.presentation.common.SubScreenTopBar
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -179,31 +181,19 @@ fun AutomationComposerScreen(
 
     val listLayout = LocalDensity.current.fontScale >= LIST_LAYOUT_FONT_SCALE
     Column(Modifier.fillMaxSize().background(colors.background100)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = GeistSpacing.space16)
-                .padding(start = GeistSpacing.space1, end = GeistSpacing.space4),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space1),
+        SubScreenTopBar(
+            // The largest text sizes keep the bare name so the title fits.
+            title = if (listLayout) row.profile.name else stringResource(R.string.automation_composer_title, row.profile.name),
+            onBack = leave,
         ) {
-            IconButton(onClick = leave) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.primary)
-            }
-            Text(
-                // The largest text sizes keep the bare name so the title fits.
-                text = if (listLayout) row.profile.name else stringResource(R.string.automation_composer_title, row.profile.name),
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
+            // iOS: a glass Save pill with accent text.
             Button(
                 onClick = save,
                 shape = RoundedCornerShape(GeistRadii.full),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.brandPrimary, contentColor = colors.brandOnPrimary),
-            ) { Text(stringResource(R.string.composer_save), style = GeistType.button14) }
+                colors = ButtonDefaults.buttonColors(containerColor = colors.background200, contentColor = colors.brandPrimary),
+                elevation = null,
+                modifier = Modifier.heightIn(min = 46.dp).glassPanelShadow(RoundedCornerShape(GeistRadii.full)),
+            ) { Text(stringResource(R.string.composer_save), style = GeistType.button16) }
         }
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -359,15 +349,23 @@ private val ComposerDraftSaver = androidx.compose.runtime.saveable.Saver<Compose
 private fun ComposerSentenceView(template: String, values: ComposerValues, onToken: (ComposerToken) -> Unit) {
     val colors = LocalGeistColors.current
     val segments = ComposerSentence.summarySegments(template, values.values, values.emphasis)
-    val sentenceStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 40.sp)
+    // iOS: the sentence sits in a card, 26sp medium in secondary text, values as tinted tokens.
+    val sentenceStyle = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium)
+    val cardShape = RoundedCornerShape(GeistRadii.large)
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(top = GeistSpacing.space3, start = GeistSpacing.space1, end = GeistSpacing.space1),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = GeistSpacing.space3)
+            .glassPanelShadow(cardShape)
+            .clip(cardShape)
+            .background(colors.background200)
+            .padding(horizontal = 18.dp, vertical = GeistSpacing.space4),
         verticalArrangement = Arrangement.spacedBy(GeistSpacing.space1),
     ) {
         segments.forEach { segment ->
             when (segment) {
                 is ComposerSegment.Text -> words(segment.text).forEach { word ->
-                    Text(word, style = sentenceStyle, color = colors.secondary, modifier = Modifier.align(Alignment.CenterVertically))
+                    Text(word, style = sentenceStyle, color = colors.gray.c800, modifier = Modifier.align(Alignment.CenterVertically))
                 }
                 is ComposerSegment.Token -> {
                     val mono = segment.token == ComposerToken.WHERE && (segment.value.contains('/') || segment.value.contains('.'))
@@ -375,13 +373,14 @@ private fun ComposerSentenceView(template: String, values: ComposerValues, onTok
                         text = segment.value,
                         style = if (mono) sentenceStyle.copy(fontFamily = GeistType.label14Mono.fontFamily, fontSize = 20.sp) else sentenceStyle,
                         fontWeight = FontWeight.Medium,
-                        color = colors.onSecondaryContainer,
+                        color = colors.primary,
                         modifier = Modifier
                             .align(Alignment.CenterVertically)
                             .padding(vertical = 2.dp)
                             .heightIn(min = GeistSizes.control)
-                            .clip(RoundedCornerShape(GeistRadii.small + GeistSpacing.space1))
+                            .clip(RoundedCornerShape(14.dp))
                             .background(colors.secondaryContainer)
+                            .border(1.dp, colors.brandPrimary.copy(alpha = 0.10f), RoundedCornerShape(14.dp))
                             .clickable(role = Role.Button) { onToken(segment.token) }
                             .padding(horizontal = GeistSpacing.space3),
                     )
@@ -448,8 +447,9 @@ private fun ComposerPreviewCard(
     Column(
         Modifier
             .fillMaxWidth()
+            .glassPanelShadow(RoundedCornerShape(GeistRadii.large))
             .clip(RoundedCornerShape(GeistRadii.large))
-            .background(colors.gray.c100)
+            .background(colors.background200)
             .padding(GeistSpacing.space4),
     ) {
         val file = (state as? ComposerPreviewState.File)?.file
@@ -592,8 +592,9 @@ private fun ComposerFields(
     Column(
         Modifier
             .fillMaxWidth()
+            .glassPanelShadow(RoundedCornerShape(GeistRadii.large))
             .clip(RoundedCornerShape(GeistRadii.large))
-            .background(colors.gray.c100)
+            .background(colors.background200)
             .padding(horizontal = GeistSpacing.space4, vertical = GeistSpacing.space1),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -798,8 +799,9 @@ private fun AllSettingsRow(onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
+            .glassPanelShadow(RoundedCornerShape(GeistRadii.large))
             .clip(RoundedCornerShape(GeistRadii.large))
-            .background(colors.gray.c100)
+            .background(colors.background200)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = GeistSpacing.space6 - GeistSpacing.space1, end = GeistSpacing.space4, top = GeistSpacing.space2, bottom = GeistSpacing.space2),
         verticalAlignment = Alignment.CenterVertically,

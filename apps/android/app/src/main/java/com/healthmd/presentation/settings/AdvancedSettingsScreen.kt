@@ -1,5 +1,8 @@
 package com.healthmd.presentation.settings
 
+import com.healthmd.presentation.theme.GeistSizes
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -269,6 +272,73 @@ internal fun SettingsFieldRow(
         verticalArrangement = Arrangement.spacedBy(GeistSpacing.space3),
         content = content,
     )
+}
+
+/**
+ * iOS menu row (a `Picker` in `.menu` style): the title, the chosen value and an up/down
+ * chevron; tapping opens a menu with a checkmark on the current option. It replaces a segmented
+ * choice once options no longer fit in one row (Output's Destination).
+ */
+@Composable
+internal fun <T> SettingsMenuRow(
+    shape: Shape,
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    optionModifier: (T) -> Modifier = { Modifier },
+) {
+    val colors = LocalGeistColors.current
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.background200)
+                .clickable(enabled = enabled, role = Role.DropdownList, onClick = { expanded = true })
+                .heightIn(min = GeistSizes.minimumTouchTarget)
+                .padding(start = GeistSpacing.space4, end = GeistSpacing.space3, top = GeistSpacing.space2, bottom = GeistSpacing.space2),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2),
+        ) {
+            Text(title, style = GeistType.label16, color = colors.primary, modifier = Modifier.weight(1f))
+            Text(
+                label(selected),
+                style = GeistType.label14,
+                color = if (enabled) colors.secondary else colors.disabled,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(Icons.Outlined.UnfoldMore, contentDescription = null, tint = colors.disabled, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(GeistRadii.medium),
+            containerColor = colors.background200,
+            modifier = Modifier.align(Alignment.TopEnd),
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(label(option), style = GeistType.label16, color = colors.primary) },
+                    trailingIcon = if (option == selected) {
+                        { Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.brandPrimary) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        if (option != selected) onSelect(option)
+                    },
+                    modifier = optionModifier(option),
+                )
+            }
+        }
+    }
 }
 
 /** Outlined text-field colors on a tonal list-group row. */
