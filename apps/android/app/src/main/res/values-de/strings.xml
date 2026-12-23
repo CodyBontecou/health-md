@@ -168,7 +168,7 @@
     <string name="section_write_mode">Schreibmodus</string>
     <string name="section_filename_template">Dateinamenvorlage</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Formatoptionen</string>
     <string name="toggle_include_frontmatter">Frontmatter einschließen</string>
     <string name="toggle_group_by_category">Nach Kategorie gruppieren</string>
@@ -321,8 +321,8 @@
     <string name="action_none">Keine</string>
     <string name="section_entries_folder">Name des Ordners für Einträge</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Platzhalter: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Platzhalter: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (Metrik-ID), {category}. Installationen, die die Einzelerfassung bereits nutzten, behalten {date} als yyyy-MM-dd, {time} als HH-mm und {metric} als lesbaren Namen.</string>
     <string name="individual_tracking_suggested_badge">Empfohlen</string>
     <string name="organize_by_category_title">Nach Kategorie organisieren</string>
     <string name="organize_by_category_subtitle">Einträge in Kategorie-Unterordnern gruppieren</string>

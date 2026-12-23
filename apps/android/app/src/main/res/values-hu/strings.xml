@@ -213,7 +213,7 @@
     <string name="section_write_mode">Írási mód</string>
     <string name="section_filename_template">Fájlnévsablon</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Formátumbeállítások</string>
     <string name="toggle_include_frontmatter">Frontmatter belefoglalása</string>
     <string name="toggle_group_by_category">Csoportosítás kategória szerint</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Egyik sem</string>
     <string name="section_entries_folder">Bejegyzések mappájának neve</string>
     <string name="entries_folder_hint">bejegyzesek</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tokenek: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tokenek: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (mérőszám-azonosító), {category}. Ahol az egyedi követés már korábban be volt állítva, ott a {date} továbbra is yyyy-MM-dd, a {time} HH-mm, a {metric} pedig olvasható név.</string>
     <string name="individual_tracking_suggested_badge">Javasolt</string>
     <string name="organize_by_category_title">Rendezés kategória szerint</string>
     <string name="organize_by_category_subtitle">Bejegyzések csoportosítása kategória-almappákba</string>

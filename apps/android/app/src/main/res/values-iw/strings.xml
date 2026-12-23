@@ -363,7 +363,7 @@
     <string name="section_write_mode">מצב כתיבה</string>
     <string name="section_filename_template">תבנית שם קובץ</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">אפשרויות פורמט</string>
     <string name="toggle_include_frontmatter">כלול Frontmatter</string>
     <string name="toggle_group_by_category">קיבוץ לפי קטגוריה</string>
@@ -432,8 +432,8 @@
     <string name="action_none">ללא</string>
     <string name="section_entries_folder">שם תיקיית הרשומות</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">אסימונים: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">אסימונים: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (מזהה המדד), {category}. בהתקנות שכבר היה בהן מעקב פרטני, {date} נשאר בתבנית yyyy-MM-dd, {time} בתבנית HH-mm ו-{metric} כשם קריא.</string>
     <string name="individual_tracking_suggested_badge">מומלץ</string>
     <string name="organize_by_category_title">ארגון לפי קטגוריה</string>
     <string name="organize_by_category_subtitle">קיבוץ רשומות בתת-תיקיות לפי קטגוריה</string>

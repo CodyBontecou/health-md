@@ -172,7 +172,7 @@
     <string name="section_write_mode">Modo de gravação</string>
     <string name="section_filename_template">Modelo de nome de arquivo</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Opções de formato</string>
     <string name="toggle_include_frontmatter">Incluir frontmatter</string>
     <string name="toggle_group_by_category">Agrupar por categoria</string>
@@ -328,8 +328,8 @@
     <string name="action_none">Nenhum</string>
     <string name="section_entries_folder">Nome da pasta de entradas</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Marcadores: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Marcadores: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ID da métrica), {category}. Instalações que já tinham o rastreamento individual mantêm {date} como yyyy-MM-dd, {time} como HH-mm e {metric} como um nome legível.</string>
     <string name="individual_tracking_suggested_badge">Sugerido</string>
     <string name="organize_by_category_title">Organizar por categoria</string>
     <string name="organize_by_category_subtitle">Agrupar entradas em subpastas por categoria</string>

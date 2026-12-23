@@ -213,7 +213,7 @@
     <string name="section_write_mode">Tryb zapisu</string>
     <string name="section_filename_template">Szablon nazwy pliku</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Opcje formatu</string>
     <string name="toggle_include_frontmatter">Dołącz frontmatter</string>
     <string name="toggle_group_by_category">Grupuj według kategorii</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Brak</string>
     <string name="section_entries_folder">Nazwa folderu wpisów</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tokeny: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tokeny: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (identyfikator wskaźnika), {category}. Instalacje, które miały już śledzenie indywidualne, zachowują {date} jako yyyy-MM-dd, {time} jako HH-mm i {metric} jako czytelną nazwę.</string>
     <string name="individual_tracking_suggested_badge">Sugerowane</string>
     <string name="organize_by_category_title">Porządkuj według kategorii</string>
     <string name="organize_by_category_subtitle">Grupuj wpisy w podfolderach kategorii</string>

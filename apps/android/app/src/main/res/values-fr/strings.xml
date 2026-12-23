@@ -172,7 +172,7 @@
     <string name="section_write_mode">Mode d\'écriture</string>
     <string name="section_filename_template">Modèle de nom de fichier</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Options de format</string>
     <string name="toggle_include_frontmatter">Inclure le frontmatter</string>
     <string name="toggle_group_by_category">Grouper par catégorie</string>
@@ -328,8 +328,8 @@
     <string name="action_none">Aucune</string>
     <string name="section_entries_folder">Nom du dossier des entrées</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Jetons : {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Jetons : {date} (yyyy_MM_dd), {time} (HHmm), {metric} (identifiant de la mesure), {category}. Les installations qui utilisaient déjà le suivi individuel conservent {date} au format yyyy-MM-dd, {time} au format HH-mm et {metric} sous forme de nom lisible.</string>
     <string name="individual_tracking_suggested_badge">Suggéré</string>
     <string name="organize_by_category_title">Organiser par catégorie</string>
     <string name="organize_by_category_subtitle">Grouper les entrées dans des sous-dossiers de catégorie</string>
