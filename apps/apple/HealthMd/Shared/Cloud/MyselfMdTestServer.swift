@@ -160,6 +160,8 @@ enum MyselfMdTestServer {
                 case "storage_full": return (403, transportError("quota_exceeded", "storage_full"))
                 case "consent_required", "consent_required_connect":
                     return (403, transportError("consent_required", "guardian_consent_required"))
+                case "history_limit" where request.value(forHTTPHeaderField: "Myselfmd-Upload") == "backfill":
+                    return (403, transportError("history_limit", "history_limit"))
                 default: return (200, acceptedReceipt)
                 }
             default:

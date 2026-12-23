@@ -72,6 +72,7 @@ nonisolated enum AgentDataIngestStop: Equatable, Sendable {
         case planInactive = "plan_inactive"
         case appPlanInactive = "app_plan_inactive"
         case guardianConsentRequired = "guardian_consent_required"
+        case historyLimit = "history_limit"
     }
 
     case unauthorized(Reason?)
@@ -79,10 +80,13 @@ nonisolated enum AgentDataIngestStop: Equatable, Sendable {
     /// A child whose parent or guardian hasn't given verified consent: nothing
     /// is stored until they approve on myself.md.
     case consentRequired(Reason?)
+    /// The day is older than the history the myself.md plan keeps (the
+    /// plan's `backfill.earliest_date`). Nothing is stored; never retried.
+    case historyLimit(Reason?)
 
     /// Parses the optional JSON body. The status code decides the case, except
     /// that a 403 whose `myselfmd.transport_error` body says `consent_required`
-    /// is consent, not quota.
+    /// is consent, and one that says `history_limit` is the history limit, not quota.
     static func from(statusCode: Int, body: Data) -> AgentDataIngestStop? {
         let object = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
         let isTransportError = object?["schema"] as? String == "myselfmd.transport_error"
@@ -94,6 +98,9 @@ nonisolated enum AgentDataIngestStop: Equatable, Sendable {
         case 403:
             if isTransportError, object?["error"] as? String == "consent_required" {
                 return .consentRequired(reason)
+            }
+            if isTransportError, object?["error"] as? String == "history_limit" {
+                return .historyLimit(reason)
             }
             return .quotaExceeded(reason)
         default: return nil

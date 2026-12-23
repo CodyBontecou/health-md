@@ -546,6 +546,55 @@
         ],
         "unsent_day_count": 2
       }
+    },
+    {
+      "name": "history stopped at the history limit",
+      "artifacts": [
+        {
+          "owner_date": "2025-12-20",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2025-12-19",
+          "result": "history_limit"
+        }
+      ],
+      "expected": {
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      }
+    },
+    {
+      "name": "storage full wins over history limit",
+      "artifacts": [
+        {
+          "owner_date": "2025-12-20",
+          "result": "quota_exceeded"
+        },
+        {
+          "owner_date": "2025-12-19",
+          "result": "history_limit"
+        }
+      ],
+      "expected": {
+        "outcome": "storage_full",
+        "fix": "manage_storage",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2025-12-19",
+          "2025-12-20"
+        ],
+        "unsent_day_count": 2
+      }
     }
   ],
   "records": [
@@ -1394,6 +1443,96 @@
         "sent_day_count": 1,
         "first_sent_date": "2026-12-20",
         "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "history limit",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "history limit with the wrong fix",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "manage_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "history limit on another destination",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "local_folder",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "history limit without unsent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
         "unsent_dates": [],
         "unsent_day_count": 0
       },
@@ -2430,6 +2569,29 @@
         "unsent_day_count": 2
       },
       "title": "Waiting for a parent or guardian"
+    },
+    {
+      "name": "history limit",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "title": "Older than your history limit"
     }
   ]
 }

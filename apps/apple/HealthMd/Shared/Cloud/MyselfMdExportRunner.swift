@@ -72,8 +72,11 @@ enum MyselfMdExportRunner {
         var results = [outcome]
 
         // History goes after the run's own days, and only while myself.md
-        // still accepts uploads: a stop (signed out, storage full) ends the run.
-        let stopped = artifacts.contains { [.unauthorized, .consentRequired, .quotaExceeded].contains($0.result) }
+        // still accepts uploads: a stop (signed out, storage full, history
+        // limit) ends the run.
+        let stopped = artifacts.contains {
+            [.unauthorized, .consentRequired, .quotaExceeded, .historyLimit].contains($0.result)
+        }
         if !stopped, !Task.isCancelled {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
@@ -121,7 +124,8 @@ enum MyselfMdExportRunner {
 
     /// Sends queued history newest first, one day per request, and moves the
     /// connection's cursor after each day. Stops at the first day that isn't
-    /// fully accepted; that day stays queued for the next run.
+    /// fully accepted; that day stays queued for the next run, except past the
+    /// history limit, where every older day is refused too and history ends.
     private static func sendHistory(
         profileID: UUID,
         skipping runDays: Set<String>,
@@ -163,6 +167,10 @@ enum MyselfMdExportRunner {
             }
             artifacts += dayArtifacts
             results.append(result)
+            if dayArtifacts.contains(where: { $0.result == .historyLimit }) {
+                connections.endHistory(before: day, calendar: calendar, profileID: profileID)
+                break
+            }
             guard dayArtifacts.allSatisfy({ $0.result == .accepted }) else { break }
             connections.advanceHistory(to: advanced, profileID: profileID)
         }

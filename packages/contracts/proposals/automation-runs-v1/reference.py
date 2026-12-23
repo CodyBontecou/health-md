@@ -10,10 +10,10 @@ MAX_LISTED_UNSENT_DATES = 31
 TRIGGERS = ("scheduled", "manual", "automation_app")
 DESTINATIONS = ("myself_md", "agent_data_gateway", "local_folder", "connected_mac",
                 "api_endpoint", "google_drive")
-OUTCOMES = ("sent", "partial", "storage_full", "signed_out", "consent_required", "failed",
-            "nothing_to_send")
-ARTIFACT_RESULTS = ("accepted", "unauthorized", "consent_required", "quota_exceeded", "rejected",
-                    "failed", "not_attempted")
+OUTCOMES = ("sent", "partial", "storage_full", "signed_out", "consent_required", "history_limit",
+            "failed", "nothing_to_send")
+ARTIFACT_RESULTS = ("accepted", "unauthorized", "consent_required", "quota_exceeded",
+                    "history_limit", "rejected", "failed", "not_attempted")
 FIX_BY_OUTCOME = {
     "sent": "none",
     "nothing_to_send": "none",
@@ -22,8 +22,9 @@ FIX_BY_OUTCOME = {
     "signed_out": "sign_in",
     "storage_full": "manage_storage",
     "consent_required": "ask_guardian",
+    "history_limit": "open_apps_and_storage",
 }
-STOPPED_OUTCOMES = ("signed_out", "consent_required", "storage_full")
+STOPPED_OUTCOMES = ("signed_out", "consent_required", "storage_full", "history_limit")
 ID_PATTERN = re.compile(r"[A-Za-z0-9._:-]{1,64}")
 INSTANT_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
@@ -62,6 +63,8 @@ def classify(artifacts):
         outcome = "consent_required"
     elif "quota_exceeded" in results:
         outcome = "storage_full"
+    elif "history_limit" in results:
+        outcome = "history_limit"
     elif not unsent:
         outcome = "sent"
     elif sent:
@@ -199,6 +202,7 @@ def title(record):
         "storage_full": "Storage full",
         "signed_out": "Signed out of myself.md",
         "consent_required": "Waiting for a parent or guardian",
+        "history_limit": "Older than your history limit",
         "failed": "Didn't send",
         "nothing_to_send": "Nothing new to send",
     }[outcome]

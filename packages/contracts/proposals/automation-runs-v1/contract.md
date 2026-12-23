@@ -19,8 +19,9 @@ This proposal changes no export file, ingest wire format, schema version or shar
 Each automation's detail screen shows **Recent runs**: one row per run, newest first, saying what
 was sent or what went wrong and how to fix it. For the myself.md destination the failures a
 person can fix are **Signed out** (sign in again), **Storage full** (manage storage on
-myself.md) and, for a child account, **Waiting for a parent or guardian** (the guardian approves
-on myself.md). Today Apple only has a 14-dot strip on the Automations card and a single "Last run"
+myself.md), **Older than your history limit** (a history day older than the myself.md plan keeps)
+and, for a child account, **Waiting for a parent or guardian** (the guardian approves on
+myself.md). Today Apple only has a 14-dot strip on the Automations card and a single "Last run"
 row; Android has an app-wide History screen. Both move to this per-automation list.
 
 ## Record: `healthmd.automation_run` v1
@@ -59,12 +60,13 @@ duplicate). Per artifact result values:
 | `accepted` | v1 receipt `accepted` |
 | `unauthorized` | HTTP 401 transport error (cloud-sharing-v1) |
 | `consent_required` | HTTP 403 transport error with `error: consent_required` (myself.md app API: a child whose guardian hasn't given verified consent) |
+| `history_limit` | HTTP 403 transport error with `error: history_limit` (myself.md app API: the day is older than the plan's `backfill.earliest_date`) |
 | `quota_exceeded` | any other HTTP 403 transport error (cloud-sharing-v1) |
 | `rejected` | v1 fix-and-reupload receipt (`truncated`, `checksum_invalid`, `manifest_incomplete`) |
 | `failed` | transport failures after bounded retries, `transient` through every retry, invalid receipt, write error on a file destination |
 | `not_attempted` | the run stopped before this artifact |
 
-After `unauthorized`, `consent_required` or `quota_exceeded` the app stops the run: every remaining artifact is
+After `unauthorized`, `consent_required`, `quota_exceeded` or `history_limit` the app stops the run: every remaining artifact is
 `not_attempted`. It does not retry automatically.
 
 `outcome`, first rule that matches:
@@ -73,14 +75,15 @@ After `unauthorized`, `consent_required` or `quota_exceeded` the app stops the r
 2. any `unauthorized` → `signed_out`
 3. any `consent_required` → `consent_required`
 4. any `quota_exceeded` → `storage_full`
-5. every date sent → `sent`
-6. at least one date sent → `partial`
-7. otherwise → `failed`
+5. any `history_limit` → `history_limit`
+6. every date sent → `sent`
+7. at least one date sent → `partial`
+8. otherwise → `failed`
 
-`fix`: `signed_out` → `sign_in`; `storage_full` → `manage_storage`; `consent_required` → `ask_guardian`; `partial` and `failed` →
+`fix`: `signed_out` → `sign_in`; `storage_full` → `manage_storage`; `consent_required` → `ask_guardian`; `history_limit` → `open_apps_and_storage`; `partial` and `failed` →
 `retry`; `sent` and `nothing_to_send` → `none`.
 
-`signed_out`, `consent_required` and `storage_full` occur only for `myself_md`. Other destinations map their existing
+`signed_out`, `consent_required`, `storage_full` and `history_limit` occur only for `myself_md`. Other destinations map their existing
 results onto `accepted`/`failed`/`not_attempted`.
 
 ## Unsent dates are sent later
@@ -89,6 +92,11 @@ The record is display history, not a work queue. Each platform keeps unsent owne
 existing pending/catch-up store, and the next run of the same automation after the fix (sign-in,
 freed storage, a guardian's approval, or plain retry) sends them first. Row copy may promise this ("They send on the next
 run after you sign in.") only because both platforms do it.
+
+`history_limit` is the exception: those days are not sent later. History is sent newest first, so
+every older day is past the limit too; the app ends the connection's history at the refused day
+instead of keeping it queued. The server publishes the limit as `backfill.earliest_date` and the
+app plans history inside it, so this only happens on a race (a stale plan).
 
 ## Store
 
@@ -112,12 +120,17 @@ Titles come from `outcome` and counts; native strings are localized from these.
 | `storage_full` | `Storage full` |
 | `signed_out` | `Signed out of myself.md` |
 | `consent_required` | `Waiting for a parent or guardian` |
+| `history_limit` | `Older than your history limit` |
 | `failed` | `Didn't send` |
 | `nothing_to_send` | `Nothing new to send` |
 
 Fix actions: `sign_in` → **Sign in**; `manage_storage` → **Manage storage on myself.md** (opens
 the web page, never an in-app purchase); `ask_guardian` → **How a parent approves** (opens
-myself.md's family page, the transport error's `fix_url`, `/cloud/family`); `retry` → **Run now**.
+myself.md's family page, the transport error's `fix_url`, `/cloud/family`); `open_apps_and_storage` → **Open Apps and storage** (opens the transport error's
+`fix_url`, `/cloud/apps`; never an in-app purchase or a link to buy); `retry` → **Run now**.
+
+Row detail for `history_limit` (English reference): "Not sent: older than the history your
+myself.md plan keeps".
 
 ## Not in this proposal
 

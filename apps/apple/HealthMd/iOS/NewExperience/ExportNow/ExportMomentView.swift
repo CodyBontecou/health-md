@@ -415,8 +415,9 @@ struct ExportResultScreen: View {
 
     private var calendar: Calendar { .current }
 
+    /// Failed days a retry can send; days past the myself.md history limit can't be.
     private var failedDates: [Date] {
-        entry.failedDateDetails.map { calendar.startOfDay(for: $0.date) }.sorted()
+        entry.failedDateDetails.filter(\.reason.allowsRetry).map { calendar.startOfDay(for: $0.date) }.sorted()
     }
 
     private var rows: [ExportResultDays.Row] {
@@ -494,12 +495,16 @@ struct ExportResultScreen: View {
             isPresented: Binding(get: { explainedFailure != nil }, set: { if !$0 { explainedFailure = nil } }),
             presenting: explainedFailure
         ) { failure in
-            Button(String(localized: "Retry \(dayText(failure.date))")) {
-                let day = calendar.startOfDay(for: failure.date)
-                dismiss()
-                onRetry(day, day)
+            if failure.reason.allowsRetry {
+                Button(String(localized: "Retry \(dayText(failure.date))")) {
+                    let day = calendar.startOfDay(for: failure.date)
+                    dismiss()
+                    onRetry(day, day)
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {}
+            } else {
+                Button(String(localized: "OK"), role: .cancel) {}
             }
-            Button(String(localized: "Cancel"), role: .cancel) {}
         } message: { failure in
             Text(verbatim: "\(failure.detailedMessage)\n\n\(failure.reason.recoverySuggestion)")
         }
