@@ -213,7 +213,7 @@
     <string name="section_write_mode">Chế độ ghi</string>
     <string name="section_filename_template">Mẫu tên tệp</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Tùy chọn định dạng</string>
     <string name="toggle_include_frontmatter">Bao gồm Frontmatter</string>
     <string name="toggle_group_by_category">Nhóm theo danh mục</string>

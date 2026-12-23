@@ -363,7 +363,7 @@
     <string name="section_write_mode">Modalità di scrittura</string>
     <string name="section_filename_template">Modello del nome file</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Opzioni di formato</string>
     <string name="toggle_include_frontmatter">Includi frontmatter</string>
     <string name="toggle_group_by_category">Raggruppa per categoria</string>

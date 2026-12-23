@@ -363,7 +363,7 @@
     <string name="section_write_mode">쓰기 모드</string>
     <string name="section_filename_template">파일 이름 템플릿</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">형식 옵션</string>
     <string name="toggle_include_frontmatter">frontmatter 포함</string>
     <string name="toggle_group_by_category">카테고리별로 그룹화</string>

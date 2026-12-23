@@ -135,7 +135,7 @@
     <string name="section_write_mode">寫入模式</string>
     <string name="section_filename_template">檔名範本</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">格式選項</string>
     <string name="toggle_include_frontmatter">包含 Frontmatter</string>
     <string name="toggle_group_by_category">依類別分組</string>

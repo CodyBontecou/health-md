@@ -213,7 +213,7 @@
     <string name="section_write_mode">Skrivemodus</string>
     <string name="section_filename_template">Filnavnmal</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Formatalternativer</string>
     <string name="toggle_include_frontmatter">Ta med frontmatter</string>
     <string name="toggle_group_by_category">Grupper etter kategori</string>

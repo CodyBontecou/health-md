@@ -213,7 +213,7 @@
     <string name="section_write_mode">எழுதும் முறை</string>
     <string name="section_filename_template">கோப்புப்பெயர் வார்ப்புரு</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">வடிவ விருப்பங்கள்</string>
     <string name="toggle_include_frontmatter">Frontmatter ஐச் சேர்</string>
     <string name="toggle_group_by_category">வகையால் குழுவாக்கு</string>

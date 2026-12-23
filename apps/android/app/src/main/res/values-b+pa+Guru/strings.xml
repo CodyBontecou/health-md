@@ -234,7 +234,7 @@
     <string name="section_write_mode">ਲਿਖਣ ਦਾ ਮੋਡ</string>
     <string name="section_filename_template">ਫ਼ਾਈਲ ਨਾਮ ਟੈਂਪਲੇਟ</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">ਫਾਰਮੈਟ ਵਿਕਲਪ</string>
     <string name="toggle_include_frontmatter">frontmatter ਸ਼ਾਮਲ ਕਰੋ</string>
     <string name="toggle_group_by_category">ਸ਼੍ਰੇਣੀ ਅਨੁਸਾਰ ਗਰੁੱਪ ਕਰੋ</string>

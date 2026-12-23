@@ -213,7 +213,7 @@
     <string name="section_write_mode">لکھنے کا موڈ</string>
     <string name="section_filename_template">فائل نام کا ٹیمپلیٹ</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">فارمیٹ کے اختیارات</string>
     <string name="toggle_include_frontmatter">فرنٹ میٹر شامل کریں</string>
     <string name="toggle_group_by_category">زمرے کے لحاظ سے گروپ کریں</string>
