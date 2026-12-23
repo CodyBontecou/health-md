@@ -101,6 +101,8 @@ class MyselfMdConnector @Inject constructor(
             ),
             accessToken,
         )
+        // Signing in again keeps the chosen history and how far it got.
+        val previous = store.records.value[profileId]
         store.save(
             profileId,
             MyselfMdConnectionRecord(
@@ -108,6 +110,10 @@ class MyselfMdConnector @Inject constructor(
                 accountLabel = connection.status.account.email
                     ?: connection.status.account.displayName.orEmpty(),
                 connectedAtMillis = nowMillis,
+                historyRange = previous?.historyRange ?: MyselfMdHistoryRange.NONE,
+                historyQueuedAtMillis = previous?.historyQueuedAtMillis,
+                historyFrom = previous?.historyFrom,
+                historyNext = previous?.historyNext,
             ),
             connection.uploadCredential,
         )

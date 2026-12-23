@@ -487,7 +487,7 @@ class AgentDataGatewayExportRunner private constructor(
         ?: settings.executionEnginePin?.ianaTimeZone?.let(ZoneId::of) ?: ZoneId.systemDefault()
 
     /** Today in the capture time zone: days from here on haven't ended and upload as partial. */
-    private fun today(settings: ExportSettings): LocalDate = LocalDate.now(clock.withZone(captureZone(settings)))
+    internal fun today(settings: ExportSettings): LocalDate = LocalDate.now(clock.withZone(captureZone(settings)))
 
     private suspend fun snapshotForCapture(settings: ExportSettings): ExportSettings {
         val zone = captureZone(settings)

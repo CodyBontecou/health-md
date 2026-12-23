@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,10 +36,25 @@ data class MyselfMdConnectionRecord(
     @SerialName("history_range") val historyRange: MyselfMdHistoryRange = MyselfMdHistoryRange.NONE,
     /** Set once the first run has queued the chosen history. */
     @SerialName("history_queued_at") val historyQueuedAtMillis: Long? = null,
+    /** Oldest owner date (`YYYY-MM-DD`) of the queued history (`MyselfMdHistory.Plan.from`). */
+    @SerialName("history_from") val historyFrom: String? = null,
+    /** Newest history owner date still to send; null when history is done. */
+    @SerialName("history_next") val historyNext: String? = null,
     /** Set when the server answered 401: the automation shows Signed out. */
     @SerialName("signed_out_at") val signedOutAtMillis: Long? = null,
 ) {
     val isSignedOut: Boolean get() = signedOutAtMillis != null
+
+    val historyFromDate: LocalDate? get() = MyselfMdHistory.parseOwnerDate(historyFrom)
+    val historyNextDate: LocalDate? get() = MyselfMdHistory.parseOwnerDate(historyNext)
+
+    /** Queues the chosen history once: later runs only advance it. */
+    fun startingHistory(plan: MyselfMdHistory.Plan?, atMillis: Long): MyselfMdConnectionRecord =
+        if (historyQueuedAtMillis != null) this
+        else copy(historyQueuedAtMillis = atMillis, historyFrom = plan?.from?.toString(), historyNext = plan?.next?.toString())
+
+    /** Moves the history cursor after a day was sent (null: history is done). */
+    fun advancingHistory(next: LocalDate?): MyselfMdConnectionRecord = copy(historyNext = next?.toString())
 }
 
 /**

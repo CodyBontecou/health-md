@@ -3,7 +3,9 @@ package com.healthmd.di
 import com.healthmd.data.myselfmd.EncryptedMyselfMdConnectionStore
 import com.healthmd.data.myselfmd.MyselfMdApiClient
 import com.healthmd.data.myselfmd.MyselfMdConnectionStore
+import com.healthmd.data.myselfmd.MyselfMdFirstRecordSource
 import com.healthmd.data.myselfmd.MyselfMdOAuthClient
+import com.healthmd.domain.repository.HealthRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -27,6 +29,12 @@ abstract class MyselfMdModule {
         @Singleton
         fun provideMyselfMdApiClient(client: OkHttpClient): MyselfMdApiClient =
             MyselfMdApiClient(MyselfMdApiClient.defaultHttpClient(client))
+
+        // In UI test mode the health repository answers from the synthetic fixtures.
+        @Provides
+        @Singleton
+        fun provideMyselfMdFirstRecordSource(health: HealthRepository): MyselfMdFirstRecordSource =
+            MyselfMdFirstRecordSource { health.getEarliestDataDate() }
 
         @Provides
         @Singleton

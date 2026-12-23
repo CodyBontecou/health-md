@@ -817,6 +817,7 @@ internal fun ProfileOutputPage(
                     record = myselfMdRecord,
                     onSignIn = { showMyselfMdConnect = true },
                     onStopSending = { myselfMdStopTarget = ExportTarget.DEVICE_FOLDER },
+                    onHistoryRange = { range -> myselfMd?.setHistoryRange(profileId, range) },
                 )
             } else {
             SettingsGroupHeading(stringResource(R.string.output_files))

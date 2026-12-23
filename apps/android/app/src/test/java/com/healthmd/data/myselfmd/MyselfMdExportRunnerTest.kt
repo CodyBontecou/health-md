@@ -16,7 +16,10 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.HealthData
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +27,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Before
@@ -57,19 +62,25 @@ class MyselfMdExportRunnerTest {
     @After
     fun tearDown() = server.shutdown()
 
+    /** Synthetic days without Health data. */
+    private val emptyDays = mutableSetOf<LocalDate>()
+    private var firstRecord: LocalDate? = null
+
     private fun runner(policy: DistributionPolicy = DistributionPolicy.play()): MyselfMdExportRunner {
         val gateway = AgentDataGatewayExportRunner(
             captureSource = object : AgentDataGatewayCaptureSource {
                 override fun isBeforeFirstUnlock() = false
                 override suspend fun capture(date: LocalDate, settings: ExportSettings) =
-                    HealthData(date, activity = ActivityData(steps = 100))
+                    if (date in emptyDays) HealthData(date) else HealthData(date, activity = ActivityData(steps = 100))
             },
             gatewayClient = AgentDataGatewayUploadClient(client = OkHttpClient(), maxAttempts = 1, backoffMillis = { 0 }),
             jsonExporter = JsonExporter(),
             dailyAggregatePlanner = LocalDailyAggregateExportPlanner { _, _ -> LocalDailyAggregatePlanningResult.Legacy },
         )
         val api = MyselfMdApiClient(OkHttpClient(), server.url("/"))
-        return MyselfMdExportRunner(gateway, connections, runs, policy, api).also {
+        // "Today" is the day after the run's last day, so yesterday is 2026-03-17.
+        gateway.clock = Clock.fixed(Instant.parse("2026-03-18T12:00:00Z"), ZoneOffset.UTC)
+        return MyselfMdExportRunner(gateway, connections, runs, policy, api) { firstRecord }.also {
             it.baseUrlOverride = server.url("/").toString()
         }
     }
@@ -85,6 +96,128 @@ class MyselfMdExportRunnerTest {
             "stored":{"revision_id":"0000000000000000000000000000000000000000000000000000000000000000",
                       "byte_count":1,"completeness":{"type":"complete"}}}""",
     )
+
+    private fun connectWithHistory(range: MyselfMdHistoryRange) = connections.save(
+        profileId,
+        MyselfMdConnectionRecord(
+            connectionId = "conn_synthetic", accountLabel = "a•••@example.com", connectedAtMillis = 0, historyRange = range,
+        ),
+        credential,
+    )
+
+    /** Answers every request; `refuse` picks the ingest answer for a request body. */
+    private fun serve(earliestDate: String? = null, refuse: (String) -> MockResponse? = { null }) {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.method == "GET" && request.path == "/v1/connection" -> MockResponse().setResponseCode(200).setBody(
+                    """{"account":{"email":"a•••@example.com"},"backfill":{"earliest_date":""" +
+                        (earliestDate?.let { "\"$it\"" } ?: "null") + "}}",
+                )
+                request.path == "/v1/ingest" -> refuse(request.body.snapshot().utf8()) ?: accepted()
+                else -> MockResponse().setResponseCode(404)
+            }
+        }
+    }
+
+    /** The ingest requests in order: owner date found in the body, and the upload purpose. */
+    private var taken = 0
+
+    private fun ingests(): List<Pair<String, String?>> = (taken until server.requestCount).mapNotNull {
+        taken++
+        val request = server.takeRequest(1, TimeUnit.SECONDS)!!
+        if (request.path != "/v1/ingest") return@mapNotNull null
+        val body = request.body.readUtf8()
+        val day = Regex("""20\d\d-\d\d-\d\d""").find(body)!!.value
+        day to request.getHeader("Myselfmd-Upload")
+    }
+
+    @Test
+    fun historySendsNewestFirstAsBackfillAfterTheRunsOwnDays() = runTest {
+        connectWithHistory(MyselfMdHistoryRange.MONTH)
+        serve()
+
+        val ownDay = listOf(LocalDate.of(2026, 3, 17))
+        runner().exportDates(ownDay, settings, profileId, AutomationRun.Trigger.SCHEDULED, now = { now })
+
+        val sent = ingests()
+        assertThat(sent.first()).isEqualTo("2026-03-17" to "scheduled")
+        // Yesterday was the run's own day: history starts the day before, newest first.
+        assertThat(sent.drop(1).take(3)).containsExactly(
+            "2026-03-16" to "backfill", "2026-03-15" to "backfill", "2026-03-14" to "backfill",
+        ).inOrder()
+        assertThat(sent).hasSize(30)
+        assertThat(sent.last()).isEqualTo("2026-02-16" to "backfill")
+        val record = connections.records.value.getValue(profileId)
+        assertThat(record.historyFrom).isEqualTo("2026-02-16")
+        assertThat(record.historyNext).isNull()
+        // One Recent runs row counts the run's day and its history days.
+        assertThat(runs.recorded.single().sentDayCount).isEqualTo(30)
+    }
+
+    @Test
+    fun backgroundRunsSendAtMostAMonthOfHistory() = runTest {
+        connectWithHistory(MyselfMdHistoryRange.YEAR)
+        serve()
+
+        runner().exportDates(listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.SCHEDULED, now = { now })
+
+        // 31 history days were planned through; one was the run's own day.
+        assertThat(ingests()).hasSize(31)
+        assertThat(connections.records.value.getValue(profileId).historyNext).isEqualTo("2026-02-14")
+    }
+
+    @Test
+    fun historyStopsAtStorageFullAndTheNextRunResumes() = runTest {
+        connectWithHistory(MyselfMdHistoryRange.MONTH)
+        val fullDay = "2026-03-14"
+        var full = true
+        serve { body ->
+            if (full && fullDay in body) MockResponse().setResponseCode(403).setBody("""{"error":"quota_exceeded"}""") else null
+        }
+
+        runner().exportDates(listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.MANUAL, now = { now })
+
+        assertThat(connections.records.value.getValue(profileId).historyNext).isEqualTo(fullDay)
+        assertThat(runs.recorded.single().outcome).isEqualTo(AutomationRun.Outcome.STORAGE_FULL)
+        ingests()
+
+        full = false
+        runner().exportDates(listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.MANUAL, now = { now })
+
+        val resumed = ingests()
+        assertThat(resumed[0]).isEqualTo("2026-03-17" to "manual")
+        assertThat(resumed[1]).isEqualTo(fullDay to "backfill")
+        assertThat(connections.records.value.getValue(profileId).historyNext).isNull()
+        assertThat(runs.recorded.last().outcome).isEqualTo(AutomationRun.Outcome.SENT)
+    }
+
+    @Test
+    fun historySkipsDaysWithoutHealthDataAndHonorsThePlansEarliestDate() = runTest {
+        connectWithHistory(MyselfMdHistoryRange.EVERYTHING)
+        firstRecord = LocalDate.of(2025, 1, 1)
+        emptyDays += LocalDate.of(2026, 3, 15)
+        serve(earliestDate = "2026-03-13")
+
+        runner().exportDates(listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.MANUAL, now = { now })
+
+        assertThat(ingests().map { it.first })
+            .containsExactly("2026-03-17", "2026-03-16", "2026-03-14", "2026-03-13").inOrder()
+        val record = connections.records.value.getValue(profileId)
+        assertThat(record.historyFrom).isEqualTo("2026-03-13")
+        assertThat(record.historyNext).isNull()
+    }
+
+    @Test
+    fun historyWaitsWhileTheRunsOwnDaysAreRefused() = runTest {
+        connectWithHistory(MyselfMdHistoryRange.MONTH)
+        serve { MockResponse().setResponseCode(403).setBody("""{"error":"quota_exceeded"}""") }
+
+        runner().exportDates(listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.SCHEDULED, now = { now })
+
+        assertThat(ingests()).hasSize(1)
+        // Not planned yet: the first run that can send plans it.
+        assertThat(connections.records.value.getValue(profileId).historyQueuedAtMillis).isNull()
+    }
 
     @Test
     fun sendsRecordsWithTheUploadCredentialAndRecordsASentRun() = runTest {

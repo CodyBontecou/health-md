@@ -45,6 +45,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.R
+import java.time.format.FormatStyle
+import java.time.format.DateTimeFormatter
+import java.time.ZoneOffset
+import java.time.LocalDate
+import com.healthmd.data.myselfmd.MyselfMdHistoryRange
+import com.healthmd.data.myselfmd.MyselfMdHistory
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
 import com.healthmd.data.myselfmd.MyselfMdConnectionRecord
 import com.healthmd.data.myselfmd.MyselfMdService
 import com.healthmd.domain.automationrun.AutomationRun
@@ -72,6 +81,9 @@ object MyselfMdTags {
     const val SIGN_IN = "automation.output.myselfmd.signIn"
     const val FORMAT = "automation.output.myselfmd.format"
     const val STOP = "automation.output.myselfmd.stop"
+    const val HISTORY_PREFIX = "automation.output.myselfmd.history."
+    const val HISTORY_NOTE = "automation.output.myselfmd.historyNote"
+    const val HISTORY_STATUS = "automation.output.myselfmd.historyStatus"
     const val STOP_CONFIRM = "automation.output.myselfmd.stop.confirm"
     const val STOP_OPEN_STORAGE = "automation.output.myselfmd.stop.openStorage"
     const val RECENT_RUNS = "automation.recentRuns"
@@ -250,6 +262,7 @@ fun MyselfMdOutputSection(
     record: MyselfMdConnectionRecord?,
     onSignIn: () -> Unit,
     onStopSending: () -> Unit,
+    onHistoryRange: (MyselfMdHistoryRange) -> Unit = {},
 ) {
     val colors = LocalGeistColors.current
     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -301,6 +314,50 @@ fun MyselfMdOutputSection(
         }
     }
 
+    if (record != null) {
+        SettingsGroupHeading(stringResource(R.string.myselfmd_history_title))
+        SettingsFieldRow(shape = groupRowShape(0, 1)) {
+            Column(verticalArrangement = Arrangement.spacedBy(GeistSpacing.space2)) {
+                if (record.historyQueuedAtMillis != null) {
+                    Text(
+                        myselfMdHistoryStatus(record),
+                        style = GeistType.copy14,
+                        color = colors.secondary,
+                        modifier = Modifier.testTag(MyselfMdTags.HISTORY_STATUS),
+                    )
+                } else {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        val ranges = MyselfMdHistoryRange.entries
+                        ranges.forEachIndexed { index, range ->
+                            SegmentedButton(
+                                selected = record.historyRange == range,
+                                onClick = { onHistoryRange(range) },
+                                shape = SegmentedButtonDefaults.itemShape(index, ranges.size),
+                                icon = {},
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = colors.secondaryContainer,
+                                    activeContentColor = colors.onSecondaryContainer,
+                                    inactiveContentColor = colors.primary,
+                                    activeBorderColor = colors.gray.c700,
+                                    inactiveBorderColor = colors.gray.c700,
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = GeistSizes.minimumTouchTarget)
+                                    .testTag(MyselfMdTags.HISTORY_PREFIX + range.name.lowercase()),
+                            ) { Text(stringResource(range.titleRes()), style = GeistType.button14, maxLines = 1) }
+                        }
+                    }
+                    Text(
+                        myselfMdHistoryFootnote(record.historyRange),
+                        style = GeistType.copy13,
+                        color = colors.secondary,
+                        modifier = Modifier.testTag(MyselfMdTags.HISTORY_NOTE),
+                    )
+                }
+            }
+        }
+    }
+
     SettingsGroupHeading(stringResource(R.string.myselfmd_output_resend_title))
     SettingsFieldRow(shape = groupRowShape(0, 1)) {
         Text(stringResource(R.string.myselfmd_output_resend_body), style = GeistType.copy14, color = colors.secondary)
@@ -328,6 +385,42 @@ fun MyselfMdOutputSection(
             Text(stringResource(R.string.myselfmd_output_stop), style = GeistType.label16, color = colors.error)
         }
     }
+}
+
+private fun MyselfMdHistoryRange.titleRes(): Int = when (this) {
+    MyselfMdHistoryRange.NONE -> R.string.myselfmd_history_none
+    MyselfMdHistoryRange.MONTH -> R.string.myselfmd_history_month
+    MyselfMdHistoryRange.YEAR -> R.string.myselfmd_history_year
+    MyselfMdHistoryRange.EVERYTHING -> R.string.myselfmd_history_everything
+}
+
+/** What the first run will add: the range ending yesterday, newest first. */
+@Composable
+private fun myselfMdHistoryFootnote(range: MyselfMdHistoryRange): String {
+    val days = range.lookbackDays ?: return stringResource(R.string.myselfmd_history_note_everything)
+    if (days == 0) return stringResource(R.string.myselfmd_history_note_none)
+    val end = LocalDate.now().minusDays(1)
+    val start = end.minusDays((days - 1).toLong())
+    return stringResource(R.string.myselfmd_history_note_range, formatDayRange(LocalContext.current, start, end))
+}
+
+/** Where queued history stands: days left, done, or nothing to send. */
+@Composable
+private fun myselfMdHistoryStatus(record: MyselfMdConnectionRecord): String {
+    val from = record.historyFromDate ?: return stringResource(R.string.myselfmd_history_status_nothing)
+    val fromText = from.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val next = record.historyNextDate ?: return stringResource(R.string.myselfmd_history_status_done, fromText)
+    val left = MyselfMdHistory.remainingDayCount(next, from)
+    return pluralStringResource(R.plurals.myselfmd_history_status_sending, left, fromText, left)
+}
+
+/** "Nov 22 – Dec 21, 2026" in the device's locale. */
+private fun formatDayRange(context: Context, start: LocalDate, end: LocalDate): String {
+    fun noonUtc(day: LocalDate) = day.atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+    return DateUtils.formatDateRange(
+        context, noonUtc(start), noonUtc(end),
+        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_UTC,
+    )
 }
 
 /** "Stop sending to myself.md?": revoke and go back to [nextDestination]; cloud data stays. */
