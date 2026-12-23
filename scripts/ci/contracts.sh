@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+# English Android strings changed without their translations fail here, not in the next Play release.
+python3 scripts/ci/check_android_translations.py
 python3 -m unittest discover -s scripts/native -p 'test_*.py'
 # F-Droid release gate and upstream recipe consistency; no SDK or fdroidserver required.
 python3 -m unittest discover -s apps/android/scripts/tests -p 'test_fdroid_ci_runner.py'
