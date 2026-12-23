@@ -1,0 +1,25 @@
+# android-health-summary-broadcast-date: GET_HEALTH_SUMMARY with an explicit DATE returns result=1 with SUMMARY_DATE and SUMMARY_TEXT.
+# Standalone: a plain launch (Argent's Android launch passes no extras) opens the brand-new QA
+# app in synthetic test mode (Health Connect granted, synthetic days, no personal data). The
+# e2e-build-only link healthmd-qa://health-summary makes the app send the real
+# GET_HEALTH_SUMMARY ordered broadcast to its own AutomationReceiver, because Argent cannot run
+# adb broadcasts, and shows the returned line (result code, SUMMARY_DATE, extra keys, text).
+# Side effects: none. The broadcast is read-only: no export history entry, no file, no free-export use.
+version: 2
+requires:
+  platform: android
+steps:
+- launch: com.healthmd.android.e2e
+- await:
+    visible:
+      text: Automations
+    timeout: 15000
+- echo: "Request the summary for 2026-12-20; expect result=1, that date, and the text and date extras"
+- tool: open-url
+  args:
+    url: healthmd-qa://health-summary?date=2026-12-20
+- await:
+    visible:
+      text:
+        matches: '^result=1 date=2026-12-20 keys=.*SUMMARY_DATE.*SUMMARY_TEXT.*'
+    timeout: 15000

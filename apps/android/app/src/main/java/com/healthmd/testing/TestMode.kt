@@ -106,9 +106,13 @@ object TestMode {
 
     val isActive: Boolean get() = scenario != null
 
+    /** Set by the e2e-only HealthSummaryProbe link to simulate a revoked Health Connect grant. */
+    @Volatile
+    var healthDeniedOverride: Boolean = false
+
     /** Any read access is granted: full, or the partial scenario's subset. */
     val healthAuthorized: Boolean
-        get() = scenario?.let { it.healthAuthorized || it.healthPartiallyAuthorized } == true
+        get() = !healthDeniedOverride && scenario?.let { it.healthAuthorized || it.healthPartiallyAuthorized } == true
 
     /** Only a fixed subset of the requested read permissions is granted. */
     val healthPartiallyAuthorized: Boolean get() = scenario?.healthPartiallyAuthorized == true
