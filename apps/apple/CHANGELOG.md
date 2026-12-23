@@ -8,6 +8,11 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.3] - 2026-12-23
+
+### Fixed
+- The Mac app now accepts exports from an iPhone that has a filename prefix set. If you set one, update Health.md on your Mac to 4.1.3 and exports to it work again.
+
 ## [4.1.2] - 2026-12-17
 
 ### Added
