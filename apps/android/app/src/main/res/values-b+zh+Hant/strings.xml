@@ -135,7 +135,7 @@
     <string name="section_write_mode">寫入模式</string>
     <string name="section_filename_template">檔名範本</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">格式選項</string>
     <string name="toggle_include_frontmatter">包含 Frontmatter</string>
     <string name="toggle_group_by_category">依類別分組</string>
@@ -432,8 +432,8 @@
     <string name="action_none">無</string>
     <string name="section_entries_folder">項目資料夾名稱</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">代碼:{date}、{time}、{metric}、{category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">代碼：{date}（yyyy_MM_dd）、{time}（HHmm）、{metric}（指標 ID）、{category}。先前已使用個別追蹤的安裝會保留原格式：{date} 為 yyyy-MM-dd，{time} 為 HH-mm，{metric} 為可讀名稱。</string>
     <string name="individual_tracking_suggested_badge">建議</string>
     <string name="organize_by_category_title">依類別整理</string>
     <string name="organize_by_category_subtitle">將項目分組至類別子資料夾</string>

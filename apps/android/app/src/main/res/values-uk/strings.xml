@@ -90,7 +90,7 @@
     <string name="section_write_mode">Режим запису</string>
     <string name="section_filename_template">Шаблон імені файлу</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Параметри формату</string>
     <string name="toggle_include_frontmatter">Додавати frontmatter</string>
     <string name="toggle_group_by_category">Групувати за категоріями</string>
@@ -249,8 +249,8 @@
     <string name="action_none">Жодного</string>
     <string name="section_entries_folder">Назва папки записів</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Токени: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Токени: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ідентифікатор показника), {category}. Якщо окреме відстеження вже було налаштовано, {date} залишається у форматі yyyy-MM-dd, {time} — у форматі HH-mm, а {metric} — як зрозуміла назва.</string>
     <string name="individual_tracking_suggested_badge">Рекомендовано</string>
     <string name="organize_by_category_title">Упорядкувати за категоріями</string>
     <string name="organize_by_category_subtitle">Групувати записи в підпапки за категоріями</string>

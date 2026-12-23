@@ -213,7 +213,7 @@
     <string name="section_write_mode">Skrivemodus</string>
     <string name="section_filename_template">Filnavnmal</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Formatalternativer</string>
     <string name="toggle_include_frontmatter">Ta med frontmatter</string>
     <string name="toggle_group_by_category">Grupper etter kategori</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Ingen</string>
     <string name="section_entries_folder">Navn på oppføringsmappe</string>
     <string name="entries_folder_hint">oppforinger</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tokener: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tokener: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (måle-ID), {category}. Installasjoner som allerede hadde individuell sporing, beholder {date} som yyyy-MM-dd, {time} som HH-mm og {metric} som et lesbart navn.</string>
     <string name="individual_tracking_suggested_badge">Foreslått</string>
     <string name="organize_by_category_title">Organiser etter kategori</string>
     <string name="organize_by_category_subtitle">Grupper oppføringer i kategorimapper</string>
