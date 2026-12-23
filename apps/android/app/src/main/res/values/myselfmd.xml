@@ -82,4 +82,19 @@
     <string name="automation_run_fix_manage_storage">Manage storage on myself.md</string>
     <string name="automation_run_fix_ask_guardian">How a parent approves</string>
     <string name="automation_run_fix_retry">Run now</string>
+    <!-- "Also send history" (myself.md History backfill), matching iOS. -->
+    <string name="myselfmd_history_title">Also send history</string>
+    <string name="myselfmd_history_none">None</string>
+    <string name="myselfmd_history_month">30 days</string>
+    <string name="myselfmd_history_year">1 year</string>
+    <string name="myselfmd_history_everything">Everything</string>
+    <string name="myselfmd_history_note_none">Only new days are sent.</string>
+    <string name="myselfmd_history_note_range">Also sends %1$s, newest first, starting with the first run.</string>
+    <string name="myselfmd_history_note_everything">Also sends every day back to your first Health record, newest first, starting with the first run.</string>
+    <string name="myselfmd_history_status_nothing">There was no earlier Health data to send. Later runs send new days.</string>
+    <string name="myselfmd_history_status_done">History from %1$s is sent. Later runs send new days.</string>
+    <plurals name="myselfmd_history_status_sending">
+        <item quantity="one">Sending history from %1$s: %2$d day left. Each run sends the newest days first and continues where the last one stopped.</item>
+        <item quantity="other">Sending history from %1$s: %2$d days left. Each run sends the newest days first and continues where the last one stopped.</item>
+    </plurals>
 </resources>

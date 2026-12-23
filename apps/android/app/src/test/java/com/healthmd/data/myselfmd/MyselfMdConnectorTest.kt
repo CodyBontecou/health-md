@@ -85,6 +85,26 @@ class MyselfMdConnectorTest {
     }
 
     @Test
+    fun signingInAgainKeepsTheHistoryPlanAndItsProgress() = runTest {
+        signIn(connector())
+        store.update(profileId) {
+            it.copy(
+                historyRange = MyselfMdHistoryRange.YEAR, historyQueuedAtMillis = 1,
+                historyFrom = "2025-12-22", historyNext = "2026-06-01", signedOutAtMillis = 2,
+            )
+        }
+
+        signIn(connector())
+
+        val record = store.records.value.getValue(profileId)
+        assertThat(record.isSignedOut).isFalse()
+        assertThat(record.historyRange).isEqualTo(MyselfMdHistoryRange.YEAR)
+        assertThat(record.historyQueuedAtMillis).isEqualTo(1)
+        assertThat(record.historyFrom).isEqualTo("2025-12-22")
+        assertThat(record.historyNext).isEqualTo("2026-06-01")
+    }
+
+    @Test
     fun stagingDebugBuildsSendATestPurchaseAndNoProviderHint() = runTest {
         val connector = connector(proof = null).apply {
             usesProductionServer = { false }

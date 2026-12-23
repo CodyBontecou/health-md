@@ -8,6 +8,7 @@ import com.healthmd.data.myselfmd.MyselfMdAuthorizationBroker
 import com.healthmd.data.myselfmd.MyselfMdConnectionRecord
 import com.healthmd.data.myselfmd.MyselfMdConnectionStore
 import com.healthmd.data.myselfmd.MyselfMdConnector
+import com.healthmd.data.myselfmd.MyselfMdHistoryRange
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
 import com.healthmd.domain.automationrun.AutomationRun
 import com.healthmd.domain.distribution.DistributionPolicy
@@ -118,6 +119,11 @@ class MyselfMdViewModel @Inject constructor(
         if (broker.isWaiting) broker.fail()
         connectJob?.cancel()
         _connect.value = MyselfMdConnectState()
+    }
+
+    /** "Also send history": changeable until the first run plans it. */
+    fun setHistoryRange(profileId: String, range: MyselfMdHistoryRange) {
+        store.update(profileId) { if (it.historyQueuedAtMillis == null) it.copy(historyRange = range) else it }
     }
 
     /** Stop sending: revokes this automation's upload credential; data on myself.md stays. */

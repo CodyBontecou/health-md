@@ -20,6 +20,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -28,6 +30,11 @@ import timber.log.Timber
  * upload credential, and a Recent runs record (automation-runs-v1) for every run. Mirrors the iOS
  * `MyselfMdExportRunner`.
  */
+/** The first day with Health data, for "Also send history: Everything" and clipping a range. */
+fun interface MyselfMdFirstRecordSource {
+    suspend fun firstRecordDate(): LocalDate?
+}
+
 @Singleton
 class MyselfMdExportRunner @Inject constructor(
     private val gatewayRunner: AgentDataGatewayExportRunner,
@@ -35,6 +42,7 @@ class MyselfMdExportRunner @Inject constructor(
     private val runs: AutomationRunRepository,
     private val distributionPolicy: DistributionPolicy,
     private val api: MyselfMdApiClient,
+    private val firstRecords: MyselfMdFirstRecordSource,
 ) {
     /** Where uploads go; a test seam for the e2e build's in-app server. */
     internal var baseUrlOverride: String? = null
@@ -70,44 +78,154 @@ class MyselfMdExportRunner @Inject constructor(
             return failed(ownerDates, ExportFailureReason.MYSELFMD_SIGNED_OUT)
         }
 
-        val result = gatewayRunner.exportDates(
-            dates = ownerDates,
-            settings = recordsSettings(settings),
-            onProgress = onProgress,
+        val recordsSettings = recordsSettings(settings)
+        suspend fun send(
+            sendDates: List<LocalDate>,
+            purpose: AgentDataIngestAuthorization.Purpose,
+            progress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+        ): ExportResult = gatewayRunner.exportDates(
+            dates = sendDates,
+            settings = recordsSettings,
+            onProgress = progress,
             signedIn = AgentDataGatewayExportRunner.SignedInIngest(
                 baseUrl = baseUrlOverride ?: MyselfMdService.baseUrl.toString(),
-                authorization = AgentDataIngestAuthorization(
-                    uploadCredential = credential,
-                    purpose = if (trigger == AutomationRun.Trigger.MANUAL) {
-                        AgentDataIngestAuthorization.Purpose.MANUAL
-                    } else {
-                        AgentDataIngestAuthorization.Purpose.SCHEDULED
-                    },
-                ),
+                authorization = AgentDataIngestAuthorization(uploadCredential = credential, purpose = purpose),
             ),
         )
 
-        val artifacts = result.agentDataOutcomes.map {
-            // `transient` through every retry counts as failed; the fix-and-reupload codes as rejected.
-            val result = if (it.state == AgentDataArtifactOutcome.State.REJECTED && it.rejectionCode == AgentDataRejectionCodes.TRANSIENT) {
-                AutomationRun.ArtifactResult.FAILED
+        val result = send(
+            ownerDates,
+            if (trigger == AutomationRun.Trigger.MANUAL) {
+                AgentDataIngestAuthorization.Purpose.MANUAL
             } else {
-                it.state.toRunResult()
-            }
-            AutomationRun.Artifact(it.ownerDate.toString(), result)
-        }
-        record(
-            runId, automationId, trigger, metricCount, now(),
-            // A run that failed before uploading (capture or rendering) still gets a row.
-            artifacts.ifEmpty {
-                if (result.totalCount == 0) emptyList()
-                else ownerDates.map { AutomationRun.Artifact(it.toString(), AutomationRun.ArtifactResult.FAILED) }
+                AgentDataIngestAuthorization.Purpose.SCHEDULED
             },
+            onProgress,
         )
+        // A run that failed before uploading (capture or rendering) still gets a row.
+        val artifacts = result.runArtifacts().ifEmpty {
+            if (result.totalCount == 0) emptyList()
+            else ownerDates.map { AutomationRun.Artifact(it.toString(), AutomationRun.ArtifactResult.FAILED) }
+        }.toMutableList()
+        val results = mutableListOf(result)
+
+        // History goes after the run's own days, and only while myself.md still takes uploads:
+        // signed out, storage full or a missing guardian approval end the run here.
+        val stopped = artifacts.any { it.result in STOPS }
+        if (!stopped && !result.wasCancelled && currentCoroutineContext().isActive) {
+            planHistoryOnce(profileId, credential, settings, now)
+            val history = sendHistory(
+                profileId = profileId,
+                skipping = ownerDates.toSet(),
+                limit = MyselfMdHistory.daysPerRun(trigger),
+                onProgress = onProgress,
+            ) { day -> send(listOf(day), AgentDataIngestAuthorization.Purpose.BACKFILL, null) }
+            artifacts += history.first
+            results += history.second
+        }
+
+        record(runId, automationId, trigger, metricCount, now(), artifacts)
         if (artifacts.any { it.result == AutomationRun.ArtifactResult.UNAUTHORIZED }) {
             connections.update(profileId) { it.copy(signedOutAtMillis = now()) }
         }
-        return result
+        return if (results.size == 1) result else combined(results)
+    }
+
+    /**
+     * The first run that can send plans the chosen history once: `range` days ending yesterday in
+     * the capture time zone, clipped to the first Health record and the plan's
+     * `backfill.earliest_date`. The plan stays on the connection; the picker is not offered again.
+     */
+    private suspend fun planHistoryOnce(profileId: String, credential: String, settings: ExportSettings, now: () -> Long) {
+        val record = connections.records.value[profileId] ?: return
+        if (record.historyQueuedAtMillis != null || record.historyRange == MyselfMdHistoryRange.NONE) return
+        val firstRecord = try {
+            firstRecords.firstRecordDate()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Timber.w("First Health record unknown: %s", error.javaClass.simpleName)
+            null
+        }
+        val earliest = try {
+            api.status(credential).backfill?.earliestDate
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            // The ingest answer still enforces the plan's limit; the plan just starts at the range.
+            Timber.w("myself.md backfill limit unknown: %s", error.javaClass.simpleName)
+            null
+        }
+        val plan = MyselfMdHistory.plan(record.historyRange, gatewayRunner.today(settings), firstRecord, earliest)
+        connections.update(profileId) { it.startingHistory(plan, now()) }
+    }
+
+    /**
+     * Sends queued history newest first, one day per request, and moves the connection's cursor
+     * after each day. Stops at the first day that isn't fully accepted; that day stays queued for
+     * the next run. Days this run already sent and days without Health data only move the cursor.
+     */
+    private suspend fun sendHistory(
+        profileId: String,
+        skipping: Set<LocalDate>,
+        limit: Int,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+        send: suspend (LocalDate) -> ExportResult,
+    ): Pair<List<AutomationRun.Artifact>, List<ExportResult>> {
+        val record = connections.records.value[profileId] ?: return emptyList<AutomationRun.Artifact>() to emptyList()
+        val next = record.historyNextDate ?: return emptyList<AutomationRun.Artifact>() to emptyList()
+        val from = record.historyFromDate ?: return emptyList<AutomationRun.Artifact>() to emptyList()
+        val days = MyselfMdHistory.days(next, from, limit)
+        val artifacts = mutableListOf<AutomationRun.Artifact>()
+        val results = mutableListOf<ExportResult>()
+        for ((index, day) in days.withIndex()) {
+            if (!currentCoroutineContext().isActive) break
+            val advanced = MyselfMdHistory.next(day, from)
+            if (day in skipping) {
+                connections.update(profileId) { it.advancingHistory(advanced) }
+                continue
+            }
+            onProgress?.invoke(index + 1, days.size, day.toString())
+            val result = send(day)
+            val dayArtifacts = result.runArtifacts()
+            if (dayArtifacts.isEmpty()) {
+                val isEmptyDay = result.failedDateDetails.isNotEmpty() &&
+                    result.failedDateDetails.all { it.reason == ExportFailureReason.NO_HEALTH_DATA }
+                if (isEmptyDay || result.totalCount == 0) {
+                    connections.update(profileId) { it.advancingHistory(advanced) }
+                    continue
+                }
+                artifacts += AutomationRun.Artifact(day.toString(), AutomationRun.ArtifactResult.FAILED)
+                results += result
+                break
+            }
+            artifacts += dayArtifacts
+            results += result
+            if (result.wasCancelled || dayArtifacts.any { it.result != AutomationRun.ArtifactResult.ACCEPTED }) break
+            connections.update(profileId) { it.advancingHistory(advanced) }
+        }
+        return artifacts to results
+    }
+
+    /** One result for the run's own days plus its history days. */
+    private fun combined(results: List<ExportResult>): ExportResult = results.first().copy(
+        successCount = results.sumOf { it.successCount },
+        totalCount = results.sumOf { it.totalCount },
+        failedDateDetails = results.flatMap { it.failedDateDetails },
+        wasCancelled = results.any { it.wasCancelled },
+        artifactCount = results.sumOf { it.artifactCount },
+        remainingDates = results.flatMap { it.remainingDates }.toSet(),
+        agentDataOutcomes = results.flatMap { it.agentDataOutcomes },
+    )
+
+    private fun ExportResult.runArtifacts(): List<AutomationRun.Artifact> = agentDataOutcomes.map {
+        // `transient` through every retry counts as failed; the fix-and-reupload codes as rejected.
+        val result = if (it.state == AgentDataArtifactOutcome.State.REJECTED && it.rejectionCode == AgentDataRejectionCodes.TRANSIENT) {
+            AutomationRun.ArtifactResult.FAILED
+        } else {
+            it.state.toRunResult()
+        }
+        AutomationRun.Artifact(it.ownerDate.toString(), result)
     }
 
     /**
@@ -174,6 +292,14 @@ class MyselfMdExportRunner @Inject constructor(
         failedDateDetails = dates.map { FailedDateDetail(it, reason) },
         target = ExportTarget.MYSELF_MD,
     )
+
+    private companion object {
+        val STOPS = setOf(
+            AutomationRun.ArtifactResult.UNAUTHORIZED,
+            AutomationRun.ArtifactResult.QUOTA_EXCEEDED,
+            AutomationRun.ArtifactResult.CONSENT_REQUIRED,
+        )
+    }
 
     private fun AgentDataArtifactOutcome.State.toRunResult(): AutomationRun.ArtifactResult = when (this) {
         AgentDataArtifactOutcome.State.ACCEPTED -> AutomationRun.ArtifactResult.ACCEPTED
