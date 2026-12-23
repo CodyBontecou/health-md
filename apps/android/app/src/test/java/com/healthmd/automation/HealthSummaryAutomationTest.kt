@@ -53,9 +53,68 @@ class HealthSummaryAutomationTest {
         assertThat(HealthSummaryAutomation.parseDate(null)).isNull()
     }
 
-    @Test fun permissionFailureContract() {
-        assertThat(AutomationReceiver.RESULT_CANCELED).isEqualTo(android.app.Activity.RESULT_CANCELED)
-        assertThat(AutomationReceiver.ACTION_GET_HEALTH_SUMMARY)
-            .isEqualTo("com.healthmd.android.action.GET_HEALTH_SUMMARY")
+    private class FakeRepo(var permitted: Boolean) : com.healthmd.domain.repository.HealthRepository {
+        var fetchedDates: List<LocalDate>? = null
+        var granular: Boolean? = null
+        override suspend fun fetchHealthData(date: LocalDate) = HealthData(date = date)
+        override suspend fun resolveCaptureContext(
+            zoneId: java.time.ZoneId,
+            sleepDayAttributionOverride: com.healthmd.domain.model.SleepDayAttributionOverride,
+        ): com.healthmd.domain.model.AndroidCaptureContext = throw UnsupportedOperationException()
+        override suspend fun fetchHealthDataRange(
+            dates: List<LocalDate>,
+            dataTypes: com.healthmd.domain.model.DataTypeSelection,
+            includeGranularData: Boolean,
+            zoneId: java.time.ZoneId,
+            pinnedCalendarDays: Boolean,
+            sleepDayAttributionOverride: com.healthmd.domain.model.SleepDayAttributionOverride,
+            detail: com.healthmd.domain.model.ExportDetailSelection,
+        ): List<HealthData> {
+            fetchedDates = dates
+            granular = includeGranularData
+            return dates.map { HealthData(date = it, activity = ActivityData(steps = 100)) }
+        }
+        override suspend fun isAvailable() = true
+        override suspend fun hasPermissions() = permitted
+        override suspend fun hasHistoricalReadPermission() = true
+        override suspend fun hasBackgroundReadPermission() = true
+        override suspend fun getEarliestDataDate(): LocalDate? = null
+        override fun isBeforeFirstUnlock() = false
+    }
+
+    private val today = LocalDate.of(2026, 12, 22)
+
+    @Test fun permissionDeniedIsCanceledWithAccessDeniedAndNoRead() = kotlinx.coroutines.runBlocking<Unit> {
+        val repo = FakeRepo(permitted = false)
+        val r = HealthSummaryAutomation.resolve(repo, "2026-12-21", today)
+        assertThat(r.code).isEqualTo(android.app.Activity.RESULT_CANCELED)
+        assertThat(r.message).isEqualTo(AutomationReceiver.PROTOCOL_HEALTH_PERMISSIONS_MISSING)
+        assertThat(r.extras.getString(AutomationReceiver.EXTRA_FAILURE_REASON)).isEqualTo("ACCESS_DENIED")
+        assertThat(repo.fetchedDates).isNull()
+    }
+
+    @Test fun malformedDateIsInvalidInputAndNoRead() = kotlinx.coroutines.runBlocking<Unit> {
+        val repo = FakeRepo(permitted = true)
+        val r = HealthSummaryAutomation.resolve(repo, "yesterday", today)
+        assertThat(r.code).isEqualTo(AutomationReceiver.RESULT_INVALID_INPUT)
+        assertThat(r.message).isEqualTo("Invalid date")
+        assertThat(repo.fetchedDates).isNull()
+    }
+
+    @Test fun omittedDateDefaultsToTodayAtSummaryDetail() = kotlinx.coroutines.runBlocking<Unit> {
+        val repo = FakeRepo(permitted = true)
+        val r = HealthSummaryAutomation.resolve(repo, null, today)
+        assertThat(r.code).isEqualTo(AutomationReceiver.RESULT_SUCCESS)
+        assertThat(repo.fetchedDates).containsExactly(today)
+        assertThat(repo.granular).isFalse()
+        assertThat(r.message).isEqualTo("100 steps.")
+        assertThat(r.extras.getString(HealthSummaryAutomation.EXTRA_SUMMARY_DATE)).isEqualTo("2026-12-22")
+        assertThat(r.extras.containsKey(HealthSummaryAutomation.EXTRA_ACTIVE_CALORIES_KCAL)).isFalse()
+    }
+
+    @Test fun explicitDateIsUsed() = kotlinx.coroutines.runBlocking<Unit> {
+        val repo = FakeRepo(permitted = true)
+        HealthSummaryAutomation.resolve(repo, "2026-12-21", today)
+        assertThat(repo.fetchedDates).containsExactly(date)
     }
 }

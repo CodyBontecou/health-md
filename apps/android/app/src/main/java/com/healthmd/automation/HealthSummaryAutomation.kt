@@ -1,7 +1,9 @@
 package com.healthmd.automation
 
 import android.os.Bundle
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.repository.HealthRepository
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -23,6 +25,27 @@ internal object HealthSummaryAutomation {
     const val EXTRA_HRV_RMSSD_MS = "com.healthmd.android.extra.HRV_RMSSD_MS"
     const val EXTRA_WORKOUT_COUNT = "com.healthmd.android.extra.WORKOUT_COUNT"
     const val EXTRA_SUMMARY_TEXT = "com.healthmd.android.extra.SUMMARY_TEXT"
+
+    internal const val MESSAGE_INVALID_DATE = "Invalid date"
+
+    class Result(val code: Int, val message: String, val extras: Bundle)
+
+    /** Read-only: summary detail, no files, no history entry, no free-quota use. */
+    suspend fun resolve(repository: HealthRepository, rawDate: String?, today: LocalDate): Result {
+        val date = if (rawDate.isNullOrBlank()) today else parseDate(rawDate)
+            ?: return Result(AutomationReceiver.RESULT_INVALID_INPUT, MESSAGE_INVALID_DATE, Bundle.EMPTY)
+        if (!repository.hasPermissions()) {
+            return Result(
+                AutomationReceiver.RESULT_CANCELED,
+                AutomationReceiver.PROTOCOL_HEALTH_PERMISSIONS_MISSING,
+                Bundle().apply {
+                    putString(AutomationReceiver.EXTRA_FAILURE_REASON, ExportFailureReason.ACCESS_DENIED.name)
+                },
+            )
+        }
+        val data = repository.fetchHealthDataRange(listOf(date), includeGranularData = false).first()
+        return Result(AutomationReceiver.RESULT_SUCCESS, summaryText(data), toBundle(date, data))
+    }
 
     /** ISO yyyy-MM-dd; absent or unparseable input is null so the caller can decide. */
     fun parseDate(raw: String?): LocalDate? =

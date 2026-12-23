@@ -422,28 +422,9 @@ class AutomationReceiver : BroadcastReceiver() {
         )
     }
 
-    /** Read-only: summary detail, no files, no history entry, no free-quota use. */
     private suspend fun publishHealthSummary(intent: Intent, publishResult: AutomationResultPublisher) {
-        val raw = intent.getStringExtra(EXTRA_DATE)
-        val date = if (raw.isNullOrBlank()) LocalDate.now() else HealthSummaryAutomation.parseDate(raw)
-        if (date == null) {
-            publishResult(RESULT_INVALID_INPUT, PROTOCOL_INVALID_DATE, Bundle.EMPTY)
-            return
-        }
-        if (!healthRepository.hasPermissions()) {
-            publishResult(
-                RESULT_CANCELED,
-                PROTOCOL_HEALTH_PERMISSIONS_MISSING,
-                Bundle().apply { putString(EXTRA_FAILURE_REASON, ExportFailureReason.ACCESS_DENIED.name) },
-            )
-            return
-        }
-        val data = healthRepository.fetchHealthDataRange(listOf(date), includeGranularData = false).first()
-        publishResult(
-            RESULT_SUCCESS,
-            HealthSummaryAutomation.summaryText(data),
-            HealthSummaryAutomation.toBundle(date, data),
-        )
+        val r = HealthSummaryAutomation.resolve(healthRepository, intent.getStringExtra(EXTRA_DATE), LocalDate.now())
+        publishResult(r.code, r.message, r.extras)
     }
 
     private suspend fun recordHistory(
@@ -565,7 +546,6 @@ class AutomationReceiver : BroadcastReceiver() {
         /** Same value as Activity.RESULT_CANCELED. */
         const val RESULT_CANCELED = 0
 
-        private const val PROTOCOL_INVALID_DATE = "Invalid date"
         private const val PROTOCOL_INVALID_DATE_RANGE = "Invalid date range"
         private const val PROTOCOL_UNKNOWN_ACTION_PREFIX = "Unknown action: "
         private const val PROTOCOL_AUTOMATION_FAILED = "Automation failed"
@@ -573,7 +553,7 @@ class AutomationReceiver : BroadcastReceiver() {
         private const val PROTOCOL_UNLOCK_REQUIRED = "Unlock Health.md to run automation exports"
         private const val PROTOCOL_SCHEDULE_UNLOCK_REQUIRED = "Unlock Health.md to enable scheduled exports."
         private const val PROTOCOL_NO_EXPORT_FOLDER = "No export folder selected"
-        private const val PROTOCOL_HEALTH_PERMISSIONS_MISSING = "Health Connect permissions missing"
+        internal const val PROTOCOL_HEALTH_PERMISSIONS_MISSING = "Health Connect permissions missing"
         private const val PROTOCOL_NO_EXPORT_HISTORY = "No export history"
         private const val PROTOCOL_DRIVE_REQUIRES_FOREGROUND = "destination_requires_foreground:google_drive"
         private const val PROTOCOL_PROFILE_UNAVAILABLE = "profile_unavailable"
