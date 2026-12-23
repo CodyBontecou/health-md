@@ -1417,6 +1417,8 @@ fun ExportScreen(
                                             stringResource(R.string.myselfmd_outcome_consent_required)
                                         AgentDataArtifactOutcome.State.QUOTA_EXCEEDED ->
                                             stringResource(R.string.myselfmd_outcome_storage_full)
+                                        AgentDataArtifactOutcome.State.HISTORY_LIMIT ->
+                                            stringResource(R.string.myselfmd_outcome_history_limit)
                                         AgentDataArtifactOutcome.State.NOT_ATTEMPTED ->
                                             stringResource(R.string.myselfmd_outcome_not_attempted)
                                     }
@@ -2293,6 +2295,7 @@ internal fun ExportFailureReason.localizedFailureLabel(): String =
         ExportFailureReason.MYSELFMD_SIGNED_OUT -> stringResource(R.string.myselfmd_failure_signed_out_label)
         ExportFailureReason.MYSELFMD_STORAGE_FULL -> stringResource(R.string.myselfmd_failure_storage_full_label)
         ExportFailureReason.MYSELFMD_CONSENT_REQUIRED -> stringResource(R.string.myselfmd_failure_consent_required_label)
+        ExportFailureReason.MYSELFMD_HISTORY_LIMIT -> stringResource(R.string.myselfmd_failure_history_limit_label)
         ExportFailureReason.UNKNOWN -> stringResource(R.string.export_failure_unknown_label)
     }
 
@@ -2313,6 +2316,7 @@ fun ExportFailureDiagnosticGroup.guidanceText(): String =
         ExportDiagnosticGuidance.MYSELFMD_SIGNED_OUT -> stringResource(R.string.myselfmd_guidance_signed_out)
         ExportDiagnosticGuidance.MYSELFMD_STORAGE_FULL -> stringResource(R.string.myselfmd_guidance_storage_full)
         ExportDiagnosticGuidance.MYSELFMD_CONSENT_REQUIRED -> stringResource(R.string.myselfmd_guidance_consent_required)
+        ExportDiagnosticGuidance.MYSELFMD_HISTORY_LIMIT -> stringResource(R.string.myselfmd_guidance_history_limit)
         ExportDiagnosticGuidance.NETWORK -> stringResource(R.string.export_guidance_network)
         ExportDiagnosticGuidance.API_REJECTED -> stringResource(R.string.export_guidance_api_rejected)
         ExportDiagnosticGuidance.RAW_PROVIDER -> stringResource(R.string.raw_snapshot_guidance_provider)

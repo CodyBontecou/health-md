@@ -43,8 +43,16 @@ enum class ExportFailureReason {
     MYSELFMD_STORAGE_FULL,
     /** A child's parent or guardian hasn't approved myself.md yet. */
     MYSELFMD_CONSENT_REQUIRED,
+    /** myself.md answered 403 `history_limit`: older than the history the plan keeps; not retried. */
+    MYSELFMD_HISTORY_LIMIT,
     UNKNOWN,
 }
+
+/**
+ * False when sending the day again gives the same answer: myself.md keeps no history older than
+ * the plan's limit, so the app offers no retry for those days.
+ */
+val ExportFailureReason.allowsRetry: Boolean get() = this != ExportFailureReason.MYSELFMD_HISTORY_LIMIT
 
 @Serializable
 data class FailedDateDetail(

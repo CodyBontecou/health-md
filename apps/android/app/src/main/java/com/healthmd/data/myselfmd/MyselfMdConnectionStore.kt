@@ -53,6 +53,16 @@ data class MyselfMdConnectionRecord(
         if (historyQueuedAtMillis != null) this
         else copy(historyQueuedAtMillis = atMillis, historyFrom = plan?.from?.toString(), historyNext = plan?.next?.toString())
 
+    /**
+     * Ends history at a day myself.md refused as older than the plan keeps: history now covers
+     * only the days after it, and nothing older is queued.
+     */
+    fun endingHistory(refusedDay: LocalDate): MyselfMdConnectionRecord {
+        val after = refusedDay.plusDays(1)
+        val from = historyFromDate
+        return copy(historyNext = null, historyFrom = if (from != null && after > from) after.toString() else historyFrom)
+    }
+
     /** Moves the history cursor after a day was sent (null: history is done). */
     fun advancingHistory(next: LocalDate?): MyselfMdConnectionRecord = copy(historyNext = next?.toString())
 }

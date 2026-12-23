@@ -335,6 +335,7 @@ class AgentDataGatewayExportRunner private constructor(
                             AgentDataIngestStopException.Stop.UNAUTHORIZED -> AgentDataArtifactOutcome.State.UNAUTHORIZED
                             AgentDataIngestStopException.Stop.CONSENT_REQUIRED -> AgentDataArtifactOutcome.State.CONSENT_REQUIRED
                             AgentDataIngestStopException.Stop.QUOTA_EXCEEDED -> AgentDataArtifactOutcome.State.QUOTA_EXCEEDED
+                            AgentDataIngestStopException.Stop.HISTORY_LIMIT -> AgentDataArtifactOutcome.State.HISTORY_LIMIT
                         },
                     )
                 } catch (error: AgentDataGatewayException) {
@@ -368,7 +369,8 @@ class AgentDataGatewayExportRunner private constructor(
                     )
                     AgentDataArtifactOutcome.State.UNAUTHORIZED,
                     AgentDataArtifactOutcome.State.CONSENT_REQUIRED,
-                    AgentDataArtifactOutcome.State.QUOTA_EXCEEDED -> failures += FailedDateDetail(
+                    AgentDataArtifactOutcome.State.QUOTA_EXCEEDED,
+                    AgentDataArtifactOutcome.State.HISTORY_LIMIT -> failures += FailedDateDetail(
                         date = date,
                         reason = requireNotNull(stoppedBy).failureReason(),
                     )
@@ -392,6 +394,7 @@ class AgentDataGatewayExportRunner private constructor(
         AgentDataIngestStopException.Stop.UNAUTHORIZED -> ExportFailureReason.MYSELFMD_SIGNED_OUT
         AgentDataIngestStopException.Stop.CONSENT_REQUIRED -> ExportFailureReason.MYSELFMD_CONSENT_REQUIRED
         AgentDataIngestStopException.Stop.QUOTA_EXCEEDED -> ExportFailureReason.MYSELFMD_STORAGE_FULL
+        AgentDataIngestStopException.Stop.HISTORY_LIMIT -> ExportFailureReason.MYSELFMD_HISTORY_LIMIT
     }
 
     /** Render-only preview mirroring the runner's artifact pipeline; never contacts the gateway. */

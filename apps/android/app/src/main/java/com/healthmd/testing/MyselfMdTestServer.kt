@@ -23,9 +23,11 @@ object MyselfMdTestServer {
     const val STORAGE_FULL = "storage_full"
     const val CONSENT_REQUIRED = "consent_required"
     const val CONSENT_REQUIRED_CONNECT = "consent_required_connect"
+    /** Refuses history (`Myselfmd-Upload: backfill`) as older than the plan keeps; the run's own days go through. */
+    const val HISTORY_LIMIT = "history_limit"
     const val STAGING = "staging"
 
-    val SCENARIOS = setOf(CONNECTED, SIGNED_OUT, STORAGE_FULL, CONSENT_REQUIRED, CONSENT_REQUIRED_CONNECT, STAGING)
+    val SCENARIOS = setOf(CONNECTED, SIGNED_OUT, STORAGE_FULL, CONSENT_REQUIRED, CONSENT_REQUIRED_CONNECT, HISTORY_LIMIT, STAGING)
 
     const val SYNTHETIC_CREDENTIAL = "mup_syntheticSYNTHETICsyntheticSYNTHETIC0123"
 
@@ -61,6 +63,11 @@ object MyselfMdTestServer {
                 SIGNED_OUT -> 401 to transportError("unauthorized", "signed_out", null)
                 STORAGE_FULL -> 403 to transportError("quota_exceeded", "storage_full", "${MyselfMdService.baseUrl}cloud/apps")
                 CONSENT_REQUIRED -> 403 to consentError()
+                HISTORY_LIMIT -> if (request.header("Myselfmd-Upload") == "backfill") {
+                    403 to transportError("history_limit", "history_limit", "${MyselfMdService.baseUrl}cloud/apps")
+                } else {
+                    200 to acceptedReceipt()
+                }
                 else -> 200 to acceptedReceipt()
             }
             else -> 404 to """{"error":"not_found"}"""

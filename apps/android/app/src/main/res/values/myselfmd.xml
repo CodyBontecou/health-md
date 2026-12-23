@@ -97,4 +97,11 @@
         <item quantity="one">Sending history from %1$s: %2$d day left. Each run sends the newest days first and continues where the last one stopped.</item>
         <item quantity="other">Sending history from %1$s: %2$d days left. Each run sends the newest days first and continues where the last one stopped.</item>
     </plurals>
+    <!-- myself.md history limit (403 history_limit; automation-runs-v1 outcome history_limit), matching iOS. -->
+    <string name="myselfmd_failure_history_limit_label">Older than your history limit</string>
+    <string name="myselfmd_outcome_history_limit">Older than your history limit</string>
+    <string name="myselfmd_guidance_history_limit">Not sent: older than the history your myself.md plan keeps. Nothing was lost; the days stay in Health Connect. See Apps and storage on myself.md; Health.md doesn\'t send these days again on its own.</string>
+    <string name="automation_run_history_limit">Older than your history limit</string>
+    <string name="automation_run_when_history_limit">%1$s. Not sent: older than the history your myself.md plan keeps.</string>
+    <string name="automation_run_fix_open_apps_and_storage">Open Apps and storage</string>
 </resources>

@@ -47,7 +47,7 @@ data class AutomationRun(
         GOOGLE_DRIVE("google_drive"),
     }
 
-    enum class Fix(val wire: String) { NONE("none"), RETRY("retry"), SIGN_IN("sign_in"), MANAGE_STORAGE("manage_storage"), ASK_GUARDIAN("ask_guardian") }
+    enum class Fix(val wire: String) { NONE("none"), RETRY("retry"), SIGN_IN("sign_in"), MANAGE_STORAGE("manage_storage"), ASK_GUARDIAN("ask_guardian"), OPEN_APPS_AND_STORAGE("open_apps_and_storage") }
 
     enum class Outcome(val wire: String, val fix: Fix) {
         SENT("sent", Fix.NONE),
@@ -56,6 +56,8 @@ data class AutomationRun(
         SIGNED_OUT("signed_out", Fix.SIGN_IN),
         /** A child whose guardian hasn't given verified consent (myself.md app API). */
         CONSENT_REQUIRED("consent_required", Fix.ASK_GUARDIAN),
+        /** A history day older than the myself.md plan keeps; not sent later. */
+        HISTORY_LIMIT("history_limit", Fix.OPEN_APPS_AND_STORAGE),
         FAILED("failed", Fix.RETRY),
         NOTHING_TO_SEND("nothing_to_send", Fix.NONE),
     }
@@ -66,6 +68,7 @@ data class AutomationRun(
         UNAUTHORIZED("unauthorized"),
         CONSENT_REQUIRED("consent_required"),
         QUOTA_EXCEEDED("quota_exceeded"),
+        HISTORY_LIMIT("history_limit"),
         REJECTED("rejected"),
         FAILED("failed"),
         NOT_ATTEMPTED("not_attempted"),
@@ -85,7 +88,7 @@ data class AutomationRun(
 
     companion object {
         /** The myself.md stops: each needs at least one unsent day and the myself_md destination. */
-        val STOPPED_OUTCOMES: Set<Outcome> = setOf(Outcome.SIGNED_OUT, Outcome.CONSENT_REQUIRED, Outcome.STORAGE_FULL)
+        val STOPPED_OUTCOMES: Set<Outcome> = setOf(Outcome.SIGNED_OUT, Outcome.CONSENT_REQUIRED, Outcome.STORAGE_FULL, Outcome.HISTORY_LIMIT)
 
         const val SCHEMA = "healthmd.automation_run"
         const val SCHEMA_VERSION = 1
@@ -120,6 +123,7 @@ data class AutomationRun(
                 ArtifactResult.UNAUTHORIZED in results -> Outcome.SIGNED_OUT
                 ArtifactResult.CONSENT_REQUIRED in results -> Outcome.CONSENT_REQUIRED
                 ArtifactResult.QUOTA_EXCEEDED in results -> Outcome.STORAGE_FULL
+                ArtifactResult.HISTORY_LIMIT in results -> Outcome.HISTORY_LIMIT
                 unsent.isEmpty() -> Outcome.SENT
                 sent.isNotEmpty() -> Outcome.PARTIAL
                 else -> Outcome.FAILED
@@ -255,7 +259,7 @@ data class AutomationRun(
             Outcome.SENT -> "sent with unsent days".takeIf { unsent != 0 || sent == 0 }
             Outcome.PARTIAL -> "partial counts".takeIf { sent == 0 || unsent == 0 }
             Outcome.FAILED -> "failed counts".takeIf { sent != 0 || unsent == 0 }
-            Outcome.SIGNED_OUT, Outcome.CONSENT_REQUIRED, Outcome.STORAGE_FULL ->
+            Outcome.SIGNED_OUT, Outcome.CONSENT_REQUIRED, Outcome.STORAGE_FULL, Outcome.HISTORY_LIMIT ->
                 "stopped run without unsent days".takeIf { unsent == 0 }
         }
     }
@@ -285,6 +289,7 @@ data class AutomationRun(
         Outcome.STORAGE_FULL -> "Storage full"
         Outcome.SIGNED_OUT -> "Signed out of myself.md"
         Outcome.CONSENT_REQUIRED -> "Waiting for a parent or guardian"
+        Outcome.HISTORY_LIMIT -> "Older than your history limit"
         Outcome.FAILED -> "Didn't send"
         Outcome.NOTHING_TO_SEND -> "Nothing new to send"
     }

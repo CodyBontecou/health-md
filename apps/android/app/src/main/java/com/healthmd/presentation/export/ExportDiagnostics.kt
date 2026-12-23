@@ -24,6 +24,7 @@ enum class ExportDiagnosticGuidance {
     MYSELFMD_SIGNED_OUT,
     MYSELFMD_STORAGE_FULL,
     MYSELFMD_CONSENT_REQUIRED,
+    MYSELFMD_HISTORY_LIMIT,
     NETWORK,
     API_REJECTED,
     RAW_PROVIDER,
@@ -136,5 +137,6 @@ private fun ExportFailureReason.toDiagnosticGuidance(): ExportDiagnosticGuidance
         ExportFailureReason.MYSELFMD_SIGNED_OUT -> ExportDiagnosticGuidance.MYSELFMD_SIGNED_OUT
         ExportFailureReason.MYSELFMD_STORAGE_FULL -> ExportDiagnosticGuidance.MYSELFMD_STORAGE_FULL
         ExportFailureReason.MYSELFMD_CONSENT_REQUIRED -> ExportDiagnosticGuidance.MYSELFMD_CONSENT_REQUIRED
+        ExportFailureReason.MYSELFMD_HISTORY_LIMIT -> ExportDiagnosticGuidance.MYSELFMD_HISTORY_LIMIT
         ExportFailureReason.UNKNOWN -> ExportDiagnosticGuidance.UNKNOWN
     }

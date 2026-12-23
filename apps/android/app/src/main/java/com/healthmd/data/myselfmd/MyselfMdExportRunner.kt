@@ -201,6 +201,12 @@ class MyselfMdExportRunner @Inject constructor(
             }
             artifacts += dayArtifacts
             results += result
+            if (dayArtifacts.any { it.result == AutomationRun.ArtifactResult.HISTORY_LIMIT }) {
+                // Older than the plan keeps (a stale plan): every older day is refused too, so
+                // history ends here instead of asking again on every run.
+                connections.update(profileId) { it.endingHistory(day) }
+                break
+            }
             if (result.wasCancelled || dayArtifacts.any { it.result != AutomationRun.ArtifactResult.ACCEPTED }) break
             connections.update(profileId) { it.advancingHistory(advanced) }
         }
@@ -298,6 +304,7 @@ class MyselfMdExportRunner @Inject constructor(
             AutomationRun.ArtifactResult.UNAUTHORIZED,
             AutomationRun.ArtifactResult.QUOTA_EXCEEDED,
             AutomationRun.ArtifactResult.CONSENT_REQUIRED,
+            AutomationRun.ArtifactResult.HISTORY_LIMIT,
         )
     }
 
@@ -308,6 +315,7 @@ class MyselfMdExportRunner @Inject constructor(
         AgentDataArtifactOutcome.State.UNAUTHORIZED -> AutomationRun.ArtifactResult.UNAUTHORIZED
         AgentDataArtifactOutcome.State.CONSENT_REQUIRED -> AutomationRun.ArtifactResult.CONSENT_REQUIRED
         AgentDataArtifactOutcome.State.QUOTA_EXCEEDED -> AutomationRun.ArtifactResult.QUOTA_EXCEEDED
+        AgentDataArtifactOutcome.State.HISTORY_LIMIT -> AutomationRun.ArtifactResult.HISTORY_LIMIT
         AgentDataArtifactOutcome.State.NOT_ATTEMPTED -> AutomationRun.ArtifactResult.NOT_ATTEMPTED
     }
 }
