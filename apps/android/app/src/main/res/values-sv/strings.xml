@@ -213,7 +213,7 @@
     <string name="section_write_mode">Skrivläge</string>
     <string name="section_filename_template">Filnamnsmall</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Formatalternativ</string>
     <string name="toggle_include_frontmatter">Inkludera frontmatter</string>
     <string name="toggle_group_by_category">Gruppera efter kategori</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Ingen</string>
     <string name="section_entries_folder">Namn på postmapp</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Token: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Token: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (mätvärdets id), {category}. Installationer som redan hade individuell spårning behåller {date} som yyyy-MM-dd, {time} som HH-mm och {metric} som ett läsbart namn.</string>
     <string name="individual_tracking_suggested_badge">Föreslagen</string>
     <string name="organize_by_category_title">Organisera efter kategori</string>
     <string name="organize_by_category_subtitle">Gruppera poster i kategorimappar</string>

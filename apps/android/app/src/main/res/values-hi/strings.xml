@@ -234,7 +234,7 @@
     <string name="section_write_mode">लिखने का मोड</string>
     <string name="section_filename_template">फ़ाइल नाम टेम्पलेट</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">फ़ॉर्मैट विकल्प</string>
     <string name="toggle_include_frontmatter">frontmatter शामिल करें</string>
     <string name="toggle_group_by_category">श्रेणी के अनुसार समूह बनाएँ</string>
@@ -473,8 +473,8 @@
     <string name="action_none">कोई नहीं</string>
     <string name="section_entries_folder">प्रविष्टियों के फ़ोल्डर का नाम</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">टोकन: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">टोकन: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (मेट्रिक आईडी), {category}। जिन इंस्टॉल में अलग-अलग ट्रैकिंग पहले से थी, उनमें {date} yyyy-MM-dd, {time} HH-mm और {metric} पढ़ने योग्य नाम के रूप में बना रहता है।</string>
     <string name="individual_tracking_suggested_badge">सुझाया गया</string>
     <string name="organize_by_category_title">श्रेणी के अनुसार व्यवस्थित करें</string>
     <string name="organize_by_category_subtitle">प्रविष्टियों को श्रेणी उप-फ़ोल्डर में समूहीकृत करें</string>

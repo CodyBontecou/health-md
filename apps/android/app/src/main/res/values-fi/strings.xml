@@ -213,7 +213,7 @@
     <string name="section_write_mode">Kirjoitustila</string>
     <string name="section_filename_template">Tiedostonimen malli</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Muotoasetukset</string>
     <string name="toggle_include_frontmatter">Sisällytä frontmatter</string>
     <string name="toggle_group_by_category">Ryhmittele kategorian mukaan</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Ei mitään</string>
     <string name="section_entries_folder">Merkintöjen kansion nimi</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tunnisteet: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tunnisteet: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (mittarin tunnus), {category}. Asennuksissa, joissa yksittäinen seuranta oli jo käytössä, {date} on edelleen yyyy-MM-dd, {time} on HH-mm ja {metric} on luettava nimi.</string>
     <string name="individual_tracking_suggested_badge">Ehdotettu</string>
     <string name="organize_by_category_title">Järjestä kategorioittain</string>
     <string name="organize_by_category_subtitle">Ryhmittele merkinnät kategorioiden alikansioihin</string>

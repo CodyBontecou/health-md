@@ -1,7 +1,8 @@
 package com.healthmd.domain.model
 
 import kotlinx.serialization.Serializable
-import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 @Serializable
 data class MetricTrackingConfig(
@@ -20,7 +21,17 @@ data class IndividualTrackingSettings(
     val metricConfigs: Map<String, MetricTrackingConfig> = emptyMap(),
     val entriesFolder: String = "entries",
     val organizeByCategory: Boolean = true,
-    val filenameTemplate: String = "{metric}-{date}-{time}",
+    /**
+     * Android's original names (`{metric}-{date}-{time}`, ISO date, `HH-mm`, readable metric name)
+     * remain the stored default so anything saved before iPhone naming existed keeps its file
+     * names. New installs get [iphoneDefaults].
+     */
+    val filenameTemplate: String = LEGACY_FILENAME_TEMPLATE,
+    /**
+     * Use iPhone's meaning of the template tokens. Absent in anything saved before it existed,
+     * which therefore keeps the original Android naming.
+     */
+    val iphoneNaming: Boolean = false,
 ) {
     val trackedMetricIds: Set<String>
         get() = migratedMetricIds(rawTrackedMetricIds)
@@ -115,16 +126,23 @@ data class IndividualTrackingSettings(
         metricId: String,
         metricSlug: String,
         category: HealthMetricCategory,
-        date: LocalDate,
-        time: String,
+        timestamp: LocalDateTime,
     ): String {
         val categoryFolder = category.folderName()
-        val safeMetric = metricSlug.toPathSegment()
-        val filename = filenameTemplate
-            .replace("{metric}", safeMetric)
-            .replace("{date}", date.toString())
-            .replace("{time}", time)
-            .replace("{category}", categoryFolder)
+        val rawName = if (!iphoneNaming) {
+            filenameTemplate
+                .replace("{metric}", metricSlug.toPathSegment())
+                .replace("{date}", timestamp.toLocalDate().toString())
+                .replace("{time}", timestamp.format(LEGACY_TIME_FORMATTER))
+                .replace("{category}", categoryFolder)
+        } else {
+            filenameTemplate
+                .replace("{date}", timestamp.format(DATE_FORMATTER))
+                .replace("{time}", timestamp.format(TIME_FORMATTER))
+                .replace("{metric}", appleMetricId(metricId))
+                .replace("{category}", category.templateName())
+        }
+        val filename = rawName
             .let { if (it.endsWith(".md", ignoreCase = true)) it else "$it.md" }
             .toPathSegment(allowDot = true)
 
@@ -150,6 +168,40 @@ data class IndividualTrackingSettings(
         }
 
     companion object {
+        const val DEFAULT_FILENAME_TEMPLATE = "{date}_{time}_{metric}"
+        const val LEGACY_FILENAME_TEMPLATE = "{metric}-{date}-{time}"
+
+        /** Settings for a new install: iPhone's default template and token meaning. */
+        fun iphoneDefaults(): IndividualTrackingSettings =
+            IndividualTrackingSettings(filenameTemplate = DEFAULT_FILENAME_TEMPLATE, iphoneNaming = true)
+
+        private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy_MM_dd")
+        private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HHmm")
+        private val LEGACY_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH-mm")
+
+        /** Apple metric ids for the Android ids that differ (see SharedSetupCanonicalAliases). */
+        private val APPLE_METRIC_IDS = mapOf(
+            "avg_hr" to "heart_rate_avg",
+            "min_hr" to "heart_rate_min",
+            "max_hr" to "heart_rate_max",
+            "walking_hr" to "walking_heart_rate",
+            "resting_hr" to "resting_heart_rate",
+            "body_temp" to "body_temperature",
+            "bp_systolic" to "blood_pressure_systolic",
+            "bp_diastolic" to "blood_pressure_diastolic",
+            "sleep_light" to "sleep_core",
+        )
+
+        internal fun appleMetricId(androidMetricId: String): String =
+            APPLE_METRIC_IDS[androidMetricId] ?: androidMetricId
+
+        /** Apple's `{category}`: the display name lowercased with spaces as underscores. */
+        private fun HealthMetricCategory.templateName(): String = when (this) {
+            HealthMetricCategory.BODY -> "body_measurements"
+            HealthMetricCategory.REPRODUCTIVE -> "reproductive_health"
+            else -> name.lowercase()
+        }
+
         val suggestedMetrics = setOf(
             "workouts",
             "bp_systolic",

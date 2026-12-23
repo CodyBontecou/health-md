@@ -509,8 +509,8 @@
     <string name="action_none">None</string>
     <string name="section_entries_folder">Entries Folder Name</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tokens: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tokens: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (metric id), {category}. Installs that already had individual tracking keep {date} as yyyy-MM-dd, {time} as HH-mm and {metric} as a readable name.</string>
     <string name="individual_tracking_suggested_badge">Suggested</string>
     <string name="organize_by_category_title">Organize by Category</string>
     <string name="organize_by_category_subtitle">Group entries into category subfolders</string>

@@ -363,7 +363,7 @@
     <string name="section_write_mode">Mode Tulis</string>
     <string name="section_filename_template">Templat Nama File</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Opsi Format</string>
     <string name="toggle_include_frontmatter">Sertakan Frontmatter</string>
     <string name="toggle_group_by_category">Kelompokkan menurut Kategori</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Tidak Ada</string>
     <string name="section_entries_folder">Nama Folder Entri</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Token: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Token: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ID metrik), {category}. Instalasi yang sudah memakai pelacakan individual tetap memakai {date} sebagai yyyy-MM-dd, {time} sebagai HH-mm, dan {metric} sebagai nama yang mudah dibaca.</string>
     <string name="individual_tracking_suggested_badge">Disarankan</string>
     <string name="organize_by_category_title">Atur menurut Kategori</string>
     <string name="organize_by_category_subtitle">Kelompokkan entri ke subfolder kategori</string>

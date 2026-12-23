@@ -39,53 +39,57 @@ steps:
       role: AXButton
       text:
         equals: Continue to Apple Health
-  - await:
+  # The Health permission sheet only appears while access is undecided. Health access can
+  # survive an uninstall on the simulator (simctl privacy has no Health service to reset), so
+  # give the sheet time to appear and answer it only when it is there.
+  - wait: 4000
+  - when:
       visible:
         id: UIA.Health.AuthSheet.AllCategoryButton
-      timeout: 15000
-  - tap:
-      id: UIA.Health.AuthSheet.AllCategoryButton
-  # Coordinate exception: the Health permission sheet is a ~17-page system list in another
-  # process, and scroll-to missed rows that were on screen there. Fast flings to the end are
-  # deterministic (8 reach the bottom; extra flings are no-ops), then the button is awaited by id.
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - tool: gesture-swipe
-    args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
-  - await:
-      visible:
-        id: UIA.Health.Allow.Button
-      timeout: 10000
-  - tap:
-      id: UIA.Health.Allow.Button
-  - tap:
-      text:
-        equals: All Recorded Data and Future Data
-  - tap:
-      role: AXButton
-      text:
-        equals: Allow
-      disabled: false
+    steps:
+      - tap:
+          id: UIA.Health.AuthSheet.AllCategoryButton
+      # Coordinate exception: the Health permission sheet is a ~17-page system list in another
+      # process, and scroll-to missed rows that were on screen there. Fast flings to the end are
+      # deterministic (8 reach the bottom; extra flings are no-ops), then the button is awaited by id.
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - await:
+          visible:
+            id: UIA.Health.Allow.Button
+          timeout: 10000
+      - tap:
+          id: UIA.Health.Allow.Button
+      - tap:
+          text:
+            equals: All Recorded Data and Future Data
+      - tap:
+          role: AXButton
+          text:
+            equals: Allow
+          disabled: false
   - await:
       visible:
         id: onboarding.destination.folder
@@ -128,11 +132,13 @@ steps:
       id: glass.automation.card
   - tap:
       id: glass.automation.output
-  # The case under test: no filename prefix.
-  - assert:
+  # The case under test: no filename prefix. An await, not an assert: right after the fresh
+  # install and Mac setup the app can take several seconds to answer the first read here.
+  - await:
       visible:
         text: None
         id: glass.output.filenamePrefix
+      timeout: 30000
   - tap:
       role: AXButton
       text: Destination
