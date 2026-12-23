@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import com.healthmd.domain.model.IndividualTrackingSettings
 import java.time.LocalDate
 
 class SettingsRepositoryImpl(
@@ -459,6 +460,11 @@ internal fun decodePersistedExportSettings(rawJson: String): ExportSettings {
                 compatibilitySchemaProfile = CompatibilitySchemaProfile.IOS_V4_FROZEN,
             )
         )
+    }
+    // iPhone file naming is for new installs only. Settings saved with individual tracking keep
+    // Android's names (the flag is absent); a save that never configured it has no entries to rename.
+    if (!root.containsKey("individualTracking")) {
+        migrated = migrated.copy(individualTracking = IndividualTrackingSettings.iphoneDefaults())
     }
     return migrated.normalized()
 }

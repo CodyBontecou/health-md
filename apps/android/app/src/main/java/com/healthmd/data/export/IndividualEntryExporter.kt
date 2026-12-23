@@ -22,8 +22,7 @@ class IndividualEntryExporter {
                 metricId = entry.trackingMetricId,
                 metricSlug = entry.metricSlug,
                 category = entry.category,
-                date = entry.timestamp.toLocalDate(),
-                time = entry.timestamp.format(FILENAME_TIME_FORMATTER),
+                timestamp = entry.timestamp,
             )
             entries.add(uniquePath(relativePath, pathCounts) to entry.render(customization))
         }
@@ -584,7 +583,6 @@ class IndividualEntryExporter {
     }
 
     companion object {
-        private val FILENAME_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH-mm")
         private val DISPLAY_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
         private fun uniquePath(path: String, counts: MutableMap<String, Int>): String {

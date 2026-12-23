@@ -1170,6 +1170,14 @@
     },
     {
       "source_type": "IndividualTrackingSettings",
+      "serialized_field": "iphoneNaming",
+      "coverage_kind": "descriptor",
+      "disposition": "derived_or_legacy",
+      "contract_path": null,
+      "evidence": "Shared Setup imports always use the iPhone token meaning; the flag only keeps pre-existing Android installs on their original file names."
+    },
+    {
+      "source_type": "IndividualTrackingSettings",
       "serialized_field": "metricConfigs",
       "coverage_kind": "descriptor",
       "disposition": "portable",

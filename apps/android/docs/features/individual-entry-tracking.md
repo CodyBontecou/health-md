@@ -34,7 +34,7 @@ Alongside daily summary files, Individual Entry Tracking writes one timestamped 
 1. Enable the global toggle.
 2. Pick metrics per category with **Suggested** / **All** / **None** quick actions, or search.
 3. Set the **Entries Folder Name** (default `entries`).
-4. Set the **Filename Template** (default `{metric}-{date}-{time}`; tokens: `{date}`, `{time}`, `{metric}`, `{category}`).
+4. Set the **Filename Template** (default `{date}_{time}_{metric}`, the same as iPhone; tokens: `{date}` as `yyyy_MM_dd`, `{time}` as `HHmm`, `{metric}` as the metric id, `{category}` as the lowercased category with spaces as underscores). Installs that already had individual-tracking settings keep the earlier Android naming (`{metric}-{date}-{time}` with `yyyy-MM-dd`, `HH-mm` and a readable metric name) through a stored flag set once on upgrade, so no file is renamed.
 5. Optionally toggle **Organize by Category** ("Group entries into category subfolders") and set per-metric custom folders.
 
 ## Example output
@@ -44,16 +44,17 @@ vault/
 ├── Health/
 │   └── 2026-02-05.md
 └── entries/
-    ├── workouts/2026-02-05_07-00_workouts.md
-    ├── sleep/2026-02-05_22-30_sleep-rem.md
-    └── vitals/2026-02-05_09-00_blood-pressure.md
+    ├── workouts/2026_02_05_0700_workouts.md
+    ├── sleep/2026_02_05_2230_sleep_rem.md
+    └── vitals/2026_02_05_0900_blood_pressure_systolic.md
 ```
 
 Workout entries carry duration, type, calories, distance, elevation, heart-rate and speed stats, cadence/power when present, lap/split/segment counts, route status, and title/notes metadata.
 
 ## Tips
 
-- Files that would collide get a numeric suffix, so two same-minute readings never overwrite each other.
+- Names are pinned to iPhone by `packages/contracts/individual-entry-filenames/path-matrix.json`, which both apps test.
+- Files that would collide get a numeric suffix (`-2`, `-3`), so two same-minute readings never overwrite each other. This is the one naming difference left from iPhone: iPhone resolves a same-minute collision by appending the reading's seconds/milliseconds (`collisionResolvedFileURL`), and Android deliberately keeps its numeric suffix.
 - Keep per-metric tracking narrow — every reading becomes a file, so a continuous heart-rate source can generate many entries.
 - Suggested set is a good start: it tracks the commonly linked records without firehosing.
 

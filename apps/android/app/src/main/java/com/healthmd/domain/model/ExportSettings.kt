@@ -322,6 +322,7 @@ data class ExportSettings(
         /** Defaults for a new install or an explicit user reset; persisted legacy decoding is separate. */
         fun newInstallDefaults(): ExportSettings = ExportSettings(
             formatCustomization = FormatCustomization.analyticalDefault(),
+            individualTracking = IndividualTrackingSettings.iphoneDefaults(),
         )
 
         fun applyDatePlaceholders(template: String, date: LocalDate): String {
