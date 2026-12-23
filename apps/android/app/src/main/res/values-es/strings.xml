@@ -328,8 +328,8 @@
     <string name="action_none">Ninguna</string>
     <string name="section_entries_folder">Nombre de la carpeta de entradas</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Marcadores: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Marcadores: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (id. de la métrica), {category}. Las instalaciones que ya tenían el seguimiento individual conservan {date} como yyyy-MM-dd, {time} como HH-mm y {metric} como nombre legible.</string>
     <string name="individual_tracking_suggested_badge">Sugerido</string>
     <string name="organize_by_category_title">Organizar por categoría</string>
     <string name="organize_by_category_subtitle">Agrupar entradas en subcarpetas de categoría</string>

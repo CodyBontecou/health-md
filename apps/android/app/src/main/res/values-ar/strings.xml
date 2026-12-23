@@ -257,8 +257,8 @@
     <string name="action_none">لا شيء</string>
     <string name="section_entries_folder">اسم مجلد الإدخالات</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">الرموز: {date}، {time}، {metric}، {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">الرموز: {date} (yyyy_MM_dd)، {time} (HHmm)، {metric} (معرّف المقياس)، {category}. التثبيتات التي كان التتبع الفردي مفعّلاً فيها من قبل تُبقي {date} بصيغة yyyy-MM-dd و{time} بصيغة HH-mm و{metric} كاسم مقروء.</string>
     <string name="individual_tracking_suggested_badge">مقترح</string>
     <string name="organize_by_category_title">تنظيم حسب الفئة</string>
     <string name="organize_by_category_subtitle">تجميع الإدخالات في مجلدات فئات فرعية</string>

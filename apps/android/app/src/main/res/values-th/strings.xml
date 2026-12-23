@@ -432,8 +432,8 @@
     <string name="action_none">ไม่มี</string>
     <string name="section_entries_folder">ชื่อโฟลเดอร์รายการ</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">โทเค็น: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">โทเค็น: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (รหัสตัวชี้วัด), {category} การติดตั้งที่ใช้การติดตามแยกรายการอยู่แล้วจะยังคงใช้ {date} เป็น yyyy-MM-dd, {time} เป็น HH-mm และ {metric} เป็นชื่อที่อ่านง่าย</string>
     <string name="individual_tracking_suggested_badge">แนะนำ</string>
     <string name="organize_by_category_title">จัดระเบียบตามหมวดหมู่</string>
     <string name="organize_by_category_subtitle">จัดกลุ่มรายการเป็นโฟลเดอร์ย่อยตามหมวดหมู่</string>

@@ -447,8 +447,8 @@
     <string name="action_none">なし</string>
     <string name="section_entries_folder">エントリフォルダ名</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">トークン：{date}、{time}、{metric}、{category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">トークン：{date}（yyyy_MM_dd）、{time}（HHmm）、{metric}（指標 ID）、{category}。以前から個別トラッキングを使用していた場合は、{date} は yyyy-MM-dd、{time} は HH-mm、{metric} は読みやすい名前のままです。</string>
     <string name="individual_tracking_suggested_badge">推奨</string>
     <string name="organize_by_category_title">カテゴリ別に整理</string>
     <string name="organize_by_category_subtitle">エントリをカテゴリ別サブフォルダに分類</string>

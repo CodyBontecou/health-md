@@ -432,8 +432,8 @@
     <string name="action_none">없음</string>
     <string name="section_entries_folder">항목 폴더 이름</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">토큰: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">토큰: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (지표 ID), {category}. 이미 개별 추적을 사용하던 설치에서는 {date}은(는) yyyy-MM-dd, {time}은(는) HH-mm, {metric}은(는) 읽기 쉬운 이름으로 유지됩니다.</string>
     <string name="individual_tracking_suggested_badge">추천</string>
     <string name="organize_by_category_title">카테고리별로 정리</string>
     <string name="organize_by_category_subtitle">항목을 카테고리 하위 폴더로 그룹화</string>

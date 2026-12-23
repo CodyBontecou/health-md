@@ -432,8 +432,8 @@
     <string name="action_none">Nessuna</string>
     <string name="section_entries_folder">Nome cartella delle voci</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Token: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Token: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ID della metrica), {category}. Le installazioni che avevano già il monitoraggio individuale mantengono {date} come yyyy-MM-dd, {time} come HH-mm e {metric} come nome leggibile.</string>
     <string name="individual_tracking_suggested_badge">Suggerita</string>
     <string name="organize_by_category_title">Organizza per categoria</string>
     <string name="organize_by_category_subtitle">Raggruppa le voci in sottocartelle per categoria</string>

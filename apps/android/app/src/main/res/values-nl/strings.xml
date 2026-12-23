@@ -321,8 +321,8 @@
     <string name="action_none">Geen</string>
     <string name="section_entries_folder">Mapnaam voor items</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Variabelen: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Variabelen: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (id van de meting), {category}. Installaties die al individuele tracking hadden, behouden {date} als yyyy-MM-dd, {time} als HH-mm en {metric} als leesbare naam.</string>
     <string name="individual_tracking_suggested_badge">Aanbevolen</string>
     <string name="organize_by_category_title">Ordenen op categorie</string>
     <string name="organize_by_category_subtitle">Groepeer items in submappen per categorie</string>

@@ -249,8 +249,8 @@
     <string name="action_none">Ничего</string>
     <string name="section_entries_folder">Имя папки записей</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Токены: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Токены: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (идентификатор показателя), {category}. Если отдельное отслеживание уже было настроено, {date} остаётся в формате yyyy-MM-dd, {time} — в формате HH-mm, а {metric} — в виде понятного названия.</string>
     <string name="individual_tracking_suggested_badge">Рекомендуемые</string>
     <string name="organize_by_category_title">Упорядочить по категориям</string>
     <string name="organize_by_category_subtitle">Группировать записи в подпапки категорий</string>

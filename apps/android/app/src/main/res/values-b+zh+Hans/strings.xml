@@ -447,8 +447,8 @@
     <string name="action_none">无</string>
     <string name="section_entries_folder">条目文件夹名称</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">标记：{date}、{time}、{metric}、{category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">标记：{date}（yyyy_MM_dd）、{time}（HHmm）、{metric}（指标 ID）、{category}。之前已使用单独跟踪的安装会保留原格式：{date} 为 yyyy-MM-dd，{time} 为 HH-mm，{metric} 为可读名称。</string>
     <string name="individual_tracking_suggested_badge">推荐</string>
     <string name="organize_by_category_title">按类别组织</string>
     <string name="organize_by_category_subtitle">将条目分组到类别子文件夹</string>

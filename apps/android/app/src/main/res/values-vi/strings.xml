@@ -432,8 +432,8 @@
     <string name="action_none">Không</string>
     <string name="section_entries_folder">Tên thư mục mục nhập</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Mã thông báo: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Mã thông báo: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ID chỉ số), {category}. Các bản cài đặt đã dùng theo dõi riêng lẻ từ trước vẫn giữ {date} ở dạng yyyy-MM-dd, {time} ở dạng HH-mm và {metric} là tên dễ đọc.</string>
     <string name="individual_tracking_suggested_badge">Đề xuất</string>
     <string name="organize_by_category_title">Sắp xếp theo danh mục</string>
     <string name="organize_by_category_subtitle">Nhóm các mục vào thư mục con theo danh mục</string>

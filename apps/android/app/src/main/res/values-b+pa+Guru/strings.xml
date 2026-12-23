@@ -473,8 +473,8 @@
     <string name="action_none">ਕੋਈ ਨਹੀਂ</string>
     <string name="section_entries_folder">ਐਂਟਰੀਆਂ ਦੇ ਫੋਲਡਰ ਦਾ ਨਾਮ</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">ਟੋਕਨ: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">ਟੋਕਨ: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ਮੈਟ੍ਰਿਕ ਆਈਡੀ), {category}. ਜਿਨ੍ਹਾਂ ਇੰਸਟਾਲਾਂ ਵਿੱਚ ਵਿਅਕਤੀਗਤ ਟਰੈਕਿੰਗ ਪਹਿਲਾਂ ਤੋਂ ਸੀ, ਉਹ {date} ਨੂੰ yyyy-MM-dd, {time} ਨੂੰ HH-mm ਅਤੇ {metric} ਨੂੰ ਪੜ੍ਹਨਯੋਗ ਨਾਮ ਵਜੋਂ ਰੱਖਦੇ ਹਨ।</string>
     <string name="individual_tracking_suggested_badge">ਸੁਝਾਏ ਗਏ</string>
     <string name="organize_by_category_title">ਸ਼੍ਰੇਣੀ ਅਨੁਸਾਰ ਵਿਵਸਥਿਤ ਕਰੋ</string>
     <string name="organize_by_category_subtitle">ਐਂਟਰੀਆਂ ਨੂੰ ਸ਼੍ਰੇਣੀ ਸਬ-ਫੋਲਡਰਾਂ ਵਿੱਚ ਗਰੁੱਪ ਕਰੋ</string>

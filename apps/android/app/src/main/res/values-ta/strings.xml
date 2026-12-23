@@ -432,8 +432,8 @@
     <string name="action_none">எதுவுமில்லை</string>
     <string name="section_entries_folder">பதிவுகள் கோப்புறைப் பெயர்</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">டோக்கன்கள்: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">டோக்கன்கள்: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (அளவீட்டு ஐடி), {category}. ஏற்கனவே தனிப்பட்ட கண்காணிப்பு இருந்த நிறுவல்களில் {date} yyyy-MM-dd ஆகவும், {time} HH-mm ஆகவும், {metric} படிக்கக்கூடிய பெயராகவும் தொடரும்.</string>
     <string name="individual_tracking_suggested_badge">பரிந்துரைக்கப்பட்டது</string>
     <string name="organize_by_category_title">வகையின்படி ஒழுங்கமை</string>
     <string name="organize_by_category_subtitle">பதிவுகளை வகை துணைக் கோப்புறைகளாகக் குழுவாக்கு</string>

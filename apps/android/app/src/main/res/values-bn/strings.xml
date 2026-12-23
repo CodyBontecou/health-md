@@ -473,8 +473,8 @@
     <string name="action_none">কোনো নয়</string>
     <string name="section_entries_folder">এন্ট্রি ফোল্ডারের নাম</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">টোকেন: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">টোকেন: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (মেট্রিক আইডি), {category}। যেসব ইনস্টলে আগে থেকেই আলাদা ট্র্যাকিং ছিল, সেগুলোতে {date} yyyy-MM-dd, {time} HH-mm এবং {metric} পাঠযোগ্য নাম হিসেবেই থাকে।</string>
     <string name="individual_tracking_suggested_badge">প্রস্তাবিত</string>
     <string name="organize_by_category_title">বিভাগ দ্বারা সংগঠিত করুন</string>
     <string name="organize_by_category_subtitle">এন্ট্রিগুলোকে বিভাগ সাবফোল্ডারে গ্রুপ করুন</string>

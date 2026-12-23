@@ -456,8 +456,8 @@
     <string name="action_none">Ешқайсысы</string>
     <string name="section_entries_folder">Жазбалар қалтасының атауы</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Токендер: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Токендер: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (көрсеткіш идентификаторы), {category}. Жеке бақылау бұрыннан болған орнатуларда {date} — yyyy-MM-dd, {time} — HH-mm, ал {metric} оқуға ыңғайлы атау түрінде қалады.</string>
     <string name="individual_tracking_suggested_badge">Ұсынылған</string>
     <string name="organize_by_category_title">Санат бойынша реттеу</string>
     <string name="organize_by_category_subtitle">Жазбаларды санаттың ішкі қалталарына топтау</string>

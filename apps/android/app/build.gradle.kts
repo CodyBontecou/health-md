@@ -375,6 +375,8 @@ tasks.configureEach {
 }
 
 tasks.withType<Test>().configureEach {
+    // Robolectric keeps whole Android framework images in memory; Gradle's 512 MB default runs out.
+    maxHeapSize = "2g"
     val hostCoreLibrary = providers.environmentVariable("HEALTHMD_HOST_CORE_LIBRARY")
     inputs.property("healthmdHostCoreLibrary", hostCoreLibrary.orElse(""))
     inputs.property("healthmdWakeDateConsumerFixtureDirectory",
