@@ -686,7 +686,7 @@ jobs:
 
           asc versions attach-build \
             --version-id "$VERSION_ID" \
-            --build "${{ steps.asc_upload.outputs.build_id }}"
+            --build-id "${{ steps.asc_upload.outputs.build_id }}"
 
           DEFAULT_WHATS_NEW=$(cat "${{ steps.notes.outputs.asc_notes_file }}")
           LOCALES=$(asc localizations list --version "$VERSION_ID" --output json \
