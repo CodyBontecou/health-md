@@ -487,6 +487,10 @@ fun AutomationRecentRunsSection(
                     AutomationRun.Fix.ASK_GUARDIAN -> R.string.automation_run_fix_ask_guardian to {
                         openMyselfMdPage(context, MyselfMdService.familyUrl().toString())
                     }
+                    // Never a purchase or a link to buy: Apps and storage on myself.md.
+                    AutomationRun.Fix.OPEN_APPS_AND_STORAGE -> R.string.automation_run_fix_open_apps_and_storage to {
+                        openMyselfMdPage(context, MyselfMdService.appsAndStorageUrl().toString())
+                    }
                     AutomationRun.Fix.RETRY -> R.string.automation_run_fix_retry to onRunNow
                     AutomationRun.Fix.NONE -> null
                 }
@@ -509,6 +513,7 @@ private fun runTitle(run: AutomationRun): String = when (run.outcome) {
     AutomationRun.Outcome.STORAGE_FULL -> stringResource(R.string.automation_run_storage_full)
     AutomationRun.Outcome.SIGNED_OUT -> stringResource(R.string.automation_run_signed_out)
     AutomationRun.Outcome.CONSENT_REQUIRED -> stringResource(R.string.automation_run_consent_required)
+    AutomationRun.Outcome.HISTORY_LIMIT -> stringResource(R.string.automation_run_history_limit)
     AutomationRun.Outcome.FAILED -> stringResource(R.string.automation_run_failed)
     AutomationRun.Outcome.NOTHING_TO_SEND -> stringResource(R.string.automation_run_nothing)
 }
@@ -526,6 +531,7 @@ private fun runSubtitle(run: AutomationRun, nowMillis: Long): String {
         AutomationRun.Outcome.SIGNED_OUT -> stringResource(R.string.automation_run_when_signed_out, whenText)
         AutomationRun.Outcome.STORAGE_FULL -> stringResource(R.string.automation_run_when_storage_full, whenText)
         AutomationRun.Outcome.CONSENT_REQUIRED -> stringResource(R.string.automation_run_when_consent_required, whenText)
+        AutomationRun.Outcome.HISTORY_LIMIT -> stringResource(R.string.automation_run_when_history_limit, whenText)
         AutomationRun.Outcome.PARTIAL, AutomationRun.Outcome.FAILED -> stringResource(R.string.automation_run_when_retry, whenText)
         AutomationRun.Outcome.SENT, AutomationRun.Outcome.NOTHING_TO_SEND -> whenText
     }

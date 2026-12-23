@@ -657,6 +657,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             if (target == ExportTarget.MYSELF_MD && result.failedDateDetails.any {
                     it.reason == ExportFailureReason.MYSELFMD_SIGNED_OUT ||
                         it.reason == ExportFailureReason.MYSELFMD_CONSENT_REQUIRED ||
+                        it.reason == ExportFailureReason.MYSELFMD_HISTORY_LIMIT ||
                         it.reason == ExportFailureReason.MYSELFMD_STORAGE_FULL
                 }
             ) {

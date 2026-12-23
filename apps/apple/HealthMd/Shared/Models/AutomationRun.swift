@@ -27,6 +27,7 @@ enum AutomationRunOutcome: String, CaseIterable, Sendable {
     case storageFull = "storage_full"
     case signedOut = "signed_out"
     case consentRequired = "consent_required"
+    case historyLimit = "history_limit"
     case failed
     case nothingToSend = "nothing_to_send"
 
@@ -37,6 +38,15 @@ enum AutomationRunOutcome: String, CaseIterable, Sendable {
         case .signedOut: return .signIn
         case .storageFull: return .manageStorage
         case .consentRequired: return .askGuardian
+        case .historyLimit: return .openAppsAndStorage
+        }
+    }
+
+    /// Outcomes where myself.md stopped the run; they occur only for that destination.
+    var isMyselfMdStop: Bool {
+        switch self {
+        case .signedOut, .consentRequired, .storageFull, .historyLimit: return true
+        case .sent, .partial, .failed, .nothingToSend: return false
         }
     }
 }
@@ -46,6 +56,7 @@ enum AutomationRunFix: String, CaseIterable, Sendable {
     case signIn = "sign_in"
     case manageStorage = "manage_storage"
     case askGuardian = "ask_guardian"
+    case openAppsAndStorage = "open_apps_and_storage"
 }
 
 /// One artifact's upload result, in upload order.
@@ -53,6 +64,7 @@ enum AutomationRunArtifactResult: String, CaseIterable, Sendable {
     case accepted, unauthorized
     case consentRequired = "consent_required"
     case quotaExceeded = "quota_exceeded"
+    case historyLimit = "history_limit"
     case rejected, failed
     case notAttempted = "not_attempted"
 }
@@ -103,6 +115,8 @@ struct AutomationRunSummary: Equatable, Sendable {
             outcome = .consentRequired
         } else if results.contains(.quotaExceeded) {
             outcome = .storageFull
+        } else if results.contains(.historyLimit) {
+            outcome = .historyLimit
         } else if unsent.isEmpty {
             outcome = .sent
         } else if !sent.isEmpty {
@@ -212,7 +226,7 @@ struct AutomationRunRecord: Equatable, Identifiable, Sendable {
         try Self.checkID(runID, "run_id")
         try Self.checkID(automationID, "automation_id")
         let s = summary
-        if [.signedOut, .consentRequired, .storageFull].contains(outcome) && destination != .myselfMd {
+        if outcome.isMyselfMdStop && destination != .myselfMd {
             throw AutomationRunError.invalid("myself.md outcome on another destination")
         }
         guard s.sentDayCount >= 0, s.unsentDayCount >= 0, metricCount >= 0 else {
@@ -248,7 +262,7 @@ struct AutomationRunRecord: Equatable, Identifiable, Sendable {
         case .sent: countsMatch = unsent == 0 && sent > 0
         case .partial: countsMatch = sent > 0 && unsent > 0
         case .failed: countsMatch = sent == 0 && unsent > 0
-        case .signedOut, .consentRequired, .storageFull: countsMatch = unsent > 0
+        case .signedOut, .consentRequired, .storageFull, .historyLimit: countsMatch = unsent > 0
         }
         guard countsMatch else { throw AutomationRunError.invalid("outcome does not match counts") }
     }
@@ -367,6 +381,7 @@ enum AutomationRunTitle: Equatable, Sendable {
     case storageFull
     case signedOut
     case consentRequired
+    case historyLimit
     case failed
     case nothingToSend
 
@@ -378,6 +393,7 @@ enum AutomationRunTitle: Equatable, Sendable {
         case .storageFull: self = .storageFull
         case .signedOut: self = .signedOut
         case .consentRequired: self = .consentRequired
+        case .historyLimit: self = .historyLimit
         case .failed: self = .failed
         case .nothingToSend: self = .nothingToSend
         }
@@ -391,6 +407,7 @@ enum AutomationRunTitle: Equatable, Sendable {
         case .storageFull: return "Storage full"
         case .signedOut: return "Signed out of myself.md"
         case .consentRequired: return "Waiting for a parent or guardian"
+        case .historyLimit: return "Older than your history limit"
         case .failed: return "Didn't send"
         case .nothingToSend: return "Nothing new to send"
         }

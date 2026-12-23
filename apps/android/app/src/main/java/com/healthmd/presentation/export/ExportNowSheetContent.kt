@@ -1,5 +1,6 @@
 package com.healthmd.presentation.export
 
+import com.healthmd.domain.model.allowsRetry
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -322,16 +323,21 @@ internal fun ExportResultContent(
         ExportDecisionDialog(
             title = day,
             message = listOfNotNull(failure.reason.localizedFailureLabel(), group?.guidanceText()).joinToString("\n\n"),
-            actions = listOf(
-                ExportDecisionAction(
-                    title = stringResource(R.string.export_result_retry, day),
-                    role = ExportDecisionAction.Role.PRIMARY,
-                ) {
-                    explained = null
-                    onRetry(failure.date, failure.date)
-                },
-                ExportDecisionAction(title = stringResource(R.string.cancel)) { explained = null },
-            ),
+            actions = if (failure.reason.allowsRetry) {
+                listOf(
+                    ExportDecisionAction(
+                        title = stringResource(R.string.export_result_retry, day),
+                        role = ExportDecisionAction.Role.PRIMARY,
+                    ) {
+                        explained = null
+                        onRetry(failure.date, failure.date)
+                    },
+                    ExportDecisionAction(title = stringResource(R.string.cancel)) { explained = null },
+                )
+            } else {
+                // Past the myself.md history limit: sending it again gives the same answer.
+                listOf(ExportDecisionAction(title = stringResource(android.R.string.ok)) { explained = null })
+            },
         )
     }
 }

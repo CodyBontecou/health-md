@@ -76,6 +76,8 @@ struct AgentDataGatewayUploadSummary: Equatable {
                 return "myself.md storage is full, so \(ownerDate) wasn't sent."
             case .stopped(.consentRequired):
                 return "A parent or guardian needs to approve myself.md before \(ownerDate) can be sent."
+            case .stopped(.historyLimit):
+                return "\(ownerDate) is older than the history the myself.md plan keeps, so it wasn't sent."
             case .notAttempted:
                 return "\(ownerDate) wasn't sent because the run stopped early."
             }
@@ -634,6 +636,7 @@ struct AgentDataGatewayExportRunner {
             case .stopped(.unauthorized): return .myselfMdSignedOut
             case .stopped(.quotaExceeded): return .myselfMdStorageFull
             case .stopped(.consentRequired): return .myselfMdConsentRequired
+            case .stopped(.historyLimit): return .myselfMdHistoryLimit
             default: return nil
             }
         }.first
@@ -746,6 +749,7 @@ extension AutomationRunArtifactResult {
         case .stopped(.unauthorized): self = .unauthorized
         case .stopped(.quotaExceeded): self = .quotaExceeded
         case .stopped(.consentRequired): self = .consentRequired
+        case .stopped(.historyLimit): self = .historyLimit
         case .notAttempted: self = .notAttempted
         }
     }

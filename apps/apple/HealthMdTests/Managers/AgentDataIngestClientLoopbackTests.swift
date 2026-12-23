@@ -615,6 +615,20 @@ final class AgentDataIngestClientLoopbackTests: XCTestCase {
             XCTAssertEqual(gateway.capturedRequests.count, 1)
         }
 
+        func testHistoryLimitIsItsOwnStopNotQuota() async throws {
+            let gateway = try makeGateway(.transportError(
+                403,
+                #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"history_limit","reason":"history_limit","fix_url":"https://myself.md/cloud/apps"}"#
+            ))
+            let outcome = try await uploadOnce(
+                gateway,
+                authorization: AgentDataIngestAuthorization(uploadCredential: "mup_synthetic", purpose: .backfill)
+            )
+            XCTAssertEqual(outcome.result, .stopped(.historyLimit(.historyLimit)))
+            XCTAssertEqual(outcome.attempts, 1, "never retried automatically")
+            XCTAssertEqual(gateway.capturedRequests.count, 1)
+        }
+
         func testUnauthenticatedGatewayKeepsRetrying401() async throws {
             let gateway = try makeGateway(.transportStatus(401))
             let outcome = try await uploadOnce(gateway, authorization: nil)

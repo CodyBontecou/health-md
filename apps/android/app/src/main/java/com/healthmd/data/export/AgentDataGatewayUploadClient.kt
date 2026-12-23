@@ -60,6 +60,8 @@ class AgentDataIngestStopException(val stop: Stop) :
         CONSENT_REQUIRED,
         /** Any other HTTP 403 (`quota_exceeded`): storage is full. */
         QUOTA_EXCEEDED,
+        /** HTTP 403 `history_limit`: the day is older than the history the plan keeps. */
+        HISTORY_LIMIT,
     }
 }
 
@@ -216,11 +218,12 @@ class AgentDataGatewayUploadClient(
                 throw AgentDataIngestStopException(AgentDataIngestStopException.Stop.UNAUTHORIZED)
             }
             if (authorization != null && it.code == 403) {
-                // Consent only when the transport error says so; every other 403 is storage full.
-                val stop = if (MyselfMdTransportError.isConsentRequired(it.peekBody(MyselfMdTransportError.MAX_BYTES).bytes())) {
-                    AgentDataIngestStopException.Stop.CONSENT_REQUIRED
-                } else {
-                    AgentDataIngestStopException.Stop.QUOTA_EXCEEDED
+                // Consent and history limit only when the transport error says so; every other
+                // 403 is storage full.
+                val stop = when (MyselfMdTransportError.error(it.peekBody(MyselfMdTransportError.MAX_BYTES).bytes())) {
+                    MyselfMdTransportError.CONSENT_REQUIRED -> AgentDataIngestStopException.Stop.CONSENT_REQUIRED
+                    MyselfMdTransportError.HISTORY_LIMIT -> AgentDataIngestStopException.Stop.HISTORY_LIMIT
+                    else -> AgentDataIngestStopException.Stop.QUOTA_EXCEEDED
                 }
                 throw AgentDataIngestStopException(stop)
             }
@@ -290,14 +293,19 @@ class AgentDataGatewayUploadClient(
 
 /**
  * myself.md's `myselfmd.transport_error` body. Only `error` decides: a 403 is guardian consent
- * when `error == "consent_required"`, never from `reason` or `fix_url`.
+ * when `error == "consent_required"` and past the history limit when `error == "history_limit"`,
+ * never from `reason` or `fix_url`.
  */
 object MyselfMdTransportError {
     const val MAX_BYTES = 4_096L
     const val CONSENT_REQUIRED = "consent_required"
+    /** The day is older than the history the account's plan keeps (`backfill.earliest_date`). */
+    const val HISTORY_LIMIT = "history_limit"
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun isConsentRequired(body: ByteArray): Boolean = runCatching {
+    fun error(body: ByteArray): String? = runCatching {
         json.parseToJsonElement(body.decodeToString()).jsonObject["error"]?.jsonPrimitive?.contentOrNull
-    }.getOrNull() == CONSENT_REQUIRED
+    }.getOrNull()
+
+    fun isConsentRequired(body: ByteArray): Boolean = error(body) == CONSENT_REQUIRED
 }

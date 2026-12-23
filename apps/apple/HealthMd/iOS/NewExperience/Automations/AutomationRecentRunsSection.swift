@@ -73,6 +73,10 @@ struct AutomationRecentRunsSection: View {
             fix(String(localized: "How a parent approves"), index: index) {
                 openURL(MyselfMdService.familyURL)
             }
+        case .openAppsAndStorage:
+            fix(String(localized: "Open Apps and storage"), index: index) {
+                openURL(MyselfMdService.appsAndStorageURL)
+            }
         case .retry:
             fix(String(localized: "Run now"), index: index, action: onRunNow)
         case .none:
@@ -103,6 +107,8 @@ struct AutomationRecentRunsSection: View {
             return String(localized: "\(when). These days send on the next run once there is room.")
         case .consentRequired:
             return String(localized: "\(when). These days send on the next run after a parent or guardian approves.")
+        case .historyLimit:
+            return String(localized: "\(when). Not sent: older than the history your myself.md plan keeps.")
         case .partial, .failed:
             return String(localized: "\(when). The days that didn’t send go first on the next run.")
         case .sent, .nothingToSend:
@@ -124,6 +130,8 @@ struct AutomationRecentRunsSection: View {
             return String(localized: "Signed out of myself.md")
         case .consentRequired:
             return String(localized: "Waiting for a parent or guardian")
+        case .historyLimit:
+            return String(localized: "Older than your history limit")
         case .failed:
             return String(localized: "Didn’t send")
         case .nothingToSend:
@@ -134,7 +142,7 @@ struct AutomationRecentRunsSection: View {
     static func isProblem(_ outcome: AutomationRunOutcome) -> Bool {
         switch outcome {
         case .sent, .nothingToSend: return false
-        case .partial, .failed, .storageFull, .signedOut, .consentRequired: return true
+        case .partial, .failed, .storageFull, .signedOut, .consentRequired, .historyLimit: return true
         }
     }
 
@@ -146,6 +154,7 @@ struct AutomationRecentRunsSection: View {
         case .storageFull: return "externaldrive.fill.badge.exclamationmark"
         case .signedOut: return "person.crop.circle.badge.exclamationmark"
         case .consentRequired: return "figure.and.child.holdinghands"
+        case .historyLimit: return "calendar.badge.exclamationmark"
         }
     }
 }

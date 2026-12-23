@@ -129,6 +129,16 @@ final class MyselfMdConnectionStore: ObservableObject {
         update(profileID) { $0?.historyNext = next }
     }
 
+    /// Ends history at a day myself.md refused as older than the plan keeps:
+    /// history now covers only the days after it, and nothing older is queued.
+    func endHistory(before refusedDay: String, calendar: Calendar, profileID: UUID) {
+        update(profileID) { record in
+            record?.historyNext = nil
+            let after = MyselfMdHistory.adding(1, to: refusedDay, calendar: calendar)
+            if let from = record?.historyFrom, after > from { record?.historyFrom = after }
+        }
+    }
+
     func markSignedOut(profileID: UUID, at date: Date = Date()) {
         update(profileID) { record in
             if record?.signedOutAt == nil { record?.signedOutAt = date }

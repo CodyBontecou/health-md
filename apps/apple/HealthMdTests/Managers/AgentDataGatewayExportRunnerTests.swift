@@ -1049,6 +1049,31 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
     }
 
     @MainActor
+    func testMyselfMdHistoryEndsAtTheHistoryLimitAndIsNotSentAgain() async throws {
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID, history: .month)
+        let limitDay = day(-2)
+
+        let (outcome, purposes) = try await runWithHistory(profileID: profileID, connections: connections, runs: runs) { ownerDate, _ in
+            ownerDate <= limitDay ? .stopped(.historyLimit(.historyLimit)) : .accepted
+        }
+        XCTAssertEqual(purposes, [.scheduled, .backfill, .backfill], "nothing after the first history_limit")
+        XCTAssertEqual(outcome.export.failedDateDetails.map(\.reason), [.myselfMdHistoryLimit])
+        XCTAssertNil(connections.record(profileID: profileID)?.historyNext, "older days are past the limit too")
+        XCTAssertEqual(connections.record(profileID: profileID)?.historyFrom, day(-1),
+                       "Output says history from the oldest day myself.md kept")
+        let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
+        XCTAssertEqual(run.outcome, .historyLimit)
+        XCTAssertEqual(run.fix, .openAppsAndStorage)
+        XCTAssertEqual(run.summary.sentDayCount, 2)
+        XCTAssertEqual(run.summary.unsentDates, [limitDay])
+
+        let (next, nextPurposes) = try await runWithHistory(profileID: profileID, connections: connections, runs: runs)
+        XCTAssertEqual(next.uploads.outcomes.map(\.ownerDate), [day(0)], "the refused history is not sent again")
+        XCTAssertEqual(nextPurposes, [.scheduled])
+    }
+
+    @MainActor
     func testMyselfMdHistorySkipsDaysWithoutHealthDataAndHonorsThePlansEarliestDate() async throws {
         let profileID = UUID()
         let (connections, runs) = try makeMyselfMdStores(connected: profileID, history: .everything)

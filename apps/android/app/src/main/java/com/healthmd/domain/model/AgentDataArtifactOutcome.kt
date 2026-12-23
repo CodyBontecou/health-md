@@ -25,6 +25,8 @@ data class AgentDataArtifactOutcome(
         /** myself.md: HTTP 403 `quota_exceeded`, the run stopped (storage full). */
         CONSENT_REQUIRED,
         QUOTA_EXCEEDED,
+        /** myself.md: HTTP 403 `history_limit`, older than the plan keeps; never sent later. */
+        HISTORY_LIMIT,
         /** myself.md: the run stopped before this owner date; it sends first on the next run. */
         NOT_ATTEMPTED,
     }

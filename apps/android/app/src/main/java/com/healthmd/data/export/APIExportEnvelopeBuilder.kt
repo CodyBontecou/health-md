@@ -323,6 +323,7 @@ class APIExportEnvelopeBuilder @Inject constructor(
             ExportFailureReason.MYSELFMD_SIGNED_OUT,
             ExportFailureReason.MYSELFMD_STORAGE_FULL,
             ExportFailureReason.MYSELFMD_CONSENT_REQUIRED,
+            ExportFailureReason.MYSELFMD_HISTORY_LIMIT,
             ExportFailureReason.UNKNOWN -> "unknown"
         }
         private val RESERVED_DAILY_RECORD_KEYS = setOf(

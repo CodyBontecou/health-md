@@ -1,0 +1,99 @@
+# android-myselfmd-history-limit-run (automation-runs-v1 outcome history_limit, matching iOS #958):
+# with 30 days of history chosen, Run now sends yesterday, then the first history day is refused
+# with 403 history_limit (synthetic myself.md refuses backfill uploads only). The export result
+# shows "Older than your history limit" with no Retry; Recent runs shows the run with the fix
+# "Open Apps and storage"; Output says history is sent (history ends at the refused day).
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e, built without
+# MYSELFMD_BASE_URL) with cleared data, started UNLOCKED in UI test mode with the synthetic
+# myself.md answered on the device:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
+#   adb shell "am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_MYSELFMD history_limit"
+# Side effects: in the QA app only; no myself.md request leaves the device (MyselfMdTestServer).
+# Shutdown stops sending to myself.md (the automation returns to Device folder).
+version: 3
+requires:
+  platform: android
+steps:
+  - await:
+      visible:
+        id: glass.tab.schedule
+      timeout: 8000
+  - tap:
+      id: glass.tab.schedule
+  - tap:
+      text:
+        equals: Default
+  - tap:
+      text:
+        equals: Output
+  - tap:
+      text:
+        equals: Destination
+  - tap:
+      text:
+        equals: myself.md
+  - tap:
+      text: Continue with Google
+  - await:
+      visible:
+        text:
+          equals: Connected
+      timeout: 10000
+  - tap:
+      text:
+        equals: 30 days
+  - tap:
+      text:
+        matches: ^Back$
+  - tap:
+      text:
+        equals: Run now
+  - tap:
+      text:
+        equals: Export yesterday
+  - await:
+      visible:
+        text:
+          equals: Done
+      timeout: 30000
+  - assert:
+      visible:
+        text:
+          equals: Older than your history limit
+  - assert:
+      hidden:
+        text: Retry
+  - tap:
+      text:
+        equals: Done
+  - assert:
+      visible:
+        text:
+          equals: Open Apps and storage
+  - tap:
+      text:
+        equals: Output
+  - await:
+      visible:
+        text: is sent. Later runs send new days.
+      timeout: 5000
+shutdown:
+  - tap:
+      text:
+        equals: Stop sending to myself.md
+  - tap:
+      text:
+        equals: Stop sending
+  - await:
+      hidden:
+        text:
+          equals: Stop sending to myself.md
+      timeout: 8000
+executionPrerequisite: QA app com.healthmd.android.e2e (playE2e, built without
+  MYSELFMD_BASE_URL) with cleared data, just started UNLOCKED in UI test mode
+  with the synthetic myself.md (UITEST_MYSELFMD history_limit; adb commands in
+  the header); Archive showing, possibly under the recovery dialog.

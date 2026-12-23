@@ -208,6 +208,54 @@ class MyselfMdExportRunnerTest {
     }
 
     @Test
+    fun theHistoryLimitStopsTheRunAndEndsHistoryAtTheRefusedDay() = runTest {
+        connectWithHistory(MyselfMdHistoryRange.MONTH)
+        val refused = "2026-03-14"
+        serve { body ->
+            if (refused in body) {
+                MockResponse().setResponseCode(403).setBody(
+                    """{"schema":"myselfmd.transport_error","schema_version":1,"error":"history_limit",""" +
+                        """"reason":"history_limit","fix_url":"https://myself.md/cloud/apps"}""",
+                )
+            } else {
+                null
+            }
+        }
+
+        val result = runner().exportDates(
+            listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.MANUAL, now = { now },
+        )
+
+        // No automatic retry: nothing older than the refused day is asked for.
+        assertThat(ingests().map { it.first }).containsExactly("2026-03-17", "2026-03-16", "2026-03-15", refused).inOrder()
+        assertThat(result.failedDateDetails.map { it.reason })
+            .containsExactly(ExportFailureReason.MYSELFMD_HISTORY_LIMIT)
+        val run = runs.recorded.single()
+        assertThat(run.outcome).isEqualTo(AutomationRun.Outcome.HISTORY_LIMIT)
+        assertThat(run.fix).isEqualTo(AutomationRun.Fix.OPEN_APPS_AND_STORAGE)
+        assertThat(run.sentDayCount).isEqualTo(3)
+        assertThat(run.unsentDates).containsExactly(refused)
+        val record = connections.records.value.getValue(profileId)
+        assertThat(record.historyNext).isNull()
+        assertThat(record.historyFrom).isEqualTo("2026-03-15")
+        assertThat(record.isSignedOut).isFalse()
+
+        // The next run sends only its own day: history is over.
+        runner().exportDates(listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.MANUAL, now = { now })
+        assertThat(ingests()).containsExactly("2026-03-17" to "manual")
+    }
+
+    @Test
+    fun anyOther403IsStillStorageFullEvenWithAHistoryLimitReason() = runTest {
+        connect()
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"reason":"history_limit"}"""))
+
+        runner().exportDates(days, settings, profileId, AutomationRun.Trigger.SCHEDULED, now = { now })
+
+        assertThat(runs.recorded.single().outcome).isEqualTo(AutomationRun.Outcome.STORAGE_FULL)
+    }
+
+    @Test
     fun historyWaitsWhileTheRunsOwnDaysAreRefused() = runTest {
         connectWithHistory(MyselfMdHistoryRange.MONTH)
         serve { MockResponse().setResponseCode(403).setBody("""{"error":"quota_exceeded"}""") }

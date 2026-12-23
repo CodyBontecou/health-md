@@ -743,6 +743,9 @@ enum ExportFailureReason: String, Codable {
     /// myself.md answered 403 `consent_required`: a child's parent or guardian
     /// hasn't approved myself.md yet.
     case myselfMdConsentRequired = "myselfmd_consent_required"
+    /// myself.md answered 403 `history_limit`: the day is older than the
+    /// history the myself.md plan keeps. Not retried.
+    case myselfMdHistoryLimit = "myselfmd_history_limit"
     case unknown = "unknown"
 
     /// History may have been written by a newer app version whose failure
@@ -779,10 +782,16 @@ enum ExportFailureReason: String, Codable {
             return String(localized: "myself.md storage full", comment: "Short error: myself.md storage is full")
         case .myselfMdConsentRequired:
             return String(localized: "Waiting for a parent or guardian", comment: "Short error: myself.md needs a parent's or guardian's approval")
+        case .myselfMdHistoryLimit:
+            return String(localized: "Older than your history limit", comment: "Short error: the day is older than the history the myself.md plan keeps")
         case .unknown:
             return String(localized: "Unknown error", comment: "Short error: unknown")
         }
     }
+
+    /// False when sending the day again gives the same answer: myself.md keeps
+    /// no history older than the plan's limit, so the app offers no retry.
+    var allowsRetry: Bool { self != .myselfMdHistoryLimit }
 
     var alertTitle: String {
         switch self {
@@ -819,6 +828,8 @@ enum ExportFailureReason: String, Codable {
             return String(localized: "Your myself.md storage is full, so these days weren't sent. Nothing was lost.", comment: "Detailed error: myself.md storage full")
         case .myselfMdConsentRequired:
             return String(localized: "Not sent: a parent or guardian needs to approve myself.md. Nothing is stored until they do, and nothing was lost.", comment: "Detailed error: myself.md needs a parent's or guardian's approval")
+        case .myselfMdHistoryLimit:
+            return String(localized: "Not sent: older than the history your myself.md plan keeps. Nothing was lost; the days stay in Apple Health.", comment: "Detailed error: the day is older than the history the myself.md plan keeps")
         case .unknown:
             return String(localized: "Health.md encountered an unexpected error during export. Any system message captured at the time appears in the Technical details section.", comment: "Detailed error: unknown")
         }
@@ -859,6 +870,8 @@ enum ExportFailureReason: String, Codable {
             return String(localized: "Free up space or add storage on myself.md under Apps and storage. The days that weren't sent go out on the next run.", comment: "Recovery: myself.md storage full")
         case .myselfMdConsentRequired:
             return String(localized: "Ask a parent or guardian to approve myself.md on its Family page. The days that weren't sent go out on the next run after they do.", comment: "Recovery: myself.md needs a parent's or guardian's approval")
+        case .myselfMdHistoryLimit:
+            return String(localized: "See Apps and storage on myself.md. Health.md doesn't send these days again on its own.", comment: "Recovery: the day is older than the history the myself.md plan keeps")
         case .unknown:
             return String(localized: "Review the Technical details section below, then retry. If it fails again, include that exact message in your bug report.", comment: "Recovery: unknown export error")
         }
