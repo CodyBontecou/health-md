@@ -6,6 +6,8 @@ Health.md exposes an explicit-only broadcast receiver for Tasker/adb/other autom
 
 The receiver is exported but has **no manifest intent-filter**. External callers must address the component explicitly. This prevents implicit broadcasts from triggering health-data exports. It does not authenticate callers: external tools can invoke the exported receiver explicitly.
 
+**Privacy.** The existing actions have no opt-in setting, allowlist or token, and `GET_HEALTH_SUMMARY` follows the same model so Tasker and `adb` can send it. Any app on the device that can send the broadcast explicitly can read the day's summary values (steps, sleep, heart rate and so on). You control this through Health Connect: without Health.md's read permission the action returns `RESULT_CANCELED` with `FAILURE_REASON=ACCESS_DENIED` and no health values.
+
 Component:
 
 ```text

@@ -46,6 +46,8 @@ adb shell am broadcast \
 
 Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`DATE` ISO), `EXPORT_RANGE` (+`START_DATE`/`END_DATE`), `GET_LAST_STATUS`, `GET_HEALTH_SUMMARY` (+optional `DATE` ISO, default today; read-only, returns steps, calories, sleep, heart rate, `HRV_RMSSD_MS`, workout count and `SUMMARY_TEXT` extras — see `../android-automation-intents.md`). Export actions accept optional `PROFILE` (stable ID or trimmed, case-insensitive name); omitting it uses the active profile once profiles exist.
 
+**Privacy:** like the export actions, `GET_HEALTH_SUMMARY` has no extra opt-in or token, so any app on the device that can send the broadcast can read these values. Health Connect permission is the control: without it the action returns `ACCESS_DENIED`.
+
 ## Tips
 
 - The receiver is exported but has **no intent-filter** — only explicit component addressing works, so no implicit broadcast can trigger exports.
