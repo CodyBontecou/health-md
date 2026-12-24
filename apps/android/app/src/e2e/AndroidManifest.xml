@@ -15,6 +15,18 @@
                 <data android:scheme="healthmd-qa" android:host="preview" />
             </intent-filter>
         </activity>
+        <!-- QA driver for the automation broadcast API (see AutomationQaActivity). -->
+        <activity
+            android:name="com.healthmd.testing.AutomationQaActivity"
+            android:exported="true"
+            android:theme="@style/Theme.HealthMd">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthmd-qa" android:host="automation" />
+            </intent-filter>
+        </activity>
         <activity android:name="com.healthmd.receiverqa.ReceiverCoverageQaActivity" android:exported="true" />
         <!-- Writable "QA Notes" export folder inside the app's own files directory (see
              QaNotesDocumentsProvider); the e2e build is the only one that ships it. -->
