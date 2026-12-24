@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.healthmd.R
 import com.healthmd.domain.model.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import com.healthmd.presentation.common.AppSwitch
 import com.healthmd.presentation.common.SubScreen
 import com.healthmd.presentation.i18n.localizedDisplayName
@@ -196,6 +198,24 @@ fun AdvancedSettingsScreen(
                             subtitle = stringResource(R.string.granular_data_description),
                             checked = settings.includeGranularData,
                             onCheckedChange = onIncludeGranularDataChanged,
+                        )
+                    },
+                ),
+            )
+
+            val summaryAccess: com.healthmd.automation.HealthSummaryAccessViewModel =
+                androidx.hilt.navigation.compose.hiltViewModel()
+            val summaryAccessEnabled by summaryAccess.enabled.collectAsStateWithLifecycle()
+            SettingsGroup(
+                title = stringResource(R.string.automation_summary_access_group),
+                rows = listOf(
+                    { shape ->
+                        SettingsToggleRow(
+                            shape = shape,
+                            title = stringResource(R.string.automation_summary_access_title),
+                            subtitle = stringResource(R.string.automation_summary_access_description),
+                            checked = summaryAccessEnabled,
+                            onCheckedChange = summaryAccess::setEnabled,
                         )
                     },
                 ),

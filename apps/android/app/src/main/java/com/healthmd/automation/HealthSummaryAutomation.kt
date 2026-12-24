@@ -27,11 +27,30 @@ internal object HealthSummaryAutomation {
     const val EXTRA_SUMMARY_TEXT = "com.healthmd.android.extra.SUMMARY_TEXT"
 
     internal const val MESSAGE_INVALID_DATE = "Invalid date"
+    internal const val MESSAGE_ACCESS_DISABLED =
+        "Health summary access is off. Turn on Settings > Advanced > Allow automations to read health summaries."
+    /** Failure reason when the user has not opted in (see [HealthSummaryAccess]). */
+    const val FAILURE_REASON_ACCESS_DISABLED = "HEALTH_SUMMARY_ACCESS_DISABLED"
 
     class Result(val code: Int, val message: String, val extras: Bundle)
 
     /** Read-only: summary detail, no files, no history entry, no free-quota use. */
-    suspend fun resolve(repository: HealthRepository, rawDate: String?, today: LocalDate): Result {
+    suspend fun resolve(
+        repository: HealthRepository,
+        rawDate: String?,
+        today: LocalDate,
+        accessEnabled: Boolean,
+    ): Result {
+        // The opt-in comes first: nothing about the caller's request is read or validated without it.
+        if (!accessEnabled) {
+            return Result(
+                AutomationReceiver.RESULT_CANCELED,
+                MESSAGE_ACCESS_DISABLED,
+                Bundle().apply {
+                    putString(AutomationReceiver.EXTRA_FAILURE_REASON, FAILURE_REASON_ACCESS_DISABLED)
+                },
+            )
+        }
         val date = if (rawDate.isNullOrBlank()) today else parseDate(rawDate)
             ?: return Result(AutomationReceiver.RESULT_INVALID_INPUT, MESSAGE_INVALID_DATE, Bundle.EMPTY)
         if (!repository.hasPermissions()) {

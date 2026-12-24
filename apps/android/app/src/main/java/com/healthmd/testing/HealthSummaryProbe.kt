@@ -13,13 +13,14 @@ import kotlinx.coroutines.flow.StateFlow
  * e2e build only (reached through `healthmd-qa://health-summary`): sends the real
  * GET_HEALTH_SUMMARY ordered broadcast to this app's [AutomationReceiver] and publishes what the
  * broadcast returned as one line, because an Argent test cannot send an `adb` broadcast.
- * `permission=denied` revokes Health Connect access in test mode for the probe and later reads.
+ * `access=off` leaves the opt-in off, otherwise the probe turns it on. `permission=denied` revokes Health Connect access in test mode for the probe and later reads.
  */
 object HealthSummaryProbe {
     private val _line = MutableStateFlow<String?>(null)
     val line: StateFlow<String?> = _line
 
-    fun run(context: Context, date: String?, denied: Boolean) {
+    fun run(context: Context, date: String?, denied: Boolean, accessEnabled: Boolean) {
+        com.healthmd.automation.HealthSummaryAccess(context.applicationContext).setEnabled(accessEnabled)
         TestMode.healthDeniedOverride = denied
         _line.value = null
         val intent = Intent(AutomationReceiver.ACTION_GET_HEALTH_SUMMARY)

@@ -94,6 +94,7 @@ class AutomationReceiver : BroadcastReceiver() {
     @Inject lateinit var agentDataGatewayExportRunner: AgentDataGatewayExportRunner
     @Inject lateinit var entitlementRepository: EntitlementRepository
     @Inject lateinit var distributionPolicy: DistributionPolicy
+    @Inject lateinit var healthSummaryAccess: HealthSummaryAccess
 
     override fun onReceive(context: Context, intent: Intent) {
         val pendingResult = goAsync()
@@ -423,7 +424,7 @@ class AutomationReceiver : BroadcastReceiver() {
     }
 
     private suspend fun publishHealthSummary(intent: Intent, publishResult: AutomationResultPublisher) {
-        val r = HealthSummaryAutomation.resolve(healthRepository, intent.getStringExtra(EXTRA_DATE), LocalDate.now())
+        val r = HealthSummaryAutomation.resolve(healthRepository, intent.getStringExtra(EXTRA_DATE), LocalDate.now(), healthSummaryAccess.enabled)
         publishResult(r.code, r.message, r.extras)
     }
 

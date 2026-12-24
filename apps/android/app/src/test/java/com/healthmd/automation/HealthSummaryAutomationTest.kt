@@ -86,16 +86,28 @@ class HealthSummaryAutomationTest {
 
     @Test fun permissionDeniedIsCanceledWithAccessDeniedAndNoRead() = kotlinx.coroutines.runBlocking<Unit> {
         val repo = FakeRepo(permitted = false)
-        val r = HealthSummaryAutomation.resolve(repo, "2026-12-21", today)
+        val r = HealthSummaryAutomation.resolve(repo, "2026-12-21", today, accessEnabled = true)
         assertThat(r.code).isEqualTo(android.app.Activity.RESULT_CANCELED)
         assertThat(r.message).isEqualTo(AutomationReceiver.PROTOCOL_HEALTH_PERMISSIONS_MISSING)
         assertThat(r.extras.getString(AutomationReceiver.EXTRA_FAILURE_REASON)).isEqualTo("ACCESS_DENIED")
         assertThat(repo.fetchedDates).isNull()
     }
 
+    @Test fun accessOffIsCanceledWithoutReadingOrValidating() = kotlinx.coroutines.runBlocking<Unit> {
+        val repo = FakeRepo(permitted = true)
+        for (date in listOf("2026-12-21", null, "yesterday")) {
+            val r = HealthSummaryAutomation.resolve(repo, date, today, accessEnabled = false)
+            assertThat(r.code).isEqualTo(android.app.Activity.RESULT_CANCELED)
+            assertThat(r.extras.getString(AutomationReceiver.EXTRA_FAILURE_REASON))
+                .isEqualTo(HealthSummaryAutomation.FAILURE_REASON_ACCESS_DISABLED)
+            assertThat(r.extras.containsKey(HealthSummaryAutomation.EXTRA_SUMMARY_DATE)).isFalse()
+        }
+        assertThat(repo.fetchedDates).isNull()
+    }
+
     @Test fun malformedDateIsInvalidInputAndNoRead() = kotlinx.coroutines.runBlocking<Unit> {
         val repo = FakeRepo(permitted = true)
-        val r = HealthSummaryAutomation.resolve(repo, "yesterday", today)
+        val r = HealthSummaryAutomation.resolve(repo, "yesterday", today, accessEnabled = true)
         assertThat(r.code).isEqualTo(AutomationReceiver.RESULT_INVALID_INPUT)
         assertThat(r.message).isEqualTo("Invalid date")
         assertThat(repo.fetchedDates).isNull()
@@ -103,7 +115,7 @@ class HealthSummaryAutomationTest {
 
     @Test fun omittedDateDefaultsToTodayAtSummaryDetail() = kotlinx.coroutines.runBlocking<Unit> {
         val repo = FakeRepo(permitted = true)
-        val r = HealthSummaryAutomation.resolve(repo, null, today)
+        val r = HealthSummaryAutomation.resolve(repo, null, today, accessEnabled = true)
         assertThat(r.code).isEqualTo(AutomationReceiver.RESULT_SUCCESS)
         assertThat(repo.fetchedDates).containsExactly(today)
         assertThat(repo.granular).isFalse()
@@ -114,7 +126,7 @@ class HealthSummaryAutomationTest {
 
     @Test fun explicitDateIsUsed() = kotlinx.coroutines.runBlocking<Unit> {
         val repo = FakeRepo(permitted = true)
-        HealthSummaryAutomation.resolve(repo, "2026-12-21", today)
+        HealthSummaryAutomation.resolve(repo, "2026-12-21", today, accessEnabled = true)
         assertThat(repo.fetchedDates).containsExactly(date)
     }
 }
