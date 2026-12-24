@@ -54,7 +54,7 @@
 | CSV export | ✅ `csv-export.md` | ✅ `csv-export.md` | shared | |
 | NDJSON raw output | — (raw via CLI `--raw-format ndjson`) | ✅ `raw-snapshots.md` | android_only | Raw snapshot artifact format. |
 | Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary, including `{YR}`. |
-| Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. |
+| Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. "Format folders" (`organizeFormatsIntoFolders`, default off) puts each aggregate format under `Markdown/`, `Bases/`, `JSON/` or `CSV/` before the date folders and drops the Bases `-bases` suffix on both apps; pinned by `ExportSettingsPathTest`. |
 | Frontmatter customization | ✅ `frontmatter-customization.md` | ✅ `frontmatter-customization.md` | shared | |
 | Date/time/unit preferences | ✅ `date-time-units.md` | ✅ `date-time-units.md` | shared | Date, clock, and display-unit preferences; Android JSON stays frozen v4/analytical v5 with canonical numerics while Apple documents the v8 time-context and structured-unit contract. |
 | Markdown template customization | ✅ `markdown-template-customization.md` | 🟡 in `markdown-export.md` | shared | |

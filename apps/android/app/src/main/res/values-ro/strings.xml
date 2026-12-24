@@ -983,6 +983,8 @@
     <string name="health_subfolder_label">Subdosar pentru sănătate</string>
     <string name="folder_organization_label">Dosare automate</string>
     <string name="folder_structure_template_label">Șablon personalizat pentru dosare</string>
+    <string name="format_folders_title">Dosare pe format</string>
+    <string name="format_folders_description">Pune fiecare format în propriul dosar (Markdown, Bases, JSON, CSV) înaintea dosarelor de dată. Dezactivat implicit, ca pluginurile și comenzile rapide existente să continue să funcționeze.</string>
     <string name="path_preview_label">Previzualizarea căii</string>
     <string name="frontmatter_customization_title">Câmpuri frontmatter</string>
     <string name="frontmatter_customization_subtitle">Redenumește câmpurile, adaugă valori YAML și alege care intră în frontmatter.</string>

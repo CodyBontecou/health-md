@@ -961,6 +961,8 @@
     <string name="health_subfolder_label">Health-submap</string>
     <string name="folder_organization_label">Automatische mappen</string>
     <string name="folder_structure_template_label">Aangepast mapsjabloon</string>
+    <string name="format_folders_title">Formaatmappen</string>
+    <string name="format_folders_description">Zet elk formaat in een eigen map (Markdown, Bases, JSON, CSV) vóór de datummappen. Standaard uit, zodat bestaande plug-ins en opdrachten blijven werken.</string>
     <string name="path_preview_label">Padvoorbeeld</string>
     <string name="frontmatter_customization_title">Frontmatter-velden</string>
     <string name="frontmatter_customization_subtitle">Hernoem velden, voeg YAML-waarden toe en kies welke in de frontmatter komen.</string>

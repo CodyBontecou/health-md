@@ -79,6 +79,8 @@ MyVault/
 
 `ExportSettings.formatFolderPath` resolves `folderStructure` when non-empty, else the `FolderOrganization` preset mapping (`FLAT` → none, `BY_YEAR` → `{year}`, `BY_MONTH` → `{month}`, `BY_YEAR_MONTH` → `{year}/{month}`); an empty resolution exports flat. `aggregateSubfolderPath` joins the user subfolder (default `health`) with the resolved date path. Folder creation happens through the Storage Access Framework — provider support for nested document creation determines what works on Drive/OneDrive-style providers.
 
+**Format folders** (`ExportSettings.organizeFormatsIntoFolders`, default off; Automation → Output) matches Apple: aggregate files go to `<subfolder>/<Markdown|Bases|JSON|CSV>/<date folders>/<name>`, and Bases keeps the plain base name instead of `-bases` because it no longer shares Markdown's folder. Daily-note injection and individual entries keep their own folders. It maps to the Shared Setup v2 Apple extension field `organize_formats_into_folders`.
+
 **By Year and Week** is a template preset, including in automation/profile editors;
 it keeps the existing persisted folder enum and Shared Setup v2 enum unchanged.
 January 1, 2027 resolves to `2026/Week 53`; January 4 resolves to `2027/Week 01`.

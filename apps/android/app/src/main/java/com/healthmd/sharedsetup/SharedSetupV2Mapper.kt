@@ -190,7 +190,7 @@ class SharedSetupV2Mapper(
                     status = SharedSetupV2CompatibilityStatus.UNSUPPORTED,
                     field = "${profile.bundleId}.platform_extensions.apple",
                     title = "Apple settings preserved",
-                    detail = "The typed Apple extension, including HealthKit archive policy $archiveMeaning, is preserved without Android approximation.",
+                    detail = "The typed Apple extension, including HealthKit archive policy $archiveMeaning, is preserved without Android approximation; the per-format folder preference is applied as Format folders.",
                 )
             }
 

@@ -1005,6 +1005,8 @@
     <string name="health_subfolder_label">Подпапка для данных о здоровье</string>
     <string name="folder_organization_label">Автоматические папки</string>
     <string name="folder_structure_template_label">Пользовательский шаблон папки</string>
+    <string name="format_folders_title">Папки форматов</string>
+    <string name="format_folders_description">Помещает каждый формат в отдельную папку (Markdown, Bases, JSON, CSV) перед папками с датами. По умолчанию выключено, чтобы существующие плагины и быстрые команды продолжали работать.</string>
     <string name="path_preview_label">Предпросмотр пути</string>
     <string name="frontmatter_customization_title">Поля frontmatter</string>
     <string name="frontmatter_customization_subtitle">Переименуйте поля, добавьте значения YAML и выберите, какие из них попадут во frontmatter.</string>

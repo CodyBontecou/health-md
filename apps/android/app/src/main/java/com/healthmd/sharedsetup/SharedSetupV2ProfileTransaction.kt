@@ -702,6 +702,8 @@ class SharedSetupV2ProfileTransaction private constructor(
             groupByCategory = source.export.groupByCategory,
             filenameFormat = source.export.filenameTemplate,
             folderStructure = source.export.folderTemplate,
+            organizeFormatsIntoFolders = source.platformExtensions.apple?.export?.organizeFormatsIntoFolders
+                ?: baseline.organizeFormatsIntoFolders,
             writeMode = WriteMode.valueOf(source.export.writeMode.uppercase()),
             formatCustomization = FormatCustomization(
                 dateFormat = DateFormatPreference.valueOf(presentation.dateFormat.uppercase()),

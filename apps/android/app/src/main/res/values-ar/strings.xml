@@ -1049,6 +1049,8 @@
     <string name="health_subfolder_label">المجلد الفرعي للصحة</string>
     <string name="folder_organization_label">المجلدات التلقائية</string>
     <string name="folder_structure_template_label">قالب مجلد مخصص</string>
+    <string name="format_folders_title">مجلدات التنسيق</string>
+    <string name="format_folders_description">ضع كل تنسيق في مجلده الخاص (Markdown وBases وJSON وCSV) قبل مجلدات التاريخ. معطّل افتراضيًا حتى تستمر الإضافات والاختصارات الحالية في العمل.</string>
     <string name="path_preview_label">معاينة المسار</string>
     <string name="frontmatter_customization_title">حقول Frontmatter</string>
     <string name="frontmatter_customization_subtitle">أعد تسمية الحقول، وأضف قيم YAML، واختر ما يدخل منها في الـ frontmatter.</string>

@@ -1080,14 +1080,9 @@ class ExportRepositoryImpl(
         val selectedFormats = settings.selectedExportFormats.sortedBy { it.ordinal }
         if (selectedFormats.isEmpty()) return emptyList()
 
-        val subfolder = settings.aggregateSubfolderPath(data.date)
-        val baseName = settings.formatFilename(data.date)
-
         return selectedFormats.map { format ->
-            val fileName = when {
-                format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in selectedFormats -> "${baseName}-bases"
-                else -> baseName
-            }
+            val subfolder = settings.aggregateSubfolderPath(data.date, format)
+            val fileName = settings.aggregateFileBaseName(data.date, format)
             val extension = format.fileExtension
             val body = if (streamJson && format == ExportFormat.JSON) {
                 AggregateBody.StreamedJson(

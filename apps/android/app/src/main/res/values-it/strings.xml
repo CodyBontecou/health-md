@@ -837,6 +837,8 @@
     <string name="health_subfolder_label">Sottocartella Salute</string>
     <string name="folder_organization_label">Cartelle automatiche</string>
     <string name="folder_structure_template_label">Modello di cartella personalizzato</string>
+    <string name="format_folders_title">Cartelle per formato</string>
+    <string name="format_folders_description">Metti ogni formato nella sua cartella (Markdown, Bases, JSON, CSV) prima delle cartelle della data. Disattivato per impostazione predefinita, così i plugin e le scorciatoie esistenti continuano a funzionare.</string>
     <string name="path_preview_label">Anteprima del percorso</string>
     <string name="frontmatter_customization_title">Campi del frontmatter</string>
     <string name="frontmatter_customization_subtitle">Rinomina i campi, aggiungi valori YAML e scegli quali includere nel frontmatter.</string>
