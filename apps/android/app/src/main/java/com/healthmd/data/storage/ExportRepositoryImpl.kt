@@ -887,7 +887,7 @@ class ExportRepositoryImpl(
                     folderUriString = folderUri,
                     relativePath = planned.relativePath,
                     content = planned.content.orEmpty(),
-                    writeMode = writeMode,
+                    writeMode = if (IndividualEntryExporter.isRouteSidecar(planned.relativePath)) FileExportManager.WriteMode.OVERWRITE else writeMode,
                 )
             }
         }
@@ -916,7 +916,7 @@ class ExportRepositoryImpl(
             )
         }
 
-        val plannedSideEffects = buildSideEffects(folderUri, data, settings)
+        val plannedSideEffects = buildSideEffects(folderUri, data, settings, forPreview = true)
         if (plannedSideEffects.any { it.action == ExportPreviewSideEffectAction.DAILY_NOTE_FAILED }) {
             return planningFailurePreview(data)
         }
@@ -975,7 +975,8 @@ class ExportRepositoryImpl(
         if (!distinctOutputPaths(plan, entries.map { it.relativePath } + listOfNotNull(notePath))) return false
         if (!commitAuthoritativePlan(folderUri, plan, settings.writeMode)) return false
         return entries.all { entry -> fileExportManager.writeFileAtRelativePath(folderUri, entry.relativePath,
-            entry.content.orEmpty(), settings.writeMode.toFileWriteMode()) }
+            entry.content.orEmpty(),
+            if (IndividualEntryExporter.isRouteSidecar(entry.relativePath)) FileExportManager.WriteMode.OVERWRITE else settings.writeMode.toFileWriteMode()) }
     }
 
     private fun commitAuthoritativePlan(folderUri: String, plan: ExportArtifactPlan, writeMode: SettingsWriteMode): Boolean {
@@ -1043,7 +1044,7 @@ class ExportRepositoryImpl(
                 content = preview,
             )
         }
-        val entries = individualEntrySideEffects(data, settings)
+        val entries = individualEntrySideEffects(data, settings, forPreview = true)
         if (!distinctOutputPaths(selection.plan, entries.map { it.relativePath })) return planningFailurePreview(data)
         return ExportPreviewDay(
             date = data.date,
@@ -1138,9 +1139,10 @@ class ExportRepositoryImpl(
         folderUri: String?,
         data: HealthData,
         settings: ExportSettings,
+        forPreview: Boolean = false,
     ): List<PlannedSideEffect> = buildList {
         dailyNoteSideEffect(folderUri, data, settings)?.let { add(it) }
-        addAll(individualEntrySideEffects(data, settings))
+        addAll(individualEntrySideEffects(data, settings, forPreview))
     }
 
     private fun dailyNoteSideEffect(
@@ -1195,6 +1197,7 @@ class ExportRepositoryImpl(
     private fun individualEntrySideEffects(
         data: HealthData,
         settings: ExportSettings,
+        forPreview: Boolean = false,
     ): List<PlannedSideEffect> {
         val trackingSettings = settings.individualTracking
         if (!trackingSettings.globalEnabled) return emptyList()
@@ -1203,6 +1206,7 @@ class ExportRepositoryImpl(
             data = data,
             settings = trackingSettings,
             customization = settings.formatCustomization,
+            includeRouteFiles = !forPreview,
         ).map { (entryPath, content) ->
             PlannedSideEffect(
                 type = ExportPreviewSideEffectType.INDIVIDUAL_ENTRY,

@@ -190,7 +190,7 @@ class IndividualEntryExporterTest {
         assertThat(bloodPressureContent).contains("systolic: 120")
         assertThat(bloodPressureContent).contains("# Blood Pressure")
 
-        val workoutContent = entries.single { it.first.contains("running") }.second
+        val workoutContent = entries.single { it.first.contains("running") && it.first.endsWith(".md") }.second
         assertThat(workoutContent).contains("duration_minutes: 30")
         assertThat(workoutContent).contains("is_indoor: false")
         assertThat(workoutContent).contains("route_access: \"consent_required\"")
@@ -221,7 +221,7 @@ class IndividualEntryExporterTest {
         )
 
         val workoutContent = exporter.exportEntries(data, settings)
-            .single { it.first.contains("running") }
+            .single { it.first.contains("running") && it.first.endsWith(".md") }
             .second
 
         assertThat(workoutContent).contains("route_access: \"data\"")
@@ -309,6 +309,74 @@ class IndividualEntryExporterTest {
                 timestamp = LocalDateTime.parse(text("localDateTime")),
             )
             assertThat(path.substringAfterLast('/')).isEqualTo(text("expectedFileName"))
+        }
+    }
+
+    private fun routeData(access: WorkoutRouteAccess, route: List<WorkoutRoutePointData>) = HealthData(
+        date = date,
+        workouts = listOf(
+            WorkoutData(
+                workoutType = WorkoutType.RUNNING,
+                startTime = t6,
+                endTime = t6.plusMinutes(30),
+                duration = 30.minutes,
+                routeAccess = access,
+                route = route,
+            ),
+        ),
+    )
+
+    @Test
+    fun workoutRoute_writesSidecarMatchingApplesBytesAndReferencesItAfterRoutePoints() {
+        val settings = IndividualTrackingSettings(globalEnabled = true).enableAll(listOf("workouts"))
+        val start = java.time.Instant.parse("2026-08-27T21:00:00Z")
+        val route = listOf(
+            WorkoutRoutePointData(
+                t6, 21.3069, -157.8583, altitude = 12.0, horizontalAccuracy = 4.5, verticalAccuracy = 2.0,
+                exactTime = ExactSourceTimestamp.from(start),
+            ),
+            WorkoutRoutePointData(
+                t6.plusSeconds(5), 21.3071, -157.8581,
+                exactTime = ExactSourceTimestamp.from(start.plusSeconds(5)),
+            ),
+        )
+
+        val entries = exporter.exportEntries(routeData(WorkoutRouteAccess.DATA, route), settings)
+
+        assertThat(entries).hasSize(2)
+        val (notePath, note) = entries[0]
+        val (sidecarPath, sidecar) = entries[1]
+        val sidecarName = notePath.substringAfterLast('/').removeSuffix(".md") + ".route.json"
+        assertThat(sidecarPath).isEqualTo(notePath.substringBeforeLast('/') + "/" + sidecarName)
+        assertThat(note).contains("route_points: 2\nroute_file: \"$sidecarName\"\n")
+        // Byte-for-byte what Apple's JSONSerialization(.sortedKeys, .withoutEscapingSlashes) writes
+        // for the same points (altitude/horizontalAccuracy only; Health Connect has no speed/course).
+        val fixture = generateSequence(java.io.File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
+            .map { java.io.File(it, "packages/contracts/individual-entry-filenames/fixtures/workout-route-sidecar.route.json") }
+            .first { it.isFile }
+        assertThat(sidecar.encodeToByteArray()).isEqualTo(fixture.readBytes())
+    }
+
+    @Test
+    fun workoutRoute_previewOmitsSidecarAndRouteFile() {
+        val settings = IndividualTrackingSettings(globalEnabled = true).enableAll(listOf("workouts"))
+        val route = listOf(WorkoutRoutePointData(t6, 45.0, -122.0))
+
+        val entries = exporter.exportEntries(routeData(WorkoutRouteAccess.DATA, route), settings, includeRouteFiles = false)
+
+        assertThat(entries).hasSize(1)
+        assertThat(entries.single().second).contains("route_points: 1")
+        assertThat(entries.single().second).doesNotContain("route_file:")
+    }
+
+    @Test
+    fun workoutWithoutRouteOrWithConsentRequired_writesNoSidecar() {
+        val settings = IndividualTrackingSettings(globalEnabled = true).enableAll(listOf("workouts"))
+        for (access in listOf(WorkoutRouteAccess.NO_DATA, WorkoutRouteAccess.CONSENT_REQUIRED)) {
+            val entries = exporter.exportEntries(routeData(access, emptyList()), settings)
+            assertThat(entries).hasSize(1)
+            assertThat(entries.single().first).doesNotContain(".route.json")
+            assertThat(entries.single().second).doesNotContain("route_file:")
         }
     }
 }
