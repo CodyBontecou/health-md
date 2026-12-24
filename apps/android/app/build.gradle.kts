@@ -108,8 +108,8 @@ android {
         applicationId = "com.healthmd.android"
         minSdk = 28
         targetSdk = 36
-        versionCode = 56
-        versionName = "3.5.10"
+        versionCode = 57
+        versionName = "3.5.11"
         // Play release dispatch override; see playReleaseCode above.
         playReleaseCode?.let { versionCode = it }
         playReleaseName?.let { versionName = it }

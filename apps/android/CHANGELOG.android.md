@@ -10,6 +10,14 @@ Notes for the next release go straight under `## [X.Y.Z]` (date optional, no `[U
 section): the app hides entries newer than its own version. CI requires an entry for the current
 `versionName` with at least one note that is not Play only (`scripts/ci/check_changelog_versions.py`).
 
+## [3.5.11] - 2026-12-24
+
+### Added
+- Turn on Format folders to save Markdown, Bases, JSON and CSV exports each in their own folder.
+- Automation apps can now turn your scheduled export on or off.
+- Workout notes now come with a GPS route file you can use for route maps.
+- Get a weekly reminder when your archive has gaps, and tap it to backfill the missing days.
+
 ## [3.5.10] - 2026-12-23
 
 ### Added
