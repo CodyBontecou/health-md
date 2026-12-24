@@ -601,6 +601,7 @@ private data class OutputDraft(
     val subfolder: String,
     val folderOrganization: FolderOrganization,
     val folderStructure: String,
+    val organizeFormatsIntoFolders: Boolean,
     val filenameFormat: String,
     val writeMode: WriteMode,
 ) {
@@ -625,6 +626,7 @@ private data class OutputDraft(
             subfolder = subfolder,
             folderOrganization = folderOrganization,
             folderStructure = folderStructure,
+            organizeFormatsIntoFolders = organizeFormatsIntoFolders,
             filenameFormat = filenameFormat,
             writeMode = writeMode,
         ),
@@ -640,6 +642,7 @@ private data class OutputDraft(
             subfolder = draft.settings.subfolder,
             folderOrganization = draft.settings.folderOrganization,
             folderStructure = draft.settings.folderStructure,
+            organizeFormatsIntoFolders = draft.settings.organizeFormatsIntoFolders,
             filenameFormat = draft.settings.filenameFormat,
             writeMode = draft.settings.writeMode,
         )
@@ -765,14 +768,14 @@ internal fun ProfileOutputPage(
 
             SettingsGroupHeading(stringResource(R.string.output_files))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsFieldRow(shape = groupRowShape(0, 3)) {
+                SettingsFieldRow(shape = groupRowShape(0, 4)) {
                     TemplateField(
                         value = draft.subfolder,
                         label = stringResource(R.string.health_subfolder_label),
                         onValueChange = { state.value = draft.copy(subfolder = it) },
                     )
                 }
-                SettingsFieldRow(shape = groupRowShape(1, 3)) {
+                SettingsFieldRow(shape = groupRowShape(1, 4)) {
                     Text(stringResource(R.string.folder_organization_label), style = GeistType.label16, color = colors.primary)
                     SettingsSegmentedChoice(
                         options = FolderOrganization.entries.toList(),
@@ -799,7 +802,14 @@ internal fun ProfileOutputPage(
                         onValueChange = { state.value = draft.copy(folderStructure = it) },
                     )
                 }
-                SettingsFieldRow(shape = groupRowShape(2, 3)) {
+                SettingsToggleRow(
+                    shape = groupRowShape(2, 4),
+                    title = stringResource(R.string.format_folders_title),
+                    subtitle = stringResource(R.string.format_folders_description),
+                    checked = draft.organizeFormatsIntoFolders,
+                    onCheckedChange = { state.value = draft.copy(organizeFormatsIntoFolders = it) },
+                )
+                SettingsFieldRow(shape = groupRowShape(3, 4)) {
                     TemplateField(
                         value = draft.filenameFormat,
                         label = stringResource(R.string.m3_profiles_editor_filename_template),

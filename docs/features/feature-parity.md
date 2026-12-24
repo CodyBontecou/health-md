@@ -41,7 +41,7 @@
 | Roll-up summaries | ✅ `rollup-summaries.md` | — | planned | Android adopts `rollup-summary` v9 range semantics in the first v9 writer; frozen v4 / analytical v5 stay byte-immutable (`export.range-summary`). |
 | Scheduled exports | ✅ `scheduled-exports.md` | ✅ `scheduled-exports.md` | platform-distinct | APNs-preflighted local notifications vs WorkManager + optional exact alarm, boot recovery, missed-date recovery. |
 | Scheduled Today Refresh | ✅ `scheduled-exports.md` | ✅ `scheduled-exports.md` | shared | Completed-day runs can also refresh today's partial file (`export.scheduled-today-refresh`): Apple runs best-effort same-day refresh occurrences (3/6/12 h), Android profile schedules mirror those slots, and the Android single schedule offers a "past complete days + today" window paired with its sub-day cadence. |
-| Automated triggers | ✅ `apple-shortcuts.md` (App Intents) | ✅ `automation-intents.md` (Tasker/adb broadcasts, launcher shortcuts) | platform-distinct | OS automation surfaces differ by design. |
+| Automated triggers | ✅ `apple-shortcuts.md` (App Intents) | ✅ `automation-intents.md` (Tasker/adb broadcasts, launcher shortcuts) | platform-distinct | OS automation surfaces differ by design. Both can turn the scheduled export on or off (Shortcuts "Turn Scheduled Export On or Off" / `SET_SCHEDULE_ENABLED` broadcast). |
 | API endpoint export | ✅ `api-endpoint-export.md` | ✅ `api-endpoint-export.md` | shared | Both POST a JSON envelope to a user endpoint; Android adds encrypted header storage and stricter framing/proxy-header rules. |
 
 ## Export formats
@@ -54,7 +54,7 @@
 | CSV export | ✅ `csv-export.md` | ✅ `csv-export.md` | shared | |
 | NDJSON raw output | — (raw via CLI `--raw-format ndjson`) | ✅ `raw-snapshots.md` | android_only | Raw snapshot artifact format. |
 | Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary, including `{YR}`. |
-| Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. |
+| Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. "Format folders" (`organizeFormatsIntoFolders`, default off) puts each aggregate format under `Markdown/`, `Bases/`, `JSON/` or `CSV/` before the date folders and drops the Bases `-bases` suffix on both apps; pinned by `ExportSettingsPathTest`. |
 | Frontmatter customization | ✅ `frontmatter-customization.md` | ✅ `frontmatter-customization.md` | shared | |
 | Date/time/unit preferences | ✅ `date-time-units.md` | ✅ `date-time-units.md` | shared | Date, clock, and display-unit preferences; Android JSON stays frozen v4/analytical v5 with canonical numerics while Apple documents the v8 time-context and structured-unit contract. |
 | Markdown template customization | ✅ `markdown-template-customization.md` | 🟡 in `markdown-export.md` | shared | |

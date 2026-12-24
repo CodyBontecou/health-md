@@ -50,6 +50,6 @@ The seeded values are written once per test process, before the first screen res
 
 ## Not covered yet
 
-- Writing to a folder: the synthetic folder is display-only (exports to it fail); real exports need the system picker. Day files for the Archive come from `UITEST_ARCHIVE_DAY_FIXTURE`.
+- Writing to other folders: only the synthetic "QA Notes" folder is writable. In the `e2e` build it is served by `QaNotesDocumentsProvider` (authority `com.healthmd.testmode`, files under the app's own `files/qa-notes`), so a test can export to it without the system picker and browse the result in the Files app (`android-format-folders-export`). Any other folder needs the system picker. Day files for the Archive come from `UITEST_ARCHIVE_DAY_FIXTURE`.
 - Apple keys without an Android equivalent here: schedule, release notes, sync state, feedback scenarios, export-result simulation and profile duplication.
 - Background work started before the first activity launch (for example a scheduled export in a fresh process) runs outside test mode.

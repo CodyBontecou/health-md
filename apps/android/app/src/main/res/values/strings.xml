@@ -1039,6 +1039,8 @@
     <string name="health_subfolder_label">Health subfolder</string>
     <string name="folder_organization_label">Automatic folders</string>
     <string name="folder_structure_template_label">Custom folder template</string>
+    <string name="format_folders_title">Format folders</string>
+    <string name="format_folders_description">Put each format in its own folder (Markdown, Bases, JSON, CSV) before the date folders. Off by default so existing plugins and shortcuts keep working.</string>
     <string name="path_preview_label">Path preview</string>
 
     <string name="frontmatter_customization_title">Frontmatter Fields</string>

@@ -838,6 +838,8 @@
     <string name="health_subfolder_label">건강 하위 폴더</string>
     <string name="folder_organization_label">자동 폴더</string>
     <string name="folder_structure_template_label">사용자 지정 폴더 템플릿</string>
+    <string name="format_folders_title">형식별 폴더</string>
+    <string name="format_folders_description">날짜 폴더 앞에 각 형식을 전용 폴더(Markdown, Bases, JSON, CSV)에 넣습니다. 기존 플러그인과 단축어가 계속 동작하도록 기본값은 꺼짐입니다.</string>
     <string name="path_preview_label">경로 미리보기</string>
     <string name="frontmatter_customization_title">frontmatter 필드</string>
     <string name="frontmatter_customization_subtitle">필드 이름을 바꾸고, YAML 값을 추가하고, frontmatter에 넣을 항목을 선택하세요.</string>

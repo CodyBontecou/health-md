@@ -256,14 +256,9 @@ class DirectGeneratedFilesProducer private constructor(
 
     private fun aggregateFiles(data: HealthData, settings: ExportSettings): List<PlannedContent> {
         val formats = settings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
-        val subfolder = settings.aggregateSubfolderPath(data.date)
-        val baseName = settings.formatFilename(data.date)
         return formats.map { format ->
-            val fileName = if (format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in formats) {
-                "$baseName-bases"
-            } else {
-                baseName
-            }
+            val subfolder = settings.aggregateSubfolderPath(data.date, format)
+            val fileName = settings.aggregateFileBaseName(data.date, format)
             PlannedContent(
                 relativePath = relativePath(subfolder, "$fileName.${format.fileExtension}"),
                 bytes = content(format, data, settings).encodeToByteArray(),

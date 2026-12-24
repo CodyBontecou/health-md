@@ -1,0 +1,87 @@
+version: 2
+requires:
+  platform: android
+# android-format-folders-output-page (issue #902, Android parity with iPhone "Format folders"):
+# the Output page of an automation has a "Format folders" switch under the folder fields. It is off
+# by default (the path preview keeps one shared folder and the Bases file keeps its -bases suffix).
+# Turning it on puts Markdown/, Bases/, JSON/ and CSV/ before the date folders and the Bases file
+# uses the plain date name. The choice survives leaving and reopening the page.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic, unlocked, onboarded, folder "QA Notes"), no system
+# folder picker. See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: changes the Default automation's formats and Format folders setting inside the e2e
+# app's own data only; nothing is exported.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Open Default and select all four formats
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Obsidian Bases }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Obsidian Bases }
+  - tap: { text: { matches: '^JSON$' } }
+  - tap: { text: { matches: '^CSV$' } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Open Output. Expect the switch under the folder fields and the shared-folder preview
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Format folders } }
+  - assert: { visible: { text: Format folders } }
+  - scroll-to: { target: { text: Writes to } }
+  - assert: { visible: { text: { matches: '^health/\d{4}-\d{2}-\d{2}-bases\.md$' } } }
+  - assert: { hidden: { text: { matches: '^health/Markdown/.*' } } }
+
+  - echo: Turn Format folders on. Expect each format in its own folder and Bases with the plain name
+  - scroll-to: { target: { text: Format folders } }
+  - tap: { text: Format folders }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Writes to } }
+  - await: { visible: { text: { matches: '^health/Markdown/\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 5000 }
+  - assert: { visible: { text: { matches: '^health/Bases/\d{4}-\d{2}-\d{2}\.md$' } } }
+  - assert: { visible: { text: { matches: '^health/JSON/\d{4}-\d{2}-\d{2}\.json$' } } }
+  - assert: { visible: { text: { matches: '^health/CSV/\d{4}-\d{2}-\d{2}\.csv$' } } }
+  - assert: { hidden: { text: { matches: '.*-bases\.md$' } } }
+
+  - echo: Leave and reopen Output. Expect the setting saved
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Writes to } }
+  - await: { visible: { text: { matches: '^health/Bases/\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 5000 }
+  - assert: { hidden: { text: { matches: '.*-bases\.md$' } } }
+
+  - echo: Restore the Default automation (Format folders off, Markdown only)
+  - scroll-to: { target: { text: Format folders } }
+  - tap: { text: Format folders }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - tap: { text: Formats }
+  - await: { visible: { text: Obsidian Bases }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Obsidian Bases }
+  - tap: { text: { matches: '^JSON$' } }
+  - tap: { text: { matches: '^CSV$' } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }

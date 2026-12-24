@@ -934,6 +934,8 @@
     <string name="health_subfolder_label">স্বাস্থ্য সাবফোল্ডার</string>
     <string name="folder_organization_label">স্বয়ংক্রিয় ফোল্ডার</string>
     <string name="folder_structure_template_label">কাস্টম ফোল্ডার টেমপ্লেট</string>
+    <string name="format_folders_title">ফরম্যাট ফোল্ডার</string>
+    <string name="format_folders_description">তারিখের ফোল্ডারের আগে প্রতিটি ফরম্যাট নিজস্ব ফোল্ডারে (Markdown, Bases, JSON, CSV) রাখুন। বিদ্যমান প্লাগইন ও শর্টকাট যাতে কাজ করতে থাকে তাই ডিফল্টে বন্ধ।</string>
     <string name="path_preview_label">পথের প্রিভিউ</string>
     <string name="frontmatter_customization_title">frontmatter ফিল্ড</string>
     <string name="frontmatter_customization_subtitle">ফিল্ডের নাম বদলান, YAML মান যোগ করুন এবং কোন ফিল্ড frontmatter-এ যাবে তা বেছে নিন।</string>

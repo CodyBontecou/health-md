@@ -1,0 +1,162 @@
+version: 2
+requires:
+  platform: android
+# android-format-folders-export (issue #902, Android parity with iPhone "Format folders"): a
+# multi-format export with Format folders on writes <subfolder>/Markdown|Bases|JSON|CSV/<file>
+# in the export folder, with the Bases file using the plain date name.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic Health Connect data, unlocked, onboarded) with the
+# export folder "QA Notes", a writable folder inside the e2e app's own files directory served by
+# the e2e-only QaNotesDocumentsProvider (no system picker, no real data). The result is browsed in
+# the system Files app. See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# the emulator's Files app (com.google.android.documentsui).
+# Side effects: writes yesterday's synthetic export into the e2e app's own QA Notes folder; changes
+# the Default automation's formats and Format folders setting in the e2e app only (restored at the
+# end). Leaves the Files app in the foreground.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Open Default and select all four formats
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Obsidian Bases }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Obsidian Bases }
+  - tap: { text: { matches: '^JSON$' } }
+  - tap: { text: { matches: '^CSV$' } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Format folders is off by default. Export yesterday and expect the unchanged shared layout
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Show roots }, timeout: 15000 }
+  - tap: { text: Show roots }
+  - await: { visible: { text: QA Notes }, timeout: 8000 }
+  - tap: { text: QA Notes }
+  - await: { idle: true }
+  # The roots drawer sometimes stays open over the folder list; Back closes it then.
+  - when: { visible: { text: Videos } }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await: { hidden: { text: Videos }, timeout: 8000 }
+  - await: { visible: { text: { matches: '^health$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}-bases\.md$' } }, timeout: 8000 }
+  - assert: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.md$' } } }
+  - assert: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.json$' } } }
+  - assert: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.csv$' } } }
+
+  - echo: Back in the app, turn Format folders on in Output
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Format folders } }
+  - tap: { text: Format folders }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday again. Expect each format in its own folder under health
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Show roots }, timeout: 15000 }
+  - tap: { text: Show roots }
+  - await: { visible: { text: QA Notes }, timeout: 8000 }
+  - tap: { text: QA Notes }
+  - await: { idle: true }
+  # The roots drawer sometimes stays open over the folder list; Back closes it then.
+  - when: { visible: { text: Videos } }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await: { hidden: { text: Videos }, timeout: 8000 }
+  - await: { visible: { text: { matches: '^health$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^Markdown$' } }, timeout: 8000 }
+  - assert: { visible: { text: { matches: '^Bases$' } } }
+  - assert: { visible: { text: { matches: '^JSON$' } } }
+  - assert: { visible: { text: { matches: '^CSV$' } } }
+  - echo: Bases keeps the plain date name
+  - tap: { text: { matches: '^Bases$' } }
+  - await: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 8000 }
+  - assert: { hidden: { text: { matches: '^.*-bases\.md$' } } }
+  - echo: Markdown, JSON and CSV hold their own files
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^Markdown$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^Markdown$' } }
+  - await: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^JSON$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^JSON$' } }
+  - await: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.json$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^CSV$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^CSV$' } }
+  - await: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.csv$' } }, timeout: 8000 }
+
+  - echo: Restore the Default automation (Format folders off, Markdown only)
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Format folders } }
+  - tap: { text: Format folders }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - tap: { text: Formats }
+  - await: { visible: { text: Obsidian Bases }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Obsidian Bases }
+  - tap: { text: { matches: '^JSON$' } }
+  - tap: { text: { matches: '^CSV$' } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
