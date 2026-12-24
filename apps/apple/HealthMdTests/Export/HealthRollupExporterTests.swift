@@ -377,3 +377,19 @@ final class HealthRollupExporterTests: XCTestCase {
         return Calendar.current.date(from: components)!
     }
 }
+
+final class HealthRollupClockTimeStatisticsTests: XCTestCase {
+    func testTimesAcrossMidnightAverageToMidnight() {
+        let result = HealthRollupGenerator.clockTimeStatistics(minutes: [23 * 60 + 30, 30])
+        XCTAssertEqual(result.earliest, 23 * 60 + 30)
+        XCTAssertEqual(result.latest, 30)
+        XCTAssertEqual(result.average, 0)
+    }
+
+    func testTimesBeforeMidnightKeepPlainStatistics() {
+        let result = HealthRollupGenerator.clockTimeStatistics(minutes: [22 * 60, 23 * 60])
+        XCTAssertEqual(result.earliest, 22 * 60)
+        XCTAssertEqual(result.latest, 23 * 60)
+        XCTAssertEqual(result.average, 22 * 60 + 30)
+    }
+}

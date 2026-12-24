@@ -326,15 +326,35 @@ enum HealthRollupGenerator {
         )
     }
 
+    /// Clock-aware (first, last, mean) of minutes since midnight. Times are ordered
+    /// around the clock starting after the longest empty gap, so 23:30 and 00:30 give
+    /// earliest 23:30, latest 00:30, mean 00:00. Matches the Rust core reducer.
+    static func clockTimeStatistics(minutes: [Int]) -> (earliest: Int, latest: Int, average: Int) {
+        let day = 1440
+        let sorted = minutes.map { (($0 % day) + day) % day }.sorted()
+        guard let first = sorted.first, let last = sorted.last else { return (0, 0, 0) }
+        var start = 0
+        var bestGap = first + day - last
+        for index in 1..<max(sorted.count, 1) where index < sorted.count {
+            let gap = sorted[index] - sorted[index - 1]
+            if gap > bestGap {
+                bestGap = gap
+                start = index
+            }
+        }
+        let ordered = Array(sorted[start...]) + sorted[..<start].map { $0 + day }
+        let mean = Double(ordered.reduce(0, +)) / Double(ordered.count)
+        let average = ((Int(mean.rounded()) % day) + day) % day
+        return (ordered[0], ordered[ordered.count - 1] % day, average)
+    }
+
     private static func timeOfDaySummary(
         entry: HealthMetricDataDictionaryEntry,
         values: [DailyMetricValue]
     ) -> HealthRollupMetricSummary? {
         let minutes = values.compactMap { HealthRollupFormatting.minutesFromMidnight(from: $0.rawValue) }
         guard !minutes.isEmpty else { return latestSummary(entry: entry, values: values) }
-        let earliest = minutes.min() ?? 0
-        let latest = minutes.max() ?? 0
-        let average = Int((Double(minutes.reduce(0, +)) / Double(minutes.count)).rounded())
+        let (earliest, latest, average) = clockTimeStatistics(minutes: minutes)
         let stats: [String: String] = [
             "earliest_time": HealthRollupFormatting.timeString(minutes: earliest),
             "latest_time": HealthRollupFormatting.timeString(minutes: latest),

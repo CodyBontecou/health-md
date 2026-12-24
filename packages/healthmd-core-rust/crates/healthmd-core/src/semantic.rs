@@ -2095,10 +2095,47 @@ fn reduce_values(
         }
         AggregationRule::TimeOfDay => {
             let numbers = numeric_values(values)?;
-            let average = (numbers.iter().sum::<f64>() / bounded_len_f64(numbers.len())?).round();
+            let (_, _, average) = circular_time_statistics(&numbers);
             binary_value(average, "time_of_day_minute")
         }
     }
+}
+
+/// Clock-aware (first, last, mean) of minutes since midnight. Times are ordered
+/// around the clock starting after the longest empty gap, so 23:30 and 00:30
+/// yield earliest 23:30, latest 00:30, mean 00:00. Non-wrapping sets reduce to
+/// the plain min/max/rounded mean. Mirrors `timeStatistics` in the visualizations plugin.
+fn circular_time_statistics(minutes: &[f64]) -> (f64, f64, f64) {
+    const DAY: f64 = 1440.0;
+    let mut sorted = minutes
+        .iter()
+        .map(|value| value.rem_euclid(DAY))
+        .collect::<Vec<_>>();
+    sorted.sort_by(f64::total_cmp);
+    let Some(&first) = sorted.first() else {
+        return (0.0, 0.0, 0.0);
+    };
+    // Rotation start: the value following the largest gap (wrapping gap last).
+    let mut start = 0;
+    let mut best_gap = first + DAY - sorted[sorted.len() - 1];
+    for index in 1..sorted.len() {
+        let gap = sorted[index] - sorted[index - 1];
+        if gap > best_gap {
+            best_gap = gap;
+            start = index;
+        }
+    }
+    let ordered = sorted[start..]
+        .iter()
+        .copied()
+        .chain(sorted[..start].iter().map(|value| value + DAY))
+        .collect::<Vec<_>>();
+    let mean = ordered.iter().sum::<f64>() / ordered.len() as f64;
+    (
+        ordered[0],
+        ordered[ordered.len() - 1] % DAY,
+        mean.round().rem_euclid(DAY),
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -2382,19 +2419,14 @@ fn reduce_rollup_value(
         }
         "time_of_day" => {
             let numbers = numeric_values(&values)?;
+            let (earliest, latest, _) = circular_time_statistics(&numbers);
             statistics.insert(
                 "earliest_time".to_owned(),
-                binary_value(
-                    numbers.iter().copied().fold(f64::INFINITY, f64::min),
-                    "time_of_day_minute",
-                )?,
+                binary_value(earliest, "time_of_day_minute")?,
             );
             statistics.insert(
                 "latest_time".to_owned(),
-                binary_value(
-                    numbers.iter().copied().fold(f64::NEG_INFINITY, f64::max),
-                    "time_of_day_minute",
-                )?,
+                binary_value(latest, "time_of_day_minute")?,
             );
             statistics.insert("average_time_of_day".to_owned(), primary.clone());
         }
@@ -3301,6 +3333,20 @@ mod tests {
             )
             .expect("numeric"),
             Some(90.0)
+        );
+        let stats = |values: &[f64]| circular_time_statistics(values);
+        assert_eq!(stats(&[1410.0, 30.0]), (1410.0, 30.0, 0.0));
+        assert_eq!(stats(&[1320.0, 1380.0]), (1320.0, 1380.0, 1350.0));
+        let crossing = vec![
+            number(1410.0, "time_of_day_minute"),
+            number(30.0, "time_of_day_minute"),
+        ];
+        assert_eq!(
+            numeric_value(
+                &reduce_values(AggregationRule::TimeOfDay, &crossing, &[]).expect("time of day"),
+            )
+            .expect("numeric"),
+            Some(0.0)
         );
     }
 
