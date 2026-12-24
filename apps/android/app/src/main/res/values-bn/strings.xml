@@ -832,6 +832,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s থেকে %2$s পর্যন্ত অন্তর্ভুক্ত।</string>
     <string name="onboarding_note_free">আপনার প্রথম রপ্তানি বিনামূল্যে, এবং এতে গত ৭ দিন অন্তর্ভুক্ত।</string>
+    <string name="onboarding_note_free_setup">এই নোটগুলো সংরক্ষণ করা বিনামূল্যে, এবং সেটআপের পরে আপনি আরও একটি বিনামূল্যের রপ্তানি পাবেন।</string>
     <string name="onboarding_note_finish">সেটআপ শেষ করুন</string>
     <string name="onboarding_note_finish_fine">লেখার মতো ডেটা না থাকা পর্যন্ত আপনার বিনামূল্যের রপ্তানি অব্যবহৃত থাকবে।</string>
     <string name="onboarding_note_choose_folder">সংরক্ষণের জন্য একটি ফোল্ডার বেছে নিন</string>

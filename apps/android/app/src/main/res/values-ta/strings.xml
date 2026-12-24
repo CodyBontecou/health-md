@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">வடிவமைக்கப்பட்ட குறிப்பைப் பார்</string>
     <string name="onboarding_note_range">%1$s முதல் %2$s வரை அடங்கும்.</string>
     <string name="onboarding_note_free">உங்கள் முதல் ஏற்றுமதி இலவசம்; கடந்த 7 நாட்களை உள்ளடக்கும்.</string>
+    <string name="onboarding_note_free_setup">இந்தக் குறிப்புகளைச் சேமிப்பது இலவசம், அமைப்பிற்குப் பிறகு மேலும் ஒரு இலவச ஏற்றுமதி கிடைக்கும்.</string>
     <string name="onboarding_note_finish">அமைப்பை முடி</string>
     <string name="onboarding_note_finish_fine">எழுத தரவு கிடைக்கும் வரை உங்கள் இலவச ஏற்றுமதி பயன்படுத்தப்படாமல் இருக்கும்.</string>
     <string name="onboarding_note_choose_folder">சேமிக்க ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்</string>

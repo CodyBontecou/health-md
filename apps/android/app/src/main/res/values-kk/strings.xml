@@ -795,6 +795,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s – %2$s аралығын қамтиды.</string>
     <string name="onboarding_note_free">Алғашқы экспортыңыз тегін және өткен 7 күнді қамтиды.</string>
+    <string name="onboarding_note_free_setup">Бұл жазбаларды сақтау тегін, ал баптаудан кейін тағы бір тегін экспорт аласыз.</string>
     <string name="onboarding_note_finish">Баптауды аяқтау</string>
     <string name="onboarding_note_finish_fine">Жазатын деректер пайда болғанша тегін экспортыңыз пайдаланылмайды.</string>
     <string name="onboarding_note_choose_folder">Сақтау үшін қалта таңдаңыз</string>

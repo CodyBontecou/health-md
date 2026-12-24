@@ -832,6 +832,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s से %2$s तक शामिल है।</string>
     <string name="onboarding_note_free">आपका पहला निर्यात मुफ़्त है और इसमें पिछले 7 दिन शामिल हैं।</string>
+    <string name="onboarding_note_free_setup">इन नोट्स को सहेजना मुफ़्त है, और सेटअप के बाद आपको एक और मुफ़्त निर्यात मिलेगा।</string>
     <string name="onboarding_note_finish">सेटअप पूरा करें</string>
     <string name="onboarding_note_finish_fine">जब तक लिखने के लिए डेटा न हो, आपका मुफ़्त निर्यात इस्तेमाल नहीं होगा।</string>
     <string name="onboarding_note_choose_folder">सहेजने के लिए फ़ोल्डर चुनें</string>

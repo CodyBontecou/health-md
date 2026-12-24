@@ -13,6 +13,7 @@ section): the app hides entries newer than its own version. CI requires an entry
 ## [3.5.11]
 
 ### Changed
+- The notes saved during setup no longer use up your free export, so you still have one afterwards. <!-- play -->
 - When Health Connect has no data yet, setup now explains how to connect your watch or health app and lets you check again.
 - Choosing a folder during setup now opens in Documents instead of a location Android doesn't allow.
 

@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Lihat catatan berformat</string>
     <string name="onboarding_note_range">Mencakup %1$s hingga %2$s.</string>
     <string name="onboarding_note_free">Ekspor pertama Anda gratis dan mencakup 7 hari terakhir.</string>
+    <string name="onboarding_note_free_setup">Menyimpan catatan ini gratis, dan Anda mendapat satu ekspor gratis lagi setelah penyiapan.</string>
     <string name="onboarding_note_finish">Selesaikan penyiapan</string>
     <string name="onboarding_note_finish_fine">Ekspor gratis Anda tidak terpakai sampai ada data untuk ditulis.</string>
     <string name="onboarding_note_choose_folder">Pilih folder untuk menyimpan</string>

@@ -776,6 +776,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$sから%2$sまでを含みます。</string>
     <string name="onboarding_note_free">最初の書き出しは無料で、過去7日間が含まれます。</string>
+    <string name="onboarding_note_free_setup">これらのノートの保存は無料です。設定後にもう1回無料で書き出せます。</string>
     <string name="onboarding_note_finish">設定を完了</string>
     <string name="onboarding_note_finish_fine">書き込むデータができるまで、無料書き出しは使用されません。</string>
     <string name="onboarding_note_choose_folder">保存先のフォルダを選択</string>

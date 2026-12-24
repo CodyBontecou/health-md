@@ -879,6 +879,7 @@
     </plurals>
     <string name="onboarding_note_range">Include perioada %1$s – %2$s.</string>
     <string name="onboarding_note_free">Primul export este gratuit și include ultimele 7 zile.</string>
+    <string name="onboarding_note_free_setup">Salvarea acestor note este gratuită și mai ai un export gratuit după configurare.</string>
     <string name="onboarding_note_finish">Finalizează configurarea</string>
     <string name="onboarding_note_finish_fine">Exportul gratuit rămâne nefolosit până când există date de scris.</string>
     <string name="onboarding_note_choose_folder">Alege un dosar pentru salvare</string>

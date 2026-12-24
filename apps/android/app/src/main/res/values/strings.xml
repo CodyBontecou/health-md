@@ -923,6 +923,7 @@
     </plurals>
     <string name="onboarding_note_range">Includes %1$s through %2$s.</string>
     <string name="onboarding_note_free">Your first export is free and includes the past 7 days.</string>
+    <string name="onboarding_note_free_setup">Saving these notes is free, and you get one more free export after setup.</string>
     <string name="onboarding_note_finish">Finish setup</string>
     <string name="onboarding_note_finish_fine">Your free export stays unused until there’s data to write.</string>
     <string name="onboarding_note_choose_folder">Choose a folder to save</string>
