@@ -2,6 +2,8 @@ Health.md family beta: myself.md as a destination
 
 This build sends your Health.md data to myself.md, using the real myself.md service. Anything it sends is your own health data and stays on your myself.md account.
 
+Before you start: open the myself.md invite email, sign in on myself.md in your web browser, and accept the family invite. Do this before you connect from the app, or the app will say a paid plan is required.
+
 Please try:
 1. Automations: add myself.md as a destination and tap Connect to myself.md. Sign in with your myself.md account.
 2. Run the automation once with Run now. Check that the day shows up on myself.md.
