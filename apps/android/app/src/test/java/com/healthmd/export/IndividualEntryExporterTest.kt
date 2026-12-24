@@ -351,12 +351,10 @@ class IndividualEntryExporterTest {
         assertThat(note).contains("route_points: 2\nroute_file: \"$sidecarName\"\n")
         // Byte-for-byte what Apple's JSONSerialization(.sortedKeys, .withoutEscapingSlashes) writes
         // for the same points (altitude/horizontalAccuracy only; Health Connect has no speed/course).
-        assertThat(sidecar).isEqualTo(
-            """{"point_count":2,"route":[""" +
-                """{"altitude":12,"horizontalAccuracyMeters":4.5,"latitude":21.3069,"longitude":-157.8583,"timestamp":"2026-08-27T21:00:00Z"},""" +
-                """{"latitude":21.3071,"longitude":-157.8581,"timestamp":"2026-08-27T21:00:05Z"}""" +
-                """],"schema":"healthmd.workout_route","schema_version":1}""",
-        )
+        val fixture = generateSequence(java.io.File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
+            .map { java.io.File(it, "packages/contracts/individual-entry-filenames/fixtures/workout-route-sidecar.route.json") }
+            .first { it.isFile }
+        assertThat(sidecar.encodeToByteArray()).isEqualTo(fixture.readBytes())
     }
 
     @Test
