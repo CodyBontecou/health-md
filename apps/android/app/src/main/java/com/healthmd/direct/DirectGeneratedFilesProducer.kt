@@ -317,11 +317,12 @@ class DirectGeneratedFilesProducer private constructor(
             settings = settings.individualTracking,
             customization = settings.formatCustomization,
         ).map { (path, content) ->
+            val sidecar = IndividualEntryExporter.isRouteSidecar(path)
             PlannedContent(
                 relativePath = path,
                 bytes = content.encodeToByteArray(),
-                format = ArtifactFormat.MARKDOWN,
-                writeMode = settings.writeMode.toProtocolMode(markdown = true),
+                format = if (sidecar) ArtifactFormat.JSON else ArtifactFormat.MARKDOWN,
+                writeMode = if (sidecar) FileWriteMode.OVERWRITE else settings.writeMode.toProtocolMode(markdown = true),
             )
         }
     }
