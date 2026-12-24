@@ -8,6 +8,11 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.5]
+
+### Changed
+- On iPhone and iPad, the notes saved during setup no longer use up your free export, so you still have one afterwards.
+
 ## [4.1.4] - 2026-12-24
 
 ### Fixed
