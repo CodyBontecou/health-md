@@ -550,6 +550,33 @@ class SharedSetupV2CodecMapperTest {
         assertTrue(codec.decode(codec.encode(mappedFixture().document)) is SharedSetupVersionedDecodeResult.Valid)
     }
 
+    @Test
+    fun `daily notes only maps to the Apple extension only flag on export`() {
+        val settings = ExportSettings.newInstallDefaults().copy(
+            dailyNoteInjection = com.healthmd.domain.model.DailyNoteInjectionSettings(
+                enabled = true,
+                dailyNotesOnly = true,
+            ),
+        )
+        val notesOnly = profile("notes-only-1", "Notes only", settings, ExportTarget.DEVICE_FOLDER)
+        val exported = mapper.export(
+            profiles = listOf(notesOnly),
+            activeProfileId = notesOnly.id,
+            schedules = emptyList(),
+            appVersion = APP_VERSION,
+            preservedAppleExtensionsByProfileId = mapOf(notesOnly.id to APPLE_ARCHIVE_EXTENSION),
+        )
+        assertEquals(true, exported.profiles.single().platformExtensions.apple?.dailyNotes?.only)
+        // Without a preserved Apple extension nothing is fabricated: Apple-only fields are unknown.
+        val bare = mapper.export(
+            profiles = listOf(notesOnly),
+            activeProfileId = notesOnly.id,
+            schedules = emptyList(),
+            appVersion = APP_VERSION,
+        )
+        assertNull(bare.profiles.single().platformExtensions.apple)
+    }
+
     private fun mappedFixture(): MappedFixture {
         val minimalFrontmatter = FrontmatterConfiguration(
             fields = emptyList(),

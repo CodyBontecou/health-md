@@ -231,6 +231,10 @@ data class ExportSettings(
     val dailyNotesOnlyModeEnabled: Boolean
         get() = exportMode != ExportMode.RAW_SNAPSHOT && dailyNoteInjection.dailyNotesOnlyModeEnabled
 
+    /** Files written per exported day for history counts: one daily note in Daily notes only mode. */
+    val estimatedFilesPerDay: Int
+        get() = if (dailyNotesOnlyModeEnabled) 1 else selectedExportFormats.size
+
     fun normalized(): ExportSettings = copy(rawSnapshot = rawSnapshot.normalized())
 
     fun effectiveDataTypeSelection(): DataTypeSelection =

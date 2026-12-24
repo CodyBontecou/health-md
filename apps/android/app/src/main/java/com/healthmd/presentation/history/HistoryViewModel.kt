@@ -270,7 +270,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     private fun estimatedFileCount(successCount: Int, settings: ExportSettings): Int =
-        successCount * settings.selectedExportFormats.size
+        successCount * settings.estimatedFilesPerDay
 }
 
 sealed interface HistoryUiMessage {

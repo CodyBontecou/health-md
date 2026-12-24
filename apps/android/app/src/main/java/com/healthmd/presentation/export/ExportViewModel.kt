@@ -1068,7 +1068,7 @@ class ExportViewModel @Inject constructor(
     }
 
     private fun estimatedFileCount(successCount: Int, settings: ExportSettings): Int =
-        successCount * settings.selectedExportFormats.size
+        successCount * settings.estimatedFilesPerDay
 
     private fun ExportResult.withoutProducerDiagnostics(): ExportResult = copy(
         failedDateDetails = failedDateDetails.map { it.copy(errorDetails = null) },

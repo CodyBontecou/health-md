@@ -49,12 +49,8 @@ object ExportProfileOverlapDetector {
     ): List<String> {
         val subject = identities.firstOrNull { it.profileId == profileId } ?: return emptyList()
         val subjectRoot = subject.destinationRootKey ?: return emptyList()
-        if (subject.settings.selectedExportFormats.isEmpty()) return emptyList()
-
-        val subjectPaths = renderedRelativePaths(
-            settings = subject.settings,
-            formats = subject.settings.selectedExportFormats,
-        )
+        val subjectNotesOnly = subject.settings.dailyNotesOnlyModeEnabled
+        if (subject.settings.selectedExportFormats.isEmpty() && !subjectNotesOnly) return emptyList()
 
         return identities.asSequence()
             .filter { it.profileId != profileId }
@@ -62,10 +58,19 @@ object ExportProfileOverlapDetector {
             .mapNotNull { other ->
                 val otherRoot = other.destinationRootKey ?: return@mapNotNull null
                 if (normalizedRoot(otherRoot) != normalizedRoot(subjectRoot)) return@mapNotNull null
-                if (other.settings.selectedExportFormats.isEmpty()) return@mapNotNull null
+                val otherNotesOnly = other.settings.dailyNotesOnlyModeEnabled
+                if (other.settings.selectedExportFormats.isEmpty() && !otherNotesOnly) return@mapNotNull null
+                // Daily notes only profiles write just the daily note; compare it with whatever
+                // the other profile writes at that path (its own daily note or a Markdown aggregate).
+                if (subjectNotesOnly || otherNotesOnly) {
+                    val subjectPaths = outputPaths(subject.settings)
+                    val otherPaths = outputPaths(other.settings)
+                    return@mapNotNull if (subjectPaths.any { it in otherPaths }) other.name else null
+                }
                 val sharedFormats = subject.settings.selectedExportFormats intersect
                     other.settings.selectedExportFormats
                 if (sharedFormats.isEmpty()) return@mapNotNull null
+                val subjectPaths = renderedRelativePaths(subject.settings, subject.settings.selectedExportFormats)
                 val otherPaths = renderedRelativePaths(
                     settings = other.settings,
                     formats = sharedFormats,
@@ -159,6 +164,16 @@ object ExportProfileOverlapDetector {
     ): Set<String> = SAMPLE_DATES.flatMap { date ->
         formats.map { format -> settings.aggregateRelativePath(date, format) }
     }.toSet()
+
+    /** Every relative path a run writes, honoring Daily notes only (daily note only, no aggregates). */
+    private fun outputPaths(settings: ExportSettings): Set<String> {
+        val aggregates = if (settings.dailyNotesOnlyModeEnabled) emptySet()
+        else renderedRelativePaths(settings, settings.selectedExportFormats)
+        val notes = if (settings.dailyNoteInjection.enabled) {
+            SAMPLE_DATES.map { settings.dailyNoteInjection.resolvedPath(it) }.toSet()
+        } else emptySet()
+        return aggregates + notes
+    }
 
     private fun normalizedRoot(root: String): String = root.trim().lowercase()
 }

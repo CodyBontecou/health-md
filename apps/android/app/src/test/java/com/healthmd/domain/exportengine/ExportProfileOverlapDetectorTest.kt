@@ -63,6 +63,32 @@ class ExportProfileOverlapDetectorTest {
     )
 
     @Test
+    fun `daily notes only profile with cleared formats still overlaps on the daily note`() {
+        val notesOnly = settings(formats = emptySet()).copy(
+            dailyNoteInjection = com.healthmd.domain.model.DailyNoteInjectionSettings(
+                enabled = true, dailyNotesOnly = true, folderPath = "Daily",
+            ),
+        )
+        val other = notesOnly.copy(exportFormats = setOf(ExportFormat.MARKDOWN))
+        val a = identity("a", "Alpha", root = "content://tree/health", settings = notesOnly)
+        val b = identity("b", "Beta", root = "content://tree/health", settings = other)
+        assertEquals(listOf("Beta"), ExportProfileOverlapDetector.overlappingProfileNames("a", listOf(a, b)))
+        assertEquals(listOf("Alpha"), ExportProfileOverlapDetector.overlappingProfileNames("b", listOf(a, b)))
+    }
+
+    @Test
+    fun `daily notes only profile does not overlap a profile writing different files`() {
+        val notesOnly = settings(formats = emptySet()).copy(
+            dailyNoteInjection = com.healthmd.domain.model.DailyNoteInjectionSettings(
+                enabled = true, dailyNotesOnly = true, folderPath = "Daily",
+            ),
+        )
+        val a = identity("a", "Alpha", root = "content://tree/health", settings = notesOnly)
+        val b = identity("b", "Beta", root = "content://tree/health", settings = settings(folderStructure = "Elsewhere"))
+        assertTrue(ExportProfileOverlapDetector.overlappingProfileNames("a", listOf(a, b)).isEmpty())
+    }
+
+    @Test
     fun `identical settings and root overlap`() {
         val first = identity("a", "Alpha", root = "content://tree/health", settings = settings())
         val second = identity("b", "Beta", root = "content://tree/health", settings = settings())
