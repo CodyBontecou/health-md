@@ -553,12 +553,13 @@ class SharedSetupV2CodecMapperTest {
     @Test
     fun `daily notes only maps to the Apple extension only flag on export`() {
         val settings = ExportSettings.newInstallDefaults().copy(
+            metricSelection = MetricSelectionState(setOf("steps")),
             dailyNoteInjection = com.healthmd.domain.model.DailyNoteInjectionSettings(
                 enabled = true,
                 dailyNotesOnly = true,
             ),
         )
-        val notesOnly = profile("notes-only-1", "Notes only", settings, ExportTarget.DEVICE_FOLDER)
+        val notesOnly = profile(PROFILE_ALPHA_ID, "Notes only", settings, ExportTarget.DEVICE_FOLDER)
         val exported = mapper.export(
             profiles = listOf(notesOnly),
             activeProfileId = notesOnly.id,
