@@ -40,7 +40,7 @@ Each automation can send its days to myself.md as records.
 
 ## Setup and use
 
-Release builds always use `https://myself.md`. For end-to-end tests, debug and e2e builds can point at a staging Worker with synthetic data:
+Release builds always use `https://myself.md`, enforced three times: a release task given `-PMYSELFMD_BASE_URL` fails the build, the release variants get `MYSELFMD_BASE_URL` forced to production, and `MyselfMdService.resolveBaseUrl` ignores the configured URL when `BUILD_TYPE` is `release` (`MyselfMdApiTest`). For end-to-end tests, debug and e2e builds can point at a staging Worker with synthetic data:
 
 ```sh
 ./gradlew :app:assemblePlayE2e -PMYSELFMD_BASE_URL=https://<staging host>
