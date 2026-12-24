@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Sådan ser en</string>
     <string name="onboarding_note_sample_title_accent">note ud</string>
     <string name="onboarding_note_sample_no_data">Eksempeldata. Rigtige noter bruger dine Health Connect-data.</string>
+    <string name="onboarding_note_no_data_help">Der er endnu ingen sundhedsdata fra de seneste 7 dage. Slå synkronisering med Health Connect til i din ur- eller sundhedsapp, og tjek igen.</string>
+    <string name="onboarding_note_check_again">Tjek igen</string>
+    <string name="onboarding_note_connect_guide">Sådan forbinder du</string>
     <string name="onboarding_note_sample_no_access">Eksempeldata. Forbind Health Connect for at se dine egne noter.</string>
     <string name="onboarding_note_sample_badge">Eksempel</string>
     <string name="onboarding_note_chart_sleep">Søvn</string>

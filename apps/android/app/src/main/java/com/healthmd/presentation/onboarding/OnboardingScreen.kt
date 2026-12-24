@@ -5,7 +5,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -18,6 +20,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -113,13 +116,14 @@ fun OnboardingScreen(
         }
     }
 
+    val uriHandler = LocalUriHandler.current
     var advanceAfterFolder by remember { mutableStateOf(true) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let { viewModel.onFolderSelected(it, advance = advanceAfterFolder) }
     }
     val pickFolder: (Boolean) -> Unit = { advance ->
         advanceAfterFolder = advance
-        runCatching { folderPicker.launch(null) }
+        runCatching { folderPicker.launch(documentsFolder()) }
     }
 
     // Google Drive (PR #138): privacy disclosure → Google consent + folder Picker → bind. The
@@ -354,6 +358,8 @@ fun OnboardingScreen(
                     }
                 },
                 onContinueWithoutSaving = viewModel::continueWithoutSaving,
+                onCheckAgain = { viewModel.loadFirstNote() },
+                onOpenGuide = { runCatching { uriHandler.openUri(CONNECT_GUIDE_URL) } },
                 onBack = { viewModel.back() },
             )
             OnboardingStep.DAILY -> {
@@ -399,6 +405,12 @@ fun OnboardingScreen(
 }
 
 private const val SAVE_START_TIMEOUT_MS = 15_000L
+
+/** Where the picker opens on a new phone: Android refuses the storage root it would show otherwise. */
+private fun documentsFolder(): Uri =
+    DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
+
+private const val CONNECT_GUIDE_URL = "https://healthmd.app/blog/what-is-health-connect/"
 
 /** Chooses the First note primary action from the preview, destination and access. */
 internal fun firstNoteAction(state: OnboardingUiState, exportState: ExportUiState): FirstNoteAction {

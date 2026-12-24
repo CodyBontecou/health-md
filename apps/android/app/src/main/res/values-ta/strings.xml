@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">குறிப்பு</string>
     <string name="onboarding_note_sample_title_accent">இப்படித் தோன்றும்</string>
     <string name="onboarding_note_sample_no_data">மாதிரித் தரவு. உண்மையான குறிப்புகள் உங்கள் Health Connect பதிவுகளைப் பயன்படுத்தும்.</string>
+    <string name="onboarding_note_no_data_help">கடந்த 7 நாட்களுக்கான உடல்நலப் பதிவுகள் இன்னும் இல்லை. உங்கள் வாட்ச் அல்லது உடல்நலச் செயலியில் Health Connect ஒத்திசைவை இயக்கி, மீண்டும் சரிபார்க்கவும்.</string>
+    <string name="onboarding_note_check_again">மீண்டும் சரிபார்</string>
+    <string name="onboarding_note_connect_guide">இணைப்பது எப்படி</string>
     <string name="onboarding_note_sample_no_access">மாதிரித் தரவு. உங்கள் சொந்தக் குறிப்புகளைப் பார்க்க Health Connect ஐ இணைக்கவும்.</string>
     <string name="onboarding_note_sample_badge">மாதிரி</string>
     <string name="onboarding_note_chart_sleep">உறக்கம்</string>

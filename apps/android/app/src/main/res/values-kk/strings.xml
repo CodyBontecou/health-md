@@ -770,6 +770,9 @@
     <string name="onboarding_note_sample_title_lead">Жазба</string>
     <string name="onboarding_note_sample_title_accent">осындай болып көрінеді</string>
     <string name="onboarding_note_sample_no_data">Үлгі деректер. Нақты жазбалар Health Connect жазбаларыңызды пайдаланады.</string>
+    <string name="onboarding_note_no_data_help">Соңғы 7 күннің денсаулық жазбалары әлі жоқ. Сағат немесе денсаулық қолданбаңызда Health Connect синхрондауын қосып, қайта тексеріңіз.</string>
+    <string name="onboarding_note_check_again">Қайта тексеру</string>
+    <string name="onboarding_note_connect_guide">Қалай қосуға болады</string>
     <string name="onboarding_note_sample_no_access">Үлгі деректер. Өз жазбаларыңызды көру үшін Health Connect-ке қосылыңыз.</string>
     <string name="onboarding_note_sample_badge">Үлгі</string>
     <string name="onboarding_note_chart_sleep">Ұйқы</string>

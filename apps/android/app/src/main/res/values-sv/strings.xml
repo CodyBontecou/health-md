@@ -575,6 +575,9 @@
     <string name="onboarding_note_sample_title_lead">Så här ser en</string>
     <string name="onboarding_note_sample_title_accent">anteckning ut</string>
     <string name="onboarding_note_sample_no_data">Exempeldata. Riktiga anteckningar använder dina Health Connect-poster.</string>
+    <string name="onboarding_note_no_data_help">Det finns inga hälsodata från de senaste 7 dagarna än. Slå på synkronisering med Health Connect i din klock- eller hälsoapp och kontrollera igen.</string>
+    <string name="onboarding_note_check_again">Kontrollera igen</string>
+    <string name="onboarding_note_connect_guide">Så ansluter du</string>
     <string name="onboarding_note_sample_no_access">Exempeldata. Anslut Health Connect för att se dina egna anteckningar.</string>
     <string name="onboarding_note_sample_badge">Exempel</string>
     <string name="onboarding_note_chart_sleep">Sömn</string>

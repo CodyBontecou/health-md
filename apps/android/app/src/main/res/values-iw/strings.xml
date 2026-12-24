@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">כך נראה</string>
     <string name="onboarding_note_sample_title_accent">פתק</string>
     <string name="onboarding_note_sample_no_data">נתוני דוגמה. פתקים אמיתיים ישתמשו ברשומות Health Connect שלכם.</string>
+    <string name="onboarding_note_no_data_help">עדיין אין רשומות בריאות מ-7 הימים האחרונים. הפעילו סנכרון עם Health Connect באפליקציית השעון או הבריאות שלכם, ואז בדקו שוב.</string>
+    <string name="onboarding_note_check_again">בדיקה חוזרת</string>
+    <string name="onboarding_note_connect_guide">איך מתחברים</string>
     <string name="onboarding_note_sample_no_access">נתוני דוגמה. התחברו אל Health Connect כדי לראות את הפתקים שלכם.</string>
     <string name="onboarding_note_sample_badge">דוגמה</string>
     <string name="onboarding_note_chart_sleep">שינה</string>

@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">筆記的</string>
     <string name="onboarding_note_sample_title_accent">樣子如下</string>
     <string name="onboarding_note_sample_no_data">範例資料。實際筆記將使用您的 Health Connect 記錄。</string>
+    <string name="onboarding_note_no_data_help">過去 7 天還沒有健康記錄。請在手錶應用程式或健康應用程式中開啟 Health Connect 同步,然後重新檢查。</string>
+    <string name="onboarding_note_check_again">重新檢查</string>
+    <string name="onboarding_note_connect_guide">如何連接</string>
     <string name="onboarding_note_sample_no_access">範例資料。連結 Health Connect 即可查看您自己的筆記。</string>
     <string name="onboarding_note_sample_badge">範例</string>
     <string name="onboarding_note_chart_sleep">睡眠</string>

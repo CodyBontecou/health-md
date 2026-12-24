@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Đây là</string>
     <string name="onboarding_note_sample_title_accent">giao diện một ghi chú</string>
     <string name="onboarding_note_sample_no_data">Dữ liệu mẫu. Ghi chú thực tế sẽ dùng dữ liệu Health Connect của bạn.</string>
+    <string name="onboarding_note_no_data_help">Chưa có dữ liệu sức khỏe nào trong 7 ngày qua. Hãy bật đồng bộ Health Connect trong ứng dụng đồng hồ hoặc sức khỏe của bạn, rồi kiểm tra lại.</string>
+    <string name="onboarding_note_check_again">Kiểm tra lại</string>
+    <string name="onboarding_note_connect_guide">Cách kết nối</string>
     <string name="onboarding_note_sample_no_access">Dữ liệu mẫu. Hãy kết nối Health Connect để xem ghi chú của riêng bạn.</string>
     <string name="onboarding_note_sample_badge">Mẫu</string>
     <string name="onboarding_note_chart_sleep">Giấc ngủ</string>

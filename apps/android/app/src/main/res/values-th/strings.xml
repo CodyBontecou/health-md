@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">นี่คือหน้าตาของ</string>
     <string name="onboarding_note_sample_title_accent">โน้ต</string>
     <string name="onboarding_note_sample_no_data">ข้อมูลตัวอย่าง โน้ตจริงจะใช้บันทึก Health Connect ของคุณ</string>
+    <string name="onboarding_note_no_data_help">ยังไม่มีบันทึกสุขภาพในช่วง 7 วันที่ผ่านมา เปิดการซิงค์กับ Health Connect ในแอปนาฬิกาหรือแอปสุขภาพของคุณ แล้วตรวจสอบอีกครั้ง</string>
+    <string name="onboarding_note_check_again">ตรวจสอบอีกครั้ง</string>
+    <string name="onboarding_note_connect_guide">วิธีเชื่อมต่อ</string>
     <string name="onboarding_note_sample_no_access">ข้อมูลตัวอย่าง เชื่อมต่อ Health Connect เพื่อดูโน้ตของคุณเอง</string>
     <string name="onboarding_note_sample_badge">ตัวอย่าง</string>
     <string name="onboarding_note_chart_sleep">การนอนหลับ</string>
