@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Pokaż sformatowaną notatkę</string>
     <string name="onboarding_note_range">Obejmuje okres od %1$s do %2$s.</string>
     <string name="onboarding_note_free">Pierwszy eksport jest bezpłatny i obejmuje ostatnie 7 dni.</string>
+    <string name="onboarding_note_free_setup">Zapisanie tych notatek jest bezpłatne, a po konfiguracji masz jeszcze jeden bezpłatny eksport.</string>
     <string name="onboarding_note_finish">Zakończ konfigurację</string>
     <string name="onboarding_note_finish_fine">Bezpłatny eksport pozostanie niewykorzystany, dopóki nie będzie danych do zapisania.</string>
     <string name="onboarding_note_choose_folder">Wybierz folder do zapisu</string>

@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Vis formateret note</string>
     <string name="onboarding_note_range">Omfatter %1$s til og med %2$s.</string>
     <string name="onboarding_note_free">Din første eksport er gratis og omfatter de seneste 7 dage.</string>
+    <string name="onboarding_note_free_setup">Det er gratis at gemme disse noter, og du får én gratis eksport mere efter opsætningen.</string>
     <string name="onboarding_note_finish">Afslut opsætning</string>
     <string name="onboarding_note_finish_fine">Din gratis eksport forbliver ubrugt, indtil der er data at skrive.</string>
     <string name="onboarding_note_choose_folder">Vælg en mappe at gemme i</string>

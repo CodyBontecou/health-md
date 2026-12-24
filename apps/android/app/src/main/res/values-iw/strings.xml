@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">הצגת הפתק המעוצב</string>
     <string name="onboarding_note_range">כולל מ-%1$s עד %2$s.</string>
     <string name="onboarding_note_free">הייצוא הראשון שלכם בחינם וכולל את 7 הימים האחרונים.</string>
+    <string name="onboarding_note_free_setup">שמירת הפתקים האלה חינמית, ותקבלו ייצוא חינמי נוסף אחרי ההגדרה.</string>
     <string name="onboarding_note_finish">סיום ההגדרה</string>
     <string name="onboarding_note_finish_fine">הייצוא החינמי שלכם נשאר ללא שימוש עד שיהיו נתונים לכתיבה.</string>
     <string name="onboarding_note_choose_folder">בחרו תיקייה לשמירה</string>

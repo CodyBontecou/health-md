@@ -776,6 +776,7 @@
     </plurals>
     <string name="onboarding_note_range">包含 %1$s 至 %2$s。</string>
     <string name="onboarding_note_free">你的首次导出免费，包含过去 7 天。</string>
+    <string name="onboarding_note_free_setup">保存这些笔记是免费的，完成设置后你还可以再免费导出一次。</string>
     <string name="onboarding_note_finish">完成设置</string>
     <string name="onboarding_note_finish_fine">在有数据可写入之前，你的免费导出不会被使用。</string>
     <string name="onboarding_note_choose_folder">选择要保存到的文件夹</string>

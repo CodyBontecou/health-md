@@ -12,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.healthmd.R
 import com.healthmd.data.health.HealthConnectIntentLauncher
 import com.healthmd.data.health.HealthConnectLaunchResult
 import com.healthmd.data.health.HealthConnectManager
@@ -233,7 +235,8 @@ fun OnboardingScreen(
     }
 
     // Onboarding's save is an ordinary manual export of the seven days: the export view model
-    // applies paid access / the one free export, history and accounting exactly as Export now.
+    // applies paid access, history and accounting as Export now, except that first-run setup's
+    // save doesn't use the one free export.
     var saveRequested by rememberSaveable { mutableStateOf(false) }
     var sawExporting by remember { mutableStateOf(false) }
     var saveFailed by rememberSaveable { mutableStateOf(false) }
@@ -273,7 +276,7 @@ fun OnboardingScreen(
             exportViewModel.dismissResult()
             exportViewModel.setDateRange(days.first().date, days.last().date)
             saveRequested = true
-            exportViewModel.startExport()
+            exportViewModel.startExport(fromSetup = true)
         }
     }
 
@@ -346,6 +349,7 @@ fun OnboardingScreen(
                 selectedDay = state.selectedDay,
                 showRaw = state.showRaw,
                 action = firstNoteAction,
+                freeNote = firstNoteFreeText(state),
                 isSaving = saveRequested,
                 saveFailed = saveFailed,
                 onSelectDay = viewModel::selectDay,
@@ -411,6 +415,14 @@ private fun documentsFolder(): Uri =
     DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
 
 private const val CONNECT_GUIDE_URL = "https://healthmd.app/blog/what-is-health-connect/"
+
+/** What saving costs, or null with paid access, where nothing is counted. */
+@StringRes
+internal fun firstNoteFreeText(state: OnboardingUiState): Int? = when {
+    state.hasPaidAccess -> null
+    state.setupExportAvailable -> R.string.onboarding_note_free_setup
+    else -> R.string.onboarding_note_free
+}
 
 /** Chooses the First note primary action from the preview, destination and access. */
 internal fun firstNoteAction(state: OnboardingUiState, exportState: ExportUiState): FirstNoteAction {

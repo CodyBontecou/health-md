@@ -898,6 +898,7 @@
     </plurals>
     <string name="onboarding_note_range">З %1$s по %2$s включно.</string>
     <string name="onboarding_note_free">Перший експорт безкоштовний і охоплює останні 7 днів.</string>
+    <string name="onboarding_note_free_setup">Збереження цих нотаток безкоштовне, а після налаштування ви матимете ще один безкоштовний експорт.</string>
     <string name="onboarding_note_finish">Завершити налаштування</string>
     <string name="onboarding_note_finish_fine">Безкоштовний експорт не буде використано, доки не з’являться дані для запису.</string>
     <string name="onboarding_note_choose_folder">Виберіть папку для збереження</string>

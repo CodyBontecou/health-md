@@ -879,6 +879,7 @@
     </plurals>
     <string name="onboarding_note_range">Du %1$s au %2$s inclus.</string>
     <string name="onboarding_note_free">Votre première exportation est gratuite et couvre les 7 derniers jours.</string>
+    <string name="onboarding_note_free_setup">L’enregistrement de ces notes est gratuit, et vous aurez encore une exportation gratuite après la configuration.</string>
     <string name="onboarding_note_finish">Terminer la configuration</string>
     <string name="onboarding_note_finish_fine">Votre exportation gratuite reste disponible jusqu’à ce qu’il y ait des données à écrire.</string>
     <string name="onboarding_note_choose_folder">Choisissez un dossier d’enregistrement</string>

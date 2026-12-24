@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Xem ghi chú đã định dạng</string>
     <string name="onboarding_note_range">Bao gồm từ %1$s đến %2$s.</string>
     <string name="onboarding_note_free">Lần xuất đầu tiên của bạn là miễn phí và bao gồm 7 ngày qua.</string>
+    <string name="onboarding_note_free_setup">Lưu các ghi chú này là miễn phí, và bạn có thêm một lượt xuất miễn phí sau khi thiết lập.</string>
     <string name="onboarding_note_finish">Hoàn tất thiết lập</string>
     <string name="onboarding_note_finish_fine">Lượt xuất miễn phí của bạn vẫn chưa dùng cho đến khi có dữ liệu để ghi.</string>
     <string name="onboarding_note_choose_folder">Chọn thư mục để lưu</string>
