@@ -227,11 +227,14 @@ final class MyselfMdConnector {
         )
         self.purchaseProof = purchaseProof ?? {
             if MyselfMdTestServer.answersLocally { return .transaction(jws: "synthetic.jws.test") }
+            #if DEBUG
             // Debug builds pointed at staging: staging doesn't verify App Store
             // receipts, it takes a test purchase of the app's own product.
+            // Release builds can't send a test purchase at all.
             if !MyselfMdService.usesProductionServer {
                 return .test(productID: HealthMdPurchaseOption.individual.productID, reference: "healthmd-ios-debug")
             }
+            #endif
             return try await MyselfMdPurchaseProofProvider.currentProof()
         }
     }
