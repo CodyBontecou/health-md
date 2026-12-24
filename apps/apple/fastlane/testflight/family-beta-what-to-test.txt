@@ -1,0 +1,12 @@
+Health.md family beta: myself.md as a destination
+
+This build sends your Health.md data to myself.md, using the real myself.md service. Anything it sends is your own health data and stays on your myself.md account.
+
+Please try:
+1. Automations: add myself.md as a destination and tap Connect to myself.md. Sign in with your myself.md account.
+2. Run the automation once with Run now. Check that the day shows up on myself.md.
+3. Optional: turn on "Also send history from" and pick a date. Earlier days are sent newest first over the next runs.
+4. Leave it running for a few days. Recent runs lists each run. If a run fails (storage full, signed out, older than your history limit), it says why and how to fix it. Tell us if the fix didn't work.
+5. Removing the destination stops sending. What's already on myself.md stays there.
+
+Please report anything confusing, any failed run you couldn't fix, and any day that's missing or wrong on myself.md. Use TestFlight's feedback (take a screenshot) or reply to the invite email. Leave health values out of screenshots you send.

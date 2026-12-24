@@ -8,7 +8,9 @@
 #   weekly App Store release uses (4.1.x and up on main);
 # - the app binary is a Release build that can only talk to production myself.md:
 #   the Debug-only server override (MYSELFMD_SERVER) and the UI-test scenarios
-#   are compiled out, no staging host is present, and https://myself.md is.
+#   are compiled out, the myself.md staging Worker host is absent (Health.md's own
+#   production Workers also live on costream.workers.dev, so only that host is
+#   checked), and https://myself.md is present.
 # Reads only the archive; changes nothing.
 set -euo pipefail
 
@@ -37,7 +39,7 @@ while IFS= read -r -d '' plist; do
 done < <(find "$APP" -mindepth 2 -name Info.plist \( -path '*.appex/Info.plist' -o -path '*.app/Info.plist' \) -print0)
 
 STRINGS=$(strings -a "$BIN")
-for forbidden in MYSELFMD_SERVER UITEST_MYSELFMD_SCENARIO myself-md-staging costream.workers.dev healthmd-ios-debug; do
+for forbidden in MYSELFMD_SERVER UITEST_MYSELFMD_SCENARIO myself-md-staging healthmd-ios-debug; do
   if grep -qF "$forbidden" <<<"$STRINGS"; then
     fail "app binary contains '$forbidden': not a production-only Release build"
   fi
