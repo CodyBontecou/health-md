@@ -105,6 +105,10 @@
     <string name="widget_state_no_activity_data">No activity data</string>
     <string name="widget_state_no_heart_data">No heart data</string>
     <string name="widget_state_no_sleep_data">No sleep data</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Archive has %1$d gap this week. Tap to backfill.</item>
+        <item quantity="other">Archive has %1$d gaps this week. Tap to backfill.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Updated %1$s minute ago</item>
         <item quantity="other">Updated %1$s minutes ago</item>

@@ -69,6 +69,10 @@
     <string name="widget_state_no_activity_data">Geen activiteitsgegevens</string>
     <string name="widget_state_no_heart_data">Geen hartslaggegevens</string>
     <string name="widget_state_no_sleep_data">Geen slaapgegevens</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Het archief heeft deze week %1$d hiaat. Tik om aan te vullen.</item>
+        <item quantity="other">Het archief heeft deze week %1$d hiaten. Tik om aan te vullen.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s minuut geleden bijgewerkt</item>
         <item quantity="other">%1$s minuten geleden bijgewerkt</item>

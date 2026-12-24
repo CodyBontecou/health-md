@@ -424,6 +424,12 @@
     <string name="widget_state_no_activity_data">Немає даних про активність</string>
     <string name="widget_state_no_heart_data">Немає даних про серце</string>
     <string name="widget_state_no_sleep_data">Немає даних про сон</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">В архіві %1$d пропуск за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="few">В архіві %1$d пропуски за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="many">В архіві %1$d пропусків за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="other">В архіві %1$d пропуску за цей тиждень. Торкніться, щоб заповнити.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Оновлено %1$s хвилину тому</item>
         <item quantity="few">Оновлено %1$s хвилини тому</item>

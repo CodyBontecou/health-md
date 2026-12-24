@@ -86,6 +86,9 @@
     <string name="widget_state_no_activity_data">アクティビティデータがありません</string>
     <string name="widget_state_no_heart_data">心拍データがありません</string>
     <string name="widget_state_no_sleep_data">睡眠データがありません</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="other">今週のアーカイブに%1$d日分の欠けがあります。タップして補完します。</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="other">%1$s分前に更新</item>
     </plurals>

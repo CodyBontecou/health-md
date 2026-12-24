@@ -89,6 +89,10 @@
     <string name="widget_state_no_activity_data">कोई गतिविधि डेटा नहीं</string>
     <string name="widget_state_no_heart_data">कोई हृदय डेटा नहीं</string>
     <string name="widget_state_no_sleep_data">कोई नींद डेटा नहीं</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">इस सप्ताह आर्काइव में %1$d अंतराल है। भरने के लिए टैप करें।</item>
+        <item quantity="other">इस सप्ताह आर्काइव में %1$d अंतराल हैं। भरने के लिए टैप करें।</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s मिनट पहले अपडेट किया गया</item>
         <item quantity="other">%1$s मिनट पहले अपडेट किया गया</item>
