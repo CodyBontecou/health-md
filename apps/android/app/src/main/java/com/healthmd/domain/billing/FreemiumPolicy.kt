@@ -5,8 +5,8 @@ import java.time.ZoneOffset
 
 /**
  * Shared access rules mirrored from the iOS PurchaseManager.
- * The first export is free, and on Android the notes saved by first-run setup don't count as it
- * (owner decision 2026-12-24; iOS still counts them). Trials remain store-backed subscription entitlements.
+ * The first export is free, and the notes saved by first-run setup don't count as it
+ * (owner decision 2026-12-24). Trials remain store-backed subscription entitlements.
  * Historical counters and legacy unlock decisions remain migration-compatible.
  */
 object FreemiumPolicy {

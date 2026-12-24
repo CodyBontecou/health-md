@@ -65,6 +65,9 @@ final class PurchaseManager: ObservableObject {
     func setFreeExportsUsed(_ count: Int) {}
     func recordExportUse(offerGuidance: Bool = true) {}
     func recordExportUse(jobID: UUID) throws {}
+    var setupExportAvailable: Bool { false }
+    func recordSetupExportUse(jobID: UUID? = nil) throws {}
+    func closeSetupExport() {}
     func loadProductsIfNeeded(force: Bool = false) async {}
     func purchase(
         _ option: HealthMdPurchaseOption = .individual,
@@ -278,6 +281,11 @@ final class PurchaseManager: ObservableObject {
     // newly recorded scheduled jobs share one durable, migration-free ledger.
     private let durableExportUseIDsKey          = "directExportUseIDs"
     private var uiTestExportUses = 0
+    /// Written once, when first-run setup saves its notes (the job ID, or "closed") or finishes.
+    /// `hasCompletedOnboarding` can't serve: replaying setup clears it.
+    private let setupExportClosedKey           = "setupExportClosed.v1"
+    private static let setupExportClosedMarker = "closed"
+    private var uiTestSetupExportClosed = TestMode.hasCompletedOnboarding
     private let serverVerifiedLegacyKey        = "serverVerifiedLegacy"
     private let serverVerificationAttemptedKey = "serverVerificationAttempted"
     /// Last entitlement confirmed by StoreKit or legacy verification. Read only
@@ -316,6 +324,15 @@ final class PurchaseManager: ObservableObject {
     /// True when the user still has free exports left.
     var canExportFree: Bool {
         freeExportsRemaining > 0
+    }
+
+    /// True while first-run setup may save its notes without using the free export. Once per
+    /// device: a finished or replayed setup never gets it back, and neither does an install that
+    /// already used its free export. Fails closed when the marker can't be read.
+    var setupExportAvailable: Bool {
+        guard canExportFree else { return false }
+        if TestMode.isUITesting { return !uiTestSetupExportClosed }
+        do { return try keychain.readStringOrThrow(key: setupExportClosedKey) == nil } catch { return false }
     }
 
     /// True when the user may perform an export (unlocked or within free quota).
@@ -383,6 +400,7 @@ final class PurchaseManager: ObservableObject {
         self.refreshesBeforeScheduledAdmission = Self.usesLiveStoreKit
         self.refreshWork = nil
         migrateUserDefaultsToKeychain()
+        closeSetupExportIfSetupFinished()
 
         #if os(macOS)
         // The Mac app is a free companion/destination. Paid access is enforced
@@ -413,6 +431,11 @@ final class PurchaseManager: ObservableObject {
         startTransactionListener()
     }
 
+    /// People who finished setup before the setup allowance existed don't get one by replaying it.
+    private func closeSetupExportIfSetupFinished() {
+        if defaults.bool(forKey: "hasCompletedOnboarding") { closeSetupExport() }
+    }
+
     /// Testable initializer — skips async StoreKit setup and transaction listener.
     init(
         keychain: KeychainStoring,
@@ -432,6 +455,7 @@ final class PurchaseManager: ObservableObject {
         self.refreshesBeforeScheduledAdmission = true
         self.refreshWork = refreshWork
         migrateUserDefaultsToKeychain()
+        closeSetupExportIfSetupFinished()
     }
 
     private static func liveEntitlementReadIsReliable() -> Bool {
@@ -1544,6 +1568,52 @@ final class PurchaseManager: ObservableObject {
     func resetFreeExports() {
         keychain.writeInt(key: freeExportsUsedKey, value: 0)
         keychain.writeString(key: durableExportUseIDsKey, value: "")
+        keychain.remove(key: setupExportClosedKey)
+        objectWillChange.send()
+    }
+
+    /// Accounts one successful setup save: the setup allowance while it is available, otherwise
+    /// the free export. `jobID` identifies a durable (Google Drive) save, so its later
+    /// reconciliation isn't charged to the free export.
+    func recordSetupExportUse(jobID: UUID? = nil) throws {
+        guard !isUnlocked, !hasValidLastKnownEntitlement() else { return }
+        if setupExportAvailable {
+            if TestMode.isUITesting {
+                uiTestSetupExportClosed = true
+                objectWillChange.send()
+                return
+            }
+            do {
+                try keychain.writeStringOrThrow(
+                    key: setupExportClosedKey,
+                    value: jobID?.uuidString.lowercased() ?? Self.setupExportClosedMarker
+                )
+                objectWillChange.send()
+                return
+            } catch {
+                // An allowance that can't be marked used must not stay open: charge the free export.
+            }
+        }
+        if let jobID {
+            try recordExportUse(jobID: jobID)
+        } else {
+            recordExportUse(offerGuidance: false)
+        }
+    }
+
+    /// Ends the setup allowance once setup has been finished, whether or not it saved anything.
+    func closeSetupExport() {
+        if TestMode.isUITesting {
+            uiTestSetupExportClosed = true
+        } else {
+            do {
+                // Keeps a recorded job ID; an unreadable marker already counts as closed.
+                guard try keychain.readStringOrThrow(key: setupExportClosedKey) == nil else { return }
+                try keychain.writeStringOrThrow(key: setupExportClosedKey, value: Self.setupExportClosedMarker)
+            } catch {
+                return // The next launch closes it again from `hasCompletedOnboarding`.
+            }
+        }
         objectWillChange.send()
     }
 
@@ -1577,6 +1647,8 @@ final class PurchaseManager: ObservableObject {
         let ledger = try readFreeExportLedger()
         var identifiers = ledger.jobIDs
         let identifier = jobID.uuidString.lowercased()
+        // Setup's own save, already accounted by `recordSetupExportUse`.
+        guard try keychain.readStringOrThrow(key: setupExportClosedKey) != identifier else { return }
         guard !identifiers.contains(identifier), freeExportsUsed < Self.freeExportLimit else { return }
         identifiers.insert(identifier)
         try keychain.writeStringOrThrow(
