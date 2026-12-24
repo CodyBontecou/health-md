@@ -9,7 +9,8 @@ enum HealthRollupGenerator {
         from healthData: [HealthData],
         requestedRange: HealthRollupRangeRequest,
         settings: AdvancedExportSettings,
-        generatedAt: Date = Date()
+        generatedAt: Date = Date(),
+        rulesVersion: Int = HealthRollupExportSchema.rulesVersion
     ) -> [RollupDataSnapshot] {
         let customization = settings.formatCustomization
         let dictionaryEntries = HealthMetricDataDictionary.entries(using: customization)
@@ -42,7 +43,8 @@ enum HealthRollupGenerator {
         guard !filteredInputs.isEmpty else { return [] }
         let metrics = buildMetricSummaries(
             for: filteredInputs,
-            dictionaryEntries: dictionaryEntries
+            dictionaryEntries: dictionaryEntries,
+            rulesVersion: rulesVersion
         )
         guard !metrics.isEmpty else { return [] }
 
@@ -94,7 +96,8 @@ enum HealthRollupGenerator {
 
     private static func buildMetricSummaries(
         for days: [RollupInputDay],
-        dictionaryEntries: [HealthMetricDataDictionaryEntry]
+        dictionaryEntries: [HealthMetricDataDictionaryEntry],
+        rulesVersion: Int = HealthRollupExportSchema.rulesVersion
     ) -> [HealthRollupMetricSummary] {
         dictionaryEntries.compactMap { entry in
             let values = days.compactMap { day -> DailyMetricValue? in
@@ -107,7 +110,7 @@ enum HealthRollupGenerator {
                 )
             }
             guard !values.isEmpty else { return nil }
-            return summarize(entry: entry, values: values)
+            return summarize(entry: entry, values: values, rulesVersion: rulesVersion)
         }
         .sorted { lhs, rhs in
             if lhs.category == rhs.category {
@@ -120,7 +123,8 @@ enum HealthRollupGenerator {
 
     private static func summarize(
         entry: HealthMetricDataDictionaryEntry,
-        values: [DailyMetricValue]
+        values: [DailyMetricValue],
+        rulesVersion: Int
     ) -> HealthRollupMetricSummary? {
         switch entry.rollup.primary {
         case "sum":
@@ -140,7 +144,7 @@ enum HealthRollupGenerator {
         case "histogram":
             return histogramSummary(entry: entry, values: values)
         case "time_of_day":
-            return timeOfDaySummary(entry: entry, values: values)
+            return timeOfDaySummary(entry: entry, values: values, rulesVersion: rulesVersion)
         default:
             if values.contains(where: { $0.numericValue != nil }) {
                 return numericSummary(entry: entry, values: values, primaryStatistic: entry.rollup.primary)
@@ -350,12 +354,13 @@ enum HealthRollupGenerator {
 
     private static func timeOfDaySummary(
         entry: HealthMetricDataDictionaryEntry,
-        values: [DailyMetricValue]
+        values: [DailyMetricValue],
+        rulesVersion: Int
     ) -> HealthRollupMetricSummary? {
         let minutes = values.compactMap { HealthRollupFormatting.minutesFromMidnight(from: $0.rawValue) }
         guard !minutes.isEmpty else { return latestSummary(entry: entry, values: values) }
         // Rules 8 (and 11) keep the plain min/max/mean; clock-aware ordering starts at rules 12.
-        let (earliest, latest, average) = HealthRollupExportSchema.rulesVersion >= 12
+        let (earliest, latest, average) = rulesVersion >= 12
             ? clockTimeStatistics(minutes: minutes)
             : (
                 minutes.min() ?? 0,
