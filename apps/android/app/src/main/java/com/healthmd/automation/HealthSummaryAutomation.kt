@@ -28,7 +28,7 @@ internal object HealthSummaryAutomation {
 
     internal const val MESSAGE_INVALID_DATE = "Invalid date"
     internal const val MESSAGE_ACCESS_DISABLED =
-        "Health summary access is off. Turn on Settings > Advanced > Allow automations to read health summaries."
+        "Health summary access is off. Turn on Settings > Allow automations to read health summaries."
     /** Failure reason when the user has not opted in (see [HealthSummaryAccess]). */
     const val FAILURE_REASON_ACCESS_DISABLED = "HEALTH_SUMMARY_ACCESS_DISABLED"
 

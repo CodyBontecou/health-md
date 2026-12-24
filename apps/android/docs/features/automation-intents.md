@@ -32,7 +32,7 @@ Tasker, adb, MacroDroid, and other automation tools can trigger Health.md export
 
 1. Configure your export destination and metrics once in the app.
 2. In Tasker/adb, send an explicit broadcast (component + action).
-3. Use `GET_LAST_STATUS` as an ordered broadcast to read the result. After enabling *Allow automations to read health summaries* in Settings › Advanced, use `GET_HEALTH_SUMMARY` the same way to read a day's health values without exporting.
+3. Use `GET_LAST_STATUS` as an ordered broadcast to read the result. After enabling *Allow automations to read health summaries* in Settings, use `GET_HEALTH_SUMMARY` the same way to read a day's health values without exporting.
 
 ## Example output
 
@@ -46,7 +46,7 @@ adb shell am broadcast \
 
 Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`DATE` ISO), `EXPORT_RANGE` (+`START_DATE`/`END_DATE`), `GET_LAST_STATUS`, `GET_HEALTH_SUMMARY` (+optional `DATE` ISO, default today; read-only, returns steps, calories, sleep, heart rate, `HRV_RMSSD_MS`, workout count and `SUMMARY_TEXT` extras — see `../android-automation-intents.md`). Export actions accept optional `PROFILE` (stable ID or trimmed, case-insensitive name); omitting it uses the active profile once profiles exist.
 
-**Privacy:** `GET_HEALTH_SUMMARY` is the one action that returns health values to the caller, so it is off until you turn on Settings › Advanced › *Allow automations to read health summaries*. While off it returns result 0 with `HEALTH_SUMMARY_ACCESS_DISABLED`; with it on, missing Health Connect permission returns `ACCESS_DENIED`.
+**Privacy:** `GET_HEALTH_SUMMARY` is the one action that returns health values to the caller, so it is off until you turn on Settings › *Allow automations to read health summaries*. While off it returns result 0 with `HEALTH_SUMMARY_ACCESS_DISABLED`; with it on, missing Health Connect permission returns `ACCESS_DENIED`.
 
 ## Tips
 

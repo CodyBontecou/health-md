@@ -17,7 +17,7 @@ steps:
 - echo: "Request the summary for 2026-12-20; expect result=1, that date, and the text and date extras"
 - tool: open-url
   args:
-    url: healthmd-qa://health-summary?date=2026-12-20
+    url: healthmd-qa://health-summary?date=2026-12-20&access=on
 - await:
     visible:
       text:

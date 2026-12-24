@@ -12,7 +12,7 @@ import javax.inject.Singleton
 /**
  * Off-by-default opt-in for `GET_HEALTH_SUMMARY`. The receiver is exported and cannot tell callers
  * apart, and this is the only action that returns health values to the caller, so the user must
- * switch it on (Settings › Advanced) before any app, Tasker or adb can read a day's summary.
+ * switch it on (Settings) before any app, Tasker or adb can read a day's summary.
  */
 @Singleton
 class HealthSummaryAccess @Inject constructor(@ApplicationContext context: Context) {

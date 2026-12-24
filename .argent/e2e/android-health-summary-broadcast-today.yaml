@@ -17,7 +17,7 @@ steps:
 - echo: "Request the summary with no DATE; expect result=1, an ISO date (today) and synthetic step data"
 - tool: open-url
   args:
-    url: healthmd-qa://health-summary
+    url: healthmd-qa://health-summary?access=on
 - await:
     visible:
       text:

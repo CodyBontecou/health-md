@@ -17,7 +17,7 @@ steps:
 - echo: "Request the summary with permission revoked; expect result=0, ACCESS_DENIED and no health keys"
 - tool: open-url
   args:
-    url: healthmd-qa://health-summary?date=2026-12-20&permission=denied
+    url: healthmd-qa://health-summary?date=2026-12-20&permission=denied&access=on
 - await:
     visible:
       text:

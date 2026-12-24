@@ -264,7 +264,7 @@ class MainActivity : ComponentActivity() {
                     this,
                     intent.data?.getQueryParameter("date"),
                     denied = intent.data?.getQueryParameter("permission") == "denied",
-                    accessEnabled = intent.data?.getQueryParameter("access") != "off",
+                    accessEnabled = intent.data?.getQueryParameter("access")?.let { it == "on" },
                 )
                 return
             }
