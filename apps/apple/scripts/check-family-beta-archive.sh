@@ -38,7 +38,9 @@ while IFS= read -r -d '' plist; do
     || fail "${plist#"$APP"/} reports $v ($b), app reports $VERSION ($BUILD)"
 done < <(find "$APP" -mindepth 2 -name Info.plist \( -path '*.appex/Info.plist' -o -path '*.app/Info.plist' \) -print0)
 
-STRINGS=$(strings -a "$BIN")
+# Debug builds keep the app's code in <executable>.debug.dylib next to a stub
+# executable; scan both so such a build can't slip through.
+STRINGS=$(strings -a "$BIN"; [[ ! -f "$BIN.debug.dylib" ]] || strings -a "$BIN.debug.dylib")
 for forbidden in MYSELFMD_SERVER UITEST_MYSELFMD_SCENARIO myself-md-staging healthmd-ios-debug; do
   if grep -qF "$forbidden" <<<"$STRINGS"; then
     fail "app binary contains '$forbidden': not a production-only Release build"
