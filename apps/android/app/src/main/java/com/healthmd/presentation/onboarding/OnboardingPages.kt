@@ -748,6 +748,8 @@ internal fun FirstNoteStep(
     onToggleRaw: () -> Unit,
     onPrimary: () -> Unit,
     onContinueWithoutSaving: () -> Unit,
+    onCheckAgain: () -> Unit,
+    onOpenGuide: () -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
@@ -816,6 +818,18 @@ internal fun FirstNoteStep(
                     style = GeistType.copy14,
                     color = colors.onTertiaryContainer,
                 )
+            }
+            if (sample.reason == SampleReason.NO_DATA) {
+                OnboardingBodyText(stringResource(R.string.onboarding_note_no_data_help))
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2)) {
+                    TextButton(onClick = onCheckAgain, modifier = Modifier.testTag(OnboardingTestTags.SAMPLE_RETRY)) {
+                        Text(stringResource(R.string.onboarding_note_check_again), style = GeistType.button14, color = colors.brandPrimary)
+                    }
+                    TextButton(onClick = onOpenGuide, modifier = Modifier.testTag(OnboardingTestTags.SAMPLE_GUIDE)) {
+                        Text(stringResource(R.string.onboarding_note_connect_guide), style = GeistType.button14, color = colors.brandPrimary)
+                    }
+                }
             }
         } else {
             OnboardingTitle(stringResource(R.string.onboarding_note_title_lead), stringResource(R.string.onboarding_note_title_accent))

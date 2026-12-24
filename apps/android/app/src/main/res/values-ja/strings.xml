@@ -753,6 +753,9 @@
     <string name="onboarding_note_sample_title_lead">ノートは</string>
     <string name="onboarding_note_sample_title_accent">このように表示されます</string>
     <string name="onboarding_note_sample_no_data">サンプルデータです。実際のノートにはHealth Connectの記録が使われます。</string>
+    <string name="onboarding_note_no_data_help">過去7日間の健康記録がまだありません。ウォッチまたは健康アプリでHealth Connectとの同期をオンにしてから、もう一度確認してください。</string>
+    <string name="onboarding_note_check_again">もう一度確認</string>
+    <string name="onboarding_note_connect_guide">接続方法</string>
     <string name="onboarding_note_sample_no_access">サンプルデータです。Health Connectを接続すると、自分のノートを確認できます。</string>
     <string name="onboarding_note_sample_badge">サンプル</string>
     <string name="onboarding_note_chart_sleep">睡眠</string>

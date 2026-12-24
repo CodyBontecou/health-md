@@ -807,6 +807,9 @@
     <string name="onboarding_note_sample_title_lead">একটি নোট</string>
     <string name="onboarding_note_sample_title_accent">দেখতে এমন হয়</string>
     <string name="onboarding_note_sample_no_data">নমুনা ডেটা। আসল নোটে আপনার Health Connect রেকর্ড ব্যবহার হবে।</string>
+    <string name="onboarding_note_no_data_help">গত ৭ দিনের কোনো স্বাস্থ্য রেকর্ড এখনও নেই। আপনার ঘড়ি বা স্বাস্থ্য অ্যাপে Health Connect সিঙ্ক চালু করুন, তারপর আবার দেখুন।</string>
+    <string name="onboarding_note_check_again">আবার দেখুন</string>
+    <string name="onboarding_note_connect_guide">কীভাবে সংযুক্ত করবেন</string>
     <string name="onboarding_note_sample_no_access">নমুনা ডেটা। নিজের নোট দেখতে Health Connect সংযুক্ত করুন।</string>
     <string name="onboarding_note_sample_badge">নমুনা</string>
     <string name="onboarding_note_chart_sleep">ঘুম</string>

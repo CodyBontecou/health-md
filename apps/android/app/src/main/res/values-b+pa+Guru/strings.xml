@@ -807,6 +807,9 @@
     <string name="onboarding_note_sample_title_lead">ਇੱਕ ਨੋਟ</string>
     <string name="onboarding_note_sample_title_accent">ਇਸ ਤਰ੍ਹਾਂ ਦਿਸਦਾ ਹੈ</string>
     <string name="onboarding_note_sample_no_data">ਨਮੂਨਾ ਡਾਟਾ। ਅਸਲ ਨੋਟ ਤੁਹਾਡੇ Health Connect ਰਿਕਾਰਡ ਵਰਤਣਗੇ।</string>
+    <string name="onboarding_note_no_data_help">ਪਿਛਲੇ 7 ਦਿਨਾਂ ਦਾ ਅਜੇ ਕੋਈ ਸਿਹਤ ਰਿਕਾਰਡ ਨਹੀਂ ਹੈ। ਆਪਣੀ ਘੜੀ ਜਾਂ ਸਿਹਤ ਐਪ ਵਿੱਚ Health Connect ਸਿੰਕ ਚਾਲੂ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਜਾਂਚੋ।</string>
+    <string name="onboarding_note_check_again">ਦੁਬਾਰਾ ਜਾਂਚੋ</string>
+    <string name="onboarding_note_connect_guide">ਕਿਵੇਂ ਕਨੈਕਟ ਕਰੀਏ</string>
     <string name="onboarding_note_sample_no_access">ਨਮੂਨਾ ਡਾਟਾ। ਆਪਣੇ ਨੋਟ ਦੇਖਣ ਲਈ Health Connect ਕਨੈਕਟ ਕਰੋ।</string>
     <string name="onboarding_note_sample_badge">ਨਮੂਨਾ</string>
     <string name="onboarding_note_chart_sleep">ਨੀਂਦ</string>

@@ -835,6 +835,9 @@
     <string name="onboarding_note_sample_title_lead">So sieht eine</string>
     <string name="onboarding_note_sample_title_accent">Notiz aus</string>
     <string name="onboarding_note_sample_no_data">Beispieldaten. Echte Notizen verwenden deine Health Connect-Einträge.</string>
+    <string name="onboarding_note_no_data_help">Noch keine Gesundheitsdaten aus den letzten 7 Tagen. Aktiviere in deiner Uhren- oder Gesundheits-App die Synchronisierung mit Health Connect und prüfe es dann erneut.</string>
+    <string name="onboarding_note_check_again">Erneut prüfen</string>
+    <string name="onboarding_note_connect_guide">So verbindest du</string>
     <string name="onboarding_note_sample_no_access">Beispieldaten. Verbinde Health Connect, um deine eigenen Notizen zu sehen.</string>
     <string name="onboarding_note_sample_badge">Beispiel</string>
     <string name="onboarding_note_chart_sleep">Schlaf</string>

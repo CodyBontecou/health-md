@@ -898,6 +898,9 @@
     <string name="onboarding_note_sample_title_lead">Here’s what a</string>
     <string name="onboarding_note_sample_title_accent">note looks like</string>
     <string name="onboarding_note_sample_no_data">Sample data. Real notes will use your Health Connect records.</string>
+    <string name="onboarding_note_no_data_help">No health records from the past 7 days yet. In your watch or health app, turn on Health Connect sync, then check again.</string>
+    <string name="onboarding_note_check_again">Check again</string>
+    <string name="onboarding_note_connect_guide">How to connect</string>
     <string name="onboarding_note_sample_no_access">Sample data. Connect Health Connect to see your own notes.</string>
     <string name="onboarding_note_sample_badge">Sample</string>
     <string name="onboarding_note_chart_sleep">Sleep</string>

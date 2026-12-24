@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Seperti inilah</string>
     <string name="onboarding_note_sample_title_accent">tampilan catatan</string>
     <string name="onboarding_note_sample_no_data">Data contoh. Catatan sebenarnya akan memakai data Health Connect Anda.</string>
+    <string name="onboarding_note_no_data_help">Belum ada data kesehatan dari 7 hari terakhir. Aktifkan sinkronisasi Health Connect di aplikasi jam tangan atau kesehatan Anda, lalu periksa lagi.</string>
+    <string name="onboarding_note_check_again">Periksa lagi</string>
+    <string name="onboarding_note_connect_guide">Cara menghubungkan</string>
     <string name="onboarding_note_sample_no_access">Data contoh. Hubungkan Health Connect untuk melihat catatan Anda sendiri.</string>
     <string name="onboarding_note_sample_badge">Contoh</string>
     <string name="onboarding_note_chart_sleep">Tidur</string>
