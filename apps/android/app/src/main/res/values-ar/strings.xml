@@ -432,6 +432,14 @@
     <string name="widget_state_no_activity_data">لا توجد بيانات للنشاط</string>
     <string name="widget_state_no_heart_data">لا توجد بيانات للقلب</string>
     <string name="widget_state_no_sleep_data">لا توجد بيانات للنوم</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="zero">لا توجد فجوات في الأرشيف هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="one">يوجد في الأرشيف فجوة واحدة هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="two">يوجد في الأرشيف فجوتان هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="few">يوجد في الأرشيف %1$d فجوات هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="many">يوجد في الأرشيف %1$d فجوة هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="other">يوجد في الأرشيف %1$d فجوة هذا الأسبوع. اضغط للتعبئة.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="zero">تم التحديث منذ %1$s دقيقة</item>
         <item quantity="one">تم التحديث منذ دقيقة واحدة (%1$s)</item>

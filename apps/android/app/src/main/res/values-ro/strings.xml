@@ -420,6 +420,11 @@
     <string name="widget_state_no_activity_data">Nu există date despre activitate</string>
     <string name="widget_state_no_heart_data">Nu există date cardiace</string>
     <string name="widget_state_no_sleep_data">Nu există date despre somn</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Arhiva are %1$d lacună săptămâna aceasta. Atinge pentru a completa.</item>
+        <item quantity="few">Arhiva are %1$d lacune săptămâna aceasta. Atinge pentru a completa.</item>
+        <item quantity="other">Arhiva are %1$d de lacune săptămâna aceasta. Atinge pentru a completa.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Actualizat acum %1$s minut</item>
         <item quantity="few">Actualizat acum %1$s minute</item>

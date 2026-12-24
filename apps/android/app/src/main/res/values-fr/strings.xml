@@ -69,6 +69,11 @@
     <string name="widget_state_no_activity_data">Aucune donnée d’activité</string>
     <string name="widget_state_no_heart_data">Aucune donnée cardiaque</string>
     <string name="widget_state_no_sleep_data">Aucune donnée de sommeil</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">L’archive a %1$d trou cette semaine. Touchez pour le combler.</item>
+        <item quantity="many">L’archive a %1$d trous cette semaine. Touchez pour les combler.</item>
+        <item quantity="other">L’archive a %1$d trous cette semaine. Touchez pour les combler.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Mis à jour il y a %1$s minute</item>
         <item quantity="many">Mis à jour il y a %1$s minutes</item>
