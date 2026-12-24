@@ -15,7 +15,6 @@ import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportProfileRules
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.SettingsRepository
-import com.healthmd.testing.TestMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -209,15 +208,13 @@ class ArchiveViewModel @Inject constructor(
 
     init {
         // Each coverage recalculation replaces the pending Sunday reminder (iOS `refresh`).
-        if (!TestMode.isActive) {
-            viewModelScope.launch {
-                combine(entries, sources) { entries, sources -> weeklyGapCount(entries, sources) }
-                    .distinctUntilChanged()
-                    .flowOn(Dispatchers.Default)
-                    .collect { count ->
-                        WeeklyGapReminder.refresh(count, ZonedDateTime.now(clock), weeklyGapReminders)
-                    }
-            }
+        viewModelScope.launch {
+            combine(entries, sources) { entries, sources -> weeklyGapCount(entries, sources) }
+                .distinctUntilChanged()
+                .flowOn(Dispatchers.Default)
+                .collect { count ->
+                    WeeklyGapReminder.refresh(count, ZonedDateTime.now(clock), weeklyGapReminders)
+                }
         }
     }
 
