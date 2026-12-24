@@ -192,4 +192,13 @@ class MyselfMdApiTest {
         const val STATUS = """{"account":{"display_name":"Jordan","email":"j•••@example.com"},"plan":{"tier":"free","active":true},"storage":{"used_bytes":10,"quota_bytes":10,"available_bytes":0},"backfill":{"earliest_date":null},"open_url":"https://myself.md/apps","future_field":1}"""
         const val CONNECTED = """{"connection_id":"con_synthetic","upload_credential":"mup_synthetic_0001","status":$STATUS}"""
     }
+
+    @Test
+    fun aReleaseBuildAlwaysTalksToProductionMyselfMd() {
+        val staging = "https://myselfmd-staging.example.workers.dev"
+        assertThat(MyselfMdService.resolveBaseUrl("release", staging).toString()).isEqualTo("https://myself.md/")
+        assertThat(MyselfMdService.resolveBaseUrl("release", "https://myself.md").host).isEqualTo(MyselfMdService.PRODUCTION_HOST)
+        assertThat(MyselfMdService.resolveBaseUrl("debug", staging).host).isEqualTo("myselfmd-staging.example.workers.dev")
+        assertThat(MyselfMdService.resolveBaseUrl("e2e", staging).host).isEqualTo("myselfmd-staging.example.workers.dev")
+    }
 }
