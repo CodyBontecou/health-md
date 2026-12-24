@@ -61,6 +61,7 @@
 | Markdown template customization | ✅ `markdown-template-customization.md` | 🟡 in `markdown-export.md` | shared | |
 | Write modes | ✅ `write-modes.md` | ✅ `write-modes.md` | shared | Overwrite / append / update-merge. |
 | Daily note injection | ✅ `daily-note-injection.md` | ✅ `daily-note-injection.md` | shared | |
+| Daily notes only (no aggregate files) | ✅ `daily-note-injection.md` | ✅ device-folder exports, previews and scheduled/automation runs (via `ExportRepositoryImpl`) | shared | Google Drive and API-endpoint exports have no daily note to inject into, so they fail explicitly in this mode instead of writing aggregate files. Shared Setup v2 maps `platform_extensions.apple.daily_notes.only` when an Apple extension is present. |
 | Data dictionary | ✅ `data-dictionary.md` + generated reference | 🔧 `docs/export-contract/` ledgers | platform-distinct | Generated field catalogs (Apple) vs mapping/parity ledgers (Android); shared registry is the cross-language spine. |
 
 ## Advanced data

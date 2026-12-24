@@ -157,7 +157,7 @@ data class ExportUiState(
             selectedHealthProviderId in RAW_SNAPSHOT_PROVIDER_IDS
 
     val hasSelectedFormat: Boolean
-        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || exportFormats.isNotEmpty()
+        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || exportFormats.isNotEmpty() || settings.dailyNotesOnlyModeEnabled
 
     val rawSelectionReady: Boolean
         get() = settings.exportMode != ExportMode.RAW_SNAPSHOT ||

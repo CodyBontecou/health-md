@@ -298,7 +298,8 @@ class APIEndpointExportRunner private constructor(
         }
         if (requireExistingDurableOperation && durableOperationId == null) return preparationFailure(normalizedDates)
         val frozenSettings = settings.frozenForAPIAction()
-        if (frozenSettings.selectedExportFormats.isEmpty()) {
+        // API endpoints receive aggregate payloads; there is no daily note to inject into.
+        if (frozenSettings.selectedExportFormats.isEmpty() || frozenSettings.dailyNotesOnlyModeEnabled) {
             return configurationFailure(normalizedDates, ExportFailureReason.UNKNOWN)
         }
         val endpoint = APIExportEndpoint.normalizedOrNull(frozenSettings.apiEndpointUrl)

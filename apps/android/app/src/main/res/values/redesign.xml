@@ -369,6 +369,8 @@
     <string name="formats_include_metadata_sub">Adds YAML metadata at the top of markdown files</string>
     <string name="formats_group_by_category">Group by category</string>
     <string name="formats_group_by_category_sub">Organizes health data under category headings</string>
+    <string name="formats_daily_notes_only">Daily notes only</string>
+    <string name="formats_daily_notes_only_sub">Skip aggregate files, roll-ups, entries and sidecars — settings are kept</string>
     <string name="formats_need_one">Select at least one export format.</string>
     <string name="formats_data_detail">Data detail</string>
     <string name="formats_sleep_day">Sleep day</string>

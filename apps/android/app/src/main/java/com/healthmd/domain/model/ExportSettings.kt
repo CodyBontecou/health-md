@@ -227,6 +227,10 @@ data class ExportSettings(
     val selectedExportFormats: Set<ExportFormat>
         get() = exportFormats
 
+    /** True when only the daily-note injection is written (no aggregate files, entries or sidecars). */
+    val dailyNotesOnlyModeEnabled: Boolean
+        get() = exportMode != ExportMode.RAW_SNAPSHOT && dailyNoteInjection.dailyNotesOnlyModeEnabled
+
     fun normalized(): ExportSettings = copy(rawSnapshot = rawSnapshot.normalized())
 
     fun effectiveDataTypeSelection(): DataTypeSelection =

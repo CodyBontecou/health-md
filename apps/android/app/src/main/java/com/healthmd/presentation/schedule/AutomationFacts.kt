@@ -74,7 +74,7 @@ object AutomationFacts {
     }
 
     /** A profile can be saved only with an output format (as the profile editor requires). */
-    fun hasOutput(settings: ExportSettings): Boolean = settings.exportFormats.isNotEmpty()
+    fun hasOutput(settings: ExportSettings): Boolean = settings.exportFormats.isNotEmpty() || settings.dailyNotesOnlyModeEnabled
 }
 
 enum class AutomationScheduleKind { OFF, PAUSED, DAILY, WEEKLY, CUSTOM }

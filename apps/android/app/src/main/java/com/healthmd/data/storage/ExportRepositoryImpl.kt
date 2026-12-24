@@ -116,6 +116,7 @@ class ExportRepositoryImpl(
 
     private suspend fun exportCapturedHealthData(data: HealthData, settings: ExportSettings): Boolean {
         val folderUri = settingsRepository.getExportFolderUri() ?: return false
+        if (settings.dailyNotesOnlyModeEnabled) return exportLegacy(folderUri, data, settings)
         if (settings.selectedExportFormats.isEmpty()) return false
 
         val selection = try {
@@ -690,6 +691,7 @@ class ExportRepositoryImpl(
         // use a new-file baseline because there is no existing destination file to merge.
         val folderUri = settingsRepository.getExportFolderUri()
 
+        if (settings.dailyNotesOnlyModeEnabled) return previewLegacy(folderUri, data, settings)
         if (settings.selectedExportFormats.isEmpty()) {
             return ExportPreviewDay(
                 date = data.date,
@@ -726,7 +728,7 @@ class ExportRepositoryImpl(
                 metricConfigs=Collections.unmodifiableMap(settings.individualTracking.metricConfigs.toMap())))
     }
 
-    private fun ExportSettings.hasWakeDateNote(): Boolean = dailyNoteInjection.enabled &&
+    private fun ExportSettings.hasWakeDateNote(): Boolean = dailyNoteInjection.enabled && !dailyNotesOnlyModeEnabled &&
         executionSleepCaptureContext?.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS
 
     /** Capture before any destination lookup or renderer suspension. */
@@ -843,7 +845,7 @@ class ExportRepositoryImpl(
     ): Boolean {
         val writeMode = settings.writeMode.toFileWriteMode()
         val aggregateFiles = buildAggregateFiles(data, settings, streamJson = true)
-        if (aggregateFiles.isEmpty()) return false
+        if (aggregateFiles.isEmpty() && !settings.dailyNotesOnlyModeEnabled) return false
         val sideEffects = buildSideEffects(folderUri, data, settings)
         if (sideEffects.any { it.action == ExportPreviewSideEffectAction.DAILY_NOTE_FAILED }) return false
         if (sideEffects.any { it.scopedNoteBaseline != null }) {
@@ -1079,7 +1081,7 @@ class ExportRepositoryImpl(
         streamJson: Boolean,
     ): List<PlannedAggregateFile> {
         val selectedFormats = settings.selectedExportFormats.sortedBy { it.ordinal }
-        if (selectedFormats.isEmpty()) return emptyList()
+        if (selectedFormats.isEmpty() || settings.dailyNotesOnlyModeEnabled) return emptyList()
 
         return selectedFormats.map { format ->
             val subfolder = settings.aggregateSubfolderPath(data.date, format)
@@ -1200,7 +1202,7 @@ class ExportRepositoryImpl(
         forPreview: Boolean = false,
     ): List<PlannedSideEffect> {
         val trackingSettings = settings.individualTracking
-        if (!trackingSettings.globalEnabled) return emptyList()
+        if (!trackingSettings.globalEnabled || settings.dailyNotesOnlyModeEnabled) return emptyList()
 
         return individualEntryExporter.exportEntries(
             data = data,
