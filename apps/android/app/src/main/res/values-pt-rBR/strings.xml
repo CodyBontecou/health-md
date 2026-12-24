@@ -983,6 +983,8 @@
     <string name="health_subfolder_label">Subpasta de saúde</string>
     <string name="folder_organization_label">Pastas automáticas</string>
     <string name="folder_structure_template_label">Modelo de pasta personalizado</string>
+    <string name="format_folders_title">Pastas por formato</string>
+    <string name="format_folders_description">Coloque cada formato em sua própria pasta (Markdown, Bases, JSON, CSV) antes das pastas de data. Desativado por padrão para que plugins e atalhos existentes continuem funcionando.</string>
     <string name="path_preview_label">Prévia do caminho</string>
     <string name="frontmatter_customization_title">Campos do frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renomeie campos, adicione valores YAML e escolha quais entram no frontmatter.</string>

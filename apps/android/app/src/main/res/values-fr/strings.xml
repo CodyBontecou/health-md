@@ -983,6 +983,8 @@
     <string name="health_subfolder_label">Sous-dossier santé</string>
     <string name="folder_organization_label">Dossiers automatiques</string>
     <string name="folder_structure_template_label">Modèle de dossier personnalisé</string>
+    <string name="format_folders_title">Dossiers par format</string>
+    <string name="format_folders_description">Place chaque format dans son propre dossier (Markdown, Bases, JSON, CSV) avant les dossiers de date. Désactivé par défaut pour que les plugins et raccourcis existants continuent de fonctionner.</string>
     <string name="path_preview_label">Aperçu du chemin</string>
     <string name="frontmatter_customization_title">Champs du frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renommez les champs, ajoutez des valeurs YAML et choisissez ceux qui vont dans le frontmatter.</string>

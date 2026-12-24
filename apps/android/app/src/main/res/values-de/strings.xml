@@ -961,6 +961,8 @@
     <string name="health_subfolder_label">Health-Unterordner</string>
     <string name="folder_organization_label">Automatische Ordner</string>
     <string name="folder_structure_template_label">Eigene Ordnervorlage</string>
+    <string name="format_folders_title">Formatordner</string>
+    <string name="format_folders_description">Legt jedes Format vor den Datumsordnern in einen eigenen Ordner (Markdown, Bases, JSON, CSV). Standardmäßig aus, damit bestehende Plugins und Kurzbefehle weiter funktionieren.</string>
     <string name="path_preview_label">Pfadvorschau</string>
     <string name="frontmatter_customization_title">Frontmatter-Felder</string>
     <string name="frontmatter_customization_subtitle">Benenne Felder um, füge YAML-Werte hinzu und lege fest, welche ins Frontmatter kommen.</string>

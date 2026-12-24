@@ -983,6 +983,8 @@
     <string name="health_subfolder_label">Subcarpeta de salud</string>
     <string name="folder_organization_label">Carpetas automáticas</string>
     <string name="folder_structure_template_label">Plantilla de carpeta personalizada</string>
+    <string name="format_folders_title">Carpetas por formato</string>
+    <string name="format_folders_description">Coloca cada formato en su propia carpeta (Markdown, Bases, JSON, CSV) antes de las carpetas de fecha. Desactivado por defecto para que los complementos y atajos existentes sigan funcionando.</string>
     <string name="path_preview_label">Vista previa de la ruta</string>
     <string name="frontmatter_customization_title">Campos del frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renombra los campos, añade valores YAML y elige cuáles van al frontmatter.</string>
