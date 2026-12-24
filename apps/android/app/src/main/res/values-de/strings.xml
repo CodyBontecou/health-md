@@ -69,6 +69,10 @@
     <string name="widget_state_no_activity_data">Keine Aktivitätsdaten</string>
     <string name="widget_state_no_heart_data">Keine Herzfrequenzdaten</string>
     <string name="widget_state_no_sleep_data">Keine Schlafdaten</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Im Archiv fehlt diese Woche %1$d Tag. Zum Nachholen tippen.</item>
+        <item quantity="other">Im Archiv fehlen diese Woche %1$d Tage. Zum Nachholen tippen.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Vor %1$s Minute aktualisiert</item>
         <item quantity="other">Vor %1$s Minuten aktualisiert</item>

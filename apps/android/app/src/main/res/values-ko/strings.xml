@@ -1393,6 +1393,9 @@
     <string name="trial_reminder_body">무료 체험이 %1$s에 종료됩니다. 그 전에 Google Play에서 취소하지 않으면 %2$s이(가) 결제됩니다.</string>
     <string name="trial_reminder_body_no_price">무료 체험이 %1$s에 종료됩니다. 그 전에 Google Play에서 취소하지 않으면 그때 구독이 시작됩니다.</string>
     <string name="health_access_category_separator">", "</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="other">이번 주 보관함에 빈 날짜가 %1$d개 있습니다. 탭하여 채우세요.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="other">%1$s분 전 업데이트됨</item>
     </plurals>

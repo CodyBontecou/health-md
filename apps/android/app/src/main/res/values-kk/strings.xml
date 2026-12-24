@@ -86,6 +86,10 @@
     <string name="widget_state_no_activity_data">Белсенділік деректері жоқ</string>
     <string name="widget_state_no_heart_data">Жүрек деректері жоқ</string>
     <string name="widget_state_no_sleep_data">Ұйқы деректері жоқ</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Архивте осы аптада %1$d олқылық бар. Толтыру үшін түртіңіз.</item>
+        <item quantity="other">Архивте осы аптада %1$d олқылық бар. Толтыру үшін түртіңіз.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s минут бұрын жаңартылды</item>
         <item quantity="other">%1$s минут бұрын жаңартылды</item>

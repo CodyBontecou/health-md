@@ -197,6 +197,8 @@ fun ExportScreen(
     onBack: (() -> Unit)? = null,
     /** Presets the range to this one date (Backfill from the Archive), once per entry. */
     backfillDate: LocalDate? = null,
+    /** Presets the range from the first to the second date (the weekly gap reminder). */
+    backfillRange: Pair<LocalDate, LocalDate>? = null,
     /** Shown as the Export now bottom sheet: a title row with Close instead of Back. */
     asSheet: Boolean = false,
     /** Optional control under the sheet title, such as the profile segmented buttons. */
@@ -363,9 +365,12 @@ fun ExportScreen(
         )
     }
     var backfillApplied by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(backfillDate) {
+    LaunchedEffect(backfillDate, backfillRange) {
         if (backfillApplied) return@LaunchedEffect
-        if (backfillDate != null) {
+        if (backfillRange != null) {
+            viewModel.setDateRange(backfillRange.first, backfillRange.second)
+            selectedDateRangeOption = DateRangeOption.Custom
+        } else if (backfillDate != null) {
             viewModel.setDateRange(backfillDate, backfillDate)
             selectedDateRangeOption = DateRangeOption.Custom
         } else if (asSheet) {

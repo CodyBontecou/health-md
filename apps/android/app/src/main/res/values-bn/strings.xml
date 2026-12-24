@@ -89,6 +89,10 @@
     <string name="widget_state_no_activity_data">কোনো কার্যকলাপের ডেটা নেই</string>
     <string name="widget_state_no_heart_data">হৃদ্‌যন্ত্রের কোনো ডেটা নেই</string>
     <string name="widget_state_no_sleep_data">ঘুমের কোনো ডেটা নেই</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">আর্কাইভে এই সপ্তাহে %1$dটি ফাঁক আছে। পূরণ করতে ট্যাপ করুন।</item>
+        <item quantity="other">আর্কাইভে এই সপ্তাহে %1$dটি ফাঁক আছে। পূরণ করতে ট্যাপ করুন।</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s মিনিট আগে আপডেট হয়েছে</item>
         <item quantity="other">%1$s মিনিট আগে আপডেট হয়েছে</item>
