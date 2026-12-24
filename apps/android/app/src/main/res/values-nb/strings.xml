@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Slik ser et</string>
     <string name="onboarding_note_sample_title_accent">notat ut</string>
     <string name="onboarding_note_sample_no_data">Eksempeldata. Ekte notater bruker dine Health Connect-poster.</string>
+    <string name="onboarding_note_no_data_help">Det finnes ingen helsedata fra de siste 7 dagene ennå. Slå på synkronisering med Health Connect i klokke- eller helseappen din, og sjekk igjen.</string>
+    <string name="onboarding_note_check_again">Sjekk igjen</string>
+    <string name="onboarding_note_connect_guide">Slik kobler du til</string>
     <string name="onboarding_note_sample_no_access">Eksempeldata. Koble til Health Connect for å se dine egne notater.</string>
     <string name="onboarding_note_sample_badge">Eksempel</string>
     <string name="onboarding_note_chart_sleep">Søvn</string>

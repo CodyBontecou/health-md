@@ -433,9 +433,9 @@
     <string name="widget_state_no_heart_data">لا توجد بيانات للقلب</string>
     <string name="widget_state_no_sleep_data">لا توجد بيانات للنوم</string>
     <plurals name="weekly_gap_reminder_body">
-        <item quantity="zero">لا توجد فجوات في الأرشيف هذا الأسبوع. اضغط للتعبئة.</item>
-        <item quantity="one">يوجد في الأرشيف فجوة واحدة هذا الأسبوع. اضغط للتعبئة.</item>
-        <item quantity="two">يوجد في الأرشيف فجوتان هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="zero">يوجد في الأرشيف %1$d فجوة هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="one">يوجد في الأرشيف %1$d فجوة هذا الأسبوع. اضغط للتعبئة.</item>
+        <item quantity="two">يوجد في الأرشيف %1$d فجوة هذا الأسبوع. اضغط للتعبئة.</item>
         <item quantity="few">يوجد في الأرشيف %1$d فجوات هذا الأسبوع. اضغط للتعبئة.</item>
         <item quantity="many">يوجد في الأرشيف %1$d فجوة هذا الأسبوع. اضغط للتعبئة.</item>
         <item quantity="other">يوجد في الأرشيف %1$d فجوة هذا الأسبوع. اضغط للتعبئة.</item>
@@ -903,6 +903,9 @@
     <string name="onboarding_note_sample_title_lead">إليك كيف تبدو</string>
     <string name="onboarding_note_sample_title_accent">الملاحظة</string>
     <string name="onboarding_note_sample_no_data">بيانات نموذجية. ستستخدم الملاحظات الحقيقية سجلاتك في Health Connect.</string>
+    <string name="onboarding_note_no_data_help">لا توجد سجلات صحية من آخر 7 أيام بعد. فعّل المزامنة مع Health Connect في تطبيق ساعتك أو تطبيقك الصحي، ثم تحقق مجددًا.</string>
+    <string name="onboarding_note_check_again">تحقق مجددًا</string>
+    <string name="onboarding_note_connect_guide">طريقة الربط</string>
     <string name="onboarding_note_sample_no_access">بيانات نموذجية. اربط Health Connect لترى ملاحظاتك.</string>
     <string name="onboarding_note_sample_badge">نموذج</string>
     <string name="onboarding_note_chart_sleep">النوم</string>

@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Tältä</string>
     <string name="onboarding_note_sample_title_accent">muistiinpano näyttää</string>
     <string name="onboarding_note_sample_no_data">Esimerkkitietoja. Oikeat muistiinpanot käyttävät Health Connect -tietojasi.</string>
+    <string name="onboarding_note_no_data_help">Viimeisiltä 7 päivältä ei ole vielä terveystietoja. Ota Health Connect -synkronointi käyttöön kello- tai terveyssovelluksessasi ja tarkista uudelleen.</string>
+    <string name="onboarding_note_check_again">Tarkista uudelleen</string>
+    <string name="onboarding_note_connect_guide">Näin yhdistät</string>
     <string name="onboarding_note_sample_no_access">Esimerkkitietoja. Yhdistä Health Connect nähdäksesi omat muistiinpanosi.</string>
     <string name="onboarding_note_sample_badge">Esimerkki</string>
     <string name="onboarding_note_chart_sleep">Uni</string>

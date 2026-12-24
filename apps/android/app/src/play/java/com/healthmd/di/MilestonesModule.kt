@@ -1,6 +1,7 @@
 package com.healthmd.di
 
 import android.content.Context
+import android.provider.Settings
 import com.healthmd.BuildConfig
 import com.healthmd.domain.milestones.AppMilestones
 import com.healthmd.milestones.HttpMilestoneTransport
@@ -10,6 +11,8 @@ import com.healthmd.milestones.MilestoneTestOverrides
 import com.healthmd.milestones.PlayAppMilestones
 import com.healthmd.milestones.RegionRule
 import com.healthmd.milestones.SharedPreferencesMilestoneStore
+import com.healthmd.milestones.TEST_LAB_SETTING
+import com.healthmd.milestones.isTestLabDevice
 import com.healthmd.testing.TestMode
 import dagger.Module
 import dagger.Provides
@@ -35,11 +38,12 @@ object MilestonesModule {
             .build()
         val production = HttpMilestoneTransport(milestoneClient)
         val logging = LoggingMilestoneTransport()
+        val onTestLab = isTestLabDevice(Settings.System.getString(context.contentResolver, TEST_LAB_SETTING))
         return PlayAppMilestones(
             store = SharedPreferencesMilestoneStore(context),
             region = HttpRegionSource(milestoneClient),
-            // Debug, e2e and test-mode builds never send to production.
-            transport = { if (BuildConfig.DEBUG || TestMode.isActive) logging else production },
+            // Debug, e2e and test-mode builds never send to production, nor do Google's test devices.
+            transport = { if (BuildConfig.DEBUG || TestMode.isActive || onTestLab) logging else production },
             versionName = BuildConfig.VERSION_NAME,
             testOverrides = {
                 TestMode.scenario?.let { MilestoneTestOverrides(RegionRule.fromWire(it.milestonesRegion), it.resetsMilestones) }

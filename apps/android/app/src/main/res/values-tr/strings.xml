@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Bir notun</string>
     <string name="onboarding_note_sample_title_accent">görünümü şöyle</string>
     <string name="onboarding_note_sample_no_data">Örnek veri. Gerçek notlar Health Connect kayıtlarınızı kullanır.</string>
+    <string name="onboarding_note_no_data_help">Son 7 güne ait sağlık kaydı henüz yok. Saat veya sağlık uygulamanızda Health Connect eşitlemesini açın, ardından tekrar kontrol edin.</string>
+    <string name="onboarding_note_check_again">Tekrar kontrol et</string>
+    <string name="onboarding_note_connect_guide">Nasıl bağlanır</string>
     <string name="onboarding_note_sample_no_access">Örnek veri. Kendi notlarınızı görmek için Health Connect\'i bağlayın.</string>
     <string name="onboarding_note_sample_badge">Örnek</string>
     <string name="onboarding_note_chart_sleep">Uyku</string>

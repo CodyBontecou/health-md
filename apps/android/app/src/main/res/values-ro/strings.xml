@@ -852,6 +852,9 @@
     <string name="onboarding_note_sample_title_lead">Iată cum arată</string>
     <string name="onboarding_note_sample_title_accent">o notă</string>
     <string name="onboarding_note_sample_no_data">Date de exemplu. Notele reale vor folosi înregistrările tale din Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Încă nu există date de sănătate din ultimele 7 zile. Activează sincronizarea cu Health Connect în aplicația ceasului sau în cea de sănătate, apoi verifică din nou.</string>
+    <string name="onboarding_note_check_again">Verifică din nou</string>
+    <string name="onboarding_note_connect_guide">Cum te conectezi</string>
     <string name="onboarding_note_sample_no_access">Date de exemplu. Conectează Health Connect ca să vezi propriile note.</string>
     <string name="onboarding_note_sample_badge">Exemplu</string>
     <string name="onboarding_note_chart_sleep">Somn</string>

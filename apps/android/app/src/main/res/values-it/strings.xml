@@ -724,6 +724,9 @@
     <string name="onboarding_note_sample_title_lead">Ecco come appare</string>
     <string name="onboarding_note_sample_title_accent">una nota</string>
     <string name="onboarding_note_sample_no_data">Dati di esempio. Le note reali useranno i tuoi record di Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Non ci sono ancora dati sulla salute degli ultimi 7 giorni. Attiva la sincronizzazione con Health Connect nell’app dell’orologio o della salute, poi controlla di nuovo.</string>
+    <string name="onboarding_note_check_again">Controlla di nuovo</string>
+    <string name="onboarding_note_connect_guide">Come collegare</string>
     <string name="onboarding_note_sample_no_access">Dati di esempio. Collega Health Connect per vedere le tue note.</string>
     <string name="onboarding_note_sample_badge">Esempio</string>
     <string name="onboarding_note_chart_sleep">Sonno</string>

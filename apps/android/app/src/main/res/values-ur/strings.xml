@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">دیکھیں</string>
     <string name="onboarding_note_sample_title_accent">نوٹ کیسا لگتا ہے</string>
     <string name="onboarding_note_sample_no_data">نمونہ ڈیٹا۔ اصل نوٹس آپ کے Health Connect ریکارڈز استعمال کریں گے۔</string>
+    <string name="onboarding_note_no_data_help">پچھلے 7 دنوں کا ابھی کوئی صحت ریکارڈ نہیں ہے۔ اپنی گھڑی یا صحت کی ایپ میں Health Connect کی مطابقت پذیری آن کریں، پھر دوبارہ چیک کریں۔</string>
+    <string name="onboarding_note_check_again">دوبارہ چیک کریں</string>
+    <string name="onboarding_note_connect_guide">جوڑنے کا طریقہ</string>
     <string name="onboarding_note_sample_no_access">نمونہ ڈیٹا۔ اپنے نوٹس دیکھنے کے لیے Health Connect جوڑیں۔</string>
     <string name="onboarding_note_sample_badge">نمونہ</string>
     <string name="onboarding_note_chart_sleep">نیند</string>

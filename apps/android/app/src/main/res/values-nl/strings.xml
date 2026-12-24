@@ -835,6 +835,9 @@
     <string name="onboarding_note_sample_title_lead">Zo ziet een</string>
     <string name="onboarding_note_sample_title_accent">notitie eruit</string>
     <string name="onboarding_note_sample_no_data">Voorbeeldgegevens. Echte notities gebruiken je Health Connect-gegevens.</string>
+    <string name="onboarding_note_no_data_help">Er zijn nog geen gezondheidsgegevens van de afgelopen 7 dagen. Zet synchronisatie met Health Connect aan in de app van je horloge of je gezondheidsapp en controleer opnieuw.</string>
+    <string name="onboarding_note_check_again">Opnieuw controleren</string>
+    <string name="onboarding_note_connect_guide">Zo maak je verbinding</string>
     <string name="onboarding_note_sample_no_access">Voorbeeldgegevens. Verbind Health Connect om je eigen notities te zien.</string>
     <string name="onboarding_note_sample_badge">Voorbeeld</string>
     <string name="onboarding_note_chart_sleep">Slaap</string>
