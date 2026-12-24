@@ -325,6 +325,24 @@ fun SettingsScreen(
         }
         SettingsGroup(title = stringResource(R.string.settings_section_data), rows = dataRows)
 
+        val summaryAccess: com.healthmd.automation.HealthSummaryAccessViewModel =
+            androidx.hilt.navigation.compose.hiltViewModel()
+        val summaryAccessEnabled by summaryAccess.enabled.collectAsStateWithLifecycle()
+        SettingsGroup(
+            title = stringResource(R.string.automation_summary_access_group),
+            rows = listOf(
+                { shape ->
+                    SettingsToggleRow(
+                        shape = shape,
+                        title = stringResource(R.string.automation_summary_access_title),
+                        subtitle = stringResource(R.string.automation_summary_access_description),
+                        checked = summaryAccessEnabled,
+                        onCheckedChange = summaryAccess::setEnabled,
+                    )
+                },
+            ),
+        )
+
         // As on iOS, each App row opens App & support, which owns these controls.
 
         val appSupportSelected = selectedEntry == SettingsEntry.APP_SUPPORT

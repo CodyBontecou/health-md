@@ -14,6 +14,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="healthmd-qa" android:host="preview" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthmd-qa" android:host="health-summary" />
+            </intent-filter>
         </activity>
         <activity android:name="com.healthmd.receiverqa.ReceiverCoverageQaActivity" android:exported="true" />
         <activity

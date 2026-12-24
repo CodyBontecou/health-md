@@ -1,0 +1,29 @@
+# android-health-summary-broadcast-denied: with the opt-in on but Health Connect permission revoked, GET_HEALTH_SUMMARY returns result=0 with FAILURE_REASON=ACCESS_DENIED.
+# Standalone: a plain launch (Argent's Android launch passes no extras) opens the brand-new QA
+# app in synthetic test mode (Health Connect granted, synthetic days, no personal data). The
+# e2e-build-only link healthmd-qa://health-summary makes the app send the real
+# GET_HEALTH_SUMMARY ordered broadcast to its own AutomationReceiver, because Argent cannot run
+# adb broadcasts, and shows the returned line (result code, SUMMARY_DATE, extra keys, text).
+# Side effects: none. The broadcast is read-only: no export history entry, no file, no free-export use.
+version: 2
+requires:
+  platform: android
+steps:
+- launch: com.healthmd.android.e2e
+- await:
+    visible:
+      text: Automations
+    timeout: 15000
+- echo: "Request the summary with permission revoked; expect result=0, ACCESS_DENIED and no health keys"
+- tool: open-url
+  args:
+    url: healthmd-qa://health-summary?date=2026-12-20&permission=denied&access=on
+- await:
+    visible:
+      text:
+        matches: '^result=0 reason=ACCESS_DENIED keys=FAILURE_REASON text=.*'
+    timeout: 15000
+- assert:
+    hidden:
+      text:
+        matches: '.*STEPS.*'

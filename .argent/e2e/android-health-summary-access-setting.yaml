@@ -1,0 +1,53 @@
+# android-health-summary-access-setting: Settings has an "Allow automations to read health summaries"
+# switch that is off by default and survives an app relaunch; GET_HEALTH_SUMMARY returns
+# result=0 / HEALTH_SUMMARY_ACCESS_DISABLED while it is off and result=1 with the summary extras once it is on.
+# Standalone: a plain launch (Argent's Android launch passes no extras) opens the brand-new QA app
+# in synthetic test mode (no personal data). The e2e-build-only link healthmd-qa://health-summary
+# (no access= parameter, so the stored setting is used) sends the real broadcast to the app's own
+# receiver and shows the returned line, because Argent cannot run adb broadcasts.
+# Side effects: the switch is turned on and, at the end, off again, so the test replays.
+version: 3
+requires:
+  platform: android
+steps:
+- launch: com.healthmd.android.e2e
+- await: { visible: { text: Automations }, timeout: 15000 }
+- echo: Open Settings. Expect the switch off by default
+- tap: { text: Settings }
+- await: { visible: { text: Destinations }, timeout: 8000 }
+- scroll-to: { target: { text: Allow automations to read health summaries } }
+- assert: { visible: { text: Allow automations to read health summaries, checked: false } }
+
+- echo: Broadcast while off. Expect result=0 and HEALTH_SUMMARY_ACCESS_DISABLED
+- tool: open-url
+  args: { url: 'healthmd-qa://health-summary?date=2026-12-20' }
+- await:
+    visible:
+      text: { matches: '^result=0 reason=HEALTH_SUMMARY_ACCESS_DISABLED keys=FAILURE_REASON text=.*' }
+    timeout: 15000
+
+- echo: Turn the switch on. Expect it checked
+- scroll-to: { target: { text: Allow automations to read health summaries } }
+- tap: { text: Allow automations to read health summaries }
+- await: { visible: { text: Allow automations to read health summaries, checked: true }, timeout: 5000 }
+
+- echo: Relaunch the app (process restart, data kept). Expect the switch still on
+- launch: com.healthmd.android.e2e
+- await: { visible: { text: Automations }, timeout: 15000 }
+- tap: { text: Settings }
+- await: { visible: { text: Destinations }, timeout: 8000 }
+- scroll-to: { target: { text: Allow automations to read health summaries } }
+- await: { visible: { text: Allow automations to read health summaries, checked: true }, timeout: 8000 }
+
+- echo: Broadcast while on. Expect result=1 with the date, steps and text extras
+- tool: open-url
+  args: { url: 'healthmd-qa://health-summary?date=2026-12-20' }
+- await:
+    visible:
+      text: { matches: '^result=1 date=2026-12-20 keys=.*SUMMARY_DATE.*SUMMARY_TEXT.*' }
+    timeout: 15000
+
+- echo: Cleanup. Turn the switch off again
+- scroll-to: { target: { text: Allow automations to read health summaries } }
+- tap: { text: Allow automations to read health summaries }
+- await: { visible: { text: Allow automations to read health summaries, checked: false }, timeout: 5000 }
