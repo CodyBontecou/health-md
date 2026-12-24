@@ -24,7 +24,7 @@ class HealthSummaryAccess @Inject constructor(@ApplicationContext context: Conte
     val enabled: Boolean get() = prefs.getBoolean(KEY, false)
 
     fun setEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY, value).apply()
+        prefs.edit().putBoolean(KEY, value).commit()
         state.value = value
     }
 
