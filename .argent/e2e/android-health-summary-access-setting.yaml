@@ -6,7 +6,7 @@
 # (no access= parameter, so the stored setting is used) sends the real broadcast to the app's own
 # receiver and shows the returned line, because Argent cannot run adb broadcasts.
 # Side effects: the switch is turned on and, at the end, off again, so the test replays.
-version: 2
+version: 3
 requires:
   platform: android
 steps:
