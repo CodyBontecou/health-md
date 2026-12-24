@@ -328,7 +328,7 @@ enum HealthRollupGenerator {
 
     /// Clock-aware (first, last, mean) of minutes since midnight. Times are ordered
     /// around the clock starting after the longest empty gap, so 23:30 and 00:30 give
-    /// earliest 23:30, latest 00:30, mean 00:00. Matches the Rust core reducer.
+    /// earliest 23:30, latest 00:30, mean 00:00. Matches the Rust core reducer for rules version 12; shipped rules 8 are unchanged.
     static func clockTimeStatistics(minutes: [Int]) -> (earliest: Int, latest: Int, average: Int) {
         let day = 1440
         let sorted = minutes.map { (($0 % day) + day) % day }.sorted()
@@ -354,7 +354,14 @@ enum HealthRollupGenerator {
     ) -> HealthRollupMetricSummary? {
         let minutes = values.compactMap { HealthRollupFormatting.minutesFromMidnight(from: $0.rawValue) }
         guard !minutes.isEmpty else { return latestSummary(entry: entry, values: values) }
-        let (earliest, latest, average) = clockTimeStatistics(minutes: minutes)
+        // Rules 8 (and 11) keep the plain min/max/mean; clock-aware ordering starts at rules 12.
+        let (earliest, latest, average) = HealthRollupExportSchema.rulesVersion >= 12
+            ? clockTimeStatistics(minutes: minutes)
+            : (
+                minutes.min() ?? 0,
+                minutes.max() ?? 0,
+                Int((Double(minutes.reduce(0, +)) / Double(minutes.count)).rounded())
+            )
         let stats: [String: String] = [
             "earliest_time": HealthRollupFormatting.timeString(minutes: earliest),
             "latest_time": HealthRollupFormatting.timeString(minutes: latest),
