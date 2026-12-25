@@ -180,6 +180,14 @@ struct CoverageLedger: Codable, Equatable {
         scheduleEvents[profileID] = Array(events.suffix(Self.maximumEventsPerProfile))
     }
 
+    /// Forgets the latest transition when it was not the user's, so its days count as gaps
+    /// instead of paused. Does nothing if another transition has been recorded since.
+    mutating func removeLatestScheduleTransition(_ event: CoverageScheduleEvent, profileID: UUID) {
+        guard var events = scheduleEvents[profileID], events.last == event else { return }
+        events.removeLast()
+        scheduleEvents[profileID] = events.isEmpty ? nil : events
+    }
+
     mutating func prune(now: Date, calendar: Calendar) {
         guard let cutoff = calendar.date(byAdding: .day, value: -Self.retentionDays, to: now) else { return }
         let cutoffKey = CoverageDateKey.key(for: cutoff, calendar: calendar)

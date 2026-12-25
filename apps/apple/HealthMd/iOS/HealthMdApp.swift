@@ -289,6 +289,7 @@ struct HealthMdApp: App {
         // Register background tasks at app launch - must happen before app finishes launching
         Task { @MainActor in
             SchedulingManager.shared.registerBackgroundTask()
+            SchedulingManager.shared.restoreSchedulesSwitchedOffWhileProfilesWereHidden()
 
             // Restored profile schedules also need local fallbacks, the
             // HealthKit delivery callback, and APNs registration/schedule sync.
