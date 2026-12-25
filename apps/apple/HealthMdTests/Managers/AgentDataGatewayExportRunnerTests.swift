@@ -983,6 +983,7 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
         trigger: AutomationRunTrigger = .scheduled,
         emptyDays: Set<String> = [],
         serverEarliestDate: String? = nil,
+        onProgress: AgentDataGatewayExportRunner.ProgressHandler? = nil,
         respond: @escaping (String, AgentDataIngestAuthorization.Purpose) -> AgentDataIngestUploadOutcome.Result = { _, _ in .accepted }
     ) async throws -> (AgentDataGatewayExportResult, [AgentDataIngestAuthorization.Purpose]) {
         var purposes: [AgentDataIngestAuthorization.Purpose] = []
@@ -1001,7 +1002,8 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
             materialize: historyMaterializer(emptyDays: emptyDays),
             firstRecordDate: { first },
             serverEarliestDate: { _ in serverEarliestDate },
-            now: { today }
+            now: { today },
+            onProgress: onProgress
         )
         return (outcome, purposes)
     }
@@ -1025,6 +1027,27 @@ final class AgentDataGatewayExportRunnerTests: XCTestCase {
         let run = try XCTUnwrap(runs.runs(for: profileID.uuidString.lowercased()).first)
         XCTAssertEqual(run.outcome, .sent)
         XCTAssertEqual(run.summary.sentDayCount, 4)
+    }
+
+    /// Run now shows one count across the run's own day and its history
+    /// (the moment stayed on "Writing <yesterday>…" with no count while history
+    /// sent). The run's own upload must not read as a finished run.
+    @MainActor
+    func testMyselfMdHistoryProgressCountsOnAfterTheRunsOwnDays() async throws {
+        let profileID = UUID()
+        let (connections, runs) = try makeMyselfMdStores(connected: profileID, history: .month)
+        var phases: [AgentDataGatewayExportRunner.ExportProgress] = []
+
+        _ = try await runWithHistory(profileID: profileID, connections: connections, runs: runs,
+                                     trigger: .manual, onProgress: { phases.append($0) })
+
+        XCTAssertFalse(phases.contains(.uploading(processed: 1, total: 1)), "the run's own upload is not the end")
+        let history = phases.compactMap { phase -> String? in
+            guard case let .materializing(day, processed, total) = phase, total == 4 else { return nil }
+            return "\(day) \(processed)/\(total)"
+        }
+        XCTAssertEqual(history, ["\(day(-1)) 1/4", "\(day(-2)) 2/4", "\(day(-3)) 3/4"])
+        XCTAssertEqual(phases.last, .uploading(processed: 4, total: 4))
     }
 
     @MainActor
