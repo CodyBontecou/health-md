@@ -798,7 +798,7 @@ fun HealthMdNavigation(
                         onBack = { navController.popBackStack() },
                         onOpenPage = { page -> navController.navigate(AutomationRoutes.page(profileId, page)) { launchSingleTop = true } },
                         onOpenFields = { metricId -> navController.navigate(AutomationRoutes.metricFields(profileId, metricId)) { launchSingleTop = true } },
-                        onOpenSchedule = { navController.navigate(AutomationRoutes.schedule(profileId)) { launchSingleTop = true } },
+                        onOpenSchedule = { start -> navController.navigate(AutomationRoutes.schedule(profileId, start)) { launchSingleTop = true } },
                         // Opened from the detail, "All settings" returns to it; from the Archive it opens it.
                         onAllSettings = {
                             if (navController.previousBackStackEntry?.destination?.route == SubRoutes.AUTOMATION_DETAIL) {
