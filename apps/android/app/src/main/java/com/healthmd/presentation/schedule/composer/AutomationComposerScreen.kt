@@ -115,7 +115,8 @@ fun AutomationComposerScreen(
     onOpenPage: (AutomationPage) -> Unit,
     /** Pushes "<Metric> fields" for one metric (#546). */
     onOpenFields: (String) -> Unit,
-    onOpenSchedule: () -> Unit,
+    /** `startSchedule`: "On demand" was tapped to set a schedule, so the page turns it on. */
+    onOpenSchedule: (startSchedule: Boolean) -> Unit,
     /** "All settings": returns to the automation's detail, or opens it. */
     onAllSettings: () -> Unit,
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
@@ -169,7 +170,8 @@ fun AutomationComposerScreen(
     val onToken: (ComposerToken) -> Unit = { token ->
         guarded {
             when (token) {
-                ComposerToken.WHEN, ComposerToken.RANGE -> onOpenSchedule()
+                ComposerToken.WHEN -> onOpenSchedule(row.entry?.isEnabled != true)
+                ComposerToken.RANGE -> onOpenSchedule(false)
                 ComposerToken.METRICS -> onOpenPage(AutomationPage.METRICS)
                 ComposerToken.WHERE -> onOpenPage(AutomationPage.OUTPUT)
                 ComposerToken.FORMATS -> onOpenPage(AutomationPage.FORMATS)

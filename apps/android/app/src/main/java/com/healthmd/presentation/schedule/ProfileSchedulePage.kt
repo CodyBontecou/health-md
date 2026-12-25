@@ -43,6 +43,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -99,6 +100,7 @@ fun ProfileSchedulePage(
     profileId: String,
     onBack: () -> Unit,
     showsAccessNote: Boolean,
+    startsSchedule: Boolean = false,
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
     schedulesViewModel: ProfileSchedulesViewModel = hiltViewModel(),
 ) {
@@ -111,6 +113,8 @@ fun ProfileSchedulePage(
         }
         return
     }
+    // Without a saved schedule the switch starts off: the fields show what turning it on saves,
+    // and nothing is scheduled until it is on (it used to read on while nothing was saved).
     val initial = remember(profileId) {
         row.entry ?: ProfileScheduleForm.newEntry(
             profileId = profileId,
@@ -118,10 +122,20 @@ fun ProfileSchedulePage(
             minute = uiState.currentSettings.scheduleMinute,
             today = LocalDate.now(),
             zone = ZoneId.systemDefault(),
-        )
+        ).copy(isEnabled = false)
     }
     val state = rememberProfileAutosave("$profileId/schedule", initial) { profilesViewModel.saveEntry(it) }
     val draft = state.value
+    // Opened to set a schedule (iOS #992): the switch turns on as an autosaved change, so Back
+    // keeps the schedule shown instead of leaving the automation on demand. Once per page.
+    var started by rememberSaveable(profileId) { mutableStateOf(false) }
+    val locked = LocalConfigurationProtection.current.enabled
+    LaunchedEffect(profileId, startsSchedule) {
+        if (startsSchedule && !started && !locked) {
+            started = true
+            if (!state.value.isEnabled) state.value = state.value.copy(isEnabled = true)
+        }
+    }
     // Repeat is the user's choice while the page is open, even when a custom count reads as one day.
     var frequency by rememberSaveable(profileId) { mutableStateOf(ProfileScheduleFrequency.of(initial)) }
     val protection = LocalConfigurationProtection.current
