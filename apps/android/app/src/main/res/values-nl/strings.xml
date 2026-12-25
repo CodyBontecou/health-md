@@ -835,6 +835,9 @@
     <string name="onboarding_note_sample_title_lead">Zo ziet een</string>
     <string name="onboarding_note_sample_title_accent">notitie eruit</string>
     <string name="onboarding_note_sample_no_data">Voorbeeldgegevens. Echte notities gebruiken je Health Connect-gegevens.</string>
+    <string name="onboarding_note_no_data_help">Er zijn nog geen gezondheidsgegevens van de afgelopen 7 dagen. Zet synchronisatie met Health Connect aan in de app van je horloge of je gezondheidsapp en controleer opnieuw.</string>
+    <string name="onboarding_note_check_again">Opnieuw controleren</string>
+    <string name="onboarding_note_connect_guide">Zo maak je verbinding</string>
     <string name="onboarding_note_sample_no_access">Voorbeeldgegevens. Verbind Health Connect om je eigen notities te zien.</string>
     <string name="onboarding_note_sample_badge">Voorbeeld</string>
     <string name="onboarding_note_chart_sleep">Slaap</string>
@@ -857,6 +860,7 @@
     </plurals>
     <string name="onboarding_note_range">Van %1$s tot en met %2$s.</string>
     <string name="onboarding_note_free">Je eerste export is gratis en bevat de afgelopen 7 dagen.</string>
+    <string name="onboarding_note_free_setup">Deze notities opslaan is gratis, en na de configuratie krijg je nog één gratis export.</string>
     <string name="onboarding_note_finish">Configuratie voltooien</string>
     <string name="onboarding_note_finish_fine">Je gratis export blijft ongebruikt tot er gegevens zijn om te schrijven.</string>
     <string name="onboarding_note_choose_folder">Kies een map om op te slaan</string>

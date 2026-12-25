@@ -852,6 +852,9 @@
     <string name="onboarding_note_sample_title_lead">Veja como</string>
     <string name="onboarding_note_sample_title_accent">fica uma nota</string>
     <string name="onboarding_note_sample_no_data">Dados de exemplo. As notas reais usarão seus registros do Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Ainda não há registros de saúde dos últimos 7 dias. Ative a sincronização com o Health Connect no app do seu relógio ou de saúde e verifique novamente.</string>
+    <string name="onboarding_note_check_again">Verificar novamente</string>
+    <string name="onboarding_note_connect_guide">Como conectar</string>
     <string name="onboarding_note_sample_no_access">Dados de exemplo. Conecte o Health Connect para ver suas próprias notas.</string>
     <string name="onboarding_note_sample_badge">Exemplo</string>
     <string name="onboarding_note_chart_sleep">Sono</string>
@@ -876,6 +879,7 @@
     </plurals>
     <string name="onboarding_note_range">Inclui de %1$s a %2$s.</string>
     <string name="onboarding_note_free">Sua primeira exportação é grátis e inclui os últimos 7 dias.</string>
+    <string name="onboarding_note_free_setup">Salvar estas notas é grátis, e você ainda terá mais uma exportação grátis após a configuração.</string>
     <string name="onboarding_note_finish">Concluir configuração</string>
     <string name="onboarding_note_finish_fine">Sua exportação grátis fica guardada até haver dados para gravar.</string>
     <string name="onboarding_note_choose_folder">Escolha uma pasta para salvar</string>

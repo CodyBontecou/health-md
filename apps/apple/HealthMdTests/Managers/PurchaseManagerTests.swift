@@ -95,6 +95,65 @@ final class PurchaseManagerTests: XCTestCase {
         XCTAssertFalse(makeManager().canExport(jobID: UUID()))
     }
 
+    func testSetupSaveLeavesTheFreeExportForAfterSetup() throws {
+        let manager = makeManager()
+        XCTAssertTrue(manager.setupExportAvailable)
+        try manager.recordSetupExportUse()
+        manager.closeSetupExport()
+        XCTAssertEqual(manager.freeExportsRemaining, 1)
+        XCTAssertFalse(manager.setupExportAvailable)
+        manager.recordExportUse()
+        XCTAssertFalse(manager.canExport)
+    }
+
+    func testRepeatingSetupSpendsTheFreeExportAndNeverAddsOne() throws {
+        // Saved, then the app was closed before setup finished: the next save is the free export.
+        try makeManager().recordSetupExportUse()
+        let relaunched = makeManager()
+        XCTAssertFalse(relaunched.setupExportAvailable)
+        try relaunched.recordSetupExportUse()
+        XCTAssertFalse(relaunched.canExport)
+        // Replaying clears hasCompletedOnboarding; the Keychain marker still holds.
+        relaunched.closeSetupExport()
+        defaults.set(false, forKey: "hasCompletedOnboarding")
+        let replayed = makeManager()
+        try replayed.recordSetupExportUse()
+        XCTAssertFalse(replayed.setupExportAvailable)
+        XCTAssertFalse(replayed.canExport)
+    }
+
+    func testSetupFinishedWithoutSavingClosesTheSetupAllowance() throws {
+        makeManager().closeSetupExport()
+        let replayed = makeManager()
+        XCTAssertFalse(replayed.setupExportAvailable)
+        try replayed.recordSetupExportUse()
+        XCTAssertFalse(replayed.canExport)
+    }
+
+    func testSetupFinishedBeforeTheUpdateGetsNoSetupAllowance() {
+        defaults.set(true, forKey: "hasCompletedOnboarding")
+        XCTAssertFalse(makeManager().setupExportAvailable)
+        defaults.set(false, forKey: "hasCompletedOnboarding")
+        XCTAssertFalse(makeManager().setupExportAvailable, "Replaying setup must not reopen it")
+    }
+
+    func testUsedFreeExportGetsNoSetupAllowance() {
+        let manager = makeManager()
+        manager.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        XCTAssertFalse(manager.setupExportAvailable)
+    }
+
+    func testDriveSetupSaveIsNotChargedAgainWhenReconciled() throws {
+        let id = UUID()
+        try makeManager().recordSetupExportUse(jobID: id)
+        let relaunched = makeManager()
+        relaunched.closeSetupExport()
+        try relaunched.recordExportUse(jobID: id)
+        XCTAssertEqual(relaunched.freeExportsRemaining, 1)
+        try relaunched.recordExportUse(jobID: UUID())
+        XCTAssertFalse(relaunched.canExport)
+    }
+
     func testHistoricalUsageIsPreservedButNeverGrantsAccess() {
         let manager = makeManager()
         manager.setFreeExportsUsed(8)

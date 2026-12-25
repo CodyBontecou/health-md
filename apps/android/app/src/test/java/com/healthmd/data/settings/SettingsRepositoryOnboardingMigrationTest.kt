@@ -55,6 +55,50 @@ class SettingsRepositoryOnboardingMigrationTest {
     }
 
     @Test
+    fun `setup save leaves the free export for after setup`() = runTest {
+        repository.resolveOnboardingCompletion()
+        assertThat(repository.setupExportAvailable.first()).isTrue()
+
+        repository.recordSetupExportUse()
+        repository.setOnboardingCompleted(true)
+
+        assertThat(repository.getFreeExportsRemaining()).isEqualTo(1)
+        assertThat(repository.setupExportAvailable.first()).isFalse()
+    }
+
+    @Test
+    fun `repeating setup spends the free export and never adds one`() = runTest {
+        // Saved, then the app was closed before setup finished: the second save is the free export.
+        repository.recordSetupExportUse()
+        repository.recordSetupExportUse()
+        assertThat(repository.getFreeExportsRemaining()).isEqualTo(0)
+
+        repository.setOnboardingCompleted(true)
+        repeat(3) { repository.recordSetupExportUse() }
+        assertThat(repository.getFreeExportsRemaining()).isEqualTo(0)
+        assertThat(repository.setupExportAvailable.first()).isFalse()
+    }
+
+    @Test
+    fun `replaying setup after skipping its save uses the free export`() = runTest {
+        repository.setOnboardingCompleted(true)
+        assertThat(repository.setupExportAvailable.first()).isFalse()
+
+        repository.recordSetupExportUse()
+
+        assertThat(repository.getFreeExportsRemaining()).isEqualTo(0)
+    }
+
+    @Test
+    fun `an install that already used its free export gets no setup allowance`() = runTest {
+        repository.recordFreeExportUse()
+        assertThat(repository.setupExportAvailable.first()).isFalse()
+        repository.setPurchased(true)
+        repository.setPurchased(false)
+        assertThat(repository.setupExportAvailable.first()).isFalse()
+    }
+
+    @Test
     fun `fresh install persists incomplete state before folder selection`() = runTest {
         assertThat(repository.resolveOnboardingCompletion()).isFalse()
 

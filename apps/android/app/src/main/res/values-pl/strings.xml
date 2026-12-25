@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Tak wygląda</string>
     <string name="onboarding_note_sample_title_accent">notatka</string>
     <string name="onboarding_note_sample_no_data">Dane przykładowe. Prawdziwe notatki będą korzystać z rekordów z Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Brak danych zdrowotnych z ostatnich 7 dni. Włącz synchronizację z Health Connect w aplikacji zegarka lub aplikacji zdrowotnej, a potem sprawdź ponownie.</string>
+    <string name="onboarding_note_check_again">Sprawdź ponownie</string>
+    <string name="onboarding_note_connect_guide">Jak połączyć</string>
     <string name="onboarding_note_sample_no_access">Dane przykładowe. Połącz z Health Connect, aby zobaczyć własne notatki.</string>
     <string name="onboarding_note_sample_badge">Przykład</string>
     <string name="onboarding_note_chart_sleep">Sen</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Pokaż sformatowaną notatkę</string>
     <string name="onboarding_note_range">Obejmuje okres od %1$s do %2$s.</string>
     <string name="onboarding_note_free">Pierwszy eksport jest bezpłatny i obejmuje ostatnie 7 dni.</string>
+    <string name="onboarding_note_free_setup">Zapisanie tych notatek jest bezpłatne, a po konfiguracji masz jeszcze jeden bezpłatny eksport.</string>
     <string name="onboarding_note_finish">Zakończ konfigurację</string>
     <string name="onboarding_note_finish_fine">Bezpłatny eksport pozostanie niewykorzystany, dopóki nie będzie danych do zapisania.</string>
     <string name="onboarding_note_choose_folder">Wybierz folder do zapisu</string>

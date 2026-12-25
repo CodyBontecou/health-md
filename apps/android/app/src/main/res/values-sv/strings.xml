@@ -575,6 +575,9 @@
     <string name="onboarding_note_sample_title_lead">Så här ser en</string>
     <string name="onboarding_note_sample_title_accent">anteckning ut</string>
     <string name="onboarding_note_sample_no_data">Exempeldata. Riktiga anteckningar använder dina Health Connect-poster.</string>
+    <string name="onboarding_note_no_data_help">Det finns inga hälsodata från de senaste 7 dagarna än. Slå på synkronisering med Health Connect i din klock- eller hälsoapp och kontrollera igen.</string>
+    <string name="onboarding_note_check_again">Kontrollera igen</string>
+    <string name="onboarding_note_connect_guide">Så ansluter du</string>
     <string name="onboarding_note_sample_no_access">Exempeldata. Anslut Health Connect för att se dina egna anteckningar.</string>
     <string name="onboarding_note_sample_badge">Exempel</string>
     <string name="onboarding_note_chart_sleep">Sömn</string>
@@ -589,6 +592,7 @@
     <string name="onboarding_note_view_rendered">Visa formaterad anteckning</string>
     <string name="onboarding_note_range">Omfattar %1$s till och med %2$s.</string>
     <string name="onboarding_note_free">Din första export är gratis och omfattar de senaste 7 dagarna.</string>
+    <string name="onboarding_note_free_setup">Det är gratis att spara de här anteckningarna, och du får en gratisexport till efter installationen.</string>
     <string name="onboarding_note_finish">Slutför installationen</string>
     <string name="onboarding_note_finish_fine">Din gratisexport förblir oanvänd tills det finns data att skriva.</string>
     <string name="onboarding_note_choose_folder">Välj en mapp att spara i</string>

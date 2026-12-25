@@ -807,6 +807,9 @@
     <string name="onboarding_note_sample_title_lead">नोट कुछ</string>
     <string name="onboarding_note_sample_title_accent">ऐसा दिखता है</string>
     <string name="onboarding_note_sample_no_data">नमूना डेटा। असली नोट्स आपके Health Connect रिकॉर्ड का उपयोग करेंगे।</string>
+    <string name="onboarding_note_no_data_help">पिछले 7 दिनों का अभी कोई स्वास्थ्य रिकॉर्ड नहीं है। अपनी घड़ी या स्वास्थ्य ऐप में Health Connect सिंक चालू करें, फिर दोबारा जाँचें।</string>
+    <string name="onboarding_note_check_again">दोबारा जाँचें</string>
+    <string name="onboarding_note_connect_guide">कैसे कनेक्ट करें</string>
     <string name="onboarding_note_sample_no_access">नमूना डेटा। अपने नोट्स देखने के लिए Health Connect कनेक्ट करें।</string>
     <string name="onboarding_note_sample_badge">नमूना</string>
     <string name="onboarding_note_chart_sleep">नींद</string>
@@ -829,6 +832,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s से %2$s तक शामिल है।</string>
     <string name="onboarding_note_free">आपका पहला निर्यात मुफ़्त है और इसमें पिछले 7 दिन शामिल हैं।</string>
+    <string name="onboarding_note_free_setup">इन नोट्स को सहेजना मुफ़्त है, और सेटअप के बाद आपको एक और मुफ़्त निर्यात मिलेगा।</string>
     <string name="onboarding_note_finish">सेटअप पूरा करें</string>
     <string name="onboarding_note_finish_fine">जब तक लिखने के लिए डेटा न हो, आपका मुफ़्त निर्यात इस्तेमाल नहीं होगा।</string>
     <string name="onboarding_note_choose_folder">सहेजने के लिए फ़ोल्डर चुनें</string>

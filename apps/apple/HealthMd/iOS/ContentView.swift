@@ -131,8 +131,9 @@ struct ContentView: View {
                 services: onboardingServices,
                 onComplete: {
                     HealthMdReleaseNotes.markCurrentVersionAsSeenAfterOnboarding()
+                    purchaseManager.closeSetupExport()
                     // Onboarding already configured the Daily note automation and
-                    // ran the free export; land on it rather than a creator.
+                    // saved the first notes; land on it rather than a creator.
                     withOptionalMotionAnimation(AnimationTimings.smooth) {
                         selectedTab = .schedule
                         hasCompletedOnboarding = true
@@ -1265,9 +1266,9 @@ struct ContentView: View {
         return previews
     }
 
-    /// The one free export: writes the previewed days through the normal
-    /// orchestrator, records history, and consumes the free allowance only when
-    /// something was written.
+    /// Setup's save: writes the previewed days through the normal orchestrator and
+    /// records history. When something was written it uses the one-time setup
+    /// allowance, or the free export if setup is being repeated.
     private func saveOnboardingWeek(_ dates: [Date]) async -> OnboardingSaveOutcome {
         guard healthKitManager.isAuthorized else {
             return .failed(String(localized: "Connect Apple Health to save your notes."))
@@ -1303,12 +1304,12 @@ struct ContentView: View {
             let reason = result.primaryFailureReason ?? .unknown
             return .failed(String(localized: "Nothing was saved: \(reason.shortDescription)"))
         }
-        purchaseManager.recordExportUse(offerGuidance: false)
+        try? purchaseManager.recordSetupExportUse()
         vaultManager.recordSuccessfulExportStatus(result.localizedGeneratedFileAndDataDayDescription)
         return .saved(result.successCount)
     }
 
-    /// The API variant of the free export: the same runner, history and
+    /// The API variant of setup's save: the same runner, history and
     /// allowance accounting as an interactive API export.
     private func sendOnboardingWeekToAPI(_ dates: [Date]) async -> OnboardingSaveOutcome {
         guard let destination = apiExportSettings.destinationSnapshot else {
@@ -1336,11 +1337,11 @@ struct ContentView: View {
             let reason = result.primaryFailureReason ?? .unknown
             return .failed(String(localized: "Nothing was sent: \(reason.shortDescription)"))
         }
-        purchaseManager.recordExportUse(offerGuidance: false)
+        try? purchaseManager.recordSetupExportUse()
         return .saved(result.successCount)
     }
 
-    /// The Drive variant of the free export: PR #138's export service, with the
+    /// The Drive variant of setup's save: PR #138's export service, with the
     /// same history, operation-keyed allowance accounting and journal
     /// acknowledgement as an interactive Drive export.
     private func uploadOnboardingWeekToDrive(_ dates: [Date]) async -> OnboardingSaveOutcome {
@@ -1387,7 +1388,7 @@ struct ContentView: View {
             return .failed(String(localized: "Nothing was uploaded to Google Drive (\(id))."))
         }
         do {
-            try purchaseManager.recordExportUse(jobID: operationID)
+            try purchaseManager.recordSetupExportUse(jobID: operationID)
             if result.didCompleteAllRequestedDates {
                 await service.acknowledgeCompletedOperation(operationID)
             }

@@ -753,6 +753,9 @@
     <string name="onboarding_note_sample_title_lead">这就是</string>
     <string name="onboarding_note_sample_title_accent">笔记的样子</string>
     <string name="onboarding_note_sample_no_data">示例数据。真实笔记将使用你的 Health Connect 记录。</string>
+    <string name="onboarding_note_no_data_help">过去 7 天还没有健康记录。请在手表应用或健康应用中开启 Health Connect 同步，然后重新检查。</string>
+    <string name="onboarding_note_check_again">重新检查</string>
+    <string name="onboarding_note_connect_guide">如何连接</string>
     <string name="onboarding_note_sample_no_access">示例数据。连接 Health Connect 即可查看你自己的笔记。</string>
     <string name="onboarding_note_sample_badge">示例</string>
     <string name="onboarding_note_chart_sleep">睡眠</string>
@@ -773,6 +776,7 @@
     </plurals>
     <string name="onboarding_note_range">包含 %1$s 至 %2$s。</string>
     <string name="onboarding_note_free">你的首次导出免费，包含过去 7 天。</string>
+    <string name="onboarding_note_free_setup">保存这些笔记是免费的，完成设置后你还可以再免费导出一次。</string>
     <string name="onboarding_note_finish">完成设置</string>
     <string name="onboarding_note_finish_fine">在有数据可写入之前，你的免费导出不会被使用。</string>
     <string name="onboarding_note_choose_folder">选择要保存到的文件夹</string>

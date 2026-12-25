@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">노트는 이런</string>
     <string name="onboarding_note_sample_title_accent">모습입니다</string>
     <string name="onboarding_note_sample_no_data">샘플 데이터입니다. 실제 노트에는 Health Connect 기록이 사용됩니다.</string>
+    <string name="onboarding_note_no_data_help">최근 7일간의 건강 기록이 아직 없습니다. 워치 또는 건강 앱에서 Health Connect 동기화를 켠 다음 다시 확인하세요.</string>
+    <string name="onboarding_note_check_again">다시 확인</string>
+    <string name="onboarding_note_connect_guide">연결 방법</string>
     <string name="onboarding_note_sample_no_access">샘플 데이터입니다. 내 노트를 보려면 Health Connect를 연결하세요.</string>
     <string name="onboarding_note_sample_badge">샘플</string>
     <string name="onboarding_note_chart_sleep">수면</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">서식 적용된 노트 보기</string>
     <string name="onboarding_note_range">%1$s부터 %2$s까지 포함됩니다.</string>
     <string name="onboarding_note_free">첫 내보내기는 무료이며 최근 7일이 포함됩니다.</string>
+    <string name="onboarding_note_free_setup">이 노트 저장은 무료이며, 설정 후 무료 내보내기를 한 번 더 사용할 수 있습니다.</string>
     <string name="onboarding_note_finish">설정 완료</string>
     <string name="onboarding_note_finish_fine">기록할 데이터가 생길 때까지 무료 내보내기는 사용되지 않습니다.</string>
     <string name="onboarding_note_choose_folder">저장할 폴더 선택</string>

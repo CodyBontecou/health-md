@@ -835,6 +835,9 @@
     <string name="onboarding_note_sample_title_lead">So sieht eine</string>
     <string name="onboarding_note_sample_title_accent">Notiz aus</string>
     <string name="onboarding_note_sample_no_data">Beispieldaten. Echte Notizen verwenden deine Health Connect-Einträge.</string>
+    <string name="onboarding_note_no_data_help">Noch keine Gesundheitsdaten aus den letzten 7 Tagen. Aktiviere in deiner Uhren- oder Gesundheits-App die Synchronisierung mit Health Connect und prüfe es dann erneut.</string>
+    <string name="onboarding_note_check_again">Erneut prüfen</string>
+    <string name="onboarding_note_connect_guide">So verbindest du</string>
     <string name="onboarding_note_sample_no_access">Beispieldaten. Verbinde Health Connect, um deine eigenen Notizen zu sehen.</string>
     <string name="onboarding_note_sample_badge">Beispiel</string>
     <string name="onboarding_note_chart_sleep">Schlaf</string>
@@ -857,6 +860,7 @@
     </plurals>
     <string name="onboarding_note_range">Umfasst %1$s bis %2$s.</string>
     <string name="onboarding_note_free">Dein erster Export ist kostenlos und umfasst die letzten 7 Tage.</string>
+    <string name="onboarding_note_free_setup">Das Speichern dieser Notizen ist kostenlos, und nach der Einrichtung hast du noch einen kostenlosen Export.</string>
     <string name="onboarding_note_finish">Einrichtung abschließen</string>
     <string name="onboarding_note_finish_fine">Dein kostenloser Export bleibt ungenutzt, bis es Daten zum Schreiben gibt.</string>
     <string name="onboarding_note_choose_folder">Ordner zum Speichern auswählen</string>

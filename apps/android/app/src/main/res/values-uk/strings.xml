@@ -869,6 +869,9 @@
     <string name="onboarding_note_sample_title_lead">Ось який вигляд має</string>
     <string name="onboarding_note_sample_title_accent">нотатка</string>
     <string name="onboarding_note_sample_no_data">Приклад даних. Справжні нотатки міститимуть ваші записи Health Connect.</string>
+    <string name="onboarding_note_no_data_help">За останні 7 днів ще немає даних про здоров’я. Увімкніть синхронізацію з Health Connect у застосунку годинника або здоров’я й перевірте знову.</string>
+    <string name="onboarding_note_check_again">Перевірити знову</string>
+    <string name="onboarding_note_connect_guide">Як підключити</string>
     <string name="onboarding_note_sample_no_access">Приклад даних. Підключіть Health Connect, щоб побачити власні нотатки.</string>
     <string name="onboarding_note_sample_badge">Приклад</string>
     <string name="onboarding_note_chart_sleep">Сон</string>
@@ -895,6 +898,7 @@
     </plurals>
     <string name="onboarding_note_range">З %1$s по %2$s включно.</string>
     <string name="onboarding_note_free">Перший експорт безкоштовний і охоплює останні 7 днів.</string>
+    <string name="onboarding_note_free_setup">Збереження цих нотаток безкоштовне, а після налаштування ви матимете ще один безкоштовний експорт.</string>
     <string name="onboarding_note_finish">Завершити налаштування</string>
     <string name="onboarding_note_finish_fine">Безкоштовний експорт не буде використано, доки не з’являться дані для запису.</string>
     <string name="onboarding_note_choose_folder">Виберіть папку для збереження</string>
