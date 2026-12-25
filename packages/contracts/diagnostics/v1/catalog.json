@@ -39,7 +39,7 @@
     "transport": {"privacy": "operational", "type": "enum", "values": ["nearby", "manual_ip"]},
     "trigger": {"privacy": "operational", "type": "enum", "values": ["app_open", "silent_push", "background_task", "notification", "handshake", "schedule", "manual"]},
     "reason": {"privacy": "operational", "type": "enum", "values": ["success", "partial", "failure", "cancelled", "timeout", "suspended", "retry", "unknown"]},
-    "error_domain": {"privacy": "operational", "type": "enum", "values": ["NSPOSIXErrorDomain", "NSCocoaErrorDomain", "NSURLErrorDomain", "MCErrorDomain", "HKErrorDomain", "IOException", "SecurityException", "unknown"]},
+    "error_domain": {"privacy": "operational", "type": "enum", "values": ["NSPOSIXErrorDomain", "NSCocoaErrorDomain", "NSURLErrorDomain", "MCErrorDomain", "HKErrorDomain", "UNErrorDomain", "IOException", "SecurityException", "unknown"]},
     "error_code": {"privacy": "operational", "type": "integer"},
     "duration_ms": {"privacy": "operational", "type": "count"},
     "byte_count": {"privacy": "operational", "type": "count"},
