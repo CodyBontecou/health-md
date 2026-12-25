@@ -2419,6 +2419,7 @@ struct ContentView: View {
             calendar.timeZone = frozenTimeZone
             let dates = ExportOrchestrator.dateRange(from: dateRange.startDate, to: dateRange.endDate, calendar: calendar)
             let externalIntegrations: ExternalIntegrationDailyRecordProviding? = ConnectedAppsFeature.isEnabled ? externalIntegrationManager : nil
+            var myselfMdProgressDay: String?
 
             let outcome = await MyselfMdExportRunner.export(
                 dates: dates,
@@ -2428,13 +2429,18 @@ struct ContentView: View {
                 settings: advancedSettings,
                 externalIntegrations: externalIntegrations,
                 onProgress: { phase in
+                    // The export moment reads "Exporting <day>... (done/total)" for its
+                    // day and count; history days count on after the run's own days.
                     switch phase {
-                    case .materializing(_, let processed, let total):
-                        exportProgress = Double(processed) / Double(max(total, 1)) * 0.7
-                        exportStatusMessage = "Preparing records for myself.md…"
+                    case .materializing(let day, let processed, let total):
+                        myselfMdProgressDay = day
+                        exportProgress = Double(processed) / Double(max(total, 1))
+                        exportStatusMessage = MyselfMdProgressMessage.text(day: day, processed: processed, total: total)
                     case .uploading(let processed, let total):
-                        exportProgress = 0.7 + Double(processed) / Double(max(total, 1)) * 0.3
-                        exportStatusMessage = "Sending records to myself.md… (\(processed)/\(max(total, 1)))"
+                        exportProgress = Double(processed) / Double(max(total, 1))
+                        exportStatusMessage = MyselfMdProgressMessage.text(
+                            day: myselfMdProgressDay, processed: processed, total: total
+                        )
                     }
                 }
             )

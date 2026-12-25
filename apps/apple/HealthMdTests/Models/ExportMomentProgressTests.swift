@@ -25,6 +25,22 @@ final class ExportMomentProgressTests: XCTestCase {
         XCTAssertEqual(value.currentDay, day(29))
     }
 
+    func testMyselfMdHistoryProgressShowsTheDayBeingSentAndTheCount() {
+        let message = MyselfMdProgressMessage.text(day: "2026-10-26", processed: 4, total: 7)
+        XCTAssertEqual(message, "Exporting 2026-10-26... (4/7)")
+        let value = progress(message, fraction: 4.0 / 7)
+        XCTAssertEqual(value.completed, 4)
+        XCTAssertEqual(value.total, 7)
+        XCTAssertEqual(value.currentDay, day(26))
+    }
+
+    func testMyselfMdProgressWithoutADayStillCounts() {
+        let value = progress(MyselfMdProgressMessage.text(day: nil, processed: 9, total: 3), fraction: 1)
+        XCTAssertEqual(value.completed, 3)
+        XCTAssertEqual(value.total, 3)
+        XCTAssertNil(value.currentDay)
+    }
+
     func testIntermediateMessageCannotFillTheBarBeforeTheBatchCompletes() {
         let value = progress("Exporting 2026-10-29... (2/2)", fraction: 0.5)
         XCTAssertEqual(value.completed, 1)

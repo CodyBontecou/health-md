@@ -1503,6 +1503,8 @@ struct ComposerScreen: View {
     @State private var inlineToken: AutomationSentence.Token?
     /// Schedule time and look-back moved in the inline editor, staged until Save.
     @State private var stagedEntry: ScheduledExportEntry?
+    /// "Set a schedule" (an on-demand automation) opens the schedule switched on.
+    @State private var scheduleTurnsOn = false
 
     init(
         coordinator: ExportProfileCoordinator,
@@ -1579,7 +1581,8 @@ struct ComposerScreen: View {
         }
         .navigationDestination(isPresented: $showSchedule) {
             // Opens on the staged time and look-back; its autosave writes them with its own edits.
-            GlassScheduleSheet(profile: profile, entry: entry, entryStore: entryStore) { updated in
+            GlassScheduleSheet(profile: profile, entry: entry, entryStore: entryStore,
+                               turnsOnWhenOpened: scheduleTurnsOn) { updated in
                 _ = entryStore.upsert(updated)
                 stagedEntry = nil
                 schedulingManager.refreshScheduledAutomation()
@@ -1633,7 +1636,11 @@ struct ComposerScreen: View {
     private func openFullPage(_ token: AutomationSentence.Token) {
         configurationProtection.performConfigurationChange {
             switch token {
-            case .when, .range: showSchedule = true
+            case .when, .range:
+                // The tray offers "Set a schedule" only while there is no schedule.
+                scheduleTurnsOn = stagedEntry == nil
+                    && !entryStore.entries.contains { $0.profileID == profileID }
+                showSchedule = true
             case .metrics: page = .metrics
             case .where: page = .output
             // The full pages save as they go, so a choice staged here would hide theirs.
@@ -1707,7 +1714,10 @@ struct ComposerScreen: View {
                         entry: entry,
                         includesAllRows: false,
                         onPage: { page = $0 },
-                        onSchedule: { showSchedule = true }
+                        onSchedule: {
+                            scheduleTurnsOn = false
+                            showSchedule = true
+                        }
                     )
                 } else {
                     // The "text" of the editor: it re-renders as the tray below changes a choice.
