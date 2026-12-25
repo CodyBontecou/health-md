@@ -13,6 +13,10 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 ### Changed
 - On iPhone and iPad, the notes saved during setup no longer use up your free export, so you still have one afterwards.
 
+### Fixed
+- Schedules that 4.1.2 switched off are turned back on. Days that were missed show as gaps in Archive, where you can export them.
+- Scheduled exports now run in the background when notifications are off for Health.md. Before, they waited until you opened the app.
+
 ## [4.1.4] - 2026-12-24
 
 ### Fixed

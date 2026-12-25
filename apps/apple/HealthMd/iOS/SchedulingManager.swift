@@ -373,6 +373,24 @@ class SchedulingManager: ObservableObject {
         refreshPendingRecoveryProfiles()
     }
 
+    /// Turns schedules back on that 4.1.2 switched off (see `SwitchedOffScheduleRepair`).
+    /// Call at launch, before the first automation refresh.
+    @MainActor func restoreSchedulesSwitchedOffWhileProfilesWereHidden(
+        ledgerStore: CoverageLedgerStore = .shared,
+        userDefaults: UserDefaults = .standard
+    ) {
+        let restored = SwitchedOffScheduleRepair.run(
+            entryStore: scheduledEntryStore,
+            profileStore: scheduledProfileStore,
+            ledgerStore: ledgerStore,
+            userDefaults: userDefaults,
+            now: now()
+        )
+        guard !restored.isEmpty else { return }
+        logger.notice("Turned \(restored.count, privacy: .public) schedules back on after the 4.1.2 profile bug")
+        isSchedulingActive = schedule.isEnabled || hasEnabledProfileEntries
+    }
+
     @MainActor private func refreshPendingRecoveryProfiles() {
         guard let requests = try? pendingExportStore.loadAll() else { return }
         pendingRecoveryProfileIDs = Set(requests.filter(isPendingRecovery).compactMap(\.profileID))
@@ -3577,6 +3595,12 @@ class SchedulingManager: ObservableObject {
                 fireDate: due.fireDate, now: now()
               ) else { return }
         guard let profile = scheduledProfileStore.profile(id: due.profileID) else {
+            guard scheduledProfileStore.unknownProfileRecordCount == 0 else {
+                // This build cannot read every stored profile, so this one may still exist.
+                // Keep its schedule for a build that can read it.
+                logger.error("Scheduled entry's profile is missing or unreadable; keeping its schedule")
+                return
+            }
             logger.error("Scheduled entry references a missing profile; disabling entry")
             scheduledEntryStore.update(profileID: due.profileID) { $0.isEnabled = false }
             return
