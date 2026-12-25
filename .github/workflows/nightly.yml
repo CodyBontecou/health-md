@@ -22,6 +22,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Our Macs first (any runner labelled health-md-mac: the mini or the MacBook). GitHub-hosted
+  # macOS only for fork PRs and Dependabot runs (outside code never runs on our Macs) and as
+  # a last resort when none of our runners is online. Without the CI_RUNNER_TOKEN secret it
+  # can't see the runners and picks our Macs. The fork check is not the security boundary (a
+  # fork's pull_request run uses the fork's copy of this file): "Require approval for all
+  # external contributors" is.
+  pick-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.pick.outputs.macos }}
+      where: ${{ steps.pick.outputs.where }}
+    steps:
+      - name: Choose our Macs or hosted macOS
+        id: pick
+        env:
+          RUNNER_TOKEN: ${{ secrets.CI_RUNNER_TOKEN }}
+          SAME_REPO: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -uo pipefail
+          label=health-md-mac
+          hosted='"macos-26"'
+          mac="[\"self-hosted\",\"macOS\",\"$label\"]"
+          pick() {
+            echo "macos=$1" >> "$GITHUB_OUTPUT"
+            echo "where=$2" >> "$GITHUB_OUTPUT"
+            echo "macOS jobs run on: $2 ($3)"
+            exit 0
+          }
+          [ "$SAME_REPO" = true ] || pick "$hosted" hosted "pull request from a fork"
+          case "$ACTOR" in dependabot*) pick "$hosted" hosted "Dependabot run" ;; esac
+          [ -n "$RUNNER_TOKEN" ] || pick "$mac" mac "no CI_RUNNER_TOKEN, so our Macs by default"
+          online=$(curl -fsS --max-time 20 \
+            -H "Authorization: Bearer $RUNNER_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runners?per_page=100" |
+            jq --arg l "$label" '[.runners[] | select(.status == "online") | select(any(.labels[]; .name == $l))] | length') \
+            || pick "$mac" mac "could not list runners, so our Macs by default"
+          [ "${online:-0}" -gt 0 ] && pick "$mac" mac "$online runner(s) online"
+          pick "$hosted" hosted "no runner online"
+
   android:
     name: Android emulator lane
     runs-on: ubuntu-24.04
@@ -92,17 +134,51 @@ jobs:
 
   apple:
     name: Apple macOS tests and iOS/watchOS build
-    runs-on: macos-26
+    # Our Macs (ci-runner account, Xcode 27.3) through pick-runner; hosted macOS
+    # only as a last resort.
+    needs: pick-runner
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.macos) }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Select Xcode
+      - name: Select Xcode (hosted)
+        if: runner.environment != 'self-hosted'
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
+
+      # Our Macs: pin Xcode 27.3 without sudo (exports DEVELOPER_DIR).
+      - name: Select Xcode 27.3 (our Macs)
+        if: runner.environment == 'self-hosted'
+        run: '"$HOME/ci-hooks/select-xcode.sh" 27.3'
+
+      # Our Macs only: rustup lives in ci-runner's own ~/.cargo and ~/.rustup (as in release-ios.yml).
+      # The first run there installs rustup itself (pinned, checksum-verified); the build installs the
+      # pinned toolchain and Apple targets if they are missing.
+      - name: Check Rust toolchain (our Macs)
+        if: runner.environment == 'self-hosted'
+        timeout-minutes: 15
+        env:
+          RUSTUP_VERSION: 1.29.4
+          RUSTUP_INIT_SHA256: 217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+          echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+          if ! command -v rustup >/dev/null 2>&1; then
+            init="$RUNNER_TEMP/rustup-init"
+            curl -fsSL --retry 3 -o "$init" \
+              "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/aarch64-apple-darwin/rustup-init"
+            echo "$RUSTUP_INIT_SHA256  $init" | shasum -a 256 -c -
+            chmod 755 "$init"
+            "$init" -y --no-modify-path --profile minimal --default-toolchain none
+            rm -f "$init"
+          fi
+          rustup --version
 
       # apple.sh builds the shared Rust core (installing its pinned toolchain and
       # targets), runs the Swift package tests and the macOS smoke tests, and
@@ -117,6 +193,10 @@ jobs:
           name: nightly-apple-results
           path: apps/apple/build/ci-results
           retention-days: 14
+
+      - name: Remove build output (our Macs)
+        if: always() && runner.environment == 'self-hosted'
+        run: rm -rf apps/apple/build
 
   web:
     name: Web full build and browser tests
