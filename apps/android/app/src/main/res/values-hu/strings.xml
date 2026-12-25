@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Formázott jegyzet megtekintése</string>
     <string name="onboarding_note_range">Tartalmazza: %1$s – %2$s.</string>
     <string name="onboarding_note_free">Az első exportod ingyenes, és az elmúlt 7 napot tartalmazza.</string>
+    <string name="onboarding_note_free_setup">Ezeknek a jegyzeteknek a mentése ingyenes, és a beállítás után még egy ingyenes exportot kapsz.</string>
     <string name="onboarding_note_finish">Beállítás befejezése</string>
     <string name="onboarding_note_finish_fine">Az ingyenes exportod felhasználatlan marad, amíg nincs mit írni.</string>
     <string name="onboarding_note_choose_folder">Válassz mappát a mentéshez</string>

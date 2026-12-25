@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Biçimlendirilmiş notu göster</string>
     <string name="onboarding_note_range">%1$s ile %2$s arasını içerir.</string>
     <string name="onboarding_note_free">İlk dışa aktarmanız ücretsizdir ve son 7 günü içerir.</string>
+    <string name="onboarding_note_free_setup">Bu notları kaydetmek ücretsizdir ve kurulumdan sonra bir ücretsiz dışa aktarma hakkınız daha olur.</string>
     <string name="onboarding_note_finish">Kurulumu bitir</string>
     <string name="onboarding_note_finish_fine">Yazılacak veri olana kadar ücretsiz dışa aktarma hakkınız kullanılmaz.</string>
     <string name="onboarding_note_choose_folder">Kaydetmek için klasör seçin</string>

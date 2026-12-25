@@ -860,6 +860,7 @@
     </plurals>
     <string name="onboarding_note_range">Van %1$s tot en met %2$s.</string>
     <string name="onboarding_note_free">Je eerste export is gratis en bevat de afgelopen 7 dagen.</string>
+    <string name="onboarding_note_free_setup">Deze notities opslaan is gratis, en na de configuratie krijg je nog één gratis export.</string>
     <string name="onboarding_note_finish">Configuratie voltooien</string>
     <string name="onboarding_note_finish_fine">Je gratis export blijft ongebruikt tot er gegevens zijn om te schrijven.</string>
     <string name="onboarding_note_choose_folder">Kies een map om op te slaan</string>

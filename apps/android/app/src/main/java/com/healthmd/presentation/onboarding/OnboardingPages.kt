@@ -742,6 +742,7 @@ internal fun FirstNoteStep(
     selectedDay: Int,
     showRaw: Boolean,
     action: FirstNoteAction,
+    @StringRes freeNote: Int?,
     isSaving: Boolean,
     saveFailed: Boolean,
     onSelectDay: (Int) -> Unit,
@@ -788,7 +789,7 @@ internal fun FirstNoteStep(
             val fine = when (action) {
                 is FirstNoteAction.Save -> days.firstOrNull()?.let { first ->
                     stringResource(R.string.onboarding_note_range, formatDate(first.date, "MMMd"), formatDate(days.last().date, "MMMd")) +
-                        " " + stringResource(R.string.onboarding_note_free)
+                        freeNote?.let { " " + stringResource(it) }.orEmpty()
                 }
                 FirstNoteAction.Finish -> stringResource(R.string.onboarding_note_finish_fine)
                 FirstNoteAction.FreeUsed -> stringResource(R.string.onboarding_note_free_used)

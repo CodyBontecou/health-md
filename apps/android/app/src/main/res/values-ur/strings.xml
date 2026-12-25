@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">فارمیٹ شدہ نوٹ دیکھیں</string>
     <string name="onboarding_note_range">%1$s سے %2$s تک شامل ہے۔</string>
     <string name="onboarding_note_free">آپ کی پہلی ایکسپورٹ مفت ہے اور اس میں پچھلے 7 دن شامل ہیں۔</string>
+    <string name="onboarding_note_free_setup">ان نوٹس کو محفوظ کرنا مفت ہے، اور سیٹ اپ کے بعد آپ کو ایک اور مفت ایکسپورٹ ملے گی۔</string>
     <string name="onboarding_note_finish">سیٹ اپ مکمل کریں</string>
     <string name="onboarding_note_finish_fine">آپ کی مفت ایکسپورٹ اس وقت تک استعمال نہیں ہوگی جب تک لکھنے کے لیے ڈیٹا نہ ہو۔</string>
     <string name="onboarding_note_choose_folder">محفوظ کرنے کے لیے فولڈر منتخب کریں</string>

@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">檢視格式化筆記</string>
     <string name="onboarding_note_range">包含 %1$s 至 %2$s。</string>
     <string name="onboarding_note_free">您的第一次匯出免費,並包含過去 7 天。</string>
+    <string name="onboarding_note_free_setup">儲存這些筆記是免費的,完成設定後您還可以再免費匯出一次。</string>
     <string name="onboarding_note_finish">完成設定</string>
     <string name="onboarding_note_finish_fine">在有資料可寫入之前,您的免費匯出不會被使用。</string>
     <string name="onboarding_note_choose_folder">選擇要儲存的資料夾</string>

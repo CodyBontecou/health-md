@@ -936,6 +936,7 @@
     </plurals>
     <string name="onboarding_note_range">يشمل الفترة من %1$s حتى %2$s.</string>
     <string name="onboarding_note_free">أول تصدير مجاني ويشمل آخر 7 أيام.</string>
+    <string name="onboarding_note_free_setup">حفظ هذه الملاحظات مجاني، وستحصل على تصدير مجاني آخر بعد الإعداد.</string>
     <string name="onboarding_note_finish">إنهاء الإعداد</string>
     <string name="onboarding_note_finish_fine">يبقى تصديرك المجاني غير مستخدم إلى أن تتوفر بيانات للكتابة.</string>
     <string name="onboarding_note_choose_folder">اختر مجلدًا للحفظ</string>

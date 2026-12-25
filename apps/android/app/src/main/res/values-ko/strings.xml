@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">서식 적용된 노트 보기</string>
     <string name="onboarding_note_range">%1$s부터 %2$s까지 포함됩니다.</string>
     <string name="onboarding_note_free">첫 내보내기는 무료이며 최근 7일이 포함됩니다.</string>
+    <string name="onboarding_note_free_setup">이 노트 저장은 무료이며, 설정 후 무료 내보내기를 한 번 더 사용할 수 있습니다.</string>
     <string name="onboarding_note_finish">설정 완료</string>
     <string name="onboarding_note_finish_fine">기록할 데이터가 생길 때까지 무료 내보내기는 사용되지 않습니다.</string>
     <string name="onboarding_note_choose_folder">저장할 폴더 선택</string>

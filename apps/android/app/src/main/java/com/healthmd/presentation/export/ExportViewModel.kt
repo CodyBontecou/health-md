@@ -530,7 +530,8 @@ class ExportViewModel @Inject constructor(
         }
     }
 
-    fun startExport() {
+    /** [fromSetup]: onboarding's save, which has its own one-time allowance on top of the free export. */
+    fun startExport(fromSetup: Boolean = false) {
         val currentState = _uiState.value
         if (currentState.isExporting || currentState.isPreviewing || exportJob?.isActive == true ||
             currentState.profileStorageBlocked
@@ -562,7 +563,7 @@ class ExportViewModel @Inject constructor(
         val awakeActivityId = ExportAwakeCoordinator.shared.beginActivity()
         exportJob = viewModelScope.launch {
             try {
-                runManualExport()
+                runManualExport(fromSetup)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -581,7 +582,7 @@ class ExportViewModel @Inject constructor(
     /** True once the current manual run has written its History entry. */
     private var manualRunRecorded = false
 
-    private suspend fun runManualExport() {
+    private suspend fun runManualExport(fromSetup: Boolean) {
         manualRunRecorded = false
         val settings = settingsRepository.getExportSettings()
         if (rejectConflictingFrontmatter(settings)) return
@@ -761,7 +762,7 @@ class ExportViewModel @Inject constructor(
         // Successful manual export actions consume one free-tier use.
         var postExportMilestone: Int? = null
         if (ExportAccountingPolicy.shouldConsumeFreeExport(result, _uiState.value.isPurchased)) {
-            settingsRepository.recordFreeExportUse()
+            if (fromSetup) settingsRepository.recordSetupExportUse() else settingsRepository.recordFreeExportUse()
             if (result.isFullSuccess) {
                 postExportMilestone = FreemiumPolicy.guidanceMilestone(
                     usedCount = settingsRepository.getFreeExportsUsed(),

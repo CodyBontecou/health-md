@@ -741,6 +741,7 @@
     <string name="onboarding_note_view_rendered">Visualizza nota formattata</string>
     <string name="onboarding_note_range">Include da %1$s a %2$s.</string>
     <string name="onboarding_note_free">La prima esportazione è gratuita e include gli ultimi 7 giorni.</string>
+    <string name="onboarding_note_free_setup">Salvare queste note è gratis e avrai un’altra esportazione gratuita dopo la configurazione.</string>
     <string name="onboarding_note_finish">Completa la configurazione</string>
     <string name="onboarding_note_finish_fine">L’esportazione gratuita resta inutilizzata finché non ci sono dati da scrivere.</string>
     <string name="onboarding_note_choose_folder">Scegli una cartella in cui salvare</string>

@@ -742,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Näytä muotoiltu muistiinpano</string>
     <string name="onboarding_note_range">Sisältää ajanjakson %1$s–%2$s.</string>
     <string name="onboarding_note_free">Ensimmäinen vientisi on ilmainen ja sisältää viimeiset 7 päivää.</string>
+    <string name="onboarding_note_free_setup">Näiden muistiinpanojen tallennus on ilmaista, ja saat asennuksen jälkeen vielä yhden ilmaisen viennin.</string>
     <string name="onboarding_note_finish">Viimeistele asennus</string>
     <string name="onboarding_note_finish_fine">Ilmainen vientisi pysyy käyttämättä, kunnes kirjoitettavaa dataa on.</string>
     <string name="onboarding_note_choose_folder">Valitse tallennuskansio</string>
