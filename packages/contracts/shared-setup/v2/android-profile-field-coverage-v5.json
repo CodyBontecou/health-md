@@ -294,7 +294,7 @@
       "coverage_kind": "descriptor",
       "disposition": "local_only",
       "contract_path": null,
-      "evidence": "Android keeps Daily notes only locally; it round-trips only through a preserved Apple extension's daily_notes.only."
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.daily_notes.only, imported always and exported only when a preserved Apple extension exists. Consumers: Android mapper and profile transaction; Apple reads the extension."
     },
     {
       "source_type": "DailyNoteInjectionSettings",

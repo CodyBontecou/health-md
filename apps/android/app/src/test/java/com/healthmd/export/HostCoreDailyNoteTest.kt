@@ -259,6 +259,24 @@ class HostCoreDailyNoteTest {
         }
     }
 
+    @Test fun dailyNotesOnlyWithMorningEndsWritesOnlyTheWakeDateNote() = runTest {
+        val original = "---\nnotes: Keep\n---\nMy introduction.\n"
+        val base = repositorySettings(true)
+        val notesOnly = base.copy(exportFormats = emptySet(),
+            dailyNoteInjection = base.dailyNoteInjection.copy(dailyNotesOnly = true))
+        val destination = NoteDestination(original)
+        val repository = destination.repository()
+        val preview = repository.previewHealthData(source(), notesOnly)
+        assertThat(preview.failureReason).isNull()
+        assertThat(preview.files).isEmpty()
+        val effect = preview.sideEffects.single()
+        assertThat(effect.relativePath).isEqualTo("Daily/2026-03-08.md")
+        assertThat(repository.exportHealthData(source(), notesOnly)).isTrue()
+        assertThat(destination.writes.keys).containsExactly("Daily/2026-03-08.md")
+        assertThat(destination.writes["Daily/2026-03-08.md"]).isEqualTo(effect.content)
+        assertThat(destination.writes["Daily/2026-03-08.md"]).contains("Keep")
+    }
+
     @Test fun repositoryMissingNoteSkipCreateAndCollisionHaveExplicitOutcomes() = runTest {
         for (create in listOf(false, true)) {
             val destination = NoteDestination(null)
