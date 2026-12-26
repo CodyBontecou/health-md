@@ -345,11 +345,10 @@ final class PurchaseManager: ObservableObject {
 
     /// Durable jobs use the same allowance at admission, including resume.
     /// A receipt does not grant another free action after the allowance is used.
+    /// The allowance is global, so `jobID` does not change the answer;
+    /// the parameter keeps the call shape of the protocol requirement.
     func canExport(jobID: UUID) -> Bool {
-        if TestMode.isUITesting {
-            return canExport
-        }
-        return canExport
+        canExport
     }
 
     #if DEBUG
