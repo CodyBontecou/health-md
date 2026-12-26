@@ -213,7 +213,7 @@
     <string name="section_write_mode">Yazma modu</string>
     <string name="section_filename_template">Dosya adı şablonu</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Biçim seçenekleri</string>
     <string name="toggle_include_frontmatter">Frontmatter ekle</string>
     <string name="toggle_group_by_category">Kategoriye göre grupla</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Hiçbiri</string>
     <string name="section_entries_folder">Kayıtlar klasörü adı</string>
     <string name="entries_folder_hint">kayitlar</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Belirteçler: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Belirteçler: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (metrik kimliği), {category}. Bireysel takibi önceden kullanan kurulumlarda {date} yyyy-MM-dd, {time} HH-mm ve {metric} okunabilir ad olarak kalır.</string>
     <string name="individual_tracking_suggested_badge">Önerilen</string>
     <string name="organize_by_category_title">Kategoriye göre düzenle</string>
     <string name="organize_by_category_subtitle">Kayıtları kategori alt klasörlerinde grupla</string>
@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Bir notun</string>
     <string name="onboarding_note_sample_title_accent">görünümü şöyle</string>
     <string name="onboarding_note_sample_no_data">Örnek veri. Gerçek notlar Health Connect kayıtlarınızı kullanır.</string>
+    <string name="onboarding_note_no_data_help">Son 7 güne ait sağlık kaydı henüz yok. Saat veya sağlık uygulamanızda Health Connect eşitlemesini açın, ardından tekrar kontrol edin.</string>
+    <string name="onboarding_note_check_again">Tekrar kontrol et</string>
+    <string name="onboarding_note_connect_guide">Nasıl bağlanır</string>
     <string name="onboarding_note_sample_no_access">Örnek veri. Kendi notlarınızı görmek için Health Connect\'i bağlayın.</string>
     <string name="onboarding_note_sample_badge">Örnek</string>
     <string name="onboarding_note_chart_sleep">Uyku</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Biçimlendirilmiş notu göster</string>
     <string name="onboarding_note_range">%1$s ile %2$s arasını içerir.</string>
     <string name="onboarding_note_free">İlk dışa aktarmanız ücretsizdir ve son 7 günü içerir.</string>
+    <string name="onboarding_note_free_setup">Bu notları kaydetmek ücretsizdir ve kurulumdan sonra bir ücretsiz dışa aktarma hakkınız daha olur.</string>
     <string name="onboarding_note_finish">Kurulumu bitir</string>
     <string name="onboarding_note_finish_fine">Yazılacak veri olana kadar ücretsiz dışa aktarma hakkınız kullanılmaz.</string>
     <string name="onboarding_note_choose_folder">Kaydetmek için klasör seçin</string>

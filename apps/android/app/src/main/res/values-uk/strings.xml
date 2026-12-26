@@ -9,7 +9,7 @@
     <string name="refresh">Оновити</string>
 
     <!-- Export Screen -->
-    <string name="export_subtitle">Налаштуйте й експортуйте дані про самопочуття</string>
+    <string name="export_subtitle">Налаштуйте й експортуйте дані про здоров’я</string>
     <string name="status_connected">Підключено</string>
     <string name="status_disconnected">Відключено</string>
     <string name="health_access_missing_badge">Немає доступу: %1$s</string>
@@ -21,7 +21,7 @@
 
     <!-- Health Connect states -->
     <string name="hc_required_title">Потрібен Health Connect</string>
-    <string name="hc_required_message">Встановіть Health Connect з Google Play Store для читання ваших даних про здоров\'я.</string>
+    <string name="hc_required_message">Встановіть Health Connect з Google Play, щоб читати ваші дані про здоров’я.</string>
     <string name="hc_install_button">Встановити Health Connect</string>
     <string name="hc_setup_title">Потрібно налаштувати Health Connect</string>
     <string name="hc_setup_message">Відкрийте Health Connect та завершіть початкове налаштування, потім поверніться, щоб надати дозволи.</string>
@@ -37,39 +37,39 @@
     <string name="section_export_format">Формат експорту</string>
 
     <!-- Export folder -->
-    <string name="export_folder_label">Папка Експорту</string>
+    <string name="export_folder_label">Папка експорту</string>
     <string name="export_folder_placeholder">Виберіть папку</string>
     <string name="export_folder_change">Змінити</string>
     <string name="export_folder_select">Вибрати</string>
 
     <!-- Export button and result -->
-    <string name="export_button">Експортувати дані про здоров\'я</string>
+    <string name="export_button">Експортувати</string>
     <string name="export_preview_button">Попередній перегляд</string>
     <string name="export_preview_title">Попередній перегляд експорту</string>
     <string name="export_preview_done">Готово</string>
     <string name="export_preview_building">Створення попереднього перегляду…</string>
     <string name="export_preview_device_destination">Папка на пристрої</string>
     <string name="export_preview_complete_file">Показано повний файл %1$s, який буде експортовано.</string>
-    <string name="export_preview_truncated_file">Показано скорочений попередній перегляд файла %1$s. Повний експорт і надалі міститиме всі дані.</string>
+    <string name="export_preview_truncated_file">Показано скорочений попередній перегляд файлу %1$s. Повний експорт усе одно міститиме всі дані.</string>
     <string name="export_preview_no_data_title">Немає даних для попереднього перегляду</string>
     <string name="export_preview_no_data_message">Для вибраних дат немає даних про здоров\'я або не вибрано жодного формату.</string>
     <plurals name="free_exports_remaining">
-        <item quantity="one">Залишився %1$d безплатний експорт</item>
-        <item quantity="few">Залишилося %1$d безплатні експорти</item>
-        <item quantity="many">Залишилося %1$d безплатних експортів</item>
-        <item quantity="other">Залишилося %1$d безплатного експорту</item>
+        <item quantity="one">Залишився %1$d безкоштовний експорт</item>
+        <item quantity="few">Залишилося %1$d безкоштовні експорти</item>
+        <item quantity="many">Залишилося %1$d безкоштовних експортів</item>
+        <item quantity="other">Залишилося %1$d безкоштовного експорту</item>
     </plurals>
-    <string name="unlock_button">Розблокувати Health.md</string>
+    <string name="unlock_button">Відкрити всі можливості Health.md</string>
     <string name="open_folder">Відкрити папку</string>
     <string name="open_with_files">Файли</string>
     <string name="open_with_obsidian">Obsidian</string>
 
 
     <!-- Debug panel -->
-    <string name="debug_panel_title">Інформація налагодження</string>
+    <string name="debug_panel_title">Інформація для налагодження</string>
     <string name="debug_loading">завантаження…</string>
     <string name="debug_missing_count">Відсутні (%d):</string>
-    <string name="debug_sdk_status">Статус SDK</string>
+    <string name="debug_sdk_status">Стан SDK</string>
     <string name="debug_hc_available">HC доступна</string>
     <string name="debug_hc_needs_setup">HC потребує налаштування</string>
     <string name="debug_has_permissions">Має дозволи</string>
@@ -90,20 +90,20 @@
     <string name="section_write_mode">Режим запису</string>
     <string name="section_filename_template">Шаблон імені файлу</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Параметри формату</string>
-    <string name="toggle_include_frontmatter">Включити Frontmatter</string>
+    <string name="toggle_include_frontmatter">Додавати frontmatter</string>
     <string name="toggle_group_by_category">Групувати за категоріями</string>
     <string name="toggle_emoji_headers">Емодзі в заголовках</string>
     <string name="label_units">Одиниці</string>
     <string name="advanced_settings_nav_title">Розширені параметри експорту</string>
     <string name="advanced_settings_nav_subtitle">Показники, щоденні нотатки, відстеження окремих записів, налаштування формату</string>
-    <string name="feedback_send_title">Надіслати зворотний зв\'язок</string>
+    <string name="feedback_send_title">Надіслати відгук</string>
     <string name="reset_to_defaults">Скинути до стандартних значень</string>
 
     <!-- Advanced settings screen -->
-    <string name="advanced_settings_title">Параметри експорту</string>
-    <string name="section_health_metrics">Метрики здоров\'я</string>
+    <string name="advanced_settings_title">Налаштування експорту</string>
+    <string name="section_health_metrics">Показники здоров’я</string>
     <plurals name="metrics_enabled_summary">
         <item quantity="one">Увімкнено %1$d/%2$d показник</item>
         <item quantity="few">Увімкнено %1$d/%2$d показники</item>
@@ -116,7 +116,7 @@
     <string name="section_daily_note_injection">Додавання даних до щоденних нотаток</string>
     <string name="daily_note_enabled_summary">Увімкнено • %s</string>
     <string name="daily_note_disabled">Вимкнено</string>
-    <string name="section_individual_tracking">Окреме відстежування записів</string>
+    <string name="section_individual_tracking">Відстеження окремих записів</string>
     <plurals name="individual_tracking_enabled_summary">
         <item quantity="one">Увімкнено • %1$d показник</item>
         <item quantity="few">Увімкнено • %1$d показники</item>
@@ -125,11 +125,11 @@
     </plurals>
 
     <!-- Metric selection screen -->
-    <string name="metric_selection_title">Метрики здоров\'я</string>
-    <string name="search_metrics_hint">Пошук метрик…</string>
+    <string name="metric_selection_title">Показники здоров’я</string>
+    <string name="search_metrics_hint">Пошук показників…</string>
     <string name="select_all">Вибрати все</string>
     <string name="metric_search_no_results">Немає відповідних показників. Спробуйте інший запит.</string>
-    <string name="deselect_all">Скасувати вибір всього</string>
+    <string name="deselect_all">Зняти весь вибір</string>
     <string name="metrics_enabled_category">%1$d/%2$d увімкнено</string>
 
     <!-- Metric categories and labels -->
@@ -140,50 +140,50 @@
     <string name="metric_category_vitals">Життєві показники</string>
     <string name="metric_category_body">Вимірювання тіла</string>
     <string name="metric_category_nutrition">Харчування</string>
-    <string name="metric_category_mobility">Мобільність</string>
+    <string name="metric_category_mobility">Рухливість</string>
     <string name="metric_category_hearing">Слух</string>
     <string name="metric_category_mindfulness">Усвідомленість</string>
     <string name="metric_category_reproductive">Репродуктивне здоров\'я</string>
     <string name="metric_category_symptoms">Симптоми</string>
     <string name="metric_category_workouts">Тренування</string>
 
-    <string name="metric_name_sleep_total">Загальний сон</string>
+    <string name="metric_name_sleep_total">Загальна тривалість сну</string>
     <string name="metric_name_sleep_deep">Глибокий сон</string>
-    <string name="metric_name_sleep_rem">REM сон</string>
+    <string name="metric_name_sleep_rem">Швидкий сон (REM)</string>
     <string name="metric_name_sleep_light">Легкий сон</string>
     <string name="metric_name_sleep_awake">Час неспання</string>
     <string name="metric_name_sleep_in_bed">Час у ліжку</string>
     <string name="metric_name_steps">Кроки</string>
     <string name="metric_name_active_calories">Активні калорії</string>
-    <string name="metric_name_total_calories">Загалом калорій</string>
+    <string name="metric_name_total_calories">Усього калорій</string>
     <string name="metric_name_basal_calories">Базальні калорії</string>
     <string name="metric_name_exercise_minutes">Хвилини вправ</string>
-    <string name="metric_name_flights_climbed">Подоланих поверхів</string>
+    <string name="metric_name_flights_climbed">Пройдено поверхів</string>
     <string name="metric_name_distance">Відстань</string>
-    <string name="metric_name_cycling_distance">Відстань на велосипеді</string>
+    <string name="metric_name_cycling_distance">Відстань їзди на велосипеді</string>
     <string name="metric_name_elevation_gained">Набрана висота</string>
-    <string name="metric_name_wheelchair_pushes">Поштовхи колісного крісла</string>
-    <string name="metric_name_resting_hr">Частота серцевих скорочень у стані спокою</string>
-    <string name="metric_name_avg_hr">Середня частота серцевих скорочень</string>
-    <string name="metric_name_min_hr">Мінімальна частота серцевих скорочень</string>
-    <string name="metric_name_max_hr">Максимальна частота серцевих скорочень</string>
+    <string name="metric_name_wheelchair_pushes">Поштовхи крісла колісного</string>
+    <string name="metric_name_resting_hr">Пульс у спокої</string>
+    <string name="metric_name_avg_hr">Середній пульс</string>
+    <string name="metric_name_min_hr">Мінімальний пульс</string>
+    <string name="metric_name_max_hr">Максимальний пульс</string>
     <string name="metric_name_hrv">HRV (RMSSD)</string>
     <string name="metric_name_respiratory_rate">Частота дихання</string>
-    <string name="metric_name_blood_oxygen">Насичення крові киснем</string>
+    <string name="metric_name_blood_oxygen">Кисень у крові</string>
     <string name="metric_name_body_temp">Температура тіла</string>
     <string name="metric_name_bp_systolic">Артеріальний тиск (систолічний)</string>
     <string name="metric_name_bp_diastolic">Артеріальний тиск (діастолічний)</string>
-    <string name="metric_name_blood_glucose">Глюкоза крові</string>
+    <string name="metric_name_blood_glucose">Глюкоза в крові</string>
     <string name="metric_name_basal_body_temp">Базальна температура тіла</string>
     <string name="metric_name_skin_temperature">Різниця температури шкіри</string>
     <string name="metric_name_weight">Вага</string>
     <string name="metric_name_height">Зріст</string>
-    <string name="metric_name_bmi">BMI</string>
-    <string name="metric_name_body_fat">Жир тіла</string>
-    <string name="metric_name_lean_mass">Безжирова маса тіла</string>
-    <string name="metric_name_body_water_mass">Маса води тіла</string>
+    <string name="metric_name_bmi">ІМТ</string>
+    <string name="metric_name_body_fat">Відсоток жиру в тілі</string>
+    <string name="metric_name_lean_mass">Суха маса тіла</string>
+    <string name="metric_name_body_water_mass">Маса води в тілі</string>
     <string name="metric_name_bone_mass">Маса кісток</string>
-    <string name="metric_name_dietary_energy">Дієтична енергія</string>
+    <string name="metric_name_dietary_energy">Спожита енергія</string>
     <string name="metric_name_protein">Білки</string>
     <string name="metric_name_carbs">Вуглеводи</string>
     <string name="metric_name_fat">Жири</string>
@@ -195,21 +195,21 @@
     <string name="metric_name_water">Вода</string>
     <string name="metric_name_caffeine">Кофеїн</string>
     <string name="metric_name_walking_speed">Швидкість ходьби</string>
-    <string name="metric_name_vo2_max">VO2 Max</string>
-    <string name="metric_name_cycling_cadence">Каденс велосипеда</string>
-    <string name="metric_name_steps_cadence">Каденс кроків</string>
+    <string name="metric_name_vo2_max">VO₂ max</string>
+    <string name="metric_name_cycling_cadence">Каденс педалювання</string>
+    <string name="metric_name_steps_cadence">Частота кроків</string>
     <string name="metric_name_power_avg">Середня потужність</string>
     <string name="metric_name_power_max">Максимальна потужність</string>
-    <string name="metric_name_audio_exposure">Експозиція звуку</string>
+    <string name="metric_name_audio_exposure">Звукове навантаження</string>
     <string name="metric_name_mindful_minutes">Хвилини усвідомленості</string>
     <string name="metric_name_mindful_sessions">Сеанси усвідомленості</string>
-    <string name="metric_name_menstrual_flow">Інтенсивність менструальних виділень</string>
+    <string name="metric_name_menstrual_flow">Менструальні виділення</string>
     <string name="metric_name_cervical_mucus">Якість цервікального слизу</string>
     <string name="metric_name_ovulation_test">Тест на овуляцію</string>
     <string name="metric_name_sexual_activity">Сексуальна активність</string>
-    <string name="metric_name_intermenstrual_bleeding">Міжменструальні кровотечі</string>
+    <string name="metric_name_intermenstrual_bleeding">Міжменструальна кровотеча</string>
     <string name="metric_name_workouts">Тренування</string>
-    <string name="metric_name_unknown">Невідома метрика</string>
+    <string name="metric_name_unknown">Невідомий показник</string>
 
     <!-- Daily note injection screen -->
     <string name="daily_note_description">Додавайте показники здоров’я до frontmatter YAML наявних щоденних нотаток Obsidian.</string>
@@ -217,10 +217,10 @@
     <string name="daily_note_enable_subtitle">Додавати дані про здоров’я до щоденних нотаток</string>
     <string name="section_daily_notes_folder">Папка щоденних нотаток</string>
     <string name="daily_notes_folder_hint">Daily</string>
-    <string name="daily_notes_folder_help">Відносно до папки експорту (наприклад, "Daily" або "Journal/Daily")</string>
+    <string name="daily_notes_folder_help">Відносно папки експорту (наприклад, «Daily» або «Journal/Daily»)</string>
     <string name="section_filename_pattern">Шаблон імені файлу</string>
     <string name="section_preview_path">Попередній перегляд шляху</string>
-    <string name="create_note_if_missing_title">Створити нотатку, якщо її немає</string>
+    <string name="create_note_if_missing_title">Створювати нотатку, якщо її немає</string>
     <string name="create_note_if_missing_subtitle">Створювати щоденну нотатку, якщо її немає</string>
 
     <!-- Format customization screen -->
@@ -232,12 +232,12 @@
     <string name="section_bullet_style">Стиль маркера</string>
     <string name="section_header_level">Рівень заголовка розділу</string>
     <string name="section_options">Параметри</string>
-    <string name="toggle_include_summary">Включити резюме</string>
+    <string name="toggle_include_summary">Додавати підсумок</string>
 
     <!-- Individual tracking screen -->
-    <string name="individual_tracking_title">Окреме відстежування записів</string>
-    <string name="individual_tracking_description">Експортуйте окремі записи здоров\'я з часовою міткою як окремі файли. Корисно для тренувань, вимірів артеріального тиску та інших дискретних вимірювань.</string>
-    <string name="individual_tracking_enable_title">Увімкнути окреме відстежування</string>
+    <string name="individual_tracking_title">Відстеження окремих записів</string>
+    <string name="individual_tracking_description">Експортуйте окремі записи про здоров’я з часовими мітками як окремі файли. Корисно для тренувань, вимірювань артеріального тиску та інших окремих вимірювань.</string>
+    <string name="individual_tracking_enable_title">Увімкнути окремі записи</string>
     <plurals name="individual_tracking_metrics_count">
         <item quantity="one">Вибрано %1$d показник</item>
         <item quantity="few">Вибрано %1$d показники</item>
@@ -245,67 +245,67 @@
         <item quantity="other">Вибрано %1$d показника</item>
     </plurals>
     <string name="action_suggested">Рекомендовано</string>
-    <string name="action_all">Усе</string>
-    <string name="action_none">Жоден</string>
+    <string name="action_all">Усі</string>
+    <string name="action_none">Жодного</string>
     <string name="section_entries_folder">Назва папки записів</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Токени: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Токени: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ідентифікатор показника), {category}. Якщо окреме відстеження вже було налаштовано, {date} залишається у форматі yyyy-MM-dd, {time} — у форматі HH-mm, а {metric} — як зрозуміла назва.</string>
     <string name="individual_tracking_suggested_badge">Рекомендовано</string>
-    <string name="organize_by_category_title">Організувати за категоріями</string>
-    <string name="organize_by_category_subtitle">Групувати записи у вкладені папки категорій</string>
+    <string name="organize_by_category_title">Упорядкувати за категоріями</string>
+    <string name="organize_by_category_subtitle">Групувати записи в підпапки за категоріями</string>
 
     <!-- History screen -->
-    <string name="no_history_title">Немає Історії\nЕкспорту</string>
+    <string name="no_history_title">Немає історії\nекспорту</string>
     <string name="no_history_subtitle">Ваші експорти з\'являтимуться тут</string>
-    <string name="section_export_history">Історія експортування</string>
+    <string name="section_export_history">Історія експорту</string>
     <string name="history_timestamp_format">%1$s о %2$s</string>
-    <string name="export_source_manual">Ручне</string>
-    <string name="export_source_scheduled">Заплановане</string>
+    <string name="export_source_manual">Вручну</string>
+    <string name="export_source_scheduled">За розкладом</string>
 
     <!-- Schedule screen -->
     <string name="section_schedule">Розклад</string>
     <string name="automatic_export_title">Автоматичний експорт</string>
-    <string name="automatic_export_subtitle">Експортуйте ваші дані про здоров\'я автоматично</string>
+    <string name="automatic_export_subtitle">Автоматично експортуйте дані про здоров’я</string>
     <string name="schedule_exact_background_note">Для точного часу використовується дозвіл Android «Будильники й нагадування». Фоновий доступ до Health Connect усе ще потрібен. Відсутність мережі або вимкнений телефон можуть затримати завершення.</string>
     <string name="exact_timing_needed_title">Точний час вимкнено</string>
     <string name="exact_timing_needed_body">Дозвольте «Будильники й нагадування», щоб запускати експорт у вибраний час. Без цього доступу Android використовує WorkManager як резервний варіант із затримкою.</string>
     <string name="exact_timing_enable_button">Дозволити точний час</string>
     <string name="cadence_minutes_minimum">Мінімальний інтервал — 15 хвилин.</string>
     <string name="notifications_needed_title">Сповіщення вимкнено</string>
-    <string name="notifications_needed_body">Заплановані експорти все ще запускаються, але ви не отримаєте сповіщення про їх завершення, поки не ввімкнете сповіщення.</string>
+    <string name="notifications_needed_body">Експорти за розкладом і далі виконуються, але ви не отримуватимете сповіщень про їх завершення, доки не ввімкнете сповіщення.</string>
     <string name="notifications_enable_button">Увімкнути</string>
-    <string name="notifications_open_settings_button">Відкрити параметри</string>
+    <string name="notifications_open_settings_button">Відкрити налаштування</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_scheduled_exports_name">Заплановані експорти</string>
-    <string name="notification_channel_scheduled_exports_description">Сповіщення про завершення або невдачу запланованих експортів здоров\'я</string>
+    <string name="notification_channel_scheduled_exports_name">Експорти за розкладом</string>
+    <string name="notification_channel_scheduled_exports_description">Сповіщення про завершення або збій експорту даних про здоров’я за розкладом</string>
     <string name="export_notification_title_complete">Експорт завершено</string>
-    <string name="export_notification_title_partial">Експорт частковий</string>
-    <string name="export_notification_title_failed">Експорт не вдався</string>
+    <string name="export_notification_title_partial">Експорт виконано частково</string>
+    <string name="export_notification_title_failed">Помилка експорту</string>
     <string name="export_notification_unknown_error">Невідома помилка</string>
 
     <!-- Paywall screen -->
-    <string name="paywall_title">Розблокувати Health.md</string>
-    <string name="paywall_subtitle">Ви використали 5 безплатних експортів</string>
-    <string name="paywall_unlimited_exports">Необмежені експорти</string>
-    <string name="paywall_scheduled_exports">Автоматизовані заплановані експорти</string>
-    <string name="paywall_future_features">Усі майбутні функції включені</string>
+    <string name="paywall_title">Усі можливості Health.md</string>
+    <string name="paywall_subtitle">Виберіть підписку або довічний доступ, щоб створити приватний архів даних про здоров’я. Відповідні підписки мають 7-денний безкоштовний пробний період.</string>
+    <string name="paywall_unlimited_exports">Необмежений експорт</string>
+    <string name="paywall_scheduled_exports">Автоматичний експорт за розкладом</string>
+    <string name="paywall_future_features">Усі майбутні функції</string>
     <string name="paywall_restore">Відновити покупку</string>
 
     <!-- Export progress dialog -->
-    <string name="export_progress_title">Експортування даних про здоров\'я</string>
+    <string name="export_progress_title">Експорт даних про здоров’я</string>
 
     <!-- Navigation labels -->
     <string name="nav_history">Історія</string>
-    <string name="nav_settings">Параметри</string>
+    <string name="nav_settings">Налаштування</string>
 
     <!-- Privacy policy (HealthPermissionsRationaleActivity) -->
     <string name="privacy_policy_title">Дозволи Health Connect</string>
 
     <!-- Feedback helper -->
-    <string name="feedback_email_subject">Зворотний зв\'язок Health.md</string>
-    <string name="feedback_send_chooser">Надіслати зворотний зв\'язок</string>
+    <string name="feedback_email_subject">Відгук про Health.md</string>
+    <string name="feedback_send_chooser">Надіслати відгук</string>
 
 
     <!-- ExportFormat display names -->
@@ -316,22 +316,22 @@
 
     <!-- WriteMode display names and descriptions -->
     <string name="write_mode_display_overwrite">Перезаписати</string>
-    <string name="write_mode_desc_overwrite">Замініть існуючі файли новими даними про здоров\'я</string>
-    <string name="write_mode_display_append">Додати</string>
-    <string name="write_mode_desc_append">Додайте дані про здоров\'я в кінець існуючих файлів</string>
+    <string name="write_mode_desc_overwrite">Замінює наявні файли новими даними про здоров’я</string>
+    <string name="write_mode_display_append">Дописати</string>
+    <string name="write_mode_desc_append">Додає дані про здоров’я в кінець наявних файлів</string>
     <string name="write_mode_display_update">Оновити</string>
-    <string name="write_mode_desc_update">Оновіть керовані додатком розділи, зберігаючи ваш користувацький контент</string>
+    <string name="write_mode_desc_update">Оновлює керовані застосунком розділи, зберігаючи ваш власний вміст</string>
 
     <!-- DateFormatPreference display names -->
     <string name="date_format_display_iso8601" tools:ignore="TypographyDashes">ISO 8601 (2026-01-13)</string>
     <string name="date_format_display_us_short">Короткий формат США (01/13/2026)</string>
-    <string name="date_format_display_us_long">Довгий формат США (січень 13, 2026)</string>
-    <string name="date_format_display_eu_dot">Європейський із крапками (13.01.2026)</string>
+    <string name="date_format_display_us_long">Довгий формат США (January 13, 2026)</string>
+    <string name="date_format_display_eu_dot">Формат ЄС із крапками (13.01.2026)</string>
     <string name="date_format_display_eu_short">Короткий формат ЄС (13/01/2026)</string>
-    <string name="date_format_display_eu_dash">EU через дефіс (13-01-2026)</string>
+    <string name="date_format_display_eu_dash">Формат ЄС із дефісами (13-01-2026)</string>
     <string name="date_format_display_eu_long">Довгий формат ЄС (13 січня 2026)</string>
     <string name="date_format_display_compact">Компактний (20260113)</string>
-    <string name="date_format_display_friendly">Зручний (пн, січ. 13, 2026)</string>
+    <string name="date_format_display_friendly">Зручний (Mon, Jan 13, 2026)</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-годинний (14:30)</string>
@@ -349,15 +349,15 @@
     <string name="template_display_standard">Стандартний</string>
     <string name="template_desc_standard">Збалансований формат з розділами та маркерами</string>
     <string name="template_display_compact">Компактний</string>
-    <string name="template_desc_compact">Зменшений однорядковий формат метрик, мінімум пропусків</string>
+    <string name="template_desc_compact">Стислий формат: показники в один рядок, мінімум пробілів</string>
     <string name="template_display_detailed">Детальний</string>
     <string name="template_desc_detailed">Розширений формат з описами та контекстом</string>
-    <string name="template_display_custom">Користувацький</string>
-    <string name="template_desc_custom">Ваш власний шаблон з заповнювачами</string>
+    <string name="template_display_custom">Власний</string>
+    <string name="template_desc_custom">Власний шаблон із заповнювачами</string>
 
     <!-- BulletStyle display names -->
     <string name="bullet_display_dash">Дефіс (-)</string>
-    <string name="bullet_display_asterisk">Астериск (*)</string>
+    <string name="bullet_display_asterisk">Зірочка (*)</string>
     <string name="bullet_display_plus">Плюс (+)</string>
 
     <!-- Complete localization resources -->
@@ -378,9 +378,9 @@
     <string name="health_connect_error_permission_request">Health Connect не може відкрити екран дозволу. Оновіть Health Connect і повторіть спробу.</string>
     <string name="health_connect_error_permission_denied">Дозволи Health Connect не надано. Виберіть дані, якими хочете поділитися, і повторіть спробу.</string>
     <string name="health_connect_error_settings_launch">Не вдалося відкрити налаштування Health Connect на цьому пристрої.</string>
-    <string name="health_connect_error_install_launch">Сторінку Health Connect Play Store не вдалося відкрити на цьому пристрої.</string>
+    <string name="health_connect_error_install_launch">Не вдалося відкрити сторінку Health Connect у Google Play на цьому пристрої.</string>
     <string name="health_connect_error_history_unavailable">Ця версія Health Connect не може надати повний доступ до історії. Оновіть Health Connect або виберіть дати за останні 30 днів.</string>
-    <string name="health_connect_error_background_unavailable">Цей провайдер Health Connect не може читати дані у фоновому режимі. Оновіть Health Connect, перш ніж увімкнути запланований експорт або фонове оновлення віджетів.</string>
+    <string name="health_connect_error_background_unavailable">Цей постачальник Health Connect не може читати дані у фоновому режимі. Оновіть Health Connect, перш ніж вмикати експорт за розкладом або фонове оновлення віджетів.</string>
     <string name="history_permission_required_title">Потрібен доступ до історії Health Connect</string>
     <string name="history_permission_required_message">Health Connect дозволяє читати дані лише приблизно за 30 днів, що передували першому наданню дозволу цьому застосунку. Надайте доступ до історії, щоб давніші вибрані дати було експортовано, а не непомітно пропущено.</string>
     <string name="history_permission_grant_button">Надати доступ до історії</string>
@@ -408,13 +408,13 @@
     <string name="widget_label_seven_day_average">Середнє за 7 днів</string>
     <string name="widget_label_bedtime">Час сну</string>
     <string name="widget_label_wake">Пробудження</string>
-    <string name="widget_unit_steps">%1$s крок.</string>
+    <string name="widget_unit_steps">Кроки: %1$s</string>
     <string name="widget_unit_kilocalories">%1$s ккал</string>
     <string name="widget_unit_minutes">%1$s хв</string>
     <string name="widget_unit_hours">%1$s год</string>
-    <string name="widget_unit_bpm">%1$s уд/хв</string>
+    <string name="widget_unit_bpm">%1$s уд./хв</string>
     <string name="widget_unit_milliseconds">%1$s мс</string>
-    <string name="widget_goal_eight_hours">Ціль: %1$s годин</string>
+    <string name="widget_goal_eight_hours">Ціль: %1$s год</string>
     <string name="widget_state_loading">Завантаження даних про здоров’я…</string>
     <string name="widget_state_open_for_access">Відкрийте Health.md, щоб дозволити доступ до Health Connect.</string>
     <string name="widget_state_background_access">Відкрийте Health.md, щоб оновити цей віджет.</string>
@@ -424,6 +424,12 @@
     <string name="widget_state_no_activity_data">Немає даних про активність</string>
     <string name="widget_state_no_heart_data">Немає даних про серце</string>
     <string name="widget_state_no_sleep_data">Немає даних про сон</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">В архіві %1$d пропуск за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="few">В архіві %1$d пропуски за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="many">В архіві %1$d пропусків за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="other">В архіві %1$d пропуску за цей тиждень. Торкніться, щоб заповнити.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Оновлено %1$s хвилину тому</item>
         <item quantity="few">Оновлено %1$s хвилини тому</item>
@@ -447,10 +453,10 @@
     <string name="widget_setup_partial_access">Віджет показуватиме показники, якими ви вирішили поділитися.</string>
     <string name="widget_setup_error">Не вдалося налаштувати віджет. Перевірте Health Connect і повторіть спробу.</string>
     <string name="widget_preview_summary_value">8 742 кроки</string>
-    <string name="widget_preview_summary_detail">7,5 год сну · 58 уд/хв</string>
+    <string name="widget_preview_summary_detail">7,5 год сну · 58 уд./хв</string>
     <string name="widget_preview_activity_value">421 ккал · 37 хв</string>
     <string name="widget_preview_activity_detail">8 742 / 10 000 кроків</string>
-    <string name="widget_preview_heart_value">Середнє 72 уд/хв</string>
+    <string name="widget_preview_heart_value">Середній: 72 уд./хв</string>
     <string name="widget_preview_heart_detail">мін. 47 · макс. 151 · 46 мс RMSSD</string>
     <string name="widget_preview_sleep_value">7,5 год минулої ночі</string>
     <string name="widget_preview_sleep_detail">22:30 – 06:30</string>
@@ -484,8 +490,8 @@
         <item quantity="many">Не експортовано %1$d днів</item>
         <item quantity="other">Не експортовано %1$d дня</item>
     </plurals>
-    <string name="export_diagnostics_cancelled_message">Експорт зупинено, перш ніж кожен день можна було обробити.</string>
-    <string name="export_diagnostics_reasons_title">діагностика</string>
+    <string name="export_diagnostics_cancelled_message">Експорт зупинився, перш ніж вдалося обробити всі дні.</string>
+    <string name="export_diagnostics_reasons_title">Діагностика</string>
     <plurals name="export_diagnostics_reason_count">
         <item quantity="one">%1$s: %2$d день</item>
         <item quantity="few">%1$s: %2$d дні</item>
@@ -494,7 +500,7 @@
     </plurals>
     <string name="export_diagnostics_date_list">Невдалі дати: %s</string>
     <string name="export_diagnostics_no_details">Деталі за день не записувалися. Спробуйте менший діапазон і перевірте дозволи Health Connect.</string>
-    <string name="export_diagnostics_use_failed_range">Використовувати невдалий діапазон</string>
+    <string name="export_diagnostics_use_failed_range">Вибрати невдалий діапазон</string>
     <string name="export_failure_no_folder_label">Папка не вибрана</string>
     <string name="export_failure_no_data_label">Немає даних Health Connect</string>
     <string name="export_failure_access_denied_label">Доступ до даних про здоров’я заборонено</string>
@@ -505,13 +511,13 @@
     <string name="export_failure_background_permission_label">Відсутній фоновий доступ</string>
     <string name="export_failure_invalid_api_endpoint_label">Недійсна кінцева точка API</string>
     <string name="export_failure_network_label">Помилка мережі API</string>
-    <string name="export_failure_api_rejected_label">Експорт API відхилено</string>
+    <string name="export_failure_api_rejected_label">API відхилив експорт</string>
     <string name="export_failure_unknown_label">Невідома помилка</string>
     <string name="export_guidance_rate_limit">Health Connect обмежив кількість читань. Зачекайте трохи, повторіть менший діапазон дат або експортуйте решту дат пізніше.</string>
-    <string name="export_guidance_historical_permission">Відкрийте Health Connect і надайте дозволи на відсутні дані/історію, а потім повторіть спробу в невдалому діапазоні.</string>
+    <string name="export_guidance_historical_permission">Відкрийте Health Connect і надайте відсутні дозволи на дані або історію, а потім повторіть експорт невдалого діапазону.</string>
     <string name="export_guidance_file_write">Знову виберіть папку експорту, щоб Health.md міг записувати туди файли, а потім повторіть спробу.</string>
-    <string name="export_guidance_no_data">Дні без читабельних даних Health Connect пропускаються. Якщо ці дати мають містити дані, переконайтеся, що ваша програма відстеження синхронізується з Health Connect, надайте доступ до історії та повторіть спробу невдалого діапазону.</string>
-    <string name="export_guidance_background_permission">Надайте Health Connect фоновий доступ для запланованого експорту та повторіть спробу.</string>
+    <string name="export_guidance_no_data">Дні без доступних для читання даних Health Connect пропускаються. Якщо за ці дати мають бути дані, переконайтеся, що ваш застосунок для відстеження синхронізується з Health Connect, надайте доступ до історії й повторіть експорт невдалого діапазону.</string>
+    <string name="export_guidance_background_permission">Надайте фоновий доступ у Health Connect для експорту за розкладом і повторіть спробу.</string>
     <string name="export_guidance_device_locked">Розблокуйте телефон один раз після перезавантаження, а потім повторіть спробу.</string>
     <string name="export_guidance_no_folder">Виберіть папку для експорту та повторіть спробу.</string>
     <string name="export_guidance_health_connect">Перевірте дозволи Health Connect і повторіть менший діапазон дат.</string>
@@ -522,12 +528,12 @@
     <string name="debug_has_history_permission">Є дозвіл на доступ до історії</string>
     <string name="debug_requires_history_permission">Діапазон потребує історії</string>
     <string name="debug_first_permission_grant">Перше надання дозволу</string>
-    <string name="health_diagnostics_description">Поділіться зі службою підтримки або бета-тестувальниками звітом постачальника з вилученими конфіденційними даними. Він містить відомості про налаштування постачальника, стан дозволів і категорії останньої помилки експорту, але не містить показників здоров’я, облікових даних чи шляхів до необроблених файлів.</string>
-    <string name="health_diagnostics_share_title">Поділитися технічним звітом із прихованими даними</string>
+    <string name="health_diagnostics_description">Поділіться звітом постачальника з бета-тестувальниками або службою підтримки. Він містить вибраних постачальників, діапазони дат експорту, стан дозволів і категорії помилок. Він не містить вимірювань здоров’я, облікових даних і необроблених шляхів, але не обмежується операційними даними й не є анонімним.</string>
+    <string name="health_diagnostics_share_title">Поділитися звітом постачальника (з налаштуваннями)</string>
     <string name="health_diagnostics_share_subject">Технічний звіт Health.md із прихованими даними</string>
     <string name="health_diagnostics_share_chooser">Поділитися технічним звітом</string>
-    <string name="settings_upgrade_subtitle">Необмежений експорт, запланований експорт тощо</string>
-    <string name="feedback_discord_title">Приєднуйтесь до нашого Discord</string>
+    <string name="settings_upgrade_subtitle">Необмежений експорт, експорт за розкладом тощо</string>
+    <string name="feedback_discord_title">Приєднатися до нашого Discord</string>
     <string name="feedback_fallback_title_email">Не вдалося відкрити пошту</string>
     <string name="feedback_fallback_title_github">Не вдалося відкрити GitHub</string>
     <string name="feedback_fallback_title_discord">Не вдалося відкрити Discord</string>
@@ -537,14 +543,14 @@
     <string name="feedback_fallback_copied">Звіт скопійовано</string>
     <string name="feedback_fallback_version_line">Health.md %1$s · Android %2$s</string>
     <string name="feedback_fallback_problem">Проблема:</string>
-    <string name="feedback_fallback_expected">Чого я очікував(-ла):</string>
+    <string name="feedback_fallback_expected">Очікуваний результат:</string>
     <string name="feedback_fallback_steps">Кроки для відтворення:</string>
     <string name="feedback_fallback_private_reminder">(Перед надсиланням видаліть будь-які особисті відомості про папки чи сервери.)</string>
     <string name="feedback_fallback_destination_email">Кому: %1$s</string>
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
-    <string name="granular_data_title">Додайте детальний часовий ряд</string>
-    <string name="granular_data_description">Додайте зразки з часовими мітками, як-от частоту серцевих скорочень і стадії сну, до експорту сумісності. Для повної копії API використовуйте необроблений знімок API.</string>
+    <string name="granular_data_title">Додавати детальні часові ряди</string>
+    <string name="granular_data_description">Додає зразки з часовими мітками, як-от пульс і фази сну, до експорту в режимі сумісності. Для повної копії даних API використовуйте «Необроблений знімок API».</string>
     <string name="detail_overrides_title">Деталізація за категоріями</string>
     <string name="detail_overrides_description">Перевизначте типове значення для окремих категорій. «Підсумок» зберігає лише денні підсумки; денні зведення ніколи не змінюються.</string>
     <string name="detail_choice_default">Типово</string>
@@ -554,28 +560,28 @@
     <string name="detail_group_sleep_hint">«Сеанси» перелічує кожен сеанс сну з повною датою й часом. «Детально» додає фази сну.</string>
     <string name="detail_expansion_schema_hint">«Детально» для активності, харчування або тіла додає кожен вихідний запис і переводить аналітичні експорти JSON, CSV і Markdown на схему 7.</string>
     <string name="sleep_attribution_title">Належність сну до дня</string>
-    <string name="sleep_attribution_night_begins">Ніч початку</string>
-    <string name="sleep_attribution_morning_ends">Ранок завершення</string>
-    <string name="sleep_attribution_night_begins_description">Сон використовує проміжок щоденної нотатки від полудня до наступного полудня. Це стандартне значення, яке збігається з попередніми експортами.</string>
-    <string name="sleep_attribution_morning_ends_description">Ранок завершення недоступний для поточних профілів експорту. Виберіть Ніч початку для нового експорту.</string>
+    <string name="sleep_attribution_night_begins">За початком ночі</string>
+    <string name="sleep_attribution_morning_ends">За пробудженням</string>
+    <string name="sleep_attribution_night_begins_description">Сон відносять до проміжку щоденної нотатки від полудня до полудня. Це типове значення, що відповідає попереднім експортам.</string>
+    <string name="sleep_attribution_morning_ends_description">Варіант «За пробудженням» недоступний для поточних профілів експорту. Для нового експорту виберіть «За початком ночі».</string>
     <string name="sleep_attribution_morning_ends_wake_description">Відносить увесь сеанс сну до дати пробудження в часовому поясі експорту.</string>
 
     <string name="metric_category_cycling">Велоспорт</string>
     <string name="metric_category_medications">Ліки</string>
     <string name="metric_category_other">Інше</string>
-    <string name="metric_name_swimming_distance">Дистанція плавання</string>
+    <string name="metric_name_swimming_distance">Відстань плавання</string>
     <string name="metric_name_swimming_strokes">Гребки під час плавання</string>
     <string name="metric_name_wheelchair_distance">Відстань на кріслі колісному</string>
     <string name="metric_name_downhill_snow_distance">Відстань у гірськолижних видах спорту</string>
-    <string name="metric_name_walking_hr">Середній пульс при ходьбі</string>
+    <string name="metric_name_walking_hr">Середній пульс під час ходьби</string>
     <string name="metric_name_monounsaturated_fat">Мононенасичені жири</string>
     <string name="metric_name_polyunsaturated_fat">Поліненасичені жири</string>
     <string name="metric_name_unsaturated_fat">Ненасичені жири</string>
-    <string name="metric_name_trans_fat">Транс-жири</string>
+    <string name="metric_name_trans_fat">Трансжири</string>
     <string name="metric_name_potassium">Калій</string>
     <string name="metric_name_calcium">Кальцій</string>
     <string name="metric_name_iron">Залізо</string>
-    <string name="metric_name_magnesium">магній</string>
+    <string name="metric_name_magnesium">Магній</string>
     <string name="metric_name_zinc">Цинк</string>
     <string name="metric_name_phosphorus">Фосфор</string>
     <string name="metric_name_iodine">Йод</string>
@@ -585,22 +591,22 @@
     <string name="metric_name_chromium">Хром</string>
     <string name="metric_name_molybdenum">Молібден</string>
     <string name="metric_name_chloride">Хлорид</string>
-    <string name="metric_name_vitamin_a">Вітамін А</string>
+    <string name="metric_name_vitamin_a">Вітамін A</string>
     <string name="metric_name_vitamin_b6">Вітамін B6</string>
     <string name="metric_name_vitamin_b12">Вітамін B12</string>
-    <string name="metric_name_vitamin_c">Вітамін С</string>
+    <string name="metric_name_vitamin_c">Вітамін C</string>
     <string name="metric_name_vitamin_d">Вітамін D</string>
-    <string name="metric_name_vitamin_e">Вітамін Е</string>
-    <string name="metric_name_vitamin_k">Вітамін К</string>
+    <string name="metric_name_vitamin_e">Вітамін E</string>
+    <string name="metric_name_vitamin_k">Вітамін K</string>
     <string name="metric_name_thiamin">Тіамін</string>
     <string name="metric_name_riboflavin">Рибофлавін</string>
-    <string name="metric_name_niacin">ніацин</string>
+    <string name="metric_name_niacin">Ніацин</string>
     <string name="metric_name_folate">Фолат</string>
     <string name="metric_name_folic_acid">Фолієва кислота</string>
     <string name="metric_name_pantothenic_acid">Пантотенова кислота</string>
-    <string name="metric_name_biotin">біотин</string>
+    <string name="metric_name_biotin">Біотин</string>
     <string name="metric_name_running_speed">Швидкість бігу</string>
-    <string name="metric_name_running_power">Бігова потужність</string>
+    <string name="metric_name_running_power">Потужність бігу</string>
     <string name="metric_name_activity_intensity_minutes">Хвилини інтенсивної активності</string>
     <string name="metric_name_energy_from_fat">Енергія з жирів</string>
     <string name="metric_name_nutrition_meals">Прийоми їжі</string>
@@ -609,17 +615,17 @@
     <string name="metric_name_planned_workouts">Заплановані тренування</string>
     <string name="metric_name_medical_resources">Медичні ресурси</string>
     <string name="inject_markdown_sections_title">Додавати розділи показників</string>
-    <string name="inject_markdown_sections_subtitle">Також об’єднайте керовані програмою розділи Markdown, як-от «Сон», «Активність», «Серце» та «Життєві показники», зберігаючи текст нотаток.</string>
-    <string name="custom_markdown_template_label">Спеціальний шаблон</string>
-    <string name="custom_markdown_template_help">Напишіть свій власний макет Markdown. Health.md замінює заповнювачі та видаляє умовні розділи, якщо ця категорія не має даних.</string>
+    <string name="inject_markdown_sections_subtitle">Також об’єднувати керовані застосунком розділи Markdown, як-от «Сон», «Активність», «Серце» та «Життєві показники», зберігаючи текст нотатки.</string>
+    <string name="custom_markdown_template_label">Власний шаблон</string>
+    <string name="custom_markdown_template_help">Створіть власний макет Markdown. Health.md замінює заповнювачі й вилучає умовні розділи, якщо для категорії немає даних.</string>
     <string name="custom_markdown_template_placeholder"># Дані про здоров’я — {{date}}\n\n{{metrics}}</string>
     <string name="custom_markdown_template_tokens">Токени: {{date}}, {{metrics}}, {{sleep_metrics}}, {{activity_metrics}}, {{heart_metrics}}, {{vitals_metrics}}, {{workout_list}} і блоки на зразок {{#sleep}}…{{/sleep}} або {{#activity}}…{{/activity}}.</string>
     <string name="custom_markdown_template_reset">Скинути шаблон</string>
     <string name="custom_markdown_template_preview">Попередній перегляд</string>
-    <string name="toggle_android_native_fields">Включити власні поля здоров’я Android</string>
+    <string name="toggle_android_native_fields">Додавати нативні поля здоров’я Android</string>
     <string name="toggle_legacy_android_aliases">Дублювати застарілі ключі й мітки Android</string>
-    <string name="schedule_enable_scheduled_exports">Увімкнути запланований експорт</string>
-    <string name="schedule_automatic_export_body">Запланований експорт записується до вибраної папки експорту Android. Ручний експорт залишається доступним через «Експортувати».</string>
+    <string name="schedule_enable_scheduled_exports">Увімкнути експорт за розкладом</string>
+    <string name="schedule_automatic_export_body">Експорт за розкладом записує файли у вибрану папку експорту Android. Ручний експорт і далі доступний через «Експортувати зараз».</string>
     <string name="schedule_frequency">Частота</string>
     <string name="schedule_time">Час</string>
     <string name="schedule_date_window">Дати</string>
@@ -632,19 +638,19 @@
     <string name="profile_schedule_refresh_summary_minutes">Оновлює сьогодні кожні %1$d хв</string>
     <string name="profile_schedule_refresh_interval_hours">%1$d год</string>
     <string name="profile_schedule_refresh_summary">Оновлює сьогодні кожні %1$d год</string>
-    <string name="profile_schedule_discard_recovery">Скасувати очікуване відновлення</string>
-    <string name="profile_schedule_discard_recovery_named">Скасувати очікуване відновлення для %1$s</string>
-    <string name="profile_schedule_discard_recovery_title">Скасувати очікуване відновлення для %1$s?</string>
-    <string name="profile_schedule_discard_recovery_body">Зупиняє заплановану повторну спробу цього профілю та видаляє його очікувані дати й збережені налаштування експорту. Наступний запланований запуск використовує поточні профіль і розклад. Ваш профіль, облікові дані API, історія експорту та вже експортовані дані зберігаються. Це не може скасувати вже виконане завантаження або записаний файл.</string>
-    <string name="profile_schedule_discard_recovery_failed">Не вдалося повністю скасувати очікуване відновлення. Перевірте профіль і спробуйте ще раз.</string>
+    <string name="profile_schedule_discard_recovery">Відкинути очікуване відновлення</string>
+    <string name="profile_schedule_discard_recovery_named">Відкинути очікуване відновлення для %1$s</string>
+    <string name="profile_schedule_discard_recovery_title">Відкинути очікуване відновлення для %1$s?</string>
+    <string name="profile_schedule_discard_recovery_body">Зупинити повторну спробу цього профілю за розкладом і забути його очікувані дати та зафіксовані налаштування експорту. Наступний запуск за розкладом використає поточні профіль і розклад. Ваш профіль, облікові дані API, історія експорту та вже експортовані дані зберігаються. Це не скасує вже виконане надсилання чи записаний файл.</string>
+    <string name="profile_schedule_discard_recovery_failed">Не вдалося повністю відкинути очікуване відновлення. Перевірте профіль і спробуйте ще раз.</string>
     <string name="schedule_date_window_today">Сьогодні</string>
     <string name="schedule_export_past_days">Експортувати минулі дні</string>
     <string name="schedule_today_summary">Кожен запуск експортує сьогоднішні дані, щоб ваш поточний щоденний файл залишався актуальним. Використовуйте режим запису «Перезаписати» або «Оновити», щоб уникнути дублювання вмісту того ж дня.</string>
     <string name="schedule_next_export_at_datetime">Наступний експорт: %1$s</string>
-    <string name="background_health_permission_needed_title">Health Connect потрібен фоновий доступ</string>
-    <string name="background_health_permission_needed_body">Для запланованого експорту потрібен дозвіл Health Connect «Доступ до даних у фоновому режимі», щоб WorkManager міг читати дані про здоров’я, коли додаток закрито.</string>
+    <string name="background_health_permission_needed_title">Потрібен фоновий доступ до Health Connect</string>
+    <string name="background_health_permission_needed_body">Для експорту за розкладом потрібен дозвіл Health Connect «Доступ до даних у фоновому режимі», щоб WorkManager міг читати дані про здоров’я, коли застосунок закрито.</string>
     <string name="background_health_permission_enable_button">Увімкнути фоновий доступ</string>
-    <string name="scheduled_recovery_title">Відновити пропущений запланований експорт?</string>
+    <string name="scheduled_recovery_title">Відновити пропущені експорти за розкладом?</string>
     <plurals name="scheduled_recovery_body">
         <item quantity="one">Health.md знайшов %1$d заплановану дату, що очікує на експорт: %2$s. Якщо експорт було пропущено через блокування телефону після перезавантаження, відсутність фонового доступу або недоступність Health Connect, Health.md може повторити експорт цієї дати зараз, поки застосунок відкритий і телефон розблокований. Надайте фоновий доступ, щоб уникнути пропусків надалі.</item>
         <item quantity="few">Health.md знайшов %1$d заплановані дати, що очікують на експорт: %2$s. Якщо експорт було пропущено через блокування телефону після перезавантаження, відсутність фонового доступу або недоступність Health Connect, Health.md може повторити експорт цих дат зараз, поки застосунок відкритий і телефон розблокований. Надайте фоновий доступ, щоб уникнути пропусків надалі.</item>
@@ -653,20 +659,20 @@
     </plurals>
     <string name="scheduled_recovery_retry_button">Повторити очікувані дати</string>
     <string name="scheduled_recovery_running_button">Відновлення…</string>
-    <string name="scheduled_recovery_blocked_paywall">Розблокуйте Health.md перед відновленням запланованого експорту.</string>
-    <string name="scheduled_recovery_blocked_folder">Виберіть папку експорту перед відновленням запланованих експортів.</string>
-    <string name="scheduled_recovery_blocked_api">Налаштуйте кінцеву точку API перед відновленням запланованих експортів API.</string>
+    <string name="scheduled_recovery_blocked_paywall">Відкрийте всі можливості Health.md, перш ніж відновлювати експорти за розкладом.</string>
+    <string name="scheduled_recovery_blocked_folder">Виберіть папку експорту, перш ніж відновлювати експорти за розкладом.</string>
+    <string name="scheduled_recovery_blocked_api">Налаштуйте кінцеву точку API, перш ніж відновлювати експорти API за розкладом.</string>
     <string name="scheduled_recovery_blocked_api_changed">Кінцева точка API змінилася після помилки цих експортів. Відновіть вихідну кінцеву точку, щоб відновити їх; Health.md не надсилатиме їх до нової служби автоматично.</string>
     <string name="scheduled_recovery_blocked_locked">Розблокуйте телефон після перезавантаження, а потім знову відкрийте Health.md, щоб відновити ці дати.</string>
-    <string name="scheduled_recovery_blocked_permissions">Надайте дозволи Health Connect перед відновленням запланованого експорту.</string>
-    <string name="scheduled_recovery_blocked_running">Запланований експорт відновлення вже запущено.</string>
-    <string name="scheduled_recovery_no_pending">Немає запланованих дат експорту, які очікують відновлення.</string>
-    <string name="scheduled_recovery_result_complete">Заплановане відновлення завершено.</string>
-    <string name="scheduled_recovery_result_blocked">Планове відновлення ще не готове.</string>
+    <string name="scheduled_recovery_blocked_permissions">Надайте дозволи Health Connect, перш ніж відновлювати експорти за розкладом.</string>
+    <string name="scheduled_recovery_blocked_running">Відновлення експорту за розкладом уже виконується.</string>
+    <string name="scheduled_recovery_no_pending">Немає дат експорту за розкладом, що очікують відновлення.</string>
+    <string name="scheduled_recovery_result_complete">Відновлення експорту за розкладом завершено.</string>
+    <string name="scheduled_recovery_result_blocked">Відновлення експорту за розкладом ще не готове.</string>
     <string name="not_now">Не зараз</string>
-    <string name="export_notification_background_permission_required">Для запланованого експорту потрібен фоновий доступ Health Connect. Відкрийте Health.md &gt; Розклад, щоб увімкнути його.</string>
+    <string name="export_notification_background_permission_required">Для експорту за розкладом потрібен фоновий доступ до Health Connect. Відкрийте Health.md &gt; Розклад, щоб увімкнути його.</string>
     <string name="paywall_restoring">Відновлення\u2026</string>
-    <string name="debug_purchase_title">Елементи управління налагодженням</string>
+    <string name="debug_purchase_title">Елементи керування налагодженням</string>
     <string name="debug_current_state">Поточний стан: %s</string>
     <string name="debug_state_unlocked">Розблоковано (налагодження)</string>
     <string name="debug_state_locked">Заблоковано (налагодження)</string>
@@ -674,53 +680,53 @@
     <string name="debug_toggle_unlock">Перемкнути розблокування</string>
     <string name="debug_reset_state">Скинути стан</string>
     <string name="shortcut_export_short">Експорт</string>
-    <string name="shortcut_export_long">Відкрийте експорт Health.md</string>
+    <string name="shortcut_export_long">Відкрити експорт Health.md</string>
     <string name="shortcut_schedule_short">Розклад</string>
-    <string name="shortcut_schedule_long">Відкрити запланований експорт</string>
+    <string name="shortcut_schedule_long">Відкрити експорт за розкладом</string>
     <string name="shortcut_history_short">Історія</string>
     <string name="shortcut_history_long">Відкрити історію експорту</string>
-    <string name="privacy_policy_subtitle">Health.md — програма для експорту даних про здоров’я. Кожен наведений нижче дозвіл безпосередньо стосується даних, зчитаних із Health Connect і експортованих лише до вибраного вами пункту призначення. Експортовані папки залишаються в локальному сховищі або сховищі, що підтримується постачальником. Якщо ви явно виберете кінцеву точку API, записи надсилатимуться безпосередньо на налаштовану вами URL-адресу HTTP або HTTPS; HTTP не шифрується під час передавання. Якщо ви явно підключите спарений Direct CLI, записи надсилатимуться до цього комп’ютера через автентифіковане зашифроване з’єднання. Ресурси персональних медичних записів експортуються лише тоді, коли ви вибираєте цей показник і надаєте відповідні дозволи. Доступ до історії використовується для великих ручних експортів. Фоновий доступ використовується лише тоді, коли ви ввімкнули запланований експорт.</string>
+    <string name="privacy_policy_subtitle">Health.md — застосунок для експорту даних про здоров’я. Кожен наведений нижче дозвіл безпосередньо стосується даних, які зчитуються з Health Connect і експортуються лише до вибраного вами місця призначення. Експорт у папки залишається в локальному сховищі або в сховищі постачальника. Якщо ви явно виберете кінцеву точку API, записи надсилатимуться безпосередньо на налаштовану вами URL-адресу HTTP або HTTPS; HTTP не шифрується під час передавання. Якщо ви явно підключите сполучений Direct CLI, записи надсилатимуться на цей комп’ютер через автентифіковане зашифроване з’єднання. Ресурси особистих медичних записів експортуються лише тоді, коли ви вибираєте цей показник і надаєте відповідні дозволи. Доступ до історії використовується для великих ручних експортів. Фоновий доступ використовується лише тоді, коли ви вмикаєте експорт за розкладом.</string>
     <string name="privacy_category_sleep">Сон</string>
     <string name="privacy_category_sleep_permissions">SleepSession</string>
-    <string name="privacy_category_sleep_exports">Експортовані поля: загальна тривалість сну, глибокий сон, REM-сон, легкий сон, час неспання, час у ліжку</string>
+    <string name="privacy_category_sleep_exports">Експортовані поля: загальна тривалість сну, глибокий сон, швидкий сон (REM), легкий сон, час неспання, час у ліжку</string>
     <string name="privacy_category_activity">Активність</string>
     <string name="privacy_category_activity_permissions">Steps, StepsCadence, ActiveCaloriesBurned, TotalCaloriesBurned, Distance, ElevationGained, FloorsClimbed, WheelchairPushes, ExerciseSession, PlannedExerciseSession, ActivityIntensity, BasalMetabolicRate</string>
-    <string name="privacy_category_activity_exports">Експортовані поля: кількість кроків, каденс кроків, активні калорії, загальні калорії, базальні калорії, хвилини фізичних вправ, заплановані тренування, хвилини інтенсивної активності, подолані поверхи, відстань ходьби/бігу, відстань їзди на велосипеді/плавання/пересування на кріслі колісному/занять зимовими видами спорту, набір висоти, поштовхи крісла колісного, гребки під час плавання</string>
+    <string name="privacy_category_activity_exports">Експортовані поля: кількість кроків, частота кроків, активні калорії, загальні калорії, базальні калорії, хвилини вправ, заплановані тренування, хвилини інтенсивної активності, пройдені поверхи, відстань ходьби й бігу, відстань їзди на велосипеді, плавання, пересування на кріслі колісному та зимових видів спорту, набрана висота, поштовхи крісла колісного, гребки під час плавання</string>
     <string name="privacy_category_heart">Серце</string>
     <string name="privacy_category_heart_permissions">HeartRate, RestingHeartRate, HeartRateVariabilityRmssd</string>
-    <string name="privacy_category_heart_exports">Експортовані поля: частота серцевих скорочень у спокої, середня/мінімальна/максимальна частота серцевих скорочень, середня частота серцевих скорочень під час ходьби, варіабельність серцевого ритму (HRV)</string>
+    <string name="privacy_category_heart_exports">Експортовані поля: пульс у спокої, середній/мінімальний/максимальний пульс, середній пульс під час ходьби, варіабельність серцевого ритму (HRV)</string>
     <string name="privacy_category_vitals">Життєві показники</string>
     <string name="privacy_category_vitals_permissions">RespiratoryRate, OxygenSaturation, BodyTemperature, BloodPressure, BloodGlucose, BasalBodyTemperature, SkinTemperature</string>
-    <string name="privacy_category_vitals_exports">Експортовані поля: частота дихання, вміст кисню в крові, температура тіла, артеріальний тиск (систолічний/діастолічний), рівень глюкози в крові, базальна температура тіла, температура шкіри</string>
+    <string name="privacy_category_vitals_exports">Експортовані поля: частота дихання, кисень у крові, температура тіла, артеріальний тиск (систолічний/діастолічний), глюкоза в крові, базальна температура тіла, температура шкіри</string>
     <string name="privacy_category_body">Тіло</string>
     <string name="privacy_category_body_permissions">Weight, Height, BodyFat, LeanBodyMass, BodyWaterMass, BoneMass</string>
-    <string name="privacy_category_body_exports">Експортовані поля: вага, зріст, BMI, % жиру в організмі, безжирова маса тіла, маса води в організмі, кісткова маса</string>
+    <string name="privacy_category_body_exports">Експортовані поля: вага, зріст, ІМТ, відсоток жиру в тілі, суха маса тіла, маса води в тілі, маса кісток</string>
     <string name="privacy_category_nutrition">Харчування</string>
     <string name="privacy_category_nutrition_permissions">Nutrition, Hydration</string>
-    <string name="privacy_category_nutrition_exports">Експортовані поля: харчові калорії, макроелементи, підтипи жирів, клітковина, цукор, натрій, холестерин, вода, кофеїн, вітаміни та мінерали</string>
-    <string name="privacy_category_mobility">Мобільність</string>
+    <string name="privacy_category_nutrition_exports">Експортовані поля: калорії з їжі, макронутрієнти, типи жирів, клітковина, цукор, натрій, холестерин, вода, кофеїн, вітаміни й мінерали</string>
+    <string name="privacy_category_mobility">Рухливість</string>
     <string name="privacy_category_mobility_permissions">Speed, Vo2Max, CyclingPedalingCadence, Power</string>
-    <string name="privacy_category_mobility_exports">Експортовані поля: швидкість ходьби, VO2 max, каденс педалювання, каденс кроків, середня та максимальна вихідна потужність, швидкість і потужність бігу</string>
+    <string name="privacy_category_mobility_exports">Експортовані поля: швидкість ходьби, VO₂ max, каденс педалювання, частота кроків, середня та максимальна потужність, швидкість і потужність бігу</string>
     <string name="privacy_category_reproductive">Репродуктивне здоров\'я</string>
     <string name="privacy_category_reproductive_permissions">MenstruationFlow, MenstruationPeriod, CervicalMucus, OvulationTest, IntermenstrualBleeding, SexualActivity</string>
-    <string name="privacy_category_reproductive_exports">Експортовані поля: менструальні виділення, кількість менструацій/днів, вигляд/відчуття цервікального слизу, результат тесту на овуляцію, міжменструальна кровотеча, статева активність</string>
+    <string name="privacy_category_reproductive_exports">Експортовані поля: менструальні виділення, кількість і дні менструацій, вигляд і відчуття цервікального слизу, результат тесту на овуляцію, міжменструальна кровотеча, сексуальна активність</string>
     <string name="privacy_category_mindfulness">Усвідомленість</string>
     <string name="privacy_category_mindfulness_permissions">MindfulnessSession</string>
     <string name="privacy_category_mindfulness_exports">Експортовані поля: хвилини усвідомленості та кількість сеансів</string>
     <string name="privacy_category_medical">Медичні ресурси</string>
-    <string name="privacy_category_medical_permissions">Медичні алергії/непереносимості, стани, лабораторні результати, ліки, особисті дані, відомості про лікаря, вагітність, процедури, соціальний анамнез, вакцини, візити та життєво важливі показники</string>
-    <string name="privacy_category_medical_exports">Експортовані поля: кількість ресурсів у локальних персональних медичних записах, типи ресурсів, відображувані назви, коди, позначки часу та метадані джерела, якщо їх надає Health Connect</string>
+    <string name="privacy_category_medical_permissions">Медичні алергії та непереносимості, захворювання, результати лабораторних досліджень, ліки, особисті дані, відомості про медичних фахівців, вагітність, процедури, соціальний анамнез, вакцини, візити та життєві показники</string>
+    <string name="privacy_category_medical_exports">Експортовані поля: кількість ресурсів у локальних особистих медичних записах, типи ресурсів, відображувані назви, коди, позначки часу та метадані джерела, якщо їх надає Health Connect</string>
     <string name="privacy_category_background">Фоновий доступ за розкладом</string>
     <string name="privacy_category_background_permissions">READ_HEALTH_DATA_IN_BACKGROUND</string>
-    <string name="privacy_category_background_exports">Використовується, лише коли ввімкнено запланований експорт, щоб Health.md міг читати вчорашні дані Health Connect у фоновому режимі та записувати їх у вибрану локальну папку експорту</string>
+    <string name="privacy_category_background_exports">Використовується, лише коли ввімкнено експорт за розкладом, щоб Health.md міг читати вчорашні дані Health Connect у фоновому режимі та записувати їх у вибрану локальну папку експорту</string>
     <string name="privacy_category_history">Доступ до історичних даних про здоров’я</string>
     <string name="privacy_category_history_permissions">READ_HEALTH_DATA_HISTORY</string>
-    <string name="privacy_category_history_exports">Використовується лише для великих ручних експортів, наприклад за 90 днів або за весь час, щоб Health.md міг читати дані Health Connect, старші за стандартний 30-денний період.</string>
-    <string name="privacy_policy_direct_cli">Експорт Direct CLI відбувається лише після того, як ви явно створите пару з комп’ютером і підключитеся до нього. Медичні записи надсилаються через автентифіковане зашифроване з’єднання, конфіденційно зберігаються не довше семи днів для відновлюваного передавання та видаляються раніше, якщо ви скасуєте або забудете це сполучення.</string>
+    <string name="privacy_category_history_exports">Використовується лише для великих ручних експортів, наприклад за 90 днів або за весь час, щоб Health.md міг читати дані Health Connect, старші за стандартний 30-денний період</string>
+    <string name="privacy_policy_direct_cli">Експорт через Direct CLI відбувається лише після того, як ви явно сполучите телефон із комп’ютером і підключитеся до нього. Медичні записи надсилаються через автентифіковане зашифроване з’єднання, конфіденційно зберігаються не довше семи днів для відновлюваного передавання та видаляються раніше, якщо ви скасуєте або забудете це сполучення.</string>
     <string name="privacy_policy_footer">Ця версія не збирає власну аналітику використання або дані рекламної атрибуції. Для покупок, розкладів і додаткових сервісів передбачено окремі відомості про конфіденційність.</string>
     <string name="section_export_type">Тип експорту</string>
-    <string name="export_type_compatibility">Експорт сумісності</string>
-    <string name="export_type_compatibility_description">Щоденні файли Markdown, Bases, JSON або CSV для існуючих робочих процесів Health.md</string>
+    <string name="export_type_compatibility">Експорт у режимі сумісності</string>
+    <string name="export_type_compatibility_description">Щоденні файли Markdown, Bases, JSON або CSV для наявних робочих процесів Health.md</string>
     <string name="export_type_raw_snapshot">Необроблений знімок API</string>
     <string name="export_type_raw_snapshot_description">Нативні записи Health Connect з усіма полями, доступними через API, в одному незмінному артефакті для вибраного діапазону</string>
     <string name="raw_snapshot_about_title">Семантика необробленого знімка</string>
@@ -733,20 +739,20 @@
     <string name="raw_snapshot_one_artifact_note">Кожна дія експорту виконує одне читання джерела та створює один артефакт у вибраному форматі.</string>
     <string name="raw_snapshot_scope_title">Охоплення записів</string>
     <string name="raw_snapshot_scope_selected">Вибрані типи записів</string>
-    <string name="raw_snapshot_scope_selected_description">Використовуйте типи записів, представлені вибраними показниками Health.md</string>
+    <string name="raw_snapshot_scope_selected_description">Використовувати типи записів, що відповідають вибраним показникам Health.md</string>
     <string name="raw_snapshot_scope_all">Усі авторизовані підтримувані дані</string>
-    <string name="raw_snapshot_scope_all_description">Додати кожен підтримуваний нативний тип запису, до якого Health Connect надає доступ</string>
-    <string name="raw_snapshot_routes_title">Точні маршрути вправ</string>
-    <string name="raw_snapshot_routes_control">Додайте точні маршрути</string>
-    <string name="raw_snapshot_routes_description">Маршрути тренувань можуть показувати точні місця дому, роботи та подорожі. Для Health Connect може знадобитися окрема згода на маршрут.</string>
+    <string name="raw_snapshot_scope_all_description">Додавати кожен підтримуваний нативний тип запису, до якого Health Connect надає доступ</string>
+    <string name="raw_snapshot_routes_title">Точні маршрути тренувань</string>
+    <string name="raw_snapshot_routes_control">Додавати точні маршрути</string>
+    <string name="raw_snapshot_routes_description">Маршрути тренувань можуть розкривати точне місце проживання, роботи та подорожей. Health Connect може вимагати окремої згоди на доступ до маршрутів.</string>
     <string name="raw_snapshot_immutable_destination_note">Необроблені знімки — це незмінні експорти по одному артефакту на діапазон, записані в health/raw (або налаштовану підпапку/raw). Щоденні шаблони імен файлів і режими додавання, оновлення або перезапису не застосовуються.</string>
-    <string name="raw_snapshot_provider_unsupported">Цей постачальник не надає нативного адаптера API для необроблених даних. Виберіть Health Connect, Fitbit, Withings, Oura або WHOOP чи перейдіть до експорту сумісності.</string>
+    <string name="raw_snapshot_provider_unsupported">Цей постачальник не надає нативного адаптера API для необроблених даних. Виберіть Health Connect, Fitbit, Withings, Oura або WHOOP чи перейдіть на експорт у режимі сумісності.</string>
     <string name="raw_snapshot_selection_required">Виберіть принаймні один показник здоров’я або виберіть «Усі авторизовані підтримувані дані».</string>
     <string name="raw_snapshot_https_required">Необроблені знімки API потребують кінцевої точки HTTPS.</string>
     <string name="raw_snapshot_partial_label">Частковий необроблений знімок</string>
     <string name="raw_snapshot_cancelled_label">Необроблений знімок скасовано</string>
     <string name="raw_snapshot_result_created">Необроблений знімок створено</string>
-    <string name="raw_snapshot_result_uploaded">Необроблений знімок завантажено</string>
+    <string name="raw_snapshot_result_uploaded">Необроблений знімок надіслано</string>
     <plurals name="raw_snapshot_diagnostics_reason_count">
         <item quantity="one">%1$s: %2$d дія</item>
         <item quantity="few">%1$s: %2$d дії</item>
@@ -759,7 +765,7 @@
     <string name="raw_snapshot_guidance_cancelled">Жодного необробленого артефакту не було опубліковано. Повторіть спробу, коли будете готові.</string>
     <string name="raw_snapshot_history_detail_diagnostics">Діагностика знімка</string>
     <string name="raw_snapshot_notification_message">Необроблений знімок за діапазон до %1$s: %2$s</string>
-    <string name="raw_snapshot_status_complete">повний</string>
+    <string name="raw_snapshot_status_complete">виконано</string>
     <string name="raw_snapshot_status_failed">помилка</string>
     <string name="onboarding_continue">Продовжити</string>
     <string name="onboarding_skip">Пропустити</string>
@@ -779,7 +785,7 @@
     <string name="onboarding_packs_title_accent">щоденній нотатці?</string>
     <string name="onboarding_packs_body">Health.md запитує в Health Connect лише ці дані. Додати інші можна будь-коли.</string>
     <string name="onboarding_packs_select_all">Вибрати всі</string>
-    <string name="onboarding_packs_deselect_all">Скасувати вибір</string>
+    <string name="onboarding_packs_deselect_all">Зняти вибір</string>
     <plurals name="onboarding_packs_selected">
         <item quantity="one">Наборів: %1$d з %2$d</item>
         <item quantity="few">Наборів: %1$d з %2$d</item>
@@ -802,20 +808,20 @@
         <item quantity="other">Вибрано %d показника</item>
     </plurals>
     <string name="onboarding_pack_sleep">Сон і відновлення</string>
-    <string name="onboarding_pack_sleep_detail">Фази, ВСР, пульс у спокої</string>
+    <string name="onboarding_pack_sleep_detail">Фази, HRV, пульс у спокої</string>
     <string name="onboarding_pack_activity">Активність</string>
     <string name="onboarding_pack_activity_detail">Кроки, енергія, вправи, тренування</string>
     <string name="onboarding_pack_heart">Серце</string>
     <string name="onboarding_pack_heart_detail">Пульс, кисень у крові, тиск</string>
     <string name="onboarding_pack_body">Тіло</string>
-    <string name="onboarding_pack_body_detail">Вага, відсоток жиру, ІМТ, нежирова маса</string>
+    <string name="onboarding_pack_body_detail">Вага, відсоток жиру, ІМТ, суха маса</string>
     <string name="onboarding_pack_mind">Розум</string>
     <string name="onboarding_pack_mind_detail">Хвилини й сеанси усвідомленості</string>
     <string name="onboarding_pack_nutrition">Харчування</string>
     <string name="onboarding_pack_nutrition_detail">Калорії, БЖВ, вода, кофеїн</string>
     <string name="onboarding_pack_cycle">Відстеження циклу</string>
     <string name="onboarding_pack_cycle_detail">Менструація, овуляція. Типово вимкнено</string>
-    <string name="onboarding_health_title_lead">Під’єднайте</string>
+    <string name="onboarding_health_title_lead">Підключіть</string>
     <string name="onboarding_health_title_accent">Health Connect</string>
     <string name="onboarding_health_body">Далі Health Connect попросить вас схвалити ці дані. Натисніть «%1$s». Будь-які з них можна вимкнути.</string>
     <string name="onboarding_health_allow_all">Дозволити всі</string>
@@ -842,11 +848,11 @@
     <string name="onboarding_folder_local_detail">Ваше сховище Obsidian або будь-яка папка на цьому телефоні</string>
     <string name="onboarding_folder_recommended">Рекомендовано</string>
     <string name="onboarding_folder_api">Кінцева точка API</string>
-    <string name="onboarding_folder_api_detail">Надсилати кожен день у форматі JSON на ваш URL</string>
+    <string name="onboarding_folder_api_detail">Надсилати кожен день у форматі JSON на вашу URL-адресу</string>
     <string name="onboarding_folder_drive">Google Drive</string>
     <string name="onboarding_folder_drive_detail">Виберіть папку Drive у системному вікні вибору</string>
-    <string name="onboarding_folder_drive_connect_detail">Завантажувати безпосередньо в папку на вашому Drive</string>
-    <string name="onboarding_folder_drive_body">Один файл на день, що завантажується у вибрану папку Drive.</string>
+    <string name="onboarding_folder_drive_connect_detail">Надсилати безпосередньо в папку на вашому Google Drive</string>
+    <string name="onboarding_folder_drive_body">Один файл на день, що надсилається у вибрану папку Drive.</string>
     <string name="onboarding_folder_drive_change">Змінити</string>
     <string name="onboarding_folder_selected">Збереження в %1$s</string>
     <string name="onboarding_folder_change">Змінити папку</string>
@@ -863,7 +869,10 @@
     <string name="onboarding_note_sample_title_lead">Ось який вигляд має</string>
     <string name="onboarding_note_sample_title_accent">нотатка</string>
     <string name="onboarding_note_sample_no_data">Приклад даних. Справжні нотатки міститимуть ваші записи Health Connect.</string>
-    <string name="onboarding_note_sample_no_access">Приклад даних. Під’єднайте Health Connect, щоб побачити власні нотатки.</string>
+    <string name="onboarding_note_no_data_help">За останні 7 днів ще немає даних про здоров’я. Увімкніть синхронізацію з Health Connect у застосунку годинника або здоров’я й перевірте знову.</string>
+    <string name="onboarding_note_check_again">Перевірити знову</string>
+    <string name="onboarding_note_connect_guide">Як підключити</string>
+    <string name="onboarding_note_sample_no_access">Приклад даних. Підключіть Health Connect, щоб побачити власні нотатки.</string>
     <string name="onboarding_note_sample_badge">Приклад</string>
     <string name="onboarding_note_chart_sleep">Сон</string>
     <string name="onboarding_note_chart_steps">Кроки</string>
@@ -889,11 +898,12 @@
     </plurals>
     <string name="onboarding_note_range">З %1$s по %2$s включно.</string>
     <string name="onboarding_note_free">Перший експорт безкоштовний і охоплює останні 7 днів.</string>
+    <string name="onboarding_note_free_setup">Збереження цих нотаток безкоштовне, а після налаштування ви матимете ще один безкоштовний експорт.</string>
     <string name="onboarding_note_finish">Завершити налаштування</string>
     <string name="onboarding_note_finish_fine">Безкоштовний експорт не буде використано, доки не з’являться дані для запису.</string>
     <string name="onboarding_note_choose_folder">Виберіть папку для збереження</string>
     <string name="onboarding_note_free_used">Безкоштовний експорт уже використано. Почніть пробний період на наступному кроці, щоб нотатки залишалися актуальними.</string>
-    <string name="onboarding_note_save_failed">Нотатки не збережено. Перевірте доступ до Health Connect і призначення, а потім повторіть спробу.</string>
+    <string name="onboarding_note_save_failed">Нотатки не збережено. Перевірте доступ до Health Connect і місце призначення, а потім повторіть спробу.</string>
     <string name="onboarding_note_continue_without_saving">Продовжити без збереження</string>
     <plurals name="onboarding_daily_saved">
         <item quantity="one">%1$d нотатку збережено в %2$s</item>
@@ -940,7 +950,7 @@
     <string name="endpoint_delete_body">Автоматизації, що надсилають дані на цю кінцеву точку, припинять надсилання, доки ви не виберете інше призначення. Нікуди більше дані не надсилаються.</string>
     <string name="endpoint_test_idle">Ще не перевірено. Зберегти можна й без перевірки.</string>
     <string name="endpoint_test_running">Перевірка з’єднання…</string>
-    <string name="endpoint_test_ok">Під’єднано · %1$s</string>
+    <string name="endpoint_test_ok">Підключено · %1$s</string>
     <string name="endpoint_test_status">Сервер відповів: %1$s. Зберегти все одно можна.</string>
     <string name="endpoint_test_failed">Не вдалося зв’язатися із сервером. Зберегти все одно можна.</string>
     <string name="endpoint_test_action">Перевірити з’єднання</string>
@@ -978,14 +988,14 @@
     <string name="automations_daily_off">Щодня о %1$s — вимкнено</string>
     <string name="automations_needs_subscription">Для автоматичних нотаток потрібна підписка</string>
     <string name="automations_try_free">Спробувати безкоштовно</string>
-    <string name="export_failure_paywall_label">Потрібно розблокувати</string>
-    <string name="export_guidance_paywall">Для експорту за розкладом потрібен активний пробний період або передплата чи довічний доступ. Відкрийте екран покупки, щоб переглянути варіанти доступу.</string>
-    <string name="export_source_retry">Повторна спроба</string>
+    <string name="export_failure_paywall_label">Потрібен доступ</string>
+    <string name="export_guidance_paywall">Для експорту за розкладом потрібен активний пробний період, підписка або довічний доступ. Відкрийте екран покупки, щоб переглянути варіанти доступу.</string>
+    <string name="export_source_retry">Повтор</string>
     <string name="export_source_shortcut">Ярлик</string>
     <string name="export_source_remote">Віддалений запуск</string>
-    <string name="schedule_unlock_required_title">Розблокувати запланований експорт</string>
-    <string name="schedule_unlock_required_body">Ручний експорт включає 5 безкоштовних запусків. Автоматичний запланований експорт включено в одноразове довічне розблокування.</string>
-    <string name="schedule_unlock_required_short">Розблокуйте Health.md, щоб увімкнути запланований експорт.</string>
+    <string name="schedule_unlock_required_title">Доступ до експорту за розкладом</string>
+    <string name="schedule_unlock_required_body">Для ручного експорту й експорту за розкладом потрібен активний пробний період, підписка або довічний доступ.</string>
+    <string name="schedule_unlock_required_short">Відкрийте всі можливості Health.md, щоб увімкнути експорт за розкладом.</string>
     <string name="export_folder_root_label">Папка експорту</string>
     <string name="history_clear_title">Очистити історію експорту?</string>
     <string name="history_clear_body">Це видаляє всі локальні записи історії експорту. Експортовані файли не видаляються.</string>
@@ -1005,22 +1015,24 @@
     <string name="health_subfolder_label">Підпапка даних про здоров’я</string>
     <string name="folder_organization_label">Автоматичні папки</string>
     <string name="folder_structure_template_label">Власний шаблон структури папок</string>
+    <string name="format_folders_title">Папки форматів</string>
+    <string name="format_folders_description">Розміщує кожен формат у власній папці (Markdown, Bases, JSON, CSV) перед папками з датами. Типово вимкнено, щоб наявні плагіни та команди продовжували працювати.</string>
     <string name="path_preview_label">Попередній перегляд шляху</string>
-    <string name="frontmatter_customization_title">Поля Frontmatter</string>
+    <string name="frontmatter_customization_title">Поля frontmatter</string>
     <string name="frontmatter_customization_subtitle">Перейменуйте поля, додайте значення YAML і виберіть, які з них потраплять у frontmatter.</string>
     <string name="frontmatter_key_style_section">Стиль ключів</string>
     <string name="frontmatter_date_type_section">Дата і тип</string>
-    <string name="frontmatter_include_date">Включити дату</string>
+    <string name="frontmatter_include_date">Додавати дату</string>
     <string name="frontmatter_date_key">Ключ дати</string>
-    <string name="frontmatter_include_type">Включити тип</string>
+    <string name="frontmatter_include_type">Додавати тип</string>
     <string name="frontmatter_type_key">Ключ типу</string>
-    <string name="frontmatter_type_value">Значення поля «тип»</string>
+    <string name="frontmatter_type_value">Значення типу</string>
     <string name="frontmatter_custom_fields_section">Статичні власні поля</string>
     <string name="frontmatter_placeholder_fields_section">Поля-заповнювачі</string>
     <string name="frontmatter_metric_fields_section">Поля показників</string>
     <string name="frontmatter_field_key">Ключ</string>
     <string name="frontmatter_field_value">Значення</string>
-    <string name="frontmatter_placeholder_value">Пустий заповнювач</string>
+    <string name="frontmatter_placeholder_value">Порожній заповнювач</string>
     <string name="frontmatter_output_key">Вихідний ключ</string>
     <string name="search">Пошук</string>
     <string name="enabled">Увімкнено</string>
@@ -1031,48 +1043,48 @@
     <string name="direct_cli_intro_title">Зашифрований експорт на комп’ютер</string>
     <string name="direct_cli_intro_body">CLI очікує підключення на вашому комп’ютері. Health.md підключається безпосередньо й передає експорт без хмарного посередника.</string>
     <string name="direct_cli_pair_step_run">1. Виконайте на комп’ютері:</string>
-    <string name="direct_cli_pair_step_enter">2. Відскануйте універсальний QR-код нижче або введіть адресу комп’ютера, порт і спільний 20-значний код сполучення.</string>
+    <string name="direct_cli_pair_step_enter">Або введіть адресу комп’ютера, порт і спільний 20-значний код вручну.</string>
     <string name="direct_cli_scan_qr">Сканувати QR-код сполучення</string>
     <string name="direct_cli_camera_unavailable">Сканування камерою недоступне. Дозвольте доступ до камери, якщо можливо, або введіть адресу, порт і код вручну.</string>
-    <string name="direct_cli_invalid_qr">Це неприпустимий QR-код сполучення Health.md Direct CLI.</string>
+    <string name="direct_cli_invalid_qr">Це не QR-код сполучення Health.md Direct CLI.</string>
     <string name="direct_cli_scan_qr_hint">Наведіть камеру на QR-код, показаний командою healthmd direct pair.</string>
     <string name="direct_cli_computer_address">Адреса комп’ютера</string>
     <string name="direct_cli_port">Порт</string>
-    <string name="direct_cli_pairing_code">Код сполучення</string>
-    <string name="direct_cli_pair_button">Створити пару з CLI</string>
-    <string name="direct_cli_paired_listener">Створено пару з %1$s</string>
+    <string name="direct_cli_pairing_code">20-значний код сполучення</string>
+    <string name="direct_cli_pair_button">Сполучити з CLI</string>
+    <string name="direct_cli_paired_listener">Сполучено з %1$s</string>
     <string name="direct_cli_save_address">Зберегти адресу</string>
     <string name="direct_cli_export_instruction">Виконайте команду експорту на комп’ютері, а потім натисніть «Підключитися»:</string>
     <string name="direct_cli_connect">Підключитися</string>
-    <string name="direct_cli_disconnect">Відключитися</string>
-    <string name="direct_cli_forget">Забути спарений CLI</string>
+    <string name="direct_cli_disconnect">Від’єднатися</string>
+    <string name="direct_cli_forget">Забути сполучений CLI</string>
     <string name="direct_cli_status_title">Стан</string>
     <string name="direct_cli_status_not_connected">Не підключено</string>
-    <string name="direct_cli_status_pairing">Створення пари…</string>
+    <string name="direct_cli_status_pairing">Сполучення…</string>
     <string name="direct_cli_status_connecting">Підключення…</string>
     <string name="direct_cli_status_connected">Підключено до %1$s</string>
-    <string name="direct_cli_status_transferring">Передано %1$s із %2$s</string>
-    <string name="direct_cli_status_paired">Створено пару з %1$s.</string>
+    <string name="direct_cli_status_transferring">Передавання: %1$s із %2$s</string>
+    <string name="direct_cli_status_paired">Сполучено з %1$s.</string>
     <string name="direct_cli_status_session_finished">Сеанс Direct CLI завершено.</string>
     <string name="direct_cli_status_export_completed">Експорт Android завершено.</string>
     <string name="direct_cli_status_export_cancelled">Експорт Android скасовано.</string>
     <string name="direct_cli_failure_connection">Не вдалося підключитися до Health.md CLI. Переконайтеся, що CLI очікує підключення, і повторіть спробу.</string>
     <string name="direct_cli_failure_timeout">Сеанс Direct CLI досяг обмеження часу Android.</string>
-    <string name="direct_cli_failure_quota">Ліміт безплатних експортів вичерпано.</string>
+    <string name="direct_cli_failure_quota">Потрібен активний пробний період, підписка або довічний доступ.</string>
     <string name="direct_cli_failure_provider_range">Для необробленого експорту постачальника потрібно явно вказати діапазон не більше 366 днів.</string>
-    <string name="direct_cli_failure_profile_not_found">The referenced export profile does not exist on this device.</string>
+    <string name="direct_cli_failure_profile_not_found">Указаного профілю експорту немає на цьому пристрої.</string>
     <string name="direct_cli_failure_source_unavailable">Запитаний постачальник даних про здоров’я недоступний на цьому пристрої.</string>
     <string name="direct_cli_failure_health_access">На пристрої Android потрібен доступ до даних про здоров’я.</string>
     <string name="direct_cli_failure_device_locked">Розблокуйте пристрій Android перед експортом даних про здоров’я.</string>
-    <string name="direct_cli_failure_historical_access">Для запитаних дат потрібен доступ до історії здоров’я.</string>
+    <string name="direct_cli_failure_historical_access">Для запитаних дат потрібен доступ до історичних даних про здоров’я.</string>
     <string name="direct_cli_failure_file_limit">Створений експорт містить понад 4 096 файлів. Виберіть менше дат або вимкніть відстеження окремих записів.</string>
     <string name="direct_cli_failure_spool_missing">Збережений експорт відсутній, тому експорт потрібно запустити знову.</string>
     <string name="direct_cli_failure_export">Не вдалося безпечно завершити експорт Android.</string>
     <string name="direct_cli_notification_waiting">Очікування Health.md CLI</string>
     <string name="direct_cli_notification_idle">Direct CLI неактивний</string>
-    <string name="direct_cli_notification_pairing">Створення пари з Health.md CLI</string>
+    <string name="direct_cli_notification_pairing">Сполучення з Health.md CLI</string>
     <string name="direct_cli_notification_connecting">Підключення до Health.md CLI</string>
-    <string name="direct_cli_notification_transferring">Передавання експорту здоров’я Android</string>
+    <string name="direct_cli_notification_transferring">Передавання експорту даних про здоров’я з Android</string>
     <string name="direct_cli_notification_title">Health.md Direct CLI</string>
     <string name="direct_cli_notification_channel_name">Експорт Direct CLI</string>
     <string name="direct_cli_notification_channel_description">Зашифроване пряме підключення для експорту та перебіг передавання</string>
@@ -1137,7 +1149,7 @@
         <item quantity="other">Налаштуйте не більше %1$d заголовка запиту.</item>
     </plurals>
 
-    <string name="settings_direct_cli_subtitle">Створіть пару з настільним CLI для зашифрованого експорту, сумісного з iOS або Android.</string>
+    <string name="settings_direct_cli_subtitle">Сполучіть Health.md з CLI на комп’ютері для зашифрованого експорту, сумісного з iOS або Android.</string>
     <string name="health_provider_health_connect_summary">Стандартний центр здоров’я Android для конфіденційного експорту на пристрої.</string>
     <string name="health_provider_health_connect_setup_description">Надайте дозволи Health Connect на екрані «Експорт». Health.md читає записи локально та записує їх безпосередньо до вашої папки.</string>
     <string name="health_provider_integration_android_system">Система Android</string>
@@ -1197,9 +1209,9 @@
     <string name="schedule_increase_minute">Збільшити хвилину</string>
     <string name="schedule_next_export_datetime">%1$s о %2$s</string>
     <string name="schedule_target_api_configured">POST JSON до %1$s</string>
-    <string name="schedule_target_api_unconfigured">Надсилати запланований JSON до кінцевої точки API</string>
+    <string name="schedule_target_api_unconfigured">Надсилати JSON за розкладом до кінцевої точки API</string>
     <string name="schedule_target_folder_choose">Виберіть папку на екрані «Експорт»</string>
-    <string name="schedule_target_folder_ready">Записувати заплановані файли до вибраної папки пристрою</string>
+    <string name="schedule_target_folder_ready">Записувати файли за розкладом у вибрану папку на пристрої</string>
     <string name="schedule_toggle_time_period">Перемкнути AM або PM</string>
     <string name="scheduled_recovery_result_summary">%1$s %2$s</string>
     <plurals name="export_notification_days_exported">
@@ -1218,7 +1230,7 @@
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файли</item>
         <item quantity="many">%1$d файлів</item>
-        <item quantity="other">%1$d файла</item>
+        <item quantity="other">%1$d файлу</item>
     </plurals>
     <plurals name="history_failed_date_sample_more">
         <item quantity="one">Невдалі дати: %1$s, ще +%2$d</item>
@@ -1275,10 +1287,10 @@
         <item quantity="other">тижня</item>
     </plurals>
     <plurals name="schedule_lookback_days_summary">
-        <item quantity="one">Кожен запуск експортує дані за %1$d-денний період до вчора включно.</item>
-        <item quantity="few">Кожен запуск експортує дані за %1$d-денний період до вчора включно.</item>
-        <item quantity="many">Кожен запуск експортує дані за %1$d-денний період до вчора включно.</item>
-        <item quantity="other">Кожен запуск експортує дані за %1$d-денний період до вчора включно.</item>
+        <item quantity="one">Кожен запуск експортує %1$d останній день до вчора включно.</item>
+        <item quantity="few">Кожен запуск експортує останні %1$d дні до вчора включно.</item>
+        <item quantity="many">Кожен запуск експортує останні %1$d днів до вчора включно.</item>
+        <item quantity="other">Кожен запуск експортує останні %1$d дня до вчора включно.</item>
     </plurals>
     <plurals name="scheduled_recovery_result_exported_dates">
         <item quantity="one">Під час відновлення експортовано %1$d/%2$d дату.</item>
@@ -1317,7 +1329,7 @@
     <string name="export_preview_destination_label">Призначення</string>
     <string name="export_preview_empty_file">(порожній файл)</string>
     <string name="export_preview_formats_per_day">Форматів на день</string>
-    <string name="export_preview_no_exportable_file">Для цієї дати немає файла, доступного для експорту.</string>
+    <string name="export_preview_no_exportable_file">Для цієї дати немає файлу, доступного для експорту.</string>
     <string name="export_preview_no_files_written">Файли не буде записано.</string>
     <string name="export_preview_planning_failed">Не вдалося спланувати експорт.</string>
     <string name="export_preview_raw_access_denied">Доступ до попереднього перегляду необробленого знімка %1$s заборонено. Перевірте дозволи постачальника.</string>
@@ -1332,13 +1344,13 @@
     <string name="export_preview_selected_folder">Вибрана папка</string>
     <string name="export_preview_selected_range">Вибраний діапазон</string>
     <string name="export_preview_summary">%1$s • %2$s • %3$s</string>
-    <string name="export_preview_truncation_marker">\n\n… Попередній перегляд скорочено: із середини цього файла %2$s пропущено %1$s. …\n\n</string>
+    <string name="export_preview_truncation_marker">\n\n… Попередній перегляд скорочено: із середини цього файлу %2$s пропущено %1$s. …\n\n</string>
     <string name="export_preview_warning_title">Попередження</string>
     <string name="export_selected_range">%1$s – %2$s</string>
     <string name="export_target_api_configured_subtitle">POST %1$s до %2$s</string>
-    <string name="export_target_api_json_unconfigured_subtitle">Надіслати JSON до кінцевої точки API</string>
-    <string name="export_target_api_raw_unconfigured_subtitle">Передати необроблений знімок потоком до кінцевої точки HTTPS</string>
-    <string name="export_target_folder_selected_subtitle">Записати файли до %1$s</string>
+    <string name="export_target_api_json_unconfigured_subtitle">Надсилати JSON до кінцевої точки API</string>
+    <string name="export_target_api_raw_unconfigured_subtitle">Передавати необроблений знімок потоком до кінцевої точки HTTPS</string>
+    <string name="export_target_folder_selected_subtitle">Записувати файли в %1$s</string>
     <string name="export_target_folder_unselected_subtitle">Виберіть локальну папку або папку постачальника</string>
     <string name="folder_organization_flat_label">Без вкладеності</string>
     <string name="folder_organization_by_year_label">За роками</string>
@@ -1346,22 +1358,22 @@
     <string name="folder_organization_by_year_month_label">За роками й місяцями</string>
     <string name="folder_organization_flat_preview">Без автоматичних папок дат</string>
     <plurals name="export_progress_state_days">
-        <item quantity="one">Експортовано %1$d із %2$d дня</item>
-        <item quantity="few">Експортовано %1$d із %2$d днів</item>
-        <item quantity="many">Експортовано %1$d із %2$d днів</item>
-        <item quantity="other">Експортовано %1$d із %2$d дня</item>
+        <item quantity="one">Експортовано днів: %1$d із %2$d</item>
+        <item quantity="few">Експортовано днів: %1$d із %2$d</item>
+        <item quantity="many">Експортовано днів: %1$d із %2$d</item>
+        <item quantity="other">Експортовано днів: %1$d із %2$d</item>
     </plurals>
     <plurals name="export_progress_state_days_with_date">
-        <item quantity="one">Експортовано %1$d із %2$d дня. Поточна дата: %3$s</item>
-        <item quantity="few">Експортовано %1$d із %2$d днів. Поточна дата: %3$s</item>
-        <item quantity="many">Експортовано %1$d із %2$d днів. Поточна дата: %3$s</item>
-        <item quantity="other">Експортовано %1$d із %2$d дня. Поточна дата: %3$s</item>
+        <item quantity="one">Експортовано днів: %1$d із %2$d. Поточна дата: %3$s</item>
+        <item quantity="few">Експортовано днів: %1$d із %2$d. Поточна дата: %3$s</item>
+        <item quantity="many">Експортовано днів: %1$d із %2$d. Поточна дата: %3$s</item>
+        <item quantity="other">Експортовано днів: %1$d із %2$d. Поточна дата: %3$s</item>
     </plurals>
     <plurals name="export_progress_state_raw">
-        <item quantity="one">Виконано %1$d із %2$d дії необробленого знімка за період із %3$s до %4$s</item>
-        <item quantity="few">Виконано %1$d із %2$d дій необробленого знімка за період із %3$s до %4$s</item>
-        <item quantity="many">Виконано %1$d із %2$d дій необробленого знімка за період із %3$s до %4$s</item>
-        <item quantity="other">Виконано %1$d із %2$d дії необробленого знімка за період із %3$s до %4$s</item>
+        <item quantity="one">Дії необробленого знімка: виконано %1$d із %2$d (%3$s – %4$s)</item>
+        <item quantity="few">Дії необробленого знімка: виконано %1$d із %2$d (%3$s – %4$s)</item>
+        <item quantity="many">Дії необробленого знімка: виконано %1$d із %2$d (%3$s – %4$s)</item>
+        <item quantity="other">Дії необробленого знімка: виконано %1$d із %2$d (%3$s – %4$s)</item>
     </plurals>
     <plurals name="export_diagnostics_date_list_more_count">
         <item quantity="one">Невдалі дати: %1$s, ще +%2$d дата</item>
@@ -1403,7 +1415,7 @@
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файли</item>
         <item quantity="many">%1$d файлів</item>
-        <item quantity="other">%1$d файла</item>
+        <item quantity="other">%1$d файлу</item>
     </plurals>
     <plurals name="export_preview_limited_days">
         <item quantity="one">Попередній перегляд охоплює останній %1$d день із даними. Повний експорт буде виконано для кожної вибраної дати.</item>
@@ -1424,10 +1436,10 @@
         <item quantity="other">Експортовано %1$d/%2$d дня</item>
     </plurals>
     <plurals name="export_result_uploaded_days">
-        <item quantity="one">Завантажено %1$d/%2$d день</item>
-        <item quantity="few">Завантажено %1$d/%2$d дні</item>
-        <item quantity="many">Завантажено %1$d/%2$d днів</item>
-        <item quantity="other">Завантажено %1$d/%2$d дня</item>
+        <item quantity="one">Надіслано %1$d/%2$d день</item>
+        <item quantity="few">Надіслано %1$d/%2$d дні</item>
+        <item quantity="many">Надіслано %1$d/%2$d днів</item>
+        <item quantity="other">Надіслано %1$d/%2$d дня</item>
     </plurals>
     <plurals name="raw_snapshot_diagnostics_failed_actions">
         <item quantity="one">Незавершена дія зі знімком: %1$d</item>
@@ -1490,13 +1502,13 @@
     <string name="clinician_report_metric_resting_heart_rate">Пульс у спокої</string>
     <string name="clinician_report_metric_heart_rate">Пульс</string>
     <string name="clinician_report_metric_weight">Вага</string>
-    <string name="clinician_report_metric_blood_glucose">Глюкоза крові</string>
+    <string name="clinician_report_metric_blood_glucose">Глюкоза в крові</string>
     <string name="clinician_report_metric_oxygen_saturation">Насичення крові киснем</string>
     <string name="clinician_report_metric_respiratory_rate">Частота дихання</string>
     <string name="clinician_report_metric_body_temperature">Температура тіла</string>
     <string name="clinician_report_metric_sleep_duration">Тривалість сну</string>
     <string name="clinician_report_metric_steps">Кроки</string>
-    <string name="clinician_report_metric_workouts">Фізичні вправи / тренування</string>
+    <string name="clinician_report_metric_workouts">Вправи / тренування</string>
     <string name="clinician_report_document_title">Зведення про здоров’я</string>
     <string name="clinician_report_no_data">За вибраний період дані для цього показника відсутні.</string>
     <string name="clinician_report_disclaimer">У цьому звіті узагальнено дані про здоров’я, вибрані та дозволені пацієнтом. Health.md не встановлює діагнозів і не надає медичних рекомендацій. Повнота даних залежить від підключених пристроїв, застосунків, дозволів і особливостей ведення записів.</string>
@@ -1539,8 +1551,8 @@
     <string name="clinician_report_value_on_date">%1$s станом на %2$s</string>
     <string name="clinician_report_coverage">Дані доступні за %1$d із %2$d днів. За решту %3$d днів у Health.md не було даних.</string>
     <string name="clinician_report_sources">Джерела: %1$s</string>
-    <string name="clinician_report_step_total">%1$s кроків</string>
-    <string name="clinician_report_step_average">%1$s кроків/день</string>
+    <string name="clinician_report_step_total">Кроки: %1$s</string>
+    <string name="clinician_report_step_average">Кроки за день: %1$s</string>
     <string name="clinician_report_duration_hours">%1$d год</string>
     <string name="clinician_report_duration_minutes">%1$d хв</string>
     <string name="clinician_report_duration_hours_minutes">%1$s %2$s</string>
@@ -1599,7 +1611,7 @@
     <string name="clinician_report_workout_type_skating">Катання на ковзанах</string>
     <string name="clinician_report_workout_type_snow_sports">Зимові види спорту</string>
     <string name="clinician_report_workout_type_water_sports">Водні види спорту</string>
-    <string name="clinician_report_workout_type_wheelchair">Активність на колісному кріслі</string>
+    <string name="clinician_report_workout_type_wheelchair">Активність на кріслі колісному</string>
     <string name="clinician_report_workout_type_martial_arts">Бойові мистецтва</string>
     <string name="clinician_report_workout_type_boxing">Бокс</string>
     <string name="clinician_report_workout_type_kickboxing">Кікбоксинг</string>
@@ -1608,10 +1620,10 @@
     <string name="clinician_report_workout_type_jump_rope">Стрибки зі скакалкою</string>
     <string name="clinician_report_workout_type_flexibility">Гнучкість</string>
     <string name="clinician_report_workout_type_other">Інше</string>
-    <string name="clinician_report_unit_respiratory_rate">дихань/хв</string>
-    <string name="shared_setup_title">Поділитися моїм налаштуванням</string>
+    <string name="clinician_report_unit_respiratory_rate">вдихів/хв</string>
+    <string name="shared_setup_title">Поділитися налаштуваннями</string>
     <string name="shared_setup_intro">Копіюйте параметри експорту між пристроями Health.md, не передаючи дані про здоров’я, облікові дані, дозволи, покупки чи доступ до папок.</string>
-    <string name="shared_setup_sender_disclosure">Власний Markdown, значення frontmatter, а також хост і шлях кінцевої точки копіюються дослівно. Перед надсиланням перевірте їх на особисті, клієнтські, маршрутні або таємні дані.</string>
+    <string name="shared_setup_sender_disclosure">Власний Markdown, значення frontmatter, а також хост і шлях кінцевої точки копіюються дослівно. Перед надсиланням перевірте, чи немає в них особистих, клієнтських, маршрутних або секретних даних.</string>
     <string name="shared_setup_use">Використати спільне налаштування</string>
     <string name="shared_setup_use_detail">Виберіть файл .healthmdconfig для перегляду</string>
     <string name="shared_setup_settings_detail">Переглядайте, імпортуйте, зберігайте або діліться переносним налаштуванням без даних про здоров’я та облікових даних.</string>
@@ -1619,7 +1631,7 @@
     <string name="shared_setup_save">Зберегти файл налаштування</string>
     <string name="shared_setup_save_detail">Виберіть, де створити документ</string>
     <string name="shared_setup_checking">Виконується безпечна перевірка цього налаштування…</string>
-    <string name="shared_setup_selected_metrics">Вибрані метрики</string>
+    <string name="shared_setup_selected_metrics">Вибрані показники</string>
     <string name="shared_setup_schedule">Розклад</string>
     <string name="shared_setup_remains_off">Залишиться вимкненим</string>
     <string name="shared_setup_device_requirements">Налаштування пристрою все ще потрібне для доступу до папки, дозволів Health Connect, розкладу, прав, підтвердження кінцевої точки та автентифікації.</string>
@@ -1638,7 +1650,7 @@
     <string name="shared_setup_v2_mode_add_detail">Зберігає всі поточні профілі та додає вибрані.</string>
     <string name="shared_setup_v2_mode_replace">Замінити мої профілі</string>
     <string name="shared_setup_v2_mode_replace_detail">Імпортує лише вибрані профілі та відкидає поточний список.</string>
-    <string name="shared_setup_v2_unavailable_metrics">Недоступні метрики</string>
+    <string name="shared_setup_v2_unavailable_metrics">Недоступні показники</string>
     <string name="shared_setup_v2_attention_items">Елементи, що потребують уваги</string>
     <string name="shared_setup_v2_destination">Призначення</string>
     <string name="shared_setup_v2_destination_device_folder">Папка на пристрої</string>
@@ -1660,10 +1672,10 @@
     <string name="shared_setup_v2_rebind_api_title">Підтвердьте облікові дані кінцевої точки API</string>
     <string name="shared_setup_v2_rebind_api_hint">Введіть нові облікові дані для імпортованої кінцевої точки API цього профілю. Наявна авторизація та власні заголовки ніколи не успадковуються; профіль залишається неактивним, доки облікові дані не буде перевірено щодо локально підтвердженої кінцевої точки.</string>
     <string name="shared_setup_v2_rebind_api_confirm">Підтвердити облікові дані та розблокувати</string>
-    <string name="shared_setup_v2_rebind_mac_title">Підтвердити пару з Mac</string>
-    <string name="shared_setup_v2_rebind_mac_body">Цей профіль імпортовано з призначення Mac. Підтверджуйте, лише якщо цей пристрій зараз створив пару з цим Mac. Підтвердження пари — єдиний локальний доказ, що розблоковує профіль.</string>
-    <string name="shared_setup_v2_rebind_mac_action">Підтвердити пару з Mac</string>
-    <string name="shared_setup_v2_rebind_mac_confirm">Mac у парі — повторно прив’язати</string>
+    <string name="shared_setup_v2_rebind_mac_title">Підтвердити сполучення з Mac</string>
+    <string name="shared_setup_v2_rebind_mac_body">Цей профіль імпортовано з призначення Mac. Підтверджуйте, лише якщо цей пристрій зараз сполучено з цим Mac. Підтвердження сполучення — єдиний локальний доказ, що розблоковує профіль.</string>
+    <string name="shared_setup_v2_rebind_mac_action">Підтвердити сполучення з Mac</string>
+    <string name="shared_setup_v2_rebind_mac_confirm">Mac сполучено — прив’язати повторно</string>
     <string name="shared_setup_v2_rebind_cloud_unavailable">Хмарні призначення не підтримуються на Android. Цей профіль залишається неактивним.</string>
     <string name="shared_setup_v2_rebinding">Повторна прив’язка призначення…</string>
     <string name="shared_setup_v2_undone">Імпорт скасовано</string>
@@ -1677,49 +1689,49 @@
     <string name="about_license_summary">Health.md — вільне програмне забезпечення за ліцензією AGPL-3.0-only.</string>
     <string name="about_source_code">Вихідний код</string>
     <string name="about_license">Ліцензія AGPL-3.0</string>
-    <string name="fdroid_full_access_included">Повний доступ включено</string>
+    <string name="fdroid_full_access_included">Full Access включено</string>
 
     <string name="myself_claim_entry">Отримати доступ до myself.md</string>
-    <string name="myself_claim_entry_subtitle">Підтвердьте безстрокову покупку в Google Play.</string>
+    <string name="myself_claim_entry_subtitle">Підтвердьте наявну довічну покупку в Google Play.</string>
     <string name="myself_claim_title">Доступ до myself.md</string>
-    <string name="myself_claim_intro">Безстрокова покупка Health.md включає безкоштовний довічний доступ до myself.md.</string>
+    <string name="myself_claim_intro">Довічна покупка Health.md включає безкоштовний довічний доступ до myself.md.</string>
     <string name="myself_claim_disclosure">Якщо продовжити, ми прочитаємо підтвердження покупки Google Play і надішлемо його до myself.md для перевірки. Дані про здоров’я та місцеперебування залишаться на пристрої.</string>
-    <string name="myself_claim_account">Потім увійдіть і виберіть обліковий запис myself.md для доступу. Кожну початкову покупку можна пов’язати з одним записом. Самого безкоштовного чи збереженого раніше доступу Android недостатньо.</string>
+    <string name="myself_claim_account">Потім увійдіть і виберіть обліковий запис myself.md, який отримає доступ. Кожну початкову покупку можна пов’язати лише з одним обліковим записом. Самого лише безкоштовного чи збереженого раніше доступу на Android недостатньо.</string>
     <string name="myself_claim_verify">Перевірити покупку й продовжити</string>
     <string name="myself_claim_verifying">Перевірка покупки…</string>
     <string name="myself_claim_awaiting_user">Увійдіть і підтвердьте обліковий запис отримувача в браузері. Потім використовуйте той самий запис у myself.md. Доступ не надається до підтвердження.</string>
-    <string name="myself_claim_no_purchase">Завершену безстрокову покупку Health.md не знайдено. Використайте обліковий запис Google Play покупця й повторіть спробу. Незавершені покупки не підходять.</string>
+    <string name="myself_claim_no_purchase">Завершену довічну покупку Health.md не знайдено. Використайте обліковий запис Google Play, з якого її здійснено, і повторіть спробу. Незавершені покупки не підходять.</string>
     <string name="myself_claim_store_unavailable">Google Play не вдалося отримати покупку. Перевірте підключення й обліковий запис Google Play та повторіть спробу.</string>
     <string name="myself_claim_verification_failed">Не вдалося перевірити покупку. Перевірте підключення й повторіть спробу. Якщо помилка залишається, зверніться до підтримки. Доступ не надано.</string>
     <string name="myself_claim_browser_unavailable">Не вдалося відкрити браузер. Увімкніть браузер і знову перевірте покупку.</string>
     <string name="google_drive_destination_label">Google Drive</string>
-    <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_connect">Connect Google Drive</string>
-    <string name="google_drive_reauthorize">Reauthorize</string>
-    <string name="google_drive_disconnect">Disconnect</string>
-    <string name="google_drive_configuration_missing">Google Drive is unavailable because this build has no public OAuth client configuration.</string>
+    <string name="google_drive_title">Надсилати на Google Drive</string>
+    <string name="google_drive_connect">Підключити Google Drive</string>
+    <string name="google_drive_reauthorize">Авторизувати повторно</string>
+    <string name="google_drive_disconnect">Від’єднати</string>
+    <string name="google_drive_configuration_missing">Google Drive недоступний, оскільки ця збірка не має публічної конфігурації клієнта OAuth.</string>
     <string name="google_drive_connected_destination">%1$s · %2$s</string>
-    <string name="google_drive_target_ready">Connected folder: %1$s</string>
-    <string name="google_drive_target_ready_generic">Connected Drive folder</string>
-    <string name="google_drive_target_not_connected">Connect a Drive folder in Settings before exporting.</string>
-    <string name="google_drive_privacy_note">Uses only Drive file access. Health data and authorization go directly between this device and Google; Health.md has no token or health-data server.</string>
-    <string name="google_drive_reauthorization_title">Google Drive authorization needed</string>
-    <string name="google_drive_reauthorization_message">Open Health.md to authorize the same account and resume the retained export.</string>
-    <string name="google_drive_error_reauthorization_required">Authorization is required before this export can resume.</string>
-    <string name="google_drive_error_account_mismatch">The authorized Google account does not match this destination.</string>
-    <string name="google_drive_error_folder_unavailable">The selected Drive folder is unavailable or no longer writable.</string>
-    <string name="google_drive_error_permission_denied">Google Drive denied this operation.</string>
-    <string name="google_drive_error_remote_conflict">The remote file changed, moved, was renamed, or is ambiguous. Nothing was force-replaced.</string>
-    <string name="google_drive_error_ambiguous_commit">Drive could not confirm whether the upload committed. The retained operation can be reconciled safely.</string>
-    <string name="google_drive_error_quota_exceeded">Google Drive storage quota is unavailable.</string>
-    <string name="google_drive_error_rate_limited">Google Drive is temporarily unavailable. The retained operation can retry.</string>
-    <string name="google_drive_error_checksum_mismatch">Drive could not verify the uploaded bytes.</string>
-    <string name="google_drive_error_partial_completion">Some files were verified before the operation stopped. Remaining files are retained for recovery.</string>
+    <string name="google_drive_target_ready">Підключена папка: %1$s</string>
+    <string name="google_drive_target_ready_generic">Підключена папка Drive</string>
+    <string name="google_drive_target_not_connected">Перед експортом підключіть папку Drive у налаштуваннях.</string>
+    <string name="google_drive_privacy_note">Використовується лише доступ до файлів Drive. Дані про здоров’я та авторизація передаються безпосередньо між цим пристроєм і Google; Health.md не має сервера для токенів чи даних про здоров’я.</string>
+    <string name="google_drive_reauthorization_title">Потрібна авторизація Google Drive</string>
+    <string name="google_drive_reauthorization_message">Відкрийте Health.md, щоб авторизувати той самий обліковий запис і відновити збережений експорт.</string>
+    <string name="google_drive_error_reauthorization_required">Щоб відновити цей експорт, потрібна авторизація.</string>
+    <string name="google_drive_error_account_mismatch">Авторизований обліковий запис Google не відповідає цьому місцю призначення.</string>
+    <string name="google_drive_error_folder_unavailable">Вибрана папка Drive недоступна або більше не дозволяє запис.</string>
+    <string name="google_drive_error_permission_denied">Google Drive відхилив цю операцію.</string>
+    <string name="google_drive_error_remote_conflict">Віддалений файл змінено, переміщено, перейменовано або його неможливо однозначно визначити. Нічого не замінено примусово.</string>
+    <string name="google_drive_error_ambiguous_commit">Drive не зміг підтвердити, чи завершилося надсилання. Збережену операцію можна безпечно узгодити.</string>
+    <string name="google_drive_error_quota_exceeded">Квота сховища Google Drive недоступна.</string>
+    <string name="google_drive_error_rate_limited">Google Drive тимчасово недоступний. Збережену операцію можна повторити.</string>
+    <string name="google_drive_error_checksum_mismatch">Drive не зміг перевірити надіслані дані.</string>
+    <string name="google_drive_error_partial_completion">Деякі файли було перевірено до зупинки операції. Решту файлів збережено для відновлення.</string>
     <string name="export_preview_gateway_destination">Шлюз Agent Data</string>
     <string name="export_failure_gateway_format_label">Потрібен формат JSON</string>
-    <string name="export_guidance_gateway_format">Шлюз Agent Data завантажує експорт у форматі JSON. Виберіть JSON у розділі «Формати» та повторіть спробу.</string>
+    <string name="export_guidance_gateway_format">Шлюз Agent Data надсилає експорт у форматі JSON. Виберіть JSON у розділі «Формати» та повторіть спробу.</string>
     <string name="agent_data_gateway_dialog_title">Шлюз Agent Data</string>
-    <string name="agent_data_gateway_dialog_description">Кожен експортований файл завантажується без змін до кінцевої точки /v1/ingest шлюзу.</string>
+    <string name="agent_data_gateway_dialog_description">Кожен експортований файл надсилається без змін на кінцеву точку /v1/ingest шлюзу.</string>
     <string name="agent_data_gateway_section_endpoint">Кінцева точка шлюзу</string>
     <string name="agent_data_gateway_url_label">URL-адреса шлюзу</string>
     <string name="agent_data_gateway_url_example">http://127.0.0.1:8791</string>
@@ -1728,21 +1740,21 @@
     <string name="agent_data_gateway_save_settings">Зберегти налаштування</string>
     <string name="agent_data_gateway_error_invalid_endpoint">Введіть дійсну URL-адресу %1$s або %2$s без фрагмента та вбудованого імені користувача чи пароля.</string>
     <string name="agent_data_gateway_close_content_description">Закрити налаштування шлюзу</string>
-    <string name="agent_data_gateway_outcomes_title">Завантаження шлюзу</string>
-    <string name="agent_data_gateway_outcome_accepted">Завантажено</string>
+    <string name="agent_data_gateway_outcomes_title">Надсилання на шлюз</string>
+    <string name="agent_data_gateway_outcome_accepted">Надіслано</string>
     <string name="agent_data_gateway_outcome_rejected">Відхилено: %1$s</string>
-    <string name="agent_data_gateway_outcome_upload_failed">Не вдалося завантажити</string>
-    <string name="agent_data_gateway_result_uploaded">Завантажено на шлюз</string>
-    <string name="export_target_gateway_configured_subtitle">Завантажувати кожен експорт на %1$s</string>
-    <string name="export_target_gateway_unconfigured_subtitle">Завантажуйте експорт на ваш шлюз Agent Data</string>
+    <string name="agent_data_gateway_outcome_upload_failed">Не вдалося надіслати</string>
+    <string name="agent_data_gateway_result_uploaded">Надіслано на шлюз</string>
+    <string name="export_target_gateway_configured_subtitle">Надсилати кожен експорт на %1$s</string>
+    <string name="export_target_gateway_unconfigured_subtitle">Надсилати експорт на ваш шлюз Agent Data</string>
     <string name="post_export_first_title">Перший експорт завершено</string>
-    <string name="post_export_first_body">Налаштуйте щоденний експорт, щоб не повторювати ці кроки. Розклад потребує довічного доступу; ручний експорт використовує безплатний ліміт.</string>
+    <string name="post_export_first_body">Спростіть наступний експорт. Налаштуйте щоденний розклад, щоб і далі зберігати нові нотатки про здоров’я без повторення цих кроків. Для експорту за розкладом потрібен довічний доступ; ручний експорт використовує ваш безкоштовний ліміт.</string>
     <string name="post_export_third_title">Продовжуйте нотатки про здоров’я</string>
-    <string name="post_export_third_body">Ви виконали три експорти. Одна покупка відкриває необмежений ручний експорт і розклад. Без підписки. Експортовані файли залишаються вашими.</string>
+    <string name="post_export_third_body">Ви виконали три експорти. Одна покупка відкриває необмежений ручний експорт і розклад. Експортовані файли залишаються вашими.</string>
     <string name="post_export_schedule_action">Переглянути щоденний експорт</string>
     <string name="post_export_upgrade_action">Переглянути довічний доступ</string>
     <string name="post_export_manual_action">Продовжити ручний експорт</string>
-    <string name="post_export_continue_free">Продовжити безплатно</string>
+    <string name="post_export_continue_free">Продовжити безкоштовно</string>
     <string name="export_sleep_date_guidance">Сон охоплює період від полудня вибраної дати до полудня наступного дня. Для сну минулої ночі виберіть «Учора».</string>
     <string name="export_sleep_preview_window">Вікно сну: від полудня %1$s до полудня %2$s (%3$s).</string>
     <string name="export_sleep_preview_guidance">Якщо сон відсутній, спробуйте попередню дату. Ранковий сон може потрапити до її підсумку, навіть якщо вихідні записи датовані сьогодні. Помилки запитів наведено окремо; порожній результат також може означати недоступність читання.</string>
@@ -1756,17 +1768,17 @@
     <string name="whoop_reconnect">Повторно підключити WHOOP</string>
     <string name="whoop_disconnect">Відключити WHOOP</string>
     <string name="whoop_use_for_exports">Використовувати WHOOP для експорту</string>
-    <string name="paywall_access_subtitle">Виберіть підписку або довічний доступ, щоб створити приватний архів здоров’я. Доступні для пробного періоду підписки включають 7 безкоштовних днів.</string>
-    <string name="paywall_plan_choices">Тижневий, річний або довічний доступ</string>
+    <string name="paywall_access_subtitle">Виберіть підписку або довічний доступ, щоб створити приватний архів даних про здоров’я. Відповідні підписки мають 7-денний безкоштовний пробний період.</string>
+    <string name="paywall_plan_choices">Тижнева чи річна підписка або довічний доступ</string>
     <string name="paywall_weekly_price">%1$s / тиждень</string>
     <string name="paywall_yearly_price">%1$s / рік</string>
-    <string name="paywall_lifetime_price">Довічно — %1$s одноразово</string>
+    <string name="paywall_lifetime_price">Довічний доступ — %1$s одноразово</string>
     <string name="paywall_trial_then">7 днів безкоштовно, потім %1$s</string>
     <string name="paywall_retry">Спробувати ще раз</string>
     <string name="paywall_manage_subscriptions">Керувати підписками</string>
     <string name="paywall_terms">Умови</string>
     <string name="paywall_privacy">Конфіденційність</string>
-    <string name="paywall_subscription_disclosure">Відповідні підписки включають безкоштовний пробний період на 7 днів, а потім автоматично поновлюються за вказаною ціною, якщо їх не скасувати до завершення пробного або поточного періоду. Керуйте або скасуйте в Google Play. Довічний доступ оплачується відразу одним платежем. Наявний платний доступ зберігається. Довічне судження не має. Видалення програми або купівля Lifetime не скасовує існуючу підписку.</string>
+    <string name="paywall_subscription_disclosure">Відповідні підписки мають 7-денний безкоштовний пробний період, а потім автоматично поновлюються за вказаною ціною, якщо їх не скасувати до завершення пробного або поточного періоду. Керувати підпискою чи скасувати її можна в Google Play. Довічний доступ оплачується відразу як разова покупка. Наявний платний доступ зберігається. Для довічного доступу пробного періоду немає. Видалення застосунку або купівля довічного доступу не скасовує наявну підписку.</string>
     <plurals name="widget_archive_gaps">
         <item quantity="one">%1$s пропуск</item>
         <item quantity="few">%1$s пропуски</item>
@@ -1804,9 +1816,9 @@
     <string name="frontmatter_conflict_duplicate_key">Ключ «%1$s» використовують:</string>
     <string name="frontmatter_conflict_reserved_key">Ключ «%1$s» зарезервовано:</string>
     <string name="frontmatter_key_conflict_title">Конфлікт ключів frontmatter</string>
-    <string name="frontmatter_key_conflict_toast">Конфлікт ключів frontmatter. Перевірте «Поля Frontmatter».</string>
+    <string name="frontmatter_key_conflict_toast">Конфлікт ключів frontmatter. Перевірте «Поля frontmatter».</string>
     <string name="frontmatter_key_conflict_inline">Виберіть унікальну незарезервовану назву поля.</string>
-    <string name="frontmatter_key_conflict_message">Конфлікт ключів frontmatter. Дайте кожному ввімкненому полю унікальну незарезервовану назву в розділі «Поля Frontmatter». Вашу щоденну нотатку не змінено.</string>
+    <string name="frontmatter_key_conflict_message">Конфлікт ключів frontmatter. Дайте кожному ввімкненому полю унікальну незарезервовану назву в розділі «Поля frontmatter». Вашу щоденну нотатку не змінено.</string>
     <string name="automation_run_now_switch_failed">Не вдалося перейти до цієї автоматизації, тому її не запущено. Відкрийте її та спробуйте знову.</string>
     <string name="trial_reminder_channel_name">Нагадування про підписку</string>
     <string name="trial_reminder_channel_description">Нагадування перед списанням оплати за безкоштовний пробний період</string>
@@ -1814,10 +1826,10 @@
     <string name="trial_reminder_body">Ваш безкоштовний пробний період закінчиться %1$s. З вас буде списано %2$s, якщо ви не скасуєте підписку в Google Play до цього.</string>
     <string name="trial_reminder_body_no_price">Ваш безкоштовний пробний період закінчиться %1$s. Тоді почнеться підписка, якщо ви не скасуєте її в Google Play до цього.</string>
     <string name="onboarding_daily_choice_label">Спосіб оплати</string>
-    <string name="onboarding_daily_choice_trial_title">7 днів безкоштовно, далі щорічна передплата</string>
+    <string name="onboarding_daily_choice_trial_title">7 днів безкоштовно, потім річна підписка</string>
     <string name="onboarding_daily_choice_trial_detail">Нагадування на 5-й день, скасувати можна будь-коли.</string>
-    <string name="onboarding_daily_choice_lifetime_detail">Одноразова оплата. Без передплати, нічого скасовувати.</string>
-    <string name="onboarding_daily_own_it">Купити назавжди</string>
+    <string name="onboarding_daily_choice_lifetime_detail">Одноразова оплата. Без підписки, нічого не потрібно скасовувати.</string>
+    <string name="onboarding_daily_own_it">Довічний доступ</string>
     <string name="onboarding_daily_timeline_lifetime">Сьогодні · Google Play спише кошти один раз, після цього щоденні нотатки ввімкнуться</string>
-    <string name="onboarding_daily_buy_lifetime">Купити назавжди · %1$s</string>
+    <string name="onboarding_daily_buy_lifetime">Купити довічний доступ · %1$s</string>
 </resources>

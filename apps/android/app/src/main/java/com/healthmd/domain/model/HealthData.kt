@@ -785,6 +785,11 @@ data class HealthData(
                 reproductiveHealth.hasData || mindfulness.hasData || plannedWorkouts.isNotEmpty() ||
                 medicalResources.hasData
 
+    /** Nothing but total/basal calories, which Health Connect estimates even without any records. */
+    val hasOnlyCalorieEstimates: Boolean
+        get() = hasAnyData &&
+            !copy(activity = activity.copy(totalCalories = null, basalEnergyBurned = null)).hasAnyData
+
     fun filtered(selection: DataTypeSelection): HealthData = copy(
         sleep = if (selection.sleep) sleep else SleepData(),
         activity = if (selection.activity) activity else ActivityData(),

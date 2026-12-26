@@ -48,8 +48,8 @@ struct OnboardingView: View {
 
     private var metricCount: Int { OnboardingMetricPack.metricIDs(for: packs).count }
 
-    /// The free export runs only when there is real data and a writable folder.
-    /// Otherwise the step finishes setup and leaves the allowance unused.
+    /// Setup saves only when there is real data and a writable folder.
+    /// Otherwise the step finishes setup and leaves the free export unused.
     private var canSaveWeek: Bool {
         guard week.hasRealData, purchaseManager.canExport else { return false }
         if destination == .api { return apiEndpoint != nil }
@@ -366,6 +366,13 @@ struct OnboardingView: View {
         }
         if !usesConnectedDrive && vaultManager.requiresVaultReselection {
             return String(localized: "Re-select your folder in Settings, then use Run now.")
+        }
+        // First setup's save doesn't use the free export; with paid access nothing is counted.
+        if purchaseManager.setupExportAvailable && !purchaseManager.isUnlocked {
+            if let range = week.rangeDescription {
+                return String(localized: "Includes \(range). Saving these notes is free, and you get one more free export after setup.")
+            }
+            return String(localized: "Saving these notes is free, and you get one more free export after setup.")
         }
         if let range = week.rangeDescription {
             return String(localized: "Includes \(range). Your first export is free.")

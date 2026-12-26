@@ -20,6 +20,14 @@ interface MilestoneTransport {
     }
 }
 
+/**
+ * System setting that Firebase Test Lab sets on its devices. Google Play's pre-launch report runs
+ * every uploaded build there, so without this check each upload counts as several new installs.
+ */
+const val TEST_LAB_SETTING = "firebase.test.lab"
+
+fun isTestLabDevice(settingValue: String?): Boolean = settingValue == "true"
+
 /** Asks the website's consent rule for this region. Null when there is no answer. */
 fun interface RegionSource {
     suspend fun fetch(): RegionRule?

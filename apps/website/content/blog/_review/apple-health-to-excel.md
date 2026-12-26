@@ -51,3 +51,19 @@ Verified 2026-11-21, method: traced. No Excel (Windows, Mac, web or mobile) was 
 Method: traced. No device run.
 
 - [x] Supersedes the earlier "five free export actions" / lifetime-only pricing claims above. The published pricing line now says weekly or yearly subscriptions, a 7-day free trial for eligible subscribers, or a one-time Lifetime purchase (or links to /docs/paywall/ for those terms). The iPhone app allows one free export before paid access (`PurchaseManager.freeExportLimit = 1` in `apps/apple/HealthMd/Shared/Managers/PurchaseManager.swift`); plans and trial terms follow `apps/apple/docs/features/full-access-unlock.md` and `docs-src/src/content/docs/paywall.md`. No price is asserted; the App Store shows localized prices.
+
+## Refresh — 2026-12-26 (app route first, one row per day)
+
+Method: traced. No Excel (any platform), device run or app run was performed. This section replaces the earlier "no Excel XML menu path" entry (2026-11-21): the page now gives Microsoft's documented XML steps, attributed to Microsoft and marked untested on a real Health archive.
+
+- [x] Opening answer: Apple's Export All Health Data is XML; Health.md writes CSV, not `.xlsx`, and does not convert export.zip. Evidence: https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios, `docs-src/src/content/docs/format.md`.
+- [x] Apple's steps (Health → Summary or Browse → picture/initials → Export All Health Data): the Apple page above.
+- [x] App steps (Connect Apple Health, Files folder, Automations → Formats CSV, Metrics, round Export now button, Yesterday, Preview, Export; default format Markdown): `docs-src/src/content/docs/iphone-first-export.md` and `format.md`. No days-covered claim for the free export.
+- [x] Pricing: first export free, then trial/subscription/Lifetime, weekly or yearly with 7-day trial for eligible subscribers, no prices: `docs-src/src/content/docs/paywall.md`.
+- [x] Excel XML import (choose XML under Get Data, select file, Load or Transform Data in Navigator; nested XML may need shaping): https://learn.microsoft.com/en-us/power-query/connectors/xml. XML import listed for Microsoft 365 Windows and Mac: https://support.microsoft.com/en-gb/excel/power-query-data-sources-in-excel-versions?nochrome=true. Not tested on a real Health archive; page says so.
+- [x] Sample figures recalculated from `assets/downloads/spreadsheet-sample/combined.csv` with a script: 28 distinct dates, 28 step rows summing to 249,630, 27 sleep rows, October 8, 2026 has no sleep row. Table values (6420/26100 s=7.25 h, 8150/27000=7.5, 7230/24300=6.75, 6300/24840=6.9, 9850/none) are rows of that file.
+- [x] PivotTable (Rows Calendar date, Columns Metric, Values Daily value, Sum; Sum equals the value only with one row per date and metric): https://support.microsoft.com/en-us/excel/sum-values-in-a-pivottable. Empty-cell behaviour and the Daily value formula are traced, not run in Excel.
+- [x] Combiner limits (up to 31 files, 1 MiB each, 5 MiB total, 50,000 rows): `apple-health-to-csv/index.html` (#combine-csv-files, `csv-combine-limits`).
+- [x] 1,048,576-row limit: https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3. Text/CSV settings: https://learn.microsoft.com/en-us/power-query/connectors/text-csv.
+- [x] FAQ additions (free route; scheduled files need workbook refresh, no live sync): `docs-src/src/content/docs/scheduling.md`, `paywall.md`. Excel for web/mobile remain untested. Storage section and Health.md Cloud pilot wording unchanged.
+- [x] Anchor `#section-if-you-already-have-export-zip` unchanged (heading kept). Old anchor `#section-1-export-one-day-before-a-longer-range` was renamed; no other file in the site links to it. Inbound sentences added in `automatically-export-apple-health-data.md` and `best-apple-health-export-apps.md`.

@@ -155,7 +155,7 @@ class ExportConfigurationResetTest {
         assertThat(reset.formatCustomization).isEqualTo(FormatCustomization.analyticalDefault())
         assertThat(reset.metricSelection).isEqualTo(MetricSelectionState())
         assertThat(reset.dailyNoteInjection).isEqualTo(DailyNoteInjectionSettings())
-        assertThat(reset.individualTracking).isEqualTo(IndividualTrackingSettings())
+        assertThat(reset.individualTracking).isEqualTo(IndividualTrackingSettings.iphoneDefaults())
         assertThat(reset.includeGranularData).isFalse()
         assertThat(reset.detailOverrides).isEmpty()
     }

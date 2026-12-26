@@ -1,13 +1,13 @@
 Health.md turns authorized Android Health Connect data into portable files you control: a private health log and archive of your sleep data, steps, workout data, heart rate and HRV.
 
 EXPORT HEALTH CONNECT DATA YOUR WAY
-Create readable Markdown, Obsidian Bases, CSV and JSON summaries or provider-native JSON/NDJSON snapshots. Choose the metrics, date range and destination, then export to a local folder, an Obsidian vault, another Android document provider, your own API endpoint or a paired Health.md CLI. CSV files open in any spreadsheet. Health.md can also add health metrics to the frontmatter of your Obsidian daily notes.
+Create readable Markdown, Obsidian Bases, CSV and JSON summaries or provider-native JSON/NDJSON snapshots. Choose the metrics, date range and destination, then export to a local folder, an Obsidian vault, Google Drive, another Android document provider, your own API endpoint or a paired Health.md CLI. Export sleep data or heart rate data to CSV and open it in any spreadsheet. Health.md can also add health metrics to the frontmatter of your Obsidian daily notes.
 
 CHOOSE FROM 100+ HEALTH METRICS
 Export authorized sleep, steps, workouts, heart rate, HRV, blood pressure, blood glucose, oxygen saturation, respiratory rate, weight, body composition, nutrition, hydration, mobility, mindfulness, reproductive health and other Health Connect records.
 
 PREVIEW, CUSTOMIZE AND AUTOMATE
-Choose units, formats, write modes, folder organization and granular samples. Preview exact file paths and content before anything is written. Run exports manually or on a schedule, then review completed and failed runs in export history.
+Choose units, formats, write modes, folder organization and granular samples. Preview exact file paths and content before anything is written. Run exports manually, on a schedule or from automation apps such as Tasker, then review completed and failed runs in export history.
 
 HEALTH AT A GLANCE
 Six optional home-screen widgets: Health Summary, Activity, Sleep and Heart Range show authorized summaries from a small on-device cache; two Archive widgets show export history and schedule, never health values. Widget access and background refresh remain under your control.

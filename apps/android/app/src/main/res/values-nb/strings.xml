@@ -213,7 +213,7 @@
     <string name="section_write_mode">Skrivemodus</string>
     <string name="section_filename_template">Filnavnmal</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Formatalternativer</string>
     <string name="toggle_include_frontmatter">Ta med frontmatter</string>
     <string name="toggle_group_by_category">Grupper etter kategori</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Ingen</string>
     <string name="section_entries_folder">Navn på oppføringsmappe</string>
     <string name="entries_folder_hint">oppforinger</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tokener: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tokener: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (måle-ID), {category}. Installasjoner som allerede hadde individuell sporing, beholder {date} som yyyy-MM-dd, {time} som HH-mm og {metric} som et lesbart navn.</string>
     <string name="individual_tracking_suggested_badge">Foreslått</string>
     <string name="organize_by_category_title">Organiser etter kategori</string>
     <string name="organize_by_category_subtitle">Grupper oppføringer i kategorimapper</string>
@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Slik ser et</string>
     <string name="onboarding_note_sample_title_accent">notat ut</string>
     <string name="onboarding_note_sample_no_data">Eksempeldata. Ekte notater bruker dine Health Connect-poster.</string>
+    <string name="onboarding_note_no_data_help">Det finnes ingen helsedata fra de siste 7 dagene ennå. Slå på synkronisering med Health Connect i klokke- eller helseappen din, og sjekk igjen.</string>
+    <string name="onboarding_note_check_again">Sjekk igjen</string>
+    <string name="onboarding_note_connect_guide">Slik kobler du til</string>
     <string name="onboarding_note_sample_no_access">Eksempeldata. Koble til Health Connect for å se dine egne notater.</string>
     <string name="onboarding_note_sample_badge">Eksempel</string>
     <string name="onboarding_note_chart_sleep">Søvn</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Vis formatert notat</string>
     <string name="onboarding_note_range">Inkluderer %1$s til og med %2$s.</string>
     <string name="onboarding_note_free">Den første eksporten din er gratis og inkluderer de siste 7 dagene.</string>
+    <string name="onboarding_note_free_setup">Det er gratis å lagre disse notatene, og du får én gratis eksport til etter oppsettet.</string>
     <string name="onboarding_note_finish">Fullfør oppsettet</string>
     <string name="onboarding_note_finish_fine">Den gratis eksporten din forblir ubrukt til det finnes data å skrive.</string>
     <string name="onboarding_note_choose_folder">Velg en mappe å lagre i</string>

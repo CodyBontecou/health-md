@@ -57,6 +57,7 @@ import com.healthmd.presentation.export.ExportProfilesScreen
 import com.healthmd.presentation.export.ExportScreen
 import com.healthmd.presentation.history.HistoryScreen
 import com.healthmd.presentation.archive.ArchiveScreen
+import com.healthmd.presentation.archive.ArchiveViewModel
 import com.healthmd.presentation.archive.DayPageScreen
 import com.healthmd.presentation.archive.DayPageViewModel
 import com.healthmd.presentation.export.ExportProfilesViewModel
@@ -118,6 +119,7 @@ fun HealthMdNavigation(
     initialRoute: String? = null,
     myselfClaimRequestId: Long = 0L,
     scheduledRecoveryPromptRequestId: Long = 0L,
+    weeklyGapBackfillRequestId: Long = 0L,
 ) {
     val accessViewModel: PaywallViewModel = hiltViewModel()
     val clinicAccessViewModel: com.healthmd.presentation.clinic.ClinicAccessViewModel = hiltViewModel()
@@ -296,6 +298,24 @@ fun HealthMdNavigation(
         }
     }
 
+    // A tapped weekly gap reminder lands on the Archive with Export now over the gaps, recalculated
+    // now; once the gaps are filled it opens the plain sheet (iOS `backfillThisWeek`).
+    val gapBackfillViewModel: ArchiveViewModel = hiltViewModel()
+    var handledGapBackfillRequestId by rememberSaveable { mutableStateOf(0L) }
+    LaunchedEffect(weeklyGapBackfillRequestId, shouldSkipOnboarding) {
+        if (!shouldSkipOnboarding || weeklyGapBackfillRequestId <= handledGapBackfillRequestId) return@LaunchedEffect
+        handledGapBackfillRequestId = weeklyGapBackfillRequestId
+        navController.currentBackStackEntryFlow.first()
+        val range = gapBackfillViewModel.weeklyBackfillRange()
+        navController.navigate(NavDestination.ARCHIVE.route) {
+            popUpTo(navController.graph.findStartDestination().id)
+            launchSingleTop = true
+        }
+        navController.navigate(
+            range?.let { (start, end) -> SubRoutes.exportRange(start, end) } ?: SubRoutes.EXPORT_NOW,
+        ) { launchSingleTop = true }
+    }
+
     // One graph-scoped owner exposes the device-local protection preference, toast, and
     // navigation request to every in-app configuration surface.
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -425,10 +445,12 @@ fun HealthMdNavigation(
                 )
             }
             // Backfill shares Export now; its route carries the one date to preset.
-            listOf(SubRoutes.EXPORT_NOW, SubRoutes.EXPORT_BACKFILL).forEach { route ->
+            listOf(SubRoutes.EXPORT_NOW, SubRoutes.EXPORT_BACKFILL, SubRoutes.EXPORT_RANGE).forEach { route ->
                 dialog(
                     route = route,
-                    arguments = if (route == SubRoutes.EXPORT_BACKFILL) {
+                    arguments = if (route == SubRoutes.EXPORT_RANGE) {
+                        emptyList()
+                    } else if (route == SubRoutes.EXPORT_BACKFILL) {
                         listOf(
                             navArgument("profileId") {
                                 type = NavType.StringType
@@ -477,6 +499,13 @@ fun HealthMdNavigation(
                         profileSelector = { ExportProfileSelector() },
                         backfillDate = entry.arguments?.getString("date")
                             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                        backfillRange = run {
+                            val start = entry.arguments?.getString("start")
+                                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                            val end = entry.arguments?.getString("end")
+                                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                            if (start != null && end != null) start to end else null
+                        },
                         onBack = closeSheet,
                         onSeeInArchive = {
                             // Close the sheet onto the Archive: back to it when it is below, else open it.
@@ -1236,7 +1265,7 @@ private fun runAutomationNow(
 private const val RELEASE_VERSION_LOADING = "\u0000loading"
 
 /** Export now routes shown as a sheet over the current screen. */
-private val EXPORT_SHEET_ROUTES = setOf(SubRoutes.EXPORT_NOW, SubRoutes.EXPORT_BACKFILL)
+private val EXPORT_SHEET_ROUTES = setOf(SubRoutes.EXPORT_NOW, SubRoutes.EXPORT_BACKFILL, SubRoutes.EXPORT_RANGE)
 
 /** Material 3 FAB container height and its margin above the bottom bar. */
 private val FLOATING_ACTION_MIN_HEIGHT = 56.dp

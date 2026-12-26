@@ -105,7 +105,7 @@ Choose Health.md when you want per-day files in a folder or [Obsidian vault](/bl
 2. **Open the real output.** Open the file in your folder, or check your endpoint's log, for the expected date.
 3. **Check the content.** Look at units, dates and missing metrics. A notification or a "next run" label isn't proof that data was written, and a saved file isn't proof of complete source capture.
 
-Once a file looks right, our [Google Sheets guide](/blog/apple-health-to-google-sheets/) shows how to import daily CSVs and append new days.
+Once a file looks right, our [Google Sheets guide](/blog/apple-health-to-google-sheets/) shows how to import daily CSVs and append new days. To turn scheduled CSV files into a workbook, see the [Apple Health to Excel guide](/blog/apple-health-to-excel/).
 
 Ready? Try one completed day by hand, then turn on a daily schedule: [Health.md on the App Store](https://apps.apple.com/us/app/health-md/id6757763969).
 

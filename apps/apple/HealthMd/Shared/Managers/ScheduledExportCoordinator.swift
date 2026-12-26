@@ -65,7 +65,15 @@ final class ScheduledExportCoordinator {
         guard shouldRetainRequest(request) else { throw ScheduledExportPreparationError.invalidated }
         try pendingExportStore.upsert(request)
         DiagnosticRecorder.shared.record(.requestQueued, fields: [.operationId: .text(request.id.uuidString.lowercased()), .dayCount: .integer(Int64(request.dates.count))])
-        try await exportNotificationScheduler.schedulePendingExportNotification(for: request)
+        do {
+            try await exportNotificationScheduler.schedulePendingExportNotification(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // The reminder is only a fallback. iOS refuses it (UNErrorDomain 2003) without
+            // notification permission, and that must not stop the export. The scheduler
+            // already recorded the failure.
+        }
         guard try isRetained(request) else {
             try discard(request)
             throw ScheduledExportPreparationError.invalidated

@@ -92,6 +92,9 @@ jobs:
 
   apple:
     name: Apple macOS tests and iOS/watchOS build
+    # Stays on GitHub-hosted macOS: apple.sh runs app-hosted macOS tests, which need testmanagerd
+    # and a login session. Our Macs' runners are LaunchDaemons without one (tried on the mini
+    # 2026-12-25: "Failed to establish communication with the test runner").
     runs-on: macos-26
     timeout-minutes: 60
     steps:

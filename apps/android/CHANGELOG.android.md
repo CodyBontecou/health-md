@@ -10,6 +10,30 @@ Notes for the next release go straight under `## [X.Y.Z]` (date optional, no `[U
 section): the app hides entries newer than its own version. CI requires an entry for the current
 `versionName` with at least one note that is not Play only (`scripts/ci/check_changelog_versions.py`).
 
+## [3.5.11]
+
+### Changed
+- The notes saved during setup no longer use up your free export, so you still have one afterwards. <!-- play -->
+- When Health Connect has no data yet, setup now explains how to connect your watch or health app and lets you check again.
+- Choosing a folder during setup now opens in Documents instead of a location Android doesn't allow.
+
+### Fixed
+- Days with no health data no longer produce notes containing only an estimated calorie total.
+
+## [3.5.10] - 2026-12-23
+
+### Added
+- Subscribers can now switch to Lifetime right from the Subscription screen. <!-- play -->
+- Use {YR} in file names and folders to add a two-digit year, like 26.
+- Health.md is now available in Italian and Korean.
+
+### Changed
+- The Subscription screen now shows "Renews" or "Ends" with the date, depending on whether auto-renew is on. <!-- play -->
+- Translations in every language were reviewed for clearer, more consistent wording, including Google Drive screens.
+
+### Fixed
+- Old pricing text, like "5 free exports", no longer appears on the paywall in some languages. <!-- play -->
+
 ## [3.5.9] - 2026-12-10
 
 ### Added

@@ -8,6 +8,26 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.5]
+
+### Changed
+- On iPhone and iPad, the notes saved during setup no longer use up your free export, so you still have one afterwards.
+
+### Fixed
+- Schedules that 4.1.2 switched off are turned back on. Days that were missed show as gaps in Archive, where you can export them.
+- Scheduled exports now run when notifications are off for Health.md. Before, they could fail to start.
+
+## [4.1.4] - 2026-12-24
+
+### Fixed
+- Automations and export profiles that disappeared after updating to 4.1.2 are back, with their schedules and settings.
+- Exports no longer fail with "This imported profile is blocked until its destination is explicitly rebound in Health.md" after that update.
+
+## [4.1.3] - 2026-12-23
+
+### Fixed
+- The Mac app now accepts exports from an iPhone that has a filename prefix set. If you set one, update Health.md on your Mac to 4.1.3 and exports to it work again.
+
 ## [4.1.2] - 2026-12-17
 
 ### Added
@@ -15,13 +35,17 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 - On Android, archived days now have an Obsidian tab so you can see how a day's note looks in Obsidian.
 - If you still have a renewing subscription, Health.md now warns you before you buy Lifetime so you don't pay twice.
 - After you buy or restore Lifetime, Health.md reminds you to cancel your leftover subscription and takes you to where you can cancel it.
+- Subscribers can now switch to Lifetime right in the app, and Family subscribers on iPhone and iPad can switch to Family Lifetime.
+- On Android, you can now use {YR} in file names, folders and daily note paths for a two-digit year, like 26 for 2026.
 
 ### Changed
 - Update vulnerable dependencies in apps/wake/package-lock.json
 - Messages about a missing vault or a saved vault that needs review now appear in your language.
 - Folder and iPhone labels for your export destinations are now translated.
+- Your subscription now shows "Renews" with the date when auto-renew is on, and "Ends" with the date when it's off.
 
 ### Fixed
+- Exports from iPhone to a Mac running Health.md 4.0.1 failed every time after the iPhone updated to 4.1.1. They work again without updating the Mac, unless you set a filename prefix.
 - Fixed a crash on iPhone that could happen when the Mac app connected after earlier exports had failed.
 - The widget and Apple Watch no longer count your sleep twice when more than one app or device recorded the same night.
 - The Terms of Use in other languages now match the current English terms.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SUPPORTED_LOCALES=(en-US de-DE es-ES fr-FR it ja ko nl-NL pt-BR zh-Hans)
+SUPPORTED_LOCALES=(en-US de-DE es-ES fr-FR it ja ko nl-NL pt-BR zh-Hans ar-SA bn-BD hi pa-IN ro ru uk)
 # Screens behind the AS_Mac_* boards (sync = MacHomeG, cli = MacCLIG). Override with
 # MAC_SCREENSHOT_SCREENS="sync destination readiness activity settings cli".
 read -r -a SCREENS <<< "${MAC_SCREENSHOT_SCREENS:-sync cli}"
@@ -35,6 +35,9 @@ case "$LOCALE" in
   es-ES) APPLE_LANGUAGE="es" ;;
   fr-FR) APPLE_LANGUAGE="fr" ;;
   nl-NL) APPLE_LANGUAGE="nl" ;;
+  ar-SA) APPLE_LANGUAGE="ar" ;;
+  bn-BD) APPLE_LANGUAGE="bn" ;;
+  pa-IN) APPLE_LANGUAGE="pa" ;;
   *) APPLE_LANGUAGE="$LOCALE" ;;
 esac
 

@@ -66,4 +66,52 @@ class ExportSettingsPathTest {
         assertThat(ExportSettings.applyDatePlaceholders("{year}/{month}/{day}/{quarter}/{custom}", LocalDate.of(2027, 1, 1)))
             .isEqualTo("2027/01/01/Q1/{custom}")
     }
+
+    @Test
+    fun twoDigitYearPlaceholder() {
+        assertThat(ExportSettings.applyDatePlaceholders("{day}-{month}-{YR}", LocalDate.of(2026, 7, 10)))
+            .isEqualTo("10-07-26")
+        assertThat(ExportSettings.applyDatePlaceholders("{YR}", LocalDate.of(2005, 1, 1))).isEqualTo("05")
+        assertThat(ExportSettings.applyDatePlaceholders("{year}-{YR}", LocalDate.of(2000, 1, 1))).isEqualTo("2000-00")
+        val daily = com.healthmd.domain.model.DailyNoteInjectionSettings(filenamePattern = "{YR}-{month}")
+        assertThat(daily.resolvedPath(LocalDate.of(2026, 7, 10))).isEqualTo("Daily/26-07.md")
+    }
+
+    /**
+     * Golden matrix pinned to Apple `ExportSettings.formatFolderPath(for:format:)` and
+     * `filename(for:format:)`: `<subfolder>/<FormatFolder>/<date folders>/<name>.<ext>`, and the
+     * Bases `-bases` suffix only when Bases shares a folder with Markdown.
+     */
+    @Test
+    fun formatFoldersMatchApplePathMatrix() {
+        val date = LocalDate.of(2026, 6, 5)
+        val all = setOf(ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES, ExportFormat.JSON, ExportFormat.CSV)
+        val off = ExportSettings(subfolder = "health", folderStructure = "{year}/{month}", exportFormats = all)
+        val on = off.copy(organizeFormatsIntoFolders = true)
+
+        assertThat(ExportFormat.entries.associateWith { off.aggregateRelativePath(date, it) }).containsExactly(
+            ExportFormat.MARKDOWN, "health/2026/06/2026-06-05.md",
+            ExportFormat.OBSIDIAN_BASES, "health/2026/06/2026-06-05-bases.md",
+            ExportFormat.JSON, "health/2026/06/2026-06-05.json",
+            ExportFormat.CSV, "health/2026/06/2026-06-05.csv",
+        )
+        assertThat(ExportFormat.entries.associateWith { on.aggregateRelativePath(date, it) }).containsExactly(
+            ExportFormat.MARKDOWN, "health/Markdown/2026/06/2026-06-05.md",
+            ExportFormat.OBSIDIAN_BASES, "health/Bases/2026/06/2026-06-05.md",
+            ExportFormat.JSON, "health/JSON/2026/06/2026-06-05.json",
+            ExportFormat.CSV, "health/CSV/2026/06/2026-06-05.csv",
+        )
+    }
+
+    @Test
+    fun formatFoldersWithFlatDateStructureAndBasesAlone() {
+        val date = LocalDate.of(2026, 6, 5)
+        val flat = ExportSettings(
+            subfolder = "",
+            organizeFormatsIntoFolders = true,
+            exportFormats = setOf(ExportFormat.OBSIDIAN_BASES),
+        )
+        assertThat(flat.aggregateRelativePath(date, ExportFormat.OBSIDIAN_BASES)).isEqualTo("Bases/2026-06-05.md")
+        assertThat(flat.aggregateSubfolderPath(date)).isNull()
+    }
 }

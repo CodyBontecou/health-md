@@ -241,12 +241,15 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
                         selectedDay = 6,
                         showRaw = false,
                         action = FirstNoteAction.Finish,
+                        freeNote = null,
                         isSaving = false,
                         saveFailed = false,
                         onSelectDay = {},
                         onToggleRaw = { actions += "raw" },
                         onPrimary = next,
                         onContinueWithoutSaving = next,
+                        onCheckAgain = { actions += "check again" },
+                        onOpenGuide = { actions += "guide" },
                         onBack = back,
                     )
                     OnboardingStep.DAILY -> DailyStep(

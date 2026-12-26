@@ -1,17 +1,18 @@
 ---
-title: "Export Apple Health data to Excel (from export.zip or as daily CSV)"
-description: "Have an Apple Health export.zip? See why Excel struggles with export.xml, then get daily or single-day CSV files from Health.md into Excel."
-lead: "Apple exports XML, not a spreadsheet. Pick your route: convert the export.zip you already have, or export daily CSV files from your iPhone and import them into desktop Excel."
+title: "Export Apple Health data to Excel: daily CSV or export.zip"
+description: "Export Apple Health to Excel as CSV with Health.md on iPhone, or convert Apple's export.zip. Build a one-row-per-day table and check it against a sample."
+lead: "Export CSV from your iPhone with an app such as Health.md and import it with Data → From Text/CSV, or convert export.xml if you already have Apple's export.zip. Then pivot the long file into one row per day."
 date: "2026-10-25"
-updated: "2026-11-21"
+updated: "2026-12-26"
 category: "Workflow guide"
+platform: apple
 related:
   - apple-health-to-google-sheets
   - export-apple-health-steps-data
   - apple-health-to-notion
 draft: false
-verified: "2026-11-21"
-verified_by: "Codex (agent)"
+verified: "2026-12-26"
+verified_by: "Claude (agent)"
 verified_method: traced
 tags:
   - apple-health
@@ -20,30 +21,55 @@ tags:
   - export
 ---
 
-**Apple Health exports XML, not a spreadsheet.** If you already have `export.zip` from **Export All Health Data**, Excel will not give you tidy columns by double-clicking its `export.xml`; convert the records you need first (see below). If you would rather start from daily totals or one day's entries, Health.md writes CSV files that Excel can import.
+**To get Apple Health data into Excel, export it as CSV from your iPhone with an app such as Health.md, then open it with Data → From Text/CSV. If you already have Apple's export.zip, convert export.xml to CSV first.** Apple Health has no Excel or CSV option for a full export; **Export All Health Data** produces XML.
+
+Health.md writes CSV, not `.xlsx`, and it does not convert an existing `export.zip`. Your first Health.md export is free (later ones need a trial, subscription or Lifetime purchase; see [plans](/docs/paywall/)). Want Google Sheets instead? Use the [Apple Health to Google Sheets guide](/blog/apple-health-to-google-sheets/).
 
 | What you have or want | Best route |
 | --- | --- |
-| I already have **export.zip** from the Health app | [Convert it locally](#section-if-you-already-have-export-zip), filtering the record type you need |
-| I want **daily totals** (steps, sleep, weight) in a sheet | Health.md daily CSV: follow [steps 1–4](#section-1-export-one-day-before-a-longer-range) |
+| I want **daily totals** (steps, sleep, weight) in a sheet | Health.md daily CSV: follow the [fast path](#section-fast-path-from-iphone-to-excel), then [pivot it to one row per day](#section-one-row-per-day-one-column-per-metric) |
 | I want **every entry for one day** | Health.md [Detailed Time-Series CSV for a single day](#section-every-entry-for-one-day) |
+| I already have **export.zip** from the Health app | [Convert it locally](#section-if-you-already-have-export-zip), filtering the record type you need |
+| I want **new days added regularly** | [Schedule exports](/blog/automatically-export-apple-health-data/), then import the folder |
+| I use **Google Sheets** instead | [Apple Health to Google Sheets](/blog/apple-health-to-google-sheets/) |
 
-Health.md does not convert an existing Apple XML archive, and it does not export an Excel workbook directly. It reads authorized data on your iPhone and writes CSV.
+## Fast path: from iPhone to Excel
 
-## If you already have export.zip
+1. Install Health.md on the iPhone with your Apple Health data, tap **Connect Apple Health**, authorize the metrics you need and choose a writable folder in Files.
+2. Open **Automations**, choose the automation, set **Formats** to **CSV** (the default is Markdown, so do this before your free first export) and pick the metrics under **Metrics**.
+3. Tap the round **Export now** button, choose **Yesterday**, and tap **Preview** to check the date, metric names and units.
+4. Export, then move the file from your Files folder to your computer.
+5. In desktop Excel, choose **Data → From Text/CSV**, set the delimiter to **Comma** and the file origin to **UTF-8**, then load it. Details are in [section 2](#section-2-import-csv-into-excel-without-changing-the-raw-values).
 
-Apple's [Health sharing guide](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios) documents **Export All Health Data**, which produces an XML archive. Unzip a copy and keep the original. The records live in `export.xml`; see [Apple Health XML export](/blog/apple-health-xml-export/) for what the archive holds and how its records map to a table.
+For the full setup, see [your first iPhone export](/docs/iphone-first-export/).
 
-**Why export.xml is a poor fit for double-clicking in Excel:**
+<a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 
-- Years of history make it very large, so it is slow to open and can freeze.
-- It is one long list of `<Record>` elements whose values sit in attributes (type, unit, source, start and end dates), not a grid of days and metrics.
-- A worksheet holds at most 1,048,576 rows ([Microsoft's Excel limits](https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3)), and a full-history archive can contain more raw records than that.
+The first export is free; after that Health.md offers weekly or yearly plans (7-day trial for eligible subscribers) or a one-time Lifetime purchase. See [plans, trials and restore](/docs/paywall/). You need desktop Excel for the import; a Mac is not required to create the export.
 
-**Realistic options:**
+## One row per day, one column per metric
 
-1. **Filter one record type with a local script or converter.** Run it on your own computer and write a CSV of just the type you need, then import that CSV with the steps below. See [Apple Health to Python](/blog/apple-health-to-python/) for a worked filter, and [workout distance in export.xml](/blog/apple-health-export-xml-workout-distance/) for an XML example.
-2. **Excel's own XML import.** Microsoft documents a [Power Query XML connector](https://learn.microsoft.com/en-us/power-query/connectors/xml) and [which connectors each Excel version has](https://support.microsoft.com/en-gb/excel/power-query-data-sources-in-excel-versions?nochrome=true). We did not try it on a real export.xml in Windows or Mac Excel, so we do not give menu paths or promise it works; expect it to struggle on a large archive.
+Health.md's CSV is a "long" file: one metric per row. The table you probably want is wide. Using the fictional [combined sample CSV](/assets/downloads/spreadsheet-sample/combined.csv), the result looks like this:
+
+| Date | Steps | Sleep hours |
+| --- | ---: | ---: |
+| 2026-09-28 | 6,420 | 7.25 |
+| 2026-09-29 | 8,150 | 7.50 |
+| 2026-09-30 | 7,230 | 6.75 |
+| … | … | … |
+| 2026-10-07 | 6,300 | 6.90 |
+| 2026-10-08 | 9,850 | *(blank)* |
+
+To build it from your own combined CSV (see [step 4](#section-4-combine-days-then-build-a-weekly-pivottable) for combining days):
+
+1. Import as text (steps in [section 2](#section-2-import-csv-into-excel-without-changing-the-raw-values)) and keep only the numeric metric rows you want, for example `Metric = Steps` and `Metric = Total Duration`. Add the **Numeric value** and **Calendar date** helper columns from [section 3](#section-3-make-a-steps-table-from-the-matching-rows).
+2. Add a column **Daily value**: `=IF(G2="","",IF(C2="Total Duration",G2/3600,G2))`. Sleep is stored in seconds; dividing by 3600 gives hours.
+3. Check that each Calendar date has at most one row per metric. If a pair appears twice, you have overlapping exports; remove the extra before summing.
+4. Select the table and choose **Insert → PivotTable**. Put **Calendar date** in Rows, **Metric** in Columns and **Daily value** in Values, set to **Sum** ([Microsoft's PivotTable guide](https://support.microsoft.com/en-us/excel/sum-values-in-a-pivottable)). With at most one row per date and metric, Sum equals the recorded value.
+
+A date with no row for a metric shows an empty cell, not zero: that is missing data. We have not run this pivot in Excel; it is traced from Microsoft's documentation.
+
+**Check your work against the sample.** The sample has **28 dates**, **249,630 total steps**, and a blank (not zero) sleep cell for **October 8, 2026**. If your pivot of `combined.csv` matches, your setup is right.
 
 ## Try the 28-day spreadsheet sample
 
@@ -65,15 +91,13 @@ Rendered workbook preview. All values are fictional.
 
 To try recalculation, edit an existing numeric **Value** in **Raw data**. A zero remains a recorded value; an empty value is excluded. The separate **Checked value** column validates inputs, and the sleep chart uses an intentional `#N/A` helper for the missing day. The example has fixed dates and input ranges; appending rows does not extend it automatically. Keep your own records separate and use the walkthrough below to build your own workbook.
 
-<a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
+[Download the sample workbook](/assets/downloads/spreadsheet-sample/healthmd-health-data-sample.xlsx) to check your own pivot against it.
 
-Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for eligible subscribers, or a one-time Lifetime purchase. You need desktop Excel for the import steps below. A Mac is not required to create the export on your iPhone.
+## 1. Set up CSV in Health.md
 
-## 1. Export one day before a longer range
-
-1. Install Health.md on the iPhone with your Apple Health data and authorize the metrics you need.
-2. Choose **CSV** and **Summary** for a compact daily view. Select Steps for this exercise, or Sleep if you want a sleep chart.
-3. Set the date format to **YYYY-MM-DD** for the date formula below. Preview a known day and save it to a writable folder in Files.
+1. Install Health.md on the iPhone with your Apple Health data, tap **Connect Apple Health** and authorize the metrics you need. Choose a writable Files folder.
+2. Open **Automations**, choose the automation, and set **Formats** to **CSV**. Under **Metrics**, select Steps for this exercise, or Sleep if you want a sleep chart. Keep Data Detail on **Summary** for a compact daily view.
+3. Set the date format to **YYYY-MM-DD** in the format settings for the date formula below. Tap **Export now**, choose **Yesterday**, tap **Preview** on a known day, then export.
 4. Transfer the CSV to your computer using your chosen file destination or transfer method. For setup details, follow [your first iPhone export](/docs/iphone-first-export/).
 
 A longer range produces **one CSV file per day**, not a combined workbook. Keep daily files separate from weekly or monthly rollups and from older copies of the same exports. Detailed Time-Series adds selected samples and intervals; do not add those readings to daily summary totals.
@@ -126,7 +150,7 @@ For a small range on either desktop platform, import each additional daily CSV i
 
 For larger ranges in **Excel for Windows**, use **Data → Get Data → From File → From Folder** on a dedicated folder of daily CSV files. Filter the file list to the intended CSVs, then choose **Combine & Transform Data**. Inspect the generated sample-file transformation: promote the header once per file, preserve text types, and remove automatic type conversion before combining. Check the combined output for repeated headers and duplicate daily totals. Microsoft's [folder import guide](https://support.microsoft.com/en-us/excel/import-data-from-a-folder-with-multiple-files-power-query) covers the connector. Keep the workbook itself and unrelated exports outside the source folder.
 
-Microsoft's Mac connector table lists local-folder refresh but not local-folder import. Use the individual-file method above on Mac rather than assuming the Windows From Folder menu is available.
+Microsoft's Mac connector table lists local-folder refresh but not local-folder import. On a Mac, first use the free [browser CSV combiner](/apple-health-to-csv/#combine-csv-files): it takes up to 31 files, 1 MiB each, 5 MiB total and 50,000 rows, keeps one header and leaves duplicate rows in place, so check overlapping dates afterwards. Beyond those limits, use the individual-file method above rather than assuming the Windows From Folder menu is available.
 
 Once the Steps worksheet contains all intended dates:
 
@@ -138,6 +162,17 @@ Once the Steps worksheet contains all intended dates:
 A day absent from the export is missing data, not a zero-step day. A weekly average covers only the available numeric daily values; it does not establish a complete seven-day record.
 
 When new files arrive, refresh the import query (or append the newly imported rows), rebuild the filtered Steps copy, extend its table and helper formulas, then refresh the PivotTable. Refreshing a raw query alone does not update a manually copied analysis sheet.
+
+## If you already have export.zip
+
+Apple documents the steps in its [Health sharing guide](https://support.apple.com/guide/iphone/share-your-health-data-iph5ede58c3d/ios): open the Health app, tap **Summary** (or **Browse**), tap your picture or initials, then **Export All Health Data**. The result is an XML archive. Unzip a copy and keep the original; the records live in `export.xml`.
+
+Health.md does not convert this archive. **Realistic options:**
+
+1. **Convert one record type to CSV.** Run a local converter or script on your own computer and write a CSV of just the type you need, then import it with the steps below. See [Apple Health XML export](/blog/apple-health-xml-export/) for converters and what the archive holds, and [Apple Health to Python](/blog/apple-health-to-python/) for a script.
+2. **Excel's own XML import.** Microsoft's [XML connector page](https://learn.microsoft.com/en-us/power-query/connectors/xml) documents choosing **XML** under Get Data, selecting the file, then **Load** or **Transform Data** in Navigator. Microsoft's [connector table](https://support.microsoft.com/en-gb/excel/power-query-data-sources-in-excel-versions?nochrome=true) lists XML import for Microsoft 365 on Windows and Mac, and Microsoft warns that nested XML may need extra shaping. We have not tested this on a real Health archive, so we cannot say how it handles a large `export.xml`.
+
+**Why double-clicking export.xml is a poor fit:** it is one long list of `<Record>` elements whose values sit in attributes (type, unit, source, start and end dates), not a grid of days and metrics, and it is very large for years of history. A worksheet holds at most 1,048,576 rows ([Microsoft's Excel limits](https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3)), and a full-history archive can contain more raw records than that.
 
 ## Every entry for one day
 
@@ -168,7 +203,7 @@ Daily sleep summaries use a local noon-to-noon journal window. For Monday night,
 
 ## Fix common import problems
 
-- **export.xml opens as one column, or Excel freezes:** it is not a CSV and is too large for a worksheet. Close it, and convert one record type to CSV with a local tool first.
+- **export.xml opens as one column, or Excel freezes:** it is not a CSV and is too large for a worksheet. Close it, and convert one record type to CSV with a local tool first (see [If you already have export.zip](#section-if-you-already-have-export-zip)).
 - **Everything appears in one column:** re-import with Comma as the delimiter.
 - **A number becomes an error or text:** inspect the original cell and separators after filtering the metric. Keep errors visible until resolved.
 - **Weekly totals look too high:** check duplicate exports, repeated headers, mixed units, and samples combined with summaries.
@@ -189,6 +224,14 @@ It is a very large list of `<Record>` elements rather than rows and columns, and
 
 Not as its main export, which is the XML archive. Health.md writes CSV from your iPhone instead.
 
+### Is there a free way to export Apple Health to Excel?
+
+Yes: Apple's own export plus a converter (see [If you already have export.zip](#section-if-you-already-have-export-zip)). Health.md's first export is free; later exports need a trial, subscription or Lifetime purchase ([plans](/docs/paywall/)).
+
+### Can Excel update automatically with new Apple Health data?
+
+Health.md can write new daily files on a [schedule](/blog/automatically-export-apple-health-data/). The workbook still has to be refreshed, or the new files imported; this is not live sync.
+
 ### Can I export one metric only?
 
 Apple's built-in export covers everything. Health.md lets you choose the metrics and dates before exporting.
@@ -201,4 +244,4 @@ The separate optional single-owner Health.md Cloud pilot retains only API export
 
 For the file contract and other spreadsheet apps, return to [Apple Health to CSV](/apple-health-to-csv/). For Apple's native XML archive and other export methods, see [how to export Apple Health data](/apple-health-export/). Exporting from an OMRON monitor? See the [OMRON connect export guide](/blog/export-omron-connect-data/). Exporting Dexcom CSV from Clarity? See the [Dexcom G7 export guide](/blog/export-dexcom-data/).
 
-To append daily Health.md files before importing, use the free [browser CSV combiner](/apple-health-to-csv/#combine-csv-files). It keeps one header and preserves values and duplicate rows. Review overlapping dates before calculating totals; your files are processed in the browser rather than uploaded.
+To append daily Health.md files before importing, use the free [browser CSV combiner](/apple-health-to-csv/#combine-csv-files). Your files are processed in the browser rather than uploaded. Prefer a different output format? See [the Apple Health export apps compared](/blog/best-apple-health-export-apps/).

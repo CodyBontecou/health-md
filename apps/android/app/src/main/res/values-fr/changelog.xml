@@ -18,7 +18,7 @@
     <string name="changelog_badge_video">VIDÉO</string>
     <string name="changelog_badge_image">IMAGE</string>
     <string name="changelog_full">Journal complet</string>
-    <string name="changelog_done">OK</string>
+    <string name="changelog_done">Terminé</string>
     <string name="changelog_play">Lire</string>
     <string name="changelog_pause">Pause</string>
     <string name="changelog_settings_subtitle">Lire le journal des modifications</string>

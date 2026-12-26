@@ -96,6 +96,8 @@ data class AndroidExportSettingsSnapshot(
      * the unknown key and fail closed instead of silently dropping the requested detail.
      */
     val detailOverrides: Map<String, String>? = null,
+    /** True only when "Format folders" is on; null otherwise so older snapshots keep their bytes. */
+    val organizeFormatsIntoFolders: Boolean? = null,
 ) {
     /**
      * Applies only frozen output choices. Current folder grants, endpoint URL/credentials, schedule
@@ -142,6 +144,7 @@ data class AndroidExportSettingsSnapshot(
             individualTracking = frozen.individualTracking,
             includeGranularData = frozen.includeGranularData,
             detailOverrides = frozen.detailOverrides.orEmpty(),
+            organizeFormatsIntoFolders = frozen.organizeFormatsIntoFolders == true,
             exportTarget = frozen.exportTarget,
             scheduledExportTarget = frozen.scheduledExportTarget,
             subfolder = frozen.subfolder,
@@ -205,6 +208,7 @@ data class AndroidExportSettingsSnapshot(
                 includeGranularData = settings.includeGranularData,
                 detailOverrides = ExportDetailOverrides.normalized(settings.typedDetailOverrides())
                     .takeIf { it.isNotEmpty() },
+                organizeFormatsIntoFolders = settings.organizeFormatsIntoFolders.takeIf { it },
                 exportTarget = settings.exportTarget,
                 scheduledExportTarget = settings.scheduledExportTarget,
                 apiEndpointIdentitySha256 = if (
@@ -516,6 +520,7 @@ object AndroidExportSettingsSnapshotCodec {
             }
             else -> return false
         }
+        if (snapshot.organizeFormatsIntoFolders == false) return false
         snapshot.detailOverrides?.let { raw ->
             val typed = ExportDetailOverrides.validated(raw) ?: return false
             if (raw.isEmpty() || ExportDetailOverrides.normalized(typed) != raw) return false

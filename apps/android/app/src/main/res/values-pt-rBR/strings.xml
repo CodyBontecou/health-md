@@ -20,15 +20,15 @@
     <string name="status_vault_default">Cofre</string>
 
     <!-- Health Connect states -->
-    <string name="hc_required_title">Health Connect Obrigatório</string>
+    <string name="hc_required_title">Health Connect necessário</string>
     <string name="hc_required_message">Instale o Health Connect da Play Store para ler seus dados de saúde.</string>
     <string name="hc_install_button">Instalar Health Connect</string>
-    <string name="hc_setup_title">Configuração do Health Connect Obrigatória</string>
+    <string name="hc_setup_title">Configuração do Health Connect necessária</string>
     <string name="hc_setup_message">Abra o Health Connect e conclua a configuração inicial, depois volte para conceder permissões.</string>
     <string name="hc_open_button">Abrir Health Connect</string>
-    <string name="permissions_required_title">Permissões Obrigatórias</string>
+    <string name="permissions_required_title">Permissões necessárias</string>
     <string name="permissions_required_message">Conceda permissões do Health Connect para exportar seus dados de saúde.</string>
-    <string name="permissions_grant_button">Conceder Permissões</string>
+    <string name="permissions_grant_button">Conceder permissões</string>
 
     <!-- Android home-screen widgets -->
     <string name="widget_health_summary_name">Resumo da saúde</string>
@@ -69,6 +69,11 @@
     <string name="widget_state_no_activity_data">Nenhum dado de atividade</string>
     <string name="widget_state_no_heart_data">Nenhum dado cardíaco</string>
     <string name="widget_state_no_sleep_data">Nenhum dado de sono</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">O arquivo tem %1$d lacuna esta semana. Toque para preencher.</item>
+        <item quantity="many">O arquivo tem %1$d lacunas esta semana. Toque para preencher.</item>
+        <item quantity="other">O arquivo tem %1$d lacunas esta semana. Toque para preencher.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Atualizado há %1$s minuto</item>
         <item quantity="many">Atualizado há %1$s minutos</item>
@@ -81,7 +86,7 @@
     </plurals>
     <string name="widget_setup_title">Configurar %1$s</string>
     <string name="widget_setup_body">O Health.md lê somente as métricas de atividade, sono ou coração mostradas por este widget. As medições permanecem neste dispositivo.</string>
-    <string name="widget_setup_foreground_access">Permitir acesso do widget à saúde</string>
+    <string name="widget_setup_foreground_access">Permitir que o widget acesse dados de saúde</string>
     <string name="widget_setup_background_access">Permitir atualização em segundo plano</string>
     <string name="widget_setup_background_body">O acesso em segundo plano mantém os widgets atualizados quando o Health.md não está aberto. Você pode adicionar o widget sem esse acesso.</string>
     <string name="widget_setup_add">Adicionar widget</string>
@@ -114,10 +119,10 @@
     </plurals>
 
     <!-- Date range -->
-    <string name="section_date_range">Intervalo de Datas</string>
+    <string name="section_date_range">Intervalo de datas</string>
 
     <!-- Export format -->
-    <string name="section_export_format">Formato de Exportação</string>
+    <string name="section_export_format">Formato de exportação</string>
 
     <!-- Export folder -->
     <string name="export_folder_label">Pasta de exportação</string>
@@ -126,15 +131,15 @@
     <string name="export_folder_select">Selecionar</string>
 
     <!-- Export button and result -->
-    <string name="export_button">Exportar dados de saúde</string>
+    <string name="export_button">Exportar</string>
     <string name="export_preview_button">Pré-visualizar</string>
-    <string name="export_preview_title">Pré-visualização da exportação</string>
-    <string name="export_preview_done">Concluído</string>
-    <string name="export_preview_building">Criando pré-visualização…</string>
+    <string name="export_preview_title">Prévia da exportação</string>
+    <string name="export_preview_done">OK</string>
+    <string name="export_preview_building">Gerando prévia…</string>
     <string name="export_preview_device_destination">Pasta do dispositivo</string>
     <string name="export_preview_complete_file">Exibindo o arquivo completo de %1$s que será exportado.</string>
-    <string name="export_preview_truncated_file">Exibindo uma pré-visualização reduzida deste arquivo de %1$s. A exportação completa ainda incluirá todos os dados.</string>
-    <string name="export_preview_no_data_title">Nenhum dado para pré-visualizar</string>
+    <string name="export_preview_truncated_file">Exibindo uma prévia reduzida deste arquivo de %1$s. A exportação completa ainda incluirá todos os dados.</string>
+    <string name="export_preview_no_data_title">Nenhum dado para a prévia</string>
     <string name="export_preview_no_data_message">Não há dados de saúde para as datas selecionadas ou nenhum formato foi selecionado.</string>
     <plurals name="free_exports_remaining">
         <item quantity="one">%1$d exportação gratuita restante</item>
@@ -148,13 +153,13 @@
 
 
     <!-- Debug panel -->
-    <string name="debug_panel_title">Informações de Depuração</string>
+    <string name="debug_panel_title">Informações de depuração</string>
     <string name="debug_loading">carregando\u2026</string>
     <string name="debug_missing_count">Ausentes (%d):</string>
     <string name="debug_sdk_status">Status do SDK</string>
-    <string name="debug_hc_available">HC Disponível</string>
-    <string name="debug_hc_needs_setup">HC Precisa de Configuração</string>
-    <string name="debug_has_permissions">Tem Permissões</string>
+    <string name="debug_hc_available">HC disponível</string>
+    <string name="debug_hc_needs_setup">HC precisa de configuração</string>
+    <string name="debug_has_permissions">Tem permissões</string>
     <string name="debug_granted">Concedidas</string>
     <string name="debug_sdk_status_available">SDK_AVAILABLE (%1$d)</string>
     <string name="debug_sdk_status_unavailable">SDK_UNAVAILABLE (%1$d)</string>
@@ -166,35 +171,35 @@
     <string name="configuration_protection_toggle">Bloquear alterações de configuração</string>
     <string name="configuration_protection_description">Evita alterações acidentais nas configurações de exportação, sincronização, agendamento, pasta, conexão e outras. As exportações manuais continuam disponíveis.</string>
     <string name="configuration_protection_blocked_title">As configurações estão bloqueadas</string>
-    <string name="configuration_protection_blocked_body">Desative Evitar alterações acidentais nos Ajustes para editar sua configuração.</string>
+    <string name="configuration_protection_blocked_body">Desative Evitar alterações acidentais nas Configurações para editar sua configuração.</string>
     <string name="configuration_protection_blocked_action">Mostrar por que as alterações de configuração estão bloqueadas</string>
-    <string name="configuration_protection_open_setting">Abrir ajuste</string>
-    <string name="section_write_mode">Modo de Escrita</string>
-    <string name="section_filename_template">Modelo de Nome de Arquivo</string>
+    <string name="configuration_protection_open_setting">Abrir configuração</string>
+    <string name="section_write_mode">Modo de gravação</string>
+    <string name="section_filename_template">Modelo de nome de arquivo</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
-    <string name="section_format_options">Opções de Formato</string>
-    <string name="toggle_include_frontmatter">Incluir Frontmatter</string>
-    <string name="toggle_group_by_category">Agrupar por Categoria</string>
-    <string name="toggle_emoji_headers">Emoji nos Cabeçalhos</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="section_format_options">Opções de formato</string>
+    <string name="toggle_include_frontmatter">Incluir frontmatter</string>
+    <string name="toggle_group_by_category">Agrupar por categoria</string>
+    <string name="toggle_emoji_headers">Emoji nos cabeçalhos</string>
     <string name="label_units">Unidades</string>
-    <string name="advanced_settings_nav_title">Configurações Avançadas de Exportação</string>
+    <string name="advanced_settings_nav_title">Configurações avançadas de exportação</string>
     <string name="advanced_settings_nav_subtitle">Métricas, notas diárias, rastreamento individual, personalização de formato</string>
-    <string name="feedback_send_title">Enviar Comentários</string>
-    <string name="reset_to_defaults">Restaurar Padrões</string>
+    <string name="feedback_send_title">Enviar feedback</string>
+    <string name="reset_to_defaults">Restaurar padrões</string>
 
     <!-- Advanced settings screen -->
-    <string name="advanced_settings_title">Configurações de Exportação</string>
-    <string name="section_health_metrics">Métricas de Saúde</string>
+    <string name="advanced_settings_title">Configurações de exportação</string>
+    <string name="section_health_metrics">Métricas de saúde</string>
     <plurals name="metrics_enabled_summary">
         <item quantity="one">%1$d/%2$d métrica ativada</item>
         <item quantity="many">%1$d/%2$d métricas ativadas</item>
         <item quantity="other">%1$d/%2$d métricas ativadas</item>
     </plurals>
-    <string name="section_current_format">Formato Atual</string>
-    <string name="write_mode_summary">Modo de escrita: %s</string>
-    <string name="section_format_customization">Personalização de Formato</string>
-    <string name="section_daily_note_injection">Inserção em notas diárias</string>
+    <string name="section_current_format">Formato atual</string>
+    <string name="write_mode_summary">Modo de gravação: %s</string>
+    <string name="section_format_customization">Personalização de formato</string>
+    <string name="section_daily_note_injection">Injeção em notas diárias</string>
     <string name="daily_note_enabled_summary">Ativada • %s</string>
     <string name="daily_note_disabled">Desativada</string>
     <string name="section_individual_tracking">Rastreamento de entradas individuais</string>
@@ -205,11 +210,11 @@
     </plurals>
 
     <!-- Metric selection screen -->
-    <string name="metric_selection_title">Métricas de Saúde</string>
-    <string name="search_metrics_hint">Pesquisar métricas\u2026</string>
-    <string name="select_all">Selecionar Tudo</string>
+    <string name="metric_selection_title">Métricas de saúde</string>
+    <string name="search_metrics_hint">Pesquisar métricas…</string>
+    <string name="select_all">Selecionar tudo</string>
     <string name="metric_search_no_results">Nenhuma métrica correspondente. Tente outra busca.</string>
-    <string name="deselect_all">Desselecionar Tudo</string>
+    <string name="deselect_all">Desmarcar tudo</string>
     <string name="metrics_enabled_category">%1$d/%2$d ativadas</string>
 
     <!-- Metric categories and labels -->
@@ -217,107 +222,107 @@
     <string name="metric_category_activity">Atividade</string>
     <string name="metric_category_heart">Coração</string>
     <string name="metric_category_respiratory">Respiratório</string>
-    <string name="metric_category_vitals">Sinais Vitais</string>
-    <string name="metric_category_body">Medidas do Corpo</string>
+    <string name="metric_category_vitals">Sinais vitais</string>
+    <string name="metric_category_body">Medidas corporais</string>
     <string name="metric_category_nutrition">Nutrição</string>
     <string name="metric_category_mobility">Mobilidade</string>
     <string name="metric_category_hearing">Audição</string>
-    <string name="metric_category_mindfulness">Atenção Plena</string>
-    <string name="metric_category_reproductive">Saúde Reprodutiva</string>
+    <string name="metric_category_mindfulness">Atenção plena</string>
+    <string name="metric_category_reproductive">Saúde reprodutiva</string>
     <string name="metric_category_symptoms">Sintomas</string>
     <string name="metric_category_workouts">Treinos</string>
 
-    <string name="metric_name_sleep_total">Sono Total</string>
-    <string name="metric_name_sleep_deep">Sono Profundo</string>
+    <string name="metric_name_sleep_total">Sono total</string>
+    <string name="metric_name_sleep_deep">Sono profundo</string>
     <string name="metric_name_sleep_rem">Sono REM</string>
-    <string name="metric_name_sleep_light">Sono Leve</string>
-    <string name="metric_name_sleep_awake">Tempo Acordado</string>
-    <string name="metric_name_sleep_in_bed">Tempo na Cama</string>
+    <string name="metric_name_sleep_light">Sono leve</string>
+    <string name="metric_name_sleep_awake">Tempo acordado</string>
+    <string name="metric_name_sleep_in_bed">Tempo na cama</string>
     <string name="metric_name_steps">Passos</string>
-    <string name="metric_name_active_calories">Calorias Ativas</string>
-    <string name="metric_name_total_calories">Calorias Totais</string>
-    <string name="metric_name_basal_calories">Calorias Basais</string>
-    <string name="metric_name_exercise_minutes">Minutos de Exercício</string>
-    <string name="metric_name_flights_climbed">Andares Subidos</string>
+    <string name="metric_name_active_calories">Calorias ativas</string>
+    <string name="metric_name_total_calories">Calorias totais</string>
+    <string name="metric_name_basal_calories">Calorias basais</string>
+    <string name="metric_name_exercise_minutes">Minutos de exercício</string>
+    <string name="metric_name_flights_climbed">Lances de escada</string>
     <string name="metric_name_distance">Distância</string>
-    <string name="metric_name_cycling_distance">Distância de Ciclismo</string>
+    <string name="metric_name_cycling_distance">Distância de ciclismo</string>
     <string name="metric_name_elevation_gained">Ganho de elevação</string>
     <string name="metric_name_wheelchair_pushes">Impulsos em cadeira de rodas</string>
-    <string name="metric_name_resting_hr">Frequência Cardíaca em Repouso</string>
-    <string name="metric_name_avg_hr">Frequência Cardíaca Média</string>
-    <string name="metric_name_min_hr">Frequência Cardíaca Mínima</string>
-    <string name="metric_name_max_hr">Frequência Cardíaca Máxima</string>
-    <string name="metric_name_hrv">HRV (RMSSD)</string>
+    <string name="metric_name_resting_hr">Frequência cardíaca em repouso</string>
+    <string name="metric_name_avg_hr">Frequência cardíaca média</string>
+    <string name="metric_name_min_hr">Frequência cardíaca mínima</string>
+    <string name="metric_name_max_hr">Frequência cardíaca máxima</string>
+    <string name="metric_name_hrv">VFC (RMSSD)</string>
     <string name="metric_name_respiratory_rate">Frequência respiratória</string>
-    <string name="metric_name_blood_oxygen">Oxigênio no Sangue</string>
-    <string name="metric_name_body_temp">Temperatura Corporal</string>
-    <string name="metric_name_bp_systolic">Pressão Arterial (Sistólica)</string>
-    <string name="metric_name_bp_diastolic">Pressão Arterial (Diastólica)</string>
-    <string name="metric_name_blood_glucose">Glicose no Sangue</string>
-    <string name="metric_name_basal_body_temp">Temperatura Corporal Basal</string>
-    <string name="metric_name_skin_temperature">Delta de Temperatura da Pele</string>
+    <string name="metric_name_blood_oxygen">Oxigênio no sangue</string>
+    <string name="metric_name_body_temp">Temperatura corporal</string>
+    <string name="metric_name_bp_systolic">Pressão arterial (sistólica)</string>
+    <string name="metric_name_bp_diastolic">Pressão arterial (diastólica)</string>
+    <string name="metric_name_blood_glucose">Glicose no sangue</string>
+    <string name="metric_name_basal_body_temp">Temperatura corporal basal</string>
+    <string name="metric_name_skin_temperature">Variação da temperatura da pele</string>
     <string name="metric_name_weight">Peso</string>
     <string name="metric_name_height">Altura</string>
-    <string name="metric_name_bmi">BMI</string>
-    <string name="metric_name_body_fat">Gordura Corporal</string>
-    <string name="metric_name_lean_mass">Massa Magra</string>
-    <string name="metric_name_body_water_mass">Massa de Água Corporal</string>
-    <string name="metric_name_bone_mass">Massa Óssea</string>
+    <string name="metric_name_bmi">IMC</string>
+    <string name="metric_name_body_fat">Gordura corporal</string>
+    <string name="metric_name_lean_mass">Massa magra</string>
+    <string name="metric_name_body_water_mass">Massa de água corporal</string>
+    <string name="metric_name_bone_mass">Massa óssea</string>
     <string name="metric_name_dietary_energy">Energia alimentar</string>
     <string name="metric_name_protein">Proteína</string>
     <string name="metric_name_carbs">Carboidratos</string>
     <string name="metric_name_fat">Gordura</string>
-    <string name="metric_name_saturated_fat">Gordura Saturada</string>
+    <string name="metric_name_saturated_fat">Gordura saturada</string>
     <string name="metric_name_fiber">Fibra</string>
     <string name="metric_name_sugar">Açúcar</string>
     <string name="metric_name_sodium">Sódio</string>
     <string name="metric_name_cholesterol">Colesterol</string>
     <string name="metric_name_water">Água</string>
     <string name="metric_name_caffeine">Cafeína</string>
-    <string name="metric_name_walking_speed">Velocidade de Caminhada</string>
-    <string name="metric_name_vo2_max">VO2 Máximo</string>
-    <string name="metric_name_cycling_cadence">Cadência de Ciclismo</string>
-    <string name="metric_name_steps_cadence">Cadência de Passos</string>
-    <string name="metric_name_power_avg">Potência Média</string>
-    <string name="metric_name_power_max">Potência Máxima</string>
-    <string name="metric_name_audio_exposure">Exposição Sonora</string>
-    <string name="metric_name_mindful_minutes">Minutos de Atenção Plena</string>
+    <string name="metric_name_walking_speed">Velocidade de caminhada</string>
+    <string name="metric_name_vo2_max">VO₂ máx.</string>
+    <string name="metric_name_cycling_cadence">Cadência de ciclismo</string>
+    <string name="metric_name_steps_cadence">Cadência de passos</string>
+    <string name="metric_name_power_avg">Potência média</string>
+    <string name="metric_name_power_max">Potência máxima</string>
+    <string name="metric_name_audio_exposure">Exposição sonora</string>
+    <string name="metric_name_mindful_minutes">Minutos de atenção plena</string>
     <string name="metric_name_mindful_sessions">Sessões de atenção plena</string>
-    <string name="metric_name_menstrual_flow">Fluxo Menstrual</string>
-    <string name="metric_name_cervical_mucus">Qualidade do Muco Cervical</string>
-    <string name="metric_name_ovulation_test">Teste de Ovulação</string>
-    <string name="metric_name_sexual_activity">Atividade Sexual</string>
-    <string name="metric_name_intermenstrual_bleeding">Sangramento Intermenstrual</string>
+    <string name="metric_name_menstrual_flow">Fluxo menstrual</string>
+    <string name="metric_name_cervical_mucus">Qualidade do muco cervical</string>
+    <string name="metric_name_ovulation_test">Teste de ovulação</string>
+    <string name="metric_name_sexual_activity">Atividade sexual</string>
+    <string name="metric_name_intermenstrual_bleeding">Sangramento intermenstrual</string>
     <string name="metric_name_workouts">Treinos</string>
     <string name="metric_name_unknown">Métrica desconhecida</string>
 
     <!-- Daily note injection screen -->
-    <string name="daily_note_description">Insira métricas de saúde no frontmatter YAML das suas notas diárias do Obsidian.</string>
-    <string name="daily_note_enable_title">Ativar inserção</string>
-    <string name="daily_note_enable_subtitle">Inserir dados de saúde nas notas diárias</string>
-    <string name="section_daily_notes_folder">Pasta de Notas Diárias</string>
+    <string name="daily_note_description">Injete métricas de saúde no frontmatter YAML das suas notas diárias existentes do Obsidian.</string>
+    <string name="daily_note_enable_title">Ativar injeção</string>
+    <string name="daily_note_enable_subtitle">Injetar dados de saúde nas notas diárias</string>
+    <string name="section_daily_notes_folder">Pasta de notas diárias</string>
     <string name="daily_notes_folder_hint">Daily</string>
-    <string name="daily_notes_folder_help">Relativo à sua pasta de exportação (por ex., "Daily" ou "Journal/Daily")</string>
-    <string name="section_filename_pattern">Padrão de Nome de Arquivo</string>
+    <string name="daily_notes_folder_help">Relativa à sua pasta de exportação (por exemplo, \"Daily\" ou \"Journal/Daily\")</string>
+    <string name="section_filename_pattern">Padrão de nome de arquivo</string>
     <string name="section_preview_path">Prévia do caminho</string>
-    <string name="create_note_if_missing_title">Criar Nota se Não Existir</string>
-    <string name="create_note_if_missing_subtitle">Crie uma nota diária se ela não existir</string>
+    <string name="create_note_if_missing_title">Criar nota se não existir</string>
+    <string name="create_note_if_missing_subtitle">Criar a nota diária se ela não existir</string>
 
     <!-- Format customization screen -->
-    <string name="format_customization_title">Personalização de Formato</string>
-    <string name="section_date_format">Formato de Data</string>
-    <string name="section_time_format">Formato de Hora</string>
-    <string name="section_unit_system">Sistema de Unidades</string>
-    <string name="section_markdown_template">Estilo de Modelo Markdown</string>
-    <string name="section_bullet_style">Estilo de Marcador</string>
-    <string name="section_header_level">Nível do Cabeçalho da Seção</string>
+    <string name="format_customization_title">Personalização de formato</string>
+    <string name="section_date_format">Formato de data</string>
+    <string name="section_time_format">Formato de hora</string>
+    <string name="section_unit_system">Sistema de unidades</string>
+    <string name="section_markdown_template">Estilo do modelo Markdown</string>
+    <string name="section_bullet_style">Estilo de marcador</string>
+    <string name="section_header_level">Nível do cabeçalho de seção</string>
     <string name="section_options">Opções</string>
-    <string name="toggle_include_summary">Incluir Resumo</string>
+    <string name="toggle_include_summary">Incluir resumo</string>
 
     <!-- Individual tracking screen -->
     <string name="individual_tracking_title">Rastreamento de entradas individuais</string>
     <string name="individual_tracking_description">Exporte entradas individuais de saúde com data e hora em arquivos separados. Útil para treinos, leituras de pressão arterial e outras medições discretas.</string>
-    <string name="individual_tracking_enable_title">Ativar Rastreamento Individual</string>
+    <string name="individual_tracking_enable_title">Ativar rastreamento individual</string>
     <plurals name="individual_tracking_metrics_count">
         <item quantity="one">%1$d métrica selecionada</item>
         <item quantity="many">%1$d métricas selecionadas</item>
@@ -326,54 +331,54 @@
     <string name="action_suggested">Sugerido</string>
     <string name="action_all">Tudo</string>
     <string name="action_none">Nenhum</string>
-    <string name="section_entries_folder">Nome da Pasta de Entradas</string>
+    <string name="section_entries_folder">Nome da pasta de entradas</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Marcadores: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Marcadores: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ID da métrica), {category}. Instalações que já tinham o rastreamento individual mantêm {date} como yyyy-MM-dd, {time} como HH-mm e {metric} como um nome legível.</string>
     <string name="individual_tracking_suggested_badge">Sugerido</string>
-    <string name="organize_by_category_title">Organizar por Categoria</string>
-    <string name="organize_by_category_subtitle">Agrupe entradas em subpastas de categoria</string>
+    <string name="organize_by_category_title">Organizar por categoria</string>
+    <string name="organize_by_category_subtitle">Agrupar entradas em subpastas por categoria</string>
 
     <!-- History screen -->
-    <string name="no_history_title">Sem Histórico\nDe Exportação</string>
+    <string name="no_history_title">Nenhum histórico\nde exportação</string>
     <string name="no_history_subtitle">Suas exportações aparecerão aqui</string>
-    <string name="section_export_history">Histórico de Exportação</string>
+    <string name="section_export_history">Histórico de exportação</string>
     <string name="history_timestamp_format">%1$s às %2$s</string>
     <string name="export_source_manual">Manual</string>
     <string name="export_source_scheduled">Agendado</string>
 
     <!-- Schedule screen -->
     <string name="section_schedule">Agendamento</string>
-    <string name="automatic_export_title">Exportação Automática</string>
+    <string name="automatic_export_title">Exportação automática</string>
     <string name="automatic_export_subtitle">Exporte seus dados de saúde automaticamente</string>
     <string name="schedule_exact_background_note">O horário exato usa o acesso a Alarmes e lembretes do Android. O acesso em segundo plano ao Health Connect continua necessário. Uma rede indisponível ou o telefone desligado pode atrasar a conclusão.</string>
     <string name="exact_timing_needed_title">O horário exato está desativado</string>
     <string name="exact_timing_needed_body">Permita Alarmes e lembretes para iniciar as exportações no horário selecionado. Sem esse acesso, o Android usa o WorkManager como alternativa com atraso.</string>
     <string name="exact_timing_enable_button">Permitir horário exato</string>
     <string name="cadence_minutes_minimum">A frequência mínima é de 15 minutos.</string>
-    <string name="notifications_needed_title">Notificações estão desativadas</string>
+    <string name="notifications_needed_title">As notificações estão desativadas</string>
     <string name="notifications_needed_body">As exportações agendadas ainda estão funcionando, mas você não receberá notificações quando forem concluídas até que as notificações sejam ativadas.</string>
     <string name="notifications_enable_button">Ativar</string>
     <string name="notifications_open_settings_button">Abrir configurações</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_scheduled_exports_name">Exportações Agendadas</string>
+    <string name="notification_channel_scheduled_exports_name">Exportações agendadas</string>
     <string name="notification_channel_scheduled_exports_description">Notificações quando exportações de saúde agendadas são concluídas ou falham</string>
-    <string name="export_notification_title_complete">Exportação Concluída</string>
-    <string name="export_notification_title_partial">Exportação Parcial</string>
-    <string name="export_notification_title_failed">Exportação Falhou</string>
+    <string name="export_notification_title_complete">Exportação concluída</string>
+    <string name="export_notification_title_partial">Exportação parcial</string>
+    <string name="export_notification_title_failed">Falha na exportação</string>
     <string name="export_notification_unknown_error">Erro desconhecido</string>
 
     <!-- Paywall screen -->
-    <string name="paywall_title">Desbloquear Health.md</string>
-    <string name="paywall_subtitle">Você usou suas 5 exportações gratuitas</string>
+    <string name="paywall_title">Desbloquear o Health.md</string>
+    <string name="paywall_subtitle">Escolha uma assinatura ou acesso vitalício para começar seu arquivo de saúde privado. As assinaturas qualificadas incluem um teste grátis de 7 dias.</string>
     <string name="paywall_unlimited_exports">Exportações ilimitadas</string>
     <string name="paywall_scheduled_exports">Exportações agendadas automatizadas</string>
-    <string name="paywall_future_features">Todos os recursos futuros inclusos</string>
-    <string name="paywall_restore">Restaurar Compra</string>
+    <string name="paywall_future_features">Todos os recursos futuros incluídos</string>
+    <string name="paywall_restore">Restaurar compra</string>
 
     <!-- Export progress dialog -->
-    <string name="export_progress_title">Exportando Dados de Saúde</string>
+    <string name="export_progress_title">Exportando dados de saúde</string>
 
     <!-- Navigation labels -->
     <string name="nav_history">Histórico</string>
@@ -383,8 +388,8 @@
     <string name="privacy_policy_title">Permissões do Health Connect</string>
 
     <!-- Feedback helper -->
-    <string name="feedback_email_subject">Comentários do Health.md</string>
-    <string name="feedback_send_chooser">Enviar Comentários</string>
+    <string name="feedback_email_subject">Feedback do Health.md</string>
+    <string name="feedback_send_chooser">Enviar feedback</string>
 
 
     <!-- ExportFormat display names -->
@@ -394,21 +399,21 @@
     <string name="format_display_csv">CSV</string>
 
     <!-- WriteMode display names and descriptions -->
-    <string name="write_mode_display_overwrite">Sobrescrever</string>
+    <string name="write_mode_display_overwrite">Substituir</string>
     <string name="write_mode_desc_overwrite">Substitua os arquivos existentes por novos dados de saúde</string>
     <string name="write_mode_display_append">Acrescentar</string>
     <string name="write_mode_desc_append">Adicione dados de saúde ao final dos arquivos existentes</string>
     <string name="write_mode_display_update">Atualizar</string>
-    <string name="write_mode_desc_update">Atualize seções gerenciadas pelo aplicativo enquanto preserva seu conteúdo personalizado</string>
+    <string name="write_mode_desc_update">Atualize as seções gerenciadas pelo app e preserve seu conteúdo personalizado</string>
 
     <!-- DateFormatPreference display names -->
     <string name="date_format_display_iso8601" tools:ignore="TypographyDashes">ISO 8601 (2026-01-13)</string>
-    <string name="date_format_display_us_short">US Curto (01/13/2026)</string>
-    <string name="date_format_display_us_long">US Longo (janeiro 13, 2026)</string>
-    <string name="date_format_display_eu_dot">EU com pontos (13.01.2026)</string>
-    <string name="date_format_display_eu_short">EU Curto (13/01/2026)</string>
+    <string name="date_format_display_us_short">EUA curto (01/13/2026)</string>
+    <string name="date_format_display_us_long">EUA longo (janeiro 13, 2026)</string>
+    <string name="date_format_display_eu_dot">UE com pontos (13.01.2026)</string>
+    <string name="date_format_display_eu_short">UE curto (13/01/2026)</string>
     <string name="date_format_display_eu_dash">UE com hífens (13-01-2026)</string>
-    <string name="date_format_display_eu_long">EU Longo (13 de janeiro de 2026)</string>
+    <string name="date_format_display_eu_long">UE longo (13 janeiro 2026)</string>
     <string name="date_format_display_compact">Compacto (20260113)</string>
     <string name="date_format_display_friendly">Legível (seg., jan. 13, 2026)</string>
 
@@ -432,7 +437,7 @@
     <string name="template_display_detailed">Detalhado</string>
     <string name="template_desc_detailed">Formato expandido com descrições e contexto</string>
     <string name="template_display_custom">Personalizado</string>
-    <string name="template_desc_custom">Seu próprio modelo com espaços reservados</string>
+    <string name="template_desc_custom">Seu próprio modelo com marcadores</string>
 
     <!-- BulletStyle display names -->
     <string name="bullet_display_dash">Hífen (-)</string>
@@ -458,7 +463,7 @@
     <string name="health_connect_error_permission_denied">Nenhuma permissão do Health Connect foi concedida. Escolha os dados que deseja compartilhar e tente novamente.</string>
     <string name="health_connect_error_settings_launch">Não foi possível abrir as configurações do Health Connect neste dispositivo.</string>
     <string name="health_connect_error_install_launch">Não foi possível abrir a página do Health Connect na Play Store neste dispositivo.</string>
-    <string name="health_connect_error_history_unavailable">Esta versão do Health Connect não pode conceder acesso completo ao histórico. Atualize o Health Connect ou selecione datas dos últimos 30 dias.</string>
+    <string name="health_connect_error_history_unavailable">Esta versão do Health Connect não pode conceder acesso a todo o histórico. Atualize o Health Connect ou selecione datas dos últimos 30 dias.</string>
     <string name="health_connect_error_background_unavailable">Este provedor do Health Connect não pode ler dados em segundo plano. Atualize o Health Connect antes de ativar as exportações agendadas ou a atualização de widgets em segundo plano.</string>
     <string name="history_permission_required_title">É necessário acesso ao histórico do Health Connect</string>
     <string name="history_permission_required_message">O Health Connect limita as leituras a cerca de 30 dias antes da primeira vez em que este app recebeu permissão. Conceda acesso ao histórico para que as datas selecionadas mais antigas sejam exportadas em vez de serem omitidas silenciosamente.</string>
@@ -467,7 +472,7 @@
     <string name="date_option_yesterday">Ontem</string>
     <string name="date_option_all_time">Todo o período</string>
     <string name="date_option_custom">Personalizado</string>
-    <string name="export_preview_api_destination">Endpoint da API</string>
+    <string name="export_preview_api_destination">Endpoint de API</string>
     <string name="export_diagnostics_title_partial">Exportação parcial</string>
     <string name="export_diagnostics_title_failed">Falha na exportação</string>
     <string name="export_diagnostics_title_cancelled">Exportação cancelada</string>
@@ -494,7 +499,7 @@
     <string name="export_failure_health_connect_label">Erro do Health Connect</string>
     <string name="export_failure_device_locked_label">Dispositivo bloqueado após reinicialização</string>
     <string name="export_failure_background_permission_label">Sem acesso em segundo plano</string>
-    <string name="export_failure_invalid_api_endpoint_label">Endpoint da API inválido</string>
+    <string name="export_failure_invalid_api_endpoint_label">Endpoint de API inválido</string>
     <string name="export_failure_network_label">Erro de rede da API</string>
     <string name="export_failure_api_rejected_label">A API rejeitou a exportação</string>
     <string name="export_failure_unknown_label">Falha desconhecida</string>
@@ -506,15 +511,15 @@
     <string name="export_guidance_device_locked">Desbloqueie seu celular uma vez após reiniciar e tente novamente.</string>
     <string name="export_guidance_no_folder">Selecione uma pasta de exportação e tente novamente.</string>
     <string name="export_guidance_health_connect">Verifique as permissões do Health Connect e tente novamente com um intervalo menor.</string>
-    <string name="export_guidance_api_configuration">Abra as configurações do endpoint da API e informe uma URL HTTP ou HTTPS válida.</string>
+    <string name="export_guidance_api_configuration">Abra as configurações de Endpoint de API e informe uma URL HTTP ou HTTPS válida.</string>
     <string name="export_guidance_network">Verifique sua conexão e o certificado TLS do endpoint e tente novamente.</string>
     <string name="export_guidance_api_rejected">Verifique o caminho do endpoint, a autorização salva ou os cabeçalhos personalizados, os limites de requisição e os logs do servidor antes de tentar novamente.</string>
-    <string name="export_guidance_unknown">Tente novamente com um intervalo menor. Se continuar falhando, envie comentários com este histórico de exportação.</string>
+    <string name="export_guidance_unknown">Tente novamente com um intervalo menor. Se continuar falhando, envie feedback com este histórico de exportação.</string>
     <string name="debug_has_history_permission">Tem permissão de histórico</string>
     <string name="debug_requires_history_permission">O intervalo precisa de histórico</string>
     <string name="debug_first_permission_grant">Primeira concessão de permissão</string>
-    <string name="health_diagnostics_description">Compartilhe um relatório do provedor com dados ocultados com testadores beta ou com o suporte. Ele inclui a configuração do provedor, os estados das permissões e as categorias do último erro de exportação, sem medições de saúde, credenciais nem caminhos de arquivos brutos.</string>
-    <string name="health_diagnostics_share_title">Compartilhar relatório técnico com dados ocultos</string>
+    <string name="health_diagnostics_description">Compartilhe um relatório do provedor com testadores beta ou com o suporte. Ele inclui os provedores selecionados, os intervalos de datas de exportação, os estados das permissões e as categorias de erro. Exclui medições de saúde, credenciais e caminhos brutos, mas não é apenas operacional nem anônimo.</string>
+    <string name="health_diagnostics_share_title">Compartilhar relatório do provedor (inclui configurações)</string>
     <string name="health_diagnostics_share_subject">Relatório técnico do Health.md com dados ocultos</string>
     <string name="health_diagnostics_share_chooser">Compartilhar relatório técnico</string>
     <string name="settings_upgrade_subtitle">Exportações ilimitadas, exportações agendadas e mais</string>
@@ -535,20 +540,20 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Incluir séries temporais detalhadas</string>
-    <string name="granular_data_description">Adicione amostras com data e hora, como frequência cardíaca e estágios do sono, às exportações de compatibilidade. Para uma cópia completa da API, use Raw API Snapshot.</string>
+    <string name="granular_data_description">Adicione amostras com data e hora, como frequência cardíaca e fases do sono, às exportações de compatibilidade. Para uma cópia completa da API, use Raw API Snapshot.</string>
     <string name="detail_overrides_title">Detalhe por categoria</string>
-    <string name="detail_overrides_description">Substitua o padrão para categorias específicas. Resumo mantém apenas os totais diários; os resumos diários nunca mudam.</string>
+    <string name="detail_overrides_description">Substitua o padrão em categorias específicas. Resumo mantém apenas os totais diários; os resumos diários nunca mudam.</string>
     <string name="detail_choice_default">Padrão</string>
     <string name="detail_choice_summary">Resumo</string>
     <string name="detail_choice_sessions">Sessões</string>
     <string name="detail_choice_detailed">Detalhado</string>
     <string name="detail_group_sleep_hint">Sessões lista cada sessão de sono com data e hora completas. Detalhado adiciona as fases do sono.</string>
     <string name="detail_expansion_schema_hint">Detalhado em Atividade, Nutrição ou Corpo adiciona cada registro de origem e muda as exportações analíticas JSON, CSV e Markdown para o esquema 7.</string>
-    <string name="sleep_attribution_title">Atribuição do dia de sono</string>
-    <string name="sleep_attribution_night_begins">Começa à noite</string>
-    <string name="sleep_attribution_morning_ends">Termina de manhã</string>
+    <string name="sleep_attribution_title">Atribuição do dia do sono</string>
+    <string name="sleep_attribution_night_begins">Início da noite</string>
+    <string name="sleep_attribution_morning_ends">Fim da manhã</string>
     <string name="sleep_attribution_night_begins_description">O sono usa o intervalo de meio-dia a meio-dia da nota diária. Este é o padrão e corresponde às exportações anteriores.</string>
-    <string name="sleep_attribution_morning_ends_description">Termina de manhã não está disponível para os perfis de exportação atuais. Escolha Começa à noite para uma nova exportação.</string>
+    <string name="sleep_attribution_morning_ends_description">Fim da manhã não está disponível para os perfis de exportação atuais. Escolha Início da noite para uma nova exportação.</string>
     <string name="sleep_attribution_morning_ends_wake_description">Atribui toda a sessão de sono à data em que você acorda, no fuso horário da exportação.</string>
 
     <string name="metric_category_cycling">Ciclismo</string>
@@ -557,7 +562,7 @@
     <string name="metric_name_swimming_distance">Distância de natação</string>
     <string name="metric_name_swimming_strokes">Braçadas na natação</string>
     <string name="metric_name_wheelchair_distance">Distância em cadeira de rodas</string>
-    <string name="metric_name_downhill_snow_distance">Distância em esportes de neve de descida</string>
+    <string name="metric_name_downhill_snow_distance">Distância em esportes de neve em declive</string>
     <string name="metric_name_walking_hr">Frequência cardíaca média ao caminhar</string>
     <string name="metric_name_monounsaturated_fat">Gordura monoinsaturada</string>
     <string name="metric_name_polyunsaturated_fat">Gordura poli-insaturada</string>
@@ -599,10 +604,10 @@
     <string name="metric_name_menstruation_period_days">Dias do período menstrual</string>
     <string name="metric_name_planned_workouts">Treinos planejados</string>
     <string name="metric_name_medical_resources">Recursos médicos</string>
-    <string name="inject_markdown_sections_title">Inserir seções de métricas</string>
+    <string name="inject_markdown_sections_title">Injetar seções de métricas</string>
     <string name="inject_markdown_sections_subtitle">Mescle também seções de Markdown gerenciadas pelo app, como Sono, Atividade, Coração e Sinais vitais, preservando o texto da sua nota.</string>
     <string name="custom_markdown_template_label">Modelo personalizado</string>
-    <string name="custom_markdown_template_help">Crie seu próprio layout em Markdown. O Health.md substitui os espaços reservados e remove seções condicionais quando essa categoria não tem dados.</string>
+    <string name="custom_markdown_template_help">Crie seu próprio layout em Markdown. O Health.md substitui os marcadores e remove seções condicionais quando a categoria não tem dados.</string>
     <string name="custom_markdown_template_placeholder"># Dados de saúde — {{date}}\n\n{{metrics}}</string>
     <string name="custom_markdown_template_tokens">Tokens: {{date}}, {{metrics}}, {{sleep_metrics}}, {{activity_metrics}}, {{heart_metrics}}, {{vitals_metrics}}, {{workout_list}} e blocos como {{#sleep}}…{{/sleep}} ou {{#activity}}…{{/activity}}.</string>
     <string name="custom_markdown_template_reset">Redefinir modelo</string>
@@ -616,7 +621,7 @@
     <string name="schedule_date_window">Datas</string>
     <string name="schedule_date_window_past_complete_days">Dias completos anteriores</string>
     <string name="schedule_date_window_past_complete_days_through_today">Dias completos anteriores + hoje</string>
-    <string name="schedule_through_today_summary">Cada execução exporta os dias completos anteriores mais o arquivo parcial de hoje, então uma execução diurna também captura o sono da última noite. Combine com uma frequência horária para atualizar os dois arquivos o dia todo. Use o modo de gravação Sobrescrever ou Atualizar para evitar conteúdo duplicado no mesmo dia.</string>
+    <string name="schedule_through_today_summary">Cada execução exporta os dias completos anteriores mais o arquivo parcial de hoje, então uma execução durante o dia também captura o sono da noite passada. Combine com uma frequência horária para atualizar os dois arquivos o dia todo. Use o modo de gravação Substituir ou Atualizar para evitar conteúdo duplicado do mesmo dia.</string>
     <string name="profile_schedule_today_refresh">Atualizar a exportação de hoje</string>
     <string name="profile_schedule_refresh_interval">Intervalo de atualização</string>
     <string name="profile_schedule_refresh_interval_minutes">%1$d min</string>
@@ -626,22 +631,22 @@
     <string name="profile_schedule_discard_recovery">Descartar recuperação pendente</string>
     <string name="profile_schedule_discard_recovery_named">Descartar recuperação pendente de %1$s</string>
     <string name="profile_schedule_discard_recovery_title">Descartar recuperação pendente de %1$s?</string>
-    <string name="profile_schedule_discard_recovery_body">Interrompe a nova tentativa agendada deste perfil e remove suas datas pendentes e configurações de exportação salvas. A próxima execução agendada usa o perfil e o agendamento atuais. Seu perfil, credenciais de API, histórico de exportação e dados já exportados são mantidos. Isso não pode desfazer um upload ou um arquivo já gravado.</string>
+    <string name="profile_schedule_discard_recovery_body">Interrompe a nova tentativa agendada deste perfil e descarta as datas pendentes e as configurações de exportação congeladas. A próxima execução agendada usa o perfil e o agendamento atuais. Seu perfil, credenciais de API, histórico de exportação e dados já exportados são mantidos. Isso não desfaz um envio nem um arquivo já gravado.</string>
     <string name="profile_schedule_discard_recovery_failed">Não foi possível descartar totalmente a recuperação pendente. Verifique o perfil e tente novamente.</string>
     <string name="schedule_date_window_today">Hoje</string>
     <string name="schedule_export_past_days">Exportar dias anteriores</string>
-    <string name="schedule_today_summary">Cada execução exporta os dados de hoje para manter seu arquivo diário atualizado. Use o modo de gravação Sobrescrever ou Atualizar para evitar conteúdo duplicado do mesmo dia.</string>
+    <string name="schedule_today_summary">Cada execução exporta os dados de hoje para manter seu arquivo diário atualizado. Use o modo de gravação Substituir ou Atualizar para evitar conteúdo duplicado do mesmo dia.</string>
     <string name="schedule_next_export_at_datetime">Próxima exportação: %1$s</string>
     <string name="background_health_permission_needed_title">É necessário acesso em segundo plano ao Health Connect</string>
     <string name="background_health_permission_needed_body">As exportações agendadas precisam da permissão “Acessar dados em segundo plano” do Health Connect para que o WorkManager possa ler os dados de saúde enquanto o app estiver fechado.</string>
     <string name="background_health_permission_enable_button">Ativar acesso em segundo plano</string>
     <string name="scheduled_recovery_title">Recuperar exportações agendadas não realizadas?</string>
     <plurals name="scheduled_recovery_body">
-        <item quantity="one">Health.md encontrou %1$d data agendada pendente: %2$s. Se uma exportação agendada não ocorreu porque o telefone estava bloqueado após a reinicialização, o acesso em segundo plano não estava disponível ou Health Connect estava indisponível, Health.md pode tentar exportar essa data exata novamente agora, enquanto o aplicativo está aberto e o telefone desbloqueado. Conceda acesso em segundo plano para evitar futuras falhas.</item>
-        <item quantity="many">Health.md encontrou %1$d datas agendadas pendentes: %2$s. Se exportações agendadas não ocorreram porque o telefone estava bloqueado após a reinicialização, o acesso em segundo plano não estava disponível ou Health Connect estava indisponível, Health.md pode tentar exportar essas datas exatas novamente agora, enquanto o aplicativo está aberto e o telefone desbloqueado. Conceda acesso em segundo plano para evitar futuras falhas.</item>
-        <item quantity="other">Health.md encontrou %1$d datas agendadas pendentes: %2$s. Se exportações agendadas não ocorreram porque o telefone estava bloqueado após a reinicialização, o acesso em segundo plano não estava disponível ou Health Connect estava indisponível, Health.md pode tentar exportar essas datas exatas novamente agora, enquanto o aplicativo está aberto e o telefone desbloqueado. Conceda acesso em segundo plano para evitar futuras falhas.</item>
+        <item quantity="one">O Health.md encontrou %1$d data agendada pendente: %2$s. Se uma exportação agendada não ocorreu porque o telefone estava bloqueado após a reinicialização, faltava o acesso em segundo plano ou o Health Connect estava indisponível, o Health.md pode tentar exportar essa data exata novamente agora, enquanto o app está aberto e desbloqueado. Conceda acesso em segundo plano para evitar falhas futuras.</item>
+        <item quantity="many">O Health.md encontrou %1$d datas agendadas pendentes: %2$s. Se exportações agendadas não ocorreram porque o telefone estava bloqueado após a reinicialização, faltava o acesso em segundo plano ou o Health Connect estava indisponível, o Health.md pode tentar exportar essas datas exatas novamente agora, enquanto o app está aberto e desbloqueado. Conceda acesso em segundo plano para evitar falhas futuras.</item>
+        <item quantity="other">O Health.md encontrou %1$d datas agendadas pendentes: %2$s. Se exportações agendadas não ocorreram porque o telefone estava bloqueado após a reinicialização, faltava o acesso em segundo plano ou o Health Connect estava indisponível, o Health.md pode tentar exportar essas datas exatas novamente agora, enquanto o app está aberto e desbloqueado. Conceda acesso em segundo plano para evitar falhas futuras.</item>
     </plurals>
-    <string name="scheduled_recovery_retry_button">Tentar exportar as datas pendentes novamente</string>
+    <string name="scheduled_recovery_retry_button">Tentar novamente as datas pendentes</string>
     <string name="scheduled_recovery_running_button">Recuperando…</string>
     <string name="scheduled_recovery_blocked_paywall">Desbloqueie o Health.md antes de recuperar exportações agendadas.</string>
     <string name="scheduled_recovery_blocked_folder">Selecione uma pasta de exportação antes de recuperar exportações agendadas.</string>
@@ -654,7 +659,7 @@
     <string name="scheduled_recovery_result_complete">Recuperação das exportações agendadas concluída.</string>
     <string name="scheduled_recovery_result_blocked">A recuperação das exportações agendadas ainda não está pronta.</string>
     <string name="not_now">Agora não</string>
-    <string name="export_notification_background_permission_required">As exportações agendadas precisam de acesso em segundo plano do Health Connect. Abra Health.md &gt; Agendamento para ativá-lo.</string>
+    <string name="export_notification_background_permission_required">As exportações agendadas precisam do acesso em segundo plano do Health Connect. Abra Health.md &gt; Agendamento para ativá-lo.</string>
     <string name="paywall_restoring">Restaurando…</string>
     <string name="debug_purchase_title">Controles de depuração</string>
     <string name="debug_current_state">Estado atual: %s</string>
@@ -669,28 +674,28 @@
     <string name="shortcut_schedule_long">Abrir exportações agendadas</string>
     <string name="shortcut_history_short">Histórico</string>
     <string name="shortcut_history_long">Abrir histórico de exportação</string>
-    <string name="privacy_policy_subtitle">Health.md é um app de exportação de dados de saúde. Cada permissão abaixo corresponde diretamente a dados lidos do Health Connect e exportados apenas para o destino que você escolher. As exportações para pasta permanecem no armazenamento local ou do provedor. Se você selecionar explicitamente API Endpoint, os registros serão enviados diretamente para a URL HTTP ou HTTPS que você configurar; HTTP não é criptografado em trânsito. Se você conectar explicitamente um Direct CLI pareado, os registros serão enviados por uma conexão autenticada e criptografada para esse computador. Os recursos de Personal Health Record são exportados apenas quando você seleciona essa métrica e concede as permissões relacionadas. O acesso ao histórico é usado para grandes exportações manuais. O acesso em segundo plano é usado apenas quando você ativa exportações agendadas.</string>
+    <string name="privacy_policy_subtitle">O Health.md é um app de exportação de dados de saúde. Cada permissão abaixo corresponde diretamente a dados lidos do Health Connect e exportados apenas para o destino que você escolher. As exportações para pasta permanecem no armazenamento local ou do provedor. Se você selecionar explicitamente Endpoint de API, os registros serão enviados diretamente para a URL HTTP ou HTTPS que você configurar; HTTP não é criptografado em trânsito. Se você conectar explicitamente uma Direct CLI emparelhada, os registros serão enviados por uma conexão autenticada e criptografada para esse computador. Os recursos do Personal Health Record são exportados apenas quando você seleciona essa métrica e concede as permissões relacionadas. O acesso ao histórico é usado para grandes exportações manuais. O acesso em segundo plano é usado apenas quando você ativa as exportações agendadas.</string>
     <string name="privacy_category_sleep">Sono</string>
     <string name="privacy_category_sleep_permissions">SleepSession</string>
     <string name="privacy_category_sleep_exports">Campos exportados: total de horas de sono, sono profundo, sono REM, sono leve, tempo acordado, tempo na cama</string>
     <string name="privacy_category_activity">Atividade</string>
     <string name="privacy_category_activity_permissions">Steps, StepsCadence, ActiveCaloriesBurned, TotalCaloriesBurned, Distance, ElevationGained, FloorsClimbed, WheelchairPushes, ExerciseSession, PlannedExerciseSession, ActivityIntensity, BasalMetabolicRate</string>
-    <string name="privacy_category_activity_exports">Campos exportados: contagem de passos, cadência dos passos, calorias ativas, calorias totais, calorias basais, minutos de exercício, treinos planejados, minutos de intensidade da atividade, andares subidos, distâncias percorridas a pé, correndo, de bicicleta, nadando, em cadeira de rodas ou em esportes na neve, ganho de elevação, impulsos em cadeira de rodas, braçadas na natação</string>
+    <string name="privacy_category_activity_exports">Campos exportados: contagem de passos, cadência dos passos, calorias ativas, calorias totais, calorias basais, minutos de exercício, treinos planejados, minutos de intensidade da atividade, lances de escada, distância de caminhada/corrida, distância de ciclismo/natação/cadeira de rodas/esportes de neve, ganho de elevação, impulsos em cadeira de rodas, braçadas na natação</string>
     <string name="privacy_category_heart">Coração</string>
     <string name="privacy_category_heart_permissions">HeartRate, RestingHeartRate, HeartRateVariabilityRmssd</string>
-    <string name="privacy_category_heart_exports">Campos exportados: frequência cardíaca em repouso, frequências cardíacas média, mínima e máxima, frequência cardíaca média ao caminhar, variabilidade da frequência cardíaca (HRV)</string>
+    <string name="privacy_category_heart_exports">Campos exportados: frequência cardíaca em repouso, frequência cardíaca média/mínima/máxima, frequência cardíaca média ao caminhar, variabilidade da frequência cardíaca (VFC)</string>
     <string name="privacy_category_vitals">Sinais vitais</string>
     <string name="privacy_category_vitals_permissions">RespiratoryRate, OxygenSaturation, BodyTemperature, BloodPressure, BloodGlucose, BasalBodyTemperature, SkinTemperature</string>
     <string name="privacy_category_vitals_exports">Campos exportados: frequência respiratória, oxigênio no sangue, temperatura corporal, pressão arterial (sistólica/diastólica), glicose no sangue, temperatura corporal basal, temperatura da pele</string>
     <string name="privacy_category_body">Corpo</string>
     <string name="privacy_category_body_permissions">Weight, Height, BodyFat, LeanBodyMass, BodyWaterMass, BoneMass</string>
-    <string name="privacy_category_body_exports">Campos exportados: peso, altura, BMI, % de gordura corporal, massa corporal magra, massa de água corporal, massa óssea</string>
+    <string name="privacy_category_body_exports">Campos exportados: peso, altura, IMC, % de gordura corporal, massa magra, massa de água corporal, massa óssea</string>
     <string name="privacy_category_nutrition">Nutrição</string>
     <string name="privacy_category_nutrition_permissions">Nutrition, Hydration</string>
     <string name="privacy_category_nutrition_exports">Campos exportados: calorias da alimentação, macronutrientes, subtipos de gordura, fibras, açúcar, sódio, colesterol, água, cafeína, vitaminas e minerais</string>
     <string name="privacy_category_mobility">Mobilidade</string>
     <string name="privacy_category_mobility_permissions">Speed, Vo2Max, CyclingPedalingCadence, Power</string>
-    <string name="privacy_category_mobility_exports">Campos exportados: velocidade de caminhada, VO2 máx., cadência de ciclismo, cadência dos passos, potência média e máxima, velocidade de corrida e potência de corrida</string>
+    <string name="privacy_category_mobility_exports">Campos exportados: velocidade de caminhada, VO₂ máx., cadência de ciclismo, cadência dos passos, potência média e máxima, velocidade de corrida e potência de corrida</string>
     <string name="privacy_category_reproductive">Saúde reprodutiva</string>
     <string name="privacy_category_reproductive_permissions">MenstruationFlow, MenstruationPeriod, CervicalMucus, OvulationTest, IntermenstrualBleeding, SexualActivity</string>
     <string name="privacy_category_reproductive_exports">Campos exportados: fluxo menstrual, número de períodos e dias de menstruação, aparência e sensação do muco cervical, resultado do teste de ovulação, sangramento intermenstrual, atividade sexual</string>
@@ -706,7 +711,7 @@
     <string name="privacy_category_history">Acesso a dados históricos de saúde</string>
     <string name="privacy_category_history_permissions">READ_HEALTH_DATA_HISTORY</string>
     <string name="privacy_category_history_exports">Usado apenas para exportações manuais grandes, como 90 dias ou todo o período, para que o Health.md possa ler dados do Health Connect mais antigos que a janela padrão de 30 dias</string>
-    <string name="privacy_policy_direct_cli">As exportações via Direct CLI só ocorrem depois que você faz o pareamento e se conecta explicitamente ao seu computador. Os registros de saúde são enviados por uma conexão autenticada e criptografada, mantidos de forma privada para permitir a retomada da transferência por no máximo sete dias e excluídos antes disso quando você cancela ou remove o pareamento.</string>
+    <string name="privacy_policy_direct_cli">As exportações pela Direct CLI só ocorrem depois que você emparelha e se conecta explicitamente ao seu computador. Os registros de saúde são enviados por uma conexão autenticada e criptografada, mantidos de forma privada para permitir a retomada da transferência por no máximo sete dias e excluídos antes disso quando você cancela ou esquece o emparelhamento.</string>
     <string name="privacy_policy_footer">Esta versão não coleta análises de uso próprias nem dados de atribuição de publicidade. Compras, agendamento e serviços opcionais têm avisos de privacidade separados.</string>
     <string name="section_export_type">Tipo de exportação</string>
     <string name="export_type_compatibility">Exportação de compatibilidade</string>
@@ -729,7 +734,7 @@
     <string name="raw_snapshot_routes_title">Rotas de exercício precisas</string>
     <string name="raw_snapshot_routes_control">Incluir rotas precisas</string>
     <string name="raw_snapshot_routes_description">As rotas de exercício podem revelar localizações precisas de casa, trabalho e deslocamentos. O Health Connect pode exigir um consentimento separado para rotas.</string>
-    <string name="raw_snapshot_immutable_destination_note">Os snapshots brutos são imutáveis: cada intervalo gera um único artefato gravado em health/raw (ou na subpasta configurada/raw). Modelos diários de nome de arquivo e os modos Anexar, Atualizar ou Sobrescrever não se aplicam.</string>
+    <string name="raw_snapshot_immutable_destination_note">Os snapshots brutos são imutáveis: cada intervalo gera um único artefato gravado em health/raw (ou na subpasta configurada/raw). Modelos diários de nome de arquivo e os modos Acrescentar, Atualizar ou Substituir não se aplicam.</string>
     <string name="raw_snapshot_provider_unsupported">Este provedor não expõe um adaptador nativo de API bruta. Selecione Health Connect, Fitbit, Withings, Oura, WHOOP ou mude para Exportação de compatibilidade.</string>
     <string name="raw_snapshot_selection_required">Selecione pelo menos uma métrica de saúde ou escolha Todos os dados compatíveis autorizados.</string>
     <string name="raw_snapshot_https_required">Snapshots brutos da API exigem um endpoint HTTPS.</string>
@@ -816,7 +821,7 @@
     <string name="onboarding_folder_title_lead">Onde suas</string>
     <string name="onboarding_folder_title_accent">notas devem ficar?</string>
     <string name="onboarding_folder_body">Um arquivo por dia, na sua pasta %1$s.</string>
-    <string name="onboarding_folder_preview_label">Pré-visualização da pasta</string>
+    <string name="onboarding_folder_preview_label">Prévia da pasta</string>
     <string name="onboarding_folder_preview_new">Novo</string>
     <plurals name="onboarding_folder_preview_more">
         <item quantity="one">… mais %1$d</item>
@@ -827,7 +832,7 @@
     <string name="onboarding_folder_local_detail">Seu cofre do Obsidian ou qualquer pasta neste celular</string>
     <string name="onboarding_folder_recommended">Recomendado</string>
     <string name="onboarding_folder_api">Endpoint de API</string>
-    <string name="onboarding_folder_api_detail">Envia cada dia como JSON para sua URL</string>
+    <string name="onboarding_folder_api_detail">Enviar cada dia como JSON para sua URL</string>
     <string name="onboarding_folder_drive">Google Drive</string>
     <string name="onboarding_folder_drive_detail">Escolha uma pasta do Drive no seletor do sistema</string>
     <string name="onboarding_folder_drive_connect_detail">Envie direto para uma pasta no seu Drive</string>
@@ -847,6 +852,9 @@
     <string name="onboarding_note_sample_title_lead">Veja como</string>
     <string name="onboarding_note_sample_title_accent">fica uma nota</string>
     <string name="onboarding_note_sample_no_data">Dados de exemplo. As notas reais usarão seus registros do Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Ainda não há registros de saúde dos últimos 7 dias. Ative a sincronização com o Health Connect no app do seu relógio ou de saúde e verifique novamente.</string>
+    <string name="onboarding_note_check_again">Verificar novamente</string>
+    <string name="onboarding_note_connect_guide">Como conectar</string>
     <string name="onboarding_note_sample_no_access">Dados de exemplo. Conecte o Health Connect para ver suas próprias notas.</string>
     <string name="onboarding_note_sample_badge">Exemplo</string>
     <string name="onboarding_note_chart_sleep">Sono</string>
@@ -871,6 +879,7 @@
     </plurals>
     <string name="onboarding_note_range">Inclui de %1$s a %2$s.</string>
     <string name="onboarding_note_free">Sua primeira exportação é grátis e inclui os últimos 7 dias.</string>
+    <string name="onboarding_note_free_setup">Salvar estas notas é grátis, e você ainda terá mais uma exportação grátis após a configuração.</string>
     <string name="onboarding_note_finish">Concluir configuração</string>
     <string name="onboarding_note_finish_fine">Sua exportação grátis fica guardada até haver dados para gravar.</string>
     <string name="onboarding_note_choose_folder">Escolha uma pasta para salvar</string>
@@ -885,7 +894,7 @@
     <string name="onboarding_daily_nothing_saved">Configuração concluída, sem nada exportado ainda</string>
     <string name="onboarding_daily_title">Tornar diário?</string>
     <string name="onboarding_daily_body">Toda manhã, o Health.md grava a nota de ontem, para que seu cofre fique atualizado sem abrir o app.</string>
-    <string name="onboarding_daily_sentence">Toda manhã às %1$s, gravar a nota de ontem em %2$s</string>
+    <string name="onboarding_daily_sentence">Toda manhã às %1$s, grave a nota de ontem em %2$s</string>
     <string name="onboarding_daily_destination_fallback">sua pasta</string>
     <string name="onboarding_daily_timeline_today">Hoje · Permita o acesso em segundo plano e comece o teste grátis</string>
     <string name="onboarding_daily_timeline_reminder">Dia 5 · Lembrete antes da cobrança</string>
@@ -941,7 +950,7 @@
     <string name="endpoint_not_configured">Endpoint não configurado</string>
     <string name="onboarding_folder_api_body">Um payload JSON por dia, enviado para sua URL.</string>
     <string name="onboarding_folder_api_add">Adicionar endpoint</string>
-    <string name="onboarding_folder_payload_label">Pré-visualização do payload: um POST para %1$s com as métricas de um dia</string>
+    <string name="onboarding_folder_payload_label">Prévia do payload: um POST para %1$s com as métricas de um dia</string>
     <plurals name="onboarding_folder_payload_more">
         <item quantity="one">… %d métrica por dia</item>
         <item quantity="many">… %d métricas por dia</item>
@@ -957,12 +966,12 @@
     <string name="automations_needs_subscription">Notas automáticas exigem uma assinatura</string>
     <string name="automations_try_free">Experimente grátis</string>
     <string name="export_failure_paywall_label">Desbloqueio necessário</string>
-    <string name="export_guidance_paywall">As exportações agendadas exigem um período de teste ou uma assinatura ativa, ou acesso vitalício. Abra a tela de compra para ver as opções de acesso.</string>
+    <string name="export_guidance_paywall">As exportações agendadas exigem um teste ou uma assinatura ativos, ou acesso vitalício. Abra a tela de compra para ver as opções de acesso.</string>
     <string name="export_source_retry">Tentar novamente</string>
     <string name="export_source_shortcut">Atalho</string>
     <string name="export_source_remote">Remoto</string>
     <string name="schedule_unlock_required_title">Desbloqueie as exportações agendadas</string>
-    <string name="schedule_unlock_required_body">As exportações manuais incluem 5 execuções grátis. As exportações automáticas agendadas estão incluídas no desbloqueio vitalício com pagamento único.</string>
+    <string name="schedule_unlock_required_body">As exportações manuais e agendadas exigem um teste ou uma assinatura ativos, ou acesso vitalício.</string>
     <string name="schedule_unlock_required_short">Desbloqueie o Health.md para ativar exportações agendadas.</string>
     <string name="export_folder_root_label">Pasta de exportação</string>
     <string name="history_clear_title">Limpar histórico de exportação?</string>
@@ -983,6 +992,8 @@
     <string name="health_subfolder_label">Subpasta de saúde</string>
     <string name="folder_organization_label">Pastas automáticas</string>
     <string name="folder_structure_template_label">Modelo de pasta personalizado</string>
+    <string name="format_folders_title">Pastas por formato</string>
+    <string name="format_folders_description">Coloque cada formato em sua própria pasta (Markdown, Bases, JSON, CSV) antes das pastas de data. Desativado por padrão para que plugins e atalhos existentes continuem funcionando.</string>
     <string name="path_preview_label">Prévia do caminho</string>
     <string name="frontmatter_customization_title">Campos do frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renomeie campos, adicione valores YAML e escolha quais entram no frontmatter.</string>
@@ -994,7 +1005,7 @@
     <string name="frontmatter_type_key">Chave do tipo</string>
     <string name="frontmatter_type_value">Valor do tipo</string>
     <string name="frontmatter_custom_fields_section">Campos personalizados estáticos</string>
-    <string name="frontmatter_placeholder_fields_section">Campos com espaços reservados</string>
+    <string name="frontmatter_placeholder_fields_section">Campos de espaço reservado</string>
     <string name="frontmatter_metric_fields_section">Campos de métricas</string>
     <string name="frontmatter_field_key">Chave</string>
     <string name="frontmatter_field_value">Valor</string>
@@ -1006,38 +1017,38 @@
     <!-- Direct CLI, API, provider, history, scheduling, widget, and accessibility additions. -->
     <string name="direct_cli_title">Direct CLI</string>
     <string name="direct_cli_intro_title">Exportações de desktop criptografadas</string>
-    <string name="direct_cli_intro_body">A CLI escuta em seu computador. Health.md se conecta diretamente e envia a exportação sem retransmissão na nuvem.</string>
+    <string name="direct_cli_intro_body">A CLI aguarda conexões no seu computador. O Health.md se conecta diretamente e envia a exportação sem retransmissão pela nuvem.</string>
     <string name="direct_cli_pair_step_run">1. No seu computador, execute:</string>
-    <string name="direct_cli_pair_step_enter">2. Escaneie o QR universal abaixo ou insira o endereço do computador, a porta e o código de pareamento compartilhado de 20 dígitos.</string>
-    <string name="direct_cli_scan_qr">Escanear QR de pareamento</string>
+    <string name="direct_cli_pair_step_enter">Ou insira manualmente o endereço do computador, a porta e o código compartilhado de 20 dígitos.</string>
+    <string name="direct_cli_scan_qr">Escanear QR de emparelhamento</string>
     <string name="direct_cli_camera_unavailable">A leitura pela câmera não está disponível. Permita o acesso à câmera se possível ou insira manualmente o endereço, a porta e o código.</string>
-    <string name="direct_cli_invalid_qr">Este não é um QR de pareamento válido do Health.md Direct CLI.</string>
+    <string name="direct_cli_invalid_qr">Este não é um QR de emparelhamento válido da Direct CLI do Health.md.</string>
     <string name="direct_cli_scan_qr_hint">Aponte a câmera para o QR exibido por healthmd direct pair.</string>
     <string name="direct_cli_computer_address">Endereço do computador</string>
     <string name="direct_cli_port">Porta</string>
-    <string name="direct_cli_pairing_code">Código de pareamento</string>
-    <string name="direct_cli_pair_button">Parear com a CLI</string>
-    <string name="direct_cli_paired_listener">Pareado com %1$s</string>
+    <string name="direct_cli_pairing_code">Código de emparelhamento de 20 dígitos</string>
+    <string name="direct_cli_pair_button">Emparelhar com a CLI</string>
+    <string name="direct_cli_paired_listener">Emparelhado com %1$s</string>
     <string name="direct_cli_save_address">Salvar endereço</string>
     <string name="direct_cli_export_instruction">Execute um comando de exportação no seu computador e toque em Conectar:</string>
     <string name="direct_cli_connect">Conectar</string>
     <string name="direct_cli_disconnect">Desconectar</string>
-    <string name="direct_cli_forget">Remover CLI pareada</string>
+    <string name="direct_cli_forget">Esquecer CLI emparelhada</string>
     <string name="direct_cli_status_title">Status</string>
     <string name="direct_cli_status_not_connected">Não conectado</string>
-    <string name="direct_cli_status_pairing">Pareando…</string>
+    <string name="direct_cli_status_pairing">Emparelhando…</string>
     <string name="direct_cli_status_connecting">Conectando…</string>
     <string name="direct_cli_status_connected">Conectado a %1$s</string>
     <string name="direct_cli_status_transferring">Transferindo %1$s de %2$s</string>
-    <string name="direct_cli_status_paired">Pareado com %1$s.</string>
-    <string name="direct_cli_status_session_finished">Sessão Direct CLI concluída.</string>
+    <string name="direct_cli_status_paired">Emparelhado com %1$s.</string>
+    <string name="direct_cli_status_session_finished">Sessão da Direct CLI concluída.</string>
     <string name="direct_cli_status_export_completed">Exportação do Android concluída.</string>
     <string name="direct_cli_status_export_cancelled">Exportação do Android cancelada.</string>
     <string name="direct_cli_failure_connection">Não foi possível conectar-se à CLI do Health.md. Confirme que ela está aguardando conexões e tente novamente.</string>
-    <string name="direct_cli_failure_timeout">A sessão Direct CLI atingiu o limite de tempo do Android.</string>
-    <string name="direct_cli_failure_quota">O limite de exportações gratuitas foi atingido.</string>
+    <string name="direct_cli_failure_timeout">A sessão da Direct CLI atingiu o limite de tempo do Android.</string>
+    <string name="direct_cli_failure_quota">É necessário um teste, uma assinatura ativa ou acesso vitalício.</string>
     <string name="direct_cli_failure_provider_range">A exportação de dados brutos de um provedor requer um intervalo explícito de no máximo 366 dias.</string>
-    <string name="direct_cli_failure_profile_not_found">The referenced export profile does not exist on this device.</string>
+    <string name="direct_cli_failure_profile_not_found">O perfil de exportação indicado não existe neste dispositivo.</string>
     <string name="direct_cli_failure_source_unavailable">O provedor de saúde solicitado não está disponível neste dispositivo.</string>
     <string name="direct_cli_failure_health_access">O acesso aos dados de saúde é necessário no dispositivo Android.</string>
     <string name="direct_cli_failure_device_locked">Desbloqueie o dispositivo Android antes de exportar dados de saúde.</string>
@@ -1046,12 +1057,12 @@
     <string name="direct_cli_failure_spool_missing">A exportação preservada não está mais disponível e deve ser reiniciada.</string>
     <string name="direct_cli_failure_export">A exportação do Android não pôde ser concluída com segurança.</string>
     <string name="direct_cli_notification_waiting">Aguardando a CLI do Health.md</string>
-    <string name="direct_cli_notification_idle">O Direct CLI está inativo</string>
-    <string name="direct_cli_notification_pairing">Pareando com a CLI do Health.md</string>
+    <string name="direct_cli_notification_idle">A Direct CLI está inativa</string>
+    <string name="direct_cli_notification_pairing">Emparelhando com a CLI do Health.md</string>
     <string name="direct_cli_notification_connecting">Conectando-se à CLI do Health.md</string>
     <string name="direct_cli_notification_transferring">Transferindo exportação de saúde do Android</string>
     <string name="direct_cli_notification_title">Health.md Direct CLI</string>
-    <string name="direct_cli_notification_channel_name">Exportações do Direct CLI</string>
+    <string name="direct_cli_notification_channel_name">Exportações da Direct CLI</string>
     <string name="direct_cli_notification_channel_description">Conexão de exportação direta criptografada e progresso de transferência</string>
     <string name="api_export_target_title">Destino de exportação</string>
     <string name="api_export_section_endpoint">Endpoint</string>
@@ -1071,7 +1082,7 @@
     <string name="api_export_replacement_headers_label">Cabeçalhos de substituição</string>
     <string name="api_export_request_headers_label">Cabeçalhos da requisição</string>
     <string name="api_export_replacement_headers_help">Insira o conjunto completo de substituição, um %1$s por linha.</string>
-    <string name="api_export_request_headers_help">Use um %1$s por linha. %2$s mantém os cabeçalhos de transporte gerenciados pelo aplicativo.</string>
+    <string name="api_export_request_headers_help">Use um %1$s por linha. %2$s mantém os cabeçalhos de transporte gerenciados pelo app.</string>
     <string name="api_export_close_settings">Fechar configurações</string>
     <string name="api_export_save_settings">Salvar configurações</string>
     <string name="api_export_dialog_title">Exportação por API</string>
@@ -1084,8 +1095,8 @@
     <string name="api_export_headers_add_help">Adicione chaves de API ou valores específicos do serviço</string>
     <string name="api_export_collapse_custom_headers">Recolher cabeçalhos personalizados</string>
     <string name="api_export_expand_custom_headers">Expandir cabeçalhos personalizados</string>
-    <string name="api_export_error_invalid_endpoint">Insira um URL %1$s ou %2$s válido sem um fragmento ou nome de usuário/senha incorporados.</string>
-    <string name="api_export_error_authorization_empty">Insira um token %1$s válido ou um valor %2$s.</string>
+    <string name="api_export_error_invalid_endpoint">Insira uma URL %1$s ou %2$s válida, sem fragmento nem nome de usuário/senha incorporados.</string>
+    <string name="api_export_error_authorization_empty">Insira um token %1$s ou um valor %2$s válido.</string>
     <string name="api_export_error_authorization_characters">Os valores %1$s não podem conter caracteres de controle ou não-ASCII.</string>
     <string name="api_export_error_headers_total_size">Os cabeçalhos da requisição devem ter %1$d caracteres ou menos.</string>
     <string name="api_export_error_headers_line_break">Os cabeçalhos da requisição contêm uma quebra de linha não suportada.</string>
@@ -1111,7 +1122,7 @@
         <item quantity="many">Configure no máximo %1$d cabeçalhos de requisição.</item>
         <item quantity="other">Configure no máximo %1$d cabeçalhos de requisição.</item>
     </plurals>
-    <string name="settings_direct_cli_subtitle">Parear com a CLI de desktop para exportações criptografadas compatíveis com iOS ou Android.</string>
+    <string name="settings_direct_cli_subtitle">Emparelhe com a CLI de desktop para exportações criptografadas compatíveis com iOS ou Android.</string>
     <string name="health_provider_health_connect_summary">Central de saúde padrão do Android usada para exportações privadas no dispositivo.</string>
     <string name="health_provider_health_connect_setup_description">Conceda permissões do Health Connect na tela Exportar. O Health.md lê os registros localmente e os grava diretamente na sua pasta.</string>
     <string name="health_provider_integration_android_system">Sistema Android</string>
@@ -1136,7 +1147,7 @@
     <string name="health_provider_label_polar">Polar Flow</string>
     <string name="health_provider_label_whoop">WHOOP</string>
     <string name="health_provider_label_generic">Fonte de saúde</string>
-    <string name="feedback_diagnostic_app">Aplicativo: Health.md %1$s (%2$d)</string>
+    <string name="feedback_diagnostic_app">App: Health.md %1$s (%2$d)</string>
     <string name="feedback_diagnostic_platform">Plataforma: Android %1$s (API %2$d)</string>
     <string name="feedback_diagnostic_device">Dispositivo: %1$s</string>
     <string name="feedback_issue_describe_heading">Descreva o problema</string>
@@ -1144,7 +1155,7 @@
     <string name="feedback_issue_steps_heading">Passos para reproduzir</string>
     <string name="feedback_issue_expected_heading">Comportamento esperado</string>
     <string name="feedback_issue_expected_hint">O que você esperava que acontecesse</string>
-    <string name="action_edit_endpoint">Editar endpoint da API</string>
+    <string name="action_edit_endpoint">Editar endpoint de API</string>
     <string name="history_date_range">%1$s – %2$s</string>
     <string name="history_failed_date_reason">%1$s: %2$s</string>
     <string name="history_retry_api_required">Configure um endpoint de API antes de tentar novamente.</string>
@@ -1161,7 +1172,7 @@
     <string name="schedule_error_api_required">Configure um endpoint de API antes de ativar o agendamento.</string>
     <string name="schedule_error_folder_required">Escolha primeiro uma pasta de exportação na tela Exportar.</string>
     <string name="schedule_error_invalid_api_settings">Verifique o endpoint da API e as configurações da requisição e tente novamente.</string>
-    <string name="schedule_error_invalid_api_url">Insira um URL HTTP ou HTTPS válido sem um fragmento ou nome de usuário/senha incorporados.</string>
+    <string name="schedule_error_invalid_api_url">Insira uma URL HTTP ou HTTPS válida, sem fragmento nem nome de usuário/senha incorporados.</string>
     <string name="schedule_error_invalid_headers">Insira cabeçalhos de requisição válidos, um nome e um valor por linha.</string>
     <string name="schedule_error_save_api_settings">Não foi possível salvar com segurança as configurações da requisição de API.</string>
     <string name="schedule_increase_hour">Aumentar hora</string>
@@ -1235,9 +1246,9 @@
         <item quantity="other">semanas</item>
     </plurals>
     <plurals name="schedule_lookback_days_summary">
-        <item quantity="one">Cada execução exporta o último dia completo, ou seja, ontem (%1$d dia).</item>
-        <item quantity="many">Cada execução exporta os últimos %1$d dias completos, até ontem.</item>
-        <item quantity="other">Cada execução exporta os últimos %1$d dias completos, até ontem.</item>
+        <item quantity="one">Cada execução exporta o último %1$d dia, até ontem.</item>
+        <item quantity="many">Cada execução exporta os últimos %1$d dias, até ontem.</item>
+        <item quantity="other">Cada execução exporta os últimos %1$d dias, até ontem.</item>
     </plurals>
     <plurals name="scheduled_recovery_result_exported_dates">
         <item quantity="one">A recuperação exportou uma data (%1$d/%2$d).</item>
@@ -1253,7 +1264,7 @@
     <string name="export_api_authorization_secure">Autorização armazenada com segurança</string>
     <string name="export_api_compatibility_mode_description">As exportações de API sempre enviam JSON. Aplicam-se configurações de métricas e séries temporais; caminhos de arquivo e modos de gravação não.</string>
     <string name="export_api_configure_endpoint">Configurar um endpoint de API</string>
-    <string name="export_api_error_invalid_endpoint">Insira um URL HTTP ou HTTPS válido sem um fragmento ou nome de usuário/senha incorporados.</string>
+    <string name="export_api_error_invalid_endpoint">Insira uma URL HTTP ou HTTPS válida, sem fragmento nem nome de usuário/senha incorporados.</string>
     <string name="export_api_error_invalid_headers">Insira cabeçalhos de requisição válidos, um nome e um valor por linha.</string>
     <string name="export_api_error_secure_save">Não foi possível salvar com segurança as configurações da requisição de API.</string>
     <string name="export_api_headers_secure">Cabeçalhos personalizados da requisição armazenados com segurança</string>
@@ -1292,7 +1303,7 @@
     <string name="export_preview_warning_title">Aviso</string>
     <string name="export_selected_range">%1$s – %2$s</string>
     <string name="export_target_api_configured_subtitle">POST %1$s para %2$s</string>
-    <string name="export_target_api_json_unconfigured_subtitle">Envie JSON para o endpoint da sua API</string>
+    <string name="export_target_api_json_unconfigured_subtitle">Envie JSON para seu endpoint de API</string>
     <string name="export_target_api_raw_unconfigured_subtitle">Transmita um Raw Snapshot para um endpoint HTTPS</string>
     <string name="export_target_folder_selected_subtitle">Gravar arquivos em %1$s</string>
     <string name="export_target_folder_unselected_subtitle">Escolha uma pasta local ou de um provedor</string>
@@ -1397,7 +1408,7 @@
     <!-- Clinician Report: locale-pinned, local-only workflow and document vocabulary. -->
     <string name="clinician_report_title">Relatório clínico</string>
     <string name="clinician_report_entry_subtitle">Crie um PDF privado com um resumo de saúde para compartilhar com um profissional de saúde.</string>
-    <string name="clinician_report_intro">Escolha um período e as medições, visualize um resumo objetivo e gere um PDF inteiramente neste dispositivo.</string>
+    <string name="clinician_report_intro">Escolha um período e as medições, veja uma prévia de um resumo objetivo e gere um PDF inteiramente neste dispositivo.</string>
     <string name="clinician_report_period">Período do relatório</string>
     <string name="clinician_report_7_days">7 dias</string>
     <string name="clinician_report_30_days">30 dias</string>
@@ -1412,7 +1423,7 @@
     <string name="clinician_report_summary_readings">Resumo + medições individuais</string>
     <string name="clinician_report_display_name">Nome de exibição (opcional)</string>
     <string name="clinician_report_display_name_hint">Usado somente neste relatório e não salvo pelo Health.md.</string>
-    <string name="clinician_report_preview">Visualizar relatório</string>
+    <string name="clinician_report_preview">Ver prévia do relatório</string>
     <string name="clinician_report_select_metric">Selecione pelo menos uma medição.</string>
     <string name="clinician_report_preview_heading">Prévia do relatório</string>
     <string name="clinician_report_generate_pdf">Gerar PDF</string>
@@ -1437,7 +1448,7 @@
     <string name="clinician_report_metric_workouts">Exercício / Treinos</string>
     <string name="clinician_report_document_title">Resumo de saúde</string>
     <string name="clinician_report_no_data">Não há dados disponíveis para esta medição durante o período selecionado.</string>
-    <string name="clinician_report_disclaimer">Este relatório resume os dados de saúde selecionados e autorizados pelo paciente. O Health.md não diagnostica condições nem fornece orientação médica. A integridade dos dados depende dos dispositivos conectados, aplicativos, permissões e práticas de registro.</string>
+    <string name="clinician_report_disclaimer">Este relatório resume os dados de saúde selecionados e autorizados pelo paciente. O Health.md não diagnostica condições nem fornece orientação médica. A completude dos dados depende dos dispositivos conectados, dos apps, das permissões e das práticas de registro.</string>
     <string name="clinician_report_attribution">Gerado de forma privada com o Health.md a partir de dados de saúde autorizados pelo paciente.</string>
     <string name="clinician_report_practice_line">Para instituições de saúde interessadas em receber relatórios gerados por pacientes antes das consultas: %1$s</string>
     <string name="clinician_report_manual_entry">Entrada manual</string>
@@ -1541,14 +1552,14 @@
     <string name="clinician_report_workout_type_martial_arts">Artes marciais</string>
     <string name="clinician_report_workout_type_boxing">Boxe</string>
     <string name="clinician_report_workout_type_kickboxing">Kickboxing</string>
-    <string name="clinician_report_workout_type_wrestling">Luta</string>
+    <string name="clinician_report_workout_type_wrestling">Luta livre</string>
     <string name="clinician_report_workout_type_climbing">Escalada</string>
     <string name="clinician_report_workout_type_jump_rope">Pular corda</string>
     <string name="clinician_report_workout_type_flexibility">Flexibilidade</string>
     <string name="clinician_report_workout_type_other">Outro</string>
     <string name="clinician_report_unit_respiratory_rate">respirações/min</string>
     <string name="shared_setup_title">Compartilhar minha configuração</string>
-    <string name="shared_setup_intro">Copie preferências de exportação entre dispositivos Health.md sem compartilhar dados de saúde, credenciais, permissões, compras ou acesso a pastas.</string>
+    <string name="shared_setup_intro">Copie preferências de exportação entre dispositivos com o Health.md sem compartilhar dados de saúde, credenciais, permissões, compras ou acesso a pastas.</string>
     <string name="shared_setup_sender_disclosure">Markdown personalizado, valores de frontmatter e host/caminho do endpoint são copiados literalmente. Revise-os quanto a textos pessoais, de locatário, de roteamento ou secretos antes de enviar.</string>
     <string name="shared_setup_use">Usar uma configuração compartilhada</string>
     <string name="shared_setup_use_detail">Escolha um arquivo .healthmdconfig para revisar</string>
@@ -1567,7 +1578,7 @@
     <string name="shared_setup_finish">Concluir configuração</string>
     <string name="shared_setup_authorization_label">Token Bearer ou valor de Authorization</string>
     <string name="shared_setup_open_error">Não foi possível abrir a configuração compartilhada</string>
-    <string name="shared_setup_done">Concluído</string>
+    <string name="shared_setup_done">OK</string>
     <string name="shared_setup_v2_review">Revisar pacote de configuração compartilhada</string>
     <string name="shared_setup_v2_profiles">Perfis neste pacote</string>
     <string name="shared_setup_v2_select_hint">Selecione pelo menos um perfil para importar.</string>
@@ -1581,7 +1592,7 @@
     <string name="shared_setup_v2_destination">Destino</string>
     <string name="shared_setup_v2_destination_device_folder">Pasta do dispositivo</string>
     <string name="shared_setup_v2_destination_connected_mac">Mac conectado</string>
-    <string name="shared_setup_v2_destination_api_endpoint">Endpoint da API</string>
+    <string name="shared_setup_v2_destination_api_endpoint">Endpoint de API</string>
     <string name="shared_setup_v2_destination_cloud">Nuvem</string>
     <string name="shared_setup_v2_destination_unknown">Desconhecido</string>
     <string name="shared_setup_v2_applied">Perfis importados</string>
@@ -1598,10 +1609,10 @@
     <string name="shared_setup_v2_rebind_api_title">Confirmar credencial do endpoint da API</string>
     <string name="shared_setup_v2_rebind_api_hint">Insira uma nova credencial para o endpoint da API importado deste perfil. A autorização existente e os cabeçalhos personalizados nunca são herdados; o perfil permanece inativo, a menos que a credencial seja verificada no endpoint confirmado localmente.</string>
     <string name="shared_setup_v2_rebind_api_confirm">Confirmar credencial e desbloquear</string>
-    <string name="shared_setup_v2_rebind_mac_title">Confirmar pareamento com o Mac</string>
-    <string name="shared_setup_v2_rebind_mac_body">Este perfil foi importado de um destino Mac. Confirme somente se este dispositivo estiver atualmente pareado com esse Mac. A confirmação do pareamento é a única prova local que desbloqueia o perfil.</string>
-    <string name="shared_setup_v2_rebind_mac_action">Confirmar pareamento com o Mac</string>
-    <string name="shared_setup_v2_rebind_mac_confirm">O Mac está pareado — revincular</string>
+    <string name="shared_setup_v2_rebind_mac_title">Confirmar emparelhamento com o Mac</string>
+    <string name="shared_setup_v2_rebind_mac_body">Este perfil foi importado de um destino no Mac. Confirme somente se este dispositivo estiver emparelhado com esse Mac no momento. A confirmação do emparelhamento é a única prova local que desbloqueia o perfil.</string>
+    <string name="shared_setup_v2_rebind_mac_action">Confirmar emparelhamento com o Mac</string>
+    <string name="shared_setup_v2_rebind_mac_confirm">O Mac está emparelhado — revincular</string>
     <string name="shared_setup_v2_rebind_cloud_unavailable">Destinos de nuvem não são compatíveis com o Android. Este perfil permanece inativo.</string>
     <string name="shared_setup_v2_rebinding">Revinculando o destino…</string>
     <string name="shared_setup_v2_undone">Importação desfeita</string>
@@ -1615,7 +1626,7 @@
     <string name="about_license_summary">O Health.md é um software livre licenciado sob AGPL-3.0-only.</string>
     <string name="about_source_code">Código-fonte</string>
     <string name="about_license">Licença AGPL-3.0</string>
-    <string name="fdroid_full_access_included">Acesso completo incluído</string>
+    <string name="fdroid_full_access_included">Full Access incluído</string>
 
     <string name="myself_claim_entry">Resgatar acesso ao myself.md</string>
     <string name="myself_claim_entry_subtitle">Verifique uma compra vitalícia existente do Google Play.</string>
@@ -1631,40 +1642,40 @@
     <string name="myself_claim_verification_failed">Não foi possível verificar sua compra. Confira a conexão e tente novamente. Se continuar, contate o suporte; nenhum acesso foi resgatado.</string>
     <string name="myself_claim_browser_unavailable">Não foi possível abrir o navegador. Ative um navegador e verifique a compra novamente.</string>
     <string name="google_drive_destination_label">Google Drive</string>
-    <string name="google_drive_title">Upload to Google Drive</string>
-    <string name="google_drive_connect">Connect Google Drive</string>
-    <string name="google_drive_reauthorize">Reauthorize</string>
-    <string name="google_drive_disconnect">Disconnect</string>
-    <string name="google_drive_configuration_missing">Google Drive is unavailable because this build has no public OAuth client configuration.</string>
+    <string name="google_drive_title">Enviar para o Google Drive</string>
+    <string name="google_drive_connect">Conectar o Google Drive</string>
+    <string name="google_drive_reauthorize">Autorizar novamente</string>
+    <string name="google_drive_disconnect">Desconectar</string>
+    <string name="google_drive_configuration_missing">O Google Drive não está disponível porque esta versão não tem uma configuração pública de cliente OAuth.</string>
     <string name="google_drive_connected_destination">%1$s · %2$s</string>
-    <string name="google_drive_target_ready">Connected folder: %1$s</string>
-    <string name="google_drive_target_ready_generic">Connected Drive folder</string>
-    <string name="google_drive_target_not_connected">Connect a Drive folder in Settings before exporting.</string>
-    <string name="google_drive_privacy_note">Uses only Drive file access. Health data and authorization go directly between this device and Google; Health.md has no token or health-data server.</string>
-    <string name="google_drive_reauthorization_title">Google Drive authorization needed</string>
-    <string name="google_drive_reauthorization_message">Open Health.md to authorize the same account and resume the retained export.</string>
-    <string name="google_drive_error_reauthorization_required">Authorization is required before this export can resume.</string>
-    <string name="google_drive_error_account_mismatch">The authorized Google account does not match this destination.</string>
-    <string name="google_drive_error_folder_unavailable">The selected Drive folder is unavailable or no longer writable.</string>
-    <string name="google_drive_error_permission_denied">Google Drive denied this operation.</string>
-    <string name="google_drive_error_remote_conflict">The remote file changed, moved, was renamed, or is ambiguous. Nothing was force-replaced.</string>
-    <string name="google_drive_error_ambiguous_commit">Drive could not confirm whether the upload committed. The retained operation can be reconciled safely.</string>
-    <string name="google_drive_error_quota_exceeded">Google Drive storage quota is unavailable.</string>
-    <string name="google_drive_error_rate_limited">Google Drive is temporarily unavailable. The retained operation can retry.</string>
-    <string name="google_drive_error_checksum_mismatch">Drive could not verify the uploaded bytes.</string>
-    <string name="google_drive_error_partial_completion">Some files were verified before the operation stopped. Remaining files are retained for recovery.</string>
-    <string name="export_preview_gateway_destination">Gateway de Agent Data</string>
-    <string name="export_failure_gateway_format_label">Formato JSON obrigatório</string>
-    <string name="export_guidance_gateway_format">O gateway de Agent Data envia exportações JSON. Selecione JSON em Formatos e tente novamente.</string>
-    <string name="agent_data_gateway_dialog_title">Gateway de Agent Data</string>
-    <string name="agent_data_gateway_dialog_description">Cada arquivo exportado é enviado sem alterações para o ponto de extremidade /v1/ingest do gateway.</string>
-    <string name="agent_data_gateway_section_endpoint">Ponto de extremidade do gateway</string>
+    <string name="google_drive_target_ready">Pasta conectada: %1$s</string>
+    <string name="google_drive_target_ready_generic">Pasta do Drive conectada</string>
+    <string name="google_drive_target_not_connected">Conecte uma pasta do Drive nas Configurações antes de exportar.</string>
+    <string name="google_drive_privacy_note">Usa apenas o acesso a arquivos do Drive. Os dados de saúde e a autorização trafegam diretamente entre este dispositivo e o Google; o Health.md não tem servidor de tokens nem de dados de saúde.</string>
+    <string name="google_drive_reauthorization_title">É necessário autorizar o Google Drive</string>
+    <string name="google_drive_reauthorization_message">Abra o Health.md para autorizar a mesma conta e retomar a exportação retida.</string>
+    <string name="google_drive_error_reauthorization_required">É necessária uma autorização para que esta exportação possa ser retomada.</string>
+    <string name="google_drive_error_account_mismatch">A conta do Google autorizada não corresponde a este destino.</string>
+    <string name="google_drive_error_folder_unavailable">A pasta do Drive selecionada não está disponível ou não permite mais gravação.</string>
+    <string name="google_drive_error_permission_denied">O Google Drive negou esta operação.</string>
+    <string name="google_drive_error_remote_conflict">O arquivo remoto foi alterado, movido, renomeado ou está ambíguo. Nada foi substituído à força.</string>
+    <string name="google_drive_error_ambiguous_commit">O Drive não conseguiu confirmar se o envio foi efetivado. A operação retida pode ser reconciliada com segurança.</string>
+    <string name="google_drive_error_quota_exceeded">A cota de armazenamento do Google Drive não está disponível.</string>
+    <string name="google_drive_error_rate_limited">O Google Drive está temporariamente indisponível. A operação retida pode ser repetida.</string>
+    <string name="google_drive_error_checksum_mismatch">O Drive não conseguiu verificar os bytes enviados.</string>
+    <string name="google_drive_error_partial_completion">Alguns arquivos foram verificados antes de a operação parar. Os arquivos restantes ficam retidos para recuperação.</string>
+    <string name="export_preview_gateway_destination">Gateway do Agent Data</string>
+    <string name="export_failure_gateway_format_label">Formato JSON necessário</string>
+    <string name="export_guidance_gateway_format">O gateway do Agent Data envia exportações JSON. Selecione JSON em Formatos e tente novamente.</string>
+    <string name="agent_data_gateway_dialog_title">Gateway do Agent Data</string>
+    <string name="agent_data_gateway_dialog_description">Envie cada arquivo exportado sem alterações para o endpoint /v1/ingest do gateway.</string>
+    <string name="agent_data_gateway_section_endpoint">Endpoint do gateway</string>
     <string name="agent_data_gateway_url_label">URL do gateway</string>
     <string name="agent_data_gateway_url_example">http://127.0.0.1:8791</string>
     <string name="agent_data_gateway_url_help">Obrigatório. URL base do seu gateway; o Health.md acrescenta /v1/ingest. Mantenha chaves de API e outros segredos fora da URL.</string>
     <string name="agent_data_gateway_close_settings">Fechar configurações</string>
     <string name="agent_data_gateway_save_settings">Salvar configurações</string>
-    <string name="agent_data_gateway_error_invalid_endpoint">Insira um URL %1$s ou %2$s válido sem um fragmento ou nome de usuário/senha incorporados.</string>
+    <string name="agent_data_gateway_error_invalid_endpoint">Insira uma URL %1$s ou %2$s válida, sem fragmento nem nome de usuário/senha incorporados.</string>
     <string name="agent_data_gateway_close_content_description">Fechar as configurações do gateway</string>
     <string name="agent_data_gateway_outcomes_title">Envios do gateway</string>
     <string name="agent_data_gateway_outcome_accepted">Enviado</string>
@@ -1672,11 +1683,11 @@
     <string name="agent_data_gateway_outcome_upload_failed">Falha no envio</string>
     <string name="agent_data_gateway_result_uploaded">Enviado para o gateway</string>
     <string name="export_target_gateway_configured_subtitle">Enviar cada exportação para %1$s</string>
-    <string name="export_target_gateway_unconfigured_subtitle">Envie exportações para o seu gateway de Agent Data</string>
-    <string name="post_export_first_title">Sua primeira exportação está concluída</string>
-    <string name="post_export_first_body">Configure exportações diárias para não repetir estas etapas. O agendamento exige acesso vitalício; as exportações manuais usam sua cota gratuita.</string>
-    <string name="post_export_third_title">Continue suas notas de saúde</string>
-    <string name="post_export_third_body">Você concluiu três exportações. Uma única compra libera exportações manuais ilimitadas e agendamento. Sem assinatura. Seus arquivos exportados continuam sendo seus.</string>
+    <string name="export_target_gateway_unconfigured_subtitle">Envie exportações para seu gateway do Agent Data</string>
+    <string name="post_export_first_title">Sua primeira exportação foi concluída</string>
+    <string name="post_export_first_body">Facilite sua próxima exportação. Conheça o agendamento diário para continuar salvando novas notas de saúde sem repetir estas etapas. As exportações agendadas exigem acesso vitalício; as exportações manuais usam sua cota gratuita.</string>
+    <string name="post_export_third_title">Mantenha suas notas de saúde em dia</string>
+    <string name="post_export_third_body">Você concluiu três exportações. Desbloqueie com uma única compra para ter exportações manuais ilimitadas e agendamento. Seus arquivos exportados continuam sendo seus.</string>
     <string name="post_export_schedule_action">Explorar exportações diárias</string>
     <string name="post_export_upgrade_action">Ver acesso vitalício</string>
     <string name="post_export_manual_action">Continuar exportando manualmente</string>
@@ -1694,25 +1705,25 @@
     <string name="whoop_reconnect">Reconectar WHOOP</string>
     <string name="whoop_disconnect">Desconectar WHOOP</string>
     <string name="whoop_use_for_exports">Usar WHOOP para exportações</string>
-    <string name="paywall_access_subtitle">Escolha uma assinatura ou acesso vitalício para começar seu arquivo de saúde privado. Assinaturas elegíveis incluem um teste gratuito de 7 dias.</string>
+    <string name="paywall_access_subtitle">Escolha uma assinatura ou acesso vitalício para começar seu arquivo de saúde privado. As assinaturas qualificadas incluem um teste grátis de 7 dias.</string>
     <string name="paywall_plan_choices">Acesso semanal, anual ou vitalício</string>
     <string name="paywall_weekly_price">%1$s / semana</string>
     <string name="paywall_yearly_price">%1$s / ano</string>
     <string name="paywall_lifetime_price">Vitalício — %1$s uma única vez</string>
-    <string name="paywall_trial_then">7 dias grátis, depois %1$s</string>
+    <string name="paywall_trial_then">7 dias grátis e depois %1$s</string>
     <string name="paywall_retry">Tentar novamente</string>
     <string name="paywall_manage_subscriptions">Gerenciar assinaturas</string>
     <string name="paywall_terms">Termos</string>
     <string name="paywall_privacy">Privacidade</string>
-    <string name="paywall_subscription_disclosure">Assinaturas elegíveis incluem um teste gratuito de 7 dias e depois são renovadas automaticamente pelo preço exibido, a menos que sejam canceladas antes do fim do teste ou do período atual. Gerencie ou cancele no Google Play. O acesso vitalício é cobrado imediatamente como compra única. O acesso pago existente é mantido. Lifetime não tem julgamento. Excluir o aplicativo ou comprar o Lifetime não cancela uma assinatura existente.</string>
+    <string name="paywall_subscription_disclosure">As assinaturas qualificadas incluem um teste grátis de 7 dias e depois são renovadas automaticamente pelo preço exibido, a menos que sejam canceladas antes do fim do teste ou do período atual. Gerencie ou cancele no Google Play. O plano vitalício é cobrado imediatamente como compra única. O acesso pago existente é mantido. O plano vitalício não tem teste. Excluir o app ou comprar o plano vitalício não cancela uma assinatura existente.</string>
     <plurals name="widget_archive_gaps">
         <item quantity="one">%1$s lacuna</item>
-        <item quantity="many">%1$s de lacunas</item>
+        <item quantity="many">%1$s lacunas</item>
         <item quantity="other">%1$s lacunas</item>
     </plurals>
     <plurals name="widget_archive_days_in_month">
         <item quantity="one">dia em %1$s</item>
-        <item quantity="many">de dias em %1$s</item>
+        <item quantity="many">dias em %1$s</item>
         <item quantity="other">dias em %1$s</item>
     </plurals>
 
@@ -1732,7 +1743,7 @@
     <string name="receiver_coverage_scope">ID de escopo do receptor</string>
     <string name="receiver_coverage_correction">Janela de correção (0–30 dias)</string>
     <string name="receiver_coverage_scope_note">Use o endpoint de verificação prévia de mesma origem documentado pelo seu receptor e um escopo para esta plataforma, conta e perfil de saída. Escolha um novo escopo depois de alterar as configurações de saída. Escolha 0 explicitamente para desativar a atualização de correção de dias concluídos.</string>
-    <string name="receiver_coverage_warning">Dias concluídos já retidos podem ser pulados. Atualizações tardias da fonte fora da janela de correção não serão reenviadas automaticamente. Use o período retroativo completo ou uma nova exportação manual para atualizar retratos mais antigos.</string>
+    <string name="receiver_coverage_warning">Dias concluídos já retidos podem ser pulados. Atualizações tardias da fonte fora da janela de correção não serão reenviadas automaticamente. Use o período retroativo completo ou uma nova exportação manual para atualizar snapshots mais antigos.</string>
     <string name="receiver_coverage_personal_only">Somente destinos de API pessoais compatíveis. Credenciais gerenciadas de clínicas não são compatíveis com o agendamento com base no receptor.</string>
     <string name="receiver_coverage_save_error">Não foi possível salvar o agendamento com base no receptor. Verifique o endpoint, o escopo, a opção de correção e o armazenamento seguro de credenciais.</string>
     <string name="folder_organization_by_year_week_label">Por ano e semana</string>
@@ -1753,7 +1764,7 @@
     <string name="onboarding_daily_choice_trial_title">7 dias grátis, depois anual</string>
     <string name="onboarding_daily_choice_trial_detail">Lembrete no dia 5, cancele quando quiser.</string>
     <string name="onboarding_daily_choice_lifetime_detail">Pague uma vez. Sem assinatura, nada para cancelar.</string>
-    <string name="onboarding_daily_own_it">Seja o dono</string>
+    <string name="onboarding_daily_own_it">Seu para sempre</string>
     <string name="onboarding_daily_timeline_lifetime">Hoje · Cobrança única pelo Google Play, depois as notas diárias são ativadas</string>
     <string name="onboarding_daily_buy_lifetime">Comprar vitalício · %1$s</string>
 </resources>

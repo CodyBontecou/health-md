@@ -1073,6 +1073,11 @@ final class HealthKitManager: ObservableObject {
         detailPolicy: AppleExportDetailPolicy,
         metricSelection: MetricSelectionState?
     ) async throws -> HealthData {
+        #if DEBUG
+        if TestMode.servesSyntheticHealthRecords {
+            return UITestHealthKitFixtures.exportPreviewHealthData(for: date, includeGranularData: false)
+        }
+        #endif
         // Capture the calendar timezone before any asynchronous fetch begins so
         // the record keeps the same day/display context when transferred to a
         // Mac or serialized later in a different timezone. The sleep attribution

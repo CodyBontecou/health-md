@@ -794,6 +794,48 @@ class ExportViewModelTest {
     }
 
     @Test
+    fun setupSaveLeavesOneFreeExportAndASecondSetupSaveSpendsIt() = runTest {
+        val exports = FakeExportRepository()
+        val settings = FakeSettingsRepository()
+        settings.setOnboardingCompleted(false)
+        val viewModel = createViewModel(
+            healthRepository = FakeHealthRepository(hasPermissions = true),
+            exportRepository = exports,
+            settingsRepository = settings,
+            entitlementRepository = FakeBillingRepository(initialUnlocked = false, verifiedAccess = true),
+        )
+        advanceUntilIdle()
+        viewModel.startExport(fromSetup = true)
+        advanceUntilIdle()
+        assertThat(exports.exportCalls).isEqualTo(1)
+        assertThat(viewModel.uiState.value.freeExportsRemaining).isEqualTo(1)
+
+        viewModel.startExport(fromSetup = true)
+        advanceUntilIdle()
+        assertThat(exports.exportCalls).isEqualTo(2)
+        assertThat(viewModel.uiState.value.freeExportsRemaining).isEqualTo(0)
+
+        viewModel.startExport(fromSetup = true)
+        advanceUntilIdle()
+        assertThat(exports.exportCalls).isEqualTo(2)
+    }
+
+    @Test
+    fun ordinaryExportNeverUsesTheSetupAllowance() = runTest {
+        val settings = FakeSettingsRepository()
+        val viewModel = createViewModel(
+            healthRepository = FakeHealthRepository(hasPermissions = true),
+            exportRepository = FakeExportRepository(),
+            settingsRepository = settings,
+            entitlementRepository = FakeBillingRepository(initialUnlocked = false, verifiedAccess = true),
+        )
+        advanceUntilIdle()
+        viewModel.startExport()
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.freeExportsRemaining).isEqualTo(0)
+    }
+
+    @Test
     fun expiredSubscriptionIsRecheckedBeforeExportAndNeverPersistedAsLifetime() = runTest {
         val health = FakeHealthRepository(hasPermissions = true)
         val exports = FakeExportRepository()
@@ -1115,6 +1157,16 @@ private class FakeSettingsRepository(
 
     override suspend fun recordFreeExportUse() {
         freeExportsUsedState.value = FreemiumPolicy.sanitizedUsedCount(freeExportsUsedState.value + 1)
+    }
+
+    private var setupExportUsed = false
+
+    override suspend fun recordSetupExportUse() {
+        if (FreemiumPolicy.isSetupExportAvailable(setupExportUsed, hasCompletedOnboardingState.value, getFreeExportsUsed())) {
+            setupExportUsed = true
+        } else {
+            recordFreeExportUse()
+        }
     }
 
     override suspend fun decrementFreeExports() {
