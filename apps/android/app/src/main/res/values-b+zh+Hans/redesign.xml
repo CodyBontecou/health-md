@@ -324,6 +324,8 @@
     <string name="formats_include_metadata_sub">在 Markdown 文件顶部添加 YAML 元数据</string>
     <string name="formats_group_by_category">按类别分组</string>
     <string name="formats_group_by_category_sub">在类别标题下组织健康数据</string>
+    <string name="formats_daily_notes_only">仅每日笔记</string>
+    <string name="formats_daily_notes_only_sub">跳过聚合文件、汇总、条目和附属文件；设置会保留</string>
     <string name="formats_need_one">至少选择一种导出格式。</string>
     <string name="formats_data_detail">数据详细程度</string>
     <string name="formats_sleep_day">睡眠日期</string>

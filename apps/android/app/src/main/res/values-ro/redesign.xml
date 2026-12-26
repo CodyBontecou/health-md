@@ -372,6 +372,8 @@
     <string name="formats_include_metadata_sub">Adaugă metadate YAML la începutul fișierelor Markdown</string>
     <string name="formats_group_by_category">Grupează după categorie</string>
     <string name="formats_group_by_category_sub">Organizează datele de sănătate sub antete de categorie</string>
+    <string name="formats_daily_notes_only">Doar note zilnice</string>
+    <string name="formats_daily_notes_only_sub">Omite fișierele agregate, rezumatele, înregistrările și fișierele auxiliare – setările se păstrează</string>
     <string name="formats_need_one">Selectează cel puțin un format de export.</string>
     <string name="formats_data_detail">Nivel de detaliu</string>
     <string name="formats_sleep_day">Ziua de somn</string>

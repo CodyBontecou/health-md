@@ -329,6 +329,8 @@
 <string name="formats_include_metadata_sub">Markdown ਫ਼ਾਈਲਾਂ ਦੇ ਸਿਖਰ ’ਤੇ YAML ਮੈਟਾਡਾਟਾ ਜੋੜਦਾ ਹੈ</string>
 <string name="formats_group_by_category">ਸ਼੍ਰੇਣੀ ਅਨੁਸਾਰ ਗਰੁੱਪ ਕਰੋ</string>
 <string name="formats_group_by_category_sub">ਸਿਹਤ ਡਾਟੇ ਨੂੰ ਸ਼੍ਰੇਣੀ ਸਿਰਲੇਖਾਂ ਹੇਠ ਸਜਾਉਂਦਾ ਹੈ</string>
+<string name="formats_daily_notes_only">ਸਿਰਫ਼ ਰੋਜ਼ਾਨਾ ਨੋਟ</string>
+<string name="formats_daily_notes_only_sub">ਇਕੱਠੀਆਂ ਫ਼ਾਈਲਾਂ, ਰੋਲ-ਅੱਪ, ਐਂਟਰੀਆਂ ਅਤੇ ਸਾਈਡਕਾਰ ਛੱਡੋ — ਸੈਟਿੰਗਾਂ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ</string>
 <string name="formats_need_one">ਘੱਟੋ-ਘੱਟ ਇੱਕ ਨਿਰਯਾਤ ਫਾਰਮੈਟ ਚੁਣੋ।</string>
 <string name="formats_data_detail">ਡਾਟੇ ਦਾ ਵੇਰਵਾ</string>
 <string name="formats_sleep_day">ਨੀਂਦ ਦਾ ਦਿਨ</string>

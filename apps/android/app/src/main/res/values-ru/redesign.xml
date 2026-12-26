@@ -388,6 +388,8 @@
     <string name="formats_include_metadata_sub">Добавляет метаданные YAML в начало файлов Markdown</string>
     <string name="formats_group_by_category">Группировать по категориям</string>
     <string name="formats_group_by_category_sub">Размещает данные о здоровье под заголовками категорий</string>
+    <string name="formats_daily_notes_only">Только ежедневные заметки</string>
+    <string name="formats_daily_notes_only_sub">Пропускать сводные файлы, сводки за период, записи и сопутствующие файлы — настройки сохраняются</string>
     <string name="formats_need_one">Выберите хотя бы один формат экспорта.</string>
     <string name="formats_data_detail">Детализация данных</string>
     <string name="formats_sleep_day">День сна</string>

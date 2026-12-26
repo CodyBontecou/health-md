@@ -289,6 +289,8 @@
     <string name="formats_include_metadata_sub">Markdown 파일 상단에 YAML 메타데이터를 추가합니다</string>
     <string name="formats_group_by_category">카테고리별로 그룹화</string>
     <string name="formats_group_by_category_sub">건강 데이터를 카테고리 제목 아래에 정리합니다</string>
+    <string name="formats_daily_notes_only">데일리 노트만</string>
+    <string name="formats_daily_notes_only_sub">집계 파일, 롤업, 항목, 보조 파일을 건너뜁니다. 설정은 유지됩니다</string>
     <string name="formats_need_one">내보내기 형식을 하나 이상 선택하세요.</string>
     <string name="formats_data_detail">데이터 상세 수준</string>
     <string name="formats_sleep_day">수면 날짜</string>

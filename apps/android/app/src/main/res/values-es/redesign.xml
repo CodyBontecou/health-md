@@ -372,6 +372,8 @@
     <string name="formats_include_metadata_sub">Añade metadatos YAML al principio de los archivos Markdown</string>
     <string name="formats_group_by_category">Agrupar por categoría</string>
     <string name="formats_group_by_category_sub">Organiza los datos de salud bajo encabezados de categoría</string>
+    <string name="formats_daily_notes_only">Solo notas diarias</string>
+    <string name="formats_daily_notes_only_sub">Omite archivos agregados, resúmenes, entradas y archivos auxiliares; los ajustes se conservan</string>
     <string name="formats_need_one">Selecciona al menos un formato de exportación.</string>
     <string name="formats_data_detail">Detalle de datos</string>
     <string name="formats_sleep_day">Día del sueño</string>
