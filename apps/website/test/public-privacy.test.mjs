@@ -80,6 +80,7 @@ test('privacy policy keeps the Health.md Cloud retention, deletion, family, AI-p
   assert.match(privacy, /support@healthmd\.app/);
   assert.match(privacy, /read-only and you can still download it for 90 days[\s\S]*reminder[\s\S]*delete it/);
   assert.match(privacy, /has no usage analytics/);
+  assert.match(privacy, /Sign-in sessions are kept for 30 days/);
   assert.match(privacy, /Isotech LLC/);
   assert.match(privacy, /health records and exported content cannot be represented in an analytics payload/);
   const description = privacy.match(/<meta name="description" content="([^"]+)"/)[1];
