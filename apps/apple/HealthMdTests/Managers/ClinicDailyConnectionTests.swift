@@ -171,11 +171,13 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         var policyClinicID = "example-clinic"
         var patientMayChange = true
         var sendsPolicy = true
+        var previewHost: String? = "intake.clinic.example"
         private(set) var redeemCount = 0
 
         func preview(code: String) async throws -> ClinicInvitationPreview {
             if let previewError { throw previewError }
-            return ClinicInvitationPreview(clinicName: "Example Clinic", expiresAtMilliseconds: 2_000_000,
+            return ClinicInvitationPreview(clinicName: "Example Clinic", endpointHost: previewHost,
+                                           expiresAtMilliseconds: 2_000_000,
                                            policy: sendsPolicy ? policy() : nil)
         }
 
@@ -241,6 +243,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         guard case .ready(let preview) = await manager.preview(code: code) else { return XCTFail("expected a preview") }
         XCTAssertEqual(preview.clinicName, "Example Clinic")
         XCTAssertEqual(preview.policy?.data, [.sleep, .steps])
+        XCTAssertEqual(preview.endpointHost, "intake.clinic.example")
         XCTAssertFalse(manager.status.active)
         XCTAssertFalse(manager.status.enrollmentPending)
         XCTAssertEqual(service.redeemCount, 0, "a preview never redeems")
@@ -252,6 +255,25 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         service.previewError = .unavailable
         do { let result = await manager.preview(code: code); XCTAssertEqual(result, .offline) }
         do { let result = await manager.preview(code: "short"); XCTAssertEqual(result, .expired) }
+    }
+
+    func testPreviewHostIsDisplayOnlyAndFallsBackWhenMissingOrOdd() async throws {
+        let service = Service()
+        let manager = try make(service)
+        for (raw, shown) in [(nil, nil), ("", nil), ("Intake.Clinic.Example:8443", "intake.clinic.example:8443"),
+                             ("intake.clinic.example/path", nil), ("user@intake.clinic.example", nil),
+                             ("intake clinic", nil), ("-bad.example", nil)] as [(String?, String?)] {
+            service.previewHost = raw
+            guard case .ready(let preview) = await manager.preview(code: code) else { return XCTFail("preview") }
+            XCTAssertEqual(preview.endpointHost, shown, raw ?? "nil")
+        }
+        // Old services omit the field entirely.
+        let old = try JSONDecoder().decode(ClinicInvitationPreview.self,
+            from: Data(#"{"clinicName":"Example Clinic","expiresAtMilliseconds":1,"policy":null}"#.utf8))
+        XCTAssertNil(old.endpointHost)
+        let current = try JSONDecoder().decode(ClinicInvitationPreview.self,
+            from: Data(#"{"clinicName":"Example Clinic","endpointHost":"intake.clinic.example","expiresAtMilliseconds":1}"#.utf8))
+        XCTAssertEqual(current.endpointHost, "intake.clinic.example")
     }
 
     func testAgreeRedeemsAppliesTheBoundPolicyAndRecordsConsent() async throws {

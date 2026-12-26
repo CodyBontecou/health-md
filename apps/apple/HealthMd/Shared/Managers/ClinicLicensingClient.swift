@@ -45,8 +45,17 @@ struct ClinicLicensingReply: Decodable {
 /// `POST /v2/invitations/preview` reply. Creates no membership; `policy` is display-only here.
 struct ClinicInvitationPreview: Decodable, Equatable {
     let clinicName: String
+    /// Display-only: where the clinic's data goes. The endpoint that counts is the signed grant's.
+    let endpointHost: String?
     let expiresAtMilliseconds: Int64
     let policy: String?
+
+    init(clinicName: String, endpointHost: String? = nil, expiresAtMilliseconds: Int64, policy: String?) {
+        self.clinicName = clinicName
+        self.endpointHost = endpointHost
+        self.expiresAtMilliseconds = expiresAtMilliseconds
+        self.policy = policy
+    }
 }
 
 enum ClinicLicensingError: Error, Equatable {

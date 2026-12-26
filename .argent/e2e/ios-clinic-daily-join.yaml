@@ -61,6 +61,11 @@ steps:
         text: Send your health data to Example Clinic every day
         id: clinic.join.review
       timeout: 10000
+  # Where the data goes, from the preview's display-only endpointHost.
+  - assert:
+      visible:
+        text: Sent to, intake.clinic.example
+        id: clinic.join.review.row.2
   - assert:
       visible:
         text: Cost to you, Free, paid by Example Clinic

@@ -33,6 +33,8 @@ enum ClinicPreviewResult: Equatable {
 struct ClinicJoinPreview: Equatable {
     let code: String
     let clinicName: String
+    /// Display-only host from the preview (nil when absent or not a plain host name).
+    var endpointHost: String? = nil
     let expiresAt: Date
     /// Display-only: signature and claims verified, not yet bound to a grant.
     let policy: ClinicPolicy?
@@ -187,6 +189,15 @@ final class ClinicSponsorshipManager: ObservableObject {
 
     // MARK: - Revision 2: preview and join
 
+    /// A preview host is shown only if it is a plain lowercase host name (optional port);
+    /// anything else falls back to the generic wording.
+    nonisolated static func displayHost(_ raw: String?) -> String? {
+        guard let host = raw?.lowercased(), (1...253).contains(host.count),
+              host.range(of: #"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:[0-9]{1,5})?$"#,
+                         options: .regularExpression) != nil else { return nil }
+        return host
+    }
+
     /// Shows what the clinic gets. Creates nothing; the policy is display-only.
     func preview(code: String) async -> ClinicPreviewResult {
         guard ClinicInvitationLink.isValidCode(code), let client else { return .expired }
@@ -195,6 +206,7 @@ final class ClinicSponsorshipManager: ObservableObject {
             guard !reply.clinicName.isEmpty, reply.clinicName.count <= 120,
                   !reply.clinicName.unicodeScalars.contains(where: { $0.value < 32 }) else { return .offline }
             return .ready(ClinicJoinPreview(code: code, clinicName: reply.clinicName,
+                endpointHost: Self.displayHost(reply.endpointHost),
                 expiresAt: Date(timeIntervalSince1970: Double(reply.expiresAtMilliseconds) / 1_000),
                 policy: reply.policy.flatMap { policyVerifier?.verifyForPreview($0) }))
         } catch ClinicLicensingError.invitationUsed {

@@ -55,6 +55,7 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         if code.hasPrefix("uitest-offline") { throw ClinicLicensingError.unavailable }
         guard code.hasPrefix("uitest-") else { throw ClinicLicensingError.inactive }
         return ClinicInvitationPreview(clinicName: Self.clinicName,
+            endpointHost: URL(string: Self.endpoint)?.host,
             expiresAtMilliseconds: Self.nowMilliseconds() + 20 * 3_600_000,
             policy: code.hasPrefix("uitest-nopolicy") ? nil : policy(for: code))
     }

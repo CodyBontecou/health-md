@@ -21,6 +21,7 @@ steps:
     args: { url: "healthmd://clinic/join?code=uitest-ok-editable-000000000000000000", bundleId: com.codybontecou.obsidianhealth }
   - await: { visible: { id: clinic.join.review, text: Enviar seus dados de saúde para Example Clinic todos os dias }, timeout: 10000 }
   - assert: { visible: { text: O que Example Clinic recebe } }
+  - assert: { visible: { id: clinic.join.review.row.2, text: 'Para, intake.clinic.example' } }
   - assert: { visible: { id: clinic.join.review.row.3, text: { matches: 'Grátis, pago por Example Clinic' } } }
   - assert: { visible: { id: clinic.join.review.consent, text: { matches: '^Ao concordar, você consente' } } }
 

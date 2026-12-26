@@ -150,7 +150,7 @@ struct GlassClinicJoinFlow: View {
             ClinicKeyValueGroup(label: String(localized: "What \(name) gets"), rows: [
                 ClinicKeyValue(key: String(localized: "Data"), value: ClinicPolicyDataType.summary(policy.data)),
                 ClinicKeyValue(key: String(localized: "When"), value: ClinicCopy.cadence(hour: policy.sendHour, minute: policy.sendMinute)),
-                ClinicKeyValue(key: String(localized: "Sent to"), value: String(localized: "\(name)’s own server")),
+                ClinicKeyValue(key: String(localized: "Sent to"), value: preview.endpointHost ?? String(localized: "\(name)’s own server")),
                 ClinicKeyValue(key: String(localized: "Cost to you"), value: ClinicCopy.paidBy(name)),
             ], foot: String(localized: "Nothing else from Apple Health is sent: no other data, notes or location."),
                id: "clinic.join.review.row")
