@@ -1,5 +1,5 @@
-# android-myselfmd-locked-paywall (owner decision: free users see myself.md locked behind the
-# existing paywall): without a paid plan the Destination menu reads "myself.md · Needs a
+# android-myselfmd-locked-paywall (owner decision: free users see Health.md Cloud locked behind the
+# existing paywall): without a paid plan the Destination menu reads "Health.md Cloud · Needs a
 # subscription"; choosing it opens today's paywall unchanged, and closing it leaves the automation
 # on Device folder.
 #
@@ -35,7 +35,7 @@ steps:
         equals: Destination
   - tap:
       text:
-        equals: myself.md · Needs a subscription
+        equals: Health.md Cloud · Needs a subscription
   - await:
       visible:
         text: Restore Purchase
@@ -52,5 +52,5 @@ steps:
         matches: ^Back$
 executionPrerequisite: QA app com.healthmd.android.e2e (playE2e) with cleared
   data, just started LOCKED (UITEST_PURCHASE_UNLOCKED false) in UI test mode
-  with the synthetic myself.md (UITEST_MYSELFMD connected; adb commands in the
+  with the synthetic Health.md Cloud (UITEST_MYSELFMD connected; adb commands in the
   header); Archive showing, possibly under the recovery dialog.

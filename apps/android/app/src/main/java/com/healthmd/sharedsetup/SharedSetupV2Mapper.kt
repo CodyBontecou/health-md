@@ -50,7 +50,7 @@ class SharedSetupV2Mapper(
         @Suppress("NAME_SHADOWING")
         val profiles = allProfiles.filterNot { it.target == ExportTarget.MYSELF_MD }
         require(profiles.isNotEmpty() || allProfiles.isEmpty()) {
-            "Automations that send to myself.md stay on this device and can't be shared."
+            "Automations that send to Health.md Cloud stay on this device and can't be shared."
         }
         require(profiles.size in 1..SHARED_SETUP_V2_MAX_PROFILES) {
             "Shared Setup v2 requires between 1 and 100 export profiles."
@@ -336,7 +336,7 @@ class SharedSetupV2Mapper(
                 )
                 // Filtered out in export(); never reached.
                 ExportTarget.MYSELF_MD -> throw IllegalArgumentException(
-                    "myself.md automations are not part of Shared Setup v2 bundles.",
+                    "Health.md Cloud automations are not part of Shared Setup v2 bundles.",
                 )
             },
             schedule = schedule?.toSharedSetupV2Schedule(),
