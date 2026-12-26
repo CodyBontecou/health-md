@@ -8,6 +8,11 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.6] - 2026-12-26
+
+### Fixed
+- Summaries covering several days now show the right average, earliest and latest bedtime when some nights start before midnight and others after.
+
 ## [4.1.5]
 
 ### Changed
