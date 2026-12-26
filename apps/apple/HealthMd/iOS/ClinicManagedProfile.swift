@@ -131,6 +131,7 @@ enum ClinicManagedProfile {
         selection.enabledMetricIDs = ClinicPolicyDataType.appleMetricIDs(for: chosen)
         snapshot.setMetricSelection(selection)
         coordinator.saveSettings(snapshot, for: profile)
+        ClinicCloudReporter.shared.setNeedsReport()
     }
 
     static func setTime(hour: Int, minute: Int, policy: ClinicPolicy,
@@ -141,6 +142,17 @@ enum ClinicManagedProfile {
             $0.preferredHour = hour
             $0.preferredMinute = minute
         }
+        ClinicCloudReporter.shared.setNeedsReport()
+    }
+
+    /// What the managed profile sends now and when, for the cloud report (nil without one).
+    static func reportedSchedule(coordinator: ExportProfileCoordinator, policy: ClinicPolicy?,
+                                 defaults: UserDefaults = .standard)
+        -> (data: [ClinicPolicyDataType], hour: Int, minute: Int)? {
+        guard let policy, let id = profileID(defaults: defaults),
+              let profile = coordinator.profileStore.profile(id: id) else { return nil }
+        let time = scheduledTime(coordinator: coordinator, defaults: defaults) ?? (policy.sendHour, policy.sendMinute)
+        return (enabledTypes(of: profile, policy: policy), time.hour, time.minute)
     }
 
     static func scheduledTime(coordinator: ExportProfileCoordinator,

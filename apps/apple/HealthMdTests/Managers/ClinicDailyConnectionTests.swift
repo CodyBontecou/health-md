@@ -422,6 +422,18 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertFalse(other.status.hasClinicPaidAccess)
     }
 
+    func testJoinDateIsSetOnJoiningAndKeptByRefreshes() async throws {
+        let service = Service()
+        let manager = try make(service)
+        let joinedAt = now
+        _ = await manager.join(code: code)
+        XCTAssertEqual(manager.status.joinedAt, Date(timeIntervalSince1970: Double(joinedAt) / 1_000))
+        now = joinedAt + 3_600_000
+        await manager.refresh()
+        XCTAssertTrue(manager.status.active)
+        XCTAssertEqual(manager.status.joinedAt, Date(timeIntervalSince1970: Double(joinedAt) / 1_000))
+    }
+
     func testRejoiningClearsTheGrace() async throws {
         let service = Service()
         let manager = try make(service)

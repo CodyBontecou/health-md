@@ -154,6 +154,9 @@ enum MyselfMdTestServer {
                 return (204, "")
             case ("PUT", "/v1/connection/purchase"):
                 return (204, "")
+            case ("PUT", "/v1/connection/clinics"):
+                return scenario == "signed_out" ? (401, transportError("unauthorized", "signed_out"))
+                    : (200, #"{"connection_id":"c_synthetic","clinics":1,"reported_at":"2026-12-26T09:30:00.000Z"}"#)
             case ("POST", "/v1/ingest"):
                 switch scenario {
                 case "signed_out": return (401, transportError("unauthorized", "signed_out"))

@@ -278,6 +278,36 @@ nonisolated struct MyselfMdAPIClient: Sendable {
         }
     }
 
+    /// How myself.md answered a clinic connections report (`PUT /v1/connection/clinics`,
+    /// myself.md `docs/cloud/clinic-connections.md`).
+    enum ClinicReportAnswer: Equatable, Sendable {
+        case stored
+        /// 400 or 413: the body breaks the schema or size rules. Don't send this body again.
+        case refused(status: Int, message: String?)
+        /// 401: the credential is gone; stop until the person connects again.
+        case signedOut
+        /// 403 `wrong_app`: this credential can't report clinics.
+        case wrongApp
+    }
+
+    /// `PUT /v1/connection/clinics`: replaces this connection's clinic list (an empty list
+    /// removes it). Idempotent, so a network failure (thrown) is retried with the same body.
+    /// Other statuses throw `invalidResponse` and are retried later like a network failure.
+    func reportClinics(body: Data, credential: String) async throws -> ClinicReportAnswer {
+        var request = makeRequest(path: "/v1/connection/clinics", method: "PUT", bearer: credential)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
+        let (data, status) = try await send(request)
+        let error = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        switch status {
+        case 200: return .stored
+        case 400, 413: return .refused(status: status, message: error?["message"] as? String)
+        case 401: return .signedOut
+        case 403 where error?["error"] as? String == "wrong_app": return .wrongApp
+        default: throw MyselfMdAPIError.invalidResponse(status)
+        }
+    }
+
     /// `DELETE /v1/connection`: stops uploads from this device and automation.
     /// Stored data stays on myself.md. A 401 means it is already gone.
     func disconnect(credential: String) async throws {

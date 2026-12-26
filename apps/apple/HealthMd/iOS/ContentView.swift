@@ -317,7 +317,15 @@ struct ContentView: View {
         }
         .task { applyRequestedClinicDestination() }
         .onChange(of: clinicSponsorship.status) { _, status in reconcileClinicManagedProfile(status) }
-        .task { reconcileClinicManagedProfile(clinicSponsorship.status) }
+        .task {
+            reconcileClinicManagedProfile(clinicSponsorship.status)
+            // Cloud clinic report: only for a phone already connected to the cloud; never prompts.
+            let coordinator = ensureProfileCoordinator()
+            ClinicCloudReporter.shared.start {
+                ClinicManagedProfile.reportedSchedule(coordinator: coordinator,
+                                                      policy: ClinicSponsorshipManager.shared.status.policy)
+            }
+        }
         .sheet(isPresented: $showFolderPicker) {
             FolderPicker { url in
                 configurationProtection.performConfigurationChange {
@@ -1486,6 +1494,7 @@ struct ContentView: View {
         if changed, !TestMode.suppressesRuntimeServices {
             SchedulingManager.shared.refreshScheduledAutomation()
         }
+        if changed { ClinicCloudReporter.shared.setNeedsReport() }
     }
 
     private func applyRequestedClinicDestination() {
