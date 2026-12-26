@@ -22,7 +22,7 @@ struct GlassMyselfMdOutputSection: View {
                     accountValue
                 }
                 GlassRowDivider()
-                GlassRow(title: String(localized: "Format"), subtitle: String(localized: "Fixed for myself.md")) {
+                GlassRow(title: String(localized: "Format"), subtitle: String(localized: "Fixed for Health.md Cloud")) {
                     Text("Records")
                         .glassFont(.body)
                         .foregroundStyle(palette.sec)
@@ -59,7 +59,7 @@ struct GlassMyselfMdOutputSection: View {
             GlassPanel {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("When a day was sent before").glassFont(.body).foregroundStyle(palette.text)
-                    Text("myself.md keeps the newest version of each day. Sending the same day again is safe.")
+                    Text("Health.md Cloud keeps the newest version of each day. Sending the same day again is safe.")
                         .glassFont(.rowSubtitle)
                         .foregroundStyle(palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -68,7 +68,7 @@ struct GlassMyselfMdOutputSection: View {
                 .padding(.vertical, 12)
             }
 
-            Text("Folder, subfolder, filename and format folders don’t apply: myself.md stores records, not files.")
+            Text("Folder, subfolder, filename and format folders don’t apply: Health.md Cloud stores records, not files.")
                 .glassFont(.rowSubtitle)
                 .foregroundStyle(palette.muted)
                 .padding(.horizontal, 4)
@@ -76,7 +76,7 @@ struct GlassMyselfMdOutputSection: View {
             if record != nil {
             GlassPanel {
                 Button(role: .destructive, action: onStopSending) {
-                    GlassRow(title: String(localized: "Stop sending to myself.md")) {
+                    GlassRow(title: String(localized: "Stop sending to Health.md Cloud")) {
                         Image(systemName: "xmark.circle")
                             .foregroundStyle(palette.coral)
                             .accessibilityHidden(true)
@@ -126,7 +126,7 @@ struct GlassMyselfMdOutputSection: View {
 
     static func title(_ range: MyselfMdHistoryRange) -> String {
         switch range {
-        case .none: return String(localized: "None", comment: "myself.md history: send no history")
+        case .none: return String(localized: "None", comment: "Health.md Cloud history: send no history")
         case .month: return String(localized: "30 days")
         case .year: return String(localized: "1 year")
         case .everything: return String(localized: "Everything")

@@ -777,13 +777,13 @@ enum ExportFailureReason: String, Codable {
         case .apiUploadFailed:
             return String(localized: "API upload failed", comment: "Short error: API upload failed")
         case .myselfMdSignedOut:
-            return String(localized: "Signed out of myself.md", comment: "Short error: myself.md upload credential no longer valid")
+            return String(localized: "Signed out of Health.md Cloud", comment: "Short error: Health.md Cloud upload credential no longer valid")
         case .myselfMdStorageFull:
-            return String(localized: "myself.md storage full", comment: "Short error: myself.md storage is full")
+            return String(localized: "Health.md Cloud storage full", comment: "Short error: Health.md Cloud storage is full")
         case .myselfMdConsentRequired:
-            return String(localized: "Waiting for a parent or guardian", comment: "Short error: myself.md needs a parent's or guardian's approval")
+            return String(localized: "Waiting for a parent or guardian", comment: "Short error: Health.md Cloud needs a parent's or guardian's approval")
         case .myselfMdHistoryLimit:
-            return String(localized: "Older than your history limit", comment: "Short error: the day is older than the history the myself.md plan keeps")
+            return String(localized: "Older than your history limit", comment: "Short error: the day is older than the history your Health.md Cloud plan keeps")
         case .unknown:
             return String(localized: "Unknown error", comment: "Short error: unknown")
         }
@@ -823,13 +823,13 @@ enum ExportFailureReason: String, Codable {
         case .apiUploadFailed:
             return String(localized: "Health.md could not deliver the export to the API endpoint. The server may have rejected the request or the connection may have failed.", comment: "Detailed error: API upload failed")
         case .myselfMdSignedOut:
-            return String(localized: "myself.md no longer accepts this automation's sign-in. It may have been signed out, disconnected on myself.md, or unused for 30 days.", comment: "Detailed error: myself.md signed out")
+            return String(localized: "Health.md Cloud no longer accepts this automation's sign-in. It may have been signed out, disconnected on Health.md Cloud, or unused for 30 days.", comment: "Detailed error: Health.md Cloud signed out")
         case .myselfMdStorageFull:
-            return String(localized: "Your myself.md storage is full, so these days weren't sent. Nothing was lost.", comment: "Detailed error: myself.md storage full")
+            return String(localized: "Your Health.md Cloud storage is full, so these days weren't sent. Nothing was lost.", comment: "Detailed error: Health.md Cloud storage full")
         case .myselfMdConsentRequired:
-            return String(localized: "Not sent: a parent or guardian needs to approve myself.md. Nothing is stored until they do, and nothing was lost.", comment: "Detailed error: myself.md needs a parent's or guardian's approval")
+            return String(localized: "Not sent: a parent or guardian needs to approve Health.md Cloud. Nothing is stored until they do, and nothing was lost.", comment: "Detailed error: Health.md Cloud needs a parent's or guardian's approval")
         case .myselfMdHistoryLimit:
-            return String(localized: "Not sent: older than the history your myself.md plan keeps. Nothing was lost; the days stay in Apple Health.", comment: "Detailed error: the day is older than the history the myself.md plan keeps")
+            return String(localized: "Not sent: older than the history your Health.md Cloud plan keeps. Nothing was lost; the days stay in Apple Health.", comment: "Detailed error: the day is older than the history your Health.md Cloud plan keeps")
         case .unknown:
             return String(localized: "Health.md encountered an unexpected error during export. Any system message captured at the time appears in the Technical details section.", comment: "Detailed error: unknown")
         }
@@ -865,13 +865,13 @@ enum ExportFailureReason: String, Codable {
         case .apiUploadFailed:
             return String(localized: "Check the endpoint URL, credentials, network connection, and server status, then retry the export.", comment: "Recovery: API upload failed")
         case .myselfMdSignedOut:
-            return String(localized: "Open the automation and tap Sign in. The days that weren't sent go out on the next run.", comment: "Recovery: myself.md signed out")
+            return String(localized: "Open the automation and tap Sign in. The days that weren't sent go out on the next run.", comment: "Recovery: Health.md Cloud signed out")
         case .myselfMdStorageFull:
-            return String(localized: "Free up space or add storage on myself.md under Apps and storage. The days that weren't sent go out on the next run.", comment: "Recovery: myself.md storage full")
+            return String(localized: "Free up space or add storage on Health.md Cloud under Apps and storage. The days that weren't sent go out on the next run.", comment: "Recovery: Health.md Cloud storage full")
         case .myselfMdConsentRequired:
-            return String(localized: "Ask a parent or guardian to approve myself.md on its Family page. The days that weren't sent go out on the next run after they do.", comment: "Recovery: myself.md needs a parent's or guardian's approval")
+            return String(localized: "Ask a parent or guardian to approve Health.md Cloud on its Family page. The days that weren't sent go out on the next run after they do.", comment: "Recovery: Health.md Cloud needs a parent's or guardian's approval")
         case .myselfMdHistoryLimit:
-            return String(localized: "See Apps and storage on myself.md. Health.md doesn't send these days again on its own.", comment: "Recovery: the day is older than the history the myself.md plan keeps")
+            return String(localized: "See Apps and storage on Health.md Cloud. Health.md doesn't send these days again on its own.", comment: "Recovery: the day is older than the history your Health.md Cloud plan keeps")
         case .unknown:
             return String(localized: "Review the Technical details section below, then retry. If it fails again, include that exact message in your bug report.", comment: "Recovery: unknown export error")
         }

@@ -29,7 +29,7 @@ enum ExportTargetSelection: String, CaseIterable, Codable, Equatable, Identifiab
             return "Agent Data gateway"
         case .myselfMd:
             // Product name; never translated or capitalized.
-            return "myself.md"
+            return "Health.md Cloud"
         }
     }
 

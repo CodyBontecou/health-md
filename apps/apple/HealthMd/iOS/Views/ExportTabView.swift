@@ -1693,7 +1693,7 @@ struct ExportTabView: View {
         case .agentDataGateway:
             return "POST \(agentDataGatewaySettings.redactedEndpointDescription)"
         case .myselfMd:
-            return "POST https://myself.md/v1/ingest"
+            return "POST \(MyselfMdService.baseURL.appendingPathComponent("v1/ingest").absoluteString)"
         }
     }
 

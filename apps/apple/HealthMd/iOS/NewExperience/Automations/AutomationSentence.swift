@@ -39,11 +39,11 @@ struct AutomationSentence: Equatable {
         multiDay
             ? String(
                 localized: "{when}, send {metrics} for {range} to {where} as records.",
-                comment: "Automation sentence for several days sent to myself.md, which stores records. Keep every {token}; reorder freely for grammar."
+                comment: "Automation sentence for several days sent to Health.md Cloud, which stores records. Keep every {token}; reorder freely for grammar."
             )
             : String(
                 localized: "{when}, send {range}’s {metrics} to {where} as records.",
-                comment: "Automation sentence for one day sent to myself.md, which stores records. Keep every {token}; reorder freely for grammar."
+                comment: "Automation sentence for one day sent to Health.md Cloud, which stores records. Keep every {token}; reorder freely for grammar."
             )
     }
 

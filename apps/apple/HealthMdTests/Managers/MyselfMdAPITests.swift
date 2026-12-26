@@ -133,10 +133,21 @@ final class MyselfMdAPITests: XCTestCase {
         }
     }
 
-    func testWebLinksPointAtMyselfMdCloudPages() {
+    func testReleaseBuildsUseTheHealthMdCloudHost() {
+        // Health.md Cloud (cloud.healthmd.app plan, H2): the same backend under Health.md's own host.
+        XCTAssertEqual(MyselfMdService.productionServer.absoluteString, "https://cloud.healthmd.app")
+        XCTAssertEqual(MyselfMdService.issuer.absoluteString, "https://cloud.healthmd.app/auth/realms/myselfmd")
+        XCTAssertEqual(MyselfMdService.resource, "https://cloud.healthmd.app/v1")
+        // Wire ids stay stable on purpose.
+        XCTAssertEqual(MyselfMdService.clientID, "healthmd-phone")
+        XCTAssertEqual(MyselfMdService.scope, "myselfmd.connect")
+        XCTAssertEqual(MyselfMdService.redirectURI, "healthmd://myself-md/oauth")
+    }
+
+    func testWebLinksPointAtCloudPages() {
         // The server's fix_url / open_url use these pages (app-api.md); /apps is not a Cloud page.
-        XCTAssertEqual(MyselfMdService.appsAndStorageURL.absoluteString, "https://myself.md/cloud/apps")
-        XCTAssertEqual(MyselfMdService.familyURL.absoluteString, "https://myself.md/cloud/family")
+        XCTAssertEqual(MyselfMdService.appsAndStorageURL.absoluteString, "https://cloud.healthmd.app/cloud/apps")
+        XCTAssertEqual(MyselfMdService.familyURL.absoluteString, "https://cloud.healthmd.app/cloud/family")
     }
 
     func testDebugServerOverrideTakesOnlyABareHttpsOrigin() {
