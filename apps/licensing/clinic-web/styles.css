@@ -5,7 +5,7 @@ a{color:var(--accent)}
 button{font:inherit;cursor:pointer}
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .shell{display:flex;min-height:100vh;flex-wrap:wrap}
-.side{flex:0 0 248px;background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:20px}
+.side{flex:0 0 248px;position:sticky;top:0;height:100vh;background:var(--card);border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:20px}
 .brand{display:flex;flex-direction:column;gap:2px;padding:0 8px}
 .brand b{font-size:17px;letter-spacing:-0.02em}
 .brand span{font-size:14px;color:var(--muted)}
@@ -62,4 +62,4 @@ input[type=text],input[type=time],input[type=password],select{min-height:46px;pa
 .signin{max-width:440px;margin:12vh auto;padding:0 16px;display:flex;flex-direction:column;gap:16px}
 .loading{padding:40px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:820px){.side{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}.nav{flex-direction:row}.side .out{margin:0 0 0 auto}}
+@media (max-width:820px){.side{position:static;height:auto;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}.nav{flex-direction:row}.side .out{margin:0 0 0 auto}}

@@ -58,7 +58,7 @@ function lastSeen(ms) {
   const y = new Date(now); y.setDate(now.getDate() - 1);
   if (sameDay(d, y)) return `Yesterday, around ${time.format(d)}`;
   const days = Math.round((now - d) / 86_400_000);
-  return days < 14 ? `${days} days ago` : day.format(d);
+  return days < 14 ? `${Math.max(days, 2)} days ago` : day.format(d);
 }
 
 function shell(active, clinic, ...content) {
@@ -139,7 +139,8 @@ async function patientsPage() {
   const stat = (k, v, n, bad) => h('div', { className: 'stat' }, h('span', { className: 'k' }, k),
     h('span', { className: 'v' }, v), h('span', { className: `n${bad ? ' bad' : ''}` }, n));
   const rows = [
-    ...memberships.filter(m => m.status === 'connected' || m.status === 'not_checking_in'),
+    ...memberships.filter(m => m.status === 'connected' || m.status === 'not_checking_in')
+      .sort((a, b) => (b.lastSeenHour ?? 0) - (a.lastSeenHour ?? 0)),
     ...invitations,
     ...memberships.filter(m => m.status === 'left' || m.status === 'removed'),
   ];

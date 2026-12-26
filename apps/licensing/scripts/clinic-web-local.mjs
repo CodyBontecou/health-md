@@ -2,7 +2,8 @@
 // memberships, then prints a link that signs in to the clinic pages. Nothing touches production.
 //   node scripts/clinic-web-local.mjs            -> clinic with patients
 //   node scripts/clinic-web-local.mjs --empty    -> clinic not set up, no patients
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+//   CLINIC_WEB_LOCAL_TOKEN=<43 chars> fixes the clinic key so recorded e2e tests can sign in.
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,6 +19,12 @@ const real = Date.now;
 const service = new LicensingService({ databasePath: join(dir, 'local.sqlite'), privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }),
   keyID: 'local', issuer: 'https://licensing.local.example/', now: () => real() });
 const clinic = service.provisionClinic({ name: 'Example Clinic', endpoint: 'https://intake.clinic.example/healthmd', paidThroughMilliseconds: real() + 300 * DAY });
+const fixed = process.env.CLINIC_WEB_LOCAL_TOKEN;
+if (fixed) {
+  if (!/^[A-Za-z0-9_-]{43}$/.test(fixed)) throw new Error('CLINIC_WEB_LOCAL_TOKEN must be 43 base64url characters');
+  service.db.prepare('UPDATE clinics SET admin_hash=? WHERE id=?').run(createHash('sha256').update(fixed).digest('hex'), clinic.clinicID);
+  clinic.adminToken = fixed;
+}
 if (!empty) {
   service.setPolicy(clinic.adminToken, { data: ['sleep', 'heart_rate', 'heart_rate_variability', 'steps', 'workouts'], sendAt: '07:00',
     patientMayChange: true, refreshRequests: true, locale: 'pt-BR' });
