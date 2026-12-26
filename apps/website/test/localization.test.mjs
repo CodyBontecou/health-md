@@ -200,7 +200,11 @@ test('unpublished Spanish legal drafts preserve review and licensing notices wit
   assert.match(terms, /AGPL-3\.0-only/);
   assert.match(terms, /código fuente del sitio web se distribuye bajo la Licencia MIT/);
   assert.match(terms, /href="\.\.\/terms-of-service\.html" hreflang="en"/);
-  assert.match(terms, /No es una suscripción y no se renueva/);
+  // Same offer as the English terms: weekly or yearly subscriptions renew; Lifetime is charged once.
+  assert.match(terms, /una suscripción semanal o anual, o una compra única Lifetime/);
+  assert.match(terms, /Las suscripciones se renuevan automáticamente/);
+  assert.match(terms, /Lifetime se cobra una sola vez, no tiene prueba y no se renueva/);
+  assert.doesNotMatch(terms, /No es una suscripción/);
 });
 
 test('docs IDs place every configured locale before the docs segment', () => {

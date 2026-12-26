@@ -50,6 +50,10 @@ final class PurchaseManager: ObservableObject {
     var isIndividualUnlocked: Bool { false }
     var isFamilyUnlocked: Bool { false }
     var canBuyFamilyUpgrade: Bool { false }
+    /// nil by design: release macOS is a free companion with no in-app purchases or subscriptions
+    /// (see the init comment "The Mac app is a free companion"), so there is nothing to switch from.
+    var lifetimeSwitchOption: HealthMdPurchaseOption? { nil }
+    func refreshSubscriptionRenewal() async {}
     var activePlanTitle: String { "Full access active" }
     var canShowPermanentAccessNotice: Bool { false }
 
@@ -61,6 +65,9 @@ final class PurchaseManager: ObservableObject {
     func setFreeExportsUsed(_ count: Int) {}
     func recordExportUse(offerGuidance: Bool = true) {}
     func recordExportUse(jobID: UUID) throws {}
+    var setupExportAvailable: Bool { false }
+    func recordSetupExportUse(jobID: UUID? = nil) throws {}
+    func closeSetupExport() {}
     func loadProductsIfNeeded(force: Bool = false) async {}
     func purchase(
         _ option: HealthMdPurchaseOption = .individual,
@@ -85,6 +92,20 @@ import Security
 #if os(iOS)
 import UIKit
 #endif
+
+/// The renewal state of the active auto-renewable subscription, as StoreKit reports it.
+struct SubscriptionRenewal: Equatable, Sendable {
+    let willAutoRenew: Bool
+    let date: Date
+
+    /// "Renews <date>" only while it will auto-renew; "Ends <date>" once auto-renew is off.
+    func label(locale: Locale = .current) -> String {
+        let formatted = date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
+        return willAutoRenew
+            ? String(localized: "Renews \(formatted)")
+            : String(localized: "Ends \(formatted)")
+    }
+}
 
 nonisolated enum HealthMdPurchaseOption: String, CaseIterable, Identifiable, Sendable {
     // Preserve the shipped non-consumable IDs for every existing owner.
@@ -233,6 +254,7 @@ final class PurchaseManager: ObservableObject {
     @Published private(set) var unlockedProductID: String? = nil
     @Published private(set) var unlockedOwnershipDescription: String? = nil
     @Published private(set) var isPurchasing: Bool = false
+    @Published private(set) var subscriptionRenewal: SubscriptionRenewal? = nil
     /// An auto-renewing subscription that is still owned (and will bill again).
     @Published private(set) var renewingSubscriptionProductID: String? = nil
     @Published private(set) var cancelPrompt: LifetimeCancelPolicy.Prompt? = nil
@@ -259,6 +281,11 @@ final class PurchaseManager: ObservableObject {
     // newly recorded scheduled jobs share one durable, migration-free ledger.
     private let durableExportUseIDsKey          = "directExportUseIDs"
     private var uiTestExportUses = 0
+    /// Written once, when first-run setup saves its notes (the job ID, or "closed") or finishes.
+    /// `hasCompletedOnboarding` can't serve: replaying setup clears it.
+    private let setupExportClosedKey           = "setupExportClosed.v1"
+    private static let setupExportClosedMarker = "closed"
+    private var uiTestSetupExportClosed = TestMode.hasCompletedOnboarding
     private let serverVerifiedLegacyKey        = "serverVerifiedLegacy"
     private let serverVerificationAttemptedKey = "serverVerificationAttempted"
     /// Last entitlement confirmed by StoreKit or legacy verification. Read only
@@ -299,6 +326,15 @@ final class PurchaseManager: ObservableObject {
         freeExportsRemaining > 0
     }
 
+    /// True while first-run setup may save its notes without using the free export. Once per
+    /// device: a finished or replayed setup never gets it back, and neither does an install that
+    /// already used its free export. Fails closed when the marker can't be read.
+    var setupExportAvailable: Bool {
+        guard canExportFree else { return false }
+        if TestMode.isUITesting { return !uiTestSetupExportClosed }
+        do { return try keychain.readStringOrThrow(key: setupExportClosedKey) == nil } catch { return false }
+    }
+
     /// True when the user may perform an export (unlocked or within free quota).
     var canExport: Bool {
         if TestMode.isUITesting {
@@ -309,11 +345,10 @@ final class PurchaseManager: ObservableObject {
 
     /// Durable jobs use the same allowance at admission, including resume.
     /// A receipt does not grant another free action after the allowance is used.
+    /// The allowance is global, so `jobID` does not change the answer;
+    /// the parameter keeps the call shape of the protocol requirement.
     func canExport(jobID: UUID) -> Bool {
-        if TestMode.isUITesting {
-            return canExport
-        }
-        return canExport
+        canExport
     }
 
     #if DEBUG
@@ -364,6 +399,7 @@ final class PurchaseManager: ObservableObject {
         self.refreshesBeforeScheduledAdmission = Self.usesLiveStoreKit
         self.refreshWork = nil
         migrateUserDefaultsToKeychain()
+        closeSetupExportIfSetupFinished()
 
         #if os(macOS)
         // The Mac app is a free companion/destination. Paid access is enforced
@@ -394,6 +430,11 @@ final class PurchaseManager: ObservableObject {
         startTransactionListener()
     }
 
+    /// People who finished setup before the setup allowance existed don't get one by replaying it.
+    private func closeSetupExportIfSetupFinished() {
+        if defaults.bool(forKey: "hasCompletedOnboarding") { closeSetupExport() }
+    }
+
     /// Testable initializer — skips async StoreKit setup and transaction listener.
     init(
         keychain: KeychainStoring,
@@ -413,6 +454,7 @@ final class PurchaseManager: ObservableObject {
         self.refreshesBeforeScheduledAdmission = true
         self.refreshWork = refreshWork
         migrateUserDefaultsToKeychain()
+        closeSetupExportIfSetupFinished()
     }
 
     private static func liveEntitlementReadIsReliable() -> Bool {
@@ -541,6 +583,45 @@ final class PurchaseManager: ObservableObject {
     /// even if they do not have the original individual purchase.
     var canBuyFamilyUpgrade: Bool {
         (isIndividualUnlocked || isLegacyUser) && !isFamilyUnlocked
+    }
+
+    /// The Lifetime plan an active subscriber can switch to: individual plans
+    /// map to Lifetime, Family plans to Family Lifetime. Nil for everyone else,
+    /// so Lifetime owners and non-subscribers are never offered a switch.
+    var lifetimeSwitchOption: HealthMdPurchaseOption? {
+        guard isUnlocked, let productID = unlockedProductID,
+              let option = Self.purchaseOption(for: productID) else { return nil }
+        switch option {
+        case .weekly, .yearly: return .individual
+        case .familyWeekly, .familyYearly: return .family
+        case .individual, .family, .familyUpgrade: return nil
+        }
+    }
+
+    /// Test-only: the renewal state plan management shows without StoreKit.
+    func setSubscriptionRenewalForTesting(_ renewal: SubscriptionRenewal?) {
+        subscriptionRenewal = renewal
+    }
+
+    /// Reads whether the current auto-renewable subscription will renew (`RenewalInfo.willAutoRenew`)
+    /// and when it ends or renews. Display only; never affects access.
+    func refreshSubscriptionRenewal() async {
+        guard Self.usesLiveStoreKit else { return }
+        var found: SubscriptionRenewal?
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result,
+                  transaction.productType == .autoRenewable,
+                  transaction.revocationDate == nil,
+                  let expiration = transaction.expirationDate else { continue }
+            var willAutoRenew = true
+            if let status = await transaction.subscriptionStatus,
+               case .verified(let renewal) = status.renewalInfo {
+                willAutoRenew = renewal.willAutoRenew
+            }
+            found = SubscriptionRenewal(willAutoRenew: willAutoRenew, date: expiration)
+            break
+        }
+        subscriptionRenewal = found
     }
 
     func product(for option: HealthMdPurchaseOption) -> Product? {
@@ -686,6 +767,10 @@ final class PurchaseManager: ObservableObject {
     /// - Parameter allowsServerVerification: `false` skips the legacy receipt
     ///   POSTs (step 4), for background callers with a limited time budget.
     func refreshStatus(includeHistoricalFallback: Bool = false, allowsServerVerification: Bool = true) async {
+        #if DEBUG
+        // Simulated UI-test purchases are not StoreKit transactions; a live read would erase them.
+        if TestMode.simulatesPurchases { return }
+        #endif
         while let running = inFlightRefresh {
             await running.task.value
             // A waiter can resume before the refresh's own caller does; clear the
@@ -1181,6 +1266,15 @@ final class PurchaseManager: ObservableObject {
 
         guard LifetimeCancelPolicy.isOffered(option, unlockedProductID: unlockedProductID) else { return }
 
+        #if DEBUG
+        // Simulated UI-test purchase: no StoreKit transaction, and no Apple cancel sheet (system UI).
+        if TestMode.simulatesPurchases {
+            setUnlockedProductID(option.productID)
+            subscriptionRenewal = nil
+            return
+        }
+        #endif
+
         var selectedProduct = product(for: option)
         if selectedProduct == nil && Self.usesLiveStoreKit {
             await loadProduct()
@@ -1473,6 +1567,52 @@ final class PurchaseManager: ObservableObject {
     func resetFreeExports() {
         keychain.writeInt(key: freeExportsUsedKey, value: 0)
         keychain.writeString(key: durableExportUseIDsKey, value: "")
+        keychain.remove(key: setupExportClosedKey)
+        objectWillChange.send()
+    }
+
+    /// Accounts one successful setup save: the setup allowance while it is available, otherwise
+    /// the free export. `jobID` identifies a durable (Google Drive) save, so its later
+    /// reconciliation isn't charged to the free export.
+    func recordSetupExportUse(jobID: UUID? = nil) throws {
+        guard !isUnlocked, !hasValidLastKnownEntitlement() else { return }
+        if setupExportAvailable {
+            if TestMode.isUITesting {
+                uiTestSetupExportClosed = true
+                objectWillChange.send()
+                return
+            }
+            do {
+                try keychain.writeStringOrThrow(
+                    key: setupExportClosedKey,
+                    value: jobID?.uuidString.lowercased() ?? Self.setupExportClosedMarker
+                )
+                objectWillChange.send()
+                return
+            } catch {
+                // An allowance that can't be marked used must not stay open: charge the free export.
+            }
+        }
+        if let jobID {
+            try recordExportUse(jobID: jobID)
+        } else {
+            recordExportUse(offerGuidance: false)
+        }
+    }
+
+    /// Ends the setup allowance once setup has been finished, whether or not it saved anything.
+    func closeSetupExport() {
+        if TestMode.isUITesting {
+            uiTestSetupExportClosed = true
+        } else {
+            do {
+                // Keeps a recorded job ID; an unreadable marker already counts as closed.
+                guard try keychain.readStringOrThrow(key: setupExportClosedKey) == nil else { return }
+                try keychain.writeStringOrThrow(key: setupExportClosedKey, value: Self.setupExportClosedMarker)
+            } catch {
+                return // The next launch closes it again from `hasCompletedOnboarding`.
+            }
+        }
         objectWillChange.send()
     }
 
@@ -1506,6 +1646,8 @@ final class PurchaseManager: ObservableObject {
         let ledger = try readFreeExportLedger()
         var identifiers = ledger.jobIDs
         let identifier = jobID.uuidString.lowercased()
+        // Setup's own save, already accounted by `recordSetupExportUse`.
+        guard try keychain.readStringOrThrow(key: setupExportClosedKey) != identifier else { return }
         guard !identifiers.contains(identifier), freeExportsUsed < Self.freeExportLimit else { return }
         identifiers.insert(identifier)
         try keychain.writeStringOrThrow(

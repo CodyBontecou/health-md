@@ -17,7 +17,7 @@
     <string name="m3_profiles_detailed">상세 시계열</string>
     <string name="m3_profiles_on">켬</string>
     <string name="m3_profiles_off">끔</string>
-    <string name="m3_profiles_detail_overrides">세부 재정의</string>
+    <string name="m3_profiles_detail_overrides">상세 수준 개별 설정</string>
     <string name="m3_profiles_filename_format">파일 이름 형식</string>
     <string name="m3_profiles_settings">설정</string>
     <string name="m3_profiles_snapshot_undecodable">저장된 스냅샷을 해독할 수 없습니다</string>
@@ -37,8 +37,8 @@
     <string name="m3_profiles_editor_target">대상</string>
     <string name="m3_profiles_editor_target_device">기기 폴더</string>
     <string name="m3_profiles_editor_target_api">API 엔드포인트</string>
-    <string name="m3_profiles_editor_clinic_destination">클리닉 대상</string>
-    <string name="m3_profiles_editor_clinic_body">이 대상은 클리닉에서 관리합니다. 선택하거나 공유를 관리하려면 클리닉 접근을 사용하세요. 다른 대상은 본인의 Health.md 접근 권한이 필요합니다.</string>
+    <string name="m3_profiles_editor_clinic_destination">병원 대상</string>
+    <string name="m3_profiles_editor_clinic_body">이 대상은 병원에서 관리합니다. 선택하거나 공유를 관리하려면 병원 접근을 사용하세요. 다른 대상은 본인의 Health.md 이용 권한이 필요합니다.</string>
     <string name="m3_profiles_editor_folder">폴더</string>
     <string name="m3_profiles_editor_folder_current">기본 폴더(설정 › 이 기기의 보관함)</string>
     <string name="m3_profiles_editor_folder_reset">기본 폴더 사용</string>
@@ -46,7 +46,7 @@
     <string name="m3_profiles_editor_output">출력</string>
     <string name="m3_profiles_editor_filename_template">파일 이름 템플릿</string>
     <string name="m3_profiles_editor_include_metadata">메타데이터 포함</string>
-    <string name="m3_profiles_editor_metrics_body">이 프로필에서 내보낼 지표를 선택하세요.</string>
+    <string name="m3_profiles_editor_metrics_body">이 프로필에서 내보낼 측정항목을 선택하세요.</string>
     <string name="m3_profiles_editor_metrics_count">%2$d개 중 %1$d개</string>
     <string name="m3_profiles_editor_daily_notes">데일리 노트</string>
     <string name="m3_profiles_editor_daily_inject">데일리 노트에 삽입</string>
@@ -59,7 +59,16 @@
     <string name="m3_profiles_editor_entries_folder">항목 폴더</string>
     <string name="m3_profiles_editor_category_folders">카테고리 폴더</string>
     <string name="m3_profiles_editor_entry_filename">항목 파일 이름 템플릿</string>
-    <string name="m3_profiles_editor_entry_rules_note">지표별 항목 규칙은 이 자동화의 개별 항목 페이지에서 편집하세요.</string>
+    <string name="m3_profiles_editor_entry_rules_note">측정항목별 항목 규칙은 이 자동화의 개별 항목 페이지에서 편집하세요.</string>
     <string name="m3_profiles_editor_overlap">%1$s과(와) 겹칩니다. 나중에 실행한 내용이 이전 내용을 덮어씁니다. 서로 분리하려면 다른 폴더나 파일 이름 템플릿을 선택하세요.</string>
     <string name="m3_profiles_editor_create">만들기</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">%1$d개 활성화됨</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="other">측정항목 %1$d개</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="other">카테고리 %1$d개</item>
+    </plurals>
 </resources>

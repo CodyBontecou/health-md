@@ -40,6 +40,7 @@ The template applies to every format in a [multi-format export](./multi-format-e
 |---|---|---|
 | `{date}` | `yyyy-MM-dd` | `2026-05-12` |
 | `{year}` | `yyyy` | `2026` |
+| `{YR}` | Two-digit year (`yy`) | `26` |
 | `{month}` | `MM` | `05` |
 | `{day}` | `dd` | `12` |
 | `{weekday}` | Weekday name (device locale) | `Tuesday` |

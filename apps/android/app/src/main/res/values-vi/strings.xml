@@ -213,7 +213,7 @@
     <string name="section_write_mode">Chế độ ghi</string>
     <string name="section_filename_template">Mẫu tên tệp</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Tùy chọn định dạng</string>
     <string name="toggle_include_frontmatter">Bao gồm Frontmatter</string>
     <string name="toggle_group_by_category">Nhóm theo danh mục</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Không</string>
     <string name="section_entries_folder">Tên thư mục mục nhập</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Mã thông báo: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Mã thông báo: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (ID chỉ số), {category}. Các bản cài đặt đã dùng theo dõi riêng lẻ từ trước vẫn giữ {date} ở dạng yyyy-MM-dd, {time} ở dạng HH-mm và {metric} là tên dễ đọc.</string>
     <string name="individual_tracking_suggested_badge">Đề xuất</string>
     <string name="organize_by_category_title">Sắp xếp theo danh mục</string>
     <string name="organize_by_category_subtitle">Nhóm các mục vào thư mục con theo danh mục</string>
@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Đây là</string>
     <string name="onboarding_note_sample_title_accent">giao diện một ghi chú</string>
     <string name="onboarding_note_sample_no_data">Dữ liệu mẫu. Ghi chú thực tế sẽ dùng dữ liệu Health Connect của bạn.</string>
+    <string name="onboarding_note_no_data_help">Chưa có dữ liệu sức khỏe nào trong 7 ngày qua. Hãy bật đồng bộ Health Connect trong ứng dụng đồng hồ hoặc sức khỏe của bạn, rồi kiểm tra lại.</string>
+    <string name="onboarding_note_check_again">Kiểm tra lại</string>
+    <string name="onboarding_note_connect_guide">Cách kết nối</string>
     <string name="onboarding_note_sample_no_access">Dữ liệu mẫu. Hãy kết nối Health Connect để xem ghi chú của riêng bạn.</string>
     <string name="onboarding_note_sample_badge">Mẫu</string>
     <string name="onboarding_note_chart_sleep">Giấc ngủ</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Xem ghi chú đã định dạng</string>
     <string name="onboarding_note_range">Bao gồm từ %1$s đến %2$s.</string>
     <string name="onboarding_note_free">Lần xuất đầu tiên của bạn là miễn phí và bao gồm 7 ngày qua.</string>
+    <string name="onboarding_note_free_setup">Lưu các ghi chú này là miễn phí, và bạn có thêm một lượt xuất miễn phí sau khi thiết lập.</string>
     <string name="onboarding_note_finish">Hoàn tất thiết lập</string>
     <string name="onboarding_note_finish_fine">Lượt xuất miễn phí của bạn vẫn chưa dùng cho đến khi có dữ liệu để ghi.</string>
     <string name="onboarding_note_choose_folder">Chọn thư mục để lưu</string>

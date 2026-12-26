@@ -19,7 +19,7 @@
     <string name="a11y_profiles_weekday">Día de la semana</string>
     <string name="a11y_profiles_hour">Hora</string>
     <string name="a11y_profiles_minute">Minuto</string>
-    <string name="a11y_profiles_lookback">Días anteriores (1–30)</string>
+    <string name="a11y_profiles_lookback">Período retrospectivo en días (1–30)</string>
     <string name="a11y_profiles_every_days">Cada N días</string>
     <string name="a11y_profiles_every_weeks">Cada N semanas</string>
     <string name="a11y_profiles_every_months">Cada N meses</string>

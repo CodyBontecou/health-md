@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 import re
 
-LOCALES = ['de', 'es', 'fr', 'it', 'ja', 'ko', 'nl', 'pt-BR', 'zh-Hans']
+LOCALES = ['ar', 'bn', 'de', 'es', 'fr', 'hi', 'it', 'ja', 'kk', 'ko', 'nl', 'pa', 'pt-BR', 'ro', 'ru', 'uk', 'zh-Hans']
 PRINTF = re.compile(r'%%|%(?:(\d+)\$)?[-+#0 ]*(?:\d+|\*)?(?:\.\d+)?((?:hh|h|ll|l|z|t|j|L)?[diuoxXfFeEgGaAcsp@])')
 BRACE = re.compile(r'\$?\{[^{}]+\}')
 

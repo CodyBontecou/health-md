@@ -18,8 +18,8 @@
     <string name="changelog_badge_video">VIDEO</string>
     <string name="changelog_badge_image">AFBEELDING</string>
     <string name="changelog_full">Volledig wijzigingslogboek</string>
-    <string name="changelog_done">Gereed</string>
+    <string name="changelog_done">Klaar</string>
     <string name="changelog_play">Afspelen</string>
     <string name="changelog_pause">Pauzeren</string>
-    <string name="changelog_settings_subtitle">Lees het wijzigingslogboek</string>
+    <string name="changelog_settings_subtitle">Wijzigingslogboek lezen</string>
 </resources>

@@ -753,6 +753,91 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
         _ = profileID
     }
 
+    /// A record this build cannot read is hidden, not deleted, so its schedule must survive.
+    func testEntryWithUnreadableProfileKeepsItsSchedule() async throws {
+        let harness = ProfileSchedulingHarness()
+        let now = date(year: 2026, month: 8, day: 10, hour: 12)
+        let profileID = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now)
+        let before = ScheduledExportEntryStore(userDefaults: defaults).entry(profileID: profileID)
+        try rewriteStoredSettings { $0["settingFromAnotherVersion"] = "x" }
+        XCTAssertNil(ExportProfileStore(userDefaults: defaults).profile(id: profileID))
+
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now })
+        await manager.runDueProfileOccurrences()
+
+        XCTAssertTrue(harness.runnerDates.isEmpty)
+        XCTAssertEqual(ScheduledExportEntryStore(userDefaults: defaults).entry(profileID: profileID), before)
+
+        try rewriteStoredSettings { $0["settingFromAnotherVersion"] = nil }
+        let updated = harness.makeManager(defaults: defaults, keychain: keychain, now: { now })
+        await updated.runDueProfileOccurrences()
+        XCTAssertEqual(harness.runnerDates.count, 1, "the schedule runs once the profile is readable")
+    }
+
+    /// iOS refuses reminders without notification permission; the export must still run.
+    func testRefusedReminderDoesNotStopDueExport() async throws {
+        let harness = ProfileSchedulingHarness()
+        let now = date(year: 2026, month: 8, day: 10, hour: 12)
+        let profileID = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now)
+        let manager = harness.makeManager(
+            defaults: defaults, keychain: keychain, now: { now },
+            notificationSchedulerOverride: RefusingNotificationScheduler())
+
+        await manager.runDueProfileOccurrences()
+
+        XCTAssertEqual(harness.runnerDates.count, 1)
+        XCTAssertTrue(try harness.pendingStore.loadAll().isEmpty)
+        XCTAssertNotNil(ScheduledExportEntryStore(userDefaults: defaults).entry(profileID: profileID)?.lastExportDate)
+    }
+
+    func testRestoredScheduleRunsItsMissedOccurrence() async throws {
+        let harness = ProfileSchedulingHarness()
+        let switchedOffAt = date(year: 2026, month: 12, day: 24, hour: 9)
+        let now = date(year: 2026, month: 12, day: 26, hour: 12)
+        let profileID = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now)
+        let ledger = CoverageLedgerStore(fileURL: nil, now: { switchedOffAt })
+        ScheduledExportEntryStore(userDefaults: defaults).update(profileID: profileID) { $0.isEnabled = false }
+        ledger.recordScheduleTransition(profileID: profileID, isEnabled: false)
+
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now })
+        XCTAssertFalse(manager.isSchedulingActive)
+        manager.restoreSchedulesSwitchedOffWhileProfilesWereHidden(ledgerStore: ledger, userDefaults: defaults)
+        XCTAssertTrue(manager.isSchedulingActive)
+
+        await manager.runDueProfileOccurrences()
+        XCTAssertEqual(harness.runnerDates.count, 1)
+    }
+
+    private func rewriteStoredSettings(_ change: (inout [String: Any]) -> Void) throws {
+        var touched = 0
+        for (key, value) in defaults.dictionaryRepresentation() where key.hasPrefix("exportProfiles.") {
+            guard let data = value as? Data, let root = try? JSONSerialization.jsonObject(with: data) else { continue }
+            func edit(_ records: [[String: Any]]) -> [[String: Any]] {
+                records.map { record in
+                    var record = record
+                    guard var settings = record["settings"] as? [String: Any] else { return record }
+                    change(&settings); record["settings"] = settings; touched += 1
+                    return record
+                }
+            }
+            if let list = root as? [[String: Any]] {
+                defaults.set(try JSONSerialization.data(withJSONObject: edit(list)), forKey: key)
+            } else if var envelope = root as? [String: Any], let list = envelope["records"] as? [[String: Any]] {
+                envelope["records"] = edit(list)
+                defaults.set(try JSONSerialization.data(withJSONObject: envelope), forKey: key)
+            }
+        }
+        XCTAssertGreaterThan(touched, 0, "precondition: a stored profile was edited")
+    }
+
+    private final class RefusingNotificationScheduler: ExportNotificationScheduling {
+        struct Refused: Error {}
+        var fallbackDelay: TimeInterval { 60 }
+        func schedulePendingExportNotification(for request: PendingExportRequest) async throws { throw Refused() }
+        func sendImmediatePendingExportNotification(for request: PendingExportRequest) async throws { throw Refused() }
+        func cancelPendingExportNotification(id: PendingExportRequest.ID) {}
+    }
+
     func testEntryWithMissingProfileIsDisabledNotRun() async throws {
         let harness = ProfileSchedulingHarness()
         let now = date(year: 2026, month: 8, day: 10, hour: 12)

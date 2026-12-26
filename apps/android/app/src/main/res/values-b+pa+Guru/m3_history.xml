@@ -3,7 +3,7 @@
     <!-- History status labels shown beside a status icon (no glyph prefix). -->
     <string name="m3_history_status_success">ਸਫਲ</string>
     <string name="m3_history_status_partial">ਅੰਸ਼ਕ</string>
-    <string name="m3_history_status_failed">ਫੇਲ</string>
+    <string name="m3_history_status_failed">ਅਸਫਲ</string>
     <plurals name="m3_history_snapshot_actions">
         <item quantity="one">%1$d/%2$d ਸਨੈਪਸ਼ਾਟ ਕਾਰਵਾਈ</item>
         <item quantity="other">%1$d/%2$d ਸਨੈਪਸ਼ਾਟ ਕਾਰਵਾਈਆਂ</item>

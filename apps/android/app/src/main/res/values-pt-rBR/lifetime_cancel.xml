@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lifetime_warning_title">Cancele também sua assinatura</string>
-    <string name="lifetime_warning_body">Você já tem uma assinatura que renova. Comprar o Lifetime não a cancela, então você continuaria sendo cobrado. Depois da compra, o Health.md leva você ao Google Play para cancelá-la.</string>
+    <string name="lifetime_warning_body">Você já tem uma assinatura que é renovada. Comprar o plano vitalício não a cancela, então você continuaria sendo cobrado. Depois da compra, o Health.md leva você ao Google Play para cancelá-la.</string>
     <string name="lifetime_warning_continue">Continuar</string>
-    <string name="lifetime_notice_title">Sua assinatura ainda está renovando</string>
-    <string name="lifetime_notice_body">Você tem o Lifetime, então não precisa mais de assinatura. O Google Play continua cobrando até você cancelar.</string>
+    <string name="lifetime_notice_title">Sua assinatura continua sendo renovada</string>
+    <string name="lifetime_notice_body">Você tem o plano vitalício, então não precisa mais de assinatura. O Google Play continua cobrando até você cancelar.</string>
     <string name="lifetime_notice_cancel">Cancelar assinatura</string>
     <string name="lifetime_notice_dismiss">Agora não</string>
 </resources>

@@ -41,7 +41,8 @@
 | Roll-up summaries | ✅ `rollup-summaries.md` | — | planned | Android adopts `rollup-summary` v9 range semantics in the first v9 writer; frozen v4 / analytical v5 stay byte-immutable (`export.range-summary`). |
 | Scheduled exports | ✅ `scheduled-exports.md` | ✅ `scheduled-exports.md` | platform-distinct | APNs-preflighted local notifications vs WorkManager + optional exact alarm, boot recovery, missed-date recovery. |
 | Scheduled Today Refresh | ✅ `scheduled-exports.md` | ✅ `scheduled-exports.md` | shared | Completed-day runs can also refresh today's partial file (`export.scheduled-today-refresh`): Apple runs best-effort same-day refresh occurrences (3/6/12 h), Android profile schedules mirror those slots, and the Android single schedule offers a "past complete days + today" window paired with its sub-day cadence. |
-| Automated triggers | ✅ `apple-shortcuts.md` (App Intents) | ✅ `automation-intents.md` (Tasker/adb broadcasts, launcher shortcuts) | platform-distinct | OS automation surfaces differ by design. |
+| Weekly Archive gap reminder | ✅ local notification (`WeeklyGapNotification`) | ✅ `archive.md` | platform-distinct | Both count the seven days before today with no archive and, when above zero, schedule one Sunday 09:00 reminder that carries only the count and is removed at zero. Tapping opens the Archive with Export now over the oldest-to-newest gap (default range once filled). Neither asks for notification permission for it. Apple uses a calendar-trigger local notification; Android a unique WorkManager one-shot (`weekly-gap-reminder`) on the export channel. |
+| Automated triggers | ✅ `apple-shortcuts.md` (App Intents) | ✅ `automation-intents.md` (Tasker/adb broadcasts, launcher shortcuts) | platform-distinct | OS automation surfaces differ by design. Both can turn the scheduled export on or off (Shortcuts "Turn Scheduled Export On or Off" / `SET_SCHEDULE_ENABLED` broadcast). |
 | API endpoint export | ✅ `api-endpoint-export.md` | ✅ `api-endpoint-export.md` | shared | Both POST a JSON envelope to a user endpoint; Android adds encrypted header storage and stricter framing/proxy-header rules. |
 
 ## Export formats
@@ -53,8 +54,8 @@
 | JSON export | ✅ `json-export.md` | ✅ `json-export.md` | platform-distinct | Same `healthmd.health_data` family, independently versioned: Apple v8 (+ typed WHOOP section), Android frozen v4 + analytical v5; per-record detail successors Apple v12 and Android analytical v7 (selected by an explicit Detailed category override). Proposed unified v9. |
 | CSV export | ✅ `csv-export.md` | ✅ `csv-export.md` | shared | |
 | NDJSON raw output | — (raw via CLI `--raw-format ndjson`) | ✅ `raw-snapshots.md` | android_only | Raw snapshot artifact format. |
-| Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary. |
-| Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. |
+| Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary, including `{YR}`. |
+| Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. "Format folders" (`organizeFormatsIntoFolders`, default off) puts each aggregate format under `Markdown/`, `Bases/`, `JSON/` or `CSV/` before the date folders and drops the Bases `-bases` suffix on both apps; pinned by `ExportSettingsPathTest`. |
 | Frontmatter customization | ✅ `frontmatter-customization.md` | ✅ `frontmatter-customization.md` | shared | |
 | Date/time/unit preferences | ✅ `date-time-units.md` | ✅ `date-time-units.md` | shared | Date, clock, and display-unit preferences; Android JSON stays frozen v4/analytical v5 with canonical numerics while Apple documents the v8 time-context and structured-unit contract. |
 | Markdown template customization | ✅ `markdown-template-customization.md` | 🟡 in `markdown-export.md` | shared | |
@@ -66,7 +67,7 @@
 
 | Capability | Apple doc | Android doc | Parity | Notes |
 |---|---|---|---|---|
-| Individual entry tracking | ✅ `individual-entry-tracking.md` | ✅ `individual-entry-tracking.md` | shared | Workouts / sleep stages / vitals timestamped files. |
+| Individual entry tracking | ✅ `individual-entry-tracking.md` | ✅ `individual-entry-tracking.md` | shared | Workouts / sleep stages / vitals timestamped files. File names follow the iPhone template for new Android installs (`{date}_{time}_{metric}`, pinned by `packages/contracts/individual-entry-filenames/path-matrix.json`); installs that predate it keep the earlier Android names via a stored legacy flag. Android folders still use short names (`body`, not `body_measurements`). Workout notes with a GPS route also get a `<note>.route.json` sidecar and a `route_file` frontmatter key on both platforms (identical bytes); Android routes carry altitude and horizontal accuracy only (Health Connect has no speed or course). |
 | Workout details | ✅ `workout-details.md` | ✅ `workout-details.md` | shared | Android correlates by time window; page documents HC limitations honestly. |
 | Per-category export detail | ✅ `time-series-data.md` | ✅ `csv-export.md` | shared | Default level plus per-category overrides ([per-group-export-detail.md](per-group-export-detail.md)); Android-only sleep sessions (`export.sleep-session-detail`). |
 | Lossless source archive | ✅ `time-series-data.md` (`healthmd.healthkit_records` v1) | — | apple_only | Health Connect records are not HealthKit objects; UUID/relationship semantics cannot exist (`apple.lossless-healthkit-archive`). |

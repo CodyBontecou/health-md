@@ -3,9 +3,9 @@
     <string name="diagnostics_title">Diagnóstico</string>
     <string name="diagnostics_entry">Revisa los eventos técnicos locales y elige qué compartir</string>
     <string name="diagnostics_recording">Registro local</string>
-    <string name="diagnostics_privacy">Los datos de diagnóstico permanecen en este dispositivo hasta que los guardes o compartas. Los eventos operativos excluyen valores de salud, identificadores de registros de salud, fechas de salud solicitadas, rutas, destinos y credenciales. No son anónimos.</string>
+    <string name="diagnostics_privacy">Los datos de diagnóstico permanecen en este dispositivo hasta que los guardes o compartas. Los eventos operativos excluyen valores de salud, identificadores de registros de salud, fechas de salud solicitadas, rutas, endpoints y credenciales. No son anónimos.</string>
     <string name="diagnostics_enabled">Registrar eventos operativos</string>
-    <string name="diagnostics_retention">El nivel de detalle no cambia el permiso para recopilar contenido de salud. Conservación: hasta 7 días / 20 MiB. No hay cargas automáticas.</string>
+    <string name="diagnostics_retention">El nivel de detalle cambia cuánto se registra, no el permiso para recopilar contenido de salud. Conservación: hasta 7 días / 20 MiB. Sin subidas automáticas.</string>
     <string name="diagnostics_start_private">Registrar contexto privado durante 15 minutos</string>
     <string name="diagnostics_stop_private">Detener registro privado</string>
     <string name="diagnostics_private_description">El contexto privado V1 registra nombres de dispositivos conectados cuando están disponibles. No captura contenido de salud, credenciales ni texto de error arbitrario. Los segmentos privados caducan en 24 horas al volver a acceder a la app.</string>

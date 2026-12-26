@@ -53,6 +53,13 @@ interface SettingsRepository {
         return true
     }
     suspend fun decrementFreeExports()
+    /** True while first-run setup may still save its notes without using the free export. */
+    val setupExportAvailable: Flow<Boolean> get() = flowOf(false)
+    /**
+     * Accounts one successful setup save. The first one before setup is ever finished is on top of
+     * the free export; every later one, including replayed setup, uses the free export.
+     */
+    suspend fun recordSetupExportUse() = recordFreeExportUse()
     suspend fun resetFreeExports()
     suspend fun getFreeExportsUsed(): Int
     suspend fun getFreeExportsRemaining(): Int

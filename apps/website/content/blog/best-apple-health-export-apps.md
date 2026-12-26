@@ -90,7 +90,7 @@ HealthExport (Health Export CSV) is best for record-level CSV and GPX workout ro
 ## Which should I choose?
 
 - **Analyse with ChatGPT or Claude:** see [every way to give ChatGPT or Claude your Apple Health data](/blog/connect-apple-health-to-chatgpt-or-claude/).
-- **Spreadsheets:** see [Apple Health to CSV](/apple-health-to-csv/).
+- **Spreadsheets:** see [Apple Health to CSV](/apple-health-to-csv/) or the [Apple Health to Excel guide](/blog/apple-health-to-excel/).
 - **A personal dashboard or journal:** use the [Obsidian guide](/blog/export-apple-health-data-to-obsidian/) with Health.md.
 - **Your own server:** see [Does Apple Health have an API?](/blog/apple-health-api/)
 - **A full backup:** use Apple's XML export; see the [XML guide](/blog/apple-health-xml-export/).

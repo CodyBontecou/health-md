@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import com.healthmd.domain.model.IndividualTrackingSettings
 import java.time.LocalDate
 
 class SettingsRepositoryImpl(
@@ -49,6 +50,7 @@ class SettingsRepositoryImpl(
         val DIRECT_ACCOUNTED_JOB_IDS = stringSetPreferencesKey("direct_accounted_job_ids")
         val IS_PURCHASED = booleanPreferencesKey("is_purchased")
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
+        val SETUP_EXPORT_USED = booleanPreferencesKey("setup_export_used")
         val DIRECT_SUCCESSFUL_OPERATION_IDS = stringSetPreferencesKey("direct_successful_operation_ids")
         val SUCCESSFUL_EXPORT_COUNT = intPreferencesKey("successful_export_count")
         val LAST_REVIEW_ATTEMPT_EPOCH_MILLIS = longPreferencesKey("last_review_attempt_epoch_millis")
@@ -167,6 +169,25 @@ class SettingsRepositoryImpl(
         return recorded
     }
 
+    override val setupExportAvailable: Flow<Boolean> = dataStore.data.map { it.isSetupExportAvailable() }
+
+    override suspend fun recordSetupExportUse() {
+        dataStore.edit { prefs ->
+            if (prefs.isSetupExportAvailable()) {
+                prefs[Keys.SETUP_EXPORT_USED] = true
+            } else {
+                prefs[Keys.FREE_EXPORTS_USED] = FreemiumPolicy.sanitizedUsedCount(prefs.freeExportsUsedValue() + 1)
+                prefs.remove(Keys.LEGACY_FREE_EXPORTS_REMAINING)
+            }
+        }
+    }
+
+    private fun Preferences.isSetupExportAvailable(): Boolean = FreemiumPolicy.isSetupExportAvailable(
+        setupExportUsed = this[Keys.SETUP_EXPORT_USED] == true,
+        hasCompletedSetup = this[Keys.HAS_COMPLETED_ONBOARDING] == true,
+        freeExportsUsed = freeExportsUsedValue(),
+    )
+
     override suspend fun decrementFreeExports() {
         recordFreeExportUse()
     }
@@ -174,6 +195,7 @@ class SettingsRepositoryImpl(
     override suspend fun resetFreeExports() {
         dataStore.edit { prefs ->
             prefs[Keys.FREE_EXPORTS_USED] = 0
+            prefs.remove(Keys.SETUP_EXPORT_USED)
             prefs.remove(Keys.DIRECT_ACCOUNTED_JOB_IDS)
             prefs.remove(Keys.LEGACY_FREE_EXPORTS_REMAINING)
         }
@@ -459,6 +481,11 @@ internal fun decodePersistedExportSettings(rawJson: String): ExportSettings {
                 compatibilitySchemaProfile = CompatibilitySchemaProfile.IOS_V4_FROZEN,
             )
         )
+    }
+    // iPhone file naming is for new installs only. Settings saved with individual tracking keep
+    // Android's names (the flag is absent); a save that never configured it has no entries to rename.
+    if (!root.containsKey("individualTracking")) {
+        migrated = migrated.copy(individualTracking = IndividualTrackingSettings.iphoneDefaults())
     }
     return migrated.normalized()
 }

@@ -7,7 +7,7 @@
     <string name="m3_profiles_section">Perfiles</string>
     <string name="m3_profiles_destination_device_default">Carpeta del dispositivo (elegida en la pestaña Exportar)</string>
     <string name="m3_profiles_destination_api">API: %1$s</string>
-    <string name="m3_profiles_destination_gateway">Gateway: %1$s</string>
+    <string name="m3_profiles_destination_gateway">Pasarela: %1$s</string>
     <string name="m3_profiles_not_configured">sin configurar</string>
     <string name="m3_profiles_status">Estado</string>
     <string name="m3_profiles_status_active">Perfil activo: edítalo en la pestaña Exportar</string>
@@ -20,11 +20,11 @@
         <item quantity="other">%1$d activadas</item>
     </plurals>
     <string name="m3_profiles_detailed">Series temporales detalladas</string>
-    <string name="m3_profiles_on">Sí</string>
-    <string name="m3_profiles_off">No</string>
+    <string name="m3_profiles_on">Activado</string>
+    <string name="m3_profiles_off">Desactivado</string>
     <string name="m3_profiles_detail_overrides">Ajustes de detalle</string>
     <string name="m3_profiles_filename_format">Formato de nombre de archivo</string>
-    <string name="m3_profiles_settings">Configuración</string>
+    <string name="m3_profiles_settings">Ajustes</string>
     <string name="m3_profiles_snapshot_undecodable">No se pudo leer la instantánea guardada</string>
     <string name="m3_profiles_id_hint">Usa este ID para fijar el perfil en automatizaciones y referencias de la API (por ejemplo, la opción `--profile` de la CLI).</string>
     <string name="m3_profiles_make_active_edit">Activar y editar</string>
@@ -43,11 +43,11 @@
     <string name="m3_profiles_editor_target_device">Carpeta del dispositivo</string>
     <string name="m3_profiles_editor_target_api">Endpoint de API</string>
     <string name="m3_profiles_editor_clinic_destination">Destino de la clínica</string>
-    <string name="m3_profiles_editor_clinic_body">Tu clínica gestiona este destino. Usa Acceso de clínica para seleccionarlo o gestionar el uso compartido. Otros destinos requieren tu propio acceso a Health.md.</string>
+    <string name="m3_profiles_editor_clinic_body">Tu clínica gestiona este destino. Usa Acceso de la clínica para seleccionarlo o gestionar el uso compartido. Los demás destinos requieren tu propio acceso a Health.md.</string>
     <string name="m3_profiles_editor_folder">Carpeta</string>
-    <string name="m3_profiles_editor_folder_current">Carpeta predeterminada (Configuración › Bóveda en este dispositivo)</string>
+    <string name="m3_profiles_editor_folder_current">Carpeta predeterminada (Ajustes › Bóveda en este dispositivo)</string>
     <string name="m3_profiles_editor_folder_reset">Usar la carpeta predeterminada</string>
-    <string name="m3_profiles_editor_gateway_invalid">Introduce una URL de gateway http(s) válida antes de guardar.</string>
+    <string name="m3_profiles_editor_gateway_invalid">Introduce una URL de pasarela http(s) válida antes de guardar.</string>
     <string name="m3_profiles_editor_output">Salida</string>
     <string name="m3_profiles_editor_filename_template">Plantilla de nombre de archivo</string>
     <string name="m3_profiles_editor_include_metadata">Incluir metadatos</string>

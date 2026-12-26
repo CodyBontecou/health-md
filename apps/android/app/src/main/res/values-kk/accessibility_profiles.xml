@@ -20,7 +20,7 @@
     <string name="a11y_profiles_hour">Сағат</string>
     <string name="a11y_profiles_minute">Минут</string>
     <string name="a11y_profiles_lookback">Өткен күндер (1–30)</string>
-    <string name="a11y_profiles_every_days">Әр N күн сайын</string>
-    <string name="a11y_profiles_every_weeks">Әр N апта сайын</string>
-    <string name="a11y_profiles_every_months">Әр N ай сайын</string>
+    <string name="a11y_profiles_every_days">N күн сайын</string>
+    <string name="a11y_profiles_every_weeks">N апта сайын</string>
+    <string name="a11y_profiles_every_months">N ай сайын</string>
 </resources>

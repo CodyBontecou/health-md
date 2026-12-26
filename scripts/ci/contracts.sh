@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+# English Android strings changed without their translations fail here, not in the next Play release.
+python3 scripts/ci/check_android_translations.py
 python3 -m unittest discover -s scripts/native -p 'test_*.py'
 # F-Droid release gate and upstream recipe consistency; no SDK or fdroidserver required.
 python3 -m unittest discover -s apps/android/scripts/tests -p 'test_fdroid_ci_runner.py'
@@ -21,6 +23,11 @@ python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_individual_tra
 python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_apple_localization_*.py'
 python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_merge_reviewed_localizations.py'
 python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_info_plist_development_region.py'
+# Every Apple app language needs an App Store listing locale (or a recorded reason), and every
+# listing locale its app-info, version text and slide copy. Images are absent here; the
+# full check, screenshots included, is `make -C apps/apple check-app-store-metadata`.
+python3 -m unittest discover -s apps/apple/scripts/tests -p 'test_validate_app_store_metadata.py'
+python3 apps/apple/scripts/validate-app-store-metadata.py --skip-screenshots
 # All manifests, fixtures and producer/consumer mirrors; source-only checkout omits media links.
 python3 packages/contracts/validate.py --product-parity-only
 python3 -m unittest discover -s packages/contracts -p 'test_validate_manifest.py'

@@ -213,7 +213,7 @@
     <string name="section_write_mode">Kirjoitustila</string>
     <string name="section_filename_template">Tiedostonimen malli</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Muotoasetukset</string>
     <string name="toggle_include_frontmatter">Sisällytä frontmatter</string>
     <string name="toggle_group_by_category">Ryhmittele kategorian mukaan</string>
@@ -432,8 +432,8 @@
     <string name="action_none">Ei mitään</string>
     <string name="section_entries_folder">Merkintöjen kansion nimi</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tunnisteet: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tunnisteet: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (mittarin tunnus), {category}. Asennuksissa, joissa yksittäinen seuranta oli jo käytössä, {date} on edelleen yyyy-MM-dd, {time} on HH-mm ja {metric} on luettava nimi.</string>
     <string name="individual_tracking_suggested_badge">Ehdotettu</string>
     <string name="organize_by_category_title">Järjestä kategorioittain</string>
     <string name="organize_by_category_subtitle">Ryhmittele merkinnät kategorioiden alikansioihin</string>
@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">Tältä</string>
     <string name="onboarding_note_sample_title_accent">muistiinpano näyttää</string>
     <string name="onboarding_note_sample_no_data">Esimerkkitietoja. Oikeat muistiinpanot käyttävät Health Connect -tietojasi.</string>
+    <string name="onboarding_note_no_data_help">Viimeisiltä 7 päivältä ei ole vielä terveystietoja. Ota Health Connect -synkronointi käyttöön kello- tai terveyssovelluksessasi ja tarkista uudelleen.</string>
+    <string name="onboarding_note_check_again">Tarkista uudelleen</string>
+    <string name="onboarding_note_connect_guide">Näin yhdistät</string>
     <string name="onboarding_note_sample_no_access">Esimerkkitietoja. Yhdistä Health Connect nähdäksesi omat muistiinpanosi.</string>
     <string name="onboarding_note_sample_badge">Esimerkki</string>
     <string name="onboarding_note_chart_sleep">Uni</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">Näytä muotoiltu muistiinpano</string>
     <string name="onboarding_note_range">Sisältää ajanjakson %1$s–%2$s.</string>
     <string name="onboarding_note_free">Ensimmäinen vientisi on ilmainen ja sisältää viimeiset 7 päivää.</string>
+    <string name="onboarding_note_free_setup">Näiden muistiinpanojen tallennus on ilmaista, ja saat asennuksen jälkeen vielä yhden ilmaisen viennin.</string>
     <string name="onboarding_note_finish">Viimeistele asennus</string>
     <string name="onboarding_note_finish_fine">Ilmainen vientisi pysyy käyttämättä, kunnes kirjoitettavaa dataa on.</string>
     <string name="onboarding_note_choose_folder">Valitse tallennuskansio</string>

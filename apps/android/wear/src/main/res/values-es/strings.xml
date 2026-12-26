@@ -10,6 +10,7 @@
     <string name="wear_expired">Los datos tienen más de 24 horas. Sincroniza para ver las mediciones.</string>
     <plurals name="wear_updated_hours">
         <item quantity="one">Actualizado hace %1$d hora</item>
+        <item quantity="many">Actualizado hace %1$d horas</item>
         <item quantity="other">Actualizado hace %1$d horas</item>
     </plurals>
     <string name="wear_sync">Sincronizar datos de salud</string>
@@ -22,13 +23,14 @@
     <string name="wear_sleep">Sueño</string>
     <string name="wear_resting_hr">Frecuencia en reposo</string>
     <string name="wear_average_hr">Frecuencia media</string>
-    <string name="wear_hrv">HRV RMSSD</string>
+    <string name="wear_hrv">VFC RMSSD</string>
     <string name="wear_blood_oxygen">Oxígeno en sangre</string>
     <string name="wear_not_realtime">Última sincronización del teléfono; no es en tiempo real</string>
     <string name="wear_no_data_short">--</string>
     <string name="wear_health_connect_unavailable">Health Connect no está disponible en tu teléfono.</string>
     <plurals name="wear_updated_minutes">
         <item quantity="one">Actualizado hace %1$d minuto</item>
+        <item quantity="many">Actualizado hace %1$d minutos</item>
         <item quantity="other">Actualizado hace %1$d minutos</item>
     </plurals>
     <string name="wear_value_kcal">%1$s kcal</string>
@@ -55,6 +57,6 @@
     <string name="wear_short_sleep">Sueño</string>
     <string name="wear_short_resting_hr">Reposo</string>
     <string name="wear_short_average_hr">FC media</string>
-    <string name="wear_short_hrv">HRV</string>
+    <string name="wear_short_hrv">VFC</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
 </resources>

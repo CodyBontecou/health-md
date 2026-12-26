@@ -105,6 +105,10 @@
     <string name="widget_state_no_activity_data">No activity data</string>
     <string name="widget_state_no_heart_data">No heart data</string>
     <string name="widget_state_no_sleep_data">No sleep data</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Archive has %1$d gap this week. Tap to backfill.</item>
+        <item quantity="other">Archive has %1$d gaps this week. Tap to backfill.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Updated %1$s minute ago</item>
         <item quantity="other">Updated %1$s minutes ago</item>
@@ -261,7 +265,7 @@
     <string name="section_write_mode">Write Mode</string>
     <string name="section_filename_template">Filename Template</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">Format Options</string>
     <string name="toggle_include_frontmatter">Include Frontmatter</string>
     <string name="toggle_group_by_category">Group by Category</string>
@@ -509,8 +513,8 @@
     <string name="action_none">None</string>
     <string name="section_entries_folder">Entries Folder Name</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">Tokens: {date}, {time}, {metric}, {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">Tokens: {date} (yyyy_MM_dd), {time} (HHmm), {metric} (metric id), {category}. Installs that already had individual tracking keep {date} as yyyy-MM-dd, {time} as HH-mm and {metric} as a readable name.</string>
     <string name="individual_tracking_suggested_badge">Suggested</string>
     <string name="organize_by_category_title">Organize by Category</string>
     <string name="organize_by_category_subtitle">Group entries into category subfolders</string>
@@ -894,6 +898,9 @@
     <string name="onboarding_note_sample_title_lead">Here’s what a</string>
     <string name="onboarding_note_sample_title_accent">note looks like</string>
     <string name="onboarding_note_sample_no_data">Sample data. Real notes will use your Health Connect records.</string>
+    <string name="onboarding_note_no_data_help">No health records from the past 7 days yet. In your watch or health app, turn on Health Connect sync, then check again.</string>
+    <string name="onboarding_note_check_again">Check again</string>
+    <string name="onboarding_note_connect_guide">How to connect</string>
     <string name="onboarding_note_sample_no_access">Sample data. Connect Health Connect to see your own notes.</string>
     <string name="onboarding_note_sample_badge">Sample</string>
     <string name="onboarding_note_chart_sleep">Sleep</string>
@@ -916,6 +923,7 @@
     </plurals>
     <string name="onboarding_note_range">Includes %1$s through %2$s.</string>
     <string name="onboarding_note_free">Your first export is free and includes the past 7 days.</string>
+    <string name="onboarding_note_free_setup">Saving these notes is free, and you get one more free export after setup.</string>
     <string name="onboarding_note_finish">Finish setup</string>
     <string name="onboarding_note_finish_fine">Your free export stays unused until there’s data to write.</string>
     <string name="onboarding_note_choose_folder">Choose a folder to save</string>
@@ -1039,6 +1047,8 @@
     <string name="health_subfolder_label">Health subfolder</string>
     <string name="folder_organization_label">Automatic folders</string>
     <string name="folder_structure_template_label">Custom folder template</string>
+    <string name="format_folders_title">Format folders</string>
+    <string name="format_folders_description">Put each format in its own folder (Markdown, Bases, JSON, CSV) before the date folders. Off by default so existing plugins and shortcuts keep working.</string>
     <string name="path_preview_label">Path preview</string>
 
     <string name="frontmatter_customization_title">Frontmatter Fields</string>

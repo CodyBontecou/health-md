@@ -213,7 +213,7 @@
     <string name="section_write_mode">لکھنے کا موڈ</string>
     <string name="section_filename_template">فائل نام کا ٹیمپلیٹ</string>
     <string name="filename_template_hint">{date}</string>
-    <string name="filename_template_tokens">{date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
+    <string name="filename_template_tokens">{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week}, {weekYear}</string>
     <string name="section_format_options">فارمیٹ کے اختیارات</string>
     <string name="toggle_include_frontmatter">فرنٹ میٹر شامل کریں</string>
     <string name="toggle_group_by_category">زمرے کے لحاظ سے گروپ کریں</string>
@@ -432,8 +432,8 @@
     <string name="action_none">کوئی نہیں</string>
     <string name="section_entries_folder">اندراجات کے فولڈر کا نام</string>
     <string name="entries_folder_hint">entries</string>
-    <string name="individual_tracking_filename_hint">{metric}-{date}-{time}</string>
-    <string name="individual_tracking_filename_tokens">ٹوکنز: {date}، {time}، {metric}، {category}</string>
+    <string name="individual_tracking_filename_hint">{date}_{time}_{metric}</string>
+    <string name="individual_tracking_filename_tokens">ٹوکنز: {date} (yyyy_MM_dd)، {time} (HHmm)، {metric} (میٹرک آئی ڈی)، {category}۔ جن انسٹالز میں انفرادی ٹریکنگ پہلے سے تھی، ان میں {date} بطور yyyy-MM-dd، {time} بطور HH-mm اور {metric} بطور قابلِ مطالعہ نام برقرار رہتا ہے۔</string>
     <string name="individual_tracking_suggested_badge">تجویز کردہ</string>
     <string name="organize_by_category_title">زمرے کے مطابق ترتیب دیں</string>
     <string name="organize_by_category_subtitle">اندراجات کو زمرے کے ذیلی فولڈرز میں گروپ کریں</string>
@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">دیکھیں</string>
     <string name="onboarding_note_sample_title_accent">نوٹ کیسا لگتا ہے</string>
     <string name="onboarding_note_sample_no_data">نمونہ ڈیٹا۔ اصل نوٹس آپ کے Health Connect ریکارڈز استعمال کریں گے۔</string>
+    <string name="onboarding_note_no_data_help">پچھلے 7 دنوں کا ابھی کوئی صحت ریکارڈ نہیں ہے۔ اپنی گھڑی یا صحت کی ایپ میں Health Connect کی مطابقت پذیری آن کریں، پھر دوبارہ چیک کریں۔</string>
+    <string name="onboarding_note_check_again">دوبارہ چیک کریں</string>
+    <string name="onboarding_note_connect_guide">جوڑنے کا طریقہ</string>
     <string name="onboarding_note_sample_no_access">نمونہ ڈیٹا۔ اپنے نوٹس دیکھنے کے لیے Health Connect جوڑیں۔</string>
     <string name="onboarding_note_sample_badge">نمونہ</string>
     <string name="onboarding_note_chart_sleep">نیند</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">فارمیٹ شدہ نوٹ دیکھیں</string>
     <string name="onboarding_note_range">%1$s سے %2$s تک شامل ہے۔</string>
     <string name="onboarding_note_free">آپ کی پہلی ایکسپورٹ مفت ہے اور اس میں پچھلے 7 دن شامل ہیں۔</string>
+    <string name="onboarding_note_free_setup">ان نوٹس کو محفوظ کرنا مفت ہے، اور سیٹ اپ کے بعد آپ کو ایک اور مفت ایکسپورٹ ملے گی۔</string>
     <string name="onboarding_note_finish">سیٹ اپ مکمل کریں</string>
     <string name="onboarding_note_finish_fine">آپ کی مفت ایکسپورٹ اس وقت تک استعمال نہیں ہوگی جب تک لکھنے کے لیے ڈیٹا نہ ہو۔</string>
     <string name="onboarding_note_choose_folder">محفوظ کرنے کے لیے فولڈر منتخب کریں</string>

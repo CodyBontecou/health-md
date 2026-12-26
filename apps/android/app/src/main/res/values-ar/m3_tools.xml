@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="m3_tools_diagnostics_verbosity">مستوى التفاصيل</string>
+    <string name="m3_tools_diagnostics_verbosity">مستوى التفصيل</string>
     <string name="m3_tools_diagnostics_subsystem">النظام الفرعي</string>
     <string name="m3_tools_diagnostics_time_range">النطاق الزمني</string>
     <string name="m3_tools_diagnostics_events">الأحداث الأخيرة</string>
@@ -29,11 +29,11 @@
     <string name="m3_tools_clinic_enrollment_pending">دعوتك محفوظة بأمان. أعد المحاولة لإكمال التسجيل؛ لا تحتاج إلى رمز جديد.</string>
     <string name="m3_tools_clinic_retry_enrollment">إعادة محاولة التسجيل</string>
     <string name="m3_tools_clinic_refresh">تحديث وصول العيادة</string>
-    <string name="m3_tools_clinic_disconnect_clinic">فصل العيادة</string>
+    <string name="m3_tools_clinic_disconnect_clinic">قطع الاتصال بالعيادة</string>
     <string name="m3_tools_clinic_error">تعذر تحديث وصول العيادة. تحقق من اتصالك، أو أعد محاولة التسجيل المحفوظ.</string>
-    <string name="m3_tools_clinic_disconnect_question">هل تريد فصل هذه العيادة؟</string>
-    <string name="m3_tools_clinic_disconnect_body">ستتوقف المشاركة التي ترعاها العيادة. يظل وصولك الذي اشتريته وبياناتك الصحية المحلية متاحة.</string>
-    <string name="m3_tools_clinic_disconnect">فصل</string>
+    <string name="m3_tools_clinic_disconnect_question">هل تريد قطع الاتصال بهذه العيادة؟</string>
+    <string name="m3_tools_clinic_disconnect_body">ستتوقف المشاركة التي ترعاها العيادة. يظل وصولك الذي اشتريته وبياناتك الصحية المحلية متاحين.</string>
+    <string name="m3_tools_clinic_disconnect">قطع الاتصال</string>
     <string name="m3_tools_clinic_sync_sharing_required">اسمح بالمشاركة مع هذه العيادة أولاً.</string>
     <string name="m3_tools_clinic_sync_push_unavailable">طلبات المزامنة غير متاحة في هذا الإصدار من Health.md.</string>
     <string name="m3_tools_clinic_sync_notifications_denied">لم يُمنح إذن الإشعارات. اسمح بإشعارات Health.md من الإعدادات.</string>

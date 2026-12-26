@@ -16,7 +16,7 @@ validator = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(validator)
 
 
-def run_against(tree: dict[str, str]) -> tuple[int, list[str]]:
+def run_against(tree: dict[str, str], args: tuple[str, ...] = ()) -> tuple[int, list[str]]:
     """Run the validator against a metadata tree; return (main rc, errors)."""
     import contextlib
     import io
@@ -29,12 +29,22 @@ def run_against(tree: dict[str, str]) -> tuple[int, list[str]]:
             target.write_text(body, encoding="utf-8")
         validator.APP_INFO_DIR = root / "app-info"
         validator.VERSION_DIR = root / "version"
+        validator.LOCALES_PATH = root / "locales.json"
+        validator.PROJECT_PATH = root / "project.pbxproj"
+        validator.SCREENSHOT_COPY_PATHS = (root / "copy" / "iphone.json",)
+        validator.MAC_SCREENSHOT_COPY_PATH = root / "copy" / "mac.json"
+        validator.IOS_SCREENSHOT_DIR = root / "screenshots"
+        validator.MAC_SCREENSHOT_DIR = root / "screenshots-macos"
+        validator.APPLE_ROOT = root
         errors: list[str] = []
+        manifest = validator.load_manifest(errors)
         app_info = validator.validate_app_info(errors)
-        validator.validate_version(errors, app_info)
+        validator.validate_version(errors, app_info, manifest)
+        if manifest is not None and not errors:
+            validator.validate_manifest(errors, app_info, manifest)
         stream = io.StringIO()
         with contextlib.redirect_stdout(stream):
-            rc = validator.main()
+            rc = validator.main(list(args))
         return rc, errors
 
 
@@ -284,6 +294,118 @@ class KeywordFieldTests(unittest.TestCase):
     def test_clean_checkout_without_version_dir_passes(self) -> None:
         rc, errors = run_against({"app-info/en-US.json": VALID_APP_INFO})
         self.assertEqual((rc, errors), (0, []))
+
+
+def manifest(locales: dict[str, tuple[str, str]], unavailable: dict[str, str] | None = None) -> str:
+    return json.dumps({
+        "locales": {loc: {"appLanguage": lang, "since": since} for loc, (lang, since) in locales.items()},
+        "unavailable": unavailable or {},
+    })
+
+
+def copy_file(locales: list[str], output: str = "appstore-ios-slide-1.png") -> str:
+    return json.dumps({
+        "supportedLocales": locales,
+        "slides": [{"board": "AS_1", "output": output,
+                    "copy": {loc: {"headline": ["x"]} for loc in locales}}],
+    })
+
+
+def manifest_tree(**overrides: str) -> dict[str, str]:
+    """en-US listed since 3.0, ro added in 4.1.3, kk unavailable; complete and valid."""
+    tree = {
+        "locales.json": manifest({"en-US": ("en", "3.0"), "ro": ("ro", "4.1.3")},
+                                 {"kk": "App Store Connect has no Kazakh locale"}),
+        "project.pbxproj": 'knownRegions = (en,Base,ro,kk,);',
+        "app-info/en-US.json": VALID_APP_INFO,
+        "app-info/ro.json": app_info("Health.md", "Jurnal de sănătate și export"),
+        "version/3.0/en-US.json": VALID_VERSION,
+        "version/4.1.3/en-US.json": json.dumps({
+            "description": "D", "keywords": "obsidian", "marketingUrl": "m", "supportUrl": "s"}),
+        "version/4.1.3/ro.json": version_file("obsidian,somn"),
+        "copy/iphone.json": copy_file(["en-US", "ro"]),
+        "copy/mac.json": copy_file(["en-US", "ro"], "01_mac.png"),
+    }
+    for locale in ("en-US", "ro"):
+        tree[f"screenshots/{locale}/appstore-ios-slide-1.png"] = "png"
+        tree[f"screenshots/{locale}/appstore-watch-1.png"] = "png"
+        tree[f"screenshots-macos/{locale}/01_mac.png"] = "png"
+    tree.update(overrides)
+    return tree
+
+
+class LocaleManifestTests(unittest.TestCase):
+    def test_complete_manifest_tree_passes(self) -> None:
+        self.assertEqual(run_against(manifest_tree()), (0, []))
+
+    def test_listing_folder_without_whats_new_passes_but_needs_listing_keys(self) -> None:
+        rc, errors = run_against(manifest_tree(**{
+            "version/4.1.3/en-US.json": json.dumps({"description": "D", "keywords": "obsidian"})}))
+        self.assertEqual(rc, 1)
+        self.assertIn("version/4.1.3/en-US: missing key 'marketingUrl'", errors)
+
+    def test_new_locale_is_not_required_in_older_folders(self) -> None:
+        tree = manifest_tree(**{"version/3.0/ro.json": VALID_VERSION})
+        rc, errors = run_against(tree)
+        self.assertEqual(rc, 1)
+        self.assertIn("version/3.0: locales missing from app-info: ['ro']", errors)
+
+    def test_new_locale_is_required_from_its_since_version(self) -> None:
+        tree = manifest_tree()
+        del tree["version/4.1.3/ro.json"]
+        rc, errors = run_against(tree)
+        self.assertEqual(rc, 1)
+        self.assertIn("version/4.1.3: missing locales present in app-info: ['ro']", errors)
+
+    def test_app_info_must_match_manifest(self) -> None:
+        tree = manifest_tree()
+        del tree["app-info/ro.json"]
+        rc, errors = run_against(tree)
+        self.assertEqual(rc, 1)
+        self.assertTrue(any("differ from locales.json" in e for e in errors), errors)
+
+    def test_app_language_without_listing_or_reason_fails(self) -> None:
+        rc, errors = run_against(manifest_tree(**{"project.pbxproj": 'knownRegions = (en,Base,ro,kk,uk,);'}))
+        self.assertEqual(rc, 1)
+        self.assertTrue(any("['uk']" in e and "app languages" in e for e in errors), errors)
+
+    def test_screenshot_copy_must_cover_every_locale(self) -> None:
+        rc, errors = run_against(manifest_tree(**{"copy/iphone.json": copy_file(["en-US"])}))
+        self.assertEqual(rc, 1)
+        self.assertTrue(any("supportedLocales" in e for e in errors), errors)
+
+    def test_missing_screenshot_set_fails(self) -> None:
+        tree = manifest_tree()
+        del tree["screenshots/ro/appstore-watch-1.png"]
+        del tree["screenshots-macos/ro/01_mac.png"]
+        rc, errors = run_against(tree)
+        self.assertEqual(rc, 1)
+        self.assertIn("screenshots/ro: missing screenshots ['appstore-watch-1.png']", errors)
+        self.assertIn("screenshots-macos/ro: missing screenshots ['01_mac.png']", errors)
+
+    def test_visible_token_check_applies_to_newest_folder_only(self) -> None:
+        # app-info is the current listing: an older folder's keywords were written
+        # against the subtitle of their day and are not re-judged.
+        tree = manifest_tree(**{"version/3.0/en-US.json": version_file("journal,hrv")})
+        self.assertEqual(run_against(tree), (0, []))
+        tree = manifest_tree(**{"version/4.1.3/ro.json": version_file("obsidian,jurnal")})
+        rc, errors = run_against(tree)
+        self.assertEqual(rc, 1)
+        self.assertTrue(any("'jurnal' exactly duplicates" in e for e in errors), errors)
+
+    def test_skip_screenshots_flag_ignores_missing_images(self) -> None:
+        # CI's source-only checkout has no PNGs; the rest of the manifest is still enforced there.
+        tree = manifest_tree()
+        del tree["screenshots/ro/appstore-watch-1.png"]
+        self.assertEqual(run_against(tree)[0], 1)
+        self.assertEqual(run_against(tree, ("--skip-screenshots",))[0], 0)
+
+    def test_promotional_text_limit(self) -> None:
+        ro = json.loads(version_file("obsidian"))
+        ro["promotionalText"] = "a" * 171
+        rc, errors = run_against(manifest_tree(**{"version/4.1.3/ro.json": json.dumps(ro)}))
+        self.assertEqual(rc, 1)
+        self.assertIn("version/4.1.3/ro: promotionalText is 171 chars (limit 170)", errors)
 
 
 if __name__ == "__main__":

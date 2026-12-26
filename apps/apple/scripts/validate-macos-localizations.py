@@ -99,6 +99,14 @@ EXPECTED_PLURAL_BRANCHES = {
     "nl": {"one", "other"},
     "pt-BR": {"one", "other"},
     "zh-Hans": {"other"},
+    "ar": {"zero", "one", "two", "few", "many", "other"},
+    "bn": {"one", "other"},
+    "hi": {"one", "other"},
+    "kk": {"one", "other"},
+    "pa": {"one", "other"},
+    "ro": {"one", "few", "other"},
+    "ru": {"one", "few", "many", "other"},
+    "uk": {"one", "few", "many", "other"},
 }
 
 
@@ -473,7 +481,10 @@ def main() -> int:
     keys = manifest.get("keys", [])
     source_equal_allowlist = manifest.get("sourceEqualAllowlist", {})
 
-    expected_locales = ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"]
+    expected_locales = [
+        "ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko", "nl", "pa", "pt-BR",
+        "ro", "ru", "uk", "zh-Hans",
+    ]
     if locales != expected_locales:
         errors.append(f"manifest locales must be {expected_locales}, found {locales}")
     if keys != sorted(set(keys)):

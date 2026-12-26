@@ -175,7 +175,8 @@ func prepareBoard(
     localized: SlideCopy,
     capturesURL: URL?,
     assetsURL: URL,
-    placeholder: Bool
+    placeholder: Bool,
+    rightToLeft: Bool = false
 ) throws -> PreparedBoard {
     var html = source
 
@@ -198,18 +199,31 @@ func prepareBoard(
         throw Failure("\(slide.board): en-US headline in the JSON no longer matches the board:\n  board: \(boardHeadline)")
     }
     html = replacing(headline, group: 1, in: html, with: try headlineHTML(localized.headline, accent: accent))
+    if rightToLeft {
+        // Right-to-left copy (Arabic): the boards are laid out left to right and set no alignment,
+        // so mark the text's direction; the headline then aligns to the right edge of its box.
+        html = html.replacingOccurrences(of: "<h1 style=\"", with: "<h1 dir=\"rtl\" style=\"")
+    }
 
     // Caption.
-    let plainParagraphs = matches(regex(#"<p style="[^"]*">([^<]*)</p>"#), in: html)
+    let plainParagraphs = matches(regex(#"<p style="([^"]*)">([^<]*)</p>"#), in: html)
     if let caption = english.caption {
-        let hits = plainParagraphs.filter { group($0, 1, in: html) == escapeHTML(caption) }
+        let hits = plainParagraphs.filter { group($0, 2, in: html) == escapeHTML(caption) }
         guard hits.count == 1, let hit = hits.first else {
             throw Failure("\(slide.board): en-US caption not found verbatim on the board: \(caption)")
         }
         guard let localizedCaption = localized.caption else {
             throw Failure("\(slide.board): the locale has no caption but the board does")
         }
-        html = replacing(hit, group: 1, in: html, with: escapeHTML(localizedCaption))
+        if rightToLeft {
+            // The caption box is narrower than the headline (max-width); push it to the right so
+            // both end on the same edge.
+            let style = group(hit, 1, in: html)
+            html = replacing(hit, group: 0, in: html,
+                             with: "<p dir=\"rtl\" style=\"\(style); margin-left: auto\">\(escapeHTML(localizedCaption))</p>")
+        } else {
+            html = replacing(hit, group: 2, in: html, with: escapeHTML(localizedCaption))
+        }
     } else if !plainParagraphs.isEmpty {
         throw Failure("\(slide.board): the board has a plain caption paragraph but the JSON caption is null")
     }
@@ -399,6 +413,12 @@ func writePNG(_ image: CGImage, to url: URL) throws {
     guard CGImageDestinationFinalize(destination) else { throw Failure("Could not write \(url.path)") }
 }
 
+/// Locales whose script is written right to left.
+func isRightToLeft(_ locale: String) -> Bool {
+    let language = locale.split(separator: "-").first.map(String.init) ?? locale
+    return ["ar", "fa", "he", "ur"].contains(language)
+}
+
 // MARK: - Main
 
 @MainActor
@@ -444,7 +464,8 @@ func run() async throws {
         let source = try String(contentsOf: boardsURL.appendingPathComponent("\(slide.board).dc.html"), encoding: .utf8)
         let prepared = try prepareBoard(
             html: source, slide: slide, expectedSize: size, english: english, localized: localized,
-            capturesURL: options.capturesURL, assetsURL: assetsURL, placeholder: options.placeholder
+            capturesURL: options.capturesURL, assetsURL: assetsURL, placeholder: options.placeholder,
+            rightToLeft: isRightToLeft(options.locale)
         )
         if options.checkOnly {
             print("ok    \(slide.board)")

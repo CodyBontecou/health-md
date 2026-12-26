@@ -46,7 +46,14 @@ struct PaywallView: View {
         isManagingPurchase && purchaseManager.canBuyFamilyUpgrade
     }
 
+    private var canShowLifetimeSwitch: Bool {
+        isManagingPurchase && purchaseManager.lifetimeSwitchOption != nil
+    }
+
     private var currentPlanDetail: String {
+        if canShowLifetimeSwitch {
+            return String(localized: "Switch to Lifetime to pay once and stop subscription billing. We'll then show you how to cancel your subscription so you aren't charged twice.")
+        }
         if purchaseManager.isFamilyUnlocked {
             return String(localized: "Family Sharing is enabled for this Apple ID.")
         }
@@ -87,7 +94,10 @@ struct PaywallView: View {
         // A container keeps child identifiers (restore, purchase, dismiss) addressable.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AccessibilityID.Paywall.view)
-        .task { await purchaseManager.loadProductsIfNeeded() }
+        .task {
+            await purchaseManager.loadProductsIfNeeded()
+            await purchaseManager.refreshSubscriptionRenewal()
+        }
         .onAppear {
             // Plan management for owners (Settings while unlocked) is not a paywall view.
             guard !isManagingPurchase else { return }
@@ -232,11 +242,27 @@ struct PaywallView: View {
             systemImage: purchaseManager.isFamilyUnlocked ? "person.3.fill" : "checkmark.seal.fill",
             tone: .success
         )
+        if let renewal = purchaseManager.subscriptionRenewal, purchaseManager.lifetimeSwitchOption != nil {
+            Text(renewal.label())
+                .glassFont(.caption)
+                .foregroundStyle(glassPalette.muted)
+                .accessibilityIdentifier(AccessibilityID.Paywall.renewalLabel)
+        }
         if purchaseManager.canShowPermanentAccessNotice {
             GlassBanner(
                 title: String(localized: "Your existing permanent access remains valid"),
                 systemImage: "lock.open.fill",
                 tone: .success
+            )
+        }
+        if let option = purchaseManager.lifetimeSwitchOption, isManagingPurchase {
+            PaywallPlanCard(
+                title: option.displayTitle,
+                badge: option.badge,
+                subtitle: option.displaySubtitle,
+                price: purchaseButtonPriceLabel(for: option),
+                isSelected: true,
+                isLoading: isPurchaseOptionLoading(option)
             )
         }
         if canShowFamilyUpgradeOffer {
@@ -253,6 +279,19 @@ struct PaywallView: View {
 
     private var purchaseBar: some View {
         VStack(spacing: 8) {
+            if let option = purchaseManager.lifetimeSwitchOption {
+                Button { purchase(option) } label: {
+                    HStack(spacing: 8) {
+                        if purchaseManager.purchasingOption == option {
+                            ProgressView().tint(glassPalette.accentInk)
+                        }
+                        Text(String(localized: "Switch to \(option.displayTitle)"))
+                    }
+                }
+                .buttonStyle(GlassPrimaryButtonStyle())
+                .disabled(isPurchaseButtonDisabled(for: option))
+                .accessibilityIdentifier(AccessibilityID.Paywall.switchToLifetimeButton)
+            }
             if canShowFamilyUpgradeOffer {
                 Button { purchase(.familyUpgrade) } label: {
                     HStack(spacing: 8) {

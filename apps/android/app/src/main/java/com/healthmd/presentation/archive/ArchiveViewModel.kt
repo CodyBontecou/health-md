@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.YearMonth
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -201,6 +203,44 @@ class ArchiveViewModel @Inject constructor(
         .distinctUntilChanged()
         .mapLatest { key -> key?.let { ArchiveLoadedFile(it, dayFileReader.read(it.ref)) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val weeklyGapReminders: WeeklyGapReminderScheduler = WorkManagerWeeklyGapReminders(context.applicationContext)
+
+    init {
+        // Each coverage recalculation replaces the pending Sunday reminder (iOS `refresh`).
+        viewModelScope.launch {
+            combine(entries, sources) { entries, sources -> weeklyGapCount(entries, sources) }
+                .distinctUntilChanged()
+                .flowOn(Dispatchers.Default)
+                .collect { count ->
+                    WeeklyGapReminder.refresh(count, ZonedDateTime.now(clock), weeklyGapReminders)
+                }
+        }
+    }
+
+    /** Days among the seven before today with no archive (iOS `weeklyGapCount`). */
+    private fun weeklyGapCount(entries: List<ExportHistoryEntry>, sources: ArchiveLaneSources): Int =
+        weeklyGapDays(entries, sources).size
+
+    private fun weeklyGapDays(entries: List<ExportHistoryEntry>, sources: ArchiveLaneSources): List<LocalDate> {
+        val day = today
+        val dueToday = ArchiveCoverage.profiles(entries)
+            .filter { ArchiveLanes.lane(it, sources).isDueToday }.toSet()
+        return WeeklyGapReminder.gapDays(day) {
+            ArchiveCoverage.aggregateDay(entries, it, day, dueToday) == CoverageStatus.MISSING
+        }
+    }
+
+    /**
+     * The range a tapped weekly reminder opens Export now on, from the current coverage: oldest to
+     * newest gap, or null when the gaps have been filled.
+     */
+    suspend fun weeklyBackfillRange(): Pair<LocalDate, LocalDate>? {
+        val entries = entries.first()
+        val sources = sources.first()
+        val gaps = weeklyGapDays(entries, sources).toSet()
+        return WeeklyGapReminder.backfillRange(today) { it in gaps }
+    }
 
     /** Re-checked on resume: a grant can be revoked while the app is away. */
     private val environmentTick = MutableStateFlow(0)

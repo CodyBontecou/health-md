@@ -60,7 +60,7 @@ on:
         default: false
         type: boolean
       hosted:
-        description: 'Run the build on GitHub-hosted macOS instead of the Mac mini (only if the mini runner is down)'
+        description: 'Run the build on GitHub-hosted macOS instead of our Macs (normally automatic when none of our runners is online)'
         required: false
         default: false
         type: boolean
@@ -84,6 +84,50 @@ env:
   ASC_APP_ID: ${{ secrets.HEALTHMD_ASC_APP_ID }}
 
 jobs:
+  # Our Macs first (any runner labelled health-md-mac: the mini or the MacBook). GitHub-hosted
+  # macOS only for fork PRs and Dependabot runs (outside code never runs on our Macs) and as
+  # a last resort when none of our runners is online. Without the CI_RUNNER_TOKEN secret it
+  # can't see the runners and picks our Macs. The fork check is not the security boundary (a
+  # fork's pull_request run uses the fork's copy of this file): "Require approval for all
+  # external contributors" is.
+  pick-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.pick.outputs.macos }}
+      where: ${{ steps.pick.outputs.where }}
+    steps:
+      - name: Choose our Macs or hosted macOS
+        id: pick
+        env:
+          RUNNER_TOKEN: ${{ secrets.CI_RUNNER_TOKEN }}
+          SAME_REPO: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          ACTOR: ${{ github.actor }}
+          FORCE_HOSTED: ${{ github.event_name == 'workflow_dispatch' && inputs.hosted || false }}
+        run: |
+          set -uo pipefail
+          label=health-md-mac
+          hosted='"macos-26"'
+          mac="[\"self-hosted\",\"macOS\",\"$label\"]"
+          pick() {
+            echo "macos=$1" >> "$GITHUB_OUTPUT"
+            echo "where=$2" >> "$GITHUB_OUTPUT"
+            echo "macOS jobs run on: $2 ($3)"
+            exit 0
+          }
+          [ "$FORCE_HOSTED" = true ] && pick "$hosted" hosted "hosted: true on this manual run"
+          [ "$SAME_REPO" = true ] || pick "$hosted" hosted "pull request from a fork"
+          case "$ACTOR" in dependabot*) pick "$hosted" hosted "Dependabot run" ;; esac
+          [ -n "$RUNNER_TOKEN" ] || pick "$mac" mac "no CI_RUNNER_TOKEN, so our Macs by default"
+          online=$(curl -fsS --max-time 20 \
+            -H "Authorization: Bearer $RUNNER_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runners?per_page=100" |
+            jq --arg l "$label" '[.runners[] | select(.status == "online") | select(any(.labels[]; .name == $l))] | length') \
+            || pick "$mac" mac "could not list runners, so our Macs by default"
+          [ "${online:-0}" -gt 0 ] && pick "$mac" mac "$online runner(s) online"
+          pick "$hosted" hosted "no runner online"
+
   resolve-release-sha:
     if: ${{ github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && github.event.release.author.type != 'Bot' && github.event.release.author.login != 'github-actions[bot]') }}
     name: Resolve release SHA
@@ -145,7 +189,7 @@ jobs:
 
   release:
     name: Build & Release
-    needs: [resolve-release-sha, qualify]
+    needs: [pick-runner, resolve-release-sha, qualify]
     # Signing and App Store Connect secrets live in the app-store environment
     # (deployment refs: main and v* tags).
     environment: app-store
@@ -153,11 +197,11 @@ jobs:
     permissions:
       contents: write
     if: ${{ github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && github.event.release.author.type != 'Bot' && github.event.release.author.login != 'github-actions[bot]') }}
-    # The Mac mini's health-md runner (ci-runner account, Xcode 27.3): hosted macOS arm64 ran out
-    # of capacity on 2026-12-21. Only release events and manual dispatches reach this job, never
-    # pull requests, so fork code never runs on the mini. `hosted: true` on a manual run picks
-    # GitHub-hosted macOS (the old setup) when the mini is down. The Portable CI qualifies the source.
-    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.hosted) && 'macos-26' || fromJSON('["self-hosted","health-md-mini"]') }}
+    # Our Macs' health-md runners (ci-runner account, Xcode 27.3) through pick-runner: hosted macOS
+    # arm64 ran out of capacity on 2026-12-21. Only release events and manual dispatches reach this
+    # job, never pull requests, so fork code never runs on our Macs. Hosted macOS is used when none
+    # of our runners is online, or with `hosted: true` on a manual run. The Portable CI qualifies the source.
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.macos) }}
     # On the mini the job may first wait for one of the shared CI slots; long steps have their own limits.
     timeout-minutes: 180
     env:
@@ -686,7 +730,7 @@ jobs:
 
           asc versions attach-build \
             --version-id "$VERSION_ID" \
-            --build "${{ steps.asc_upload.outputs.build_id }}"
+            --build-id "${{ steps.asc_upload.outputs.build_id }}"
 
           DEFAULT_WHATS_NEW=$(cat "${{ steps.notes.outputs.asc_notes_file }}")
           LOCALES=$(asc localizations list --version "$VERSION_ID" --output json \

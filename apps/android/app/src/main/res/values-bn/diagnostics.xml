@@ -8,10 +8,10 @@
     <string name="diagnostics_retention">বিস্তারিততার মাত্রা তথ্যের পরিমাণ বদলায়, স্বাস্থ্য বিষয়ক তথ্য সংগ্রহের অনুমতি নয়। সংরক্ষণ: সর্বোচ্চ 7 দিন / 20 MiB। স্বয়ংক্রিয় আপলোড নেই।</string>
     <string name="diagnostics_start_private">15 মিনিটের জন্য ব্যক্তিগত প্রসঙ্গ রেকর্ড করুন</string>
     <string name="diagnostics_stop_private">ব্যক্তিগত রেকর্ডিং বন্ধ করুন</string>
-    <string name="diagnostics_private_description">V1 ব্যক্তিগত প্রসঙ্গ উপলভ্য থাকলে সংযুক্ত ডিভাইসের নাম রেকর্ড করে। স্বাস্থ্য ডেটা, পরিচয় যাচাইয়ের তথ্য বা যেকোনো ত্রুটির লেখা ধারণ করে না। ব্যক্তিগত অংশের মেয়াদ 24 ঘণ্টার মধ্যে সীমাবদ্ধ এবং পরেরবার অ্যাপ ব্যবহারের সময় তা কার্যকর হয়।</string>
+    <string name="diagnostics_private_description">V1 ব্যক্তিগত প্রসঙ্গ উপলভ্য থাকলে সংযুক্ত ডিভাইসের নাম রেকর্ড করে। এটি স্বাস্থ্য ডেটা, পরিচয় যাচাইয়ের তথ্য বা যেকোনো ত্রুটির লেখা ধারণ করে না। ব্যক্তিগত অংশগুলো 24 ঘণ্টার মধ্যে, পরের বার অ্যাপ খোলার সময়, মেয়াদোত্তীর্ণ হয়।</string>
     <string name="diagnostics_private_until">ব্যক্তিগত রেকর্ডিংয়ের মেয়াদ শেষ: %1$s</string>
     <string name="diagnostics_clear">সব ডায়াগনস্টিকস মুছুন</string>
-    <string name="diagnostics_clear_question">স্থানীয় ইভেন্ট, তৈরি বান্ডল এবং সংযুক্তির কপি মুছবেন? এতে ব্যক্তিগত রেকর্ডিং বন্ধ হবে। এক্সপোর্ট করা ফাইল এবং শেয়ার করা কপি অপরিবর্তিত থাকবে।</string>
+    <string name="diagnostics_clear_question">স্থানীয় ইভেন্ট, তৈরি বান্ডল এবং সংযুক্তির কপি মুছবেন? এতে ব্যক্তিগত রেকর্ডিং বন্ধ হবে। রপ্তানি করা ফাইল এবং শেয়ার করা কপি অপরিবর্তিত থাকবে।</string>
     <string name="diagnostics_select">ইভেন্ট নির্বাচন করুন</string>
     <string name="diagnostics_hour">গত এক ঘণ্টা</string>
     <string name="diagnostics_day">গত 24 ঘণ্টা</string>
@@ -23,7 +23,7 @@
     <string name="diagnostics_summary">ইভেন্ট: %1$d · সেশনে বাদ পড়া: %2$d · অবৈধ: %3$d · সংক্ষিপ্ত করা: %4$s</string>
     <string name="diagnostics_view_limit">মিলে যাওয়া সাম্প্রতিক 100টি ইভেন্ট দেখানো হচ্ছে। বান্ডলে নির্বাচিত স্ন্যাপশটের সর্বোচ্চ 10,000টি ইভেন্ট থাকে; কোনো অংশ বাদ গেলে তা জানানো হয়।</string>
     <string name="diagnostics_attachments">ঐচ্ছিক সংযুক্তি</string>
-    <string name="diagnostics_attachment_description">স্বাস্থ্য এক্সপোর্ট বা স্ক্রিনশটসহ বিদ্যমান ফাইল যোগ করুন। মূল বাইট অপরিবর্তিতভাবে কপি হয় এবং সংবেদনশীল তথ্য মোছা হয় না। মূল ফাইলের নাম অন্তর্ভুক্ত থাকে। নতুন করে স্বাস্থ্য ডেটা পড়া হয় না। সীমা: 50টি ফাইল / 100 MiB।</string>
+    <string name="diagnostics_attachment_description">স্বাস্থ্য রপ্তানি বা স্ক্রিনশটসহ বিদ্যমান ফাইল যোগ করুন। মূল বাইট অপরিবর্তিতভাবে কপি হয় এবং সংবেদনশীল তথ্য মোছা হয় না। মূল ফাইলের নাম অন্তর্ভুক্ত থাকে। নতুন করে স্বাস্থ্য ডেটা পড়া হয় না। সীমা: 50টি ফাইল / 100 MiB।</string>
     <string name="diagnostics_choose">ফাইল বেছে নিন…</string>
     <string name="diagnostics_remove">%1$s সরান</string>
     <string name="diagnostics_prepare">বান্ডল তৈরি করুন</string>

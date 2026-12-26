@@ -65,6 +65,12 @@ class FrozenDailyAggregateExportRequest private constructor(
     formats: List<ExportFormat>,
     relativePaths: Map<ExportFormat, String>,
     val aggregateSubfolder: String?,
+    /** True when each format has its own fixed folder between the subfolder and the date folders. */
+    val organizeFormatsIntoFolders: Boolean,
+    /** Health subfolder alone (no date folders); the render base directory in format-folder mode. */
+    val rootSubfolder: String,
+    /** Resolved date folders alone, rendered after the format folder in format-folder mode. */
+    val dateFolderPath: String,
     val baseName: String,
     val includeMetadata: Boolean,
     val groupByCategory: Boolean,
@@ -119,6 +125,9 @@ class FrozenDailyAggregateExportRequest private constructor(
                 formats = formats,
                 relativePaths = formats.associateWith { settings.aggregateRelativePath(data.date, it) },
                 aggregateSubfolder = settings.aggregateSubfolderPath(data.date),
+                organizeFormatsIntoFolders = settings.organizeFormatsIntoFolders,
+                rootSubfolder = settings.subfolder.trim('/'),
+                dateFolderPath = settings.formatFolderPath(data.date)?.trim('/').orEmpty(),
                 baseName = settings.formatFilename(data.date),
                 includeMetadata = settings.includeMetadata,
                 groupByCategory = settings.groupByCategory,
@@ -326,13 +335,19 @@ class HealthMdRustDailyAggregatePlanner(
                         output.key.takeIf { request.customization.frontmatterConfig.outputKey(it) == null }
                     }
                 } else emptyList(),
-                baseDirectory = request.aggregateSubfolder.orEmpty(),
+                // Format folders sit between the subfolder and the date folders, so the date
+                // folders move from the base directory into the folder template.
+                baseDirectory = if (request.organizeFormatsIntoFolders) {
+                    request.rootSubfolder
+                } else {
+                    request.aggregateSubfolder.orEmpty()
+                },
                 filenameTemplate = request.baseName,
-                folderTemplate = "",
-                markdownFolder = "",
-                basesFolder = "",
-                jsonFolder = "",
-                csvFolder = "",
+                folderTemplate = if (request.organizeFormatsIntoFolders) request.dateFolderPath else "",
+                markdownFolder = if (request.organizeFormatsIntoFolders) ExportFormat.MARKDOWN.formatFolderName else "",
+                basesFolder = if (request.organizeFormatsIntoFolders) ExportFormat.OBSIDIAN_BASES.formatFolderName else "",
+                jsonFolder = if (request.organizeFormatsIntoFolders) ExportFormat.JSON.formatFolderName else "",
+                csvFolder = if (request.organizeFormatsIntoFolders) ExportFormat.CSV.formatFolderName else "",
                 rollupDirectory = "rollups",
                 basesSuffix = "-bases",
                 api = null,
