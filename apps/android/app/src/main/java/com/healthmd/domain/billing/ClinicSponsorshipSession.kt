@@ -18,7 +18,22 @@ data class ClinicSponsorshipRecord(
     val uploadAuthorization: String? = null,
     val pendingEnrollment: ClinicPendingEnrollment? = null,
     val highestObservedMilliseconds: Long = 0,
+    /** Signed `p1` clinic policy; applied only while it matches the verified grant. */
+    val policyToken: String? = null,
+    /** Types the patient turned off; honoured only while the policy lets the patient change them. */
+    val patientDisabledTypes: List<String> = emptyList(),
+    /** The patient's own send time (`HH:MM`), same rule. */
+    val patientSendAt: String? = null,
+    /** Android only: a clinic refresh request sends in the background without a tap. */
+    val backgroundRefresh: Boolean = false,
+    /** The managed clinic export profile; kept past disconnect so it can still be removed. */
+    val managedProfileId: String? = null,
+    /** Set when the clinic ended access (refresh denied); cleared when the patient dismisses it. */
+    val ended: ClinicEndedNotice? = null,
 )
+
+@Serializable
+data class ClinicEndedNotice(val clinicName: String, val atMilliseconds: Long)
 
 @Serializable
 data class ClinicPendingEnrollment(val invitationCode: String, val enrollmentSecret: String)
@@ -33,6 +48,7 @@ interface ClinicSponsorshipStorage {
 class ClinicSponsorshipSession(
     private val storage: ClinicSponsorshipStorage,
     private val verifier: ClinicGrantVerifier,
+    private val policyVerifier: ClinicPolicyVerifier? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val json = Json { ignoreUnknownKeys = false }
@@ -43,6 +59,43 @@ class ClinicSponsorshipSession(
     val refreshToken: String? get() = record.refreshToken
     val clinicName: String? get() = record.clinicName
     val pendingEnrollment: ClinicPendingEnrollment? get() = record.pendingEnrollment
+    val backgroundRefresh: Boolean get() = record.backgroundRefresh
+    val managedProfileId: String? get() = record.managedProfileId
+    val ended: ClinicEndedNotice? get() = record.ended
+
+    /** The applied clinic policy, verified against the current grant on every read. */
+    fun policy(grant: ClinicExportGrant? = grant()): ClinicPolicy? {
+        val token = record.policyToken ?: return null
+        return grant?.let { policyVerifier?.verify(token, it) }
+    }
+
+    /** The patient's choices; only meaningful through [ClinicManagedChoices.effectiveTypes]. */
+    val choices: ClinicManagedChoices
+        get() = ClinicManagedChoices(record.patientDisabledTypes.mapNotNull(ClinicDataType::fromWire).toSet(),
+            record.patientSendAt)
+
+    /** Turns types off or moves the time; allowed only when the policy lets the patient change them. */
+    fun setChoices(choices: ClinicManagedChoices) {
+        val policy = requireNotNull(policy()) { "policy_unavailable" }
+        require(policy.patientMayChange)
+        require(choices.disabled.all { it in policy.data } && policy.data.any { it !in choices.disabled })
+        require(choices.sendAt == null || ClinicPolicy.SEND_AT.matches(choices.sendAt))
+        replace(record.copy(patientDisabledTypes = policy.data.filter { it in choices.disabled }.map { it.wireValue },
+            patientSendAt = choices.sendAt))
+    }
+
+    fun setBackgroundRefresh(enabled: Boolean) {
+        require(!enabled || policy()?.refreshRequests == true)
+        replace(record.copy(backgroundRefresh = enabled))
+    }
+
+    fun setManagedProfileId(id: String?) {
+        if (record.managedProfileId != id) replace(record.copy(managedProfileId = id))
+    }
+
+    fun clearEnded() {
+        if (record.ended != null) replace(record.copy(ended = null))
+    }
 
     fun beginEnrollment(code: String): ClinicPendingEnrollment {
         require(code.matches(Regex("[A-Za-z0-9_-]{32,128}")))
@@ -77,16 +130,32 @@ class ClinicSponsorshipSession(
         verifier.verify(it, installationID, now())
     }
 
-    fun accept(grantToken: String, refreshToken: String?, clinicName: String, completingEnrollmentSecret: String? = null) {
+    fun accept(
+        grantToken: String,
+        refreshToken: String?,
+        clinicName: String,
+        completingEnrollmentSecret: String? = null,
+        policyToken: String? = null,
+    ) {
         require(completingEnrollmentSecret == null || record.pendingEnrollment?.enrollmentSecret == completingEnrollmentSecret)
         require(clinicName.length in 1..120 && clinicName.none { it.code < 32 })
         val verified = requireNotNull(verifier.verify(grantToken, installationID, now())) { "invalid_grant" }
         val credential = refreshToken ?: record.refreshToken
         require(credential != null && credential.matches(Regex("[A-Za-z0-9_-]{32,128}")))
         val old = grant()
-        val retainedConsent = record.consentBinding.takeIf { old != null && binding(old) == binding(verified) }
+        val sameBinding = old != null && binding(old) == binding(verified)
+        val retainedConsent = record.consentBinding.takeIf { sameBinding }
+        // A new policy applies only once it verifies against the new grant; otherwise the last
+        // applied one stays while it still matches. Anything else means "no policy".
+        val policy = listOfNotNull(policyToken, record.policyToken)
+            .firstOrNull { token -> policyVerifier?.verify(token, verified) != null }
+        // Same clinic, destination, policy version and endpoint: the same policy content.
+        val retainedChoices = sameBinding
         replace(record.copy(grantToken = grantToken, refreshToken = credential,
-            clinicName = clinicName, consentBinding = retainedConsent,
+            clinicName = clinicName, consentBinding = retainedConsent, policyToken = policy,
+            patientDisabledTypes = if (retainedChoices) record.patientDisabledTypes else emptyList(),
+            patientSendAt = if (retainedChoices) record.patientSendAt else null,
+            backgroundRefresh = record.backgroundRefresh && sameBinding, ended = null,
             pendingEnrollment = if (completingEnrollmentSecret != null) null else record.pendingEnrollment,
             uploadAuthorization = record.uploadAuthorization.takeIf { old != null && binding(old) == binding(verified) }))
     }
@@ -111,9 +180,13 @@ class ClinicSponsorshipSession(
     fun uploadAuthorization(endpoint: String): String? =
         record.uploadAuthorization.takeIf { authorize(endpoint) == ClinicExportDecision.ALLOWED_CLINIC_DESTINATION }
 
-    /** Local disconnection takes effect even if the network is unavailable. Identity is retained. */
-    fun disconnect() = replace(ClinicSponsorshipRecord(installationID,
-        highestObservedMilliseconds = record.highestObservedMilliseconds))
+    /**
+     * Local disconnection takes effect even if the network is unavailable. Identity is retained,
+     * and so is the managed profile id, so the profile can still be removed afterwards.
+     */
+    fun disconnect(ended: ClinicEndedNotice? = null) = replace(ClinicSponsorshipRecord(installationID,
+        highestObservedMilliseconds = record.highestObservedMilliseconds,
+        managedProfileId = record.managedProfileId, ended = ended))
 
     private fun binding(grant: ClinicExportGrant): String = json.encodeToString(listOf(
         grant.clinicID, grant.destinationID, grant.policyVersion.toString(),

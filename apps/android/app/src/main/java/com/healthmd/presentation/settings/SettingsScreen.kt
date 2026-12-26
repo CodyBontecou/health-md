@@ -65,6 +65,8 @@ fun SettingsScreen(
     onNavigateToDirectCli: () -> Unit = {},
     onNavigateToFolderDestination: () -> Unit = {},
     clinicAccessAvailable: Boolean = false,
+    /** The sponsoring clinic while clinic access is active (design: settings_sponsored). */
+    clinicSponsorName: String? = null,
     onNavigateToClinicAccess: () -> Unit = {},
     onNavigateToApiEndpoint: () -> Unit = {},
     onNavigateToGateway: () -> Unit = {},
@@ -150,11 +152,19 @@ fun SettingsScreen(
                 else -> R.string.settings_plan_free
             },
         )
-        SettingsPlanCard(
-            plan = if (distributionPolicy.purchasesAvailable) stringResource(R.string.settings_plan_manage, plan) else plan,
-            onClick = if (distributionPolicy.purchasesAvailable) onNavigateToSubscription else null,
-            modifier = Modifier.padding(top = Spacing.xs),
-        )
+        if (clinicSponsorName != null && !isPurchased) {
+            SettingsPlanCard(
+                plan = stringResource(R.string.clinic_connection_settings_access, clinicSponsorName),
+                onClick = onNavigateToClinicAccess,
+                modifier = Modifier.padding(top = Spacing.xs).testTag("settings.clinicPlan"),
+            )
+        } else {
+            SettingsPlanCard(
+                plan = if (distributionPolicy.purchasesAvailable) stringResource(R.string.settings_plan_manage, plan) else plan,
+                onClick = if (distributionPolicy.purchasesAvailable) onNavigateToSubscription else null,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
+        }
 
         val folderSummary = SettingsFolderSummary.of(
             defaultFolder = folderName,
@@ -306,6 +316,7 @@ fun SettingsScreen(
                         shape = shape,
                         title = stringResource(R.string.settings_clinic_access),
                         icon = Icons.Outlined.MedicalServices,
+                        trailing = clinicSponsorName,
                         onClick = onNavigateToClinicAccess,
                         selected = selectedEntry == SettingsEntry.CLINIC_ACCESS,
                         modifier = Modifier.testTag("settings.clinic"),

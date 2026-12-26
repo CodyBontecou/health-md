@@ -120,6 +120,12 @@ fun HealthMdNavigation(
     myselfClaimRequestId: Long = 0L,
     scheduledRecoveryPromptRequestId: Long = 0L,
     weeklyGapBackfillRequestId: Long = 0L,
+    /** A clinic invitation link was opened (request id, code). Only builds with clinic access set it. */
+    clinicJoinRequest: Pair<Long, String>? = null,
+    /** A clinic refresh request was tapped: show Sending / Sent / Couldn't send. */
+    clinicSyncRequestId: Long = 0L,
+    /** A clinic notification asked for Clinic access. */
+    clinicAccessRequestId: Long = 0L,
 ) {
     val accessViewModel: PaywallViewModel = hiltViewModel()
     val clinicAccessViewModel: com.healthmd.presentation.clinic.ClinicAccessViewModel = hiltViewModel()
@@ -302,6 +308,20 @@ fun HealthMdNavigation(
     // now; once the gaps are filled it opens the plain sheet (iOS `backfillThisWeek`).
     val gapBackfillViewModel: ArchiveViewModel = hiltViewModel()
     var handledGapBackfillRequestId by rememberSaveable { mutableStateOf(0L) }
+    var handledClinicRequests by rememberSaveable { mutableStateOf(listOf(0L, 0L, 0L)) }
+    LaunchedEffect(clinicJoinRequest, clinicSyncRequestId, clinicAccessRequestId, shouldSkipOnboarding) {
+        if (!BuildConfig.CLINIC_ACCESS_ENABLED || !shouldSkipOnboarding) return@LaunchedEffect
+        val (join, sync, access) = handledClinicRequests
+        val route = when {
+            clinicJoinRequest != null && clinicJoinRequest.first > join -> SubRoutes.clinicJoin(clinicJoinRequest.second)
+            clinicSyncRequestId > sync -> SubRoutes.CLINIC_SYNC
+            clinicAccessRequestId > access -> SubRoutes.CLINIC_ACCESS
+            else -> return@LaunchedEffect
+        }
+        handledClinicRequests = listOf(clinicJoinRequest?.first ?: join, clinicSyncRequestId, clinicAccessRequestId)
+        navController.currentBackStackEntryFlow.first()
+        navController.navigate(route) { launchSingleTop = true }
+    }
     LaunchedEffect(weeklyGapBackfillRequestId, shouldSkipOnboarding) {
         if (!shouldSkipOnboarding || weeklyGapBackfillRequestId <= handledGapBackfillRequestId) return@LaunchedEffect
         handledGapBackfillRequestId = weeklyGapBackfillRequestId
@@ -604,6 +624,25 @@ fun HealthMdNavigation(
             }
             composable(SubRoutes.CLINIC_ACCESS) {
                 com.healthmd.presentation.clinic.ClinicAccessScreen(
+                    onDone = { navController.popBackStack() }, viewModel = clinicAccessViewModel,
+                    onOpenInvitation = { code -> navController.navigate(SubRoutes.clinicJoin(code)) },
+                    onOpenManaged = { navController.navigate(SubRoutes.CLINIC_MANAGED) { launchSingleTop = true } },
+                    onSeePlans = clinicSeePlans(settingsViewModel, navController))
+            }
+            composable(
+                SubRoutes.CLINIC_JOIN,
+                arguments = listOf(androidx.navigation.navArgument("code") {
+                    type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null
+                }),
+            ) {
+                com.healthmd.presentation.clinic.ClinicJoinScreen(onDone = { navController.popBackStack() })
+            }
+            composable(SubRoutes.CLINIC_MANAGED) {
+                com.healthmd.presentation.clinic.ClinicManagedScreen(
+                    onBack = { navController.popBackStack() }, viewModel = clinicAccessViewModel)
+            }
+            composable(SubRoutes.CLINIC_SYNC) {
+                com.healthmd.presentation.clinic.ClinicSyncScreen(
                     onDone = { navController.popBackStack() }, viewModel = clinicAccessViewModel)
             }
             composable(NavDestination.SETTINGS.route) {
@@ -628,6 +667,9 @@ fun HealthMdNavigation(
                             viewModel = settingsViewModel,
                             protectionSettingsRequestId = protectionSettingsRequestId,
                             clinicAccessAvailable = BuildConfig.CLINIC_ACCESS_ENABLED && clinicStatus.configured,
+                            clinicSponsorName = clinicStatus.clinicName.takeIf {
+                                BuildConfig.CLINIC_ACCESS_ENABLED && clinicStatus.active
+                            },
                             onNavigateToClinicAccess = { open(SubRoutes.CLINIC_ACCESS) },
                             onNavigateToSubscription = {
                                 if (settingsViewModel.distributionPolicy.purchasesAvailable) {
@@ -690,7 +732,10 @@ fun HealthMdNavigation(
                                         }
                                         SubRoutes.DIRECT_CLI -> DirectCliScreen(onBack = close)
                                         SubRoutes.CLINIC_ACCESS -> com.healthmd.presentation.clinic.ClinicAccessScreen(
-                                            onDone = close, viewModel = clinicAccessViewModel)
+                                            onDone = close, viewModel = clinicAccessViewModel,
+                                            onOpenInvitation = { code -> navController.navigate(SubRoutes.clinicJoin(code)) },
+                                            onOpenManaged = { navController.navigate(SubRoutes.CLINIC_MANAGED) { launchSingleTop = true } },
+                                            onSeePlans = clinicSeePlans(settingsViewModel, navController))
                                         else -> FolderDestinationScreen()
                                     }
                                 }
@@ -764,6 +809,15 @@ fun HealthMdNavigation(
             }
             composable(SubRoutes.AUTOMATION_DETAIL) { entry ->
                 val profileId = entry.arguments?.getString("profileId")
+                // The managed clinic automation opens the clinic's own page: the policy decides
+                // what it sends, so the general editor never edits it.
+                if (BuildConfig.CLINIC_ACCESS_ENABLED && profileId != null &&
+                    profileId == clinicStatus.managedProfileId && clinicStatus.policy != null
+                ) {
+                    com.healthmd.presentation.clinic.ClinicManagedScreen(
+                        onBack = { navController.popBackStack() }, viewModel = clinicAccessViewModel)
+                    return@composable
+                }
                 val profiles: ExportProfilesViewModel = hiltViewModel()
                 // Titled with the automation's name, as on iOS; its own frame carries Back.
                 AutomationDetailPane(
@@ -1584,4 +1638,14 @@ internal object ExportNowOutputReturn {
         outputPageShown && route != null -> Step.REOPEN
         else -> Step.WAIT
     }
+}
+
+/** "See plans" after a clinic ended access: the paywall, where purchases exist. */
+private fun clinicSeePlans(
+    settingsViewModel: com.healthmd.presentation.settings.SettingsViewModel,
+    navController: androidx.navigation.NavController,
+): (() -> Unit)? = if (settingsViewModel.distributionPolicy.purchasesAvailable) {
+    { navController.navigate(PaywallEntryPoint.UPGRADE.route) { launchSingleTop = true } }
+} else {
+    null
 }

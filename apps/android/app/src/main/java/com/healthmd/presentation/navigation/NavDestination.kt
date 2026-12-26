@@ -52,6 +52,13 @@ object SubRoutes {
         "archive/day/$date" + lane?.let { "?lane=${Uri.encode(it)}" }.orEmpty()
     const val HISTORY = "history"
     const val CLINIC_ACCESS = "clinic-access"
+    /** Clinic invitation preview and join flow; the code comes from a link or a typed code. */
+    const val CLINIC_JOIN = "clinic-join?code={code}"
+    fun clinicJoin(code: String): String = "clinic-join?code=${Uri.encode(code)}"
+    /** The managed clinic export (locked or editable by the clinic's policy). */
+    const val CLINIC_MANAGED = "clinic-managed"
+    /** Sending / Sent / Couldn't send for a tapped clinic refresh request. */
+    const val CLINIC_SYNC = "clinic-sync"
     const val ONBOARDING = "onboarding"
     const val METRIC_SELECTION = "metric_selection"
     /** "<Metric> fields" for the current settings (#546). */

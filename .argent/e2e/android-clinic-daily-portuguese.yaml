@@ -1,0 +1,98 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-daily-portuguese: the clinic daily connection in Portuguese (Brazil): review,
+# Health Connect step, joined, Clinic access, the refresh request notification and an expired
+# invitation, all with the app language set to pt-BR. Notification copy is fixed and localized
+# by the app; the clinic supplies only its verified name.
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e on an
+# Android 13+ emulator (per-app language through healthmd-qa://clinic?op=locale). Synthetic
+# licensing only (fictional "Example Clinic").
+# Side effects: connected to Example Clinic with refresh requests on; the app language is set back
+# to the system language in cleanup.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  # An interrupted earlier run can leave the app in Portuguese.
+  - await: { visible: { text: { matches: '^(Settings|Configurações)$' } }, timeout: 20000 }
+  - echo: Set the app language to Portuguese (Brazil) and start with no clinic
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=locale&tag=pt-BR" }
+  - await: { visible: { text: 'locale: pt-BR' }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Done }
+  - await: { visible: { text: Configurações }, timeout: 15000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=reset" }
+  - await: { visible: { text: 'reset: done' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Configurações }, timeout: 15000 }
+
+  - echo: Review in Portuguese
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eeditable_0000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - assert: { visible: { text: Entrar em uma clínica } }
+  - assert: { visible: { text: Enviar seus dados de saúde à Example Clinic todos os dias } }
+  - assert: { visible: { text: 'Sono, ' } }
+  - assert: { visible: { text: 'Grátis, pago pela Example Clinic' } }
+  - assert: { visible: { text: intake.clinic.example, within: { id: clinic.row.sentTo } } }
+  - assert: { visible: { text: Concordar e continuar } }
+  - await: { idle: true }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
+  - assert: { visible: { text: Permita que o Health.md leia estes 5 tipos } }
+  - assert: { visible: { text: Continuar no Health Connect } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
+  - assert: { visible: { text: Você está conectado à Example Clinic } }
+  - tap: { text: Concluir }
+  - await: { visible: { text: Configurações }, timeout: 10000 }
+
+  - echo: Clinic access in Portuguese, then allow refresh requests
+  - tap: { text: Configurações }
+  - scroll-to: { target: { text: Acesso da clínica } }
+  - tap: { text: Acesso da clínica }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { text: Compartilhar com a Example Clinic } }
+  - assert: { visible: { text: Último envio } }
+  - assert: { visible: { text: Status } }
+  - tap: { id: clinic.refreshRequests }
+  - when: { visible: { text: { equals: Permitir } } }
+    steps:
+      - tap: { text: { equals: Permitir } }
+  - when: { visible: { text: { equals: Allow } } }
+    steps:
+      - tap: { text: { equals: Allow } }
+  - await: { visible: { id: clinic.refreshRequests, checked: true }, timeout: 15000 }
+  - assert: { visible: { text: Atualizar em segundo plano } }
+
+  - echo: A refresh request shows the fixed Portuguese notification
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=ring" }
+  - await: { visible: { text: 'ring: sent' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  # Coordinate swipe: the notification shade has no app element to target.
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.0, toX: 0.5, toY: 0.8, durationMs: 500 }
+  - await: { visible: { text: A Example Clinic está pedindo seus dados mais recentes }, timeout: 10000 }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+
+  - echo: An expired invitation in Portuguese
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eexpired_00000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.expired }, timeout: 15000 }
+  - assert: { visible: { text: Este convite expirou } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+shutdown:
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=locale&tag=system" }
+  - await: { visible: { text: 'locale: system' }, timeout: 15000 }
+  - tap: { text: Done }

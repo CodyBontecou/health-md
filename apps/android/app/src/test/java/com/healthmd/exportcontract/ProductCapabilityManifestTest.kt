@@ -41,6 +41,7 @@ class ProductCapabilityManifestTest {
         assertEquals(
             setOf(
                 "account.clinic-sync-requests",
+                "account.clinic-background-refresh",
                 "export.scheduled-receiver-coverage",
                 "core.shared-rust-profile-engine",
                 "destination.google-drive",
@@ -230,6 +231,7 @@ class ProductCapabilityManifestTest {
 
         val allCapabilities = sharedCapabilities + appleCapabilities + androidCapabilities + setOf(
             "account.clinic-sync-requests",
+            "account.clinic-background-refresh",
             "export.scheduled-receiver-coverage",
             "source.private-platform-database",
             "apple.ads-purchase-attribution",

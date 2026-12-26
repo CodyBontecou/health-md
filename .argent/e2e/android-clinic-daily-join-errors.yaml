@@ -1,0 +1,84 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-daily-join-errors: invitation links that cannot be joined, and declining
+# (design screens link_expired, link_used, link_pending; plus offline preview and Not now).
+# - expired / used: the licensing preview answers invitation_unavailable / invitation_used.
+# - unreachable: the preview cannot reach licensing; Try again is offered.
+# - Not now on the review creates nothing (no membership, no profile).
+# - almost connected: the preview worked but the redeem did not finish. The saved enrollment is
+#   retried (not a new invitation) once the synthetic service is back online.
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
+# licensing only (fictional "Example Clinic"); healthmd-qa://clinic switches the synthetic network.
+# Side effects: ends connected to Example Clinic after the pending retry; network back online.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=reset" }
+  - await: { visible: { text: 'reset: done' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Expired invitation. Expect "This invitation has expired", nothing shared
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eexpired_00000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.expired }, timeout: 15000 }
+  - assert: { visible: { text: This invitation has expired } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Used invitation. Expect "This invitation was already used"
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eused_000000000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.used }, timeout: 15000 }
+  - assert: { visible: { text: This invitation was already used } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Licensing unreachable. Expect the offline page with Try again
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eunreachable_0000000000000000000000000" }
+  - await: { visible: { id: clinic.join.offline }, timeout: 15000 }
+  - assert: { visible: { id: clinic.primary } }
+  - tap: { id: clinic.secondary }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Decline a valid invitation with Not now. Expect nothing created
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eeditable_0000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - tap: { id: clinic.notNow }
+  - await: { hidden: { id: clinic.join.review }, timeout: 10000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=network&mode=online" }
+  - await: { visible: { text: 'status: active=false sharing=false pending=false policy=none profile=false ended=false' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Redeem fails after the preview. Expect Almost connected, invitation saved
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eoffline_00000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.pending }, timeout: 15000 }
+  - assert: { visible: { text: Almost connected } }
+
+  - echo: Back online, Try again. Expect the saved enrollment to finish and the permission step
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=network&mode=online" }
+  - await: { visible: { text: 'network: online' }, timeout: 15000 }
+  - assert: { visible: { text: { matches: 'pending=true' } } }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.pending }, timeout: 10000 }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.permission }, timeout: 15000 }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
+  - tap: { id: clinic.primary }
+  - await: { visible: { text: Settings }, timeout: 10000 }

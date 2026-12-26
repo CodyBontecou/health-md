@@ -1,0 +1,163 @@
+package com.healthmd.testing.clinic
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import com.healthmd.data.billing.ClinicSponsorshipManager
+import com.healthmd.data.clinic.ClinicConnectionCoordinator
+import com.healthmd.data.clinicsync.ClinicSyncDoorbellManager
+import com.healthmd.data.clinicsync.EncryptedClinicSyncDoorbellStorage
+import com.healthmd.presentation.MainActivity
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
+
+/**
+ * E2E-only driver for the clinic daily connection. Argent cannot pass Android launch extras or
+ * receive FCM, so a test opens `healthmd-qa://clinic?op=…` (src/e2e/AndroidManifest.xml):
+ *
+ * - `op=reset`: leave any clinic (as Disconnect does), dismiss an ended notice, clear QA switches
+ *   and the app's notifications.
+ * - `op=seed&state=editable|locked|sharing-off|pending|ended`: reset, then reach that state through
+ *   the real join path with a synthetic code ([SyntheticClinicCodes]); `ended` then has the
+ *   synthetic service deny the refresh, as a clinic ending access does.
+ * - `op=network&mode=offline|online|deny`: the synthetic licensing service is unreachable,
+ *   reachable, or denies refresh (sponsorship ended).
+ * - `op=export&result=ok|fail`: the next clinic sends succeed or fail.
+ * - `op=ring`: the doorbell rings, as an FCM data message would (`onSyncRequestReceived`).
+ * - `op=tap`: the patient taps the request notification.
+ * - `op=locale&tag=pt-BR|system`: the app language (Android 13+ per-app locale), for the Portuguese test.
+ * - `op=purchase&unlocked=true|false`: the personal plan, so Settings can show clinic-sponsored access.
+ *
+ * Each op prints `<op>: <result>` and a `status:` line; "Done" returns to the app.
+ */
+@AndroidEntryPoint
+class ClinicQaActivity : ComponentActivity() {
+    @Inject lateinit var manager: ClinicSponsorshipManager
+    @Inject lateinit var connection: ClinicConnectionCoordinator
+    @Inject lateinit var doorbell: ClinicSyncDoorbellManager
+    @Inject lateinit var doorbellStorage: EncryptedClinicSyncDoorbellStorage
+    @Inject lateinit var synthetic: SyntheticClinicEnvironment
+    @Inject lateinit var settings: com.healthmd.domain.repository.SettingsRepository
+    @Inject lateinit var entitlements: com.healthmd.domain.repository.EntitlementRepository
+
+    private lateinit var column: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(48, 96, 48, 48) }
+        setContentView(column)
+        column.addView(Button(this).apply { text = "Done"; setOnClickListener { finish() } })
+        line("Clinic QA")
+        val data = intent?.data
+        val op = data?.getQueryParameter("op")
+        lifecycleScope.launch {
+            try {
+                when (op) {
+                    "reset" -> { reset(); line("reset: done") }
+                    "seed" -> seed(data.getQueryParameter("state").orEmpty())
+                    "network" -> network(data.getQueryParameter("mode").orEmpty())
+                    "export" -> {
+                        synthetic.exportFails = data.getQueryParameter("result") == "fail"
+                        line("export: ${if (synthetic.exportFails) "fail" else "ok"}")
+                    }
+                    "locale" -> {
+                        val tag = data.getQueryParameter("tag").orEmpty()
+                        val locales = if (tag == "system") android.os.LocaleList.getEmptyLocaleList()
+                        else android.os.LocaleList.forLanguageTags(tag)
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                            getSystemService(android.app.LocaleManager::class.java).applicationLocales = locales
+                            line("locale: $tag")
+                        } else line("error: per-app locale needs Android 13")
+                    }
+                    "purchase" -> {
+                        val unlocked = data.getQueryParameter("unlocked") == "true"
+                        settings.setPurchased(unlocked)
+                        entitlements.debugSetUnlocked(unlocked)
+                        line("purchase: $unlocked")
+                    }
+                    "ring" -> {
+                        val wakeId = doorbellStorage.load()?.wakeId
+                        if (wakeId == null) line("ring: no doorbell") else {
+                            doorbell.onSyncRequestReceived(wakeId)
+                            line("ring: sent")
+                        }
+                    }
+                    "tap" -> {
+                        val wakeId = doorbellStorage.load()?.wakeId
+                        if (wakeId == null) line("tap: no doorbell") else {
+                            startActivity(Intent(this@ClinicQaActivity, MainActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                                .putExtra(MainActivity.EXTRA_CLINIC_SYNC_WAKE_ID, wakeId))
+                            finish()
+                            return@launch
+                        }
+                    }
+                    else -> line("error: unknown op $op")
+                }
+            } catch (error: Exception) {
+                line("error: ${error.javaClass.simpleName}")
+            }
+            status()
+        }
+    }
+
+    private suspend fun reset() {
+        // Clinic notifications from an earlier run must not satisfy this run's checks.
+        getSystemService(android.app.NotificationManager::class.java).cancelAll()
+        doorbell.disable()
+        synthetic.resetFlags()
+        if (manager.status.value.hasMembership || manager.status.value.enrollmentPending) manager.disconnect()
+        connection.reconcile(manager.status.value)
+        manager.clearEnded()
+    }
+
+    private suspend fun seed(state: String) {
+        reset()
+        val kind = when (state) {
+            "editable", "sharing-off", "ended" -> SyntheticClinicCodes.EDITABLE
+            "locked" -> SyntheticClinicCodes.LOCKED
+            "pending" -> SyntheticClinicCodes.OFFLINE
+            else -> { line("error: unknown state $state"); return }
+        }
+        try {
+            manager.enroll(SyntheticClinicCodes.code(kind))
+        } catch (error: Exception) {
+            if (state != "pending") throw error
+        }
+        if (state != "pending") connection.agree()
+        when (state) {
+            "sharing-off" -> { manager.setSharingAuthorized(false); connection.reconcile(manager.status.value) }
+            "ended" -> {
+                synthetic.denyRefresh = true
+                manager.refresh()
+                connection.reconcile(manager.status.value)
+            }
+        }
+        line("seeded: $state")
+    }
+
+    private fun network(mode: String) {
+        when (mode) {
+            "offline" -> { synthetic.offline = true; synthetic.denyRefresh = false }
+            "online" -> { synthetic.offline = false; synthetic.denyRefresh = false }
+            "deny" -> { synthetic.offline = false; synthetic.denyRefresh = true }
+            else -> { line("error: unknown mode $mode"); return }
+        }
+        line("network: $mode")
+    }
+
+    private fun status() {
+        val s = manager.status.value
+        line("status: active=${s.active} sharing=${s.sharingAuthorized} pending=${s.enrollmentPending} " +
+            "policy=${s.policy?.policyVersion ?: "none"} profile=${s.managedProfileId != null} ended=${s.ended != null}")
+    }
+
+    private fun line(text: String) {
+        column.addView(TextView(this).apply { this.text = text; textSize = 18f })
+    }
+}

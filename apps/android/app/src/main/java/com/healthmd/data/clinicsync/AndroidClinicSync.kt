@@ -63,31 +63,55 @@ class AndroidClinicSyncNotifier @Inject constructor(
         return permitted && NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
-    override fun postRequest(wakeId: String) {
+    override fun postRequest(wakeId: String, clinicName: String?) {
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(MainActivity.EXTRA_CLINIC_SYNC_WAKE_ID, wakeId)
         val tap = PendingIntent.getActivity(context, REQUEST_NOTIFICATION_ID, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        post(REQUEST_NOTIFICATION_ID, context.getString(R.string.clinic_sync_request_body), tap)
-    }
-
-    override fun postResult(result: ClinicSyncExportResult) {
-        NotificationManagerCompat.from(context).cancel(REQUEST_NOTIFICATION_ID)
-        val body = when (result) {
-            ClinicSyncExportResult.SENT -> R.string.clinic_sync_result_sent
-            ClinicSyncExportResult.FAILED -> R.string.clinic_sync_result_failed
-            ClinicSyncExportResult.PROFILE_MISSING -> R.string.clinic_sync_result_profile_missing
+        if (clinicName == null) {
+            post(REQUEST_NOTIFICATION_ID, null, context.getString(R.string.clinic_sync_request_body), tap)
+        } else {
+            post(REQUEST_NOTIFICATION_ID, context.getString(R.string.clinic_connection_notify_request_title, clinicName),
+                context.getString(R.string.clinic_connection_notify_request_body), tap)
         }
-        post(RESULT_NOTIFICATION_ID, context.getString(body), null)
     }
 
-    private fun post(id: Int, body: String, tap: PendingIntent?) {
+    override fun postResult(result: ClinicSyncExportResult, clinicName: String?) {
+        NotificationManagerCompat.from(context).cancel(REQUEST_NOTIFICATION_ID)
+        if (clinicName == null) {
+            val body = when (result) {
+                ClinicSyncExportResult.SENT -> R.string.clinic_sync_result_sent
+                ClinicSyncExportResult.FAILED -> R.string.clinic_sync_result_failed
+                ClinicSyncExportResult.PROFILE_MISSING -> R.string.clinic_sync_result_profile_missing
+            }
+            post(RESULT_NOTIFICATION_ID, null, context.getString(body), null)
+            return
+        }
+        val (title, body) = when (result) {
+            ClinicSyncExportResult.SENT -> R.string.clinic_connection_notify_sent_title to R.string.clinic_connection_notify_sent_body
+            else -> R.string.clinic_connection_notify_failed_title to R.string.clinic_connection_notify_failed_body
+        }
+        post(RESULT_NOTIFICATION_ID, context.getString(title, clinicName), context.getString(body), openApp())
+    }
+
+    override fun postEnded(clinicName: String) {
+        post(ENDED_NOTIFICATION_ID, context.getString(R.string.clinic_connection_notify_ended_title, clinicName),
+            context.getString(R.string.clinic_connection_notify_ended_body), openApp())
+    }
+
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(context, RESULT_NOTIFICATION_ID,
+        Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra(MainActivity.EXTRA_OPEN_CLINIC_ACCESS, true),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun post(id: Int, title: String?, body: String, tap: PendingIntent?) {
         if (!canPostNotifications()) return
         ensureChannel(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_popup_sync)
-            .setContentTitle(context.getString(R.string.app_name))
+            .setContentTitle(title ?: context.getString(R.string.app_name))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -105,6 +129,8 @@ class AndroidClinicSyncNotifier @Inject constructor(
         const val CHANNEL_ID = "clinic_sync_requests"
         private const val REQUEST_NOTIFICATION_ID = 41_001
         private const val RESULT_NOTIFICATION_ID = 41_002
+        private const val ENDED_NOTIFICATION_ID = 41_003
+        internal const val BACKGROUND_NOTIFICATION_ID = 41_004
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -113,5 +139,53 @@ class AndroidClinicSyncNotifier @Inject constructor(
                     NotificationManager.IMPORTANCE_HIGH),
             )
         }
+    }
+}
+
+/** Android-only background refresh: a ring runs one expedited WorkManager job, nothing else. */
+class WorkManagerClinicBackgroundSyncScheduler @Inject constructor(
+    @ApplicationContext private val context: Context,
+) : ClinicBackgroundSyncScheduler {
+    override fun schedule(wakeId: String) {
+        val request = androidx.work.OneTimeWorkRequestBuilder<ClinicBackgroundSyncWorker>()
+            .setInputData(androidx.work.workDataOf(ClinicBackgroundSyncWorker.KEY_WAKE_ID to wakeId))
+            .setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            .build()
+        // Dedupe like the wake service: a second ring while one send runs is dropped.
+        androidx.work.WorkManager.getInstance(context)
+            .enqueueUniqueWork(ClinicBackgroundSyncWorker.WORK_NAME, androidx.work.ExistingWorkPolicy.KEEP, request)
+    }
+}
+
+@androidx.hilt.work.HiltWorker
+class ClinicBackgroundSyncWorker @dagger.assisted.AssistedInject constructor(
+    @dagger.assisted.Assisted context: Context,
+    @dagger.assisted.Assisted parameters: androidx.work.WorkerParameters,
+    private val doorbell: ClinicSyncDoorbellManager,
+) : androidx.work.CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        val wakeId = inputData.getString(KEY_WAKE_ID) ?: return Result.failure()
+        doorbell.runBackgroundSync(wakeId)
+        return Result.success()
+    }
+
+    override suspend fun getForegroundInfo(): androidx.work.ForegroundInfo {
+        AndroidClinicSyncNotifier.ensureChannel(applicationContext)
+        val notification = NotificationCompat.Builder(applicationContext, AndroidClinicSyncNotifier.CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_popup_sync)
+            .setContentTitle(applicationContext.getString(R.string.clinic_connection_sync_sending_title))
+            .setOngoing(true)
+            .build()
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            androidx.work.ForegroundInfo(AndroidClinicSyncNotifier.BACKGROUND_NOTIFICATION_ID, notification,
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            androidx.work.ForegroundInfo(AndroidClinicSyncNotifier.BACKGROUND_NOTIFICATION_ID, notification)
+        }
+    }
+
+    companion object {
+        const val KEY_WAKE_ID = "wakeId"
+        const val WORK_NAME = "clinic-background-sync"
     }
 }

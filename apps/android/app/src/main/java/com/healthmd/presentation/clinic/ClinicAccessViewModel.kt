@@ -3,9 +3,13 @@ package com.healthmd.presentation.clinic
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthmd.data.billing.ClinicSponsorshipManager
+import com.healthmd.data.clinic.ClinicConnectionCoordinator
+import com.healthmd.data.scheduler.ScheduledProfileEntryStore
+import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath
 import com.healthmd.data.scheduler.ScheduledProfileSnapshotFactory
 import com.healthmd.data.settings.ExportProfileCoordinator
 import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.domain.billing.ClinicDataType
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.repository.SettingsRepository
@@ -14,7 +18,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -26,9 +33,12 @@ class ClinicAccessViewModel @Inject constructor(
     private val snapshots: ScheduledProfileSnapshotFactory,
     entitlements: com.healthmd.domain.repository.EntitlementRepository,
     private val syncRequests: com.healthmd.data.clinicsync.ClinicSyncDoorbellManager,
+    private val connection: ClinicConnectionCoordinator,
+    entries: ScheduledProfileEntryStore,
 ) : ViewModel() {
     val syncRequestState = syncRequests.state
     val syncRequestsAvailable: Boolean get() = syncRequests.pushAvailable
+    val syncProgress = syncRequests.progress
 
     val status = manager.status
     val independentAccess = entitlements.isUnlocked
@@ -37,15 +47,67 @@ class ClinicAccessViewModel @Inject constructor(
     private val mutableError = MutableStateFlow(false)
     val error = mutableError.asStateFlow()
 
-    fun enroll(code: String) = run { manager.enroll(code.trim()) }
+    /** Name of the clinic the patient just disconnected from (the Disconnected screen). */
+    private val mutableDisconnected = MutableStateFlow<String?>(null)
+    val disconnected = mutableDisconnected.asStateFlow()
+
+    val lastSent = connection.lastSent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The managed profile's next daily send, or null while paused. */
+    val nextSend = combine(manager.status, entries.entries) { status, all ->
+        val entry = all.firstOrNull { it.profileId == status.managedProfileId && it.isEnabled } ?: return@combine null
+        ScheduledProfileOccurrenceMath.nextOccurrence(entry, System.currentTimeMillis())?.toEpochMilli()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     fun refresh() = run { manager.refresh() }
     fun resumeEnrollment() = run { manager.resumeEnrollment() }
-    fun disconnect() = run { manager.disconnect() }
-    fun setSharing(authorized: Boolean) = run { manager.setSharingAuthorized(authorized) }
-    fun setSyncRequests(enabled: Boolean) {
-        viewModelScope.launch { if (enabled) syncRequests.enable() else syncRequests.disable() }
+    fun disconnect() = run {
+        val name = manager.status.value.clinicName
+        syncRequests.disable()
+        manager.disconnect()
+        // The managed profile goes with the membership; local files and history stay.
+        connection.reconcile(manager.status.value)
+        mutableDisconnected.value = name ?: ""
     }
 
+    fun dismissDisconnected() { mutableDisconnected.value = null }
+
+    fun dismissEnded() = run { manager.clearEnded() }
+
+    /** Sharing on asks for consent again (bound to the current grant and policy); off pauses the profile. */
+    fun setSharing(authorized: Boolean) = run {
+        manager.setSharingAuthorized(authorized)
+        connection.reconcile(manager.status.value)
+    }
+
+    fun setSyncRequests(enabled: Boolean) {
+        viewModelScope.launch {
+            if (enabled) syncRequests.enable() else {
+                syncRequests.disable()
+                runCatching { manager.setBackgroundRefresh(false) }
+            }
+        }
+    }
+
+    fun setBackgroundRefresh(enabled: Boolean) = run { manager.setBackgroundRefresh(enabled) }
+
+    /** Patient choices: only when the policy allows; types can be turned off, never added. */
+    fun setTypeEnabled(type: ClinicDataType, enabled: Boolean) = run {
+        val current = manager.status.value.choices
+        val disabled = if (enabled) current.disabled - type else current.disabled + type
+        manager.setChoices(current.copy(disabled = disabled))
+        connection.reconcile(manager.status.value)
+    }
+
+    fun setSendAt(hour: Int, minute: Int) = run {
+        manager.setChoices(manager.status.value.choices.copy(sendAt = "%02d:%02d".format(hour, minute)))
+        connection.reconcile(manager.status.value)
+    }
+
+    fun retrySync() { viewModelScope.launch { syncRequests.retry() } }
+    fun clearSyncProgress() = syncRequests.clearProgress()
+
+    /** v1 clinics without a signed policy: the patient's own "Use clinic destination" profile. */
     fun useDestination(uploadToken: String, onDone: () -> Unit) = run {
         val state = status.value
         val endpoint = checkNotNull(state.endpoint)

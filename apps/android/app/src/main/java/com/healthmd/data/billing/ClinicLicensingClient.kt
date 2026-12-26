@@ -32,6 +32,9 @@ data class ClinicLicensingConfiguration(
     }
 
     fun verifier() = ClinicGrantVerifier(issuer, audience, trustedKeys)
+
+    /** Policies use the grant issuer and keys with their own audience (`healthmd-clinic-policy`). */
+    fun policyVerifier() = com.healthmd.domain.billing.ClinicPolicyVerifier(issuer, trustedKeys)
 }
 
 @Serializable
@@ -40,13 +43,31 @@ data class ClinicLicensingReply(
     val clinicName: String,
     val sponsorshipID: String,
     val refreshToken: String? = null,
+    /** Revision 2: the signed clinic policy (`p1`); absent from older services. */
+    val policy: String? = null,
 )
 
-class ClinicLicensingException(val inactive: Boolean) : Exception(
-    if (inactive) "sponsorship_inactive" else "licensing_unavailable",
+/** `POST /v2/invitations/preview`: what the patient sees before agreeing. Creates nothing. */
+@Serializable
+data class ClinicPreviewReply(
+    val clinicName: String,
+    val expiresAtMilliseconds: Long,
+    val policy: String? = null,
+    /** Display only: the endpoint that counts is the one in the signed grant. */
+    val endpointHost: String? = null,
+)
+
+/**
+ * [inactive] marks a definitive licensing denial (clears recovery proof); [denial] names it:
+ * `invitation_used`, `invitation_unavailable`, `sponsorship_inactive` or `unauthorized`.
+ */
+class ClinicLicensingException(val inactive: Boolean, val denial: String? = null) : Exception(
+    denial ?: if (inactive) "sponsorship_inactive" else "licensing_unavailable",
 )
 
 interface ClinicLicensingAPI {
+    /** Display-only invitation preview; never redeems. */
+    suspend fun preview(code: String): ClinicPreviewReply = throw ClinicLicensingException(false)
     suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply
     suspend fun refresh(token: String, installationID: String): ClinicLicensingReply
     suspend fun disconnect(token: String, installationID: String)
@@ -59,7 +80,13 @@ class ClinicLicensingClient internal constructor(
         .callTimeout(15, TimeUnit.SECONDS).build(),
     private val requestTimeoutMilliseconds: Long = 15_000,
 ) : ClinicLicensingAPI {
-    private val json = Json { ignoreUnknownKeys = false }
+    // Replies may gain fields (revision 2 added `policy`); requests stay exact.
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override suspend fun preview(code: String): ClinicPreviewReply {
+        require(code.matches(Regex("[A-Za-z0-9_-]{32,128}")))
+        return json.decodeFromString(post("v2/invitations/preview", mapOf("invitationCode" to code)))
+    }
 
     override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply =
         json.decodeFromString(post("v2/invitations/redeem", mapOf("invitationCode" to code, "installationID" to installationID, "enrollmentSecret" to enrollmentSecret)))
@@ -103,8 +130,8 @@ class ClinicLicensingClient internal constructor(
                                     val denial = runCatching { json.decodeFromString<Map<String, String>>(text) }.getOrNull()
                                     val code = denial?.takeIf { value -> value.size == 1 }?.get("error")
                                     if ((it.code == 401 && code == "unauthorized") ||
-                                        (it.code == 403 && code in setOf("invitation_unavailable", "sponsorship_inactive")))
-                                        throw ClinicLicensingException(true)
+                                        (it.code == 403 && code in setOf("invitation_used", "invitation_unavailable", "sponsorship_inactive")))
+                                        throw ClinicLicensingException(true, code)
                                     if (!it.isSuccessful) throw ClinicLicensingException(false)
                                     text
                                 }

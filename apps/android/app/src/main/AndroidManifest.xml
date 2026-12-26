@@ -128,6 +128,29 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Clinic invitation links (daily-connection contract). Disabled unless the build turns
+             clinic access on (manifest placeholder clinicLinksEnabled), so release builds neither
+             claim the links nor ask Android to verify healthmd.app. The code travels in the custom
+             scheme's query or the https link's fragment; opening a link only shows the preview. -->
+        <activity-alias
+            android:name=".presentation.ClinicInvitationLinks"
+            android:enabled="${clinicLinksEnabled}"
+            android:exported="true"
+            android:targetActivity=".presentation.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthmd" android:host="clinic" android:path="/join" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="healthmd.app" android:pathPrefix="/c/" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Shared permission/setup flow for all Health.md home-screen widgets. -->
         <activity
             android:name=".widget.setup.WidgetSetupActivity"

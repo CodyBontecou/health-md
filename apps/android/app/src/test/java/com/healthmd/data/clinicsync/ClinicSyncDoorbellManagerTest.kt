@@ -59,9 +59,10 @@ class ClinicSyncDoorbellManagerTest {
     private class Notifier(var allowed: Boolean = true) : ClinicSyncNotifier {
         val requests = mutableListOf<String>()
         val results = mutableListOf<ClinicSyncExportResult>()
+        val names = mutableListOf<String?>()
         override fun canPostNotifications() = allowed
-        override fun postRequest(wakeId: String) { requests += wakeId }
-        override fun postResult(result: ClinicSyncExportResult) { results += result }
+        override fun postRequest(wakeId: String, clinicName: String?) { requests += wakeId; names += clinicName }
+        override fun postResult(result: ClinicSyncExportResult, clinicName: String?) { results += result; names += clinicName }
     }
 
     private val storage = Storage()
@@ -70,17 +71,24 @@ class ClinicSyncDoorbellManagerTest {
     private val push = Push()
     private val notifier = Notifier()
     private val exports = mutableListOf<String>()
+    private val backgroundRuns = mutableListOf<String>()
+    private var exportResult = ClinicSyncExportResult.SENT
 
     private fun manager(available: Boolean = true) = ClinicSyncDoorbellManager(
         { status }, storage, wake, sender, if (available) push else Push(available = false),
         object : ClinicSyncExportLauncher {
             override suspend fun exportClinicProfile(endpoint: String): ClinicSyncExportResult {
                 exports += endpoint
-                return ClinicSyncExportResult.SENT
+                return exportResult
             }
         }, notifier,
         { ByteArray(32) { 9 } },
+        { wakeId -> backgroundRuns += wakeId },
+        { 42L },
     )
+
+    private fun policy(refreshRequests: Boolean) = com.healthmd.domain.billing.ClinicPolicy("example-clinic", "primary", 1,
+        listOf(com.healthmd.domain.billing.ClinicDataType.STEPS), "07:00", true, refreshRequests, "en")
 
     private fun fixture(): JsonObject = Json.parseToJsonElement(
         generateSequence(File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
@@ -195,5 +203,63 @@ class ClinicSyncDoorbellManagerTest {
         assertEquals(wakeId, ClinicSyncDoorbellMessages.requestedWakeId(data))
         assertNull(ClinicSyncDoorbellMessages.requestedWakeId(mapOf("kind" to "other", "wakeId" to wakeId)))
         assertEquals(key, Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { 9 }))
+    }
+
+    @Test fun backgroundRefreshRunsWithoutATapOnlyWhenThePatientAndPolicyAllowIt() = runTest {
+        val manager = manager()
+        manager.enable()
+        status = status.copy(policy = policy(refreshRequests = true), backgroundRefresh = false)
+        manager.onSyncRequestReceived("wake-0123456789abcdef")
+        assertEquals(listOf("wake-0123456789abcdef"), notifier.requests)
+        assertTrue(backgroundRuns.isEmpty())
+
+        status = status.copy(backgroundRefresh = true)
+        manager.onSyncRequestReceived("wake-0123456789abcdef")
+        assertEquals(listOf("wake-0123456789abcdef"), backgroundRuns)
+        assertEquals(1, notifier.requests.size)
+
+        assertEquals(ClinicSyncExportResult.SENT, manager.runBackgroundSync("wake-0123456789abcdef"))
+        assertEquals(listOf(endpoint), exports)
+        assertEquals(listOf(ClinicSyncExportResult.SENT), notifier.results)
+        assertEquals("Example clinic", notifier.names.last())
+        // A background send never drives the foreground progress screens.
+        assertEquals(ClinicSyncProgress.Idle, manager.progress.value)
+    }
+
+    @Test fun backgroundRunReauthorizesLikeATap() = runTest {
+        val manager = manager()
+        manager.enable()
+        status = status.copy(policy = policy(refreshRequests = true), backgroundRefresh = true, sharingAuthorized = false)
+        assertEquals(ClinicSyncExportResult.FAILED, manager.runBackgroundSync("wake-0123456789abcdef"))
+        assertTrue(exports.isEmpty())
+        assertNull(storage.doorbell)
+        // The patient turned background off between ring and run: it falls back to the tap notification.
+        val other = manager()
+        status = status.copy(sharingAuthorized = true, backgroundRefresh = false)
+        other.enable()
+        assertEquals(ClinicSyncExportResult.FAILED, other.runBackgroundSync("wake-0123456789abcdef"))
+        assertTrue(exports.isEmpty())
+        assertEquals(listOf("wake-0123456789abcdef"), notifier.requests)
+    }
+
+    @Test fun policyWithoutRefreshRequestsRevokesTheDoorbell() = runTest {
+        val manager = manager()
+        manager.enable()
+        manager.reconcile(status.copy(policy = policy(refreshRequests = false)))
+        assertNull(storage.doorbell)
+        assertEquals(ClinicSyncState.Disabled, manager.state.value)
+    }
+
+    @Test fun tappedSendReportsProgressAndRetryRunsAgain() = runTest {
+        val manager = manager()
+        manager.enable()
+        exportResult = ClinicSyncExportResult.FAILED
+        manager.handleSyncRequestTap("wake-0123456789abcdef")
+        assertEquals(ClinicSyncProgress.Failed(ClinicSyncExportResult.FAILED), manager.progress.value)
+        exportResult = ClinicSyncExportResult.SENT
+        manager.retry()
+        assertEquals(ClinicSyncProgress.Sent(42L), manager.progress.value)
+        manager.clearProgress()
+        assertEquals(ClinicSyncProgress.Idle, manager.progress.value)
     }
 }
