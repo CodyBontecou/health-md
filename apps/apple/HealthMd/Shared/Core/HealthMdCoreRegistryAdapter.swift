@@ -22,7 +22,7 @@ enum HealthMdCoreRegistryAdapter {
         guard snapshot.profileId == "apple_health_data_v8",
               snapshot.publicProfileId == "apple-v8",
               snapshot.publicSchema == HealthMdExportSchema.identifier,
-              snapshot.publicSchemaVersion == UInt32(HealthMdExportSchema.version),
+              snapshot.publicSchemaVersion == UInt32(HealthMdExportSchema.appleV8Version),
               snapshot.registryVersion == 1,
               snapshot.profileRevision == 1,
               snapshot.registrySha256 == HealthMetrics.registrySHA256,

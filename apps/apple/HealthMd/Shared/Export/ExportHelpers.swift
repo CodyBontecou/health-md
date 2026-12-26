@@ -36,7 +36,7 @@ extension ExportDataSnapshot {
             appendFrontmatterField(key: "schema_version", value: "\(AppleDetailExpansionSchema.version)", to: &lines)
             appendFrontmatterField(key: "schema_profile", value: AppleDetailExpansionSchema.profile, to: &lines)
         } else {
-            appendFrontmatterField(key: "schema_version", value: "\(HealthMdExportSchema.version)", to: &lines)
+            appendFrontmatterField(key: "schema_version", value: "\(dailySchemaVersion)", to: &lines)
         }
         lines.append("time_context:")
         lines.append("  calendar_timezone: \(timeContext.calendarTimeZoneIdentifier)")

@@ -453,7 +453,7 @@ struct APIExportClient {
             exportedAt: exportedAt,
             connectedAppsEnabled: connectedAppsEnabled ?? ConnectedAppsFeature.isEnabled,
             calendarTimeZone: settings.exportTimeZoneOverride ?? .current,
-            dailyRecordsUseAppleV12: try dailyRecordsUseAppleV12(records)
+            dailyRecordIdentity: try dailyRecordIdentity(records)
         )
     }
 
@@ -503,12 +503,38 @@ struct APIExportClient {
         }
     }
 
+    /// The version and profile an envelope declares for its Night begins daily records.
+    struct DailyRecordIdentity: Hashable {
+        let schemaVersion: Int
+        let schemaProfile: String?
+
+        static let current = Self(schemaVersion: HealthMdExportSchema.version, schemaProfile: nil)
+        static let appleV8 = Self(schemaVersion: HealthMdExportSchema.appleV8Version, schemaProfile: nil)
+        static let appleV12 = Self(
+            schemaVersion: AppleDetailExpansionSchema.version,
+            schemaProfile: AppleDetailExpansionSchema.profile
+        )
+
+        init(schemaVersion: Int, schemaProfile: String?) {
+            self.schemaVersion = schemaVersion
+            self.schemaProfile = schemaProfile
+        }
+
+        init(_ record: HealthData) {
+            self = record.exportsAppleV12DetailExpansion
+                ? .appleV12 : Self(schemaVersion: record.dailySchemaVersion, schemaProfile: nil)
+        }
+    }
+
     /// One envelope declares one daily-record identity. Every record of an operation shares
     /// the sanitized detail policy, so a mixed batch is an invalid payload rather than a guess.
-    static func dailyRecordsUseAppleV12(_ records: [HealthData]) throws -> Bool {
-        let flags = Set(records.map(\.exportsAppleV12DetailExpansion))
-        guard flags.count <= 1 else { throw APIExportClientError.invalidPayload }
-        return flags.first ?? false
+    static func dailyRecordIdentity(
+        _ records: [HealthData],
+        whenEmpty emptyIdentity: DailyRecordIdentity = .current
+    ) throws -> DailyRecordIdentity {
+        let identities = Set(records.map(DailyRecordIdentity.init))
+        guard identities.count <= 1 else { throw APIExportClientError.invalidPayload }
+        return identities.first ?? emptyIdentity
     }
 
     private enum EnvelopeSegment {
@@ -542,7 +568,7 @@ struct APIExportClient {
         exportedAt: Date,
         connectedAppsEnabled: Bool,
         calendarTimeZone: TimeZone = .current,
-        dailyRecordsUseAppleV12: Bool = false
+        dailyRecordIdentity: DailyRecordIdentity = .current
     ) throws -> Data {
         let segments = try envelopeSegments(
             recordValues: recordData.map { [.data($0)] },
@@ -553,7 +579,7 @@ struct APIExportClient {
             exportedAt: exportedAt,
             connectedAppsEnabled: connectedAppsEnabled,
             calendarTimeZone: calendarTimeZone,
-            dailyRecordsUseAppleV12: dailyRecordsUseAppleV12
+            dailyRecordIdentity: dailyRecordIdentity
         )
         let byteCount = try exactByteCount(segments)
         let sink = MemoryExportByteSink(
@@ -577,7 +603,7 @@ struct APIExportClient {
         calendarTimeZone: TimeZone = .current,
         directoryURL: URL,
         captureContext: AppleSleepCaptureContext? = nil,
-        dailyRecordsUseAppleV12: Bool = false
+        dailyRecordIdentity: DailyRecordIdentity = .current
     ) throws -> ExportArtifactFile {
         let segments = try envelopeSegments(
             recordValues: recordArtifacts.map { [.file($0)] },
@@ -589,7 +615,7 @@ struct APIExportClient {
             connectedAppsEnabled: connectedAppsEnabled,
             calendarTimeZone: calendarTimeZone,
             captureContext: captureContext,
-            dailyRecordsUseAppleV12: dailyRecordsUseAppleV12
+            dailyRecordIdentity: dailyRecordIdentity
         )
         return try ExportArtifactIO.renderTemporary(
             in: directoryURL,
@@ -634,7 +660,7 @@ struct APIExportClient {
         connectedAppsEnabled: Bool,
         calendarTimeZone: TimeZone = .current,
         captureContext: AppleSleepCaptureContext? = nil,
-        dailyRecordsUseAppleV12: Bool = false
+        dailyRecordIdentity: DailyRecordIdentity = .current
     ) throws -> Int {
         try exactByteCount(envelopeSegments(
             recordValues: recordArtifacts.map { [.file($0)] },
@@ -646,7 +672,7 @@ struct APIExportClient {
             connectedAppsEnabled: connectedAppsEnabled,
             calendarTimeZone: calendarTimeZone,
             captureContext: captureContext,
-            dailyRecordsUseAppleV12: dailyRecordsUseAppleV12
+            dailyRecordIdentity: dailyRecordIdentity
         ))
     }
 
@@ -661,7 +687,7 @@ struct APIExportClient {
         connectedAppsEnabled: Bool,
         calendarTimeZone: TimeZone,
         captureContext: AppleSleepCaptureContext? = nil,
-        dailyRecordsUseAppleV12: Bool = false
+        dailyRecordIdentity: DailyRecordIdentity = .current
     ) throws -> [EnvelopeSegment] {
         func scalar(_ value: String) throws -> [EnvelopeSegment] {
             [.data(try makeJSONData(from: value))]
@@ -702,11 +728,10 @@ struct APIExportClient {
             }
         }
         // apple-v12 is a Night begins successor; it never shares an envelope with apple-v11.
-        if dailyRecordsUseAppleV12, captureContext != nil {
+        if dailyRecordIdentity == .appleV12, captureContext != nil {
             throw APIExportClientError.invalidPayload
         }
-        let dailyRecordSchemaVersion = captureContext != nil ? 11
-            : dailyRecordsUseAppleV12 ? AppleDetailExpansionSchema.version : HealthMdExportSchema.version
+        let dailyRecordSchemaVersion = captureContext != nil ? 11 : dailyRecordIdentity.schemaVersion
         let dateRange = try object([
             ("start", try scalar(dayString(from: dateRangeStart, timeZone: calendarTimeZone))),
             ("end", try scalar(dayString(from: dateRangeEnd, timeZone: calendarTimeZone)))
@@ -723,8 +748,8 @@ struct APIExportClient {
             ("records", array(recordValues)),
             ("failed_date_details", array(failedDateData.map { [.data($0)] }))
         ]
-        if dailyRecordsUseAppleV12 {
-            members.append(("daily_record_schema_profile", try scalar(AppleDetailExpansionSchema.profile)))
+        if let profile = dailyRecordIdentity.schemaProfile {
+            members.append(("daily_record_schema_profile", try scalar(profile)))
         }
         if let captureContext {
             members.append(("daily_record_schema_profile", try scalar("apple-v11")))

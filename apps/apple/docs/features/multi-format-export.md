@@ -9,7 +9,7 @@
 
 ## What it does
 
-One export action can write Markdown, Obsidian Bases, JSON, and CSV for every selected date. All use schema v8 Apple summaries, optional typed provider data, and the same selected metrics, but each has a deliberate role:
+One export action can write Markdown, Obsidian Bases, JSON, and CSV for every selected date. All use schema v13 Apple summaries, optional typed provider data, and the same selected metrics, but each has a deliberate role:
 
 | Format | Role |
 |---|---|
@@ -62,7 +62,7 @@ Enable **Zip Export Files** (an automation's Formats page, or Automations › Al
 - Use Markdown + JSON for readable notes plus source-complete backup.
 - Use Bases + CSV for Obsidian dashboards plus table ingestion.
 - Keep both JSON and CSV only when downstream workflows need both representations.
-- Update v5/v6/v7 consumers before mixing v8 output; parsers should branch by schema version and nested provider schema.
+- Update v5 through v8 consumers before mixing v13 output; parsers should branch by schema version and nested provider schema.
 - Treat non-Markdown outputs as regenerated files.
 
 ## Troubleshooting

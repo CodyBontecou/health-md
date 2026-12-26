@@ -13,22 +13,30 @@ import Foundation
 
 nonisolated enum HealthMdExportSchema {
     static let identifier = "healthmd.health_data"
-    static let version = 8
+    /// apple-v13: apple-v8 plus optional per-workout Workout Effort fields. Versions 9-12 are
+    /// reserved or belong to separately versioned profiles.
+    static let version = 13
+    /// The shipped apple-v8 grammar. Daily and scoped notes, raw CLI results, calendar roll-ups,
+    /// query-context provenance and the Rust Apple renderer stay on it, and v8 files stay readable.
+    static let appleV8Version = 8
     static let dataDictionaryFilename = "_healthmd_data_dictionary.json"
 }
 
 /// Apple-only Night begins successor of apple-v8 that adds per-category `detailSamples`.
 /// Selected only by an explicit per-category `detailed` override (see
 /// `AppleExportDetailPolicy.selectsAppleV12`). Native-writer-only: daily notes, scoped notes,
-/// rollups and the data dictionary keep `HealthMdExportSchema.version`.
+/// and roll-ups stay apple-v8, and the data dictionary keeps `HealthMdExportSchema.version`.
 nonisolated enum AppleDetailExpansionSchema {
     static let version = 12
     static let profile = "apple-v12"
 
-    /// Strict daily-record identity check shared by connected/API/CLI receivers: apple-v8
-    /// (no profile) or apple-v12. Every other version, including apple-v11, is rejected here.
+    /// Strict daily-record identity check shared by connected/API/CLI receivers: the
+    /// current version or apple-v8 from older apps (no profile), or apple-v12. Every other
+    /// version, including apple-v11, is rejected here.
     static func isAcceptedNightBeginsDailyIdentity(schemaVersion: Int?, schemaProfile: String?) -> Bool {
-        if schemaVersion == HealthMdExportSchema.version { return schemaProfile == nil }
+        if schemaVersion == HealthMdExportSchema.version || schemaVersion == HealthMdExportSchema.appleV8Version {
+            return schemaProfile == nil
+        }
         return schemaVersion == Self.version && schemaProfile == Self.profile
     }
 }

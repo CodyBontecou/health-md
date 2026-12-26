@@ -8,7 +8,7 @@ extension RollupDataSnapshot {
         lines.append("---")
         lines.append("schema: \(HealthRollupExportSchema.identifier)")
         let schemaVersion = period == .range
-            ? HealthRollupExportSchema.currentVersion : HealthMdExportSchema.version
+            ? HealthRollupExportSchema.currentVersion : HealthMdExportSchema.appleV8Version
         lines.append("schema_version: \(schemaVersion)")
         lines.append("type: health_rollup")
         lines.append("rollup_period: \(period.rawValue)")

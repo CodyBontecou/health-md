@@ -2448,7 +2448,7 @@ final class MacCorpusExportSessionManagerTests: XCTestCase {
         let days = try XCTUnwrap(object["days"] as? [[String: Any]])
         let healthData = try XCTUnwrap(days.first?["health_data"] as? [String: Any])
         XCTAssertEqual(healthData["schema"] as? String, HealthMdExportSchema.identifier)
-        XCTAssertEqual(healthData["schema_version"] as? Int, HealthMdExportSchema.version)
+        XCTAssertEqual(healthData["schema_version"] as? Int, HealthMdExportSchema.appleV8Version)
         XCTAssertEqual(
             (healthData["healthkit_record_archive"] as? [String: Any])?["schema"] as? String,
             HealthKitRecordArchive.canonicalSchemaIdentifier

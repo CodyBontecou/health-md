@@ -7,7 +7,7 @@ description: "수집되는 항목은 변경하지 않고 출력 형식을 제어
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>기본값입니다. 하루에 파일 하나를 생성합니다. 선택 사항인 YAML 프론트매터와 카테고리별 제목 섹션으로 구성됩니다.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Obsidian의 <a href="https://help.obsidian.md/Plugins/Bases">Bases</a> 플러그인에 최적화된 구조화된 프론트매터를 사용하는 Markdown입니다. 숫자 속성은 숫자로, 날짜는 날짜로 유지됩니다.</p></div>
-<div class="option"><strong>JSON</strong><p>하루에 JSON 파일 하나를 생성합니다. 무손실 건강 기록이 활성화된 경우 Apple 스키마 v8 일일 요약에 기준 <code>healthmd.healthkit_records</code> v1 아카이브를 포함할 수 있습니다.</p></div>
+<div class="option"><strong>JSON</strong><p>하루에 JSON 파일 하나를 생성합니다. 무손실 건강 기록이 활성화된 경우 Apple 스키마 v13 일일 요약에 기준 <code>healthmd.healthkit_records</code> v1 아카이브를 포함할 수 있습니다.</p></div>
 <div class="option"><strong>CSV</strong><p><code>Date,Category,Metric,Value,Unit,Timestamp</code> 헤더를 사용하는 CSV 파일을 하루에 하나 생성합니다. 호환성 요약 행은 필드 5개로 구성되며 타임스탬프 열을 생략합니다. 타임스탬프가 있는 행과 정규 레코드 행은 필드 6개를 모두 포함합니다.</p></div>
 </div>
 

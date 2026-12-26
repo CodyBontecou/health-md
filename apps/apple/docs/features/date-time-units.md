@@ -9,7 +9,7 @@
 
 ## What it does
 
-Date/Time settings control human-readable formatting. Unit settings control Markdown prose and display strings. Structured schema v8 summaries, typed provider sections, and canonical records use stable units independent of the Metric/Imperial display preference. The exhaustive field and unit contract is in [Daily records](../reference/daily-records.md).
+Date/Time settings control human-readable formatting. Unit settings control Markdown prose and display strings. Structured schema v13 summaries, typed provider sections, and canonical records use stable units independent of the Metric/Imperial display preference. The exhaustive field and unit contract is in [Daily records](../reference/daily-records.md).
 
 ## Setup
 
@@ -24,7 +24,7 @@ Date/Time settings control human-readable formatting. Unit settings control Mark
 
 ## Two time contexts
 
-Every daily v8 record carries:
+Every daily v13 record carries:
 
 ```yaml
 time_context:
@@ -43,7 +43,7 @@ Canonical day ownership uses source start time in the half-open captured calenda
 
 - Frontmatter/Bases values and their `units` map are canonical.
 - JSON summaries and canonical quantity payloads are canonical.
-- CSV uses canonical `Unit` values. In schema v8, extended cycling, vitamin, mineral, reproductive, and other summary rows resolve those values from the production data dictionary.
+- CSV uses canonical `Unit` values. In schema v13, extended cycling, vitamin, mineral, reproductive, and other summary rows resolve those values from the production data dictionary.
 - Markdown prose may use selected display units.
 - Explicit suffixes are authoritative: `weight_kg`, `height_m`, `water_l`, `walking_running_km`, and `walking_running_mi`.
 
@@ -81,7 +81,7 @@ The corresponding structured values remain stable.
 | Record crosses midnight | Raw dates are intentionally unclipped | Use start-time ownership and retain full end time. |
 | Sleep appears on a different raw day | Summary uses compatibility noon-to-noon behavior (or the user-selected wake-up-date attribution) | Use canonical ownership for source records. |
 | Summary/dictionary shows `µg` while a canonical source payload shows `mcg` | Both denote the reviewed microgram scale in their respective layers | Trust each exported unit; do not rescale either to `mg`. |
-| Old files use older units | Existing files are immutable historical output | Re-export under schema v8. |
+| Old files use older units | Existing files are immutable historical output | Re-export under schema v13. |
 | Filename date did not change | Filename placeholders are separate | Update the filename template. |
 
 ## Video outline

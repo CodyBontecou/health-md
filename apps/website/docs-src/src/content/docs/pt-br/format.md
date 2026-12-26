@@ -7,7 +7,7 @@ description: "Controle a formatação da saída sem alterar o que é coletado. E
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>Padrão. Um arquivo por dia. Frontmatter YAML opcional e seções com títulos por categoria.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Markdown com frontmatter estruturado e otimizado para o plugin <a href="https://help.obsidian.md/Plugins/Bases">Bases</a> do Obsidian. Propriedades numéricas continuam numéricas e datas continuam sendo datas.</p></div>
-<div class="option"><strong>JSON</strong><p>Um arquivo JSON por dia. Resumos diários Apple do schema v8 podem incorporar o arquivo oficial <code>healthmd.healthkit_records</code> v1 quando os registros de saúde sem perdas estão ativados.</p></div>
+<div class="option"><strong>JSON</strong><p>Um arquivo JSON por dia. Resumos diários Apple do schema v13 podem incorporar o arquivo oficial <code>healthmd.healthkit_records</code> v1 quando os registros de saúde sem perdas estão ativados.</p></div>
 <div class="option"><strong>CSV</strong><p>Um arquivo CSV por dia com o cabeçalho <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Linhas de resumo de compatibilidade contêm cinco campos e omitem a coluna de data e hora; linhas com data e hora e linhas de registros canônicos contêm os seis campos.</p></div>
 </div>
 

@@ -27,7 +27,7 @@ description: Exporteer gegevens uit Apple Health of Health Connect, verbind het 
 <div class="reference-stats">
 <div><strong>21</strong><span>gebundelde MCP-tools voor de Mac</span></div>
 <div><strong>4</strong><span>exportformaten</span></div>
-<div><strong>v8</strong><span>openbaar Apple-exportschema</span></div>
+<div><strong>v13</strong><span>openbaar Apple-exportschema</span></div>
 <div><strong>0</strong><span>vereiste overdrachten via een Health.md-cloud</span></div>
 </div>
 
@@ -78,7 +78,7 @@ Een gereed resultaat van `doctor` gebruikt het schema `healthmd.cli_doctor` en b
   <a href="/nl/docs/reference/"><span>Contractoverzicht</span>Exportreferentie: bekijk schema's, meetwaarden, formaten, records en interoperabiliteitsfixtures.</a>
   <a href="/nl/docs/reference/api-and-cli/"><span>Automatisering</span>API- &amp; CLI-contracten: bekijk enveloppen, routes, afsluitgedrag en gegenereerde voorbeelden.</a>
   <a href="/nl/docs/reference/evidence-packets/"><span>Agentresultaten</span>Queries &amp; bewijs: getypeerde waarden, dekking, ontbrekende gegevens, bewerkingen en deterministische identiteiten.</a>
-  <a href="/nl/docs/reference/daily-records/"><span>Schema v8</span>Dagrecords: begrijp het openbare brondocument en de eigendomsregels.</a>
+  <a href="/nl/docs/reference/daily-records/"><span>Schema v13</span>Dagrecords: begrijp het openbare brondocument en de eigendomsregels.</a>
   <a href="/nl/docs/shared-metric-registry/"><span>Terminologie</span>Meetwaarderegister: gebruik stabiele platformonafhankelijke meetwaarde-ID's, categorieën, eenheden en profielmetadata.</a>
   <a href="/nl/docs/reference/generated/"><span>Machineleesbaar</span>Gegenereerde artefacten: open canonieke velden, fixtures, berichtinventarissen en CLI-contracten.</a>
 </div>

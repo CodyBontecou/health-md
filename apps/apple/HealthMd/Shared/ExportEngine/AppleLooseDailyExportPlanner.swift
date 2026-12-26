@@ -531,7 +531,10 @@ final class AppleLooseDailyExportPlanner: AppleLooseDailyRangeExportPlanning {
             identifier: calendarTimeZoneIdentifier
         )
         let preparedExports = try orderedRecords.map { record in
-            guard wakeDateContext != nil else { return record.preparedExport(settings: frozenSettings) }
+            guard wakeDateContext != nil else {
+                // This engine writes the pinned apple-v8 profile, never the current native schema.
+                return record.shippedReaderProjection().preparedExport(settings: frozenSettings)
+            }
             var selected = record.filtered(by: frozenSettings.metricSelection)
             // With every mood field off in Format → Custom the entries are not authorized: leave the
             // entry view out of every format rather than failing (#353). Summaries keep their source.

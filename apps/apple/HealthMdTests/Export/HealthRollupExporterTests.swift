@@ -131,12 +131,12 @@ final class HealthRollupExporterTests: XCTestCase {
         XCTAssertEqual(request.calendarTimeZoneIdentifier, "America/Los_Angeles")
     }
 
-    func testWHOOPRemainsInDailyV8ButIsExcludedFromRangeV9() throws {
+    func testWHOOPRemainsInDailyRecordButIsExcludedFromRangeV9() throws {
         let settings = HealthRollupTestSettings.make()
         settings.generateRangeSummary = true
         let day = ExportFixtures.whoopDay
         let daily = day.export(format: .json, settings: settings)
-        XCTAssertTrue(daily.contains("\"schema_version\" : 8"))
+        XCTAssertTrue(daily.contains("\"schema_version\" : 13"))
         XCTAssertTrue(daily.contains("\"whoop\""))
 
         let request = try HealthRollupRangeRequest(
@@ -227,7 +227,7 @@ final class HealthRollupExporterTests: XCTestCase {
 
         let markdown = summary.markdown()
         XCTAssertTrue(markdown.contains("schema: healthmd.rollup_summary"))
-        XCTAssertTrue(markdown.contains("schema_version: \(HealthMdExportSchema.version)"))
+        XCTAssertTrue(markdown.contains("schema_version: \(HealthMdExportSchema.appleV8Version)"))
         XCTAssertTrue(markdown.contains("rollup_period: weekly"))
         XCTAssertTrue(markdown.contains("period_id: 2026-W11"))
         XCTAssertTrue(markdown.contains("days_expected: 7"))

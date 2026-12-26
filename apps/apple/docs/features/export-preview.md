@@ -95,7 +95,7 @@ The full export processes selected dates and the complete touched calendar roll-
 - After exporting, tap any generated Markdown file in the export result sheet to read it in the built-in **Exported Markdown viewer** — no need to leave Health.md or open your vault app.
 
 - Use Preview after changing filename, folder organization, or export target settings.
-- Tap into a file row to verify schema v8, `raw_capture_status`, frontmatter, and field names.
+- Tap into a file row to verify schema v13, `raw_capture_status`, frontmatter, and field names.
 - Preview multiple formats to confirm Markdown/Bases stay summary-oriented while JSON/CSV carry canonical source data.
 - Treat a truncated preview as a size warning, not missing final records.
 - If Preview is empty, try a date you know has Apple Health data before changing export settings.

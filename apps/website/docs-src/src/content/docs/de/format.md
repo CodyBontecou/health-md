@@ -7,7 +7,7 @@ description: "Steuern Sie die Ausgabeformatierung, ohne die Datenerfassung zu ä
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>Standard. Eine Datei pro Tag. Optionales YAML-frontmatter und Abschnitte mit Überschriften je Kategorie.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Markdown mit strukturiertem frontmatter, optimiert für das Obsidian-Plugin <a href="https://help.obsidian.md/Plugins/Bases">Bases</a>. Numerische Eigenschaften bleiben Zahlen, Datumswerte bleiben Datumswerte.</p></div>
-<div class="option"><strong>JSON</strong><p>Eine JSON-Datei pro Tag. Apple-Tageszusammenfassungen nach Schema v8 können das maßgebliche Archiv <code>healthmd.healthkit_records</code> v1 einbetten, wenn Lossless Health Records aktiviert ist.</p></div>
+<div class="option"><strong>JSON</strong><p>Eine JSON-Datei pro Tag. Apple-Tageszusammenfassungen nach Schema v13 können das maßgebliche Archiv <code>healthmd.healthkit_records</code> v1 einbetten, wenn Lossless Health Records aktiviert ist.</p></div>
 <div class="option"><strong>CSV</strong><p>Eine CSV-Datei pro Tag mit der Kopfzeile <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Kompatible Zusammenfassungszeilen enthalten fünf Felder und lassen die Zeitstempelspalte aus; Zeilen mit Zeitstempel und kanonische Datensatzzeilen enthalten alle sechs.</p></div>
 </div>
 

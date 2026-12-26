@@ -7,7 +7,7 @@ Health.md exposes three independent automation boundaries:
 3. **Bundled Swift Mac helper** ships inside Health.md for Mac. Its default drives the Mac app's loopback control API; it additionally offers a compatible direct-iPhone mode behind `--backend direct`.
 4. **Query surfaces** are either the bundled Mac helper's loopback encrypted-context API or the standalone Rust CLI's 21-tool direct MCP server. Portable typed queries use iPhone v3; local full-corpus raw jobs use iPhone v1 or Android v2. Portable MCP does not use the Mac app or localhost.
 
-Apple `healthmd.health_data` v8 is the current public health-data source of truth. Export/API/job/query wrappers may have protocol versions for compatibility, paging, receipts, and failures, but they are not alternative health schemas. Direct CLI extraction emits canonical daily documents or selected canonical subtrees; typed sleep/alignment/comparison results are explicitly derived protocol views with source evidence.
+Apple `healthmd.health_data` v13 is the current public health-data source of truth. Strict raw and extraction results keep the shipped v8 grammar, which omits only the v13 workout effort fields. Export/API/job/query wrappers may have protocol versions for compatibility, paging, receipts, and failures, but they are not alternative health schemas. Direct CLI extraction emits canonical daily documents or selected canonical subtrees; typed sleep/alignment/comparison results are explicitly derived protocol views with source evidence.
 
 ## API Endpoint export
 
@@ -22,11 +22,11 @@ The iPhone sends an HTTP POST with `Content-Type: application/json`. When config
 | `daily_record_schema` | string | `healthmd.health_data`. |
 | `daily_record_schema_version` | integer | Current Apple daily version, `8`. |
 | `exported_at` | timestamp | Envelope creation time. |
-| `source` | string | Exporting platform: `ios`, `android`, or `watchos` for [Watch API Sync](../features/watch-api-sync.md) uploads. |
+| `source` | string | Exporting platform: `ios`, `android`, or `watchos` for Watch API Sync uploads (`docs/features/watch-api-sync.md`). |
 | `date_range.start` | date | Requested first date. |
 | `date_range.end` | date | Requested last date. |
 | `record_count` | integer | Number of retained daily documents. |
-| `records` | array | Complete daily schema-v8 objects, including optional typed `providers.whoop`. |
+| `records` | array | Complete daily schema-v13 objects, including optional typed `providers.whoop`. |
 | `failed_date_details` | array | Dates that failed before a daily document could be retained. |
 | `external_records` | conditional | API v2 provider-native sidecars retained independently from typed provider data inside `records`. |
 

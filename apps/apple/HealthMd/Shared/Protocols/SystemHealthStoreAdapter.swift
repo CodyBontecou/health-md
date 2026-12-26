@@ -1123,6 +1123,17 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 break
             }
 
+            var effortScore: Double?
+            var estimatedEffortScore: Double?
+            if #available(iOS 18.0, macOS 15.0, watchOS 11.0, *) {
+                effortScore = try await fetchOptional("workout effort score") {
+                    try await queryWorkoutEffort(identifier: .workoutEffortScore, workout: w)
+                }
+                estimatedEffortScore = try await fetchOptional("estimated workout effort score") {
+                    try await queryWorkoutEffort(identifier: .estimatedWorkoutEffortScore, workout: w)
+                }
+            }
+
             // Wave 1: laps from HKWorkoutEvent + GPS route + elevation gain.
             // Lap distance is summed from the workout's distance samples
             // (distanceWalkingRunning/distanceCycling/distanceSwimming) — the
@@ -1182,6 +1193,8 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 avgCyclingCadence: avgCyclingCadence,
                 avgPower: avgPower,
                 maxPower: maxPower,
+                effortScore: effortScore,
+                estimatedEffortScore: estimatedEffortScore,
                 elevationGainMeters: elevationGain,
                 elevationLossMeters: elevationLoss,
                 laps: laps,
@@ -1194,6 +1207,26 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
     }
 
     // MARK: - Workout Granular Helpers
+
+    /// Latest Workout Effort sample of `identifier` related to `workout`, on
+    /// Apple's 1–10 effort scale. Nil when no sample exists (never 0).
+    @available(iOS 18.0, macOS 15.0, watchOS 11.0, *)
+    private func queryWorkoutEffort(identifier: HKQuantityTypeIdentifier, workout: HKWorkout) async throws -> Double? {
+        guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
+        let related = HKQuery.predicateForWorkoutEffortSamplesRelated(workout: workout, activity: nil)
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: type, predicate: related)],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 1
+        )
+        let samples = try await executeHealthKitQuery(
+            operation: "queryWorkoutEffort",
+            typeIdentifier: type.identifier
+        ) {
+            try await descriptor.result(for: self.store)
+        }
+        return samples.first?.quantity.doubleValue(for: .appleEffortScore())
+    }
 
     /// Reads manual HKWorkoutEvents of type .lap off the workout.
     ///

@@ -7,7 +7,7 @@ description: "Controla el formato de salida sin cambiar lo que se recopila. Elig
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>Valor predeterminado. Un archivo por día. YAML frontmatter opcional y secciones con encabezados por categoría.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Markdown con frontmatter estructurado optimizado para el plugin <a href="https://help.obsidian.md/Plugins/Bases">Bases</a> de Obsidian. Las propiedades numéricas permanecen numéricas; las fechas permanecen como fechas.</p></div>
-<div class="option"><strong>JSON</strong><p>Un archivo JSON por día. Los resúmenes diarios de Apple del esquema v8 pueden incrustar el archivo autorizado <code>healthmd.healthkit_records</code> v1 cuando Lossless Health Records está activado.</p></div>
+<div class="option"><strong>JSON</strong><p>Un archivo JSON por día. Los resúmenes diarios de Apple del esquema v13 pueden incrustar el archivo autorizado <code>healthmd.healthkit_records</code> v1 cuando Lossless Health Records está activado.</p></div>
 <div class="option"><strong>CSV</strong><p>Un archivo CSV por día con la cabecera <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Las filas de resumen de compatibilidad contienen cinco campos y omiten la columna de marca de tiempo; las filas con marca de tiempo y de registro canónico contienen los seis.</p></div>
 </div>
 

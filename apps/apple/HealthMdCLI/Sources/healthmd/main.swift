@@ -273,7 +273,7 @@ private final class StreamingStrictRawAccumulator: StreamingJSONVisitor {
             let date = day.date ?? "unknown"
             if day.hasHealthData {
                 if day.dailySchema != "healthmd.health_data" { issues.append("daily_schema_mismatch:\(date)") }
-                if day.dailySchemaVersion != currentDailySchemaVersion {
+                if !acceptedDailySchemaVersions.contains(day.dailySchemaVersion ?? 0) {
                     issues.append("daily_schema_version_mismatch:\(date)")
                 }
                 let expectsArchive = rawProfile == "canonical_source_records_v1"
@@ -5059,7 +5059,10 @@ private let strictRawResultSchema = "healthmd.raw_result"
 private let strictRawResultVersion = 1
 private let strictRawProfile = "canonical_source_records_v1"
 private let currentDailySchema = "healthmd.health_data"
+/// Raw results stay on the shipped apple-v8 grammar, so installed CLIs keep reading new apps.
 private let currentDailySchemaVersion = 8
+/// apple-v13 only adds optional workout effort fields, so a strict reader accepts both.
+private let acceptedDailySchemaVersions: Set<Int> = [currentDailySchemaVersion, 13]
 private let currentArchiveSchema = "healthmd.healthkit_records"
 private let currentArchiveSchemaVersion = 1
 
@@ -5148,7 +5151,7 @@ func strictRawValidationIssues(payload: Any, expectedDates: [String]) -> [String
         if healthData["schema"] as? String != currentDailySchema {
             issues.append("daily_schema_mismatch:\(date)")
         }
-        if healthData["schema_version"] as? Int != currentDailySchemaVersion {
+        if !acceptedDailySchemaVersions.contains(healthData["schema_version"] as? Int ?? 0) {
             issues.append("daily_schema_version_mismatch:\(date)")
         }
         guard let archive = healthData["healthkit_record_archive"] as? [String: Any] else {

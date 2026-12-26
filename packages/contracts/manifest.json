@@ -473,7 +473,7 @@
       "id": "healthmd.health_data.apple",
       "version": 8,
       "status": "inventory_only",
-      "summary": "Current Apple v8 daily export contract with optional typed WHOOP provider sections; intentionally distinct from Android v4/v5.",
+      "summary": "Shipped Apple v8 daily export contract with optional typed WHOOP provider sections; intentionally distinct from Android v4/v5.",
       "authorities": [
         "packages/healthmd-core-rust/crates/healthmd-core/registry/metric-registry-v1.json",
         "apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift",
@@ -506,7 +506,29 @@
         {
           "path": "apps/apple/HealthMdTests/Fixtures/Export/export_schema_signature_v8.json",
           "sha256": "d077deb20f8bcae121b9ac2da30b1f7f6bbf0ed2c1a7c4296076d882ca98374a",
-          "provenance": "Current Apple v8 signature generated and guarded by the Apple export schema signature tests.",
+          "provenance": "Shipped Apple v8 signature frozen and guarded by the Apple export schema signature tests.",
+          "mirrors": []
+        }
+      ]
+    },
+    {
+      "id": "healthmd.health_data.apple_workout_effort",
+      "version": 13,
+      "status": "inventory_only",
+      "summary": "Current Apple daily export contract: the apple-v8 grammar plus optional per-workout effortScore and estimatedEffortScore. Daily and scoped notes, strict raw results, roll-up sources, Watch records and the Rust Apple renderer stay on apple-v8.",
+      "authorities": [
+        "apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift",
+        "apps/apple/docs/features/export-schema.md"
+      ],
+      "consumers": [
+        "apps/apple/HealthMdTests/Export/ExportSchemaSignatureTests.swift",
+        "apps/website/docs-src/reference-source.json"
+      ],
+      "fixtures": [
+        {
+          "path": "apps/apple/HealthMdTests/Fixtures/Export/export_schema_signature_v13.json",
+          "sha256": "db8ccf112d2cb8c1c277c2aae77bd58464f072c7a4e691ef50a52652aa0e7d81",
+          "provenance": "Current Apple v13 signature generated from synthetic fixture days, including a workout with both effort fields, by the Apple export schema signature tests.",
           "mirrors": []
         }
       ]

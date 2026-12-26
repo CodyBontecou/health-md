@@ -640,7 +640,7 @@ final class ExportOrchestratorTests: XCTestCase {
                     let document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(daily.utf8)) as? [String: Any])
                     XCTAssertNotNil((document["providers"] as? [String: Any])?["whoop"])
                     XCTAssertNil((document["activity"] as? [String: Any])?["steps"])
-                    XCTAssertEqual(document["schema_version"] as? Int, attribution == .morningEnds ? 11 : 8)
+                    XCTAssertEqual(document["schema_version"] as? Int, attribution == .morningEnds ? 11 : 13)
                     let sidecar = try XCTUnwrap(files.files.first {
                         $0.key.contains("/integrations/") && $0.key.hasSuffix("/" + owner + ".json")
                     }?.value)
@@ -2023,7 +2023,7 @@ final class ExportOrchestratorTests: XCTestCase {
             XCTAssertEqual(providers.connectedProviderCountReads, ConnectedAppsFeature.isEnabled ? 1 : 0)
             for file in fileSystem.files where file.key.hasSuffix(".json") {
                 let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(file.value.utf8)) as? [String: Any])
-                XCTAssertEqual(root["schema_version"] as? Int, mode == .morningEnds ? 11 : 8)
+                XCTAssertEqual(root["schema_version"] as? Int, mode == .morningEnds ? 11 : 13)
                 XCTAssertNil(root["providers"])
             }
         }

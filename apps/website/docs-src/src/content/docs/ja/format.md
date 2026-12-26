@@ -7,7 +7,7 @@ description: "収集する内容を変更せずに出力形式を調整します
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>デフォルトです。1日あたり1ファイルを生成します。YAML frontmatter（任意）と、カテゴリごとに見出しのあるセクションで構成されます。</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Obsidianの<a href="https://help.obsidian.md/Plugins/Bases">Bases</a>プラグイン向けに最適化された、構造化frontmatter付きのMarkdownです。数値プロパティは数値、日付は日付として保持されます。</p></div>
-<div class="option"><strong>JSON</strong><p>1日あたり1つのJSONファイルを生成します。ロスレスヘルスレコードが有効な場合、Appleスキーマv8の日次サマリーに、正規の<code>healthmd.healthkit_records</code> v1アーカイブを埋め込むことができます。</p></div>
+<div class="option"><strong>JSON</strong><p>1日あたり1つのJSONファイルを生成します。ロスレスヘルスレコードが有効な場合、Appleスキーマv13の日次サマリーに、正規の<code>healthmd.healthkit_records</code> v1アーカイブを埋め込むことができます。</p></div>
 <div class="option"><strong>CSV</strong><p>1日あたり1つのCSVファイルを、ヘッダー<code>Date,Category,Metric,Value,Unit,Timestamp</code>で生成します。互換性サマリー行は5つのフィールドを含み、timestamp列を省略します。timestamp付きの行と正規レコード行は、6つすべてのフィールドを含みます。</p></div>
 </div>
 
