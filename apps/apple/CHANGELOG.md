@@ -8,6 +8,13 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.90.1]
+
+### Changed
+- Family beta: the cloud destination is now Health.md Cloud at cloud.healthmd.app, and the app calls it Health.md Cloud everywhere.
+- Sending history shows which day it is on and how many days are done.
+- "Set a schedule" now turns the schedule on, so the automation runs on its own.
+
 ## [4.90.0]
 
 ### Added
