@@ -44,7 +44,7 @@ th:first-child,td:first-child{padding-left:20px}th:last-child,td:last-child{padd
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px;align-items:start}
 .card{padding:22px;display:flex;flex-direction:column;gap:12px}
 label.f{display:flex;flex-direction:column;gap:6px}label.f>span:first-child{font-weight:500}
-input[type=text],input[type=time],input[type=password],select{min-height:46px;padding:0 12px;border:1px solid var(--field);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+input[type=text],input[type=url],input[type=time],input[type=password],select{min-height:46px;padding:0 12px;border:1px solid var(--field);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line2)}
 .check input,.radio input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 .radio{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--field);border-radius:12px}

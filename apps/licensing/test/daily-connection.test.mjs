@@ -78,12 +78,22 @@ test('redeem and refresh carry a policy bound to the grant; a change bumps the v
   } finally { service.close(); }
 });
 
+test('an optional return link is canonicalized and signed into the policy', () => {
+  const { service, clinic } = setup();
+  try {
+    const saved = service.setPolicy(clinic.adminToken, { ...POLICY, returnURL: 'https://Portal.Clinic.example/patients' });
+    assert.equal(saved.policy.returnURL, 'https://portal.clinic.example/patients');
+    assert.equal(service.setPolicy(clinic.adminToken, { ...POLICY, returnURL: '' }).policy.returnURL, undefined, 'empty clears it');
+  } finally { service.close(); }
+});
+
 test('policy validation rejects anything outside the contract', () => {
   const { service, clinic } = setup();
   try {
     for (const bad of [null, [], { ...POLICY, extra: 1 }, { ...POLICY, data: [] }, { ...POLICY, data: ['blood_glucose'] },
       { ...POLICY, data: ['steps', 'steps'] }, { ...POLICY, sendAt: '7:00' }, { ...POLICY, sendAt: '24:00' },
-      { ...POLICY, patientMayChange: 'yes' }, { ...POLICY, locale: 'fr' }]) {
+      { ...POLICY, patientMayChange: 'yes' }, { ...POLICY, locale: 'fr' }, { ...POLICY, returnURL: 'http://portal.clinic.example/' },
+      { ...POLICY, returnURL: 'https://portal.clinic.example/?x=1' }, { ...POLICY, returnURL: 'https://u@portal.clinic.example/' }]) {
       assert.throws(() => service.setPolicy(clinic.adminToken, bad), /invalid_request/, JSON.stringify(bad));
     }
   } finally { service.close(); }
