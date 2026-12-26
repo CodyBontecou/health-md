@@ -1,0 +1,47 @@
+# healthmd.app/c/#<code>: the page a clinic invitation link opens when Health.md isn't installed.
+# Checks: a well-formed code shows "Open in Health.md" (custom-scheme hand-off) and no error; a cut-off
+# code shows only the "incomplete or damaged" message. Each link is loaded fresh (about:blank between),
+# because a fragment-only change does not reload a page.
+# Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8798 free.
+# Side effects: none. A local static server serves apps/website/c on 127.0.0.1 and stops at shutdown.
+# The code is a fictional string of the right shape; nothing is redeemed.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - script:
+      path: ../scripts/website-c-start.mjs
+  - launch:
+      chromium:
+        path: /Applications/Google Chrome.app
+        args:
+          - --user-data-dir=/tmp/argent-e2e-invite-chrome
+          - --incognito
+          - --no-first-run
+          - --no-default-browser-check
+          - --window-size=430,900
+          - about:blank
+  - tool: open-url
+    args:
+      url: "{{output:base}}/c/#e2eFictionalInvitationCode00000000000000000"
+  - await:
+      visible:
+        id: open
+  - assert:
+      hidden:
+        text: This link is incomplete or damaged
+  - tool: open-url
+    args:
+      url: about:blank
+  - tool: open-url
+    args:
+      url: "{{output:base}}/c/#cut-off"
+  - await:
+      visible:
+        text: This link is incomplete or damaged
+  - assert:
+      hidden:
+        id: open
+shutdown:
+  - script:
+      path: ../scripts/website-c-stop.mjs

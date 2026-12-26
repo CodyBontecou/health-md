@@ -4,7 +4,7 @@ import {isIP} from 'node:net';
 // Only this port is exposed by Fly Proxy; backend/admin listeners stay on loopback.
 export function createFlyIngress({issuer, ingressKey, backendPort=8792, operationalHealth=()=>true}) {
   const expectedHost=new URL(issuer).host;
-  const patients=new Set(['/v2/invitations/redeem','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
+  const patients=new Set(['/v2/invitations/redeem','/v2/invitations/preview','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
   const server=createServer({maxHeaderSize:8192},async(req,res)=>{
     const finish=(status)=>{res.writeHead(status,{'Cache-Control':'no-store','Content-Type':'application/json','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({ok:status===200}));};
     try {

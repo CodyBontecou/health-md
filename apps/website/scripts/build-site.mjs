@@ -14,7 +14,7 @@ import { buildWeeklyReviewSample } from './build-weekly-review-sample.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT = path.join(ROOT, 'dist');
 const DOCS_OUTPUT = path.join(ROOT, 'docs-src', 'dist');
-const STATIC_DIRECTORIES = ['assets', 'visualizations', 'about', 'apple-health-export', 'health-data-for-ai', 'apple-health-to-csv', 'health-connect-export'];
+const STATIC_DIRECTORIES = ['assets', 'visualizations', 'about', 'apple-health-export', 'health-data-for-ai', 'apple-health-to-csv', 'health-connect-export', 'c', '.well-known'];
 const STATIC_FILES = [
   'favicon.ico',
   'llms.txt',

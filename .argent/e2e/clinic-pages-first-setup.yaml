@@ -1,0 +1,86 @@
+# Clinic pages, first use: a fictional clinic with no policy and no patients.
+# Checks: the empty state; Invite is disabled until Connection setup is saved; saving the default policy
+# enables Invite; Sign out returns to the sign-in page; signing in by typing the clinic key works.
+# Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, ports 8796/8797 free.
+# Side effects: none outside this computer. apps/licensing runs on 127.0.0.1 with a temporary database of
+# fictional data, deleted by the shutdown script. Chrome uses /tmp/argent-e2e-clinic-chrome-empty.
+# The typed key is a fixed local-only fictional value set by the start script, not a credential.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - script:
+      path: ../scripts/clinic-web-start.mjs
+      env:
+        CLINIC_WEB_MODE: empty
+        CLINIC_WEB_PORT: "8797"
+  - launch:
+      chromium:
+        path: /Applications/Google Chrome.app
+        args:
+          - --user-data-dir=/tmp/argent-e2e-clinic-chrome-empty
+          - --incognito
+          - --no-first-run
+          - --no-default-browser-check
+          - --window-size=1440,1000
+          - about:blank
+  - tool: open-url
+    args:
+      url: "{{output:clinicUrl}}"
+  - await:
+      visible:
+        text:
+          equals: No patients connected yet
+  - assert:
+      visible:
+        id: invite
+        disabled: true
+  - tap:
+      role: a
+      text:
+        equals: Connection setup
+      within:
+        role: status
+  - await:
+      visible:
+        text: Not set up yet
+  - scroll-to:
+      target:
+        id: save-setup
+      direction: down
+  - tap:
+      id: save-setup
+  - await:
+      visible:
+        text: each patient is asked to agree again
+  - tap:
+      role: a
+      text:
+        equals: Connected patients
+      within:
+        role: nav
+  - await:
+      visible:
+        id: invite
+        disabled: false
+  - tap:
+      role: button
+      text:
+        equals: Sign out
+  - await:
+      visible:
+        text:
+          equals: Clinic key
+  - type:
+      into:
+        id: tok
+      text: e2e-fictional-clinic-key-000000000000000000
+  - await:
+      visible:
+        text:
+          equals: No patients connected yet
+shutdown:
+  - script:
+      path: ../scripts/clinic-web-stop.mjs
+      env:
+        CLINIC_WEB_PORT: "8797"

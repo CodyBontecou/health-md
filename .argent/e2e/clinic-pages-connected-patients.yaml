@@ -1,0 +1,108 @@
+# Clinic pages (licensing control listener): Connected patients and Connection setup, signed in with a
+# fictional clinic key (the "mocked login": a #token fragment read once and kept in sessionStorage).
+# Checks: stats and statuses render; Invite shows a one-time healthmd.app/c/#code link and QR, and the
+# new invitation appears as waiting; Remove on the not-checking-in patient takes it off the active list;
+# Connection setup saves a policy change (Workouts off, settings fixed) and says patients agree again.
+# Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8792/8793 free.
+# Side effects: none outside this computer. The start script runs apps/licensing on 127.0.0.1 with a
+# temporary database of fictional data, deleted by the shutdown script. Chrome uses its own incognito
+# profile folder /tmp/argent-e2e-clinic-chrome. Handles are random each run, so no step depends on one.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - script:
+      path: ../scripts/clinic-web-start.mjs
+  - launch:
+      chromium:
+        path: /Applications/Google Chrome.app
+        args:
+          - --user-data-dir=/tmp/argent-e2e-clinic-chrome
+          - --incognito
+          - --no-first-run
+          - --no-default-browser-check
+          - --window-size=1440,1000
+          - http://127.0.0.1:8793/clinic/#token=e2e-fictional-clinic-key-000000000000000000
+  - tool: open-url
+    args:
+      url: "{{output:clinicUrl}}"
+  - await:
+      visible:
+        role: h1
+        text:
+          equals: Connected patients
+  - assert:
+      visible:
+        text:
+          equals: 1 invitation expired
+  - assert:
+      visible:
+        text:
+          equals: Invited · waiting
+  - tap:
+      id: invite
+  - await:
+      text:
+        in:
+          id: invite-link
+        matches: ^https://healthmd\.app/c/#[A-Za-z0-9_-]{43}$
+  - assert:
+      visible:
+        text: Code the patient scans with their phone camera
+  - tap:
+      role: button
+      text:
+        equals: Done
+  - await:
+      visible:
+        text:
+          equals: Invited · waiting
+        index: 1
+  - tap:
+      role: button
+      text:
+        equals: Remove
+      within:
+        role: tr
+        has:
+          text:
+            equals: Not checking in
+  - tap:
+      id: confirm-remove
+  - await:
+      hidden:
+        role: span
+        text:
+          equals: Not checking in
+        within:
+          role: tr
+  - tap:
+      role: a
+      text:
+        equals: Connection setup
+  - tap:
+      role: input
+      text:
+        equals: Workouts
+      checked: true
+  - tap:
+      text: No, keep them fixed
+      role: input
+  - scroll-to:
+      target:
+        id: save-setup
+      direction: down
+  - tap:
+      id: save-setup
+  - await:
+      visible:
+        text: each patient is asked to agree again
+  - assert:
+      visible:
+        role: input
+        text:
+          equals: Workouts
+        checked: false
+shutdown:
+  - script:
+      path: ../scripts/clinic-web-stop.mjs

@@ -1,0 +1,152 @@
+# Daily connection (clinic sponsorship v1, revision 2)
+
+Status: draft for owner review. Unpublished; nothing here is deployed. It extends
+[the v1 contract](contract.md) without changing the grant format, the export policy or any
+health-data wire format. The v1 contract still applies wherever this page is silent.
+
+A clinic pays for its patients' Health.md access. Each patient's phone sends a fixed set of
+data to the clinic's own server once a day, and the clinic can ask for fresh data. The
+pilot clinic asked for three things: setup from a link or QR code, no payment by the
+patient, and fresh data when their own app refreshes.
+
+## What changes from v1
+
+| v1 | Revision 2 |
+| --- | --- |
+| The patient types an invitation code. | The clinic shares a link or QR code; typing the code still works. |
+| The app redeems before the patient sees anything. | The app shows a preview (clinic name and what is sent) first. Declining creates no membership. |
+| The patient picks metrics and a schedule in an export profile. | The clinic's signed **policy** sets the data, the morning time and whether the patient may change them. |
+| No clinic UI. | Clinic admins get a "Connected patients" page and a "Connection setup" page, served by the licensing service. |
+
+## Invitation links
+
+```
+https://healthmd.app/c/#<invitationCode>
+healthmd://clinic/join?code=<invitationCode>
+```
+
+`invitationCode` is the unchanged v1 single-use code (`^[A-Za-z0-9_-]{32,128}$`, valid at most
+one day). It goes in the **fragment** of the https link: browsers never send a fragment to a
+server, so the code stays out of the website's request logs and analytics. The https form is an
+iOS universal link (`/c/*` in `apple-app-site-association`) and, once the owner adds the Play
+signing fingerprint to `assetlinks.json`, an Android verified app link; apps read the code from
+the fragment. Without the app, `healthmd.app/c/` (no analytics, `no-referrer`, `no-store`) checks
+the code's shape in the browser and offers "Open in Health.md" (the custom scheme) and the stores.
+Opening a link never redeems or shares by itself. A link only fills in the code and opens the
+preview.
+
+## Preview
+
+`POST /v2/invitations/preview` with exactly `{"invitationCode": "..."}`.
+
+| Reply | Meaning | Phone shows |
+| --- | --- | --- |
+| `200 {"clinicName", "endpointHost", "expiresAtMilliseconds", "policy"}` | The invitation can be redeemed. | What the clinic gets |
+| `403 {"error":"invitation_used"}` | Already redeemed. | Link already used |
+| `403 {"error":"invitation_unavailable"}` | Unknown or expired. | Link expired |
+| `403 {"error":"sponsorship_inactive"}` | The clinic is suspended or unpaid. | Link expired |
+
+The preview creates no membership and records nothing about the caller. `endpointHost` is display-only (the endpoint that counts is the one in the signed grant). `policy` is the signed
+policy below; in a preview it is display-only, because no grant exists yet to bind it to.
+
+## Signed clinic policy
+
+Redeem and refresh replies, and the preview, carry an optional `policy` field. Old clients
+ignore unknown reply fields; the v1 grant is unchanged, so they keep working.
+
+Envelope: `p1.<keyID>.<base64url(JSON)>.<base64url(P-256 raw signature)>`, signed by the same
+build-pinned key as grants, over the first three components. Claims, all required except
+`returnURL`, no others:
+
+| Claim | Type | Rule |
+| --- | --- | --- |
+| `issuer` | string | Same issuer as grants. |
+| `audience` | string | Exactly `healthmd-clinic-policy`. |
+| `clinicID`, `destinationID` | string | Must equal the verified grant's values. |
+| `policyVersion` | integer ≥ 1 | Must equal the verified grant's value. |
+| `data` | array of strings | 1–6 unique items from the list below. |
+| `sendAt` | `"HH:MM"` | 24-hour, the patient's local time. |
+| `patientMayChange` | boolean | `true`: the patient may turn data types off and move the time. |
+| `refreshRequests` | boolean | The clinic may ask for fresh data (the v1 doorbell). |
+| `locale` | string | `en` or `pt-BR`: the language of the preview the clinic chose. The app UI follows the phone. |
+| `returnURL` | string, optional | An `https` link back to the clinic (same rules as the endpoint: no user info, query or fragment; at most 512 characters). When present, the joined screen shows "Back to <clinic>" and opens it in the browser; when absent, "Done". An invalid value makes the whole policy invalid. |
+
+The phone applies a policy only when its clinic, destination and version match the current
+verified grant. A mismatch, a bad signature or an unknown claim means "no policy": the phone
+keeps the last applied policy if it still matches, otherwise it pauses daily sending and says
+the clinic must update its setup. It never falls back to a patient-built profile.
+
+### Data types
+
+| `data` item | Apple | Android |
+| --- | --- | --- |
+| `sleep` | Sleep analysis (stages, duration) | Sleep sessions |
+| `heart_rate` | Heart rate, resting heart rate | Heart rate, resting heart rate |
+| `heart_rate_variability` | HRV SDNN | HRV RMSSD (`android.hrv_rmssd`) |
+| `steps` | Steps | Steps |
+| `workouts` | Workouts | Exercise sessions |
+| `body_mass` | Body mass | Weight |
+
+HRV keeps distinct platform identities in exports (`platform_distinct`); the clinic receives
+the field each platform has. Nothing else is read for the clinic, and the phone asks Health
+permission only for these types.
+
+### Policy changes
+
+A clinic admin's change to the policy increments `policyVersion`. Because the v1 sharing consent
+binds clinic, destination, policy version and endpoint, every patient is asked to agree again
+before the next send. This is existing v1 behaviour, not a new rule.
+
+## What the phone does
+
+1. A link or typed code opens the **preview**. The patient sees the clinic name, the data, the
+   time, where it goes (the endpoint host) and that the clinic pays.
+2. **Agree** redeems (v2, unchanged), then, once the grant and policy verify, records sharing
+   consent, creates one managed clinic export profile (API endpoint = the grant endpoint, the
+   policy's data, daily at `sendAt`) and asks Health permission for those types only.
+3. The managed profile is read-only when `patientMayChange` is false. When it is true, the
+   patient may turn types off (not add types) and change the time. The endpoint never changes.
+4. Turning sharing off pauses the profile; turning it on asks for consent again.
+5. If refresh is denied with `sponsorship_inactive` (the clinic removed the patient, stopped
+   paying or was suspended), the phone stops sending at once and removes the managed profile.
+   The clinic-paid app access continues for a **14-day grace period** counted from the moment
+   the phone learned it ended, with "Free access from <clinic> ends <date>". After it, the
+   patient is on the free plan unless they buy one; their own purchases were never affected,
+   and their local data always stays. The grace period is phone-side only: no wire change, and
+   nothing more is ever sent to the clinic during it.
+6. When the patient disconnects, sending and the clinic-paid access end immediately (no grace).
+
+## Fresh data on request
+
+When `refreshRequests` is true, the patient is offered one switch, "Allow refresh requests"
+(off until they turn it on). On iPhone a ring shows a notification and sends only when tapped
+(v1). On Android a ring sends in the background once the switch is on. Background sending
+re-authorizes the grant and consent exactly like a tapped send, sends only the policy's data
+for yesterday and today, and shows a "Sent to <clinic>" notification. Android background
+sending is a recorded platform difference (`android_only`, currently `planned`), because iOS
+does not allow reading Health data while locked.
+
+## Clinic admin pages
+
+Served by the licensing service on its admin listener (loopback in production today, see
+below), authenticated with the existing clinic-admin token. Like every licensing route they are
+JSON `POST`s; the pages call them from their own origin only (`Origin` must equal the control
+listener's address). Admin routes:
+
+| Route | Purpose |
+| --- | --- |
+| `POST /v1/admin/clinic` | Name, endpoint host, paid-through, places, current policy. |
+| `POST /v1/admin/policy` | Replace the policy (increments `policyVersion`). |
+| `POST /v1/admin/invitations` | v1 route; the reply now adds `handle` and `link`. |
+| `POST /v1/admin/invitations/list` | Open and expired invitations from the last 7 days, by handle. |
+| `POST /v1/admin/memberships` | v1 route; rows now add `handle`, `status` and `lastSeenHour`. |
+| `POST /v1/admin/revoke` | v1 route, unchanged. |
+
+A **handle** is a random 8-character reference (for example `K7Q2-M4XP`) shown to the clinic
+when it creates an invitation, so it can record which of its patients received it in its own
+system. Licensing never stores a patient name or a clinic-chosen label. `lastSeenHour` is the
+start of the hour of the last refresh, nothing finer, and it is deleted with the membership.
+
+Exposing admin routes to clinics on the public ingress (so a clinic's own app can create
+invitation links) is a separate rollout decision for the owner and is not part of this
+revision; today the ingress forwards patient routes only.

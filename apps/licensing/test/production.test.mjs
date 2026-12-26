@@ -156,13 +156,17 @@ test('legacy database migration preserves existing grants and refuses future for
   db.exec(`DROP INDEX sponsorship_invitation; DROP TABLE audit;
     ALTER TABLE sponsorships DROP COLUMN enrollment_invitation_hash;
     ALTER TABLE sponsorships DROP COLUMN recovery_until;
-    ALTER TABLE sponsorships DROP COLUMN revoked_at; PRAGMA user_version=0;`);db.close();
+    ALTER TABLE sponsorships DROP COLUMN revoked_at;
+    ALTER TABLE clinics DROP COLUMN policy_json; ALTER TABLE invitations DROP COLUMN handle;
+    ALTER TABLE invitations DROP COLUMN created_at; ALTER TABLE sponsorships DROP COLUMN handle;
+    ALTER TABLE sponsorships DROP COLUMN last_seen_hour; ALTER TABLE sponsorships DROP COLUMN revoked_by;
+    PRAGMA user_version=0;`);db.close();
   let migrated;
   try {
     migrated=new LicensingService(options);
     assert.equal(migrated.refresh({refreshToken:request.enrollmentSecret,installationID:request.installationID}).sponsorshipID,first.sponsorshipID);
     assert.ok(migrated.createInvitation(clinic.adminToken).invitationCode);
-    assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,1);
+    assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,2);
     migrated.db.exec('PRAGMA user_version=99');migrated.close();migrated=null;
     assert.throws(()=>new LicensingService(options),/unsupported_database_version/);
     const future=new DatabaseSync(path);assert.equal(future.prepare('PRAGMA user_version').get().user_version,99);future.close();
