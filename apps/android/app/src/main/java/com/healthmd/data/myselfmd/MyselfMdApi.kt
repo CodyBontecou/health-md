@@ -14,6 +14,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.FormBody
 import okhttp3.HttpUrl
@@ -191,6 +193,13 @@ sealed class MyselfMdApiException(message: String) : IOException(message) {
     class InvalidResponse(val status: Int?) : MyselfMdApiException("invalid response $status")
 }
 
+/** The answer to a clinic connection report. */
+sealed interface MyselfMdClinicReportResult {
+    data object Stored : MyselfMdClinicReportResult
+    /** 400/413: the body breaks the schema; don't send the same body again. */
+    data class Refused(val message: String) : MyselfMdClinicReportResult
+}
+
 /** HTTP client for the connection routes. Stateless: callers pass the token or credential. */
 class MyselfMdApiClient(
     private val httpClient: OkHttpClient,
@@ -241,6 +250,25 @@ class MyselfMdApiClient(
             200, 204 -> Unit
             401 -> throw MyselfMdApiException.SignedOut()
             402 -> throw MyselfMdApiException.PurchaseRequired()
+            else -> throw MyselfMdApiException.InvalidResponse(status)
+        }
+    }
+
+    /**
+     * `PUT /v1/connection/clinics`: the whole list of this phone's clinic daily connections for
+     * this cloud connection (no health values). An empty list clears it. Idempotent.
+     */
+    suspend fun reportClinics(body: String, credential: String): MyselfMdClinicReportResult {
+        val (status, answer) = send(
+            request(listOf("v1", "connection", "clinics"), credential).put(body.toRequestBody(JSON)),
+        )
+        return when (status) {
+            200, 204 -> MyselfMdClinicReportResult.Stored
+            400, 413 -> MyselfMdClinicReportResult.Refused(
+                runCatching { json.parseToJsonElement(answer).jsonObject["message"]?.jsonPrimitive?.content }
+                    .getOrNull()?.take(200) ?: "HTTP $status",
+            )
+            401 -> throw MyselfMdApiException.SignedOut()
             else -> throw MyselfMdApiException.InvalidResponse(status)
         }
     }

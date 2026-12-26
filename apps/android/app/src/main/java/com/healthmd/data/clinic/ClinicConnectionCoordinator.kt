@@ -33,6 +33,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -106,6 +107,11 @@ class ClinicConnectionCoordinator @Inject constructor(
                 it.timestamp >= profile.createdAtEpochMillis
         }
             .maxOfOrNull { it.timestamp }
+    }
+
+    /** When the patient agreed: the managed profile is created then (cloud report `joined_on`). */
+    val joinedAt: Flow<Long?> = manager.status.map { status ->
+        status.managedProfileId?.let { profiles.profileById(it) }?.createdAtEpochMillis
     }
 
     @Suppress("UNUSED_PARAMETER")
