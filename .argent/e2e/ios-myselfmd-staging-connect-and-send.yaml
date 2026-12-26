@@ -1,9 +1,9 @@
-# ios-myselfmd-staging-connect-and-send: "Connect to Health.md Cloud" and one upload against the myself.md
-# STAGING Worker (myself.md docs/cloud/staging.md), end to end: real OAuth + PKCE sign-in in the web sheet,
+# ios-myselfmd-staging-connect-and-send: "Connect to Health.md Cloud" and one upload against the Health.md
+# Cloud STAGING host https://staging-cloud.healthmd.app (myself.md docs/cloud/staging.md), end to end: real OAuth + PKCE sign-in in the web sheet,
 # a test purchase in POST /v1/connections, an upload credential, POST /v1/ingest, Recent runs "Sent 1 day".
 #
 # Prerequisites: an iPhone simulator with a Debug build of Health.md installed, network access to
-# https://myself-md-staging.costream.workers.dev, and the staging test account's password as the Argent
+# https://staging-cloud.healthmd.app, and the staging test account's password as the Argent
 # secret MYSELFMD_STAGING_PASSWORD (e.g. in ~/.argent/secrets.env; it comes from the myself.md ingest
 # workstream and is never committed). `-UITEST_MYSELFMD_SCENARIO staging` + `-MYSELFMD_SERVER` point every
 # myself.md address at staging (refused in Release and for the production server), send a test purchase,
@@ -13,9 +13,6 @@
 # (yesterday) is stored for health_md. Cleanup stops sending, which revokes this connection; the stored
 # day stays, as on production.
 # Coordinate exceptions: none. Web-sheet controls have no identifiers and are matched by exact text.
-#
-# PENDING (2026-12-26): release builds now use https://cloud.healthmd.app. This test waits for the
-# second staging host (cloud.healthmd.app plan, B6); until then it still targets the old staging Worker.
 version: 3
 requires:
   platform: ios
@@ -37,7 +34,7 @@ steps:
           - -UITEST_MYSELFMD_SCENARIO
           - staging
           - -MYSELFMD_SERVER
-          - https://myself-md-staging.costream.workers.dev
+          - https://staging-cloud.healthmd.app
   - await:
       visible:
         id: glass.tab.automations
