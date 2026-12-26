@@ -55,7 +55,8 @@ Redeem and refresh replies, and the preview, carry an optional `policy` field. O
 ignore unknown reply fields; the v1 grant is unchanged, so they keep working.
 
 Envelope: `p1.<keyID>.<base64url(JSON)>.<base64url(P-256 raw signature)>`, signed by the same
-build-pinned key as grants, over the first three components. Claims, all required, no others:
+build-pinned key as grants, over the first three components. Claims, all required except
+`returnURL`, no others:
 
 | Claim | Type | Rule |
 | --- | --- | --- |
@@ -68,6 +69,7 @@ build-pinned key as grants, over the first three components. Claims, all require
 | `patientMayChange` | boolean | `true`: the patient may turn data types off and move the time. |
 | `refreshRequests` | boolean | The clinic may ask for fresh data (the v1 doorbell). |
 | `locale` | string | `en` or `pt-BR`: the language of the preview the clinic chose. The app UI follows the phone. |
+| `returnURL` | string, optional | An `https` link back to the clinic (same rules as the endpoint: no user info, query or fragment; at most 512 characters). When present, the joined screen shows "Back to <clinic>" and opens it in the browser; when absent, "Done". An invalid value makes the whole policy invalid. |
 
 The phone applies a policy only when its clinic, destination and version match the current
 verified grant. A mismatch, a bad signature or an unknown claim means "no policy": the phone
@@ -105,19 +107,24 @@ before the next send. This is existing v1 behaviour, not a new rule.
 3. The managed profile is read-only when `patientMayChange` is false. When it is true, the
    patient may turn types off (not add types) and change the time. The endpoint never changes.
 4. Turning sharing off pauses the profile; turning it on asks for consent again.
-5. If refresh is denied (clinic ended it), the phone stops sending, removes the managed
-   profile, keeps the patient's local data and returns them to the free plan. Their own
-   purchases were never affected.
+5. If refresh is denied with `sponsorship_inactive` (the clinic removed the patient, stopped
+   paying or was suspended), the phone stops sending at once and removes the managed profile.
+   The clinic-paid app access continues for a **14-day grace period** counted from the moment
+   the phone learned it ended, with "Free access from <clinic> ends <date>". After it, the
+   patient is on the free plan unless they buy one; their own purchases were never affected,
+   and their local data always stays. The grace period is phone-side only: no wire change, and
+   nothing more is ever sent to the clinic during it.
+6. When the patient disconnects, sending and the clinic-paid access end immediately (no grace).
 
 ## Fresh data on request
 
-When `refreshRequests` is true, the v1 doorbell is offered to the patient (still off until they
-turn it on). On iPhone the ring shows a notification and sends only when tapped (v1). On
-Android a ring may send in the background when the patient turns on "Refresh in the
-background"; otherwise Android behaves like iPhone. Background sending re-authorizes the grant
-and consent exactly like a tapped send, sends only the policy's data for yesterday and today,
-and shows a "Sent to <clinic>" notification. Android background sending is a recorded platform
-difference (`android_only`), because iOS does not allow reading Health data while locked.
+When `refreshRequests` is true, the patient is offered one switch, "Allow refresh requests"
+(off until they turn it on). On iPhone a ring shows a notification and sends only when tapped
+(v1). On Android a ring sends in the background once the switch is on. Background sending
+re-authorizes the grant and consent exactly like a tapped send, sends only the policy's data
+for yesterday and today, and shows a "Sent to <clinic>" notification. Android background
+sending is a recorded platform difference (`android_only`, currently `planned`), because iOS
+does not allow reading Health data while locked.
 
 ## Clinic admin pages
 

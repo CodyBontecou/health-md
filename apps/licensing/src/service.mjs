@@ -19,14 +19,22 @@ function newHandle() {
 /** Exactly the policy fields a clinic admin may set. Unknown or malformed values are rejected. */
 export function validatePolicy(policy) {
   requireThat(policy && typeof policy === 'object' && !Array.isArray(policy));
-  requireThat(Object.keys(policy).sort().join(',') === 'data,locale,patientMayChange,refreshRequests,sendAt');
-  const { data, sendAt, patientMayChange, refreshRequests, locale } = policy;
+  const keys = Object.keys(policy).filter(x => x !== 'returnURL').sort().join(',');
+  requireThat(keys === 'data,locale,patientMayChange,refreshRequests,sendAt');
+  const { data, sendAt, patientMayChange, refreshRequests, locale, returnURL } = policy;
   requireThat(Array.isArray(data) && data.length >= 1 && data.length <= POLICY_DATA.length &&
     new Set(data).size === data.length && data.every(x => POLICY_DATA.includes(x)));
   requireThat(typeof sendAt === 'string' && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(sendAt));
   requireThat(typeof patientMayChange === 'boolean' && typeof refreshRequests === 'boolean');
   requireThat(POLICY_LOCALES.includes(locale));
-  return { data: POLICY_DATA.filter(x => data.includes(x)), sendAt, patientMayChange, refreshRequests, locale };
+  const value = { data: POLICY_DATA.filter(x => data.includes(x)), sendAt, patientMayChange, refreshRequests, locale };
+  // Optional "Back to <clinic>" link: same https rules as endpoints, at most 512 characters.
+  if (returnURL !== undefined && returnURL !== null && returnURL !== '') {
+    const canonical = typeof returnURL === 'string' && returnURL.length <= 512 ? canonicalEndpoint(returnURL) : null;
+    requireThat(canonical);
+    value.returnURL = canonical;
+  }
+  return value;
 }
 
 export class LicensingError extends Error {
