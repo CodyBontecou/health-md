@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / 'packages/contracts/clinic-sponsorship/v1/authorization-fixtures.json'
 SWIFT = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicExportAuthorization.swift'
 VERIFIER = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicGrantVerifier.swift'
+POLICY = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicPolicy.swift'
 SESSION = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicSponsorshipSession.swift'
 CLIENT = ROOT / 'apps/apple/HealthMd/Shared/Managers/ClinicLicensingClient.swift'
 MANAGER = ROOT / 'apps/apple/HealthMd/Shared/Managers/ClinicSponsorshipManager.swift'
@@ -222,10 +223,12 @@ struct SystemKeychainStore: KeychainStoring {
     func readStringOrThrow(key: String) throws -> String? { throw ClinicSponsorshipError.inactive }
     func writeStringOrThrow(key: String, value: String) throws { throw ClinicSponsorshipError.inactive }
 }
+// Host seam: the app's TestMode; local notifications are a native runtime service.
+enum TestMode { static let suppressesRuntimeServices = true }
 ''')
             binary = Path(directory) / 'policy-tests'
             compilation = subprocess.run(['swiftc', '-swift-version', '6', '-module-cache-path',
-                str(Path(directory) / 'modules'), str(SWIFT), str(VERIFIER), str(SESSION), str(CLIENT),
+                str(Path(directory) / 'modules'), str(SWIFT), str(VERIFIER), str(POLICY), str(SESSION), str(CLIENT),
                 str(MANAGER), str(keychain), str(main), '-o', str(binary)],
                 cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(compilation.returncode, 0, compilation.stdout + compilation.stderr)

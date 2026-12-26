@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import Security
+import UserNotifications
 
 struct ClinicSponsorshipStatus: Equatable {
     var configured = false
@@ -10,11 +11,55 @@ struct ClinicSponsorshipStatus: Equatable {
     var sharingAuthorized = false
     var storageUnavailable = false
     var enrollmentPending = false
+    /// Revision 2: the verified policy bound to the current grant; nil pauses daily sending.
+    var policy: ClinicPolicy?
+    var lastSentAt: Date?
+    /// The clinic ended access (refresh denied); kept until the patient dismisses it.
+    var endedClinicName: String?
+    var endedAt: Date?
+
+    /// Host of the approved clinic endpoint, shown as "Sent to".
+    var endpointHost: String? { endpoint.flatMap { URL(string: $0)?.host } }
+}
+
+/// What the preview step found for an invitation code. Nothing is created by a preview.
+enum ClinicPreviewResult: Equatable {
+    case ready(ClinicJoinPreview)
+    case used
+    case expired
+    case offline
+}
+
+struct ClinicJoinPreview: Equatable {
+    let code: String
+    let clinicName: String
+    let expiresAt: Date
+    /// Display-only: signature and claims verified, not yet bound to a grant.
+    let policy: ClinicPolicy?
+}
+
+enum ClinicJoinResult: Equatable {
+    case joined
+    /// Redeemed, but the service sent no policy that binds to the grant: sending stays paused.
+    case joinedWithoutPolicy
+    /// Saved securely; the network failed before the grant arrived ("Almost connected").
+    case pending
+    case used
+    case expired
+    case failed
 }
 
 @MainActor
 final class ClinicSponsorshipManager: ObservableObject {
-    static let shared = ClinicSponsorshipManager()
+    static let shared: ClinicSponsorshipManager = {
+        #if DEBUG
+        if let synthetic = ClinicTestLicensing.shared {
+            return ClinicSponsorshipManager(configuration: synthetic.configuration,
+                keychain: synthetic.keychain, client: synthetic)
+        }
+        #endif
+        return ClinicSponsorshipManager()
+    }()
     @Published private(set) var status = ClinicSponsorshipStatus()
     @Published private(set) var destinationSelectionRequestID: UUID?
     private var session: ClinicSponsorshipSession?
@@ -24,18 +69,24 @@ final class ClinicSponsorshipManager: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private var expiryTask: Task<Void, Never>?
     private var disconnectPending = false
+    private var policyVerifier: ClinicPolicyVerifier?
+    private let postNotification: @MainActor (_ title: String, _ body: String, _ id: String) async -> Void
 
     init(configuration: ClinicLicensingConfiguration? = nil,
          keychain: (any KeychainStoring)? = nil,
          client: (any ClinicLicensingServing)? = nil,
-         clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1_000) }) {
+         clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1_000) },
+         postNotification: (@MainActor (String, String, String) async -> Void)? = nil) {
+        self.postNotification = postNotification ?? ClinicSponsorshipManager.postLocalNotification
         guard let configuration = configuration ?? Self.bundledConfiguration() else { return }
         self.client = client ?? ClinicLicensingClient(configuration: configuration)
+        policyVerifier = configuration.policyVerifier
         status.configured = true
         let storage = keychain ?? SystemKeychainStore(service: "com.codybontecou.healthmd.clinic-sponsorship",
             accessibility: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
         restoreSession = {
             try ClinicSponsorshipSession(verifier: configuration.verifier,
+                policyVerifier: configuration.policyVerifier,
                 read: { try storage.readStringOrThrow(key: "session.v1") },
                 write: { try storage.writeStringOrThrow(key: "session.v1", value: $0) }, clock: clock)
         }
@@ -88,11 +139,17 @@ final class ClinicSponsorshipManager: ObservableObject {
         }
         do {
             let grant = try session?.grant()
-            status = ClinicSponsorshipStatus(configured: client != nil, active: grant != nil,
+            let ended = session?.ended
+            let next = ClinicSponsorshipStatus(configured: client != nil, active: grant != nil,
                 clinicName: session?.clinicName, endpoint: grant?.endpoint,
                 sharingAuthorized: try grant.map { try session?.authorize(endpoint: $0.endpoint).isAllowed == true } ?? false,
                 storageUnavailable: client != nil && session == nil,
-                enrollmentPending: session?.pendingEnrollment != nil)
+                enrollmentPending: session?.pendingEnrollment != nil,
+                policy: grant == nil ? nil : try session?.policy(),
+                lastSentAt: session?.lastSentMilliseconds.map { Date(timeIntervalSince1970: Double($0) / 1_000) },
+                endedClinicName: ended?.clinicName,
+                endedAt: ended.map { Date(timeIntervalSince1970: Double($0.atMilliseconds) / 1_000) })
+            if next != status { status = next }
         } catch { status = ClinicSponsorshipStatus(configured: true, storageUnavailable: true) }
     }
 
@@ -113,15 +170,108 @@ final class ClinicSponsorshipManager: ObservableObject {
                 installationID: session.installationID, enrollmentSecret: pending.enrollmentSecret)
             guard operation == revision else { throw CancellationError() }
             try session.accept(grantToken: reply.grant, refreshToken: pending.enrollmentSecret,
-                clinicName: reply.clinicName, completingEnrollmentSecret: pending.enrollmentSecret)
+                clinicName: reply.clinicName, policyToken: reply.policy,
+                completingEnrollmentSecret: pending.enrollmentSecret)
+            // The patient agreed on the preview before any redeem started, so finishing the
+            // enrollment records that consent, bound to this grant. No policy: sending stays paused.
+            if try session.policy() != nil { try session.setSharingAuthorized(true) }
             publish()
         } catch {
-            if operation == revision, case ClinicLicensingError.inactive = error {
+            if operation == revision, let denial = error as? ClinicLicensingError, denial != .unavailable {
                 try session.cancelEnrollment(secret: pending.enrollmentSecret)
                 publish()
             }
             throw error
         }
+    }
+
+    // MARK: - Revision 2: preview and join
+
+    /// Shows what the clinic gets. Creates nothing; the policy is display-only.
+    func preview(code: String) async -> ClinicPreviewResult {
+        guard ClinicInvitationLink.isValidCode(code), let client else { return .expired }
+        do {
+            let reply = try await client.preview(code: code)
+            guard !reply.clinicName.isEmpty, reply.clinicName.count <= 120,
+                  !reply.clinicName.unicodeScalars.contains(where: { $0.value < 32 }) else { return .offline }
+            return .ready(ClinicJoinPreview(code: code, clinicName: reply.clinicName,
+                expiresAt: Date(timeIntervalSince1970: Double(reply.expiresAtMilliseconds) / 1_000),
+                policy: reply.policy.flatMap { policyVerifier?.verifyForPreview($0) }))
+        } catch ClinicLicensingError.invitationUsed {
+            return .used
+        } catch ClinicLicensingError.inactive {
+            return .expired
+        } catch {
+            return .offline
+        }
+    }
+
+    /// "Agree and continue": redeem, verify the grant and policy, record consent.
+    /// The managed clinic profile follows from the published status (ContentView reconciles it).
+    func join(code: String) async -> ClinicJoinResult {
+        do {
+            try await enroll(code: code)
+        } catch ClinicLicensingError.invitationUsed {
+            return .used
+        } catch ClinicLicensingError.inactive {
+            return .expired
+        } catch {
+            return status.enrollmentPending ? .pending : .failed
+        }
+        return outcomeAfterEnrollment()
+    }
+
+    /// "Try again" on Almost connected: the saved invitation and proof, no new code.
+    func retryPendingEnrollment() async -> ClinicJoinResult {
+        do {
+            try await resumeEnrollment()
+        } catch ClinicLicensingError.invitationUsed {
+            return .used
+        } catch ClinicLicensingError.inactive {
+            return .expired
+        } catch {
+            return status.enrollmentPending ? .pending : .failed
+        }
+        return outcomeAfterEnrollment()
+    }
+
+    private func outcomeAfterEnrollment() -> ClinicJoinResult {
+        publish()
+        guard status.active else { return status.enrollmentPending ? .pending : .failed }
+        return status.policy == nil ? .joinedWithoutPolicy : .joined
+    }
+
+    func dismissEnded() {
+        try? session?.clearEnded()
+        publish()
+    }
+
+    /// Records a delivery to the approved endpoint and tells the patient (fixed, localized copy).
+    func recordClinicDelivery(endpoint: String, succeeded: Bool, notify: Bool) async {
+        guard let name = status.clinicName, let approved = status.endpoint,
+              ClinicExportAuthorization.canonicalClinicEndpoint(approved)
+                == ClinicExportAuthorization.canonicalClinicEndpoint(endpoint) else { return }
+        if succeeded {
+            try? session?.recordDelivery(atMilliseconds: Int64(Date().timeIntervalSince1970 * 1_000))
+            publish()
+        }
+        guard notify else { return }
+        if succeeded {
+            await postNotification(String(localized: "Sent to \(name)"),
+                String(localized: "Your daily data arrived."), "clinic-delivery")
+        } else {
+            await postNotification(String(localized: "Couldn’t reach \(name)"),
+                String(localized: "Health.md tries again by itself. Open it to check."), "clinic-delivery")
+        }
+    }
+
+    private static func postLocalNotification(title: String, body: String, identifier: String) async {
+        guard !TestMode.suppressesRuntimeServices else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        try? await UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
     }
 
     func refresh() async {
@@ -145,14 +295,21 @@ final class ClinicSponsorshipManager: ObservableObject {
         do {
             let reply = try await client.refresh(token: token, installationID: session.installationID)
             guard operation == revision else { return }
-            try session.accept(grantToken: reply.grant, refreshToken: nil, clinicName: reply.clinicName)
+            try session.accept(grantToken: reply.grant, refreshToken: nil, clinicName: reply.clinicName,
+                policyToken: reply.policy)
             publish()
         } catch {
             guard operation == revision else { return }
             if case ClinicLicensingError.inactive = error {
+                // The clinic ended access: stop sending, keep local data, back to the free plan.
                 revision &+= 1
-                do { try session.disconnect() }
+                let name = session.clinicName
+                do { try session.disconnect(endedByClinic: true) }
                 catch { disconnectPending = true }
+                if let name {
+                    await postNotification(String(localized: "\(name) ended your access"),
+                        String(localized: "Nothing more is sent. Open Health.md to see your plan."), "clinic-ended")
+                }
             }
             publish()
         }

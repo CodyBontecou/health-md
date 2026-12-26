@@ -11,6 +11,14 @@ struct ClinicSponsorshipRecord: Codable, Equatable {
     var pendingEnrollment: ClinicPendingEnrollment?
     var uploadAuthorization: String?
     var highestObservedMilliseconds: Int64 = 0
+    /// Revision 2: the last signed policy that verified against a grant. Applied only while it
+    /// still binds to the current verified grant (clinic, destination, policy version).
+    var policyToken: String?
+    /// Last successful delivery to the clinic endpoint, for "Last sent". No health data.
+    var lastSentMilliseconds: Int64?
+    /// Set when the clinic ended access (refresh denied), so the patient sees why sharing stopped.
+    var endedClinicName: String?
+    var endedAtMilliseconds: Int64?
 }
 
 struct ClinicPendingEnrollment: Codable, Equatable {
@@ -30,13 +38,16 @@ final class ClinicSponsorshipSession {
     private let read: () throws -> String?
     private let write: (String) throws -> Void
     private let verifier: ClinicGrantVerifier
+    private let policyVerifier: ClinicPolicyVerifier?
     private let clock: () -> Int64
     private var record: ClinicSponsorshipRecord
 
-    init(verifier: ClinicGrantVerifier, read: @escaping () throws -> String?,
+    init(verifier: ClinicGrantVerifier, policyVerifier: ClinicPolicyVerifier? = nil,
+         read: @escaping () throws -> String?,
          write: @escaping (String) throws -> Void,
          clock: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1_000) }) throws {
-        self.read = read; self.write = write; self.verifier = verifier; self.clock = clock
+        self.read = read; self.write = write; self.verifier = verifier; self.policyVerifier = policyVerifier
+        self.clock = clock
         if let existing = try read() {
             record = try JSONDecoder().decode(ClinicSponsorshipRecord.self, from: Data(existing.utf8))
         } else {
@@ -49,6 +60,11 @@ final class ClinicSponsorshipSession {
     var refreshToken: String? { record.refreshToken }
     var clinicName: String? { record.clinicName }
     var pendingEnrollment: ClinicPendingEnrollment? { record.pendingEnrollment }
+    var lastSentMilliseconds: Int64? { record.lastSentMilliseconds }
+    var ended: (clinicName: String, atMilliseconds: Int64)? {
+        guard let name = record.endedClinicName, let at = record.endedAtMilliseconds else { return nil }
+        return (name, at)
+    }
 
     func beginEnrollment(code: String) throws -> ClinicPendingEnrollment {
         guard code.range(of: #"^[A-Za-z0-9_-]{32,128}$"#, options: .regularExpression) != nil else {
@@ -96,7 +112,15 @@ final class ClinicSponsorshipSession {
         return verifier.verify(token, installationID: installationID, nowMilliseconds: try now())
     }
 
-    func accept(grantToken: String, refreshToken: String?, clinicName: String, completingEnrollmentSecret: String? = nil) throws {
+    /// The applied policy: the stored token verified against the current verified grant.
+    /// Nil means "no policy" and pauses daily sending; it never falls back to a patient profile.
+    func policy() throws -> ClinicPolicy? {
+        guard let token = record.policyToken, let policyVerifier, let grant = try grant() else { return nil }
+        return policyVerifier.verify(token, boundTo: ClinicPolicyBinding(grant))
+    }
+
+    func accept(grantToken: String, refreshToken: String?, clinicName: String,
+                policyToken: String? = nil, completingEnrollmentSecret: String? = nil) throws {
         if let secret = completingEnrollmentSecret, record.pendingEnrollment?.enrollmentSecret != secret {
             throw ClinicSponsorshipError.invalidCredential
         }
@@ -111,6 +135,13 @@ final class ClinicSponsorshipSession {
         var updated = record
         updated.grantToken = grantToken; updated.refreshToken = credential; updated.clinicName = clinicName
         if completingEnrollmentSecret != nil { updated.pendingEnrollment = nil }
+        // A new policy is kept only when it binds to this grant; otherwise the last applied one
+        // stays and applies only while it still matches (checked again on every read).
+        if let policyToken, let policyVerifier,
+           policyVerifier.verify(policyToken, boundTo: ClinicPolicyBinding(verified)) != nil {
+            updated.policyToken = policyToken
+        }
+        updated.endedClinicName = nil; updated.endedAtMilliseconds = nil
         if old.map(binding) != binding(verified) {
             updated.consentBinding = nil
             updated.uploadAuthorization = nil
@@ -149,9 +180,28 @@ final class ClinicSponsorshipSession {
         return record.uploadAuthorization
     }
 
-    func disconnect() throws {
-        try replace(ClinicSponsorshipRecord(installationID: installationID,
-            highestObservedMilliseconds: record.highestObservedMilliseconds))
+    func recordDelivery(atMilliseconds: Int64) throws {
+        guard try grant() != nil else { return }
+        var updated = record; updated.lastSentMilliseconds = atMilliseconds
+        try replace(updated)
+    }
+
+    /// Clears sponsorship, consent, policy and credentials. `endedByClinic` keeps only the clinic
+    /// name and the date, so Clinic access can explain why sending stopped.
+    func disconnect(endedByClinic: Bool = false) throws {
+        var cleared = ClinicSponsorshipRecord(installationID: installationID,
+            highestObservedMilliseconds: record.highestObservedMilliseconds)
+        if endedByClinic, let name = record.clinicName {
+            cleared.endedClinicName = name
+            cleared.endedAtMilliseconds = max(clock(), record.highestObservedMilliseconds)
+        }
+        try replace(cleared)
+    }
+
+    func clearEnded() throws {
+        guard record.endedClinicName != nil else { return }
+        var updated = record; updated.endedClinicName = nil; updated.endedAtMilliseconds = nil
+        try replace(updated)
     }
 
     private func binding(_ grant: ClinicExportGrant) -> String {

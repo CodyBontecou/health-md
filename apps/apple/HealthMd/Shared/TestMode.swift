@@ -46,6 +46,30 @@ enum TestMode {
         #endif
     }
 
+    /// Debug UI tests only: synthetic clinic daily connection (`-UITEST_CLINIC <scenario>`), with a
+    /// fake licensing service and a launch-generated signing key (`ClinicTestLicensing`). Turns
+    /// clinic access on for this launch. Scenarios: `on`, `joined`, `locked`, `sharing-off`,
+    /// `pending`, `ended`, `no-policy`. Release builds never read it.
+    static var clinicScenario: String? {
+        #if DEBUG
+        guard isUITesting, let value = env("UITEST_CLINIC"), !value.isEmpty else { return nil }
+        return value
+        #else
+        nil
+        #endif
+    }
+
+    /// Debug UI tests only: after the clinic scenario is seeded, act as if the patient tapped a
+    /// clinic refresh notification whose send ends `sent` or `failed` (`-UITEST_CLINIC_SYNC_TAP`).
+    static var clinicSyncTapResult: String? {
+        #if DEBUG
+        guard clinicScenario != nil, let value = env("UITEST_CLINIC_SYNC_TAP"), ["sent", "failed"].contains(value) else { return nil }
+        return value
+        #else
+        nil
+        #endif
+    }
+
     /// Whether the real first-run onboarding flow should remain visible in UI tests.
     static var showsOnboarding: Bool {
         env("UITEST_SHOW_ONBOARDING") == "true"

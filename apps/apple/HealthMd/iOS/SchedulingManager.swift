@@ -1917,6 +1917,11 @@ class SchedulingManager: ObservableObject {
 
         diagnosticFields[.reason] = .text(result.didCompleteAllRequestedDates ? "success" : (result.successCount > 0 ? "partial" : "failure"))
         DiagnosticRecorder.shared.record(.exportResult, fields: diagnosticFields)
+        if clinicAllowed, let endpoint = resolvedAPIDestination?.endpointURL.absoluteString {
+            // Daily connection: "Last sent" and the fixed "Sent to" / "Couldn't reach" notices.
+            await ClinicSponsorshipManager.shared.recordClinicDelivery(
+                endpoint: endpoint, succeeded: result.successCount > 0, notify: true)
+        }
         recordScheduledExportQuotaUseIfNeeded(for: result, jobID: quotaJobID)
         return result
     }

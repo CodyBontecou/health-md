@@ -316,6 +316,8 @@ struct ContentView: View {
             applyRequestedClinicDestination()
         }
         .task { applyRequestedClinicDestination() }
+        .onChange(of: clinicSponsorship.status) { _, status in reconcileClinicManagedProfile(status) }
+        .task { reconcileClinicManagedProfile(clinicSponsorship.status) }
         .sheet(isPresented: $showFolderPicker) {
             FolderPicker { url in
                 configurationProtection.performConfigurationChange {
@@ -1469,6 +1471,18 @@ struct ContentView: View {
         // a missing registration keeps every confirmation fail-closed).
         SharedSetupV2ExportProfileBridge.register(coordinator)
         return coordinator
+    }
+
+    /// Daily connection: one managed clinic profile follows the verified clinic status. With the
+    /// feature off nothing is created; a managed profile left from earlier is still removed when
+    /// sponsorship ends.
+    private func reconcileClinicManagedProfile(_ status: ClinicSponsorshipStatus) {
+        guard ClinicAccessFeature.isEnabled || ClinicManagedProfile.profileID() != nil else { return }
+        let changed = ClinicManagedProfile.reconcile(status: status, coordinator: ensureProfileCoordinator(),
+                                                     settings: advancedSettings)
+        if changed, !TestMode.suppressesRuntimeServices {
+            SchedulingManager.shared.refreshScheduledAutomation()
+        }
     }
 
     private func applyRequestedClinicDestination() {

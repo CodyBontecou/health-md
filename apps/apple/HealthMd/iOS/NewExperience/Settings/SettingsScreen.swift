@@ -522,6 +522,10 @@ struct SettingsScreen: View {
 
     /// SettingsGlass: "[Your plan] · restore or manage". iPadSettingsG shows the plan alone.
     private var planSubtitle: String {
+        if !purchaseManager.isUnlocked, showsClinicAccess, clinicSponsorship.status.active,
+           let clinic = clinicSponsorship.status.clinicName {
+            return String(localized: "Access from \(clinic) · free for you")
+        }
         guard purchaseManager.isUnlocked else { return String(localized: "Unlock Health.md") }
         return usesTwoPanes
             ? purchaseManager.activePlanTitle
