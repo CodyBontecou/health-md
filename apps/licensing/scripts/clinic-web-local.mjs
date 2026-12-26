@@ -3,12 +3,17 @@
 //   node scripts/clinic-web-local.mjs            -> clinic with patients
 //   node scripts/clinic-web-local.mjs --empty    -> clinic not set up, no patients
 //   CLINIC_WEB_LOCAL_TOKEN=<43 chars> fixes the clinic key so recorded e2e tests can sign in.
+//   CLINIC_WEB_INGRESS_PORT=<port> also runs the public clinic host the way Fly does: the ingress on that port
+//     (clinic host = 127.0.0.1:<port>) in front of the clinic listener (LICENSING_CLINIC_PORT), with the
+//     service in production mode (ingress key + Host checks). Loopback only; the socket address stands in for
+//     Fly-Client-IP.
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { LicensingService } from '../src/service.mjs';
 import { createRuntime } from '../src/runtime.mjs';
+import { createFlyIngress } from '../src/fly-ingress.mjs';
 
 const DAY = 86_400_000, HOUR = 3_600_000;
 const empty = process.argv.includes('--empty');
@@ -46,8 +51,20 @@ if (!empty) {
   service.createInvitation(clinic.adminToken);                 // waiting
   at(real() - 2 * DAY, () => service.createInvitation(clinic.adminToken)); // expired
 }
-const runtime = createRuntime(service, { operatorTokens: [randomBytes(32).toString('base64url')], issuer: 'https://licensing.local.example/', publicPort, controlPort });
+const ingressPort = process.env.CLINIC_WEB_INGRESS_PORT ? Number(process.env.CLINIC_WEB_INGRESS_PORT) : null;
+const clinicPort = Number(process.env.LICENSING_CLINIC_PORT || 8794);
+const issuer = 'https://licensing.local.example/', ingressKey = randomBytes(32).toString('base64url');
+const clinicHost = ingressPort ? `127.0.0.1:${ingressPort}` : undefined;
+const runtime = createRuntime(service, { operatorTokens: [randomBytes(32).toString('base64url')], issuer, publicPort, controlPort,
+  ...(ingressPort ? { production: true, ingressKey, clinicHost, clinicPort, clinicOrigin: `http://${clinicHost}` } : {}) });
 await runtime.start();
+let ingress;
+if (ingressPort) {
+  ingress = createFlyIngress({ issuer, ingressKey, backendPort: publicPort, clinicHost, clinicBackendPort: clinicPort,
+    clientIP: req => req.socket.remoteAddress });
+  await new Promise((resolve, reject) => { ingress.once('error', reject); ingress.listen(ingressPort, '127.0.0.1', resolve); });
+  process.stdout.write(`Clinic host (sign in with the key): http://${clinicHost}/\n`);
+}
 process.stdout.write(`Clinic pages: http://127.0.0.1:${controlPort}/clinic/#token=${clinic.adminToken}\n`);
-const stop = async () => { await runtime.close(); service.close(); rmSync(dir, { recursive: true, force: true }); process.exit(0); };
+const stop = async () => { ingress?.close(); await runtime.close(); service.close(); rmSync(dir, { recursive: true, force: true }); process.exit(0); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);

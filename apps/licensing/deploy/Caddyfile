@@ -14,6 +14,19 @@
         }
     }
 }
+(clinic_upstream) {
+    reverse_proxy licensing:8794 {
+        header_up Host {$LICENSING_CLINIC_DOMAIN}
+        header_up X-Licensing-Ingress-Key {file./run/secrets/ingress_key}
+        header_up X-Licensing-Client-IP {remote_host}
+        header_up -Forwarded
+        header_up -X-Forwarded-For
+        transport http {
+            dial_timeout 3s
+            response_header_timeout 15s
+        }
+    }
+}
 {$LICENSING_DOMAIN} {
     request_body {
         max_size 16384
@@ -36,6 +49,35 @@
                 response_header_timeout 15s
             }
         }
+    }
+    handle {
+        respond 404
+    }
+}
+# Clinic pages and clinic-admin routes only (sign-in with a clinic key). Operator and patient routes stay absent.
+{$LICENSING_CLINIC_DOMAIN} {
+    request_body {
+        max_size 16384
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        Cache-Control "no-store"
+        X-Content-Type-Options "nosniff"
+        -Server
+    }
+    @pages {
+        method GET
+        path / /clinic/ /clinic/index.html /clinic/app.js /clinic/styles.css /clinic/vendor/toqr.mjs /healthz /readyz
+    }
+    @admin {
+        method POST
+        path /v1/admin/clinic /v1/admin/policy /v1/admin/invitations /v1/admin/invitations/list /v1/admin/memberships /v1/admin/revoke
+    }
+    handle @pages {
+        import clinic_upstream
+    }
+    handle @admin {
+        import clinic_upstream
     }
     handle {
         respond 404

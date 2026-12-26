@@ -30,10 +30,22 @@ function fields(body, required) {
   if(Object.keys(body).sort().join(',')!==[...required].sort().join(','))throw new LicensingError(400,'invalid_request');
 }
 
-/** Bearer-only fixed-path API; no cookies, CORS, health payloads, URLs or identities in logs. */
-export function createHandler(service, { operatorToken, operatorTokens=[operatorToken], surface="all", limiter=new RequestLimiter(), clinicWeb=null, clinicWebOrigin=null }) {
+// The public clinic host (surface 'clinic') is served over HTTPS by the ingress: pin HTTPS and forbid framing.
+const CLINIC_HEADERS={'Strict-Transport-Security':'max-age=31536000','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer',
+  'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+const ADMIN_ROUTES=new Set(['/v1/admin/clinic','/v1/admin/policy','/v1/admin/invitations','/v1/admin/invitations/list','/v1/admin/memberships','/v1/admin/revoke']);
+
+/**
+ * Bearer-only fixed-path API; no cookies, CORS, health payloads, URLs or identities in logs.
+ * Surfaces: 'public' (patient routes), 'control' (loopback: operator + clinic-admin routes, clinic pages),
+ * 'clinic' (the public clinic host: clinic pages and clinic-admin routes only), 'all' (tests).
+ * `signInThrottle` locks a client address out after repeated failed clinic-key sign-ins; `onSignIn` receives
+ * only 'failed' or 'locked' (no token, no address).
+ */
+export function createHandler(service, { operatorToken, operatorTokens=[operatorToken], surface="all", limiter=new RequestLimiter(), clinicWeb=null, clinicWebOrigin=null, signInThrottle=null, onSignIn=()=>{} }) {
   if(!operatorTokens.length || operatorTokens.some(token=>typeof token!=="string" || !/^[A-Za-z0-9_-]{32,128}$/.test(token)))throw new Error("Operator credentials required");
-  return async (request, {clientIdentity="local"}={}) => {
+  if(surface==='clinic' && (!clinicWeb || !/^https?:\/\/[^/]+$/.test(clinicWebOrigin||'')))throw new Error('Clinic surface needs its pages and origin');
+  const handle=async (request, {clientIdentity="local"}={}) => {
     try {
       const url=new URL(request.url);
       if(!limiter.allow(clientIdentity))return new Response(JSON.stringify({error:'rate_limited'}),{status:429,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Retry-After':'60'}});
@@ -41,7 +53,9 @@ export function createHandler(service, { operatorToken, operatorTokens=[operator
         if(url.pathname==='/readyz')service.db.prepare('SELECT 1').get();
         return response({ok:true});
       }
-      // The clinic pages are served by the control surface only, and call admin routes from that same origin.
+      if(surface==='clinic' && request.method==='GET' && !url.search && url.pathname==='/')
+        return new Response(null,{status:302,headers:{Location:'/clinic/','Cache-Control':'no-store'}});
+      // The clinic pages are served by the control and clinic surfaces only, and call admin routes from that same origin.
       if(clinicWeb && surface!=='public' && request.method==='GET' && !url.search && clinicWeb.has(url.pathname))
         return clinicWeb.serve(url.pathname);
       const fromClinicWeb=clinicWebOrigin && surface!=='public' && url.pathname.startsWith('/v1/admin/') &&
@@ -51,12 +65,24 @@ export function createHandler(service, { operatorToken, operatorTokens=[operator
       const known=new Set(['/v2/invitations/redeem','/v2/invitations/preview','/v1/admin/clinic','/v1/admin/policy','/v1/admin/invitations/list','/v1/sponsorship/refresh','/v1/sponsorship/disconnect',
         '/v1/admin/invitations','/v1/admin/revoke','/v1/operator/clinics','/v1/operator/activate','/v1/operator/suspend','/v1/operator/rotate-admin','/v1/operator/erase','/v1/admin/memberships']);
       const control=url.pathname.startsWith('/v1/operator/')||url.pathname.startsWith('/v1/admin/');
-      if((surface==='public'&&control)||(surface==='control'&&!control))return response({error:'not_found'},404);
+      if((surface==='public'&&control)||(surface==='control'&&!control)||(surface==='clinic'&&!ADMIN_ROUTES.has(url.pathname)))return response({error:'not_found'},404);
       if(!known.has(url.pathname))return response({error:'not_found'},404);
       const bearer=request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{32,128})$/)?.[1];
       if(url.pathname.startsWith('/v1/operator/')) {
         if(!bearer || !operatorTokens.map(token=>equalSecret(bearer,token)).some(Boolean))throw new LicensingError(401,'unauthorized');
-      } else if(url.pathname.startsWith('/v1/admin/')) service.clinicAdmin(bearer);
+      } else if(url.pathname.startsWith('/v1/admin/')) {
+        const wait=signInThrottle?.lockedFor(clientIdentity);
+        if(wait)return new Response(JSON.stringify({error:'sign_in_locked'}),{status:429,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Retry-After':String(wait)}});
+        try {service.clinicAdmin(bearer);}
+        catch(error) {
+          if(signInThrottle && error instanceof LicensingError && error.status===401) {
+            onSignIn('failed');
+            // Audit row has no clinic, address or token: only that some address was locked out, and when.
+            if(signInThrottle.fail(clientIdentity)){onSignIn('locked');try{service.audit('clinic_sign_in_lockout','');}catch{}}
+          }
+          throw error;
+        }
+      }
       const body=await readObject(request);
       switch(url.pathname) {
         case '/v1/operator/clinics':
@@ -93,5 +119,13 @@ export function createHandler(service, { operatorToken, operatorTokens=[operator
     } catch(error) {
       return error instanceof LicensingError ? response({error:error.code},error.status) : response({error:'internal_error'},500);
     }
+  };
+  if(surface!=='clinic')return handle;
+  return async (request,context) => {
+    const result=await handle(request,context);
+    for(const [name,value] of Object.entries(CLINIC_HEADERS))result.headers.set(name,value);
+    const csp=result.headers.get('content-security-policy');
+    if(csp && !csp.includes('frame-ancestors'))result.headers.set('Content-Security-Policy',`${csp}; frame-ancestors 'none'`);
+    return result;
   };
 }

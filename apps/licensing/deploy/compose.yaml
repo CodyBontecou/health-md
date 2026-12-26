@@ -19,11 +19,12 @@ services:
       LICENSING_HOST: 0.0.0.0
       LICENSING_DATABASE: /data/licensing.sqlite
       LICENSING_ISSUER: https://${LICENSING_DOMAIN:?Set the public licensing hostname}/
+      LICENSING_CLINIC_HOST: ${LICENSING_CLINIC_DOMAIN:?Set the public clinic pages hostname}
       LICENSING_KEY_ID: ${LICENSING_KEY_ID:?Set the reviewed signing key ID}
       LICENSING_PRIVATE_KEY_FILE: /run/secrets/signing_key
       LICENSING_OPERATOR_TOKENS_FILE: /run/secrets/operator_tokens
       LICENSING_INGRESS_KEY_FILE: /run/secrets/ingress_key
-    # Only administration is host-published, and only on loopback. Public API goes through Caddy.
+    # Only administration is host-published, and only on loopback. Public API and the clinic host (8794) go through Caddy.
     ports: ["127.0.0.1:8793:8793"]
     volumes: ["${LICENSING_DATA_DIR:?Set an owner-1000 mode-0700 directory}:/data"]
     secrets: [signing_key, operator_tokens, ingress_key]
@@ -76,6 +77,7 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       LICENSING_DOMAIN: ${LICENSING_DOMAIN}
+      LICENSING_CLINIC_DOMAIN: ${LICENSING_CLINIC_DOMAIN}
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
     secrets: [ingress_key]
     depends_on:

@@ -1,5 +1,5 @@
 // Clinic admin pages for daily connection (contract: clinic-sponsorship/v1/daily-connection.md).
-// Served by the licensing control surface. Calls only same-origin admin routes with the clinic-admin
+// Served by the licensing control surface (loopback) and the public clinic host. Calls only same-origin admin routes with the clinic-admin
 // bearer token, which stays in this tab's sessionStorage. Never shows or stores patient names.
 import { toQR } from './vendor/toqr.mjs';
 
@@ -29,21 +29,25 @@ function h(tag, props = {}, ...children) {
   return el;
 }
 
-// Local mocked sign-in for QA: #token=<clinic admin token> is read once and removed from the address bar.
+// Local QA sign-in: #token=<clinic admin token> is read once and removed from the address bar. Only on a loopback
+// address: on the public clinic host a key in a link would end up in browser history and shared links, so it is
+// removed unread there and the key must be typed on the sign-in page.
 const fragment = new URLSearchParams(location.hash.slice(1));
 if (fragment.get('token')) {
-  sessionStorage.setItem(TOKEN_KEY, fragment.get('token'));
+  if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) sessionStorage.setItem(TOKEN_KEY, fragment.get('token'));
   history.replaceState(null, '', location.pathname + '#/patients');
 }
 
 class SignedOut extends Error {}
-async function api(path, body = {}) {
-  const token = sessionStorage.getItem(TOKEN_KEY);
+// Shown once on the sign-in page after a refused key or a lockout ('rejected' | 'locked').
+let signInProblem = null;
+async function api(path, body = {}, token = sessionStorage.getItem(TOKEN_KEY)) {
   if (!token) throw new SignedOut();
   const res = await fetch(path, { method: 'POST', cache: 'no-store', credentials: 'omit',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
-  if (res.status === 401) { sessionStorage.removeItem(TOKEN_KEY); throw new SignedOut(); }
+  if (res.status === 401) { sessionStorage.removeItem(TOKEN_KEY); signInProblem = 'rejected'; throw new SignedOut(); }
   const json = await res.json().catch(() => ({}));
+  if (res.status === 429 && json.error === 'sign_in_locked') { sessionStorage.removeItem(TOKEN_KEY); signInProblem = 'locked'; throw new SignedOut(); }
   if (!res.ok) throw new Error(json.error || 'request_failed');
   return json;
 }
@@ -227,13 +231,31 @@ async function setupPage(saved) {
     form);
 }
 
+const SIGN_IN_PROBLEMS = {
+  rejected: 'That clinic key did not work. Check it and try again.',
+  locked: 'Too many tries from this network. Wait 15 minutes, then sign in again.',
+  offline: 'Could not reach Health.md. Check your connection and try again.',
+};
 function signInPage() {
+  const problem = signInProblem; signInProblem = null;
   const input = h('input', { type: 'password', id: 'tok', autocomplete: 'off', required: true });
-  return h('form', { className: 'signin', onsubmit: e => { e.preventDefault(); sessionStorage.setItem(TOKEN_KEY, input.value.trim()); location.hash = '#/patients'; route(); } },
+  const button = h('button', { className: 'btn', type: 'submit', 'data-testid': 'sign-in' }, 'Sign in');
+  // One check with the typed key before it is kept, so a wrong key counts as one failed try, not one per page call.
+  const submit = async e => {
+    e.preventDefault();
+    const key = input.value.trim();
+    button.disabled = true;
+    try { await api('/v1/admin/clinic', {}, key); sessionStorage.setItem(TOKEN_KEY, key); }
+    catch (err) { if (!(err instanceof SignedOut)) signInProblem = 'offline'; }
+    // Changing the hash routes by itself (hashchange); routing twice would drop the sign-in message.
+    if (location.hash !== '#/patients') location.hash = '#/patients'; else route();
+  };
+  return h('form', { className: 'signin', onsubmit: submit },
     h('h1', {}, 'Health.md for clinics'),
+    problem && h('div', { className: 'banner bad', role: 'alert', 'data-testid': 'sign-in-problem' }, SIGN_IN_PROBLEMS[problem]),
     h('p', { className: 'lede' }, 'Sign in with the clinic key Health.md gave you. It stays in this tab only.'),
     h('label', { className: 'f', htmlFor: 'tok' }, h('span', {}, 'Clinic key'), input),
-    h('button', { className: 'btn', type: 'submit' }, 'Sign in'));
+    button);
 }
 
 async function route() {
