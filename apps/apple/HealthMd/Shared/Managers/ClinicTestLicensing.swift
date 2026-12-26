@@ -27,7 +27,11 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         static let offline = "uitest-offline-000000000000000000000"
         static let pending = "uitest-pending-000000000000000000000"
         static let noPolicy = "uitest-nopolicy-00000000000000000000"
+        /// Editable policy with a return link ("Back to Example Clinic").
+        static let returnLink = "uitest-ok-return-00000000000000000000"
     }
+
+    static let returnURL = "https://portal.clinic.example/patients"
 
     let configuration: ClinicLicensingConfiguration
     let keychain = ClinicTestKeychain()
@@ -74,7 +78,7 @@ final class ClinicTestLicensing: ClinicLicensingServing {
     }
 
     func refresh(token: String, installationID: String) async throws -> ClinicLicensingReply {
-        if deniesNextRefresh { throw ClinicLicensingError.inactive }
+        if deniesNextRefresh { throw ClinicLicensingError.sponsorshipEnded }
         return reply(installationID: installationID, refreshToken: nil)
     }
 
@@ -101,12 +105,14 @@ final class ClinicTestLicensing: ClinicLicensingServing {
 
     private func policy(for code: String) -> String {
         let locked = code.hasPrefix("uitest-ok-locked")
-        return sign("p1", [
+        var claims: [String: Any] = [
             "issuer": Self.issuer, "audience": ClinicPolicyVerifier.audience,
             "clinicID": "example-clinic", "destinationID": "primary", "policyVersion": 1,
             "data": ["sleep", "heart_rate", "heart_rate_variability", "steps", "workouts"],
             "sendAt": "07:00", "patientMayChange": !locked, "refreshRequests": true, "locale": "en",
-        ])
+        ]
+        if code.hasPrefix("uitest-ok-return") { claims["returnURL"] = Self.returnURL }
+        return sign("p1", claims)
     }
 
     private func sign(_ version: String, _ claims: [String: Any]) -> String {

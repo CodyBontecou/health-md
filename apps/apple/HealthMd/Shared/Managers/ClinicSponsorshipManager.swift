@@ -17,6 +17,13 @@ struct ClinicSponsorshipStatus: Equatable {
     /// The clinic ended access (refresh denied); kept until the patient dismisses it.
     var endedClinicName: String?
     var endedAt: Date?
+    /// The clinic ended it with `sponsorship_inactive`: clinic-paid access continues until this
+    /// date (14 days from when the phone learned it). Nil when there is no grace or it is over.
+    var graceClinicName: String?
+    var graceEndsAt: Date?
+
+    /// Clinic-paid access: an active sponsorship or the grace period after the clinic ended it.
+    var hasClinicPaidAccess: Bool { active || graceEndsAt != nil }
 
     /// Host of the approved clinic endpoint, shown as "Sent to".
     var endpointHost: String? { endpoint.flatMap { URL(string: $0)?.host } }
@@ -142,6 +149,7 @@ final class ClinicSponsorshipManager: ObservableObject {
         do {
             let grant = try session?.grant()
             let ended = session?.ended
+            let graceEnd = session?.graceEndsAtMilliseconds()
             let next = ClinicSponsorshipStatus(configured: client != nil, active: grant != nil,
                 clinicName: session?.clinicName, endpoint: grant?.endpoint,
                 sharingAuthorized: try grant.map { try session?.authorize(endpoint: $0.endpoint).isAllowed == true } ?? false,
@@ -149,8 +157,11 @@ final class ClinicSponsorshipManager: ObservableObject {
                 enrollmentPending: session?.pendingEnrollment != nil,
                 policy: grant == nil ? nil : try session?.policy(),
                 lastSentAt: session?.lastSentMilliseconds.map { Date(timeIntervalSince1970: Double($0) / 1_000) },
-                endedClinicName: ended?.clinicName,
-                endedAt: ended.map { Date(timeIntervalSince1970: Double($0.atMilliseconds) / 1_000) })
+                endedClinicName: ended?.noticeDismissed == false ? ended?.clinicName : nil,
+                endedAt: ended?.noticeDismissed == false
+                    ? ended.map { Date(timeIntervalSince1970: Double($0.atMilliseconds) / 1_000) } : nil,
+                graceClinicName: graceEnd == nil ? nil : ended?.clinicName,
+                graceEndsAt: graceEnd.map { Date(timeIntervalSince1970: Double($0) / 1_000) })
             if next != status { status = next }
         } catch { status = ClinicSponsorshipStatus(configured: true, storageUnavailable: true) }
     }
@@ -211,7 +222,7 @@ final class ClinicSponsorshipManager: ObservableObject {
                 policy: reply.policy.flatMap { policyVerifier?.verifyForPreview($0) }))
         } catch ClinicLicensingError.invitationUsed {
             return .used
-        } catch ClinicLicensingError.inactive {
+        } catch ClinicLicensingError.inactive, ClinicLicensingError.sponsorshipEnded {
             return .expired
         } catch {
             return .offline
@@ -225,7 +236,7 @@ final class ClinicSponsorshipManager: ObservableObject {
             try await enroll(code: code)
         } catch ClinicLicensingError.invitationUsed {
             return .used
-        } catch ClinicLicensingError.inactive {
+        } catch ClinicLicensingError.inactive, ClinicLicensingError.sponsorshipEnded {
             return .expired
         } catch {
             return status.enrollmentPending ? .pending : .failed
@@ -239,7 +250,7 @@ final class ClinicSponsorshipManager: ObservableObject {
             try await resumeEnrollment()
         } catch ClinicLicensingError.invitationUsed {
             return .used
-        } catch ClinicLicensingError.inactive {
+        } catch ClinicLicensingError.inactive, ClinicLicensingError.sponsorshipEnded {
             return .expired
         } catch {
             return status.enrollmentPending ? .pending : .failed
@@ -312,15 +323,25 @@ final class ClinicSponsorshipManager: ObservableObject {
             publish()
         } catch {
             guard operation == revision else { return }
-            if case ClinicLicensingError.inactive = error {
-                // The clinic ended access: stop sending, keep local data, back to the free plan.
+            let ended = error as? ClinicLicensingError
+            if ended == .inactive || ended == .sponsorshipEnded {
+                // The clinic ended access: stop sending at once and keep local data. Only
+                // `sponsorship_inactive` keeps the clinic-paid access for the 14-day grace period.
                 revision &+= 1
                 let name = session.clinicName
-                do { try session.disconnect(endedByClinic: true) }
+                let grace = ended == .sponsorshipEnded
+                do { try session.disconnect(endedByClinic: true, grace: grace) }
                 catch { disconnectPending = true }
                 if let name {
-                    await postNotification(String(localized: "\(name) ended your access"),
-                        String(localized: "Nothing more is sent. Open Health.md to see your plan."), "clinic-ended")
+                    if grace, let end = session.graceEndsAtMilliseconds() {
+                        let date = Date(timeIntervalSince1970: Double(end) / 1_000)
+                            .formatted(date: .abbreviated, time: .omitted)
+                        await postNotification(String(localized: "\(name) ended your access"),
+                            String(localized: "Nothing more is sent. Your free access ends \(date)."), "clinic-ended")
+                    } else {
+                        await postNotification(String(localized: "\(name) ended your access"),
+                            String(localized: "Nothing more is sent. Open Health.md to see your plan."), "clinic-ended")
+                    }
                 }
             }
             publish()

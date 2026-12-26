@@ -337,7 +337,12 @@ struct GlassOutputScreen: View {
     }
 
     @ViewBuilder private func endpointEditorSheet(for endpointID: UUID?) -> some View {
-        if let endpointID, let endpoint = destinationStore.apiEndpoint(id: endpointID) {
+        if let endpointID, let endpoint = destinationStore.apiEndpoint(id: endpointID),
+           endpointID == ClinicManagedProfile.managedEndpointID(coordinator: coordinator),
+           let clinic = ClinicManagedProfile.managingClinic(forEndpoint: endpoint.endpointURLString) {
+            // The clinic-managed endpoint is never edited or deleted here.
+            ClinicManagedEndpointView(clinicName: clinic, endpoint: endpoint.endpointURLString, presentedAsSheet: true)
+        } else if let endpointID, let endpoint = destinationStore.apiEndpoint(id: endpointID) {
             GlassAPIEndpointEditorSheet(
                 mode: .edit(
                     name: endpoint.name,

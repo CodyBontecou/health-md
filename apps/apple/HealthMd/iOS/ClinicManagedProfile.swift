@@ -36,6 +36,23 @@ enum ClinicManagedProfile {
         self.profileID(defaults: defaults) == profileID
     }
 
+    /// The saved endpoint the managed profile sends to; other screens show it read-only.
+    static func managedEndpointID(coordinator: ExportProfileCoordinator,
+                                  defaults: UserDefaults = .standard) -> UUID? {
+        profileID(defaults: defaults).flatMap { coordinator.profileStore.profile(id: $0)?.apiEndpointID }
+    }
+
+    /// The clinic's name when `urlString` is the managed profile's clinic endpoint (canonical
+    /// match), so endpoint screens show "Managed by <clinic>" instead of editable fields.
+    static func managingClinic(forEndpoint urlString: String, defaults: UserDefaults = .standard) -> String? {
+        let status = ClinicSponsorshipManager.shared.status
+        guard ClinicAccessFeature.isEnabled, profileID(defaults: defaults) != nil, status.active,
+              let clinic = status.clinicName, let approved = status.endpoint,
+              let lhs = ClinicExportAuthorization.canonicalClinicEndpoint(urlString),
+              lhs == ClinicExportAuthorization.canonicalClinicEndpoint(approved) else { return nil }
+        return clinic
+    }
+
     /// The managed profile's metric IDs mapped back to policy types (in policy order).
     static func enabledTypes(of profile: ExportProfile, policy: ClinicPolicy) -> [ClinicPolicyDataType] {
         let enabled = profile.settings.metricSelection.enabledMetricIDs

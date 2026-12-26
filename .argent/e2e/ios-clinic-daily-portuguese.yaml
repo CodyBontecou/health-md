@@ -52,5 +52,6 @@ steps:
   - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
   - tap: { id: glass.settings.clinic }
   - await: { visible: { id: clinic.access.ended, text: Example Clinic encerrou seu acesso }, timeout: 10000 }
-  - assert: { visible: { text: { matches: 'Seu plano, Grátis' } } }
+  - assert: { visible: { id: clinic.access.grace, text: { matches: '^O acesso grátis de Example Clinic termina em ' } } }
+  - assert: { visible: { text: { matches: 'Seu plano, Pago por Example Clinic' } } }
   - assert: { visible: { id: clinic.access.seePlans, text: Ver planos } }

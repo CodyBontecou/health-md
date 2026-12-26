@@ -657,6 +657,10 @@ struct HealthMdApp: App {
                     externalIntegrations: externalIntegrationManager
                 )
             }
+            // Universal links (https://healthmd.app/c/#<code>): only the join preview, never a redeem.
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                _ = ClinicJoinRouter.shared.handle(userActivity: activity)
+            }
             .onOpenURL { url in
                 #if DEBUG
                 if url.host == "scrawl" || url.host == "tether" { return }

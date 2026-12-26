@@ -73,6 +73,8 @@ struct ClinicPolicy: Equatable, Codable {
     let patientMayChange: Bool
     let refreshRequests: Bool
     let locale: String
+    /// Optional canonical https link back to the clinic ("Back to <clinic>").
+    var returnURL: String? = nil
 
     /// `sendAt` as hour and minute (validated "HH:MM").
     var sendHour: Int { Int(sendAt.prefix(2)) ?? 0 }
@@ -101,6 +103,8 @@ struct ClinicPolicyVerifier {
     static let audience = "healthmd-clinic-policy"
     static let claimNames: Set<String> = ["issuer", "audience", "clinicID", "destinationID", "policyVersion",
                                           "data", "sendAt", "patientMayChange", "refreshRequests", "locale"]
+    /// Optional claims: present or absent, never anything else.
+    static let optionalClaimNames: Set<String> = ["returnURL"]
 
     let issuer: String
     let trustedKeys: [String: Data]
@@ -116,6 +120,7 @@ struct ClinicPolicyVerifier {
         let patientMayChange: Bool
         let refreshRequests: Bool
         let locale: String
+        let returnURL: String?
     }
 
     /// Applies a policy: signature, claims and binding to the current verified grant.
@@ -144,7 +149,8 @@ struct ClinicPolicyVerifier {
               let signature = try? P256.Signing.ECDSASignature(rawRepresentation: signatureData),
               key.isValidSignature(signature, for: Data(parts.prefix(3).joined(separator: ".").utf8)),
               let object = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any],
-              Set(object.keys) == Self.claimNames,
+              Set(object.keys).subtracting(Self.optionalClaimNames) == Self.claimNames,
+              object["returnURL"] == nil || object["returnURL"] is String,
               Self.isStrictInteger(object["policyVersion"]),
               Self.isStrictBool(object["patientMayChange"]), Self.isStrictBool(object["refreshRequests"]),
               let claims = try? JSONDecoder().decode(Claims.self, from: payload),
@@ -156,10 +162,17 @@ struct ClinicPolicyVerifier {
         else { return nil }
         let types = claims.data.compactMap(ClinicPolicyDataType.init(rawValue:))
         guard types.count == claims.data.count else { return nil }
+        // Same rules as endpoints (https, no user info, query or fragment), at most 512 characters.
+        // An invalid value makes the whole policy invalid.
+        var returnURL: String?
+        if let raw = claims.returnURL {
+            guard raw.count <= 512, let canonical = ClinicExportAuthorization.canonicalClinicEndpoint(raw) else { return nil }
+            returnURL = canonical
+        }
         return ClinicPolicy(issuer: claims.issuer, audience: claims.audience, clinicID: claims.clinicID,
             destinationID: claims.destinationID, policyVersion: claims.policyVersion, data: types,
             sendAt: claims.sendAt, patientMayChange: claims.patientMayChange,
-            refreshRequests: claims.refreshRequests, locale: claims.locale)
+            refreshRequests: claims.refreshRequests, locale: claims.locale, returnURL: returnURL)
     }
 
     private static func isStrictBool(_ value: Any?) -> Bool {

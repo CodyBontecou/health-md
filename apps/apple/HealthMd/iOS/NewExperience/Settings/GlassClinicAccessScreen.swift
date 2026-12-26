@@ -44,6 +44,10 @@ struct GlassClinicAccessScreen: View {
                 } else if let ended = status.endedClinicName {
                     endedSection(ended)
                 } else {
+                    // After the ended notice is closed, the grace (if any) stays visible here.
+                    if let end = status.graceEndsAt, let clinic = status.graceClinicName {
+                        graceBanner(clinic: clinic, end: end)
+                    }
                     invitationSection
                 }
 
@@ -301,16 +305,23 @@ struct GlassClinicAccessScreen: View {
             .accessibilityIdentifier("clinic.access.done")
     }
 
+    private func graceBanner(clinic: String, end: Date) -> some View {
+        GlassBanner(title: ClinicCopy.graceEnds(clinic: clinic, end: end), systemImage: "clock", tone: .info)
+            .accessibilityIdentifier("clinic.access.grace")
+    }
+
     @ViewBuilder private func endedSection(_ name: String) -> some View {
         let date = (status.endedAt ?? Date()).formatted(date: .abbreviated, time: .omitted)
         ClinicStateIcon(systemImage: "pause", tone: .warn)
         ClinicHeader(title: String(localized: "\(name) ended your access"),
             subtitle: String(localized: "\(name) stopped sponsoring Health.md on \(date). Nothing more is sent to them."),
             id: "clinic.access.ended")
+        if let end = status.graceEndsAt { graceBanner(clinic: name, end: end) }
         ClinicKeyValueGroup(rows: [
             ClinicKeyValue(key: String(localized: "Sending to \(name)"), value: String(localized: "Stopped")),
             ClinicKeyValue(key: String(localized: "Your plan"),
-                           value: purchaseManager.isUnlocked ? purchaseManager.activePlanTitle : String(localized: "Free")),
+                           value: purchaseManager.isUnlocked ? purchaseManager.activePlanTitle
+                               : status.graceEndsAt != nil ? String(localized: "Paid by \(name)") : String(localized: "Free")),
             ClinicKeyValue(key: String(localized: "Your data"), value: String(localized: "Still on this phone")),
         ], id: "clinic.access.ended.row")
         Button(String(localized: "Done")) { manager.dismissEnded() }

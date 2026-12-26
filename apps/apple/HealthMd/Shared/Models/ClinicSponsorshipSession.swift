@@ -18,7 +18,12 @@ struct ClinicSponsorshipRecord: Codable, Equatable {
     var lastSentMilliseconds: Int64?
     /// Set when the clinic ended access (refresh denied), so the patient sees why sharing stopped.
     var endedClinicName: String?
+    /// When the phone learned the clinic ended it (never earlier than any time already seen).
     var endedAtMilliseconds: Int64?
+    /// End of the 14-day grace after `sponsorship_inactive`; never later than learned + 14 days.
+    var graceEndsAtMilliseconds: Int64?
+    /// The patient closed the ended notice; the grace (if any) continues.
+    var endedNoticeDismissed: Bool?
 }
 
 struct ClinicPendingEnrollment: Codable, Equatable {
@@ -61,9 +66,27 @@ final class ClinicSponsorshipSession {
     var clinicName: String? { record.clinicName }
     var pendingEnrollment: ClinicPendingEnrollment? { record.pendingEnrollment }
     var lastSentMilliseconds: Int64? { record.lastSentMilliseconds }
-    var ended: (clinicName: String, atMilliseconds: Int64)? {
+    var ended: (clinicName: String, atMilliseconds: Int64, noticeDismissed: Bool)? {
         guard let name = record.endedClinicName, let at = record.endedAtMilliseconds else { return nil }
-        return (name, at)
+        return (name, at, record.endedNoticeDismissed == true)
+    }
+
+    static let graceMilliseconds: Int64 = 14 * 86_400_000
+
+    /// The end of the clinic-paid grace, or nil when there is none or it is over. A clock set
+    /// back never extends it: the end is capped at learned + 14 days, time is the highest seen,
+    /// and a clock earlier than when the phone learned it counts as over.
+    func graceEndsAtMilliseconds() -> Int64? {
+        guard let learned = record.endedAtMilliseconds, let stored = record.graceEndsAtMilliseconds else { return nil }
+        let now = clock()
+        guard now >= learned else { return nil }
+        let effective = max(now, record.highestObservedMilliseconds)
+        if effective > record.highestObservedMilliseconds {
+            var updated = record; updated.highestObservedMilliseconds = effective
+            try? replace(updated)
+        }
+        let end = min(stored, learned + Self.graceMilliseconds)
+        return effective < end ? end : nil
     }
 
     func beginEnrollment(code: String) throws -> ClinicPendingEnrollment {
@@ -142,6 +165,7 @@ final class ClinicSponsorshipSession {
             updated.policyToken = policyToken
         }
         updated.endedClinicName = nil; updated.endedAtMilliseconds = nil
+        updated.graceEndsAtMilliseconds = nil; updated.endedNoticeDismissed = nil
         if old.map(binding) != binding(verified) {
             updated.consentBinding = nil
             updated.uploadAuthorization = nil
@@ -187,20 +211,33 @@ final class ClinicSponsorshipSession {
     }
 
     /// Clears sponsorship, consent, policy and credentials. `endedByClinic` keeps only the clinic
-    /// name and the date, so Clinic access can explain why sending stopped.
-    func disconnect(endedByClinic: Bool = false) throws {
+    /// name and the date, so Clinic access can explain why sending stopped; `grace` (the clinic
+    /// ended it with `sponsorship_inactive`) also keeps 14 days of clinic-paid access. A patient
+    /// disconnect ends everything at once.
+    func disconnect(endedByClinic: Bool = false, grace: Bool = false) throws {
+        let learned = max(clock(), record.highestObservedMilliseconds)
         var cleared = ClinicSponsorshipRecord(installationID: installationID,
-            highestObservedMilliseconds: record.highestObservedMilliseconds)
+            highestObservedMilliseconds: learned)
         if endedByClinic, let name = record.clinicName {
             cleared.endedClinicName = name
-            cleared.endedAtMilliseconds = max(clock(), record.highestObservedMilliseconds)
+            cleared.endedAtMilliseconds = learned
+            if grace { cleared.graceEndsAtMilliseconds = learned + Self.graceMilliseconds }
         }
         try replace(cleared)
     }
 
+    /// Closes the ended notice. The grace period keeps its date; once it is over the record
+    /// forgets the clinic.
     func clearEnded() throws {
         guard record.endedClinicName != nil else { return }
-        var updated = record; updated.endedClinicName = nil; updated.endedAtMilliseconds = nil
+        let inGrace = graceEndsAtMilliseconds() != nil
+        var updated = record
+        if inGrace {
+            updated.endedNoticeDismissed = true
+        } else {
+            updated.endedClinicName = nil; updated.endedAtMilliseconds = nil
+            updated.graceEndsAtMilliseconds = nil; updated.endedNoticeDismissed = nil
+        }
         try replace(updated)
     }
 

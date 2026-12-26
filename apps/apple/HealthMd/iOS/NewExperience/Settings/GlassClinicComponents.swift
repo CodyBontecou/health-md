@@ -145,5 +145,56 @@ enum ClinicCopy {
     }
 
     static func paidBy(_ clinic: String) -> String { String(localized: "Free, paid by \(clinic)") }
+
+    /// "Free access from <clinic> ends <date>": the 14-day grace after the clinic ended it.
+    static func graceEnds(clinic: String, end: Date) -> String {
+        String(localized: "Free access from \(clinic) ends \(end.formatted(date: .abbreviated, time: .omitted))")
+    }
+}
+/// Read-only endpoint page for the clinic-managed export: Settings' API endpoint and the
+/// automation endpoint editor show this instead of editable fields.
+struct ClinicManagedEndpointView: View {
+    let clinicName: String
+    let endpoint: String
+    var presentedAsSheet = false
+    @Environment(\.glassPalette) private var palette
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        if presentedAsSheet {
+            NavigationStack { content }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
+                ClinicHeader(eyebrow: String(localized: "Managed by \(clinicName)"),
+                             title: String(localized: "API endpoint"), id: "clinic.managedEndpoint")
+                GlassBanner(title: String(localized: "\(clinicName) sets these. To change what is sent, ask the clinic."),
+                            systemImage: "lock", tone: .info)
+                ClinicKeyValueGroup(label: String(localized: "Set by \(clinicName)"), rows: [
+                    ClinicKeyValue(key: String(localized: "Sent to"),
+                                   value: URL(string: endpoint)?.host ?? endpoint, locked: true),
+                ], foot: String(localized: "Your own exports, like your Obsidian vault, stay separate and yours."),
+                   id: "clinic.managedEndpoint.row")
+            }
+            .padding(.horizontal, GlassMetrics.screenMargin)
+            .padding(.top, 8)
+            .padding(.bottom, 40)
+        }
+        .background(palette.bg.ignoresSafeArea())
+        .navigationTitle(String(localized: "API endpoint"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if presentedAsSheet {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "Done")) { dismiss() }
+                }
+            }
+        }
+    }
 }
 #endif

@@ -15,6 +15,7 @@ final class ClinicPolicyVerifierTests: XCTestCase {
             let sendAt: String
             let patientMayChange, refreshRequests: Bool
             let locale: String
+            var returnURL: String? = nil
         }
         let schema: String
         let issuer: String
@@ -44,7 +45,13 @@ final class ClinicPolicyVerifierTests: XCTestCase {
             trustedKeys: [fixture.key_id: try XCTUnwrap(Data(base64Encoded: fixture.public_key_der))])
         let binding = ClinicPolicyBinding(clinicID: fixture.grant.clinicID,
             destinationID: fixture.grant.destinationID, policyVersion: fixture.grant.policyVersion)
-        XCTAssertGreaterThanOrEqual(fixture.cases.count, 20)
+        XCTAssertGreaterThanOrEqual(fixture.cases.count, 27)
+        XCTAssertEqual(fixture.cases.first { $0.id == "valid-return-link" }?.expected?.returnURL,
+                       "https://portal.clinic.example/patients")
+        for id in ["http-return-link", "userinfo-return-link", "query-return-link", "number-return-link", "long-return-link"] {
+            XCTAssertNotNil(fixture.cases.first { $0.id == id }, id)
+            XCTAssertNil(fixture.cases.first { $0.id == id }?.expected, "\(id): an invalid return link voids the policy")
+        }
         for testCase in fixture.cases {
             let policy = verifier.verify(testCase.token, boundTo: binding)
             guard let expected = testCase.expected else {
@@ -55,7 +62,8 @@ final class ClinicPolicyVerifierTests: XCTestCase {
             XCTAssertEqual(Fixture.Expected(issuer: actual.issuer, audience: actual.audience, clinicID: actual.clinicID,
                 destinationID: actual.destinationID, policyVersion: actual.policyVersion,
                 data: actual.data.map(\.rawValue), sendAt: actual.sendAt, patientMayChange: actual.patientMayChange,
-                refreshRequests: actual.refreshRequests, locale: actual.locale), expected, testCase.id)
+                refreshRequests: actual.refreshRequests, locale: actual.locale, returnURL: actual.returnURL),
+                expected, testCase.id)
         }
     }
 
@@ -134,7 +142,8 @@ final class ClinicLicensingPreviewDenialTests: XCTestCase {
     func testPreviewRepliesMapToTheContractScreens() {
         XCTAssertEqual(ClinicLicensingClient.denial(statusCode: 403, data: body("invitation_used")), .invitationUsed)
         XCTAssertEqual(ClinicLicensingClient.denial(statusCode: 403, data: body("invitation_unavailable")), .inactive)
-        XCTAssertEqual(ClinicLicensingClient.denial(statusCode: 403, data: body("sponsorship_inactive")), .inactive)
+        XCTAssertEqual(ClinicLicensingClient.denial(statusCode: 403, data: body("sponsorship_inactive")), .sponsorshipEnded)
+        XCTAssertEqual(ClinicLicensingClient.denial(statusCode: 401, data: body("unauthorized")), .inactive)
         XCTAssertNil(ClinicLicensingClient.denial(statusCode: 500, data: body("invitation_used")))
         XCTAssertNil(ClinicLicensingClient.denial(statusCode: 403, data: Data("{\"error\":\"invitation_used\",\"x\":1}".utf8)))
         XCTAssertNil(ClinicLicensingClient.denial(statusCode: 403, data: body("rate_limited")))
@@ -345,6 +354,88 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertNil(manager.status.endedClinicName)
     }
 
+    func testSponsorshipInactiveKeepsClinicPaidAccessForFourteenDays() async throws {
+        let service = Service()
+        let manager = try make(service)
+        _ = await manager.join(code: code)
+        service.refreshError = .sponsorshipEnded
+        let learned = now
+        await manager.refresh()
+        XCTAssertFalse(manager.status.active, "sending stops at once")
+        XCTAssertNil(manager.status.policy)
+        let end = try XCTUnwrap(manager.status.graceEndsAt)
+        XCTAssertEqual(Int64(end.timeIntervalSince1970 * 1_000), learned + 14 * 86_400_000)
+        XCTAssertTrue(manager.status.hasClinicPaidAccess)
+        XCTAssertEqual(manager.status.graceClinicName, "Example Clinic")
+        XCTAssertEqual(notifications.last, "Example Clinic ended your access")
+
+        // Closing the notice keeps the grace.
+        manager.dismissEnded()
+        XCTAssertNil(manager.status.endedClinicName)
+        XCTAssertNotNil(manager.status.graceEndsAt)
+
+        // Day 13: still in grace. Then the clock is set back to day 1: never extended past the cap.
+        now = learned + 13 * 86_400_000
+        manager.dismissEnded()
+        XCTAssertNotNil(manager.status.graceEndsAt)
+        now = learned + 86_400_000
+        manager.dismissEnded()
+        XCTAssertEqual(manager.status.graceEndsAt, end, "a clock set back never moves the end")
+        // A clock before the moment the phone learned it counts as over.
+        now = learned - 1
+        manager.dismissEnded()
+        XCTAssertNil(manager.status.graceEndsAt)
+        XCTAssertFalse(manager.status.hasClinicPaidAccess)
+        // After 14 days: free plan.
+        now = learned + 14 * 86_400_000
+        manager.dismissEnded()
+        XCTAssertNil(manager.status.graceEndsAt)
+    }
+
+    func testAClockSetBackAfterTheGraceDoesNotReopenIt() async throws {
+        let service = Service()
+        let manager = try make(service)
+        _ = await manager.join(code: code)
+        service.refreshError = .sponsorshipEnded
+        let learned = now
+        await manager.refresh()
+        now = learned + 15 * 86_400_000
+        manager.dismissEnded()
+        XCTAssertNil(manager.status.graceEndsAt)
+        now = learned + 2 * 86_400_000
+        manager.dismissEnded()
+        XCTAssertNil(manager.status.graceEndsAt, "the highest time seen is kept")
+    }
+
+    func testOtherDefinitiveRefreshDenialsAndPatientDisconnectHaveNoGrace() async throws {
+        let service = Service()
+        let manager = try make(service)
+        _ = await manager.join(code: code)
+        service.refreshError = .inactive
+        await manager.refresh()
+        XCTAssertNil(manager.status.graceEndsAt)
+
+        let other = try make(Service())
+        _ = await other.join(code: code)
+        try await other.disconnect()
+        XCTAssertNil(other.status.graceEndsAt)
+        XCTAssertFalse(other.status.hasClinicPaidAccess)
+    }
+
+    func testRejoiningClearsTheGrace() async throws {
+        let service = Service()
+        let manager = try make(service)
+        _ = await manager.join(code: code)
+        service.refreshError = .sponsorshipEnded
+        await manager.refresh()
+        XCTAssertNotNil(manager.status.graceEndsAt)
+        service.refreshError = nil
+        _ = await manager.join(code: "uitest-ok-locked-00000000000000000000")
+        XCTAssertTrue(manager.status.active)
+        XCTAssertNil(manager.status.graceEndsAt)
+        XCTAssertNil(manager.status.endedClinicName)
+    }
+
     func testANetworkOutageDuringRefreshKeepsAccess() async throws {
         let service = Service()
         let manager = try make(service)
@@ -363,6 +454,49 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertNil(manager.status.endedClinicName)
     }
 }
+
+// MARK: - Universal links
+
+#if os(iOS)
+@MainActor
+final class ClinicJoinRouterTests: XCTestCase {
+    private let code = "AbCdEfGhIjKlMnOpQrStUvWxYz012345_-"
+
+    private func activity(_ url: String, type: String = NSUserActivityTypeBrowsingWeb) -> NSUserActivity {
+        let activity = NSUserActivity(activityType: type)
+        activity.webpageURL = URL(string: url)
+        return activity
+    }
+
+    func testUniversalLinkWithTheCodeInTheFragmentOpensTheJoinPreview() {
+        let router = ClinicJoinRouter(isAvailable: { true })
+        XCTAssertTrue(router.handle(userActivity: activity("https://healthmd.app/c/#\(code)")))
+        XCTAssertEqual(router.request?.code, code)
+    }
+
+    func testOtherActivitiesAndPathCodesAreIgnored() {
+        let router = ClinicJoinRouter(isAvailable: { true })
+        XCTAssertFalse(router.handle(userActivity: activity("https://healthmd.app/c/\(code)")))
+        XCTAssertFalse(router.handle(userActivity: activity("https://healthmd.app/c/#\(code)", type: "com.example.other")))
+        XCTAssertNil(router.request)
+    }
+
+    func testClinicAccessOffSwallowsTheLinkWithoutOpening() {
+        let router = ClinicJoinRouter(isAvailable: { false })
+        XCTAssertTrue(router.handle(userActivity: activity("https://healthmd.app/c/#\(code)")))
+        XCTAssertNil(router.request)
+    }
+
+    func testTheAppDeclaresTheHealthmdAppLinksDomain() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("HealthMd/HealthMd.entitlements")
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+            as? [String: Any])
+        XCTAssertEqual(plist["com.apple.developer.associated-domains"] as? [String], ["applinks:healthmd.app"])
+    }
+}
+#endif
 
 // MARK: - Managed clinic profile
 

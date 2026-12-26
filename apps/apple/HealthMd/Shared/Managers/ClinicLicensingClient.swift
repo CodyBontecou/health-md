@@ -61,6 +61,9 @@ struct ClinicInvitationPreview: Decodable, Equatable {
 enum ClinicLicensingError: Error, Equatable {
     /// Definitive: unknown/expired invitation, inactive sponsorship, or unauthorized refresh.
     case inactive
+    /// Definitive: the clinic ended the sponsorship (`403 sponsorship_inactive`). On refresh this
+    /// starts the 14-day grace period (daily-connection.md, "What the phone does" 5).
+    case sponsorshipEnded
     /// Definitive: the invitation was already redeemed (preview `403 invitation_used`).
     case invitationUsed
     /// Network, server or malformed reply: retry later.
@@ -127,7 +130,10 @@ final class ClinicLicensingClient: ClinicLicensingServing {
 
     /// Maps a service denial to its definitive error, or nil when the reply is not one.
     static func denial(statusCode: Int, data: Data) -> ClinicLicensingError? {
-        if isDefinitiveDenial(statusCode: statusCode, data: data) { return .inactive }
+        if isDefinitiveDenial(statusCode: statusCode, data: data) {
+            let body = try? JSONDecoder().decode([String: String].self, from: data)
+            return statusCode == 403 && body == ["error": "sponsorship_inactive"] ? .sponsorshipEnded : .inactive
+        }
         guard statusCode == 403, let body = try? JSONDecoder().decode([String: String].self, from: data),
               body == ["error": "invitation_used"] else { return nil }
         return .invitationUsed

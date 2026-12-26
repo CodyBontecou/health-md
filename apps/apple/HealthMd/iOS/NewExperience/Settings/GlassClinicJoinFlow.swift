@@ -14,6 +14,20 @@ final class ClinicJoinRouter: ObservableObject {
     }
 
     @Published var request: Request?
+    private let isAvailable: @MainActor () -> Bool
+
+    init(isAvailable: (@MainActor () -> Bool)? = nil) {
+        self.isAvailable = isAvailable ?? {
+            ClinicAccessFeature.isEnabled && ClinicSponsorshipManager.shared.status.configured
+        }
+    }
+
+    /// Universal link (`NSUserActivityTypeBrowsingWeb`): `https://healthmd.app/c/#<code>`.
+    func handle(userActivity: NSUserActivity) -> Bool {
+        guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+              let url = userActivity.webpageURL else { return false }
+        return handle(url: url)
+    }
 
     /// Handles `healthmd://clinic/join?code=` and `https://healthmd.app/c/#<code>`. Returns true
     /// when the URL was a clinic invitation link (handled or ignored because clinic access is off).
@@ -24,8 +38,7 @@ final class ClinicJoinRouter: ObservableObject {
     }
 
     func open(code: String) {
-        guard ClinicAccessFeature.isEnabled, ClinicSponsorshipManager.shared.status.configured,
-              ClinicInvitationLink.isValidCode(code) else { return }
+        guard isAvailable(), ClinicInvitationLink.isValidCode(code) else { return }
         request = Request(code: code)
     }
 }
@@ -47,6 +60,7 @@ struct GlassClinicJoinFlow: View {
 
     @ObservedObject private var manager = ClinicSponsorshipManager.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @Environment(\.glassPalette) private var palette
     @State private var phase: Phase = .opening
     @State private var busy = false
@@ -226,7 +240,19 @@ struct GlassClinicJoinFlow: View {
                     .buttonStyle(GlassPrimaryButtonStyle())
                     .accessibilityIdentifier("clinic.join.retry")
                 doneButton(secondary: true)
-            case .joined, .expired, .used, .alreadyConnected:
+            case .joined(let policy, let name):
+                // The signed policy's verified https link back to the clinic, opened in the browser.
+                if let link = policy?.returnURL, let url = URL(string: link) {
+                    Button(String(localized: "Back to \(name)")) {
+                        openURL(url)
+                        dismiss()
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    .accessibilityIdentifier("clinic.join.back")
+                } else {
+                    doneButton(secondary: false)
+                }
+            case .expired, .used, .alreadyConnected:
                 doneButton(secondary: false)
             case .opening, .connecting:
                 EmptyView()
