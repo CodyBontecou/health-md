@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "releaseVersionName": "3.5.10",
+  "releaseVersionName": "3.5.11",
   "googlePlay": {
     "phone": {
       "module": ":app",
       "status": "release_candidate",
-      "versionCode": 56,
+      "versionCode": 57,
       "testingTrack": "internal",
       "productionTrack": "production"
     },
