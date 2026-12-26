@@ -99,8 +99,12 @@ class ClinicConnectionCoordinator @Inject constructor(
     /** The last successful send to the clinic, from export history. */
     val lastSent: Flow<Long?> = combine(manager.status, history.getAllEntries()) { status, all ->
         val id = status.managedProfileId ?: return@combine null
-        val name = profiles.profileById(id)?.name ?: return@combine null
-        all.filter { it.target == ExportTarget.API_ENDPOINT && it.profileName == name && it.successCount > 0 }
+        val profile = profiles.profileById(id) ?: return@combine null
+        // Only sends of this connection: an earlier membership's profile may have had the same name.
+        all.filter {
+            it.target == ExportTarget.API_ENDPOINT && it.profileName == profile.name && it.successCount > 0 &&
+                it.timestamp >= profile.createdAtEpochMillis
+        }
             .maxOfOrNull { it.timestamp }
     }
 

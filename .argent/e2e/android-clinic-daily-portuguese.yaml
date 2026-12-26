@@ -59,7 +59,7 @@ steps:
   - await: { visible: { id: clinic.access }, timeout: 10000 }
   - assert: { visible: { text: Compartilhar com a Example Clinic } }
   - assert: { visible: { text: Último envio } }
-  - assert: { visible: { text: Status } }
+  - assert: { visible: { text: Ainda não, within: { id: clinic.row.lastSent } } }
   - tap: { id: clinic.refreshRequests }
   - when: { visible: { text: { equals: Permitir } } }
     steps:
