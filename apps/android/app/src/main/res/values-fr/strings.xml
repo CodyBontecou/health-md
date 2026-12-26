@@ -69,6 +69,11 @@
     <string name="widget_state_no_activity_data">Aucune donnée d’activité</string>
     <string name="widget_state_no_heart_data">Aucune donnée cardiaque</string>
     <string name="widget_state_no_sleep_data">Aucune donnée de sommeil</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">L’archive a %1$d trou cette semaine. Touchez pour le combler.</item>
+        <item quantity="many">L’archive a %1$d trous cette semaine. Touchez pour les combler.</item>
+        <item quantity="other">L’archive a %1$d trous cette semaine. Touchez pour les combler.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Mis à jour il y a %1$s minute</item>
         <item quantity="many">Mis à jour il y a %1$s minutes</item>
@@ -847,6 +852,9 @@
     <string name="onboarding_note_sample_title_lead">Voici à quoi</string>
     <string name="onboarding_note_sample_title_accent">ressemble une note</string>
     <string name="onboarding_note_sample_no_data">Données d’exemple. Les vraies notes utiliseront vos enregistrements Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Aucune donnée de santé sur les 7 derniers jours pour le moment. Activez la synchronisation avec Health Connect dans l’application de votre montre ou de santé, puis vérifiez à nouveau.</string>
+    <string name="onboarding_note_check_again">Vérifier à nouveau</string>
+    <string name="onboarding_note_connect_guide">Comment connecter</string>
     <string name="onboarding_note_sample_no_access">Données d’exemple. Connectez Health Connect pour voir vos propres notes.</string>
     <string name="onboarding_note_sample_badge">Exemple</string>
     <string name="onboarding_note_chart_sleep">Sommeil</string>
@@ -871,6 +879,7 @@
     </plurals>
     <string name="onboarding_note_range">Du %1$s au %2$s inclus.</string>
     <string name="onboarding_note_free">Votre première exportation est gratuite et couvre les 7 derniers jours.</string>
+    <string name="onboarding_note_free_setup">L’enregistrement de ces notes est gratuit, et vous aurez encore une exportation gratuite après la configuration.</string>
     <string name="onboarding_note_finish">Terminer la configuration</string>
     <string name="onboarding_note_finish_fine">Votre exportation gratuite reste disponible jusqu’à ce qu’il y ait des données à écrire.</string>
     <string name="onboarding_note_choose_folder">Choisissez un dossier d’enregistrement</string>
@@ -983,6 +992,8 @@
     <string name="health_subfolder_label">Sous-dossier santé</string>
     <string name="folder_organization_label">Dossiers automatiques</string>
     <string name="folder_structure_template_label">Modèle de dossier personnalisé</string>
+    <string name="format_folders_title">Dossiers par format</string>
+    <string name="format_folders_description">Place chaque format dans son propre dossier (Markdown, Bases, JSON, CSV) avant les dossiers de date. Désactivé par défaut pour que les plugins et raccourcis existants continuent de fonctionner.</string>
     <string name="path_preview_label">Aperçu du chemin</string>
     <string name="frontmatter_customization_title">Champs du frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renommez les champs, ajoutez des valeurs YAML et choisissez ceux qui vont dans le frontmatter.</string>

@@ -53,7 +53,10 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_GOOGLE_DRIVE_OPERATION_ID = "com.healthmd.GOOGLE_DRIVE_OPERATION_ID"
         /** Wake id of a tapped clinic sync request notification. */
         const val EXTRA_CLINIC_SYNC_WAKE_ID = "com.healthmd.CLINIC_SYNC_WAKE_ID"
+        /** A tapped weekly gap reminder: open the Archive with Export now over the gaps. */
+        const val EXTRA_WEEKLY_GAP_BACKFILL = "com.healthmd.WEEKLY_GAP_BACKFILL"
         private const val STATE_HANDLED_MYSELF_CLAIM = "myselfClaim.handledIntent"
+        private const val STATE_HANDLED_WEEKLY_GAP = "weeklyGap.handledIntent"
         private const val STATE_HANDLED_CLINIC_SYNC = "clinicSync.handledIntent"
         private const val STATE_HANDLED_EXTERNAL_INTENT = "sharedSetup.handledExternalIntent"
         private const val STATE_SHARED_SETUP_PROCESS_ID = "sharedSetup.processInstanceID"
@@ -66,6 +69,8 @@ class MainActivity : ComponentActivity() {
     private var myselfClaimRequestId by mutableStateOf(0L)
     private var startRoute by mutableStateOf<String?>(null)
     private var scheduledRecoveryPromptRequestId by mutableStateOf(0L)
+    private var weeklyGapBackfillRequestId by mutableStateOf(0L)
+    private var handledWeeklyGapIntent = false
     internal var googleDriveOperationId by mutableStateOf<String?>(null)
         private set
     private var handledExternalIntent = false
@@ -134,6 +139,7 @@ class MainActivity : ComponentActivity() {
         )
         handledMyselfClaimIntent = savedInstanceState?.getBoolean(STATE_HANDLED_MYSELF_CLAIM) == true
         handledClinicSyncIntent = savedInstanceState?.getBoolean(STATE_HANDLED_CLINIC_SYNC) == true
+        handledWeeklyGapIntent = savedInstanceState?.getBoolean(STATE_HANDLED_WEEKLY_GAP) == true
         val alreadyHandledExternalIntent =
             savedInstanceState?.getBoolean(STATE_HANDLED_EXTERNAL_INTENT) == true
         val restoredExternalBytes = savedInstanceState?.getByteArray(STATE_EXTERNAL_DOCUMENT_BYTES)
@@ -177,6 +183,7 @@ class MainActivity : ComponentActivity() {
                             initialRoute = startRoute,
                             myselfClaimRequestId = myselfClaimRequestId,
                             scheduledRecoveryPromptRequestId = scheduledRecoveryPromptRequestId,
+                            weeklyGapBackfillRequestId = weeklyGapBackfillRequestId,
                         )
                         if (BuildConfig.TEST_MODE_AVAILABLE) {
                             val probe by com.healthmd.testing.HealthSummaryProbe.line
@@ -201,6 +208,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(STATE_HANDLED_MYSELF_CLAIM, handledMyselfClaimIntent)
         outState.putBoolean(STATE_HANDLED_CLINIC_SYNC, handledClinicSyncIntent)
+        outState.putBoolean(STATE_HANDLED_WEEKLY_GAP, handledWeeklyGapIntent)
         outState.putBoolean(STATE_HANDLED_EXTERNAL_INTENT, handledExternalIntent)
         if (handledExternalIntent) {
             outState.putString(STATE_SHARED_SETUP_PROCESS_ID, sharedSetupCoordinator.processInstanceID)
@@ -246,6 +254,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handledMyselfClaimIntent = false
         handledClinicSyncIntent = false
+        handledWeeklyGapIntent = false
         handleLaunchIntent(intent, acceptExternalDocument = true)
     }
 
@@ -254,6 +263,11 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra(EXTRA_CLINIC_SYNC_WAKE_ID)?.takeIf { !handledClinicSyncIntent }?.let { wakeId ->
             handledClinicSyncIntent = true
             lifecycleScope.launch { clinicSyncDoorbell.handleSyncRequestTap(wakeId) }
+        }
+        // A weekly gap reminder tap runs once; Activity recreation restores the handled flag.
+        if (intent?.getBooleanExtra(EXTRA_WEEKLY_GAP_BACKFILL, false) == true && !handledWeeklyGapIntent) {
+            handledWeeklyGapIntent = true
+            weeklyGapBackfillRequestId = System.currentTimeMillis()
         }
         // Claim links must never enter Shared Setup's document importer. Reject noncanonical
         // variants here as well; presenting a disclosure never authorizes a proof upload.

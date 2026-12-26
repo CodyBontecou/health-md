@@ -172,6 +172,44 @@ final class ExportProfileStoreTests: XCTestCase {
         XCTAssertEqual(reloaded.unknownProfileRecordCount, 1)
     }
 
+    /// iOS 4.1.1 wrote `filenamePrefix` even when empty; 4.1.2 stopped. Every profile saved by
+    /// 4.1.1 was then treated as unreadable, hiding automations and blocking exports (#960, #963).
+    func testProfilesSavedWithEmptyFilenamePrefixStayReadable() throws {
+        for envelope in [true, false] {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+            let profile = ExportProfile(
+                name: "Daily",
+                settings: makeSnapshot(),
+                target: .localIPhoneFolder,
+                folderVaultID: UUID(),
+                createdAt: fixedNow,
+                updatedAt: fixedNow
+            )
+            var record = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(profile)) as? [String: Any]
+            )
+            var settings = try XCTUnwrap(record["settings"] as? [String: Any])
+            XCTAssertNil(settings["filenamePrefix"])
+            settings["filenamePrefix"] = ""
+            record["settings"] = settings
+            let root: Any = envelope ? ["version": 2, "records": [record]] : [record]
+            let data = try JSONSerialization.data(withJSONObject: root)
+            defaults.set(data, forKey: envelope ? "exportProfiles.v2.envelope" : "exportProfiles.list")
+            defaults.set(
+                profile.id.uuidString,
+                forKey: envelope ? "exportProfiles.v2.activeProfileID" : "exportProfiles.activeProfileID"
+            )
+
+            let store = makeStore()
+            XCTAssertEqual(store.profiles, [profile])
+            XCTAssertEqual(store.unknownProfileRecordCount, 0)
+            XCTAssertEqual(store.activeProfile, profile)
+            XCTAssertEqual(
+                try ExportProfilePersistence.transactionProfiles(data, envelope: envelope), [profile]
+            )
+        }
+    }
+
     func testOpaqueOnlyProfileStateBlocksLegacyModeAndDefaultMigration() throws {
         defaults.set(
             try JSONSerialization.data(withJSONObject: [[

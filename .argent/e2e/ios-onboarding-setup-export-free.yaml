@@ -1,0 +1,160 @@
+version: 3
+requires:
+  platform: ios
+# ios-onboarding-setup-export-free (owner decision 2026-12-24): the notes saved by first-run setup
+# don't use the one free export, so it is still there afterwards. Replaying setup must spend that
+# free export instead of earning another. Android counterpart: android-onboarding-setup-export-free.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. The launch
+# forces English, UI-test mode, purchase locked and synthetic health records (no HealthKit access).
+# The free-export count is the UI-test one, so the Keychain ledger is covered by PurchaseManagerTests.
+# Side effects: writes seven synthetic notes to On My iPhone on the simulator (overwritten on
+# each run). Nothing is purchased or scheduled.
+steps:
+  - echo: Launch into first-run setup. Expect Welcome
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'true', -UITEST_HAS_COMPLETED_ONBOARDING, 'false', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1']
+  - await: { visible: { text: Get started }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Choose On My iPhone. Expect the note step to say saving is free with one more after setup
+  - tap: { text: Get started }
+  - await: { visible: { text: Connect Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Connect Apple Health }
+  - await: { visible: { text: Continue to Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Continue$' } }
+  - await: { visible: { text: Choose a folder }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Choose a folder }
+  - await: { visible: { text: { matches: '^Browse$' } }, timeout: 15000 }
+  - await: { idle: true }
+  # The picker reopens where it was last used; the Browse tab tapped twice always lands on its root.
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { visible: { id: DOC.sidebar.item.On My iPhone }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: DOC.sidebar.item.On My iPhone }
+  - await: { visible: { id: DOCPicker.actionButton }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: DOCPicker.actionButton }
+  - await: { visible: { text: Show my notes }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Show my notes }
+  - await: { visible: { text: { matches: 'Saving these notes is free, and you get one more free export after setup\.$' } }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Save, then finish setup without a trial. Expect the Daily note automation
+  - tap: { text: { matches: '^Save 7 notes to ' } }
+  - await: { visible: { text: Make it daily? }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Not now' } }
+  - await: { visible: { text: Daily note }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Replay setup. The free export is still there, with no second setup allowance
+  - tap: { id: glass.tab.settings }
+  - await: { idle: true }
+  - scroll-to: { target: { text: App & support } }
+  - tap: { text: App & support }
+  - await: { idle: true }
+  - scroll-to: { target: { id: settings.replayOnboarding } }
+  - tap: { id: settings.replayOnboarding }
+  - await: { visible: { text: 'Your automations, destinations and exported files stay as they are.' }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Replay onboarding$' }, index: 0 } # the popover's button, above the row it covers
+  - await: { visible: { text: Get started }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { text: Get started }
+  - await: { visible: { text: Connect Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Connect Apple Health }
+  - await: { visible: { text: Continue to Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Continue$' } }
+  # UI-test mode forgets the folder when the main app appears, so it is chosen again.
+  - await: { visible: { text: Choose a folder }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Choose a folder }
+  - await: { visible: { text: { matches: '^Browse$' } }, timeout: 15000 }
+  - await: { idle: true }
+  # The picker reopens where it was last used; the Browse tab tapped twice always lands on its root.
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { visible: { id: DOC.sidebar.item.On My iPhone }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: DOC.sidebar.item.On My iPhone }
+  - await: { visible: { id: DOCPicker.actionButton }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: DOCPicker.actionButton }
+  - await: { visible: { text: Show my notes }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Show my notes }
+  - await: { visible: { text: { matches: 'Your first export is free\.$' } }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Save 7 notes to ' } }
+  - await: { visible: { text: Make it daily? }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Not now' } }
+  - await: { visible: { text: Daily note }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Replay again. The last save used the free export, so there is nothing left to save with
+  - tap: { id: glass.tab.settings }
+  - await: { idle: true }
+  - scroll-to: { target: { text: App & support } }
+  - tap: { text: App & support }
+  - await: { idle: true }
+  - scroll-to: { target: { id: settings.replayOnboarding } }
+  - tap: { id: settings.replayOnboarding }
+  - await: { visible: { text: 'Your automations, destinations and exported files stay as they are.' }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Replay onboarding$' }, index: 0 } # the popover's button, above the row it covers
+  - await: { visible: { text: Get started }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { text: Get started }
+  - await: { visible: { text: Connect Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Connect Apple Health }
+  - await: { visible: { text: Continue to Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Continue$' } }
+  # UI-test mode forgets the folder when the main app appears, so it is chosen again.
+  - await: { visible: { text: Choose a folder }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Choose a folder }
+  - await: { visible: { text: { matches: '^Browse$' } }, timeout: 15000 }
+  - await: { idle: true }
+  # The picker reopens where it was last used; the Browse tab tapped twice always lands on its root.
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { visible: { id: DOC.sidebar.item.On My iPhone }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: DOC.sidebar.item.On My iPhone }
+  - await: { visible: { id: DOCPicker.actionButton }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: DOCPicker.actionButton }
+  - await: { visible: { text: Show my notes }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Show my notes }
+  - await: { visible: { text: { matches: '^Your free export has been used\.' } }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { text: Finish setup }
+  - await: { visible: { text: Make it daily? }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Not now' } }
+  - await: { visible: { text: Daily note }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Export now must ask for paid access instead of exporting
+  - tap: { id: glass.exportNow }
+  - await: { visible: { id: glass.exportNow.confirm }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: glass.exportNow.confirm }
+  - await: { visible: { id: paywall.restoreButton }, timeout: 10000 }

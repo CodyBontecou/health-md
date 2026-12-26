@@ -724,6 +724,9 @@
     <string name="onboarding_note_sample_title_lead">Ecco come appare</string>
     <string name="onboarding_note_sample_title_accent">una nota</string>
     <string name="onboarding_note_sample_no_data">Dati di esempio. Le note reali useranno i tuoi record di Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Non ci sono ancora dati sulla salute degli ultimi 7 giorni. Attiva la sincronizzazione con Health Connect nell’app dell’orologio o della salute, poi controlla di nuovo.</string>
+    <string name="onboarding_note_check_again">Controlla di nuovo</string>
+    <string name="onboarding_note_connect_guide">Come collegare</string>
     <string name="onboarding_note_sample_no_access">Dati di esempio. Collega Health Connect per vedere le tue note.</string>
     <string name="onboarding_note_sample_badge">Esempio</string>
     <string name="onboarding_note_chart_sleep">Sonno</string>
@@ -738,6 +741,7 @@
     <string name="onboarding_note_view_rendered">Visualizza nota formattata</string>
     <string name="onboarding_note_range">Include da %1$s a %2$s.</string>
     <string name="onboarding_note_free">La prima esportazione è gratuita e include gli ultimi 7 giorni.</string>
+    <string name="onboarding_note_free_setup">Salvare queste note è gratis e avrai un’altra esportazione gratuita dopo la configurazione.</string>
     <string name="onboarding_note_finish">Completa la configurazione</string>
     <string name="onboarding_note_finish_fine">L’esportazione gratuita resta inutilizzata finché non ci sono dati da scrivere.</string>
     <string name="onboarding_note_choose_folder">Scegli una cartella in cui salvare</string>
@@ -837,6 +841,8 @@
     <string name="health_subfolder_label">Sottocartella Salute</string>
     <string name="folder_organization_label">Cartelle automatiche</string>
     <string name="folder_structure_template_label">Modello di cartella personalizzato</string>
+    <string name="format_folders_title">Cartelle per formato</string>
+    <string name="format_folders_description">Metti ogni formato nella sua cartella (Markdown, Bases, JSON, CSV) prima delle cartelle della data. Disattivato per impostazione predefinita, così i plugin e le scorciatoie esistenti continuano a funzionare.</string>
     <string name="path_preview_label">Anteprima del percorso</string>
     <string name="frontmatter_customization_title">Campi del frontmatter</string>
     <string name="frontmatter_customization_subtitle">Rinomina i campi, aggiungi valori YAML e scegli quali includere nel frontmatter.</string>
@@ -1391,6 +1397,11 @@
     <string name="trial_reminder_body_no_price">La tua prova gratuita termina %1$s. L’abbonamento inizierà allora, a meno che tu non annulli su Google Play prima di allora.</string>
     <string name="privacy_category_body_exports">Campi esportati: peso, altezza, IMC, massa grassa %, massa magra, massa idrica corporea, massa ossea</string>
     <string name="health_access_category_separator">", "</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">L’archivio ha %1$d lacuna questa settimana. Tocca per recuperarla.</item>
+        <item quantity="many">L’archivio ha %1$d lacune questa settimana. Tocca per recuperarle.</item>
+        <item quantity="other">L’archivio ha %1$d lacune questa settimana. Tocca per recuperarle.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Aggiornato %1$s minuto fa</item>
         <item quantity="many">Aggiornato %1$s minuti fa</item>

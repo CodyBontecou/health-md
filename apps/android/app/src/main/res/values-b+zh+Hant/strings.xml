@@ -725,6 +725,9 @@
     <string name="onboarding_note_sample_title_lead">筆記的</string>
     <string name="onboarding_note_sample_title_accent">樣子如下</string>
     <string name="onboarding_note_sample_no_data">範例資料。實際筆記將使用您的 Health Connect 記錄。</string>
+    <string name="onboarding_note_no_data_help">過去 7 天還沒有健康記錄。請在手錶應用程式或健康應用程式中開啟 Health Connect 同步,然後重新檢查。</string>
+    <string name="onboarding_note_check_again">重新檢查</string>
+    <string name="onboarding_note_connect_guide">如何連接</string>
     <string name="onboarding_note_sample_no_access">範例資料。連結 Health Connect 即可查看您自己的筆記。</string>
     <string name="onboarding_note_sample_badge">範例</string>
     <string name="onboarding_note_chart_sleep">睡眠</string>
@@ -739,6 +742,7 @@
     <string name="onboarding_note_view_rendered">檢視格式化筆記</string>
     <string name="onboarding_note_range">包含 %1$s 至 %2$s。</string>
     <string name="onboarding_note_free">您的第一次匯出免費,並包含過去 7 天。</string>
+    <string name="onboarding_note_free_setup">儲存這些筆記是免費的,完成設定後您還可以再免費匯出一次。</string>
     <string name="onboarding_note_finish">完成設定</string>
     <string name="onboarding_note_finish_fine">在有資料可寫入之前,您的免費匯出不會被使用。</string>
     <string name="onboarding_note_choose_folder">選擇要儲存的資料夾</string>

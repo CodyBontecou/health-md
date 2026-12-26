@@ -89,6 +89,10 @@
     <string name="widget_state_no_activity_data">ਕੋਈ ਗਤੀਵਿਧੀ ਡਾਟਾ ਨਹੀਂ</string>
     <string name="widget_state_no_heart_data">ਕੋਈ ਦਿਲ ਦਾ ਡਾਟਾ ਨਹੀਂ</string>
     <string name="widget_state_no_sleep_data">ਕੋਈ ਨੀਂਦ ਦਾ ਡਾਟਾ ਨਹੀਂ</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">ਆਰਕਾਈਵ ਵਿੱਚ ਇਸ ਹਫ਼ਤੇ %1$d ਖ਼ਾਲੀ ਥਾਂ ਹੈ। ਭਰਨ ਲਈ ਟੈਪ ਕਰੋ।</item>
+        <item quantity="other">ਆਰਕਾਈਵ ਵਿੱਚ ਇਸ ਹਫ਼ਤੇ %1$d ਖ਼ਾਲੀ ਥਾਵਾਂ ਹਨ। ਭਰਨ ਲਈ ਟੈਪ ਕਰੋ।</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s ਮਿੰਟ ਪਹਿਲਾਂ ਅੱਪਡੇਟ ਕੀਤਾ</item>
         <item quantity="other">%1$s ਮਿੰਟ ਪਹਿਲਾਂ ਅੱਪਡੇਟ ਕੀਤਾ</item>
@@ -803,6 +807,9 @@
     <string name="onboarding_note_sample_title_lead">ਇੱਕ ਨੋਟ</string>
     <string name="onboarding_note_sample_title_accent">ਇਸ ਤਰ੍ਹਾਂ ਦਿਸਦਾ ਹੈ</string>
     <string name="onboarding_note_sample_no_data">ਨਮੂਨਾ ਡਾਟਾ। ਅਸਲ ਨੋਟ ਤੁਹਾਡੇ Health Connect ਰਿਕਾਰਡ ਵਰਤਣਗੇ।</string>
+    <string name="onboarding_note_no_data_help">ਪਿਛਲੇ 7 ਦਿਨਾਂ ਦਾ ਅਜੇ ਕੋਈ ਸਿਹਤ ਰਿਕਾਰਡ ਨਹੀਂ ਹੈ। ਆਪਣੀ ਘੜੀ ਜਾਂ ਸਿਹਤ ਐਪ ਵਿੱਚ Health Connect ਸਿੰਕ ਚਾਲੂ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਜਾਂਚੋ।</string>
+    <string name="onboarding_note_check_again">ਦੁਬਾਰਾ ਜਾਂਚੋ</string>
+    <string name="onboarding_note_connect_guide">ਕਿਵੇਂ ਕਨੈਕਟ ਕਰੀਏ</string>
     <string name="onboarding_note_sample_no_access">ਨਮੂਨਾ ਡਾਟਾ। ਆਪਣੇ ਨੋਟ ਦੇਖਣ ਲਈ Health Connect ਕਨੈਕਟ ਕਰੋ।</string>
     <string name="onboarding_note_sample_badge">ਨਮੂਨਾ</string>
     <string name="onboarding_note_chart_sleep">ਨੀਂਦ</string>
@@ -825,6 +832,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s ਤੋਂ %2$s ਤੱਕ ਸ਼ਾਮਲ ਹੈ।</string>
     <string name="onboarding_note_free">ਤੁਹਾਡਾ ਪਹਿਲਾ ਨਿਰਯਾਤ ਮੁਫ਼ਤ ਹੈ ਅਤੇ ਇਸ ਵਿੱਚ ਪਿਛਲੇ 7 ਦਿਨ ਸ਼ਾਮਲ ਹਨ।</string>
+    <string name="onboarding_note_free_setup">ਇਹ ਨੋਟ ਸੰਭਾਲਣਾ ਮੁਫ਼ਤ ਹੈ, ਅਤੇ ਸੈੱਟਅੱਪ ਤੋਂ ਬਾਅਦ ਤੁਹਾਨੂੰ ਇੱਕ ਹੋਰ ਮੁਫ਼ਤ ਨਿਰਯਾਤ ਮਿਲੇਗਾ।</string>
     <string name="onboarding_note_finish">ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰੋ</string>
     <string name="onboarding_note_finish_fine">ਜਦੋਂ ਤੱਕ ਲਿਖਣ ਲਈ ਡਾਟਾ ਨਹੀਂ ਹੁੰਦਾ, ਤੁਹਾਡਾ ਮੁਫ਼ਤ ਨਿਰਯਾਤ ਵਰਤਿਆ ਨਹੀਂ ਜਾਵੇਗਾ।</string>
     <string name="onboarding_note_choose_folder">ਸੰਭਾਲਣ ਲਈ ਫੋਲਡਰ ਚੁਣੋ</string>
@@ -934,6 +942,8 @@
     <string name="health_subfolder_label">ਸਿਹਤ ਸਬਫੋਲਡਰ</string>
     <string name="folder_organization_label">ਸਵੈਚਲਿਤ ਫੋਲਡਰ</string>
     <string name="folder_structure_template_label">ਕਸਟਮ ਫੋਲਡਰ ਟੈਂਪਲੇਟ</string>
+    <string name="format_folders_title">ਫਾਰਮੈਟ ਫੋਲਡਰ</string>
+    <string name="format_folders_description">ਹਰ ਫਾਰਮੈਟ ਨੂੰ ਤਾਰੀਖ ਦੇ ਫੋਲਡਰਾਂ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੇ ਫੋਲਡਰ (Markdown, Bases, JSON, CSV) ਵਿੱਚ ਰੱਖੋ। ਮੌਜੂਦਾ ਪਲੱਗਇਨ ਅਤੇ ਸ਼ਾਰਟਕੱਟ ਚੱਲਦੇ ਰਹਿਣ ਲਈ ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ।</string>
     <string name="path_preview_label">ਪਾਥ ਦੀ ਝਲਕ</string>
     <string name="frontmatter_customization_title">frontmatter ਫੀਲਡ</string>
     <string name="frontmatter_customization_subtitle">ਫੀਲਡਾਂ ਦੇ ਨਾਮ ਬਦਲੋ, YAML ਮੁੱਲ ਜੋੜੋ, ਅਤੇ ਚੁਣੋ ਕਿ ਕਿਹੜੇ ਫੀਲਡ frontmatter ਵਿੱਚ ਜਾਣ।</string>

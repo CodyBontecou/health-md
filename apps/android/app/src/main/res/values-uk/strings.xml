@@ -424,6 +424,12 @@
     <string name="widget_state_no_activity_data">Немає даних про активність</string>
     <string name="widget_state_no_heart_data">Немає даних про серце</string>
     <string name="widget_state_no_sleep_data">Немає даних про сон</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">В архіві %1$d пропуск за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="few">В архіві %1$d пропуски за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="many">В архіві %1$d пропусків за цей тиждень. Торкніться, щоб заповнити.</item>
+        <item quantity="other">В архіві %1$d пропуску за цей тиждень. Торкніться, щоб заповнити.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Оновлено %1$s хвилину тому</item>
         <item quantity="few">Оновлено %1$s хвилини тому</item>
@@ -863,6 +869,9 @@
     <string name="onboarding_note_sample_title_lead">Ось який вигляд має</string>
     <string name="onboarding_note_sample_title_accent">нотатка</string>
     <string name="onboarding_note_sample_no_data">Приклад даних. Справжні нотатки міститимуть ваші записи Health Connect.</string>
+    <string name="onboarding_note_no_data_help">За останні 7 днів ще немає даних про здоров’я. Увімкніть синхронізацію з Health Connect у застосунку годинника або здоров’я й перевірте знову.</string>
+    <string name="onboarding_note_check_again">Перевірити знову</string>
+    <string name="onboarding_note_connect_guide">Як підключити</string>
     <string name="onboarding_note_sample_no_access">Приклад даних. Підключіть Health Connect, щоб побачити власні нотатки.</string>
     <string name="onboarding_note_sample_badge">Приклад</string>
     <string name="onboarding_note_chart_sleep">Сон</string>
@@ -889,6 +898,7 @@
     </plurals>
     <string name="onboarding_note_range">З %1$s по %2$s включно.</string>
     <string name="onboarding_note_free">Перший експорт безкоштовний і охоплює останні 7 днів.</string>
+    <string name="onboarding_note_free_setup">Збереження цих нотаток безкоштовне, а після налаштування ви матимете ще один безкоштовний експорт.</string>
     <string name="onboarding_note_finish">Завершити налаштування</string>
     <string name="onboarding_note_finish_fine">Безкоштовний експорт не буде використано, доки не з’являться дані для запису.</string>
     <string name="onboarding_note_choose_folder">Виберіть папку для збереження</string>
@@ -1005,6 +1015,8 @@
     <string name="health_subfolder_label">Підпапка даних про здоров’я</string>
     <string name="folder_organization_label">Автоматичні папки</string>
     <string name="folder_structure_template_label">Власний шаблон структури папок</string>
+    <string name="format_folders_title">Папки форматів</string>
+    <string name="format_folders_description">Розміщує кожен формат у власній папці (Markdown, Bases, JSON, CSV) перед папками з датами. Типово вимкнено, щоб наявні плагіни та команди продовжували працювати.</string>
     <string name="path_preview_label">Попередній перегляд шляху</string>
     <string name="frontmatter_customization_title">Поля frontmatter</string>
     <string name="frontmatter_customization_subtitle">Перейменуйте поля, додайте значення YAML і виберіть, які з них потраплять у frontmatter.</string>
