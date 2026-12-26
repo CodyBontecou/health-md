@@ -54,6 +54,9 @@ class HealthMdApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var clinicConnection: dagger.Lazy<com.healthmd.data.clinic.ClinicConnectionCoordinator>
 
+    @Inject
+    lateinit var clinicCloudReporter: dagger.Lazy<com.healthmd.data.clinic.ClinicCloudReporter>
+
     private val clinicSyncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -82,7 +85,17 @@ class HealthMdApplication : Application(), Configuration.Provider {
             }
         }
         // Daily connection: the managed clinic profile follows the verified policy (clinic access builds only).
-        if (com.healthmd.BuildConfig.CLINIC_ACCESS_ENABLED) clinicConnection.get().start(clinicSyncScope)
+        if (com.healthmd.BuildConfig.CLINIC_ACCESS_ENABLED) {
+            val coordinator = clinicConnection.get()
+            coordinator.start(clinicSyncScope)
+            // Reports the connection (no health values) only to a cloud connection the person made.
+            clinicCloudReporter.get().start(clinicSyncScope, kotlinx.coroutines.flow.combine(
+                clinicSponsorship.status, clinicSyncDoorbell.state, coordinator.lastSent, coordinator.joinedAt,
+            ) { status, sync, lastSent, joinedAt ->
+                com.healthmd.data.clinic.ClinicCloudReportFacts(status, sync == com.healthmd.data.clinicsync.ClinicSyncState.Enabled,
+                    lastSent, joinedAt)
+            })
+        }
     }
 
     override fun onConfigurationChanged(newConfig: AndroidConfiguration) {

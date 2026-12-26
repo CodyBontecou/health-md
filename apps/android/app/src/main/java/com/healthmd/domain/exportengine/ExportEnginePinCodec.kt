@@ -233,9 +233,9 @@ class ExportEnginePinPlanner @Inject constructor() {
                 AndroidDailyAggregateExportPlanner.supportsNonLegacy(
                     settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER),
                 )
-            ExportTarget.AGENT_DATA_GATEWAY ->
-                // Folder-parity rendering: the gateway runs the same daily-aggregate planner
-                // the device-folder destination runs.
+            ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD ->
+                // Folder-parity rendering: the gateway (and myself.md, its signed-in form) runs
+                // the same daily-aggregate planner the device-folder destination runs.
                 (AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER)) ||
                     AndroidDailyAggregateExportPlanner.supportsWakeDateFiles(settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER)))
         }

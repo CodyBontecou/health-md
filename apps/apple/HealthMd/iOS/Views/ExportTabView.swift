@@ -1413,6 +1413,8 @@ struct ExportTabView: View {
             return "Google Drive: active profile folder"
         case .agentDataGateway:
             return "Gateway: \(agentDataGatewaySettings.displayName)"
+        case .myselfMd:
+            return ExportTargetSelection.myselfMd.title
         }
     }
 
@@ -1420,7 +1422,7 @@ struct ExportTabView: View {
         switch exportTargetSelection {
         case .localIPhoneFolder:
             return nil
-        case .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway:
+        case .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway, .myselfMd:
             return previewDestinationLabel
         }
     }
@@ -1435,7 +1437,7 @@ struct ExportTabView: View {
             return .apiEndpoint
         case .googleDrive:
             return .googleDrive
-        case .agentDataGateway:
+        case .agentDataGateway, .myselfMd:
             return .agentDataGateway
         }
     }
@@ -1690,6 +1692,8 @@ struct ExportTabView: View {
             return formattedExportPath(rootName: "Google Drive")
         case .agentDataGateway:
             return "POST \(agentDataGatewaySettings.redactedEndpointDescription)"
+        case .myselfMd:
+            return "POST https://myself.md/v1/ingest"
         }
     }
 

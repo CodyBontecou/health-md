@@ -129,6 +129,8 @@ class ScheduleEnabledController @Inject constructor(
         ExportTarget.GOOGLE_DRIVE ->
             googleDriveSelectionStore.get() != null && GoogleDriveConfiguration.isConfigured()
         ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.isConfigured(gatewayUrl)
+        // myself.md belongs to one automation (ExportScheduler): the app-wide schedule can't target it.
+        ExportTarget.MYSELF_MD -> false
     }
 
     companion object {

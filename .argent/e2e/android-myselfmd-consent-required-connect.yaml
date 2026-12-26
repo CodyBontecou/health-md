@@ -1,0 +1,64 @@
+# android-myselfmd-consent-required-connect (myself.md guardian consent, matching iOS
+# ios-myselfmd-consent-required-connect): connecting for a child whose parent or guardian hasn't
+# approved myself.md is refused; the connect sheet shows why and offers "How a parent approves"
+# (not tapped: it opens the web page). Cancel puts the automation back on Device folder and
+# nothing is stored.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e, built without MYSELFMD_BASE_URL) with cleared
+# data, started UNLOCKED in UI test mode with the synthetic myself.md answered on the device:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
+#   adb shell "am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_MYSELFMD consent_required_connect"
+# Side effects: none beyond the QA app's own state; no myself.md request leaves the device.
+version: 3
+requires:
+  platform: android
+steps:
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await:
+      visible:
+        id: glass.tab.schedule
+      timeout: 8000
+  - tap:
+      id: glass.tab.schedule
+  - tap:
+      text: Default
+  - tap:
+      text:
+        equals: Output
+  - tap:
+      text:
+        equals: Destination
+  - tap:
+      text:
+        equals: myself.md
+  - await: { visible: { text: Connect to myself.md }, timeout: 8000 }
+  - tap:
+      text: Continue with Google
+  - await:
+      visible:
+        text: A parent or guardian needs to approve myself.md first.
+      timeout: 8000
+  - assert:
+      visible:
+        text:
+          equals: How a parent approves
+  - tap:
+      text:
+        equals: Cancel
+  - await:
+      visible:
+        text:
+          equals: Device folder
+      timeout: 5000
+  - tap:
+      text:
+        matches: ^Back$
+executionPrerequisite: QA app com.healthmd.android.e2e (playE2e) with cleared
+  data, just started UNLOCKED in UI test mode with the synthetic myself.md
+  (UITEST_MYSELFMD consent_required_connect; adb commands in the header);
+  Archive showing, possibly under the recovery dialog.

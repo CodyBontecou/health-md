@@ -1,0 +1,114 @@
+# android-myselfmd-connect-stop (myself.md destination, matching iOS #931): an unlocked automation
+# chooses myself.md on Output, connects through the synthetic myself.md (sign-in skips the browser),
+# shows the myself.md Output section with the folder and file settings hidden, reads "... to
+# myself.md as records.", sends one day with Run now (Recent runs: "Sent 1 day"), then Stop sending
+# returns it to Device folder.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e, built without MYSELFMD_BASE_URL) with cleared
+# data, started UNLOCKED in UI test mode with the synthetic myself.md answered on the device:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
+#   adb shell "am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_MYSELFMD connected"
+# Side effects: in the QA app only. The Default automation ends on Device folder with one synthetic
+# Recent run ("Sent 1 day"); no myself.md request leaves the device (MyselfMdTestServer).
+version: 3
+requires:
+  platform: android
+steps:
+  - echo: Unlocked QA app on Archive with the synthetic myself.md. Open Automations
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { id: glass.tab.schedule }, timeout: 8000 }
+  - tap:
+      id: glass.tab.schedule
+  - tap:
+      text: Default
+  - await:
+      visible:
+        text: Edit sentence
+      timeout: 8000
+  - tap:
+      text:
+        equals: Output
+  - tap:
+      text:
+        equals: Destination
+  - tap:
+      text:
+        equals: myself.md
+  - await:
+      visible:
+        text: Continue with Google
+      timeout: 8000
+  - tap:
+      text: Continue with Google
+  - await:
+      visible:
+        text:
+          equals: Connected
+      timeout: 10000
+  - assert:
+      hidden:
+        text: Health subfolder
+  - tap:
+      text:
+        matches: ^Back$
+  - await:
+      visible:
+        text: to myself.md as records.
+      timeout: 8000
+  - tap:
+      text:
+        equals: Run now
+  - tap:
+      text:
+        equals: Export yesterday
+  - echo: One synthetic day goes to the synthetic myself.md
+  - await: { visible: { text: See in archive }, timeout: 20000 }
+  - tap:
+      text:
+        equals: Close
+  - await: { visible: { text: { equals: Cancel } }, timeout: 5000 }
+  - tap:
+      text:
+        equals: Cancel
+  - scroll-to:
+      target:
+        text: Recent runs
+      direction: down
+  - assert:
+      visible:
+        text:
+          equals: Sent 1 day
+  - tap:
+      text:
+        equals: Output
+  - tap:
+      text:
+        equals: Stop sending to myself.md
+  - await: { visible: { text: Stop sending to myself.md? }, timeout: 5000 }
+  - tap:
+      text:
+        equals: Stop sending
+  - await:
+      visible:
+        text:
+          equals: Device folder
+      timeout: 5000
+  - assert:
+      hidden:
+        text: Stop sending to myself.md
+  - tap:
+      text:
+        matches: ^Back$
+  - await:
+      visible:
+        text: write yesterday to
+      timeout: 5000
+executionPrerequisite: QA app com.healthmd.android.e2e (playE2e) with cleared
+  data, just started UNLOCKED in UI test mode with the synthetic myself.md
+  (UITEST_MYSELFMD connected; adb commands in the header); Archive showing,
+  possibly under the recovery dialog.

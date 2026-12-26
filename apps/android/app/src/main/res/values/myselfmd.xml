@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  myself.md destination (Play build only; F-Droid hides it). English for now: the copy matches
+  iOS PR #931 and joins the translated set (strings.xml / m3_*.xml) with the i18n train.
+-->
+<resources>
+    <string name="myselfmd_destination_label">myself.md</string>
+    <string name="myselfmd_destination_locked">myself.md · Needs a subscription</string>
+    <string name="myselfmd_editor_note">Set up myself.md on the automation\'s Output page, where you sign in.</string>
+    <string name="myselfmd_failure_signed_out_label">Signed out of myself.md</string>
+    <string name="myselfmd_failure_storage_full_label">myself.md storage is full</string>
+    <string name="myselfmd_guidance_signed_out">Sign in to myself.md on the automation\'s Output page. These days send on the next run after you sign in.</string>
+    <string name="myselfmd_guidance_storage_full">Free up space in Apps and storage on myself.md. These days send on the next run once there is room.</string>
+    <string name="myselfmd_outcome_signed_out">Signed out</string>
+    <string name="myselfmd_outcome_storage_full">Storage full</string>
+    <string name="myselfmd_outcome_not_attempted">Not sent</string>
+    <string name="myselfmd_history_retry">These days send to myself.md on the automation\'s next run. To send now, use Export now on the automation.</string>
+    <string name="myselfmd_failure_consent_required_label">Waiting for a parent or guardian</string>
+    <string name="myselfmd_guidance_consent_required">Not sent: a parent or guardian needs to approve myself.md. These days send on the next run after they do.</string>
+    <string name="myselfmd_outcome_consent_required">Waiting for a parent or guardian</string>
+    <!-- Connect sheet (iOS GlassMyselfMdConnectSheet) -->
+    <string name="myselfmd_connect_title">Connect to myself.md</string>
+    <string name="myselfmd_connect_intro">Health.md sends records to your own myself.md account after each run. Explore your history on the web, next to your screen time and places.</string>
+    <string name="myselfmd_connect_encrypted_title">Encrypted at rest</string>
+    <string name="myselfmd_connect_encrypted_body">myself.md can read your data so it can run your agents and weekly insights.</string>
+    <string name="myselfmd_connect_shared_title">Shared with nobody</string>
+    <string name="myselfmd_connect_shared_body">until you choose who on myself.md: a person, or your whole family.</string>
+    <string name="myselfmd_connect_sensitive_title">Sensitive data stays private</string>
+    <string name="myselfmd_connect_sensitive_body">even when you share everything. Reproductive and mental health, symptoms, clinical records and medications each need their own switch.</string>
+    <string name="myselfmd_connect_google">Continue with Google</string>
+    <string name="myselfmd_connect_staging">Continue to staging sign-in</string>
+    <string name="myselfmd_connect_connecting">Connecting…</string>
+    <string name="myselfmd_connect_footnote">Included with your Health.md subscription or Lifetime purchase. The sign-in is stored in this phone\'s Android Keystore, never in your notes.</string>
+    <string name="myselfmd_connect_privacy">How myself.md handles your data</string>
+    <string name="myselfmd_connect_guardian">How a parent approves</string>
+    <string name="myselfmd_error_purchase_required">myself.md needs a Health.md subscription or Lifetime purchase on this Google account.</string>
+    <string name="myselfmd_error_sign_in_failed">Signing in to myself.md didn\'t finish. Try again.</string>
+    <string name="myselfmd_error_consent_required">A parent or guardian needs to approve myself.md first. They can do it on myself.md\'s Family page, then connect again.</string>
+    <string name="myselfmd_error_store_unavailable">Google Play isn\'t available right now, so Health.md can\'t check your purchase. Try again later.</string>
+    <string name="myselfmd_error_invalid_response">myself.md sent a response Health.md couldn\'t read. Try again later.</string>
+    <string name="myselfmd_error_network">Couldn\'t reach myself.md. Check your connection and try again.</string>
+
+    <!-- Output page (iOS GlassMyselfMdOutputSection) -->
+    <string name="myselfmd_output_account">Account</string>
+    <string name="myselfmd_output_connected">Connected</string>
+    <string name="myselfmd_output_signed_out">Signed out</string>
+    <string name="myselfmd_output_sign_in">Sign in</string>
+    <string name="myselfmd_output_not_connected">Not connected</string>
+    <string name="myselfmd_output_connect">Connect</string>
+    <string name="myselfmd_output_format">Format</string>
+    <string name="myselfmd_output_format_records">Records</string>
+    <string name="myselfmd_output_format_fixed">Fixed for myself.md</string>
+    <string name="myselfmd_output_resend_title">When a day was sent before</string>
+    <string name="myselfmd_output_resend_body">myself.md keeps the newest version of each day. Sending the same day again is safe.</string>
+    <string name="myselfmd_output_files_note">Folder, subfolder, filename and format folders don’t apply: myself.md stores records, not files.</string>
+    <string name="myselfmd_output_stop">Stop sending to myself.md</string>
+    <string name="myselfmd_stop_title">Stop sending to myself.md?</string>
+    <string name="myselfmd_stop_message">This automation goes back to %1$s. Your other automations keep running.\n\nData already in myself.md stays there. To delete it, use Apps and storage on myself.md.</string>
+    <string name="myselfmd_stop_confirm">Stop sending</string>
+    <string name="myselfmd_stop_open_storage">Open Apps and storage</string>
+    <string name="automation_summary_send_records_single">{when}, send {range}[’s {metrics}] to {where} as records.</string>
+    <string name="automation_summary_send_records_multi">{when}, send[ {metrics} for] {range} to {where} as records.</string>
+
+    <!-- Recent runs (iOS AutomationRecentRunsSection) -->
+    <string name="automation_recent_runs">Recent runs</string>
+    <plurals name="automation_run_sent">
+        <item quantity="one">Sent %d day</item>
+        <item quantity="other">Sent %d days</item>
+    </plurals>
+    <string name="automation_run_just_now">Just now</string>
+    <string name="automation_run_sent_partial">Sent %1$d of %2$d days</string>
+    <string name="automation_run_storage_full">Storage full</string>
+    <string name="automation_run_signed_out">Signed out of myself.md</string>
+    <string name="automation_run_consent_required">Waiting for a parent or guardian</string>
+    <string name="automation_run_failed">Didn\'t send</string>
+    <string name="automation_run_nothing">Nothing new to send</string>
+    <string name="automation_run_when_signed_out">%1$s. These days send on the next run after you sign in.</string>
+    <string name="automation_run_when_storage_full">%1$s. These days send on the next run once there is room.</string>
+    <string name="automation_run_when_consent_required">%1$s. These days send on the next run after a parent or guardian approves.</string>
+    <string name="automation_run_when_retry">%1$s. The days that didn\'t send go first on the next run.</string>
+    <string name="automation_run_fix_sign_in">Sign in</string>
+    <string name="automation_run_fix_manage_storage">Manage storage on myself.md</string>
+    <string name="automation_run_fix_ask_guardian">How a parent approves</string>
+    <string name="automation_run_fix_retry">Run now</string>
+    <!-- "Also send history" (myself.md History backfill), matching iOS. -->
+    <string name="myselfmd_history_title">Also send history</string>
+    <string name="myselfmd_history_none">None</string>
+    <string name="myselfmd_history_month">30 days</string>
+    <string name="myselfmd_history_year">1 year</string>
+    <string name="myselfmd_history_everything">Everything</string>
+    <string name="myselfmd_history_note_none">Only new days are sent.</string>
+    <string name="myselfmd_history_note_range">Also sends %1$s, newest first, starting with the first run.</string>
+    <string name="myselfmd_history_note_everything">Also sends every day back to your first Health record, newest first, starting with the first run.</string>
+    <string name="myselfmd_history_status_nothing">There was no earlier Health data to send. Later runs send new days.</string>
+    <string name="myselfmd_history_status_done">History from %1$s is sent. Later runs send new days.</string>
+    <plurals name="myselfmd_history_status_sending">
+        <item quantity="one">Sending history from %1$s: %2$d day left. Each run sends the newest days first and continues where the last one stopped.</item>
+        <item quantity="other">Sending history from %1$s: %2$d days left. Each run sends the newest days first and continues where the last one stopped.</item>
+    </plurals>
+    <!-- myself.md history limit (403 history_limit; automation-runs-v1 outcome history_limit), matching iOS. -->
+    <string name="myselfmd_failure_history_limit_label">Older than your history limit</string>
+    <string name="myselfmd_outcome_history_limit">Older than your history limit</string>
+    <string name="myselfmd_guidance_history_limit">Not sent: older than the history your myself.md plan keeps. Nothing was lost; the days stay in Health Connect. See Apps and storage on myself.md; Health.md doesn\'t send these days again on its own.</string>
+    <string name="automation_run_history_limit">Older than your history limit</string>
+    <string name="automation_run_when_history_limit">%1$s. Not sent: older than the history your myself.md plan keeps.</string>
+    <string name="automation_run_fix_open_apps_and_storage">Open Apps and storage</string>
+</resources>

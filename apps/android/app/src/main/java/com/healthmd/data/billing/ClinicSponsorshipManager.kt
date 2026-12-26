@@ -32,6 +32,8 @@ data class ClinicSponsorshipStatus(
     val hasMembership: Boolean = false,
     /** Clinic-paid app access continuing after the clinic ended it; nothing is sent. */
     val grace: ClinicGrace? = null,
+    /** The verified grant's clinic id (for the cloud connection report); null without a grant. */
+    val clinicId: String? = null,
 ) {
     /** The clinic pays for app access now: an active sponsorship or its grace period. */
     fun clinicPaidAccessAt(nowMilliseconds: Long): Boolean = active || grace?.activeAt(nowMilliseconds) == true
@@ -139,7 +141,8 @@ class ClinicSponsorshipManager internal constructor(
             managedProfileId = current?.managedProfileId,
             ended = current?.ended,
             hasMembership = current?.refreshToken != null,
-            grace = runCatching { current?.grace() }.getOrNull())
+            grace = runCatching { current?.grace() }.getOrNull(),
+            clinicId = grant?.clinicID)
     }
 
     /**

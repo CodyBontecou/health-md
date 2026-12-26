@@ -495,6 +495,21 @@ class BillingRepositoryImpl(
                 }
             }
 
+    /** Fresh Play evidence for myself.md Cloud; cached unlocks and debug overrides never qualify. */
+    override suspend fun cloudPurchaseProof(): com.healthmd.domain.repository.StorePurchaseProof? = withContext(Dispatchers.Main) {
+        if (!hasCompletedInitialSetup) {
+            startInitialConnectionIfNeeded()
+            if (withTimeoutOrNull(15_000) { claimBillingReady.first { it } } != true) {
+                throw com.healthmd.domain.repository.StoreUnavailableException()
+            }
+        }
+        val result = queryPurchases("myself.md cloud purchase proof", includeSubscriptions = true)
+        if (result.billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+            throw com.healthmd.domain.repository.StoreUnavailableException()
+        }
+        cloudPurchaseProof(result.purchasesList)
+    }
+
     /** Fresh Play evidence only: cached unlocks, debug overrides and legacy installs never qualify. */
     suspend fun myselfClaimPurchaseToken(): String = withContext(Dispatchers.Main) {
         if (!hasCompletedInitialSetup) {

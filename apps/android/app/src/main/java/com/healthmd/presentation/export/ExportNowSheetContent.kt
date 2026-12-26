@@ -1,5 +1,6 @@
 package com.healthmd.presentation.export
 
+import com.healthmd.domain.model.allowsRetry
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -112,6 +113,7 @@ internal fun ExportDestinationSetupCard(target: ExportTarget, onSetUp: () -> Uni
                     ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
                     ExportTarget.API_ENDPOINT -> R.string.export_now_setup_api
                     ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_now_setup_gateway
+                    ExportTarget.MYSELF_MD -> R.string.myselfmd_editor_note
                 },
             ),
             style = GeistType.copy14,
@@ -163,6 +165,7 @@ internal fun ExportNowDestinationChoice(
                                 ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
                                 ExportTarget.API_ENDPOINT -> R.string.export_preview_api_destination
                                 ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_now_destination_gateway
+                                ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
                             },
                         ),
                         style = GeistType.button14,
@@ -320,16 +323,21 @@ internal fun ExportResultContent(
         ExportDecisionDialog(
             title = day,
             message = listOfNotNull(failure.reason.localizedFailureLabel(), group?.guidanceText()).joinToString("\n\n"),
-            actions = listOf(
-                ExportDecisionAction(
-                    title = stringResource(R.string.export_result_retry, day),
-                    role = ExportDecisionAction.Role.PRIMARY,
-                ) {
-                    explained = null
-                    onRetry(failure.date, failure.date)
-                },
-                ExportDecisionAction(title = stringResource(R.string.cancel)) { explained = null },
-            ),
+            actions = if (failure.reason.allowsRetry) {
+                listOf(
+                    ExportDecisionAction(
+                        title = stringResource(R.string.export_result_retry, day),
+                        role = ExportDecisionAction.Role.PRIMARY,
+                    ) {
+                        explained = null
+                        onRetry(failure.date, failure.date)
+                    },
+                    ExportDecisionAction(title = stringResource(R.string.cancel)) { explained = null },
+                )
+            } else {
+                // Past the myself.md history limit: sending it again gives the same answer.
+                listOf(ExportDecisionAction(title = stringResource(android.R.string.ok)) { explained = null })
+            },
         )
     }
 }
