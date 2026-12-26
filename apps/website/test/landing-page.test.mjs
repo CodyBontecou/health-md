@@ -215,13 +215,14 @@ test("agent showcase connects scoped questions to contextual answers", async () 
   await access(path.join(ROOT, "assets/app-icon/healthmd-mark.png"));
 });
 
-test("product and legal copy disclose the opt-in, unbacked cloud pilot without implying automatic collection", () => {
+test("product and legal copy disclose optional Health.md Cloud without implying automatic collection", () => {
   const publicCopy = `${index}\n${privacyPolicy}\n${terms}`;
-  assert.match(privacyPolicy, /optional, unbacked single-owner Health\.md Cloud pilot stores API exports/);
-  assert.match(privacyPolicy, /no off-host backup or account recovery/);
+  assert.match(privacyPolicy, /If you sign in to optional Health\.md Cloud and connect the app, the cloud stores what the app uploads/);
+  assert.match(privacyPolicy, /not an independently audited service/);
   assert.match(privacyPolicy, /user-configured API endpoint/i);
   assert.match(privacyPolicy, /file provider/i);
-  assert.match(terms, /optional, unbacked single-owner Health\.md Cloud pilot stores API exports/);
+  assert.match(terms, /Optional Health\.md Cloud stores what the app uploads after you sign in and connect it/);
+  assert.match(terms, /Health\.md Cloud is currently a limited beta/);
   assert.doesNotMatch(publicCopy, /Health\.md does not (?:collect or )?store (?:your )?health data/i);
   assert.doesNotMatch(publicCopy, /Hosted Account|hosted-data|serve-hosted|\/data\/v1\//i);
 });
@@ -233,7 +234,7 @@ test("privacy policy uses the landing design and describes the current app surfa
   assert.match(privacyPolicy, /<header class="site-header">/);
   assert.match(privacyPolicy, /<footer class="site-footer">/);
   assert.match(privacyPolicy, /Privacy,<br>in plain language\./);
-  assert.match(privacyPolicy, /Last updated: 2026-12-12/);
+  assert.match(privacyPolicy, /Last updated: 2026-12-26/);
   assert.match(privacyPolicy, /Direct Google Drive export:[\s\S]*?<code>drive\.file<\/code>/);
   assert.match(privacyPolicy, /Scheduled Apple exports:[\s\S]*?APNs token/);
   assert.match(privacyPolicy, /Lossless files and direct results may preserve exact timestamps/);
@@ -252,7 +253,7 @@ test("terms of service uses the legal design and covers the current product mode
   assert.match(terms, /<header class="site-header">/);
   assert.match(terms, /<footer class="site-footer">/);
   assert.match(terms, /Terms,<br>made readable\./);
-  assert.match(terms, /Last updated: December 4, 2026/);
+  assert.match(terms, /Last updated: December 26, 2026/);
   assert.match(terms, /consumer apps for iPhone, iPad, Mac, and Android/);
   assert.match(terms, /command-line and MCP tools where made available/);
   assert.match(terms, /preview, source-build, beta, or compatibility path/);
@@ -264,7 +265,7 @@ test("terms of service uses the legal design and covers the current product mode
   assert.doesNotMatch(terms, /5 free exports|not a subscription and does not renew|\$\d/);
   assert.match(terms, /never exposing a local loopback API or its port to another machine/);
   assert.match(terms, /not a medical device, healthcare provider, diagnostic service, treatment, or emergency service/);
-  assert.match(terms, /Cody Bontecou, who operates Health\.md under the isolated\.tech name/);
+  assert.match(terms, /Isotech LLC, which operates Health\.md under the isolated\.tech name/);
   assert.match(terms, /GNU Affero General Public License version 3\.0 only \(AGPL-3\.0-only\)/);
   assert.match(terms, /website source is distributed under the MIT License/);
   assert.match(terms, /Nothing in these Terms restricts rights granted by the AGPL/);

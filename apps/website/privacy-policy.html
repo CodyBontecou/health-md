@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy Policy — Health.md</title>
-  <meta name="description" content="Health.md is local-first by default. An optional single-owner cloud pilot retains only intentionally uploaded exports; analytics remains health-free.">
+  <meta name="description" content="Health.md is local-first by default. Optional Health.md Cloud stores only what you choose to upload from the app, for you and the people you share with; analytics remains health-free.">
   <link rel="canonical" href="https://healthmd.app/privacy-policy.html">
   <link rel="alternate" hreflang="en" href="https://healthmd.app/privacy-policy.html">
   <link rel="alternate" hreflang="es" href="https://healthmd.app/es/privacy-policy.html">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Health.md">
   <meta property="og:title" content="Privacy Policy — Health.md">
-  <meta property="og:description" content="Health.md is local-first. An optional single-owner cloud pilot retains only exports intentionally sent to it; website analytics remains health-free.">
+  <meta property="og:description" content="Health.md is local-first. Optional Health.md Cloud stores only what you choose to upload from the app; website analytics remains health-free.">
   <meta property="og:url" content="https://healthmd.app/privacy-policy.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="es_ES">
@@ -47,14 +47,14 @@
       <div class="legal-hero-inner">
         <p class="legal-eyebrow">Legal · Privacy</p>
         <h1 id="privacy-title">Privacy,<br>in plain language.</h1>
-        <p class="legal-updated">Last updated: 2026-12-12</p>
-        <p class="legal-lede">Health.md is local-first. Your device reads the records you authorize; you choose where exports or direct responses go. A separate, optional single-owner cloud pilot stores exports intentionally sent to it.</p>
+        <p class="legal-updated">Last updated: 2026-12-26</p>
+        <p class="legal-lede">Health.md is local-first. Your device reads the records you authorize; you choose where exports or direct responses go. Optional Health.md Cloud, at cloud.healthmd.app, stores only what you choose to upload from the app, so you can see it on the web, share it with people you choose, and connect your own AI assistant.</p>
 
         <div class="legal-promise" role="list" aria-label="Privacy principles">
           <div role="listitem">
             <span>01</span>
             <strong>Optional cloud storage</strong>
-            <p>No cloud copy is created by default. The owner-operated cloud pilot retains only API exports sent to it; direct device queries are not automatically stored there.</p>
+            <p>No cloud copy is created by default. Health.md Cloud stores only what you send it after you sign in and connect the app; direct device queries are not automatically stored there.</p>
           </div>
           <div role="listitem">
             <span>02</span>
@@ -78,6 +78,8 @@
             <li><a href="#scope">Scope</a></li>
             <li><a href="#health-data">Health data</a></li>
             <li><a href="#destinations">Destinations</a></li>
+            <li><a href="#cloud">Health.md Cloud</a></li>
+            <li><a href="#family">Sharing and family</a></li>
             <li><a href="#medical-records">Android medical records</a></li>
             <li><a href="#product-analytics">Product analytics</a></li>
             <li><a href="#campaigns">Campaign attribution</a></li>
@@ -97,10 +99,10 @@
       <article class="policy-content">
         <section id="scope">
           <h2>What this policy covers</h2>
-          <p>This policy describes the Health.md consumer apps for iPhone, iPad, Mac, and Android; bundled Mac CLI and MCP helpers and portable tools where made available; healthmd.app and its documentation; and the first-party services that support those products. Health.md is operated by Cody Bontecou under the isolated.tech name, referred to here as “Health.md,” “we,” or “us.”</p>
+          <p>This policy describes the Health.md consumer apps for iPhone, iPad, Mac, and Android; bundled Mac CLI and MCP helpers and portable tools where made available; healthmd.app and its documentation; and the first-party services that support those products. Health.md is operated by Isotech LLC (isolated.tech), referred to here as “Health.md,” “we,” or “us.” Health.md Cloud runs on the same service that powers myself.md; this policy covers it when you use it through Health.md or cloud.healthmd.app.</p>
           <p>It does not replace the privacy terms of Apple, Google, a health provider, a file or sync provider, an API operator, an AI tool, or another destination you choose. Once you direct data to one of those services, that service's terms and your configuration govern its copy.</p>
           <div class="policy-note">
-            <p><strong>The simple version:</strong> Health.md is local-first, but an optional, unbacked single-owner Health.md Cloud pilot stores API exports the owner chooses to upload. No public signup or automatic device sync exists. Direct queries remain on the paired device unless you choose to share results elsewhere.</p>
+            <p><strong>The simple version:</strong> Health.md is local-first. If you sign in to optional Health.md Cloud and connect the app, the cloud stores what the app uploads, encrypted, in the EU or the US depending on where you created your account. Only you see it, unless you share it with people you choose or connect an AI assistant to your account. Direct queries remain on the paired device unless you choose to share results elsewhere.</p>
             <p>We do automatically collect limited first-party product analytics and campaign data. Those systems are pseudonymous, contain no health records or exports, and are used for product and campaign measurement.</p>
           </div>
         </section>
@@ -126,11 +128,50 @@
             <li><strong>Cloud-backed folders:</strong> iCloud Drive, Dropbox, Google Drive, OneDrive, Syncthing, Working Copy, or another provider if the folder you choose syncs there.</li>
             <li><strong>Paired computers:</strong> an approved Mac or standalone CLI over an authenticated encrypted direct connection.</li>
             <li><strong>Local tools and agents:</strong> a CLI or MCP client that you configure. Results then follow that tool's storage, transcript, and model-provider settings.</li>
-            <li><strong>Your API endpoint:</strong> a user-configured API endpoint, including the opt-in Health.md Cloud pilot, that receives the export you select. Protected endpoint mode requires HTTPS.</li>
+            <li><strong>Health.md Cloud:</strong> the optional cloud destination described <a href="#cloud">below</a>, after you sign in and connect the app.</li>
+            <li><strong>Your API endpoint:</strong> a user-configured API endpoint that receives the export you select. Protected endpoint mode requires HTTPS.</li>
             <li><strong>Connected health providers:</strong> read-only provider requests initiated after you authorize the connection.</li>
           </ul>
           <p><strong>Direct Google Drive export:</strong> when this destination is available and you choose it, Health.md requests Google's <code>drive.file</code> scope and uses Google's Picker to bind the account and writable My Drive or Shared Drive folder you select. The installed app sends sensitive export files directly to Google; Health.md does not operate a health-data upload server or a Google token server. This is separate from choosing a Google Drive provider in Apple Files or Android SAF. Google receives and retains its copy under your Google or Workspace settings and terms. Health.md's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including its Limited Use requirements. Disconnecting removes local credentials and future access but does not delete files already in Drive. See <a href="docs/guides/google-drive-export/">Upload to Google Drive</a>.</p>
-          <p>Without an opt-in cloud export, Health.md does not retain a server copy of your health data for later queries. The cloud pilot retains the original API-export JSON envelopes it accepts, including historical revisions and any embedded source data. A separately authenticated read-only MCP endpoint may return retained fields to an agent you explicitly authorize; that provider may retain or use the results under its own policies. The iPhone remains the source for direct Apple Health queries. Direct transfer can also leave job state or output on your paired computer; it does not automatically sync to this cloud pilot.</p>
+          <p>Without Health.md Cloud, Health.md does not retain a server copy of your health data for later queries. The iPhone remains the source for direct Apple Health queries. Direct transfer can also leave job state or output on your paired computer; it does not automatically sync to Health.md Cloud.</p>
+        </section>
+
+        <section id="cloud">
+          <h2>Health.md Cloud</h2>
+          <p>Health.md Cloud is an optional service at <code>cloud.healthmd.app</code>. It is currently offered as a limited beta. It is never the default destination: nothing is uploaded until you sign in, connect the app, and choose what it sends.</p>
+          <h3 id="cloud-account">Your account</h3>
+          <p>You sign in with Apple, Google, or GitHub; there is no Health.md password. We keep your name, email address, and picture as the sign-in provider shares them, which providers you linked and their account IDs, encrypted provider tokens, and your sign-ins (when they started and expire, IP address, and browser). Sign-in rate limits store a keyed hash of the IP address, not the address. One account serves both <code>cloud.healthmd.app</code> and <code>myself.md</code>, the related service run on the same system, so the same person signing in on either reaches the same account and data.</p>
+          <p>When you connect the app, it receives an upload credential that can only upload to your account and report its status. We keep a hash of that credential, the connected device, platform, export schedule, and the time of the last upload or failure. To check that your plan includes the cloud, we keep the store, product, expiry, and purchase reference of the Health.md purchase that gives you access; Apple and Google process the payment, and we never receive card numbers. Beta testers may be given access without a purchase.</p>
+          <h3 id="cloud-data">What the cloud stores</h3>
+          <ul>
+            <li><strong>Your uploads:</strong> the health data the Health.md app sends under the export settings you chose, including values, dates, units, and source details. Each upload of a day is kept as a revision, so earlier versions remain until you delete them.</li>
+            <li><strong>Connections and sharing:</strong> your connected apps and devices, the shares and invites you create, your family, the name you show to people you share with, and an access log of who read your shared data, when, and which categories.</li>
+            <li><strong>Clinic connection details:</strong> if your phone is connected to the cloud and you joined a clinic’s daily connection, the phone reports the clinic’s name and ID, the host it sends to, which data types, the send time, whether sharing is on, and the hour of the last send. It reports no health values, records, files, or clinic credentials; the data itself goes from your phone to the clinic, not through the cloud. A phone that isn’t connected to the cloud reports nothing.</li>
+            <li><strong>Assistants and jobs:</strong> the apps and AI assistants you allowed, their scopes, and when; the deletions and downloads you ran.</li>
+          </ul>
+          <p>Uploaded files are encrypted with a key for your account. The service decrypts them to show them to you, to the people you share with, and to assistants you connect, so this is not end-to-end encryption.</p>
+          <h3 id="cloud-region">Where it is stored</h3>
+          <p>Health.md Cloud runs on Cloudflare. Your uploads, downloads, and per-account storage are kept in one region, chosen when the account is created from the country you connect from: the EU for accounts created in an EU or EEA country (including Iceland, Liechtenstein, and Norway), otherwise the US. You don’t choose the region and it doesn’t move. Family and sharing details (family membership, guardians, the names you share under, and a child’s birth month and country) are stored in the EU for every account. Sign-in records and routing records that link an account to its region are held by Cloudflare and may be processed in the US.</p>
+          <h3 id="cloud-assistants">AI assistants (MCP)</h3>
+          <p>You can connect your own AI assistant, such as Claude or ChatGPT, at <code>cloud.healthmd.app/mcp</code>. Nothing is read until you sign in and approve it on a consent page. A connected assistant acts for you: it reads your own data and what other people share with you, and can stop or narrow your shares or start a download of your own data, but it cannot share more, delete data, or change your account. Each read of someone else’s shared data appears in their access log. You can disconnect an assistant at any time in the web app.</p>
+          <p>What an assistant reads goes to that AI provider, which may keep it in conversations, logs, or other storage under its own terms and your settings with it. Disconnecting stops future reads but does not remove copies the provider already has. Health.md Cloud itself does not currently send your data to any AI model.</p>
+          <h3 id="cloud-email">Email</h3>
+          <p>Service emails, such as notices about your account, storage, or a deletion, come from <!--email_off--><a href="mailto:support@healthmd.app">support@healthmd.app</a><!--/email_off--> and are delivered through Cloudflare, which processes your address and the message. They are part of the service, not marketing.</p>
+        </section>
+
+        <section id="family">
+          <h2>Sharing and family</h2>
+          <p>Nothing is shared by default. You choose who sees what: a person or your family, which categories, which dates, and until when. You can narrow or stop any share at any time, and the access log shows who looked. People see what you share in their own account; once they have seen it or their assistant has read it, they may keep their own copies.</p>
+          <p>A family has an organizer, who invites members. Members can share with each other. A member can be invited as a child, with a guardian in the family. A child sees their own data; other people see only what is shared with them.</p>
+          <h3 id="family-children">Children’s accounts need a guardian</h3>
+          <p>To add a child, a guardian invites them as a child and gives their birth month and country. We use these only to know when the child reaches the age of digital consent where they live (in the EU and EEA, the national age, from 13 to 16; elsewhere 13), and we delete them at that age.</p>
+          <ul>
+            <li><strong>Consent first:</strong> for a child under that age, nothing from the child’s apps is stored and nothing of theirs is shared until a guardian gives verified consent. Storing and sharing are separate choices; a guardian can agree to storing without sharing.</li>
+            <li><strong>How consent is verified:</strong> the guardian pays a small charge (0.50 US dollars, or 0.50 euros for a child in the EU or EEA) on Stripe’s hosted page, and it is refunded right away. We keep only that the check succeeded, when, and a Stripe reference; never the card number.</li>
+            <li><strong>What the guardian can do:</strong> choose who the child’s data is shared with, withdraw either consent at any time on the Family page (withdrawing sharing stops every share at once; withdrawing storing stops further uploads), and delete the child’s data. To get a copy of what we hold about a child, email us from the account’s address.</li>
+            <li><strong>Protections for the child:</strong> a child can receive shares only from their own family, and a child’s own AI assistants can’t read anything until the child reaches the age of digital consent. At that age the child takes over their own data and sharing.</li>
+          </ul>
+          <p>We don’t ask for an age at sign-up. We learn that someone is a child only when a guardian invites them as one; from then on their uploads stop until consent is verified.</p>
         </section>
 
         <section id="medical-records">
@@ -153,7 +194,7 @@
               <li>Medical vital signs</li>
             </ul>
           </details>
-          <p>Each category is optional and read-only. It is used only to answer a direct request or include authorized records in an export you initiate or schedule. JSON and provider-native exports can preserve FHIR resource data and source metadata; Markdown and CSV summaries may report category counts. A copy is kept only if you direct an export containing that category to a retained destination such as the opt-in Health.md Cloud pilot. You can deny or revoke one category without disabling other authorized exports; previously uploaded copies require separate deletion.</p>
+          <p>Each category is optional and read-only. It is used only to answer a direct request or include authorized records in an export you initiate or schedule. JSON and provider-native exports can preserve FHIR resource data and source metadata; Markdown and CSV summaries may report category counts. A copy is kept only if you direct an export containing that category to a retained destination such as optional Health.md Cloud. You can deny or revoke one category without disabling other authorized exports; previously uploaded copies require separate deletion.</p>
         </section>
 
         <section id="product-analytics">
@@ -204,7 +245,7 @@
           <p id="website-analytics">healthmd.app also runs its own first-party site analytics, served from <code>healthmd.app/_i/</code> by a Health.md Cloudflare Worker and D1 database. It records which pages are viewed, visible time on a page, how far a page is scrolled, clicks on links (for links to other sites, only the destination’s host name), the name of a form that is started, submitted, or shows an error (for errors, the names of the affected fields, never what you typed), page performance measurements, the device class (phone, tablet, or desktop), and for each visit a coarse source (such as search, social, or email), the referring site’s host name, and any campaign tags (<code>utm_</code> parameters) on the first page. Events are grouped by a random session ID in a first-party cookie (<code>_ia_s</code>) that expires after 30 minutes without activity; the visit’s source is kept in your browser’s session storage and your choice in its local storage. It does not store IP addresses, User-Agent strings, full URLs or referrers, query strings, form contents, or any account, purchase, or health data, and the session ID is not linked to the apps’ analytics. Visitors in the EEA, the United Kingdom, and Switzerland are asked first, and nothing is recorded before they choose Allow; elsewhere it is on by default. Do Not Track and Global Privacy Control disable it everywhere, and you can change your choice at any time in <a href="#website-analytics" data-ia-preferences>analytics preferences</a>. Events and sessions are deleted after 90 days. Clicks on Health.md’s own outbound links (<code>healthmd.app/_i/go/…</code>) are counted only as daily totals with nothing about the visitor.</p>
           <p>Cloudflare, our website host, and security infrastructure process ordinary web request information needed to deliver and protect the site, such as IP address, requested URL, browser information, and time, under their terms and retention controls.</p>
           <p>Some landing, documentation, or visualization pages request assets from services such as <code>img.logo.dev</code>, Google Fonts, jsDelivr, or map-tile providers. Those services receive the ordinary request information your browser sends. Following links to the App Store, Google Play, GitHub, Obsidian, support, or another website takes you to that service's privacy practices.</p>
-          <p>Website and campaign analytics are separate from app health-data processing. The isolated cloud account hostname uses no website analytics or third-party scripts. Visiting the site does not give Health.md access to Apple Health or Health Connect.</p>
+          <p>Website and campaign analytics are separate from app health-data processing. The Health.md Cloud hostname, <code>cloud.healthmd.app</code>, is separate from healthmd.app and uses no healthmd.app website analytics or third-party scripts. Visiting the site does not give Health.md access to Apple Health or Health Connect.</p>
         </section>
 
         <section id="retention">
@@ -212,13 +253,21 @@
           <ul>
             <li><strong>Source health data</strong> remains in HealthKit, Health Connect, or the connected provider unless you direct an export or query.</li>
             <li><strong>App settings and history</strong> are stored on your device using platform storage. Provider credentials use protected platform credential storage where supported.</li>
-            <li><strong>Exported files and API deliveries</strong> remain with the destination you chose until deleted under that destination's controls. The optional Health.md Cloud pilot retains every accepted revision without an age cutoff, subject to its account storage quota. The pilot runs on an unbacked VM: disk, key or VM loss can permanently destroy exports. Account deletion disables access immediately and a background job then erases stored ciphertext and metadata; completion is not instantaneous.</li>
+            <li><strong>Exported files and API deliveries</strong> remain with the destination you chose until deleted under that destination's controls.</li>
+            <li><strong>Health.md Cloud uploads</strong>, with every revision, stay until you delete them or delete your account. Account, sharing, family, access-log, and purchase records stay until you delete your account. A download you request from the cloud expires after 7 days. A child’s birth month and country are deleted when the child reaches the age of digital consent.</li>
             <li><strong>Paired Mac and direct CLI/MCP data</strong> remains in local output, job state, credential store, transcript, or other computer storage created by your workflow. Separately authorized cloud MCP calls read retained API exports and may put returned values into the agent provider's systems.</li>
             <li><strong>Product analytics and campaign rows</strong> are retained for no more than 13 months; campaign ingest-rate counters are deleted after 24 hours.</li>
             <li><strong>In-app setup counts</strong> are daily totals with no identifier and are deleted after 400 days.</li>
             <li><strong>Website analytics</strong> events and sessions are deleted after 90 days; outbound-link counts are daily totals with no visitor data.</li>
             <li><strong>Scheduling, purchase, support, and ordinary network records</strong> are retained only as needed to provide, secure, document, or comply with requirements for those services, subject to the applicable platform and provider terms.</li>
           </ul>
+          <h3 id="cloud-deletion">Deleting cloud data</h3>
+          <ul>
+            <li><strong>Delete data:</strong> in the web app you can delete everything, or only some dates, metrics, or one app’s uploads. A deletion covers every stored revision and also removes the data from every share. We keep a hash of each deleted upload, with no values, so the same file sent again stays deleted. Stop the app’s cloud export too, or it may upload new data again.</li>
+            <li><strong>Disconnect:</strong> disconnecting the app or a device stops its uploads and keeps what is already stored. “Disconnect and delete” does both.</li>
+            <li><strong>Delete your account:</strong> deleting your account removes your account key at once, which makes every stored upload unreadable; a background job then removes the stored files, connections, credentials, purchase links, sharing and family records, and your sign-in details. The deletion status stays available for 7 days. Afterwards we keep only a small pseudonymous record that rejects old credentials, and purchase identifiers without the link to your account, so a purchase can be used by one account at a time.</li>
+          </ul>
+          <p>Deleting cloud data does not cancel a store subscription, and it cannot remove copies held elsewhere: data already read by people you shared with or by an AI provider, downloads you saved, or files on your devices.</p>
           <p>Uninstalling Health.md removes app-local state according to the operating system, but it does not remove files already exported to another folder or service, data stored by a paired client, a message you sent, or data held by a destination provider.</p>
         </section>
 
@@ -232,11 +281,12 @@
             <li>StoreKit, the App Store, Google Play, and Google Play Billing</li>
             <li>Google Play Install Referrer for sanitized Android campaign attribution</li>
             <li>Apple Push Notification service for scheduled-export wakeups</li>
-            <li>Cloudflare for first-party analytics, campaign services, D1 storage, abuse throttling, website delivery, optional cloud dashboard/MCP HTTPS ingress, and website analytics</li>
+            <li>Cloudflare for first-party analytics, campaign services, D1 storage, abuse throttling, website delivery, and website analytics, and for hosting, storage, and email delivery of Health.md Cloud</li>
+            <li>Sign in with Apple, Google, and GitHub for Health.md Cloud accounts</li>
+            <li>Stripe for the refunded card check that verifies a guardian’s consent for a child’s account</li>
             <li>Optional provider APIs, OAuth services, API endpoints, sync services, AI/model providers, and local clients that you configure</li>
           </ul>
-          <p>The optional, unbacked single-owner Health.md Cloud export pilot runs on EXE.dev VM infrastructure. It is not the default app destination.</p>
-          <p>These providers may process data in countries where they operate. Their handling is governed by their terms and applicable law. We do not sell health data or personal information, and we do not share it for cross-context behavioral advertising.</p>
+                    <p>These providers may process data in countries where they operate. Their handling is governed by their terms and applicable law. We do not sell health data or personal information, and we do not share it for cross-context behavioral advertising.</p>
         </section>
 
         <section id="security">
@@ -245,7 +295,8 @@
           <ul>
             <li>Health access is controlled by HealthKit and Health Connect permissions and device protections.</li>
             <li>Direct Mac and CLI pairing uses authenticated encrypted sessions, bounded frames, integrity checks, and explicit approval.</li>
-            <li>Protected API Endpoint mode requires HTTPS; the endpoint operator controls what happens after delivery. The opt-in Cloud pilot encrypts stored exports and requires separate account, ingest, and revocable read credentials. It has no off-host backup or account recovery, and is not an independently audited or generally available service.</li>
+            <li>Protected API Endpoint mode requires HTTPS; the endpoint operator controls what happens after delivery.</li>
+            <li>Health.md Cloud encrypts each account’s stored uploads with its own key, keeps upload credentials separate from sign-in, stores only hashes of credentials, and checks every read by another person or an assistant against the owner’s shares. It is not an independently audited service.</li>
             <li>Analytics and campaign ingest reject unknown or oversized fields and intentionally cannot represent health payloads.</li>
             <li>Local files inherit the access, encryption, backup, and sync controls of the device, folder, vault, or provider where you place them.</li>
           </ul>
@@ -259,6 +310,7 @@
             <li><strong>Destinations:</strong> choose local folders, remove file-provider access, disconnect providers, clear an API endpoint, or unpair direct clients.</li>
             <li><strong>Scheduling:</strong> use manual exports if you do not want non-health schedule and APNs metadata registered.</li>
             <li><strong>Files and results:</strong> access, move, or delete them using the controls of the destination or paired computer.</li>
+            <li><strong>Health.md Cloud:</strong> download everything the cloud holds about you, delete some or all of it, stop shares, disconnect apps and assistants, or delete your account in the web app.</li>
             <li><strong>Portability:</strong> use exported Markdown, Obsidian, CSV, JSON, FHIR, and other supported files outside Health.md.</li>
             <li><strong>Legal rights:</strong> depending on where you live, you may have rights to access, correct, delete, restrict, object to, or obtain a copy of personal data we control, and to appeal or complain to a data-protection authority.</li>
           </ul>
@@ -267,7 +319,7 @@
 
         <section id="children">
           <h2>Children's privacy</h2>
-          <p>Health.md is a general-audience health-data portability tool and is not directed to children. We do not knowingly use health data or analytics for child-directed advertising or profiling. A parent or guardian who believes a child submitted personal information to a Health.md-controlled service can contact us so we can review the request.</p>
+          <p>Health.md is a general-audience health-data portability tool and is not directed to children. We do not use health data or analytics for advertising or profiling, including of children. In Health.md Cloud, a child below the age of digital consent can use an account only through a family with a guardian, who must give verified consent before the child’s data is stored or shared, as described in <a href="#family-children">Children’s accounts need a guardian</a>. A parent or guardian who believes a child submitted personal information to a Health.md-controlled service without that consent can contact us so we can stop it and delete the data.</p>
         </section>
 
         <section id="changes">
@@ -277,7 +329,8 @@
 
         <section id="contact">
           <h2>Contact</h2>
-          <p>For privacy questions or requests, email <!--email_off--><a href="mailto:privacy@isolated.tech">privacy@isolated.tech</a><!--/email_off-->. Health.md is operated by Cody Bontecou under the <a href="https://isolated.tech" target="_blank" rel="noopener">isolated.tech</a> name.</p>
+          <p>For privacy questions or requests, email <!--email_off--><a href="mailto:privacy@isolated.tech">privacy@isolated.tech</a><!--/email_off-->. For Health.md Cloud, including a guardian’s request about a child’s data, email <!--email_off--><a href="mailto:support@healthmd.app">support@healthmd.app</a><!--/email_off--> from your account’s email address.</p>
+          <p>Health.md is operated by Isotech LLC (<a href="https://isolated.tech" target="_blank" rel="noopener">isolated.tech</a>), 76-6182 Lehua Rd, Kailua-Kona, HI 96740, USA. Phone (808) 384-1335.</p>
           <p>Please do not include health records, export files, credentials, or other sensitive content in an ordinary support email or public issue. If we need more information, we will ask for the minimum necessary to investigate.</p>
         </section>
       </article>

@@ -62,20 +62,26 @@ test('local blog workflows and canonical CLI agent index do not deny the optiona
   }
 });
 
-test('privacy policy keeps the pilot retention, deletion, failure, AI-provider, and analytics boundaries', async () => {
+test('privacy policy keeps the Health.md Cloud retention, deletion, family, AI-provider, and analytics boundaries', async () => {
   const privacy = renderLegalPage(await read('privacy-policy.html'), 'privacy', defaultLocale);
   assertPublicPrivacyCopy(privacy, 'privacy');
   assert.match(privacy, /No cloud copy is created by default/);
-  assert.match(privacy, /original API-export JSON envelopes[\s\S]*historical revisions[\s\S]*embedded source data/);
-  assert.match(privacy, /read-only MCP endpoint[\s\S]*provider may retain or use the results under its own policies/);
-  assert.match(privacy, /without an age cutoff[\s\S]*storage quota/);
-  assert.match(privacy, /unbacked VM[\s\S]*permanently destroy exports/);
-  assert.match(privacy, /Account deletion disables access immediately[\s\S]*completion is not instantaneous/);
-  assert.match(privacy, /no off-host backup or account recovery[\s\S]*not an independently audited or generally available service/);
-  assert.match(privacy, /No public signup or automatic device sync exists/);
+  assert.doesNotMatch(privacy, /single-owner|cloud pilot|EXE\.dev/i);
+  assert.match(privacy, /Sign in with Apple, Google, and GitHub|sign in with Apple, Google, or GitHub/);
+  assert.match(privacy, /Each upload of a day is kept as a revision/);
+  assert.match(privacy, /clinic[\s\S]*reports no health values/);
+  assert.match(privacy, /the EU for accounts created in an EU or EEA country[\s\S]*otherwise the US/);
+  assert.match(privacy, /Family and sharing details[\s\S]*stored in the EU for every account/);
+  assert.match(privacy, /may keep it in conversations, logs, or other storage under its own terms/);
+  assert.match(privacy, /nothing from the child’s apps is stored and nothing of theirs is shared until a guardian gives verified consent/);
+  assert.match(privacy, /stay until you delete them or delete your account/);
+  assert.match(privacy, /removes your account key at once[\s\S]*deletion status stays available for 7 days/);
+  assert.match(privacy, /not end-to-end encryption/);
+  assert.match(privacy, /support@healthmd\.app/);
+  assert.match(privacy, /Isotech LLC/);
   assert.match(privacy, /health records and exported content cannot be represented in an analytics payload/);
   const description = privacy.match(/<meta name="description" content="([^"]+)"/)[1];
-  assert.match(description, /optional single-owner cloud pilot/i);
+  assert.match(description, /Optional Health\.md Cloud stores only what you choose to upload/i);
 });
 
 test('generated source sitemap is deterministic and dates track page revisions', async () => {
