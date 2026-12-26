@@ -104,6 +104,28 @@
       ]
     },
     {
+      "id": "account.clinic-background-refresh",
+      "name": "Clinic refresh in the background",
+      "classification": "planned",
+      "summary": "When the clinic's signed policy allows refresh requests and the patient turns on its single \"Allow refresh requests\" switch (off until they do), a clinic refresh request sends yesterday and today without a tap: a WorkManager job re-checks the grant, the sharing consent and the endpoint first, then posts fixed, device-localized \"Sent\" or \"Couldn't send\" copy. A v1 clinic without a policy keeps tap-to-send: a request shows a notification and only the tap sends, as on iPhone. Android-only by design (becomes android_only when it ships); built and tested in the e2e build, disabled until clinic access and Firebase are configured for release.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "unavailable",
+          "reason": "iOS does not let a push wake the app for a HealthKit read and upload the patient did not start; an iPhone sends a clinic refresh only when the patient taps the request."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Enable clinic access in release, configure Firebase for the Play build, and test FCM delivery with background WorkManager sends on a physical device."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbellManager.kt",
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/AndroidClinicSync.kt"
+      ]
+    },
+    {
       "id": "support.native-review-introduction",
       "name": "Native store review requests",
       "classification": "shared",

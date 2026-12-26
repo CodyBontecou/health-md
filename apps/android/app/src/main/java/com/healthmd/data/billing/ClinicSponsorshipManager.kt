@@ -22,6 +22,34 @@ data class ClinicSponsorshipStatus(
     val sharingAuthorized: Boolean = false,
     val storageUnavailable: Boolean = false,
     val enrollmentPending: Boolean = false,
+    /** The applied, verified policy (revision 2); null for a v1 clinic or an unverifiable policy. */
+    val policy: ClinicPolicy? = null,
+    val choices: ClinicManagedChoices = ClinicManagedChoices(),
+    val managedProfileId: String? = null,
+    /** The clinic ended access (refresh denied); shown until the patient dismisses it. */
+    val ended: ClinicEndedNotice? = null,
+    /** A membership credential exists (possibly with an expired grant while offline). */
+    val hasMembership: Boolean = false,
+    /** Clinic-paid app access continuing after the clinic ended it; nothing is sent. */
+    val grace: ClinicGrace? = null,
+) {
+    /** The clinic pays for app access now: an active sponsorship or its grace period. */
+    fun clinicPaidAccessAt(nowMilliseconds: Long): Boolean = active || grace?.activeAt(nowMilliseconds) == true
+
+    /** Types the managed profile sends now. */
+    val effectiveTypes: List<ClinicDataType> get() = policy?.let(choices::effectiveTypes).orEmpty()
+    val effectiveSendAt: String? get() = policy?.let(choices::effectiveSendAt)
+}
+
+/** What a patient sees before agreeing (no membership exists yet). */
+data class ClinicInvitationPreview(
+    val code: String,
+    val clinicName: String,
+    val expiresAtMilliseconds: Long,
+    /** Verified signature, display only: no grant exists to bind it to. */
+    val policy: ClinicPolicy?,
+    /** Display only, and only a plain host name; the signed grant decides where data goes. */
+    val endpointHost: String? = null,
 )
 
 @Singleton
@@ -30,11 +58,31 @@ class ClinicSponsorshipManager internal constructor(
     private val configuration: ClinicLicensingConfiguration?,
     private val client: ClinicLicensingAPI? = configuration?.let { ClinicLicensingClient(it) },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    /**
+     * Revision 2 (signed policy, managed profile, background refresh) follows the clinic access
+     * flag, so builds with clinic access off keep v1 behaviour: the policy is stored but not applied.
+     */
+    private val dailyConnectionEnabled: Boolean = true,
     private val sessionClock: () -> Long = System::currentTimeMillis,
 ) {
-    @Inject constructor(storage: EncryptedClinicSponsorshipStorage) : this(storage, bundledConfiguration())
+    @Inject constructor(
+        storage: EncryptedClinicSponsorshipStorage,
+        synthetic: java.util.Optional<ClinicSyntheticEnvironment>,
+    ) : this(storage, synthetic.inTestBuild())
+
+    private constructor(storage: ClinicSponsorshipStorage, synthetic: ClinicSyntheticEnvironment?) : this(
+        storage,
+        synthetic?.configuration ?: bundledConfiguration(),
+        synthetic?.client ?: bundledConfiguration()?.let { ClinicLicensingClient(it) },
+        dailyConnectionEnabled = BuildConfig.CLINIC_ACCESS_ENABLED,
+    )
 
     companion object {
+        /** A DNS host name (no scheme, port, path or user info) for the preview's display-only host. */
+        private val HOST = Regex("^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
+
+        internal fun displayHost(raw: String?): String? = raw?.lowercase()?.takeIf { HOST.matches(it) }
+
         private fun bundledConfiguration() = runCatching {
             if (BuildConfig.CLINIC_LICENSING_URL.isEmpty()) null else ClinicLicensingConfiguration(
                 BuildConfig.CLINIC_LICENSING_URL,
@@ -53,7 +101,7 @@ class ClinicSponsorshipManager internal constructor(
     private var revision = 0L
     private var disconnectPending = false
     private val refreshMutex = Mutex()
-    private var session = configuration?.let { runCatching { ClinicSponsorshipSession(storage, it.verifier(), sessionClock) }.getOrNull() }
+    private var session = configuration?.let { runCatching { newSession(it) }.getOrNull() }
     private val mutableStatus = MutableStateFlow(ClinicSponsorshipStatus(configured = configuration != null))
     val status = mutableStatus.asStateFlow()
 
@@ -66,10 +114,11 @@ class ClinicSponsorshipManager internal constructor(
         if (disconnectPending) {
             try { session?.disconnect(); disconnectPending = false } catch (_: Exception) { return }
         }
-        if (session == null) session = configuration?.let {
-            runCatching { ClinicSponsorshipSession(storage, it.verifier(), sessionClock) }.getOrNull()
-        }
+        if (session == null) session = configuration?.let { runCatching { newSession(it) }.getOrNull() }
     }
+
+    private fun newSession(configuration: ClinicLicensingConfiguration) =
+        ClinicSponsorshipSession(storage, configuration.verifier(), configuration.policyVerifier(), sessionClock)
 
     private fun publish() {
         if (disconnectPending) {
@@ -84,7 +133,43 @@ class ClinicSponsorshipManager internal constructor(
         mutableStatus.value = ClinicSponsorshipStatus(configuration != null, grant != null,
             current?.clinicName, grant?.endpoint,
             grant != null && current?.authorize(grant.endpoint)?.isAllowed == true,
-            configuration != null && current == null, current?.pendingEnrollment != null)
+            configuration != null && current == null, current?.pendingEnrollment != null,
+            policy = grant?.takeIf { dailyConnectionEnabled }?.let { current?.policy(it) },
+            choices = current?.choices ?: ClinicManagedChoices(),
+            managedProfileId = current?.managedProfileId,
+            ended = current?.ended,
+            hasMembership = current?.refreshToken != null,
+            grace = runCatching { current?.grace() }.getOrNull())
+    }
+
+    /**
+     * Revision 2 preview. Creates no membership and stores nothing: declining leaves no trace.
+     * Throws [ClinicLicensingException] with the service's denial (used, unavailable, inactive).
+     */
+    suspend fun preview(code: String): ClinicInvitationPreview {
+        val api = checkNotNull(client)
+        val policyVerifier = checkNotNull(configuration).policyVerifier()
+        val reply = api.preview(code)
+        require(reply.clinicName.length in 1..120 && reply.clinicName.none { it.code < 32 })
+        return ClinicInvitationPreview(code, reply.clinicName, reply.expiresAtMilliseconds,
+            reply.policy?.let(policyVerifier::verifyForPreview),
+            displayHost(reply.endpointHost))
+    }
+
+    fun setChoices(choices: ClinicManagedChoices) = synchronized(lock) {
+        checkNotNull(session).setChoices(choices)
+        publish()
+    }
+
+
+    fun setManagedProfileId(id: String?) = synchronized(lock) {
+        session?.setManagedProfileId(id)
+        publish()
+    }
+
+    fun clearEnded() = synchronized(lock) {
+        session?.clearEnded()
+        publish()
     }
 
     suspend fun enroll(code: String) {
@@ -111,7 +196,7 @@ class ClinicSponsorshipManager internal constructor(
             synchronized(lock) {
                 check(pending.third == revision) { "enrollment_cancelled" }
                 session?.accept(reply.grant, pending.first.enrollmentSecret, reply.clinicName,
-                    pending.first.enrollmentSecret)
+                    pending.first.enrollmentSecret, reply.policy)
                 publish()
             }
         } catch (error: Exception) {
@@ -146,7 +231,7 @@ class ClinicSponsorshipManager internal constructor(
             val reply = checkNotNull(client).refresh(pending.first, pending.second)
             synchronized(lock) {
                 if (pending.third != revision) return
-                session?.accept(reply.grant, null, reply.clinicName)
+                session?.accept(reply.grant, null, reply.clinicName, policyToken = reply.policy)
                 publish()
             }
         } catch (error: Exception) {
@@ -155,7 +240,12 @@ class ClinicSponsorshipManager internal constructor(
                 if (pending.third != revision) return
                 if (error is ClinicLicensingException && error.inactive) {
                     ++revision
-                    try { session?.disconnect() } catch (_: Exception) { disconnectPending = true }
+                    // The clinic ended access: sharing stops, the patient's own data and purchases stay.
+                    val now = sessionClock()
+                    val ended = session?.clinicName?.let { ClinicEndedNotice(it, now) }
+                    // Revision 2: 14 days of clinic-paid access from now; release keeps v1 (none).
+                    val grace = ended?.takeIf { dailyConnectionEnabled }?.let { ClinicGrace.startingAt(it.clinicName, now) }
+                    try { session?.disconnect(ended, grace) } catch (_: Exception) { disconnectPending = true }
                 }
                 publish()
             }

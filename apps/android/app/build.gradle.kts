@@ -120,6 +120,8 @@ android {
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
         buildConfigField("boolean", "CLINIC_ACCESS_ENABLED", "false")
+        // Clinic invitation links (healthmd://clinic/join, https://healthmd.app/c/#code) follow the same flag.
+        manifestPlaceholders["clinicLinksEnabled"] = "false"
         // Trust is baked into the app build, never supplied by a clinic invitation.
         for (name in listOf("CLINIC_LICENSING_URL", "CLINIC_LICENSING_ISSUER", "CLINIC_LICENSING_KEY_ID", "CLINIC_LICENSING_PUBLIC_KEY_DER", "CLINIC_LICENSING_TRUSTED_KEYS_JSON")) {
             buildConfigField("String", name, configuredClinicValue(name).asBuildConfigString())
@@ -216,6 +218,9 @@ android {
             applicationIdSuffix = ".e2e"
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
+            // QA only: clinic access with synthetic licensing (src/e2e ClinicQa*), never in release.
+            buildConfigField("boolean", "CLINIC_ACCESS_ENABLED", "true")
+            manifestPlaceholders["clinicLinksEnabled"] = "true"
             matchingFallbacks += listOf("debug")
         }
     }

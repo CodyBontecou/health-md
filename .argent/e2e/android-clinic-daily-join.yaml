@@ -1,0 +1,115 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-daily-join: the clinic daily connection happy path on Android (design screens
+# link_opening, link_review, link_permission, joined, then clinic_access and managed_editable).
+# An invitation link opens a preview; nothing is created until "Agree and continue". Agreeing
+# redeems, verifies the grant and the signed policy, records sharing consent, creates one managed
+# clinic automation and asks Health Connect for only the policy's types (skipped in test mode).
+# A clinic whose policy has a returnURL ends Joined with "Back to Example Clinic" (opens the
+# verified https link in the browser) and Done; without one, only Done.
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e (the only
+# build with clinic access on). `launch` opens the synthetic, onboarded QA app. The clinic is the
+# fictional "Example Clinic" served by the e2e-only synthetic licensing service; no network.
+# healthmd-qa://clinic (ClinicQaActivity, e2e source set only) resets clinic state.
+# Side effects: leaves the app connected to Example Clinic (return-link variant) with its managed
+# automation, and the browser in front showing https://portal.clinic.example/patients (a
+# reserved, unresolvable test domain).
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - echo: Start with no clinic
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=reset" }
+  - await: { visible: { text: 'reset: done' }, timeout: 15000 }
+  - assert: { visible: { text: 'status: active=false sharing=false pending=false policy=none profile=false ended=false' } }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Open the invitation link. Expect Opening, then the review with what the clinic gets
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eeditable_0000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.opening }, timeout: 5000 }
+  - assert: { visible: { text: Opening your invitation } }
+  - await: { visible: { id: clinic.join.review }, timeout: 10000 }
+  - assert: { visible: { text: Send your health data to Example Clinic every day } }
+  - assert: { visible: { text: 'Sleep, Heart rate, Heart rate variability, Steps, Workouts' } }
+  - assert: { visible: { text: Every morning at 7:00 AM } }
+  - assert: { visible: { text: intake.clinic.example, within: { id: clinic.row.sentTo } } }
+  - assert: { visible: { text: 'Free, paid by Example Clinic' } }
+  - assert: { visible: { id: clinic.consent } }
+  - await: { idle: true }
+
+  - echo: Agree. Expect the Health Connect step listing only the 5 policy types
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
+  - assert: { visible: { text: Let Health.md read these 5 types } }
+  - assert: { visible: { text: Heart rate variability } }
+  - assert: { hidden: { text: Weight } }
+  - tap: { id: clinic.primary }
+
+  - echo: Expect Joined
+  - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
+  - assert: { visible: { text: "You're connected to Example Clinic" } }
+  - assert: { visible: { text: { matches: '^Your first data goes (today|tomorrow) at 7:00\s?AM\.$' } } }
+  - await: { idle: true }
+  - tap: { id: clinic.primary }
+  - await: { visible: { text: 'Example Clinic · ' }, timeout: 10000 }
+
+  - echo: Settings shows the clinic on Clinic access. Open it. Expect status, sharing on, what is sent
+  - tap: { text: Settings }
+  # Settings rows expose no resource ids; the row text is fixed.
+  - scroll-to: { target: { text: Clinic access } }
+  - assert: { visible: { text: 'Clinic access / Example Clinic' } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { text: intake.clinic.example } }
+  - assert: { visible: { text: 'Paid by Example Clinic' } }
+  - assert: { visible: { id: clinic.sharing, checked: true } }
+  - assert: { visible: { id: clinic.refreshRequests, checked: false } }
+
+  - echo: Open what is sent. Expect the editable managed automation, endpoint locked
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.managed.editable }, timeout: 10000 }
+  - assert: { visible: { text: Suggested by Example Clinic } }
+  - assert: { visible: { id: clinic.type.steps, checked: true } }
+  - assert: { visible: { text: intake.clinic.example } }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+
+  - echo: Automations lists exactly one clinic automation; opening it shows the clinic's managed page
+  - tap: { text: Back }
+  - await: { visible: { text: Automations }, timeout: 10000 }
+  - tap: { text: Automations }
+  - await: { visible: { text: Managed by Example Clinic }, timeout: 10000 }
+  - assert: { hidden: { text: Example Clinic 2 } }
+  # The managed automation has no on/off switch of its own: it says who manages it.
+  - assert: { hidden: { text: Example Clinic automation } }
+  - tap: { text: 'Every morning at 7:00' }
+  - await: { visible: { id: clinic.managed.editable }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { text: Managed by Example Clinic }, timeout: 10000 }
+
+  - echo: A clinic with a return link. Joined offers Back to Example Clinic (opens the browser) and Done
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=reset" }
+  - await: { visible: { text: 'reset: done' }, timeout: 15000 }
+  - tap: { text: Done }
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2ereturn_000000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
+  - assert: { visible: { text: Back to Example Clinic, within: { id: clinic.primary } } }
+  - assert: { visible: { text: Done, within: { id: clinic.secondary } } }
+  - await: { idle: true }
+  - tap: { id: clinic.primary }
+  # The verified https link opens outside the app (browser); the app finishes the join behind it.
+  - await: { hidden: { id: clinic.join.joined }, timeout: 15000 }
+

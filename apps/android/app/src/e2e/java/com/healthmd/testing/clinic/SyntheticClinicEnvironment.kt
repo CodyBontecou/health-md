@@ -1,0 +1,237 @@
+package com.healthmd.testing.clinic
+
+import android.content.Context
+import com.healthmd.data.billing.ClinicLicensingAPI
+import com.healthmd.data.billing.ClinicLicensingConfiguration
+import com.healthmd.data.billing.ClinicLicensingException
+import com.healthmd.data.billing.ClinicLicensingReply
+import com.healthmd.data.billing.ClinicPreviewReply
+import com.healthmd.data.billing.ClinicSyntheticEnvironment
+import com.healthmd.data.clinicsync.ClinicSyncControlSender
+import com.healthmd.data.clinicsync.ClinicSyncExportLauncher
+import com.healthmd.data.clinicsync.ClinicSyncExportResult
+import com.healthmd.data.clinicsync.ClinicSyncPushTransport
+import com.healthmd.data.clinicsync.ClinicSyncWakeService
+import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.domain.model.ExportHistoryEntry
+import com.healthmd.domain.model.ExportSource
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.repository.ExportHistoryRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.PKCS8EncodedKeySpec
+import java.time.LocalDate
+import java.util.Base64
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * E2E-only synthetic clinic (fictional "Example Clinic", endpoint host intake.clinic.example).
+ *
+ * Signs grants and policies with a key that exists only in this source set, so nothing it issues
+ * verifies in any other build: release and Play/F-Droid builds pin the reviewed licensing key and
+ * have no binding for [ClinicSyntheticEnvironment]. No network is used.
+ *
+ * Invitation codes choose the scenario by prefix ([SyntheticClinicCodes]); `healthmd-qa://clinic`
+ * ([ClinicQaActivity]) switches the network, refresh denial and export result.
+ */
+@Singleton
+class SyntheticClinicEnvironment @Inject constructor(
+    @ApplicationContext context: Context,
+    private val history: ExportHistoryRepository,
+    private val profiles: ExportProfileRepository,
+) : ClinicSyntheticEnvironment {
+    private val preferences = context.getSharedPreferences("clinic_qa_synthetic", Context.MODE_PRIVATE)
+
+    var offline: Boolean
+        get() = preferences.getBoolean("offline", false)
+        set(value) { preferences.edit().putBoolean("offline", value).commit() }
+    var denyRefresh: Boolean
+        get() = preferences.getBoolean("deny", false)
+        set(value) { preferences.edit().putBoolean("deny", value).commit() }
+    var exportFails: Boolean
+        get() = preferences.getBoolean("exportFails", false)
+        set(value) { preferences.edit().putBoolean("exportFails", value).commit() }
+    private var scenario: String
+        get() = preferences.getString("scenario", SyntheticClinicCodes.EDITABLE).orEmpty()
+        set(value) { preferences.edit().putString("scenario", value).commit() }
+
+    fun resetFlags() {
+        offline = false; denyRefresh = false; exportFails = false
+        preferences.edit().remove("offlineCodeFailed").commit()
+    }
+
+    override val configuration = ClinicLicensingConfiguration(BASE_URL, ISSUER, "healthmd-clinic-access",
+        mapOf(KEY_ID to Base64.getDecoder().decode(PUBLIC_KEY)))
+
+    override val client: ClinicLicensingAPI = object : ClinicLicensingAPI {
+        override suspend fun preview(code: String): ClinicPreviewReply {
+            delay(4_000) // Long enough for a test to see the Opening screen.
+            return when (val kind = SyntheticClinicCodes.kind(code)) {
+                SyntheticClinicCodes.USED -> throw ClinicLicensingException(true, "invitation_used")
+                SyntheticClinicCodes.EXPIRED, null -> throw ClinicLicensingException(true, "invitation_unavailable")
+                SyntheticClinicCodes.UNREACHABLE -> throw ClinicLicensingException(false)
+                SyntheticClinicCodes.NO_POLICY -> ClinicPreviewReply(CLINIC_NAME, System.currentTimeMillis() + DAY)
+                else -> ClinicPreviewReply(CLINIC_NAME, System.currentTimeMillis() + DAY, policy(kind), "intake.clinic.example")
+            }
+        }
+
+        override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply {
+            delay(400)
+            val kind = SyntheticClinicCodes.kind(code)
+            // An e2eoffline code loses its first redeem (licensing unreachable); the retry works.
+            if (kind == SyntheticClinicCodes.OFFLINE && !preferences.getBoolean("offlineCodeFailed", false)) {
+                preferences.edit().putBoolean("offlineCodeFailed", true).commit()
+                offline = true
+            }
+            if (offline) throw ClinicLicensingException(false)
+            when (kind) {
+                SyntheticClinicCodes.USED, SyntheticClinicCodes.EXPIRED, null ->
+                    throw ClinicLicensingException(true, "invitation_unavailable")
+                else -> Unit
+            }
+            scenario = if (kind == SyntheticClinicCodes.OFFLINE) SyntheticClinicCodes.EDITABLE else kind
+            return reply(installationID, scenario)
+        }
+
+        override suspend fun refresh(token: String, installationID: String): ClinicLicensingReply {
+            if (offline) throw ClinicLicensingException(false)
+            if (denyRefresh) throw ClinicLicensingException(true, "sponsorship_inactive")
+            return reply(installationID, scenario)
+        }
+
+        override suspend fun disconnect(token: String, installationID: String) {}
+    }
+
+    override val push = object : ClinicSyncPushTransport {
+        override val available = true
+        override suspend fun token() = "e2e-push-token"
+    }
+
+    override val wake = object : ClinicSyncWakeService {
+        override suspend fun register(userId: String, fcmToken: String, verificationHash: String, existingWakeId: String?) =
+            existingWakeId ?: "e2e-wake-${UUID.randomUUID()}"
+        override suspend fun unregister(userId: String, wakeId: String) {}
+    }
+
+    override val sender = object : ClinicSyncControlSender {
+        override suspend fun send(endpoint: String, body: String) {
+            if (offline) throw java.io.IOException("synthetic offline")
+        }
+    }
+
+    /** Pretends to deliver yesterday and today; records history so "Last sent" updates. No health data leaves. */
+    override val exporter = object : ClinicSyncExportLauncher {
+        override suspend fun exportClinicProfile(endpoint: String): ClinicSyncExportResult {
+            delay(1_500)
+            if (offline || exportFails) return ClinicSyncExportResult.FAILED
+            // A v1 clinic (no policy) has no managed profile; the send is recorded without one.
+            val profile = profiles.getProfiles().firstOrNull { it.target == ExportTarget.API_ENDPOINT && it.apiEndpointUrl == endpoint }
+            val today = LocalDate.now()
+            history.insertEntry(ExportHistoryEntry(timestamp = System.currentTimeMillis(), source = ExportSource.REMOTE,
+                dateRangeStart = today.minusDays(1), dateRangeEnd = today, successCount = 2, totalCount = 2,
+                target = ExportTarget.API_ENDPOINT, targetLabel = "intake.clinic.example", profileName = profile?.name))
+            return ClinicSyncExportResult.SENT
+        }
+    }
+
+    private fun reply(installationID: String, kind: String): ClinicLicensingReply {
+        val now = System.currentTimeMillis()
+        val issued = now - 60_000
+        val claims = buildJsonObject {
+            put("issuer", ISSUER); put("audience", "healthmd-clinic-access")
+            put("installationID", installationID); put("sponsorshipID", "e2e-membership")
+            put("clinicID", CLINIC_ID); put("destinationID", "primary"); put("policyVersion", version(kind))
+            put("endpoint", ENDPOINT); put("issuedAtMilliseconds", issued); put("expiresAtMilliseconds", issued + 7 * DAY)
+        }
+        return ClinicLicensingReply(sign("v1", claims.toString()), CLINIC_NAME, "e2e-membership",
+            policy = if (kind == SyntheticClinicCodes.NO_POLICY) null else policy(kind))
+    }
+
+    private fun version(kind: String) = if (kind == SyntheticClinicCodes.LOCKED) 2 else 1
+
+    private fun policy(kind: String): String {
+        val locked = kind == SyntheticClinicCodes.LOCKED
+        val claims = buildJsonObject {
+            put("issuer", ISSUER); put("audience", "healthmd-clinic-policy")
+            put("clinicID", CLINIC_ID); put("destinationID", "primary"); put("policyVersion", version(kind))
+            put("data", buildJsonArray {
+                listOf("sleep", "heart_rate", "heart_rate_variability", "steps", "workouts").forEach { add(JsonPrimitive(it)) }
+            })
+            put("sendAt", "07:00"); put("patientMayChange", !locked); put("refreshRequests", !locked); put("locale", "en")
+            if (kind == SyntheticClinicCodes.RETURN_LINK) put("returnURL", RETURN_URL)
+        }
+        return sign("p1", claims.toString())
+    }
+
+    private fun sign(version: String, json: String): String {
+        val encoder = Base64.getUrlEncoder().withoutPadding()
+        val message = "$version.$KEY_ID.${encoder.encodeToString(json.toByteArray())}"
+        val key = KeyFactory.getInstance("EC").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(PRIVATE_KEY)))
+        val der = Signature.getInstance("SHA256withECDSA").run { initSign(key); update(message.toByteArray()); sign() }
+        return "$message.${encoder.encodeToString(rawSignature(der))}"
+    }
+
+    /** DER ECDSA signature to the raw r||s the verifiers expect. */
+    private fun rawSignature(der: ByteArray): ByteArray {
+        var index = 2
+        fun integer(): ByteArray {
+            check(der[index].toInt() == 2)
+            val length = der[index + 1].toInt()
+            val value = der.copyOfRange(index + 2, index + 2 + length)
+            index += 2 + length
+            val trimmed = value.dropWhile { it == 0.toByte() }.toByteArray()
+            return ByteArray(32 - trimmed.size) + trimmed
+        }
+        return integer() + integer()
+    }
+
+    companion object {
+        const val CLINIC_NAME = "Example Clinic"
+        const val CLINIC_ID = "example-clinic"
+        const val ENDPOINT = "https://intake.clinic.example/healthmd"
+        const val RETURN_URL = "https://portal.clinic.example/patients"
+        const val BASE_URL = "https://licensing.e2e.healthmd.example/"
+        const val ISSUER = "https://licensing.e2e.healthmd.example"
+        const val KEY_ID = "e2e-synthetic"
+        private const val DAY = 24L * 60 * 60 * 1_000
+        // Test-only P-256 key for the e2e build. Never trusted by any other build.
+        private const val PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjALM3C0R9SFtMbT/zr8/SmDDn5hpvPmBVErXaD3pfsCKY732inzfNWE2PQv24/H893TwCKGJqhmXd6tK/8ibzA=="
+        private const val PRIVATE_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg9fxX2/gwjdCeW67UNtw2gW0zNWG/KpZzs2qm9KxeccahRANCAASMAszcLRH1IW0xtP/Ovz9KYMOfmGm8+YFUStdoPel+wIpjvfaKfN81YTY9C/bj8fz3dPAIoYmqGZd3q0r/yJvM"
+    }
+}
+
+/** Synthetic invitation codes: `<scenario>_000…` (40 characters, the contract's code grammar). */
+object SyntheticClinicCodes {
+    const val EDITABLE = "e2eeditable"
+    const val LOCKED = "e2elocked"
+    const val OFFLINE = "e2eoffline"
+    const val USED = "e2eused"
+    const val EXPIRED = "e2eexpired"
+    const val UNREACHABLE = "e2eunreachable"
+    const val NO_POLICY = "e2enopolicy"
+    /** Editable policy with a `returnURL` back to the clinic. */
+    const val RETURN_LINK = "e2ereturn"
+    private val ALL = listOf(EDITABLE, LOCKED, OFFLINE, USED, EXPIRED, UNREACHABLE, NO_POLICY, RETURN_LINK)
+
+    fun code(kind: String): String = (kind + "_").padEnd(40, '0')
+    fun kind(code: String): String? = ALL.firstOrNull { code.startsWith(it + "_") }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class SyntheticClinicModule {
+    @Binds
+    abstract fun bindSyntheticEnvironment(environment: SyntheticClinicEnvironment): ClinicSyntheticEnvironment
+}

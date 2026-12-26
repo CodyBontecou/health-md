@@ -51,6 +51,9 @@ class HealthMdApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var clinicSyncDoorbell: ClinicSyncDoorbellManager
 
+    @Inject
+    lateinit var clinicConnection: dagger.Lazy<com.healthmd.data.clinic.ClinicConnectionCoordinator>
+
     private val clinicSyncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -78,6 +81,8 @@ class HealthMdApplication : Application(), Configuration.Provider {
                     .onFailure { Timber.w("Clinic sync doorbell reconcile failed") }
             }
         }
+        // Daily connection: the managed clinic profile follows the verified policy (clinic access builds only).
+        if (com.healthmd.BuildConfig.CLINIC_ACCESS_ENABLED) clinicConnection.get().start(clinicSyncScope)
     }
 
     override fun onConfigurationChanged(newConfig: AndroidConfiguration) {

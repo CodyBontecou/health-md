@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_GOOGLE_DRIVE_OPERATION_ID = "com.healthmd.GOOGLE_DRIVE_OPERATION_ID"
         /** Wake id of a tapped clinic sync request notification. */
         const val EXTRA_CLINIC_SYNC_WAKE_ID = "com.healthmd.CLINIC_SYNC_WAKE_ID"
+        /** A clinic notification (sent, failed, ended): open Clinic access. */
+        const val EXTRA_OPEN_CLINIC_ACCESS = "com.healthmd.OPEN_CLINIC_ACCESS"
         /** A tapped weekly gap reminder: open the Archive with Export now over the gaps. */
         const val EXTRA_WEEKLY_GAP_BACKFILL = "com.healthmd.WEEKLY_GAP_BACKFILL"
         private const val STATE_HANDLED_MYSELF_CLAIM = "myselfClaim.handledIntent"
@@ -64,6 +66,9 @@ class MainActivity : ComponentActivity() {
     private var startRoute by mutableStateOf<String?>(null)
     private var scheduledRecoveryPromptRequestId by mutableStateOf(0L)
     private var weeklyGapBackfillRequestId by mutableStateOf(0L)
+    private var clinicJoinRequest by mutableStateOf<Pair<Long, String>?>(null)
+    private var clinicSyncRequestId by mutableStateOf(0L)
+    private var clinicAccessRequestId by mutableStateOf(0L)
     private var handledWeeklyGapIntent = false
     internal var googleDriveOperationId by mutableStateOf<String?>(null)
         private set
@@ -177,6 +182,9 @@ class MainActivity : ComponentActivity() {
                             myselfClaimRequestId = myselfClaimRequestId,
                             scheduledRecoveryPromptRequestId = scheduledRecoveryPromptRequestId,
                             weeklyGapBackfillRequestId = weeklyGapBackfillRequestId,
+                            clinicJoinRequest = clinicJoinRequest,
+                            clinicSyncRequestId = clinicSyncRequestId,
+                            clinicAccessRequestId = clinicAccessRequestId,
                         )
                     }
                 }
@@ -241,7 +249,21 @@ class MainActivity : ComponentActivity() {
         // A clinic sync tap runs once; Activity recreation restores the handled flag.
         intent?.getStringExtra(EXTRA_CLINIC_SYNC_WAKE_ID)?.takeIf { !handledClinicSyncIntent }?.let { wakeId ->
             handledClinicSyncIntent = true
+            if (BuildConfig.CLINIC_ACCESS_ENABLED) clinicSyncRequestId = System.currentTimeMillis()
             lifecycleScope.launch { clinicSyncDoorbell.handleSyncRequestTap(wakeId) }
+        }
+        if (BuildConfig.CLINIC_ACCESS_ENABLED && intent?.getBooleanExtra(EXTRA_OPEN_CLINIC_ACCESS, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_CLINIC_ACCESS)
+            clinicAccessRequestId = System.currentTimeMillis()
+        }
+        // Clinic invitation links only fill in the code and open the preview; nothing is redeemed here.
+        if (BuildConfig.CLINIC_ACCESS_ENABLED && intent?.action == Intent.ACTION_VIEW) {
+            com.healthmd.domain.billing.ClinicInvitationLinks.code(intent.dataString)?.let { code ->
+                clinicJoinRequest = System.currentTimeMillis() to code
+                // Keep the one-time code out of the retained intent once it is in navigation.
+                intent.data = null
+                return
+            }
         }
         // A weekly gap reminder tap runs once; Activity recreation restores the handled flag.
         if (intent?.getBooleanExtra(EXTRA_WEEKLY_GAP_BACKFILL, false) == true && !handledWeeklyGapIntent) {

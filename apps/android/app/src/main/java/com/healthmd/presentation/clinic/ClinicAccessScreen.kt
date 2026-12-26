@@ -7,29 +7,26 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LinkOff
-import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.R
+import com.healthmd.data.billing.ClinicSponsorshipStatus
 import com.healthmd.data.clinicsync.ClinicSyncState
+import com.healthmd.domain.billing.ClinicInvitationLinks
 import com.healthmd.presentation.common.PrimaryButton
-import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.SubScreen
 import com.healthmd.presentation.diagnostics.ToolConfirmDialog
 import com.healthmd.presentation.diagnostics.ToolFieldRow
@@ -40,153 +37,206 @@ import com.healthmd.presentation.diagnostics.ToolRows
 import com.healthmd.presentation.diagnostics.ToolSwitchRow
 import com.healthmd.presentation.theme.*
 
+/**
+ * Settings › Clinic access (design: clinic_access, sharing_off, disconnect_confirm, disconnected,
+ * sponsorship_ended, link_pending). Without a membership it takes a typed code, which opens the
+ * same preview as a link.
+ */
 @Composable
-fun ClinicAccessScreen(onDone: () -> Unit, viewModel: ClinicAccessViewModel = hiltViewModel()) {
+fun ClinicAccessScreen(
+    onDone: () -> Unit,
+    viewModel: ClinicAccessViewModel = hiltViewModel(),
+    onOpenInvitation: (String) -> Unit = {},
+    onOpenManaged: () -> Unit = {},
+    onSeePlans: (() -> Unit)? = null,
+) {
     val status by viewModel.status.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    val syncState by viewModel.syncRequestState.collectAsStateWithLifecycle()
-    // Android 13+ asks for notification permission before a sync request doorbell is created.
-    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.setSyncRequests(true)
-    }
-    var code by remember { mutableStateOf("") }
-    var uploadToken by remember { mutableStateOf("") }
-    var confirmDisconnect by remember { mutableStateOf(false) }
+    val disconnectedFrom by viewModel.disconnected.collectAsStateWithLifecycle()
     val colors = LocalGeistColors.current
-    val shape = RoundedCornerShape(GeistRadii.small)
-    val secretKeyboard = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false)
 
     LaunchedEffect(Unit) { viewModel.refresh() }
     // Also shown at the app root before navigation exists, so it paints its own page surface.
     SubScreen(
         title = stringResource(R.string.m3_tools_clinic_title),
         onBack = onDone,
-        modifier = Modifier.background(colors.background100).statusBarsPadding().navigationBarsPadding(),
+        modifier = Modifier.background(colors.background100).statusBarsPadding().navigationBarsPadding().clinicTestTags(),
     ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(start = GeistSpacing.space4, end = GeistSpacing.space4, bottom = GeistSpacing.space8),
-        ) {
-            Text(stringResource(R.string.m3_tools_clinic_intro), style = GeistType.copy14, color = colors.secondary,
-                modifier = Modifier.padding(horizontal = GeistSpacing.space4))
-            if (status.storageUnavailable) {
-                ToolNote(stringResource(R.string.m3_tools_clinic_storage_unavailable), Modifier.padding(top = GeistSpacing.space4), error = true)
-            } else if (status.active) {
-                ClinicHeader(status.clinicName ?: stringResource(R.string.m3_tools_clinic_fallback_name), status.endpoint.orEmpty())
-                ToolGroupHeading(stringResource(R.string.m3_tools_clinic_sharing))
-                ToolRows(listOf(
-                    { rowShape ->
-                        ToolSwitchRow(rowShape, stringResource(R.string.m3_tools_clinic_allow_sharing), status.sharingAuthorized,
-                            enabled = !busy, tag = "clinic-sharing-toggle",
-                            onCheckedChange = viewModel::setSharing)
-                    },
-                    { rowShape ->
-                        ToolFieldRow(rowShape) {
-                            OutlinedTextField(uploadToken, { uploadToken = it }, label = { Text(stringResource(R.string.m3_tools_clinic_upload_token)) },
-                                visualTransformation = PasswordVisualTransformation(), enabled = !busy,
-                                keyboardOptions = secretKeyboard,
-                                modifier = Modifier.fillMaxWidth().testTag("clinic-upload-token"), shape = shape)
-                            Text(stringResource(R.string.m3_tools_clinic_upload_token_description), style = GeistType.copy13, color = colors.secondary)
-                        }
-                    },
+        val ended = status.ended
+        when {
+            disconnectedFrom != null -> ClinicStatusPage("clinic.disconnected", ClinicIcon.PAUSE, ClinicTone.PLAIN,
+                stringResource(R.string.clinic_connection_disconnected_title, disconnectedFrom.orEmpty()),
+                stringResource(R.string.clinic_connection_disconnected_body),
+                primary = stringResource(R.string.clinic_connection_done) to { viewModel.dismissDisconnected(); onDone() })
+            ended != null && !status.active -> ClinicStatusPage("clinic.ended", ClinicIcon.PAUSE, ClinicTone.WARN,
+                stringResource(R.string.clinic_connection_ended_title, ended.clinicName),
+                stringResource(R.string.clinic_connection_ended_body, ended.clinicName, localDate(ended.atMilliseconds)),
+                primary = stringResource(R.string.clinic_connection_done) to { viewModel.dismissEnded(); onDone() },
+                secondary = onSeePlans?.let { see -> stringResource(R.string.clinic_connection_see_plans) to { viewModel.dismissEnded(); see() } },
+            ) {
+                val grace = status.grace
+                grace?.let { ClinicGraceBanner(it) }
+                ClinicGroup(null, rows = listOf(
+                    { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_sending, ended.clinicName),
+                        stringResource(R.string.clinic_connection_ended_stopped), "clinic.row.sending") },
+                    { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_plan),
+                        grace?.let { stringResource(R.string.clinic_connection_ended_plan_grace, it.clinicName, localDate(it.endsAtMilliseconds)) }
+                            ?: stringResource(R.string.clinic_connection_ended_free), "clinic.row.plan") },
+                    { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_data),
+                        stringResource(R.string.clinic_connection_ended_data_value), "clinic.row.yourData") },
                 ))
-                ToolGroupFooter(stringResource(R.string.m3_tools_clinic_sharing_description))
-                PrimaryButton(stringResource(R.string.m3_tools_clinic_use_destination),
-                    onClick = { viewModel.useDestination(uploadToken) { uploadToken = ""; onDone() } },
-                    enabled = status.sharingAuthorized && !busy,
-                    modifier = Modifier.padding(top = GeistSpacing.space4).testTag("clinic-use-destination"))
-                if (viewModel.syncRequestsAvailable) {
-                    val syncEnabled = syncState == ClinicSyncState.Enabled
-                    ToolGroupHeading(stringResource(R.string.m3_tools_clinic_sync_requests))
-                    ToolRows(listOf { rowShape ->
-                        ToolSwitchRow(rowShape, stringResource(R.string.m3_tools_clinic_allow_sync), syncEnabled,
-                            enabled = syncState != ClinicSyncState.Updating && (syncEnabled || status.sharingAuthorized),
-                            tag = "clinic-sync-requests-toggle",
-                            onCheckedChange = { enable ->
-                                if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                } else {
-                                    viewModel.setSyncRequests(enable)
-                                }
-                            })
-                    })
-                    ToolGroupFooter(stringResource(R.string.m3_tools_clinic_sync_description))
-                    (syncState as? ClinicSyncState.Unavailable)?.let { unavailable ->
-                        ToolNote(stringResource(syncUnavailableMessage(unavailable.reason)),
-                            Modifier.padding(top = GeistSpacing.space3).testTag("clinic-sync-requests-message"))
-                    }
-                }
-            } else if (status.configured && !status.enrollmentPending) {
-                ToolGroupHeading(stringResource(R.string.m3_tools_clinic_invitation))
-                ToolRows(listOf { rowShape ->
-                    ToolFieldRow(rowShape) {
-                        OutlinedTextField(code, { code = it }, label = { Text(stringResource(R.string.m3_tools_clinic_invitation_code)) },
-                            visualTransformation = PasswordVisualTransformation(), enabled = !busy,
-                            keyboardOptions = secretKeyboard,
-                            modifier = Modifier.fillMaxWidth().testTag("clinic-invitation-code"), shape = shape)
-                    }
-                })
-                PrimaryButton(stringResource(R.string.m3_tools_clinic_accept_invitation), onClick = { viewModel.enroll(code); code = "" },
-                    enabled = code.isNotBlank() && !busy,
-                    modifier = Modifier.padding(top = GeistSpacing.space4).testTag("clinic-accept-invitation"))
-            } else if (!status.configured) {
+            }
+            status.storageUnavailable -> ClinicPage("clinic.access.unavailable") {
+                ToolNote(stringResource(R.string.m3_tools_clinic_storage_unavailable), Modifier.padding(top = GeistSpacing.space4), error = true)
+            }
+            status.enrollmentPending -> ClinicPendingPage(onRetry = viewModel::resumeEnrollment, busy = busy)
+            status.active -> Connected(status, viewModel, busy, onOpenManaged)
+            status.configured -> InvitationEntry(busy, onOpenInvitation, status.grace)
+            else -> ClinicPage("clinic.access.notConfigured") {
                 ToolNote(stringResource(R.string.m3_tools_clinic_not_configured), Modifier.padding(top = GeistSpacing.space4))
             }
-            if (status.enrollmentPending) {
-                ToolNote(stringResource(R.string.m3_tools_clinic_enrollment_pending), Modifier.padding(top = GeistSpacing.space4))
-                PrimaryButton(stringResource(R.string.m3_tools_clinic_retry_enrollment), onClick = viewModel::resumeEnrollment,
-                    enabled = !busy, modifier = Modifier.padding(top = GeistSpacing.space3))
+        }
+        if (error) ToolNote(stringResource(R.string.m3_tools_clinic_error),
+            Modifier.align(Alignment.BottomCenter).padding(GeistSpacing.space4).testTag("clinic-access-message"), error = true)
+    }
+}
+
+@Composable
+private fun InvitationEntry(busy: Boolean, onOpenInvitation: (String) -> Unit, grace: com.healthmd.domain.billing.ClinicGrace?) {
+    var code by remember { mutableStateOf("") }
+    val shape = RoundedCornerShape(GeistRadii.small)
+    ClinicPage("clinic.access.invitation") {
+        grace?.let { ClinicGraceBanner(it) }
+        Text(stringResource(R.string.m3_tools_clinic_intro), style = GeistType.copy14, color = LocalGeistColors.current.secondary,
+            modifier = Modifier.padding(horizontal = GeistSpacing.space4))
+        ToolGroupHeading(stringResource(R.string.m3_tools_clinic_invitation))
+        ToolRows(listOf { rowShape ->
+            ToolFieldRow(rowShape) {
+                OutlinedTextField(code, { code = it.trim() }, label = { Text(stringResource(R.string.m3_tools_clinic_invitation_code)) },
+                    visualTransformation = PasswordVisualTransformation(), enabled = !busy,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth().testTag("clinic-invitation-code"), shape = shape)
             }
-            if (status.clinicName != null || status.enrollmentPending) {
-                Row(Modifier.fillMaxWidth().padding(top = GeistSpacing.space6),
-                    horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2), verticalAlignment = Alignment.CenterVertically) {
-                    SecondaryButton(stringResource(R.string.m3_tools_clinic_refresh), onClick = viewModel::refresh, enabled = !busy)
-                    TextButton(onClick = { confirmDisconnect = true }, enabled = !busy,
-                        modifier = Modifier.heightIn(min = GeistSizes.minimumTouchTarget).testTag("clinic-disconnect")) {
-                        Text(stringResource(R.string.m3_tools_clinic_disconnect_clinic), style = GeistType.button14,
-                            color = if (busy) colors.disabled else colors.error)
-                    }
+        })
+        PrimaryButton(stringResource(R.string.clinic_connection_review_code), onClick = { onOpenInvitation(code); code = "" },
+            enabled = ClinicInvitationLinks.isCode(code) && !busy,
+            modifier = Modifier.padding(top = GeistSpacing.space4).testTag("clinic-accept-invitation"))
+    }
+}
+
+@Composable
+private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessViewModel, busy: Boolean, onOpenManaged: () -> Unit) {
+    val name = status.clinicName ?: stringResource(R.string.m3_tools_clinic_fallback_name)
+    val policy = status.policy
+    val syncState by viewModel.syncRequestState.collectAsStateWithLifecycle()
+    val lastSent by viewModel.lastSent.collectAsStateWithLifecycle()
+    val nextSend by viewModel.nextSend.collectAsStateWithLifecycle()
+    var confirmDisconnect by remember { mutableStateOf(false) }
+    var confirmSharing by remember { mutableStateOf(false) }
+    var uploadToken by remember { mutableStateOf("") }
+    // Android 13+ asks for notification permission before a sync request doorbell is created.
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.setSyncRequests(true)
+    }
+    ClinicPage("clinic.access") {
+        ClinicHeadline(name, eyebrow = endpointHost(status.endpoint))
+        if (!status.sharingAuthorized) ClinicBanner(stringResource(R.string.clinic_connection_access_sharing_off, name), ClinicTone.WARN)
+        if (policy == null) ClinicBanner(stringResource(R.string.clinic_connection_access_policy_missing, name), ClinicTone.PLAIN)
+
+        ClinicGroup(stringResource(R.string.clinic_connection_access_status), rows = listOf(
+            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_access_last_sent),
+                lastSent?.let { relativeDateTime(it) } ?: stringResource(R.string.clinic_connection_access_not_yet), "clinic.row.lastSent") },
+            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_access_next),
+                nextSend?.let { relativeDateTime(it) } ?: stringResource(R.string.clinic_connection_access_paused), "clinic.row.next") },
+            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_access_access),
+                stringResource(R.string.clinic_connection_access_paid_by, name), "clinic.row.access") },
+        ))
+
+        val choices = buildList<@Composable (androidx.compose.ui.graphics.Shape) -> Unit> {
+            add { shape ->
+                ToolSwitchRow(shape, stringResource(R.string.clinic_connection_access_share_with, name), status.sharingAuthorized,
+                    enabled = !busy, tag = "clinic.sharing",
+                    onCheckedChange = { on -> if (on) confirmSharing = true else viewModel.setSharing(false) })
+            }
+            // The v1 doorbell is offered only when the clinic's policy allows refresh requests.
+            if (viewModel.syncRequestsAvailable && (policy == null || policy.refreshRequests)) {
+                val syncEnabled = syncState == ClinicSyncState.Enabled
+                add { shape ->
+                    ToolSwitchRow(shape, stringResource(R.string.clinic_connection_access_refresh_requests), syncEnabled,
+                        enabled = syncState != ClinicSyncState.Updating && (syncEnabled || status.sharingAuthorized),
+                        // With a policy, Android sends in the background; a v1 clinic keeps tap-to-send.
+                        subtitle = stringResource(if (policy != null) R.string.clinic_connection_access_background_sub
+                            else R.string.clinic_connection_access_refresh_requests_sub, name),
+                        tag = "clinic.refreshRequests",
+                        onCheckedChange = { enable ->
+                            if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else viewModel.setSyncRequests(enable)
+                        })
                 }
             }
-            if (busy) {
-                Box(Modifier.fillMaxWidth().padding(top = GeistSpacing.space4), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = colors.brandPrimary)
+        }
+        ClinicGroup(stringResource(R.string.clinic_connection_access_choices), rows = choices)
+        if (!viewModel.syncRequestsAvailable && policy?.refreshRequests == true) {
+            ToolNote(stringResource(R.string.m3_tools_clinic_sync_push_unavailable),
+                Modifier.padding(top = GeistSpacing.space3).testTag("clinic-sync-requests-message"))
+        }
+        (syncState as? ClinicSyncState.Unavailable)?.let { unavailable ->
+            ToolNote(stringResource(syncUnavailableMessage(unavailable.reason)),
+                Modifier.padding(top = GeistSpacing.space3).testTag("clinic-sync-requests-message"))
+        }
+
+        if (policy != null) {
+            ClinicGroup(stringResource(R.string.clinic_connection_access_what_sent), rows = listOf { shape ->
+                ClinicValueRow(shape, stringResource(R.string.clinic_connection_when_value, localTime(status.effectiveSendAt.orEmpty())),
+                    typeList(status.effectiveTypes), "clinic.row.whatSent", locked = !policy.patientMayChange, onClick = onOpenManaged)
+            })
+        } else {
+            // v1 clinic without a signed policy: the patient's own profile toward the clinic endpoint.
+            ClinicGroup(null, stringResource(R.string.m3_tools_clinic_upload_token_description), listOf { rowShape ->
+                ToolFieldRow(rowShape) {
+                    OutlinedTextField(uploadToken, { uploadToken = it }, label = { Text(stringResource(R.string.m3_tools_clinic_upload_token)) },
+                        visualTransformation = PasswordVisualTransformation(), enabled = !busy,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                        modifier = Modifier.fillMaxWidth().testTag("clinic-upload-token"), shape = RoundedCornerShape(GeistRadii.small))
                 }
-            }
-            if (error) ToolNote(stringResource(R.string.m3_tools_clinic_error),
-                Modifier.padding(top = GeistSpacing.space4).testTag("clinic-access-message"), error = true)
+            })
+            PrimaryButton(stringResource(R.string.m3_tools_clinic_use_destination),
+                onClick = { viewModel.useDestination(uploadToken) { uploadToken = "" } },
+                enabled = status.sharingAuthorized && !busy,
+                modifier = Modifier.padding(top = GeistSpacing.space4).testTag("clinic-use-destination"))
+        }
+
+        OutlinedButton(
+            onClick = { confirmDisconnect = true }, enabled = !busy,
+            modifier = Modifier.fillMaxWidth().padding(top = GeistSpacing.space8).heightIn(min = GeistSizes.controlLarge)
+                .testTag("clinic-disconnect"),
+            shape = RoundedCornerShape(GeistRadii.full),
+        ) {
+            Text(stringResource(R.string.clinic_connection_disconnect, name), style = GeistType.button14,
+                color = if (busy) LocalGeistColors.current.disabled else LocalGeistColors.current.error)
         }
     }
     if (confirmDisconnect) ToolConfirmDialog(
         icon = Icons.Outlined.LinkOff,
-        title = stringResource(R.string.m3_tools_clinic_disconnect_question),
-        message = stringResource(R.string.m3_tools_clinic_disconnect_body),
-        confirm = stringResource(R.string.m3_tools_clinic_disconnect),
+        title = stringResource(R.string.clinic_connection_disconnect_title, name),
+        message = stringResource(R.string.clinic_connection_disconnect_body, name),
+        confirm = stringResource(R.string.clinic_connection_disconnect_confirm),
+        dismiss = stringResource(R.string.clinic_connection_keep),
         onDismiss = { confirmDisconnect = false },
         onConfirm = { confirmDisconnect = false; viewModel.disconnect() },
     )
-}
-
-/** The connected clinic and its approved endpoint on a tonal card. */
-@Composable
-private fun ClinicHeader(name: String, endpoint: String) {
-    val colors = LocalGeistColors.current
-    Row(
-        Modifier.fillMaxWidth().padding(top = GeistSpacing.space4).clip(RoundedCornerShape(GeistRadii.listGroup))
-            .background(colors.background200).padding(GeistSpacing.space4),
-        horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space4),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(GeistSizes.control).background(colors.brandSubtle, androidx.compose.foundation.shape.CircleShape),
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.LocalHospital, contentDescription = null, tint = colors.brandOnSubtle, modifier = Modifier.size(22.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(name, style = GeistType.heading16, color = colors.primary)
-            if (endpoint.isNotEmpty()) Text(endpoint, style = GeistType.copy13Mono, color = colors.secondary)
-        }
-    }
+    // Turning sharing back on is a new consent, bound to the current grant and policy.
+    if (confirmSharing) ToolConfirmDialog(
+        icon = Icons.Outlined.MedicalServices,
+        title = stringResource(R.string.clinic_connection_access_share_with, name),
+        message = stringResource(R.string.clinic_connection_review_consent, name),
+        confirm = stringResource(R.string.clinic_connection_review_agree),
+        dismiss = stringResource(R.string.clinic_connection_not_now),
+        onDismiss = { confirmSharing = false },
+        onConfirm = { confirmSharing = false; viewModel.setSharing(true) },
+    )
 }
 
 @StringRes
@@ -197,4 +247,11 @@ private fun syncUnavailableMessage(reason: ClinicSyncState.Reason): Int = when (
     ClinicSyncState.Reason.WAKE_SERVICE -> R.string.m3_tools_clinic_sync_wake_service
     ClinicSyncState.Reason.CLINIC_UNREACHABLE -> R.string.m3_tools_clinic_sync_clinic_unreachable
     ClinicSyncState.Reason.STORAGE -> R.string.m3_tools_clinic_sync_storage
+}
+
+/** "Free access from <clinic> ends <date>": the clinic ended it; nothing is sent meanwhile. */
+@Composable
+private fun ClinicGraceBanner(grace: com.healthmd.domain.billing.ClinicGrace) {
+    ClinicBanner(stringResource(R.string.clinic_connection_grace, grace.clinicName, localDate(grace.endsAtMilliseconds)),
+        ClinicTone.INFO)
 }

@@ -1,0 +1,110 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-daily-leaving: leaving a clinic (design screens disconnect_confirm, disconnected,
+# sponsorship_ended).
+# - Disconnect asks first (Keep / Disconnect); disconnecting stops sending and removes the
+#   managed clinic automation. Local data stays.
+# - A patient's disconnect ends clinic-paid access at once (no grace period).
+# - When the clinic ends the sponsorship (refresh denied, sponsorship_inactive), sharing stops at
+#   once, the managed automation is removed, local data stays, and a fixed localized notification
+#   says so. Clinic-paid access continues 14 days from then: "Free access from Example Clinic
+#   ends <date>" on Clinic access and the Settings plan card. (The free plan after day 14 is
+#   covered by the session unit tests; the emulator clock is not moved.)
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
+# licensing only (fictional "Example Clinic"); healthmd-qa://clinic seeds the states.
+# Side effects: ends with no clinic but a running grace period; the personal plan is unlocked; the Default automation and archive are untouched.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=editable" }
+  - await: { visible: { text: 'seeded: editable' }, timeout: 20000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tap: { text: Settings }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+
+  - echo: Disconnect asks first. Keep changes nothing
+  - tap: { id: clinic-disconnect }
+  - await: { visible: { text: Disconnect Example Clinic? }, timeout: 10000 }
+  - assert: { visible: { text: 'Nothing more is sent, and the free access from Example Clinic ends.' } }
+  - tap: { text: { equals: Keep } }
+  - await: { hidden: { text: Disconnect Example Clinic? }, timeout: 10000 }
+  - assert: { visible: { id: clinic.access } }
+
+  - echo: Disconnect. Expect Disconnected, and the clinic automation gone
+  - tap: { id: clinic-disconnect }
+  - await: { visible: { text: Disconnect Example Clinic? }, timeout: 10000 }
+  - tap: { text: { equals: Disconnect } }
+  - await: { visible: { id: clinic.disconnected }, timeout: 15000 }
+  - assert: { visible: { text: Disconnected from Example Clinic } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { text: Clinic access }, timeout: 10000 }
+  - assert: { hidden: { text: Free access from Example Clinic ends } }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access.invitation }, timeout: 10000 }
+  - assert: { hidden: { text: Free access from Example Clinic ends } }
+  - tap: { text: Back }
+  - await: { visible: { text: Clinic access }, timeout: 10000 }
+  - tap: { text: Automations }
+  - await: { visible: { text: Default }, timeout: 10000 }
+  - assert: { hidden: { text: Managed by Example Clinic } }
+
+  - echo: The clinic ends the sponsorship. Expect the ended notification and page
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=ended" }
+  - await: { visible: { text: 'seeded: ended' }, timeout: 20000 }
+  - assert: { visible: { text: { matches: 'active=false .* profile=false ended=true' } } }
+  - tap: { text: Done }
+  - await: { visible: { text: Default }, timeout: 10000 }
+  - assert: { hidden: { text: Managed by Example Clinic } }
+  # Coordinate swipe: the notification shade has no app element to target.
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.0, toX: 0.5, toY: 0.8, durationMs: 500 }
+  - await: { visible: { text: Example Clinic ended your access }, timeout: 10000 }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Default }, timeout: 10000 }
+  - tap: { text: Settings }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.ended }, timeout: 10000 }
+  - assert: { visible: { text: Example Clinic ended your access } }
+  - assert: { visible: { text: Stopped, within: { id: clinic.row.sending } } }
+  - assert: { visible: { text: { matches: '^Free access from Example Clinic ends ' } } }
+  - assert: { visible: { text: { matches: '^Paid by Example Clinic until ' }, within: { id: clinic.row.plan } } }
+  - assert: { visible: { id: clinic.row.yourData } }
+  - assert: { visible: { text: See plans } }
+  - tap: { id: clinic.primary }
+  - await: { hidden: { id: clinic.ended }, timeout: 10000 }
+
+  - echo: The ended notice is shown once. Clinic access now offers an invitation code
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access.invitation }, timeout: 10000 }
+  - assert: { visible: { text: { matches: '^Free access from Example Clinic ends ' } } }
+  - tap: { text: Back }
+  - echo: Without a personal purchase the Settings plan card shows the grace period
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=purchase&unlocked=false" }
+  - await: { visible: { text: 'purchase: false' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Clinic access }, timeout: 10000 }
+  - scroll-to: { target: { text: { matches: '^Free access from Example Clinic ends ' } }, direction: up }
+  - assert: { visible: { text: { matches: '^Free access from Example Clinic ends ' } } }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=purchase&unlocked=true" }
+  - await: { visible: { text: 'purchase: true' }, timeout: 15000 }
+  - tap: { text: Done }
+  - echo: Local data stays. The Archive still shows today's export and the clinic's past sends
+  - tap: { text: Archive }
+  - await: { visible: { text: Next run }, timeout: 10000 }
+  - assert: { visible: { text: { equals: Complete } } }

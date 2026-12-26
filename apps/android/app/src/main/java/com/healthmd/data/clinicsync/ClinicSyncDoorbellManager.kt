@@ -30,10 +30,29 @@ interface ClinicSyncExportLauncher {
 
 enum class ClinicSyncExportResult { SENT, FAILED, PROFILE_MISSING }
 
+/**
+ * Fixed, localized notifications. The only variable text is the clinic name the licensing service
+ * verified with the grant; nothing a clinic sends with a ring (`peerLabel`) is ever shown.
+ */
 interface ClinicSyncNotifier {
     fun canPostNotifications(): Boolean
-    fun postRequest(wakeId: String)
-    fun postResult(result: ClinicSyncExportResult)
+    fun postRequest(wakeId: String, clinicName: String?)
+    fun postResult(result: ClinicSyncExportResult, clinicName: String?)
+    /** The clinic ended access (refresh denied). */
+    fun postEnded(clinicName: String) {}
+}
+
+/** Runs [ClinicSyncDoorbellManager.runBackgroundSync] from WorkManager (Android-only background refresh). */
+fun interface ClinicBackgroundSyncScheduler {
+    fun schedule(wakeId: String)
+}
+
+/** A refresh the patient can watch: tapped request or Try again. */
+sealed interface ClinicSyncProgress {
+    data object Idle : ClinicSyncProgress
+    data object Sending : ClinicSyncProgress
+    data class Sent(val atMilliseconds: Long) : ClinicSyncProgress
+    data class Failed(val result: ClinicSyncExportResult) : ClinicSyncProgress
 }
 
 /**
@@ -54,6 +73,8 @@ class ClinicSyncDoorbellManager internal constructor(
     private val exporter: ClinicSyncExportLauncher,
     private val notifier: ClinicSyncNotifier,
     private val randomKey: () -> ByteArray = { ByteArray(32).also { SecureRandom().nextBytes(it) } },
+    private val backgroundScheduler: ClinicBackgroundSyncScheduler = ClinicBackgroundSyncScheduler { },
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     @Inject constructor(
         clinic: ClinicSponsorshipManager,
@@ -63,13 +84,34 @@ class ClinicSyncDoorbellManager internal constructor(
         push: ClinicSyncPushTransport,
         exporter: ClinicSyncExportLauncher,
         notifier: ClinicSyncNotifier,
-    ) : this({ clinic.status.value }, storage, wake, sender, push, exporter, notifier)
+        background: WorkManagerClinicBackgroundSyncScheduler,
+        synthetic: java.util.Optional<com.healthmd.data.billing.ClinicSyntheticEnvironment>,
+    ) : this(clinic, storage, wake, sender, push, exporter, notifier, background,
+        synthetic.orElse(null)?.takeIf { com.healthmd.BuildConfig.TEST_MODE_AVAILABLE })
+
+    private constructor(
+        clinic: ClinicSponsorshipManager,
+        storage: ClinicSyncDoorbellStorage,
+        wake: ClinicSyncWakeService,
+        sender: ClinicSyncControlSender,
+        push: ClinicSyncPushTransport,
+        exporter: ClinicSyncExportLauncher,
+        notifier: ClinicSyncNotifier,
+        background: ClinicBackgroundSyncScheduler,
+        synthetic: com.healthmd.data.billing.ClinicSyntheticEnvironment?,
+    ) : this({ clinic.status.value }, storage, synthetic?.wake ?: wake, synthetic?.sender ?: sender,
+        synthetic?.push ?: push, synthetic?.exporter ?: exporter, notifier, backgroundScheduler = background)
 
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<ClinicSyncState>(
         if (runCatching { storage.load() }.getOrNull() != null) ClinicSyncState.Enabled else ClinicSyncState.Disabled,
     )
     val state = mutableState.asStateFlow()
+
+    private val mutableProgress = MutableStateFlow<ClinicSyncProgress>(ClinicSyncProgress.Idle)
+    /** The latest foreground refresh, for the Sending / Sent / Couldn't send screens. */
+    val progress = mutableProgress.asStateFlow()
+    private val syncMutex = Mutex()
 
     val pushAvailable: Boolean get() = push.available
 
@@ -117,7 +159,9 @@ class ClinicSyncDoorbellManager internal constructor(
             if (mutableState.value == ClinicSyncState.Enabled) mutableState.value = ClinicSyncState.Disabled
             return@withLock
         }
-        if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint) {
+        if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint ||
+            status.policy?.refreshRequests == false
+        ) {
             return@withLock disableLocked()
         }
         val token = guarded { push.token() }
@@ -131,21 +175,66 @@ class ClinicSyncDoorbellManager internal constructor(
         mutableState.value = ClinicSyncState.Enabled
     }
 
-    /** A ring for a doorbell this phone no longer holds is dropped without a notification. */
+    /**
+     * A ring for a doorbell this phone no longer holds is dropped without a notification. When the
+     * clinic's policy allows refresh requests (the patient already turned "Allow refresh requests"
+     * on to hold a doorbell), the ring sends without a tap (Android only, contract "Fresh data on
+     * request"); a v1 clinic without a policy shows the request notification and sends on tap.
+     */
     fun onSyncRequestReceived(wakeId: String) {
-        if (runCatching { storage.load() }.getOrNull()?.wakeId == wakeId) notifier.postRequest(wakeId)
+        if (runCatching { storage.load() }.getOrNull()?.wakeId != wakeId) return
+        val status = clinicStatus()
+        if (status.policy?.refreshRequests == true) {
+            backgroundScheduler.schedule(wakeId)
+        } else {
+            notifier.postRequest(wakeId, status.clinicName)
+        }
     }
 
+    /** The patient tapped the request notification. */
     suspend fun handleSyncRequestTap(wakeId: String) {
         val doorbell = runCatching { storage.load() }.getOrNull()
         if (doorbell?.wakeId != wakeId) return
+        send(doorbell, background = false)
+    }
+
+    /** "Try again" after a failed send: the same checks as a tapped request. */
+    suspend fun retry() {
+        val doorbell = runCatching { storage.load() }.getOrNull() ?: return
+        send(doorbell, background = false)
+    }
+
+    /** A background ring, re-authorized exactly like a tapped one. */
+    suspend fun runBackgroundSync(wakeId: String): ClinicSyncExportResult {
+        val doorbell = runCatching { storage.load() }.getOrNull()
+        if (doorbell?.wakeId != wakeId) return ClinicSyncExportResult.FAILED
         val status = clinicStatus()
-        if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint) {
-            disable()
-            notifier.postResult(ClinicSyncExportResult.FAILED)
-            return
+        if (status.policy?.refreshRequests != true) {
+            notifier.postRequest(wakeId, status.clinicName)
+            return ClinicSyncExportResult.FAILED
         }
-        notifier.postResult(exporter.exportClinicProfile(doorbell.endpoint))
+        return send(doorbell, background = true)
+    }
+
+    fun clearProgress() {
+        if (mutableProgress.value !is ClinicSyncProgress.Sending) mutableProgress.value = ClinicSyncProgress.Idle
+    }
+
+    private suspend fun send(doorbell: ClinicSyncDoorbell, background: Boolean): ClinicSyncExportResult = syncMutex.withLock {
+        if (!background) mutableProgress.value = ClinicSyncProgress.Sending
+        val status = clinicStatus()
+        val result = if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint) {
+            disable()
+            ClinicSyncExportResult.FAILED
+        } else {
+            guarded { exporter.exportClinicProfile(doorbell.endpoint) } ?: ClinicSyncExportResult.FAILED
+        }
+        notifier.postResult(result, status.clinicName)
+        if (!background) {
+            mutableProgress.value = if (result == ClinicSyncExportResult.SENT) ClinicSyncProgress.Sent(clock())
+            else ClinicSyncProgress.Failed(result)
+        }
+        result
     }
 
     private suspend fun disableLocked() {

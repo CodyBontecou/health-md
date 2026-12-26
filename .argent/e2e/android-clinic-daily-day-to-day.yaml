@@ -1,0 +1,103 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-daily-day-to-day: living with a clinic connection (design screens clinic_access,
+# sharing_off, managed_editable, managed_locked, settings_sponsored).
+# - Turning sharing off shows the warning banner; turning it back on asks for consent again.
+# - Editable policy (patientMayChange): the patient may turn a type off; the last type cannot be.
+# - Locked policy: every setting shows a lock, "Managed by Example Clinic".
+# - Without a personal purchase, Settings shows "Access from Example Clinic · free for you".
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
+# licensing only (fictional "Example Clinic"); healthmd-qa://clinic seeds states through the real
+# join path and switches the personal plan.
+# Side effects: ends connected with the locked policy; the personal plan is unlocked again.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - echo: Seed a connection with the editable policy
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=editable" }
+  - await: { visible: { text: 'seeded: editable' }, timeout: 20000 }
+  - assert: { visible: { text: 'status: active=true sharing=true pending=false policy=1 profile=true ended=false' } }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Open Clinic access from Settings
+  - tap: { text: Settings }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { id: clinic.sharing, checked: true } }
+  - assert: { hidden: { id: clinic.banner } }
+
+  - echo: Turn sharing off. Expect the sharing-off banner
+  - tap: { id: clinic.sharing }
+  - await: { visible: { id: clinic.banner }, timeout: 10000 }
+  - assert: { visible: { text: 'Sharing is off. Example Clinic gets nothing until you turn it back on.' } }
+  - assert: { visible: { id: clinic.sharing, checked: false } }
+
+  - echo: Turn it on again. Expect a consent dialog; agreeing clears the banner
+  - tap: { id: clinic.sharing }
+  - await: { visible: { text: Agree and continue }, timeout: 10000 }
+  - tap: { text: Agree and continue }
+  - await: { hidden: { id: clinic.banner }, timeout: 10000 }
+  - assert: { visible: { id: clinic.sharing, checked: true } }
+
+  - echo: Editable managed automation. Turn Workouts off; it leaves What is sent
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.managed.editable }, timeout: 10000 }
+  - assert: { visible: { text: 'Example Clinic suggested these. You can change them.' } }
+  - tap: { id: clinic.type.workouts }
+  - await: { visible: { id: clinic.type.workouts, checked: false }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { text: 'Sleep, Heart rate, Heart rate variability, Steps' } }
+  - assert: { hidden: { text: 'Steps, Workouts' } }
+
+  - echo: Without a personal purchase Settings shows the clinic-sponsored plan
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=purchase&unlocked=false" }
+  - await: { visible: { text: 'purchase: false' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - tap: { text: Back }
+  - scroll-to: { target: { text: 'Access from Example Clinic · free for you' }, direction: up }
+  - assert: { visible: { text: 'Access from Example Clinic · free for you' } }
+  - echo: The API endpoint page is locked while the clinic pays ("Managed by Example Clinic")
+  - scroll-to: { target: { text: { equals: API endpoint } } }
+  - tap: { text: { equals: API endpoint } }
+  - await: { visible: { text: Managed by Example Clinic }, timeout: 10000 }
+  - assert: { visible: { text: 'https://intake.clinic.example/healthmd' } }
+  - tap: { text: Back }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=purchase&unlocked=true" }
+  - await: { visible: { text: 'purchase: true' }, timeout: 15000 }
+  - tap: { text: Done }
+
+  - echo: Seed the locked policy. Expect "Managed by Example Clinic" with locked rows
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=locked" }
+  - await: { visible: { text: 'seeded: locked' }, timeout: 20000 }
+  - assert: { visible: { text: { matches: 'policy=2 profile=true' } } }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - echo: The locked policy allows no refresh requests, so that switch is not offered
+  - assert: { hidden: { id: clinic.refreshRequests } }
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.managed.locked }, timeout: 10000 }
+  - assert: { visible: { text: Managed by Example Clinic } }
+  - assert: { visible: { text: 'Example Clinic sets these. To change what is sent, ask the clinic.' } }
+  - assert: { visible: { text: intake.clinic.example } }
+  - assert: { visible: { text: JSON } }
+  - tap: { id: clinic.secondary }
+  - await: { visible: { id: clinic.type.workouts }, timeout: 10000 }
+  - assert: { hidden: { role: Switch } }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
