@@ -1,0 +1,12 @@
+:root{color-scheme:light}
+body{margin:0;background:#F2F2F7;color:#14101D;font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:48px 20px 64px;display:flex;flex-direction:column;gap:16px}
+.icon{border-radius:16px}
+h1{margin:0;font-size:30px;line-height:1.15;letter-spacing:-0.02em}
+h2{margin:16px 0 0;font-size:19px}
+p{margin:0;color:#3B3748}
+section{display:flex;flex-direction:column;gap:14px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:26px;background:#6A3FE0;color:#fff;font-weight:600;text-decoration:none}
+.btn.sec{background:#fff;color:#14101D;border:1px solid rgba(20,16,29,.12)}
+.stores{display:grid;gap:10px}
+.note{font-size:15px;color:#5E5A6E}

@@ -29,7 +29,7 @@ test('preview shows the clinic and its signed policy without creating a membersh
   try {
     const { invitationCode, handle, link } = service.createInvitation(clinic.adminToken);
     assert.match(handle, /^[A-HJ-NP-TV-Z2-9]{4}-[A-HJ-NP-TV-Z2-9]{4}$/);
-    assert.equal(link, `https://healthmd.app/c/${invitationCode}`);
+    assert.equal(link, `https://healthmd.app/c/#${invitationCode}`);
     assert.equal(service.preview({ invitationCode }).policy, undefined, 'no policy until the clinic sets one');
     service.setPolicy(clinic.adminToken, POLICY);
     const preview = service.preview({ invitationCode });

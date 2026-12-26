@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["67KC823C9A.com.codybontecou.obsidianhealth"],
+        "components": [
+          { "/": "/c/*", "comment": "Clinic invitation links; the one-time code is in the fragment" }
+        ]
+      }
+    ]
+  }
+}

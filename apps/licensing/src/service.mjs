@@ -124,7 +124,7 @@ export class LicensingService {
     this.db.prepare('INSERT INTO invitations(token_hash,clinic_id,expires_at,handle,created_at) VALUES(?,?,?,?,?)')
       .run(hash(invitationCode), clinic.id, expiresAtMilliseconds, handle, now);
     return { invitationCode, expiresAtMilliseconds, clinicName: clinic.name, handle,
-      link: `https://healthmd.app/c/${invitationCode}` };
+      link: `https://healthmd.app/c/#${invitationCode}` };
   }
 
   /** Revision 2: what a patient sees before agreeing. Creates nothing and records nothing. */

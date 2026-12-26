@@ -21,14 +21,17 @@ patient, and fresh data when their own app refreshes.
 ## Invitation links
 
 ```
-https://healthmd.app/c/<invitationCode>
+https://healthmd.app/c/#<invitationCode>
 healthmd://clinic/join?code=<invitationCode>
 ```
 
 `invitationCode` is the unchanged v1 single-use code (`^[A-Za-z0-9_-]{32,128}$`, valid at most
-one day). The https form is an iOS universal link and an Android verified app link; on a phone
-without Health.md the page at that address explains how to install it and never sends the code
-anywhere (the code stays in the URL path, which the static page does not log or forward).
+one day). It goes in the **fragment** of the https link: browsers never send a fragment to a
+server, so the code stays out of the website's request logs and analytics. The https form is an
+iOS universal link (`/c/*` in `apple-app-site-association`) and, once the owner adds the Play
+signing fingerprint to `assetlinks.json`, an Android verified app link; apps read the code from
+the fragment. Without the app, `healthmd.app/c/` (no analytics, `no-referrer`, `no-store`) checks
+the code's shape in the browser and offers "Open in Health.md" (the custom scheme) and the stores.
 Opening a link never redeems or shares by itself. A link only fills in the code and opens the
 preview.
 
@@ -119,15 +122,17 @@ difference (`android_only`), because iOS does not allow reading Health data whil
 ## Clinic admin pages
 
 Served by the licensing service on its admin listener (loopback in production today, see
-below), authenticated with the existing clinic-admin token. Admin routes:
+below), authenticated with the existing clinic-admin token. Like every licensing route they are
+JSON `POST`s; the pages call them from their own origin only (`Origin` must equal the control
+listener's address). Admin routes:
 
 | Route | Purpose |
 | --- | --- |
-| `GET /v1/admin/clinic` | Name, endpoint host, paid-through, places, current policy. |
-| `PUT /v1/admin/policy` | Replace the policy (increments `policyVersion`). |
+| `POST /v1/admin/clinic` | Name, endpoint host, paid-through, places, current policy. |
+| `POST /v1/admin/policy` | Replace the policy (increments `policyVersion`). |
 | `POST /v1/admin/invitations` | v1 route; the reply now adds `handle` and `link`. |
-| `GET /v1/admin/invitations` | Open and expired invitations from the last 7 days, by handle. |
-| `GET /v1/admin/memberships` | v1 route; rows now add `handle`, `status` and `lastSeenHour`. |
+| `POST /v1/admin/invitations/list` | Open and expired invitations from the last 7 days, by handle. |
+| `POST /v1/admin/memberships` | v1 route; rows now add `handle`, `status` and `lastSeenHour`. |
 | `POST /v1/admin/revoke` | v1 route, unchanged. |
 
 A **handle** is a random 8-character reference (for example `K7Q2-M4XP`) shown to the clinic
