@@ -7,7 +7,7 @@ description: "Contrôlez la mise en forme des sorties sans modifier les données
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>Format par défaut. Un fichier par jour. Frontmatter YAML (facultatif), puis sections avec titres pour chaque catégorie.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Markdown avec un frontmatter structuré et optimisé pour l’extension <a href="https://help.obsidian.md/Plugins/Bases">Bases</a> d’Obsidian. Les propriétés numériques restent des nombres et les dates restent des dates.</p></div>
-<div class="option"><strong>JSON</strong><p>Un fichier JSON par jour. Les résumés quotidiens Apple du schéma v8 peuvent intégrer l’archive v1 faisant autorité <code>healthmd.healthkit_records</code> lorsque Lossless Health Records est activé.</p></div>
+<div class="option"><strong>JSON</strong><p>Un fichier JSON par jour. Les résumés quotidiens Apple du schéma v13 peuvent intégrer l’archive v1 faisant autorité <code>healthmd.healthkit_records</code> lorsque Lossless Health Records est activé.</p></div>
 <div class="option"><strong>CSV</strong><p>Un fichier CSV par jour avec l’en-tête <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Les lignes de résumé de compatibilité comportent cinq champs et omettent la colonne d’horodatage ; les lignes horodatées et celles des enregistrements canoniques en comportent six.</p></div>
 </div>
 <div class="callout"><strong>Besoin du contrat exact ?</strong><p style="margin-top:6px;">Consultez la <a href="/fr/docs/reference/export-formats/">référence des formats</a> issue de la production, les <a href="/fr/docs/reference/generated/core/csv-row-contracts/">contrats des lignes CSV</a> et les fixtures complètes téléchargeables.</p></div>

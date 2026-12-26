@@ -1173,7 +1173,20 @@ final class HealthMdCLITests: XCTestCase {
         XCTAssertEqual(dates.last, "2022-12-31")
     }
 
-    private func makeStrictSuccessPayload() -> [String: Any] {
+    func testStrictSuccessEnvelopeAcceptsShippedAndCurrentDailyVersions() {
+        for version in [8, 13] {
+            XCTAssertEqual(strictRawValidationIssues(
+                payload: makeStrictSuccessPayload(dailyVersion: version),
+                expectedDates: ["2026-07-14"]
+            ), [])
+        }
+        XCTAssertTrue(strictRawValidationIssues(
+            payload: makeStrictSuccessPayload(dailyVersion: 14),
+            expectedDates: ["2026-07-14"]
+        ).contains("daily_schema_version_mismatch:2026-07-14"))
+    }
+
+    private func makeStrictSuccessPayload(dailyVersion: Int = 8) -> [String: Any] {
         [
             "status": "success",
             "raw_result": [
@@ -1194,7 +1207,7 @@ final class HealthMdCLITests: XCTestCase {
                     "status": "complete_empty",
                     "health_data": [
                         "schema": "healthmd.health_data",
-                        "schema_version": 8,
+                        "schema_version": dailyVersion,
                         "healthkit_record_archive": [
                             "schema": "healthmd.healthkit_records",
                             "schema_version": 1

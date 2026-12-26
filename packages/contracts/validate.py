@@ -64,6 +64,7 @@ REQUIRED_OUTPUT_PROFILES = {
         "healthmd.health_data.android_analytical",
         5,
     ),
+    "apple-v13": ("apple", "healthmd.health_data.apple_workout_effort", 13),
     "apple-v12": ("apple", "healthmd.health_data.apple_detail", 12),
     "android-analytical-v7": (
         "android",

@@ -7,7 +7,7 @@ description: "Control output formatting without changing the collected data. Sel
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>Default. One file per day. YAML frontmatter (optional) plus headed sections per category.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Markdown with structured frontmatter optimized for Obsidian's <a href="https://help.obsidian.md/Plugins/Bases">Bases</a> plugin. Numeric properties stay numeric, dates stay dates.</p></div>
-<div class="option"><strong>JSON</strong><p>One JSON file per day. Apple schema-v8 daily summaries can embed the authoritative <code>healthmd.healthkit_records</code> v1 archive when Lossless Health Records is enabled.</p></div>
+<div class="option"><strong>JSON</strong><p>One JSON file per day. Apple schema-v13 daily summaries can embed the authoritative <code>healthmd.healthkit_records</code> v1 archive when Lossless Health Records is enabled.</p></div>
 <div class="option"><strong>CSV</strong><p>One CSV file per day with the header <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Compatibility summary rows contain five fields and omit the timestamp column. Timestamped and canonical-record rows contain all six.</p></div>
 </div>
 

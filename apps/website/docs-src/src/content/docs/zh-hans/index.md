@@ -27,7 +27,7 @@ description: 导出 Apple Health 或 Health Connect 数据，将已签名的 Mac
 <div class="reference-stats">
 <div><strong>21</strong><span>个随附的 Mac MCP 工具</span></div>
 <div><strong>4</strong><span>种导出格式</span></div>
-<div><strong>v8</strong><span>Apple 公共导出架构</span></div>
+<div><strong>v13</strong><span>Apple 公共导出架构</span></div>
 <div><strong>0</strong><span>次必需的 Health.md 云端中转</span></div>
 </div>
 
@@ -78,7 +78,7 @@ HMD="/Applications/Health.md.app/Contents/Helpers/healthmd"
   <a href="/zh-hans/docs/reference/"><span>契约导航</span>导出参考 — 浏览架构、指标、格式、记录和互操作性测试样例。</a>
   <a href="/zh-hans/docs/reference/api-and-cli/"><span>自动化</span>API 与 CLI 契约 — 查看封装、路由、退出行为和生成的示例。</a>
   <a href="/zh-hans/docs/reference/evidence-packets/"><span>智能体结果</span>查询与证据 — 类型化值、覆盖范围、缺失状态、操作和确定性标识。</a>
-  <a href="/zh-hans/docs/reference/daily-records/"><span>架构 v8</span>每日记录 — 了解公开来源文档及其归属规则。</a>
+  <a href="/zh-hans/docs/reference/daily-records/"><span>架构 v13</span>每日记录 — 了解公开来源文档及其归属规则。</a>
   <a href="/zh-hans/docs/shared-metric-registry/"><span>词汇表</span>指标注册表 — 使用稳定的跨平台指标 ID、类别、单位和配置元数据。</a>
   <a href="/zh-hans/docs/reference/generated/"><span>机器可读</span>生成的构件 — 查看规范字段、测试样例、消息清单和 CLI 契约。</a>
 </div>

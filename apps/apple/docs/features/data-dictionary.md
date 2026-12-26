@@ -11,7 +11,7 @@
 
 When **Write Data Dictionary** is enabled, Health.md writes a data dictionary beside exports so people, scripts, Obsidian plugins, and AI tools can interpret summary/frontmatter fields without guessing. In current `schema_version: 8`, it documents canonical keys, units, HealthKit identifiers, daily aggregation, and weekly/monthly/yearly roll-up rules. The setting defaults on; turning it off leaves ordinary Markdown and other selected exports unchanged while omitting the JSON sidecar.
 
-The dictionary describes **summary projections**, including v8 lossless diagnostics and typed WHOOP flat projections. It is not a schema for every nested canonical source payload. Source-record consumers should also parse `healthkit_record_archive` (`healthmd.healthkit_records` v1) and its tagged metadata. See the exhaustive generated [metric catalog and roll-up reference](../reference/data-dictionary-and-rollups.md).
+The dictionary describes **summary projections**, including v13 lossless diagnostics and typed WHOOP flat projections. It is not a schema for every nested canonical source payload. Source-record consumers should also parse `healthkit_record_archive` (`healthmd.healthkit_records` v1) and its tagged metadata. See the exhaustive generated [metric catalog and roll-up reference](../reference/data-dictionary-and-rollups.md).
 
 ## Location
 
@@ -100,7 +100,7 @@ Missing is not zero. Tools must follow `nullHandling` and report `days_counted`.
 
 ## Lossless diagnostic fields
 
-Schema v8 frontmatter/Bases includes these compact archive fields:
+Schema v13 frontmatter/Bases includes these compact archive fields:
 
 - `raw_capture_status`;
 - `raw_record_count`;
@@ -161,7 +161,7 @@ Use `key` to match the file and `canonicalKey` for cross-user logic.
 
 ## Guidance for parsers and AI tools
 
-- Branch on schema v5/v6/v7/v8 during migration; do not relabel historical files.
+- Branch on schema v5/v6/v7/v8/v13 during migration; do not relabel historical files.
 - Read the data dictionary before interpreting summary fields.
 - Use `unit`, `dailyAggregation`, and `rollup` instead of guessing.
 - Treat missing keys as missing, not zero.
@@ -180,7 +180,7 @@ Use `key` to match the file and `canonicalKey` for cross-user logic.
 ## Implementation notes
 
 - `HealthMetricExportMapping.metricIdToFrontmatterKeys` maps metrics to summary keys.
-- `HealthMetricDataDictionary.entries(using:)` resolves actual keys and schema v8 rules, including provider entries with no period roll-ups.
+- `HealthMetricDataDictionary.entries(using:)` resolves actual keys and schema v13 rules, including provider entries with no period roll-ups.
 - `HealthMetricDataDictionary.unit(for:converter:)` provides canonical structured units.
 - `HealthMetricRollupRule` encodes period semantics.
 - `AdvancedExportSettings.includeDataDictionary` persists the default-on preference.

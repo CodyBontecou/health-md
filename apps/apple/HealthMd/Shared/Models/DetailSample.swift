@@ -254,6 +254,30 @@ nonisolated extension HealthData {
         compatibilityDetailProfile == .appleV12 && timeContext.sleepDayAttribution != .morningEnds
     }
 
+    /// Workout Effort fields are apple-v13 grammar; apple-v8, apple-v11 and apple-v12 never carry them.
+    var exportsWorkoutEffortScores: Bool {
+        !usesAppleV8Projection && !exportsAppleV12DetailExpansion
+            && timeContext.sleepDayAttribution != .morningEnds
+    }
+
+    /// Version for the unprofiled Night begins daily document (apple-v11/v12 stamp their own).
+    var dailySchemaVersion: Int {
+        usesAppleV8Projection ? HealthMdExportSchema.appleV8Version : HealthMdExportSchema.version
+    }
+
+    /// The shipped apple-v8 document for this day: v8 header, no expansion samples, no effort fields.
+    func appleV8Projection() -> HealthData {
+        var copy = withoutDetailExpansion()
+        copy.usesAppleV8Projection = true
+        return copy
+    }
+
+    /// Raw CLI results keep the versions shipped Macs and CLIs accept: apple-v12 stays apple-v12
+    /// (already negotiated), every other day is apple-v8.
+    func shippedReaderProjection() -> HealthData {
+        exportsAppleV12DetailExpansion ? self : appleV8Projection()
+    }
+
     func detailSamples(for group: ExportDetailGroup) -> [DetailSample] {
         switch group {
         case .activity: activity.detailSamples
@@ -280,8 +304,8 @@ nonisolated extension HealthData {
         }
     }
 
-    /// The apple-v8 projection of this day: no successor marker and no expansion samples.
-    /// Daily notes, scoped notes and other v8-only consumers use it.
+    /// This day with no apple-v12 marker or expansion samples. Use `appleV8Projection()` for
+    /// v8-only consumers.
     func withoutDetailExpansion() -> HealthData {
         var copy = self
         copy.compatibilityDetailProfile = nil
@@ -296,5 +320,15 @@ nonisolated extension HealthData {
     mutating func stripSleepStageSourceAttribution() {
         guard sleep.stages.contains(where: \.hasSourceAttribution) else { return }
         sleep.stages = sleep.stages.map { $0.withoutSourceAttribution() }
+    }
+}
+
+nonisolated extension WorkoutData {
+    func withoutEffortScores() -> WorkoutData {
+        guard effortScore != nil || estimatedEffortScore != nil else { return self }
+        var copy = self
+        copy.effortScore = nil
+        copy.estimatedEffortScore = nil
+        return copy
     }
 }

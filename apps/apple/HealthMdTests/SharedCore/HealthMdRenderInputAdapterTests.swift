@@ -149,7 +149,7 @@ final class HealthMdRenderInputAdapterTests: XCTestCase {
         let bytes = try Data(contentsOf: root.appendingPathComponent("packages/contracts/render-input/v1/fixtures/native-apple-v7.json"))
         let golden = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
         let cases = try XCTUnwrap(golden["cases"] as? [[String: Any]])
-        let data = ExportFixtures.partialDay
+        let data = ExportFixtures.partialDay.appleV8Projection()
         let partial = try XCTUnwrap(cases.first { $0["id"] as? String == "partial-default" })
         for output in try XCTUnwrap(partial["outputs"] as? [[String: Any]]) {
             let name = try XCTUnwrap(output["format"] as? String)
@@ -239,10 +239,10 @@ final class HealthMdRenderInputAdapterTests: XCTestCase {
             let plan = try renderSession.finish()
             XCTAssertEqual(plan.items.count, 4, identifier)
             let expected: [String: Data] = [
-                "Health/2026-03-15.md": Data(data.toMarkdown(customization: customization).utf8),
-                "Health/2026-03-15-bases.md": Data(data.toObsidianBases(customization: customization).utf8),
-                "Health/2026-03-15.json": Data(try data.toJSONThrowing(customization: customization).utf8),
-                "Health/2026-03-15.csv": Data(try data.toCSVThrowing(customization: customization).utf8),
+                "Health/2026-03-15.md": Data(data.appleV8Projection().toMarkdown(customization: customization).utf8),
+                "Health/2026-03-15-bases.md": Data(data.appleV8Projection().toObsidianBases(customization: customization).utf8),
+                "Health/2026-03-15.json": Data(try data.appleV8Projection().toJSONThrowing(customization: customization).utf8),
+                "Health/2026-03-15.csv": Data(try data.appleV8Projection().toCSVThrowing(customization: customization).utf8),
             ]
             for (path, expectedBytes) in expected {
                 let item = try XCTUnwrap(plan.items.first { $0.relativePath == path })
@@ -325,7 +325,7 @@ final class HealthMdRenderInputAdapterTests: XCTestCase {
         settings.metricSelection = selection
         settings.formatCustomization = customization
         let native = try APIExportClient.makePayload(
-            records: [data],
+            records: [data.appleV8Projection()],
             failedDateDetails: [FailedDateDetail](),
             settings: settings,
             dateRangeStart: date,
@@ -365,13 +365,14 @@ final class HealthMdRenderInputAdapterTests: XCTestCase {
         for batch in encodedV2.batches { try renderSessionV2.process(batch: batch) }
         let rustV2 = try XCTUnwrap(try renderSessionV2.finish().items.first { $0.relativePath.hasPrefix("api/") })
         let nativeV2 = try APIExportClient.makePayload(
-            recordData: [try APIExportClient.makeRecordJSONData(data, settings: settings)],
+            recordData: [try APIExportClient.makeRecordJSONData(data.appleV8Projection(), settings: settings)],
             failedDateData: [],
             externalRecordData: [external],
             dateRangeStart: date,
             dateRangeEnd: date,
             exportedAt: exportedAt,
-            connectedAppsEnabled: true
+            connectedAppsEnabled: true,
+            dailyRecordIdentity: .appleV8
         )
         XCTAssertEqual(rustV2.content, nativeV2)
 #else

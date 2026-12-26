@@ -27,7 +27,7 @@ description: Apple Health 또는 Health Connect 데이터를 내보내고, 서�
 <div class="reference-stats">
 <div><strong>21</strong><span>번들 Mac MCP 도구</span></div>
 <div><strong>4</strong><span>내보내기 형식</span></div>
-<div><strong>v8</strong><span>Apple 공개 내보내기 스키마</span></div>
+<div><strong>v13</strong><span>Apple 공개 내보내기 스키마</span></div>
 <div><strong>0</strong><span>필수 Health.md 클라우드 경유 횟수</span></div>
 </div>
 
@@ -78,7 +78,7 @@ HMD="/Applications/Health.md.app/Contents/Helpers/healthmd"
   <a href="/ko/docs/reference/"><span>계약 맵</span>내보내기 참조 — 스키마, 측정 항목, 형식, 레코드 및 상호 운용성 픽스처를 살펴보세요.</a>
   <a href="/ko/docs/reference/api-and-cli/"><span>자동화</span>API 및 CLI 계약 — 엔벨로프, 경로, 종료 동작 및 생성된 예제를 검사하세요.</a>
   <a href="/ko/docs/reference/evidence-packets/"><span>에이전트 결과</span>쿼리 및 증거 — 타입이 지정된 값, 데이터 범위, 누락 상태, 작업 및 결정론적 식별자를 확인하세요.</a>
-  <a href="/ko/docs/reference/daily-records/"><span>스키마 v8</span>일별 레코드 — 공개 소스 문서와 그 소유권 규칙을 이해하세요.</a>
+  <a href="/ko/docs/reference/daily-records/"><span>스키마 v13</span>일별 레코드 — 공개 소스 문서와 그 소유권 규칙을 이해하세요.</a>
   <a href="/ko/docs/shared-metric-registry/"><span>용어</span>측정 항목 레지스트리 — 안정적인 크로스 플랫폼 측정 항목 ID, 카테고리, 단위 및 프로필 메타데이터를 사용하세요.</a>
   <a href="/ko/docs/reference/generated/"><span>기계 판독 가능</span>생성된 아티팩트 — 정규 필드, 픽스처, 메시지 인벤토리 및 CLI 계약을 여세요.</a>
 </div>

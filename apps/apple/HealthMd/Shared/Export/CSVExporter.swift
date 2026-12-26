@@ -268,7 +268,7 @@ extension HealthData {
             csv += "\(snapshot.dateString),Metadata,schema_version,\(AppleDetailExpansionSchema.version),,\n"
             csv += "\(snapshot.dateString),Metadata,schema_profile,\(AppleDetailExpansionSchema.profile),,\n"
         } else {
-            csv += "\(snapshot.dateString),Metadata,schema_version,\(HealthMdExportSchema.version),,\n"
+            csv += "\(snapshot.dateString),Metadata,schema_version,\(snapshot.dailySchemaVersion),,\n"
         }
         csv += "\(snapshot.dateString),Metadata,unit_system,metric,,\n"
         csv += "\(snapshot.dateString),Metadata,time_context.calendar_timezone,\(csvSafe(snapshot.timeContext.calendarTimeZoneIdentifier)),,\n"

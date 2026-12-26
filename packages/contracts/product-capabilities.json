@@ -37,6 +37,16 @@
       "comparison": "byte_for_byte"
     },
     {
+      "id": "apple-v13",
+      "name": "Apple v13",
+      "platform": "apple",
+      "contract_id": "healthmd.health_data.apple_workout_effort",
+      "public_schema": "healthmd.health_data",
+      "public_schema_version": 13,
+      "compatibility": "additive",
+      "comparison": "byte_for_byte"
+    },
+    {
       "id": "apple-v12",
       "name": "Apple v12 compatibility detail",
       "platform": "apple",
@@ -591,7 +601,7 @@
       "classification": "apple_only",
       "summary": "Export the user-entered Workout Effort rating and the Apple Watch estimated effort (both 1-10) per completed workout as optional detail fields; omitted when no sample exists.",
       "profiles": [
-        "apple-v8"
+        "apple-v13"
       ],
       "platforms": {
         "apple": {

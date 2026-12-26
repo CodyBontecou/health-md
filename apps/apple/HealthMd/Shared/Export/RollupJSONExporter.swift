@@ -29,7 +29,7 @@ extension RollupDataSnapshot {
         var payload: [String: Any] = [
             "schema": HealthRollupExportSchema.identifier,
             "schema_version": period == .range
-                ? HealthRollupExportSchema.currentVersion : HealthMdExportSchema.version,
+                ? HealthRollupExportSchema.currentVersion : HealthMdExportSchema.appleV8Version,
             "type": "health_rollup",
             "rollup_period": period.rawValue,
             "period_id": periodID,

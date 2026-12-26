@@ -16,7 +16,7 @@ change either moves health data somewhere it shouldn't go or quietly breaks thos
 - **Changes export output without a version.** Markdown/frontmatter, JSON and CSV output is a public contract for
   Obsidian and scripts. A changed exporter, metric or unit mapping, frontmatter key, CSV header or JSON shape bumps
   `HealthMdExportSchema.version` in `apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift` and adds a
-  new `export_schema_signature_v<n>.json` (`apps/apple/AGENTS.md`). Shipped profiles (Apple v5–v8, Android frozen
+  new `export_schema_signature_v<n>.json` (`apps/apple/AGENTS.md`). Shipped profiles (Apple v5–v8, v11 and v12, Android frozen
   v4 and analytical v5, direct protocol v1/v2) never change in place (`packages/healthmd-core-rust/AGENTS.md`).
 - **Edits a fixture to make CI pass.** Schema signatures, canonical vectors and consumer fixtures change only as
   the explained result of an intentional contract change, and the PR names every affected consumer: Apple,

@@ -1144,9 +1144,9 @@ nonisolated struct WorkoutData: Identifiable, Codable, Sendable {
     let avgPower: Double?                // watts
     let maxPower: Double?                // watts
     /// User-entered Workout Effort rating (1–10), nil when never rated.
-    let effortScore: Double?
+    var effortScore: Double?
     /// Apple Watch estimated Workout Effort (1–10), nil when unavailable.
-    let estimatedEffortScore: Double?
+    var estimatedEffortScore: Double?
     let elevationGainMeters: Double?     // total ascent
     let elevationLossMeters: Double?     // total descent
     let laps: [WorkoutLap]
@@ -1524,6 +1524,9 @@ nonisolated struct HealthData: Codable, Sendable {
     /// Writers emit `detailSamples` and the v12 header only when this is set (and the day is
     /// Night begins); otherwise output stays apple-v8 regardless of captured samples.
     var compatibilityDetailProfile: AppleCompatibilityDetailProfile? = nil
+    /// Writes this Night begins day as shipped apple-v8 instead of the current daily schema. Set by
+    /// `appleV8Projection()` at the writer; never encoded, so it cannot change a peer's own output.
+    var usesAppleV8Projection = false
     private var healthKitRecordCaptureStatusStorage: HealthKitRecordCaptureStatus = .notRequested
 
     /// The archive is authoritative whenever it is present, preventing status drift after decoding or mutation.

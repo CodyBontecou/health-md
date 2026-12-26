@@ -27,7 +27,7 @@ description: Exportez des données d’Apple Health ou de Health Connect, connec
 <div class="reference-stats">
 <div><strong>21</strong><span>outils MCP Mac intégrés</span></div>
 <div><strong>4</strong><span>formats d’export</span></div>
-<div><strong>v8</strong><span>schéma public d’export Apple</span></div>
+<div><strong>v13</strong><span>schéma public d’export Apple</span></div>
 <div><strong>0</strong><span>passage obligatoire par un cloud Health.md</span></div>
 </div>
 
@@ -78,7 +78,7 @@ Lorsque tout est prêt, le résultat de `doctor` utilise le schéma `healthmd.cl
   <a href="/fr/docs/reference/"><span>Carte des contrats</span>Référence des exports — parcourez les schémas, métriques, formats, enregistrements et fixtures d’interopérabilité.</a>
   <a href="/fr/docs/reference/api-and-cli/"><span>Automatisation</span>Contrats API et CLI — examinez les enveloppes, les routes, le comportement de sortie et les exemples générés.</a>
   <a href="/fr/docs/reference/evidence-packets/"><span>Résultats de l’agent</span>Requêtes et preuves — valeurs typées, couverture, données manquantes, opérations et identités déterministes.</a>
-  <a href="/fr/docs/reference/daily-records/"><span>Schéma v8</span>Enregistrements quotidiens — comprenez le document source public et ses règles de propriété.</a>
+  <a href="/fr/docs/reference/daily-records/"><span>Schéma v13</span>Enregistrements quotidiens — comprenez le document source public et ses règles de propriété.</a>
   <a href="/fr/docs/shared-metric-registry/"><span>Vocabulaire</span>Registre des métriques — utilisez des ID de métriques, catégories, unités et métadonnées de profil stables sur toutes les plateformes.</a>
   <a href="/fr/docs/reference/generated/"><span>Lisible par machine</span>Artefacts générés — consultez les champs canoniques, fixtures, inventaires de messages et contrats CLI.</a>
 </div>

@@ -48,10 +48,10 @@ final class WatchSyncRecordParityTests: XCTestCase {
         let fixture = try XCTUnwrap(
             JSONSerialization.jsonObject(with: Data(contentsOf: Self.fixtureURL)) as? [String: Any]
         )
-        XCTAssertEqual(fixture["daily_record_schema_version"] as? Int, HealthMdExportSchema.version)
+        XCTAssertEqual(fixture["daily_record_schema_version"] as? Int, HealthMdExportSchema.appleV8Version)
         let watchRecord = try XCTUnwrap((fixture["records"] as? [[String: Any]])?.first)
 
-        let iPhoneData = try watchEquivalentDay.toJSONDataThrowing(
+        let iPhoneData = try watchEquivalentDay.appleV8Projection().toJSONDataThrowing(
             customization: Self.metric, outputFormatting: [.sortedKeys]
         )
         let iPhoneRecord = try XCTUnwrap(JSONSerialization.jsonObject(with: iPhoneData) as? [String: Any])

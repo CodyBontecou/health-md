@@ -30,7 +30,7 @@ The complete production-generated note is [`docs/reference/generated/core/lossle
 ```markdown
 ---
 schema: healthmd.health_data
-schema_version: 8
+schema_version: 13
 date: 2026-07-15
 type: health-data
 raw_capture_status: complete
@@ -125,6 +125,6 @@ Revalidate this limitation when adding workout presentation controls.
 ## Implementation notes
 
 - `HealthData.toMarkdown(...)` renders summaries from `ExportDataSnapshot`.
-- `ExportHelpers` adds v8 schema, units, lossless diagnostics, and unambiguous `whoop_*` frontmatter projections.
+- `ExportHelpers` adds v13 schema, units, lossless diagnostics, and unambiguous `whoop_*` frontmatter projections.
 - `MarkdownExporter.losslessHealthRecordsMarkdown(...)` renders counts and safe diagnostics, not canonical record JSON.
 - `VaultManager.writeOneFormat(...)` writes the file; `.update` uses `MarkdownMerger` only for readable Markdown.

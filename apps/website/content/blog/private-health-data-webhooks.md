@@ -1,6 +1,6 @@
 ---
 title: "Build a private Apple Health webhook with Health.md."
-description: "Send selected schema-v8 Apple Health records from iPhone to an endpoint you control, with authentication, idempotency, and explicit failure handling."
+description: "Send selected schema-v13 Apple Health records from iPhone to an endpoint you control, with authentication, idempotency, and explicit failure handling."
 lead: "API Endpoint replaces the folder destination with one deliberate POST to your service; the iPhone remains the Apple Health source."
 date: "2026-09-22T14:00:00.000Z"
 updated: "2026-09-22T14:00:00.000Z"
@@ -30,7 +30,7 @@ On iPhone, open **Export**, choose **API Endpoint**, enter an HTTP(S) URL, and o
 
 Start with one day and one or two metrics. Expand only after the receiver validates and stores that request correctly.
 
-Health.md sends one POST per export action. The body is a versioned `healthmd.api_export` envelope containing schema-v8 `healthmd.health_data` daily records. Version 2 may also carry provider sidecars, whose schema and identity remain separate from the daily-record schema.
+Health.md sends one POST per export action. The body is a versioned `healthmd.api_export` envelope containing schema-v13 `healthmd.health_data` daily records. Version 2 may also carry provider sidecars, whose schema and identity remain separate from the daily-record schema.
 
 ## Make the receiver boring
 

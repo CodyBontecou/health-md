@@ -253,6 +253,8 @@ struct ExportDataSnapshot {
     let medications: MedicationsData
     let otherHealth: OtherHealthData
     let detailExpansion: DetailExpansion?
+    /// Version stamped when neither apple-v11 nor apple-v12 applies.
+    let dailySchemaVersion: Int
 }
 
 // MARK: - Structured Metric Rendering Helpers
@@ -429,7 +431,7 @@ extension HealthData {
                 headphoneAudioLevelDb: hearing.headphoneAudioLevel,
                 environmentalSoundLevelDb: hearing.environmentalSoundLevel
             ),
-            workouts: workouts,
+            workouts: exportsWorkoutEffortScores ? workouts : workouts.map { $0.withoutEffortScores() },
             providers: providers,
             healthKitRecordCaptureStatus: healthKitRecordCaptureStatus,
             healthKitRecordArchive: healthKitRecordArchive,
@@ -445,7 +447,8 @@ extension HealthData {
                 ? ExportDataSnapshot.DetailExpansion(groups: ExportDataSnapshot.DetailExpansion.orderedGroups.map {
                     ($0.group, DetailSample.sortedForExport(detailSamples(for: $0.group)))
                 })
-                : nil
+                : nil,
+            dailySchemaVersion: dailySchemaVersion
         )
     }
 }
