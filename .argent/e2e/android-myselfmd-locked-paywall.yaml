@@ -1,0 +1,56 @@
+# android-myselfmd-locked-paywall (owner decision: free users see myself.md locked behind the
+# existing paywall): without a paid plan the Destination menu reads "myself.md · Needs a
+# subscription"; choosing it opens today's paywall unchanged, and closing it leaves the automation
+# on Device folder.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e, built without MYSELFMD_BASE_URL) with cleared
+# data, started LOCKED in UI test mode:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
+#   adb shell "am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
+#     --es UITEST_MYSELFMD connected"
+# Side effects: none (nothing is bought; the paywall's Subscribe button is never tapped).
+version: 3
+requires:
+  platform: android
+steps:
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await:
+      visible:
+        id: glass.tab.schedule
+      timeout: 8000
+  - tap:
+      id: glass.tab.schedule
+  - tap:
+      text:
+        equals: Default
+  - tap:
+      text:
+        equals: Output
+  - tap:
+      text:
+        equals: Destination
+  - tap:
+      text:
+        equals: myself.md · Needs a subscription
+  - await:
+      visible:
+        text: Restore Purchase
+      timeout: 8000
+  - tap:
+      text:
+        matches: ^Close$
+  - assert:
+      visible:
+        text:
+          equals: Device folder
+  - tap:
+      text:
+        matches: ^Back$
+executionPrerequisite: QA app com.healthmd.android.e2e (playE2e) with cleared
+  data, just started LOCKED (UITEST_PURCHASE_UNLOCKED false) in UI test mode
+  with the synthetic myself.md (UITEST_MYSELFMD connected; adb commands in the
+  header); Archive showing, possibly under the recovery dialog.

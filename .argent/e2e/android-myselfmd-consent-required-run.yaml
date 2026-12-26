@@ -1,0 +1,79 @@
+# android-myselfmd-consent-required-run (myself.md destination, matching iOS AutomationRecentRunsSection): for a child whose parent or guardian has not approved myself.md, a run stops as "Waiting for a parent or guardian", Recent runs says the days send after approval and offers "How a parent approves" (not tapped: it opens the web page), and the connection stays Connected.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e, built without MYSELFMD_BASE_URL) with cleared
+# data, started UNLOCKED in UI test mode with the synthetic myself.md answered on the device:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
+#   adb shell "am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_MYSELFMD consent_required"
+# Side effects: in the QA app only. The Default automation stays on myself.md with one synthetic
+# stopped run; no myself.md request leaves the device (MyselfMdTestServer). Leaves the app on the
+# automation's detail page.
+version: 3
+requires:
+  platform: android
+steps:
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await:
+      visible:
+        id: glass.tab.schedule
+      timeout: 8000
+  - tap:
+      id: glass.tab.schedule
+  - tap:
+      text: Default
+  - tap:
+      text:
+        equals: Output
+  - tap:
+      text:
+        equals: Destination
+  - tap:
+      text:
+        equals: myself.md
+  - tap:
+      text: Continue with Google
+  - await:
+      visible:
+        text:
+          equals: Connected
+      timeout: 10000
+  - tap:
+      text:
+        matches: ^Back$
+  - tap:
+      text:
+        equals: Run now
+  - tap:
+      text:
+        equals: Export yesterday
+  - echo: The synthetic myself.md stops the run. Expect the failure and its guidance
+  - await: { visible: { text: Waiting for a parent or guardian }, timeout: 20000 }
+  - tap:
+      text:
+        equals: Done
+  - await:
+      visible:
+        text: These days send on the next run after a parent or guardian approves.
+      timeout: 5000
+  - assert:
+      visible:
+        text:
+          equals: How a parent approves
+  - tap:
+      text:
+        equals: Output
+  - assert:
+      visible:
+        text:
+          equals: Connected
+  - tap:
+      text:
+        matches: ^Back$
+executionPrerequisite: QA app com.healthmd.android.e2e (playE2e) with cleared
+  data, just started UNLOCKED in UI test mode with the synthetic myself.md
+  (UITEST_MYSELFMD consent_required; adb commands in the header); Archive showing,
+  possibly under the recovery dialog.

@@ -1,0 +1,2597 @@
+{
+  "schema": "healthmd.automation_run.vectors",
+  "schema_version": 1,
+  "note": "Synthetic. classify: per-artifact results in upload order -> derived fields. records: validate on read. store: sequence of puts/deletes -> per-automation order. titles: English reference titles.",
+  "classify": [
+    {
+      "name": "empty run",
+      "artifacts": [],
+      "expected": {
+        "outcome": "nothing_to_send",
+        "fix": "none",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      }
+    },
+    {
+      "name": "one day accepted",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-18",
+          "result": "accepted"
+        }
+      ],
+      "expected": {
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-18",
+        "last_sent_date": "2026-12-18",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      }
+    },
+    {
+      "name": "day with sidecar both accepted",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-18",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2026-12-18",
+          "result": "accepted"
+        }
+      ],
+      "expected": {
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-18",
+        "last_sent_date": "2026-12-18",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      }
+    },
+    {
+      "name": "signed out stops the run",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "unauthorized"
+        },
+        {
+          "owner_date": "2026-12-21",
+          "result": "not_attempted"
+        }
+      ],
+      "expected": {
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-19",
+        "last_sent_date": "2026-12-19",
+        "unsent_dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "signed out on first artifact",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-20",
+          "result": "unauthorized"
+        },
+        {
+          "owner_date": "2026-12-21",
+          "result": "not_attempted"
+        }
+      ],
+      "expected": {
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "storage full",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "quota_exceeded"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "not_attempted"
+        }
+      ],
+      "expected": {
+        "outcome": "storage_full",
+        "fix": "manage_storage",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "unauthorized wins over quota",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "quota_exceeded"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "unauthorized"
+        }
+      ],
+      "expected": {
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "partial: one day failed",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-17",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2026-12-18",
+          "result": "failed"
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-17",
+        "last_sent_date": "2026-12-17",
+        "unsent_dates": [
+          "2026-12-18"
+        ],
+        "unsent_day_count": 1
+      }
+    },
+    {
+      "name": "day with a rejected sidecar is unsent",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-18",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2026-12-18",
+          "result": "rejected"
+        }
+      ],
+      "expected": {
+        "outcome": "failed",
+        "fix": "retry",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-18"
+        ],
+        "unsent_day_count": 1
+      }
+    },
+    {
+      "name": "all failed",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-17",
+          "result": "failed"
+        },
+        {
+          "owner_date": "2026-12-18",
+          "result": "rejected"
+        }
+      ],
+      "expected": {
+        "outcome": "failed",
+        "fix": "retry",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-17",
+          "2026-12-18"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "unsent dates sorted and unique",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-21",
+          "result": "failed"
+        },
+        {
+          "owner_date": "2026-12-19",
+          "result": "failed"
+        },
+        {
+          "owner_date": "2026-12-21",
+          "result": "failed"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "accepted"
+        }
+      ],
+      "expected": {
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "backfill of 40 days stopped at day 3",
+      "artifacts": [
+        {
+          "owner_date": "2026-11-01",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2026-11-02",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2026-11-03",
+          "result": "quota_exceeded"
+        },
+        {
+          "owner_date": "2026-11-04",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-05",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-06",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-07",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-08",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-09",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-10",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-11",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-12",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-13",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-14",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-15",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-16",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-17",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-18",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-19",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-20",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-21",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-22",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-23",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-24",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-25",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-26",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-27",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-28",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-29",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-11-30",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-01",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-02",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-03",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-04",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-05",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-06",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-07",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-08",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-09",
+          "result": "not_attempted"
+        },
+        {
+          "owner_date": "2026-12-10",
+          "result": "not_attempted"
+        }
+      ],
+      "expected": {
+        "outcome": "storage_full",
+        "fix": "manage_storage",
+        "sent_day_count": 2,
+        "first_sent_date": "2026-11-01",
+        "last_sent_date": "2026-11-02",
+        "unsent_dates": [
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-11",
+          "2026-11-12",
+          "2026-11-13",
+          "2026-11-14",
+          "2026-11-15",
+          "2026-11-16",
+          "2026-11-17",
+          "2026-11-18",
+          "2026-11-19",
+          "2026-11-20",
+          "2026-11-21",
+          "2026-11-22",
+          "2026-11-23",
+          "2026-11-24",
+          "2026-11-25",
+          "2026-11-26",
+          "2026-11-27",
+          "2026-11-28",
+          "2026-11-29",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-03"
+        ],
+        "unsent_day_count": 38
+      }
+    },
+    {
+      "name": "guardian consent required",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "consent_required"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "not_attempted"
+        }
+      ],
+      "expected": {
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "unauthorized wins over consent",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "consent_required"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "unauthorized"
+        }
+      ],
+      "expected": {
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "consent wins over quota",
+      "artifacts": [
+        {
+          "owner_date": "2026-12-19",
+          "result": "quota_exceeded"
+        },
+        {
+          "owner_date": "2026-12-20",
+          "result": "consent_required"
+        }
+      ],
+      "expected": {
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    },
+    {
+      "name": "history stopped at the history limit",
+      "artifacts": [
+        {
+          "owner_date": "2025-12-20",
+          "result": "accepted"
+        },
+        {
+          "owner_date": "2025-12-19",
+          "result": "history_limit"
+        }
+      ],
+      "expected": {
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      }
+    },
+    {
+      "name": "storage full wins over history limit",
+      "artifacts": [
+        {
+          "owner_date": "2025-12-20",
+          "result": "quota_exceeded"
+        },
+        {
+          "owner_date": "2025-12-19",
+          "result": "history_limit"
+        }
+      ],
+      "expected": {
+        "outcome": "storage_full",
+        "fix": "manage_storage",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2025-12-19",
+          "2025-12-20"
+        ],
+        "unsent_day_count": 2
+      }
+    }
+  ],
+  "records": [
+    {
+      "name": "sent one day",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": true
+    },
+    {
+      "name": "unknown field ignored",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0,
+        "note_from_newer_app": "x"
+      },
+      "valid": true
+    },
+    {
+      "name": "signed out with listed dates",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0002",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": true
+    },
+    {
+      "name": "nothing to send",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0003",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "local_folder",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 12,
+        "outcome": "nothing_to_send",
+        "fix": "none",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": true
+    },
+    {
+      "name": "more unsent than listed",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "failed",
+        "fix": "retry",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-03",
+          "2026-01-04",
+          "2026-01-05",
+          "2026-01-06",
+          "2026-01-07",
+          "2026-01-08",
+          "2026-01-09",
+          "2026-01-10",
+          "2026-01-11",
+          "2026-01-12",
+          "2026-01-13",
+          "2026-01-14",
+          "2026-01-15",
+          "2026-01-16",
+          "2026-01-17",
+          "2026-01-18",
+          "2026-01-19",
+          "2026-01-20",
+          "2026-01-21",
+          "2026-01-22",
+          "2026-01-23",
+          "2026-01-24",
+          "2026-01-25",
+          "2026-01-26",
+          "2026-01-27",
+          "2026-01-28",
+          "2026-01-29",
+          "2026-01-30",
+          "2026-01-31"
+        ],
+        "unsent_day_count": 200
+      },
+      "valid": true
+    },
+    {
+      "name": "wrong schema",
+      "record": {
+        "schema": "healthmd.export_history",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "version 2",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 2,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "boolean version",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": true,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "missing run_id",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "name-like automation id with space",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "Morning export",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "id too long",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown trigger",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "catch_up",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown destination",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "dropbox",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "local time instead of UTC",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T08:00:12-08:00",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "fractional seconds",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12.5Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "fix does not match outcome",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "signed out on a folder destination",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "local_folder",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-21"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "sent with unsent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-21"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "partial without sent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-21"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "failed with sent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "failed",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-21"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "storage full without unsent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "storage_full",
+        "fix": "manage_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "sent range reversed",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 2,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-19",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "one sent day with two dates",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-19",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "sent dates with zero sent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "nothing_to_send",
+        "fix": "none",
+        "sent_day_count": 0,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "unsent dates unsorted",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-21",
+          "2026-12-19"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "unsent dates duplicated",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-21",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "unsent count below listed",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-21",
+          "2026-12-22"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "unsent days not listed",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 3
+      },
+      "valid": false
+    },
+    {
+      "name": "32 unsent dates listed",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-01-01",
+          "2026-01-02",
+          "2026-01-03",
+          "2026-01-04",
+          "2026-01-05",
+          "2026-01-06",
+          "2026-01-07",
+          "2026-01-08",
+          "2026-01-09",
+          "2026-01-10",
+          "2026-01-11",
+          "2026-01-12",
+          "2026-01-13",
+          "2026-01-14",
+          "2026-01-15",
+          "2026-01-16",
+          "2026-01-17",
+          "2026-01-18",
+          "2026-01-19",
+          "2026-01-20",
+          "2026-01-21",
+          "2026-01-22",
+          "2026-01-23",
+          "2026-01-24",
+          "2026-01-25",
+          "2026-01-26",
+          "2026-01-27",
+          "2026-01-28",
+          "2026-01-29",
+          "2026-01-30",
+          "2026-01-31",
+          "2026-02-01"
+        ],
+        "unsent_day_count": 32
+      },
+      "valid": false
+    },
+    {
+      "name": "impossible date",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-02-30",
+        "last_sent_date": "2026-02-30",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "negative metric count",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": -1,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "float count",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:12Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1.0,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "consent required",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": true
+    },
+    {
+      "name": "consent required with the wrong fix",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "manage_storage",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "consent required on another destination",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "local_folder",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "consent required without unsent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    },
+    {
+      "name": "history limit",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": true
+    },
+    {
+      "name": "history limit with the wrong fix",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "manage_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "history limit on another destination",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "local_folder",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "history limit without unsent days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "valid": false
+    }
+  ],
+  "store": [
+    {
+      "name": "keeps the 20 newest per automation; ties by run_id descending",
+      "steps": [
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0001",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-01T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0002",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-02T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0003",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-03T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0004",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-04T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0005",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-05T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0006",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-06T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0007",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-07T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0008",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-08T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0009",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-09T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0010",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-10T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0011",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-11T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0012",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-12T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0013",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-13T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0014",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-14T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0015",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-15T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0016",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-16T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0017",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-17T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0018",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-18T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0019",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-19T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0020",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-20T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0021",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-21T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0022",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-22T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0023",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-23T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0024",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-24T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0025",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-25T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        }
+      ],
+      "expected": {
+        "auto-3f2a": [
+          "run-0025",
+          "run-0024",
+          "run-0023",
+          "run-0022",
+          "run-0021",
+          "run-0020",
+          "run-0019",
+          "run-0018",
+          "run-0017",
+          "run-0016",
+          "run-0015",
+          "run-0014",
+          "run-0013",
+          "run-0012",
+          "run-0011",
+          "run-0010",
+          "run-0009",
+          "run-0008",
+          "run-0007",
+          "run-0006"
+        ]
+      }
+    },
+    {
+      "name": "a retry with the same run_id replaces its record and moves by finished_at",
+      "steps": [
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0001",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-20T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "failed",
+            "fix": "retry",
+            "sent_day_count": 0,
+            "first_sent_date": null,
+            "last_sent_date": null,
+            "unsent_dates": [
+              "2026-12-19"
+            ],
+            "unsent_day_count": 1
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0002",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-21T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0001",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-21T17:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        }
+      ],
+      "expected": {
+        "auto-3f2a": [
+          "run-0001",
+          "run-0002"
+        ]
+      }
+    },
+    {
+      "name": "automations are kept apart and deleting one keeps the other",
+      "steps": [
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0001",
+            "automation_id": "auto-3f2a",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-20T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0001",
+            "automation_id": "auto-9c41",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-20T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "put",
+          "record": {
+            "schema": "healthmd.automation_run",
+            "schema_version": 1,
+            "run_id": "run-0002",
+            "automation_id": "auto-9c41",
+            "trigger": "scheduled",
+            "destination": "myself_md",
+            "finished_at": "2026-12-21T16:00:00Z",
+            "metric_count": 168,
+            "outcome": "sent",
+            "fix": "none",
+            "sent_day_count": 1,
+            "first_sent_date": "2026-12-20",
+            "last_sent_date": "2026-12-20",
+            "unsent_dates": [],
+            "unsent_day_count": 0
+          }
+        },
+        {
+          "op": "delete_automation",
+          "automation_id": "auto-3f2a"
+        }
+      ],
+      "expected": {
+        "auto-9c41": [
+          "run-0002",
+          "run-0001"
+        ]
+      }
+    }
+  ],
+  "titles": [
+    {
+      "name": "empty run",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "nothing_to_send",
+        "fix": "none",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "title": "Nothing new to send"
+    },
+    {
+      "name": "one day accepted",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-18",
+        "last_sent_date": "2026-12-18",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "title": "Sent 1 day"
+    },
+    {
+      "name": "day with sidecar both accepted",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-18",
+        "last_sent_date": "2026-12-18",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "title": "Sent 1 day"
+    },
+    {
+      "name": "signed out stops the run",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-19",
+        "last_sent_date": "2026-12-19",
+        "unsent_dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Signed out of myself.md"
+    },
+    {
+      "name": "signed out on first artifact",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-20",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Signed out of myself.md"
+    },
+    {
+      "name": "storage full",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "storage_full",
+        "fix": "manage_storage",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Storage full"
+    },
+    {
+      "name": "unauthorized wins over quota",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "signed_out",
+        "fix": "sign_in",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Signed out of myself.md"
+    },
+    {
+      "name": "partial: one day failed",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-17",
+        "last_sent_date": "2026-12-17",
+        "unsent_dates": [
+          "2026-12-18"
+        ],
+        "unsent_day_count": 1
+      },
+      "title": "Sent 1 of 2 days"
+    },
+    {
+      "name": "day with a rejected sidecar is unsent",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "failed",
+        "fix": "retry",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-18"
+        ],
+        "unsent_day_count": 1
+      },
+      "title": "Didn't send"
+    },
+    {
+      "name": "all failed",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "failed",
+        "fix": "retry",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-17",
+          "2026-12-18"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Didn't send"
+    },
+    {
+      "name": "unsent dates sorted and unique",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "partial",
+        "fix": "retry",
+        "sent_day_count": 1,
+        "first_sent_date": "2026-12-20",
+        "last_sent_date": "2026-12-20",
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-21"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Sent 1 of 3 days"
+    },
+    {
+      "name": "backfill of 40 days stopped at day 3",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "storage_full",
+        "fix": "manage_storage",
+        "sent_day_count": 2,
+        "first_sent_date": "2026-11-01",
+        "last_sent_date": "2026-11-02",
+        "unsent_dates": [
+          "2026-11-03",
+          "2026-11-04",
+          "2026-11-05",
+          "2026-11-06",
+          "2026-11-07",
+          "2026-11-08",
+          "2026-11-09",
+          "2026-11-10",
+          "2026-11-11",
+          "2026-11-12",
+          "2026-11-13",
+          "2026-11-14",
+          "2026-11-15",
+          "2026-11-16",
+          "2026-11-17",
+          "2026-11-18",
+          "2026-11-19",
+          "2026-11-20",
+          "2026-11-21",
+          "2026-11-22",
+          "2026-11-23",
+          "2026-11-24",
+          "2026-11-25",
+          "2026-11-26",
+          "2026-11-27",
+          "2026-11-28",
+          "2026-11-29",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-03"
+        ],
+        "unsent_day_count": 38
+      },
+      "title": "Storage full"
+    },
+    {
+      "name": "sent 3 days",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0009",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "sent",
+        "fix": "none",
+        "sent_day_count": 3,
+        "first_sent_date": "2026-12-17",
+        "last_sent_date": "2026-12-19",
+        "unsent_dates": [],
+        "unsent_day_count": 0
+      },
+      "title": "Sent 3 days"
+    },
+    {
+      "name": "guardian consent required",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0001",
+        "automation_id": "auto-3f2a",
+        "trigger": "scheduled",
+        "destination": "myself_md",
+        "finished_at": "2026-12-21T16:00:00Z",
+        "metric_count": 168,
+        "outcome": "consent_required",
+        "fix": "ask_guardian",
+        "sent_day_count": 0,
+        "first_sent_date": null,
+        "last_sent_date": null,
+        "unsent_dates": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "unsent_day_count": 2
+      },
+      "title": "Waiting for a parent or guardian"
+    },
+    {
+      "name": "history limit",
+      "record": {
+        "schema": "healthmd.automation_run",
+        "schema_version": 1,
+        "run_id": "run-0007",
+        "automation_id": "auto-3f2a",
+        "trigger": "manual",
+        "destination": "myself_md",
+        "finished_at": "2026-12-23T09:00:00Z",
+        "metric_count": 168,
+        "outcome": "history_limit",
+        "fix": "open_apps_and_storage",
+        "sent_day_count": 1,
+        "first_sent_date": "2025-12-20",
+        "last_sent_date": "2025-12-20",
+        "unsent_dates": [
+          "2025-12-19"
+        ],
+        "unsent_day_count": 1
+      },
+      "title": "Older than your history limit"
+    }
+  ]
+}

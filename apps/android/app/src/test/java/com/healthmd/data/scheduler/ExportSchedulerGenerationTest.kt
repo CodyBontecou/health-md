@@ -931,7 +931,7 @@ class ExportSchedulerGenerationTest {
         return ScheduledExportConfiguration.from(
             settings = settings,
             destinationFingerprint = when (settings.scheduledExportTarget) {
-                ExportTarget.DEVICE_FOLDER -> null
+                ExportTarget.DEVICE_FOLDER, ExportTarget.MYSELF_MD -> null
                 ExportTarget.API_ENDPOINT -> API_FINGERPRINT
                 ExportTarget.GOOGLE_DRIVE -> driveDestination().fingerprint
                 ExportTarget.AGENT_DATA_GATEWAY -> com.healthmd.domain.model.AgentDataGatewayEndpoint.fingerprint(settings.agentDataGatewayUrl)

@@ -28,6 +28,25 @@ fun configuredClinicValue(name: String): String =
         .orElse(providers.environmentVariable(name))
         .getOrElse(clinicLicensingDefaults.getProperty(name).orEmpty().replace("$()", ""))
 
+/** A staging myself.md base URL for debug/e2e builds only: https and no quotes, else ignored. */
+val myselfMdStagingBaseUrl: String? = providers.gradleProperty("MYSELFMD_BASE_URL").orNull
+    ?.trim()?.trimEnd('/')
+    ?.takeIf { it.startsWith("https://") && it.none { c -> c == '"' || c == '\\' || c.isWhitespace() } }
+
+// Release builds (Play and F-Droid) always talk to production myself.md: a staging URL on a
+// release build is a build error, not a silently ignored property (family beta, 2026-12-24).
+// The release variants also get MYSELFMD_BASE_URL forced in androidComponents below, and
+// MyselfMdService.resolveBaseUrl() ignores anything else at run time.
+val myselfMdProductionBaseUrl = "https://myself.md"
+if (providers.gradleProperty("MYSELFMD_BASE_URL").isPresent &&
+    gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+) {
+    throw GradleException(
+        "MYSELFMD_BASE_URL is for debug and e2e builds only; release builds always use $myselfMdProductionBaseUrl. " +
+            "Remove -PMYSELFMD_BASE_URL to build a release.",
+    )
+}
+
 fun configuredEngineMode(name: String): String =
     configuredValue(name).takeIf { it == "legacy" || it == "shadow" || it == "rust" }
         ?: "legacy"
@@ -116,6 +135,9 @@ android {
 
         // Explicit opt-in; absent or malformed values keep claim entry points disabled.
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
+        // myself.md Cloud (destination). Release builds always use production; debug and e2e
+        // builds may point at a staging Worker with -PMYSELFMD_BASE_URL set to an https URL (synthetic data only).
+        buildConfigField("String", "MYSELFMD_BASE_URL", "\"$myselfMdProductionBaseUrl\"")
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
@@ -199,6 +221,7 @@ android {
     buildTypes {
         debug {
             isPseudoLocalesEnabled = true
+            myselfMdStagingBaseUrl?.let { buildConfigField("String", "MYSELFMD_BASE_URL", "\"$it\"") }
         }
         release {
             isMinifyEnabled = true
@@ -216,6 +239,7 @@ android {
             applicationIdSuffix = ".e2e"
             versionNameSuffix = "-e2e"
             buildConfigField("boolean", "TEST_MODE_AVAILABLE", "true")
+            myselfMdStagingBaseUrl?.let { buildConfigField("String", "MYSELFMD_BASE_URL", "\"$it\"") }
             matchingFallbacks += listOf("debug")
         }
     }
@@ -255,6 +279,16 @@ android {
 // Public Android OAuth client identifier only. No client secret is shipped.
 androidComponents {
     onVariants { variant ->
+        if (variant.buildType == "release") {
+            variant.buildConfigFields!!.put(
+                "MYSELFMD_BASE_URL",
+                com.android.build.api.variant.BuildConfigField(
+                    "String",
+                    "\"$myselfMdProductionBaseUrl\"",
+                    "Release builds: production myself.md only.",
+                ),
+            )
+        }
         variant.buildConfigFields!!.put(
             "GOOGLE_DRIVE_ANDROID_CLIENT_ID",
             com.android.build.api.variant.BuildConfigField(
@@ -405,6 +439,7 @@ dependencies {
 
     // AndroidX
     implementation(libs.core.ktx)
+    implementation(libs.androidx.browser)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)

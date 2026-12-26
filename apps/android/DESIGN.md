@@ -3,10 +3,10 @@ version: beta
 name: Health.md Material 3
 description: Health.md’s Material 3 design system for Android, Light theme (the Dark theme is documented at /design.dark.md).
 colors:
-  primary: "#1d1b20"
-  secondary: "#49454f"
+  primary: "#14101d"
+  secondary: "#575070"
   tertiary: "#6a3fe0"
-  neutral: "#f2ecf4"
+  neutral: "#ededf1"
   # Health.md brand tonal palette, seeded from the faceted purple app icon.
   brand-primary: "#6a3fe0"
   brand-hover: "#4f2fa8"
@@ -15,9 +15,9 @@ colors:
   brand-on-primary: "#ffffff"
   brand-on-subtle: "#23005c"
   # Tonal neutral surfaces. background-* are surfaces; gray-* are containers, outlines and text.
-  background-100: "#fef7ff"
-  background-200: "#f8f1fa"
-  gray-100: "#f2ecf4"
+  background-100: "#f2f2f5"
+  background-200: "#ffffff"
+  gray-100: "#ededf1"
   gray-200: "#ece6ee"
   gray-300: "#e6e0e9"
   gray-400: "#e0dae2"
@@ -28,8 +28,8 @@ colors:
   gray-900: "#49454f"
   gray-1000: "#1d1b20"
   # Material roles without a gray step, and Archive coverage day states.
-  secondary-container: "#e8def8"
-  on-secondary-container: "#1d192b"
+  secondary-container: "#e2daf8"
+  on-secondary-container: "#14101d"
   # Tertiary container: offers and cautions that are not errors (Best value, large export).
   tertiary-container: "#ffdbcf"
   on-tertiary-container: "#5c1a00"
@@ -190,155 +190,136 @@ colors:
   pink-1000-p3: "oklch(26% 0.0977 359)"
 typography:
   heading-72:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 72px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 80px
-    letterSpacing: -0.5px
+    letterSpacing: -1.5px
   heading-64:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 64px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 72px
-    letterSpacing: -0.5px
+    letterSpacing: -1.5px
   heading-56:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 56px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 64px
-    letterSpacing: -0.25px
+    letterSpacing: -1.5px
   heading-48:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 48px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 56px
-    letterSpacing: 0px
+    letterSpacing: -1px
   heading-40:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 40px
-    fontWeight: 500
+    fontWeight: 700
     lineHeight: 48px
-    letterSpacing: 0px
+    letterSpacing: -0.8px
   heading-32:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 32px
-    fontWeight: 500
-    lineHeight: 40px
-    letterSpacing: 0px
+    fontFamily: Inter
+    fontSize: 34px
+    fontWeight: 700
+    lineHeight: 41px
+    letterSpacing: -0.6px
   heading-24:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 24px
-    fontWeight: 500
-    lineHeight: 32px
-    letterSpacing: 0px
+    fontWeight: 600
+    lineHeight: 30px
   heading-20:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 20px
-    fontWeight: 500
-    lineHeight: 28px
-    letterSpacing: 0px
+    fontWeight: 600
+    lineHeight: 25px
   heading-16:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 16px
+    fontFamily: Inter
+    fontSize: 17px
     fontWeight: 600
-    lineHeight: 24px
-    letterSpacing: 0.15px
+    lineHeight: 22px
   heading-14:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 14px
+    fontFamily: Inter
+    fontSize: 15px
     fontWeight: 600
     lineHeight: 20px
-    letterSpacing: 0.1px
   button-16:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 16px
+    fontFamily: Inter
+    fontSize: 17px
     fontWeight: 600
-    lineHeight: 24px
-    letterSpacing: 0px
+    lineHeight: 22px
   button-14:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 14px
+    fontFamily: Inter
+    fontSize: 15px
     fontWeight: 600
     lineHeight: 20px
-    letterSpacing: 0.1px
   button-12:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 12px
+    fontFamily: Inter
+    fontSize: 13px
     fontWeight: 600
-    lineHeight: 16px
-    letterSpacing: 0.5px
+    lineHeight: 18px
   label-20:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 20px
     fontWeight: 400
-    lineHeight: 32px
-    letterSpacing: 0px
+    lineHeight: 25px
   label-18:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 18px
+    fontFamily: Inter
+    fontSize: 17px
     fontWeight: 400
-    lineHeight: 24px
-    letterSpacing: 0px
+    lineHeight: 22px
   label-16:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 16px
+    fontFamily: Inter
+    fontSize: 17px
     fontWeight: 400
-    lineHeight: 24px
-    letterSpacing: 0.15px
+    lineHeight: 22px
   label-14:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 14px
+    fontFamily: Inter
+    fontSize: 15px
     fontWeight: 400
     lineHeight: 20px
-    letterSpacing: 0.25px
   label-13:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 13px
     fontWeight: 400
     lineHeight: 18px
-    letterSpacing: 0.25px
   label-12:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 12px
     fontWeight: 500
     lineHeight: 16px
-    letterSpacing: 0.4px
   copy-24:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 24px
     fontWeight: 400
-    lineHeight: 36px
-    letterSpacing: 0px
+    lineHeight: 32px
   copy-20:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 20px
     fontWeight: 400
-    lineHeight: 32px
-    letterSpacing: 0px
-  copy-18:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 18px
-    fontWeight: 400
     lineHeight: 28px
-    letterSpacing: 0px
-  copy-16:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 16px
+  copy-18:
+    fontFamily: Inter
+    fontSize: 17px
     fontWeight: 400
     lineHeight: 24px
-    letterSpacing: 0.5px
+  copy-16:
+    fontFamily: Inter
+    fontSize: 17px
+    fontWeight: 400
+    lineHeight: 22px
   copy-14:
-    fontFamily: Roboto (system sans-serif)
-    fontSize: 14px
+    fontFamily: Inter
+    fontSize: 15px
     fontWeight: 400
     lineHeight: 20px
-    letterSpacing: 0.25px
   copy-13:
-    fontFamily: Roboto (system sans-serif)
+    fontFamily: Inter
     fontSize: 13px
     fontWeight: 400
     lineHeight: 18px
-    letterSpacing: 0.25px
   label-20-mono:
     fontFamily: Geist Mono
     fontSize: 20px
@@ -389,7 +370,7 @@ rounded:
   xs: 4px
   sm: 8px
   md: 16px
-  lg: 28px
+  lg: 26px
   full: 9999px
 components:
   button-primary:
@@ -419,13 +400,11 @@ components:
     rounded: "{rounded.full}"
     padding: "0 12px"
     height: 40px
-  extended-fab:
-    backgroundColor: "{colors.brand-subtle}"
-    textColor: "{colors.brand-on-subtle}"
-    typography: "{typography.button-14}"
-    rounded: "{rounded.md}"
-    padding: "0 20px 0 16px"
-    height: 56px
+  export-now-button:
+    backgroundColor: "#6A3FE0"
+    iconColor: "#FFFFFF"
+    rounded: "{rounded.full}"
+    size: 62px
   filter-chip:
     selectedBackgroundColor: "{colors.secondary-container}"
     selectedTextColor: "{colors.on-secondary-container}"
@@ -439,13 +418,30 @@ components:
     padding: 20px
   list-group:
     backgroundColor: "{colors.background-200}"
-    outerRadius: 20px
-    innerRadius: 4px
-    gap: 2px
-  navigation-bar:
-    backgroundColor: "{colors.gray-100}"
-    indicatorColor: "{colors.secondary-container}"
-    height: 80px
+    outerRadius: 26px
+    innerRadius: 0px
+    gap: 1px
+    rowMinHeight: 48px
+    rowWithSubtitleMinHeight: 58px
+  top-bar:
+    titleTypography: "{typography.heading-16}"
+    titleAlign: center
+    backButtonSize: 46px
+    backButtonBackground: "{colors.background-200}"
+    rounded: "{rounded.full}"
+  floating-tab-bar:
+    backgroundColor: "#FFFFFF"
+    borderColor: "rgba(20, 16, 29, 0.06)"
+    selectedColor: "#6A3FE0"
+    unselectedColor: "#3B3550"
+    labelSize: 11px
+    labelWeight: 600
+    rounded: "{rounded.full}"
+    height: 62px
+    tabMinWidth: 64px
+    gap: 10px
+    sideMargin: 16px
+    bottomGap: 10px
   input:
     textColor: "{colors.primary}"
     borderColor: "{colors.gray-700}"
@@ -463,7 +459,7 @@ components:
 
 ## Overview
 
-Health.md on Android follows Material 3 with a fixed, brand-seeded tonal palette. Hierarchy comes from tonal surfaces and shape rather than borders: pages sit on `background-100`, grouped content sits on `background-200` cards with large rounded corners, and the brand purple marks primary actions, selection and focus. The layout mirrors the cross-platform Health.md experience: an **Archive** coverage calendar, **Automations** described as sentences, and **Settings** grouped lists, with **Export now** as a persistent floating action.
+Health.md on Android matches the iOS app (the myself.md Cloud decision, 2026-12-22) while keeping Material 3 components. Its colors, corners and type come from the iOS glass tokens (`apps/apple/HealthMd/Shared/Glass/GlassTokens.swift`): pages sit on a neutral gray `background-100`, grouped content sits on white `background-200` cards with 26px corners, a hairline edge and a soft shadow, and the brand purple marks primary actions, selection and focus. The layout mirrors the cross-platform Health.md experience: an **Archive** coverage calendar, **Automations** described as sentences, and **Settings** grouped lists, with **Export now** as a round button beside the tabs. Navigation follows the iOS app: compact windows show the iOS floating tab bar (a capsule of Archive, Automations and Settings beside the round Export now button, above the gesture bar), and pushed screens hide it, as on iOS. The glass palette is ported in `presentation/theme/Glass.kt` and the Material tokens below use its values.
 
 This is the Light theme. The Dark theme uses the same token names with different values and lives at `/design.dark.md`. Both themes follow the system appearance. Do not use Material dynamic color or launcher wallpaper colors.
 
@@ -477,17 +473,17 @@ Google Drive authorization uses an outlined pill on `background-100`, `gray-1000
 
 ## Colors
 
-`background-100` is the page surface and `background-200` the card and list-group surface. The `gray-*` steps are tonal containers and text: `gray-100`–`gray-300` are container fills (navigation bar, chips, inputs), `gray-500` is the outline-variant used for dividers and chip borders, `gray-700` is the outline and the disabled-text token, `gray-900` is secondary text and `gray-1000` primary text. `gray-alpha-*` remain for translucent overlays and scrims. The `brand-*` tonal palette carries primary actions (`brand-primary` on `brand-on-primary`), primary containers such as the Export now button and hero cards (`brand-subtle` on `brand-on-subtle`), and selection. `secondary-container` fills selected chips, segmented buttons, navigation indicators and tonal buttons. `tertiary-container` with `on-tertiary-container` marks offers and cautions that are not errors, such as the paywall's Best value pill and the Export now large-export note. Semantic accents keep their meaning: `green` success, `red` errors, `amber` warnings, plus `blue`, `teal`, `purple` and `pink` for automation identity and charts.
+`background-100` is the page surface and `background-200` the card and list-group surface. The `gray-*` steps are neutral containers and text: `gray-100`–`gray-300` are container fills (navigation bar, chips, inputs), `gray-500` is the outline-variant used for dividers and chip borders, `gray-700` is the outline and the disabled-text token, `gray-900` is secondary text and `gray-1000` primary text. `gray-alpha-*` remain for translucent overlays and scrims. The `brand-*` tonal palette carries primary actions (`brand-primary` on `brand-on-primary`), primary containers such as the Export now button and hero cards (`brand-subtle` on `brand-on-subtle`), and selection. `secondary-container` fills selected chips, segmented buttons, navigation indicators and tonal buttons. `tertiary-container` with `on-tertiary-container` marks offers and cautions that are not errors, such as the paywall's Best value pill and the Export now large-export note. Semantic accents keep their meaning: `green` success, `red` errors, `amber` warnings, plus `blue`, `teal`, `purple` and `pink` for automation identity and charts.
 
 Archive coverage uses dedicated day states: complete days fill with `coverage-complete` and `on-coverage-complete` text; partial days use `gray-300` with a 3px `brand-primary` bottom bar; missing days use a 1.5px dashed `coverage-missing` outline and number; today has a 2px `brand-primary` outline; dates with nothing due render at 38% opacity. The stats card names its gap count in `coverage-missing`, or "No gaps" in `coverage-no-gaps`, on `brand-subtle`. Color never carries meaning alone: every day exposes its status in its accessibility label and the legend names each state.
 
 ## Typography
 
-UI copy uses the platform sans-serif (Roboto on Android), which follows the user’s system font and scale. Geist Mono stays bundled for code, paths, identifiers, dates in tables and tabular numbers. Weights are 400 for copy, 500 for headlines and 600 for titles, buttons and emphasized labels. Large numbers in stats use `heading-56` with tabular figures.
+UI copy uses Inter (bundled, SIL OFL), the open-licence face closest to iOS’s SF Pro (SF Pro cannot ship on Android), at the iOS text-style sizes: 34 large titles, 17 body and headlines, 15 subheadlines, 13 footnotes and captions. It follows the user’s font scale; scripts Inter lacks fall back to the system fonts. Geist Mono stays bundled for code, paths, identifiers, dates in tables and tabular numbers. Weights are 400 for copy, 600 for headlines, buttons and emphasized labels and 700 for large titles; Inter carries no extra letter-spacing, like SF Pro. Large numbers in stats use `heading-56` with tabular figures.
 
 ## Layout
 
-Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 16px side gutter; cards use 20px padding (16px compact). Group settings rows in list groups whose first and last rows take 20px outer corners and inner rows 4px corners with 2px gaps. Breakpoints are `sm` 401px, `md` 601px, `lg` 961px, `xl` 1200px and `2xl` 1400px: below `md` the app uses a bottom navigation bar and an extended Export now button; from `md` up it uses a navigation rail with the Export now button at the top of the rail, the Archive shows the calendar beside the selected day, and single-column screens such as Automations and Settings center at a readable 840px width.
+Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 16px side gutter; cards use 20px padding (16px compact). Group settings rows as iOS does: one card per group with 26px outer corners, square inner corners and a 1px hairline of the page color between rows; rows are 48px tall (58px with a subtitle) with the value right-aligned before a chevron, under a small 13px semibold section label in secondary text. A choice with more options than fit in one row is a menu row (the title, the chosen value and an up/down chevron) that opens a menu, like Output’s Destination. Pushed screens share one top bar: a 46px round Back button and a centered 17px semibold title, with actions such as Save as glass pills at the end. Breakpoints are `sm` 401px, `md` 601px, `lg` 961px, `xl` 1200px and `2xl` 1400px: below `md` the app uses the floating tab bar with the round Export now button; from `md` up it uses a navigation rail with the Export now button at the top of the rail, the Archive shows the calendar beside the selected day, and single-column screens such as Automations and Settings center at a readable 840px width.
 
 ### Android text and display scaling
 
@@ -496,7 +492,7 @@ Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 1
 - Onboarding bodies scroll independently of one persistent primary action. Back and optional Skip live in the header; incomplete permission/folder steps show their actual setup action rather than a disabled Continue button.
 - Reading-first onboarding and paywalls apply at font scales of 1.3× or greater, or below the `sm` (401 dp) width/height breakpoint. Use 16 dp page gutters, start-aligned text without forced title line breaks, text-only informational cards with 12 dp padding, and no decorative hero illustrations. Keep all explanatory copy and its scaled type sizes. Normal layouts retain their centered hero presentation.
 - Use `gray-900` for readable helper copy and enabled secondary actions; reserve the disabled token for disabled controls.
-- Paired actions stack primary-first when available width divided by font scale is below 256 dp (128 dp per action). Compact navigation uses a two-column, text-only tab layout when a row cannot provide 64 dp per tab at the chosen font scale. Labels retain their type tokens and full text in both arrangements.
+- Paired actions stack primary-first when available width divided by font scale is below 256 dp (128 dp per action). The floating tab bar measures its labels at the chosen font scale and switches to two text-only tabs per row when they no longer fit beside Export now. Labels retain their type tokens and full text in both arrangements.
 - Schedule labels sit above their controls. Numeric fields use `label-20-mono`, size for all five supported localized digits, and grow vertically. Value/unit fields stack below the paired-action width threshold; date menus wrap their full labels. Time editors use separated 48 dp minus/plus targets with an 8 dp gap, and a single AM/PM action. Move the period action to its own row when width divided by font scale is below 336 dp; preserve locale ordering and 12/24-hour conventions.
 - Settings entry cards use the reading-first presentation when their available width divided by font scale is below 336 dp: omit decorative leading icons and give descriptions the full card width. Configuration-lock rows have one whole-row switch target, with the explanation below rather than squeezed beside the switch. These cards use 16 dp padding.
 - Metric selection keeps only compact Back/Search navigation fixed; title, search editor, bulk actions and individually scrollable rows share the list. Separate category expansion from its labeled tri-state checkbox. Each metric has one whole-row checkbox action; crowded names use full width with unit/indicator below.
@@ -510,7 +506,7 @@ Spacing follows a 4px scale: 4, 8, 12, 16, 24, 32, 40, 64, 96px. Screens use a 1
 
 Surfaces are tonal; avoid borders around cards. Only floating actions are elevated. Apply this `box-shadow` for the light theme:
 
-- Floating action (Export now): `0 1px 3px rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15)`
+- Floating tab bar and Export now: soft 16dp elevation tinted with the text color (the tab capsule) and the accent (the Export now button), as on iOS
 
 Bottom sheets and dialogs use tonal containers (`gray-200`) over the scrim rather than heavy shadows.
 
@@ -520,7 +516,7 @@ Use Material standard easing. State changes take 150ms, popovers 200ms and sheet
 
 ## Shapes
 
-Corners scale with component size: `rounded.xs` (4px) for text fields, `rounded.sm` (8px) for chips and badges, `rounded.md` (16px) for floating actions and calendar days, `rounded.lg` (28px) for cards, sheets and dialogs, and `rounded.full` for buttons, switches and navigation indicators.
+Corners scale with component size: `rounded.xs` (4px) for text fields, `rounded.sm` (8px) for chips and badges, `rounded.md` (16px) for calendar days, `rounded.lg` (26px, iOS `panelRadius`) for cards, sheets and dialogs, and `rounded.full` for buttons, switches, the floating tab bar and Export now.
 
 ## Components
 

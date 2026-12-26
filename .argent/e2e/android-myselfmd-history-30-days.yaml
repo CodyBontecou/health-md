@@ -1,0 +1,103 @@
+# android-myselfmd-history-30-days ("Also send history", matching iOS ios-myselfmd-history-30-days):
+# after connecting, Output offers None / 30 days / 1 year / Everything ("Only new days are sent."
+# by default). Choosing 30 days shows the range note; Run now sends yesterday, then 29 history
+# days newest first (synthetic myself.md accepts all), so the run writes 30 days and Recent runs
+# says "Sent 30 days". Output then shows "History from ... is sent." instead of the choice.
+#
+# Prerequisite (fragment): the Google Play QA app com.healthmd.android.e2e (playE2e, built without
+# MYSELFMD_BASE_URL) with cleared data, started UNLOCKED in UI test mode with the synthetic
+# myself.md answered on the device (synthetic Health data covers the last 30 days):
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
+#   adb shell "am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true \
+#     --es UITEST_MYSELFMD connected"
+# Side effects: in the QA app only; no myself.md request leaves the device (MyselfMdTestServer).
+# Leaves the automation connected to myself.md with its history sent.
+version: 3
+requires:
+  platform: android
+steps:
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await:
+      visible:
+        id: glass.tab.schedule
+      timeout: 8000
+  - tap:
+      id: glass.tab.schedule
+  - tap:
+      text:
+        equals: Default
+  - tap:
+      text:
+        equals: Output
+  - tap:
+      text:
+        equals: Destination
+  - tap:
+      text:
+        equals: myself.md
+  - tap:
+      text: Continue with Google
+  - await:
+      visible:
+        text:
+          equals: Connected
+      timeout: 10000
+  - assert:
+      visible:
+        text:
+          equals: Only new days are sent.
+  - tap:
+      text:
+        equals: 30 days
+  - await: { visible: { text: "newest first, starting with the first run." }, timeout: 5000 }
+  - tap:
+      text:
+        matches: ^Back$
+  - tap:
+      text:
+        equals: Run now
+  - tap:
+      text:
+        equals: Export yesterday
+  - echo: Sends yesterday, then 29 history days newest first as backfill
+  - await:
+      visible:
+        text: See in archive
+      timeout: 60000
+  - assert:
+      visible:
+        text:
+          equals: 30 days written
+  - tap:
+      text:
+        equals: Close
+  - tap:
+      text:
+        equals: Cancel
+  - await:
+      visible:
+        text:
+          equals: Sent 30 days
+      timeout: 8000
+  - tap:
+      text:
+        equals: Output
+  - await:
+      visible:
+        text: is sent. Later runs send new days.
+      timeout: 5000
+  - assert:
+      hidden:
+        text:
+          equals: 30 days
+  - tap:
+      text:
+        matches: ^Back$
+executionPrerequisite: QA app com.healthmd.android.e2e (playE2e, built without
+  MYSELFMD_BASE_URL) with cleared data, just started UNLOCKED in UI test mode
+  with the synthetic myself.md (UITEST_MYSELFMD connected; adb commands in the
+  header); Archive showing, possibly under the recovery dialog.

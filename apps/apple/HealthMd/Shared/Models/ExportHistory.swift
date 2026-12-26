@@ -735,6 +735,17 @@ enum ExportFailureReason: String, Codable {
     case backgroundTaskExpired = "task_expired"
     case apiEndpointNotConfigured = "api_endpoint_not_configured"
     case apiUploadFailed = "api_upload_failed"
+    /// myself.md answered 401: the upload credential is gone (signed out,
+    /// disconnected on myself.md, or 30 days unused).
+    case myselfMdSignedOut = "myselfmd_signed_out"
+    /// myself.md answered 403: storage is full or the myself.md plan ended.
+    case myselfMdStorageFull = "myselfmd_storage_full"
+    /// myself.md answered 403 `consent_required`: a child's parent or guardian
+    /// hasn't approved myself.md yet.
+    case myselfMdConsentRequired = "myselfmd_consent_required"
+    /// myself.md answered 403 `history_limit`: the day is older than the
+    /// history the myself.md plan keeps. Not retried.
+    case myselfMdHistoryLimit = "myselfmd_history_limit"
     case unknown = "unknown"
 
     /// History may have been written by a newer app version whose failure
@@ -765,10 +776,22 @@ enum ExportFailureReason: String, Codable {
             return String(localized: "API endpoint not configured", comment: "Short error: API endpoint destination has no valid endpoint")
         case .apiUploadFailed:
             return String(localized: "API upload failed", comment: "Short error: API upload failed")
+        case .myselfMdSignedOut:
+            return String(localized: "Signed out of myself.md", comment: "Short error: myself.md upload credential no longer valid")
+        case .myselfMdStorageFull:
+            return String(localized: "myself.md storage full", comment: "Short error: myself.md storage is full")
+        case .myselfMdConsentRequired:
+            return String(localized: "Waiting for a parent or guardian", comment: "Short error: myself.md needs a parent's or guardian's approval")
+        case .myselfMdHistoryLimit:
+            return String(localized: "Older than your history limit", comment: "Short error: the day is older than the history the myself.md plan keeps")
         case .unknown:
             return String(localized: "Unknown error", comment: "Short error: unknown")
         }
     }
+
+    /// False when sending the day again gives the same answer: myself.md keeps
+    /// no history older than the plan's limit, so the app offers no retry.
+    var allowsRetry: Bool { self != .myselfMdHistoryLimit }
 
     var alertTitle: String {
         switch self {
@@ -799,6 +822,14 @@ enum ExportFailureReason: String, Codable {
             return String(localized: "This export target sends data to an HTTP(S) API endpoint, but no valid endpoint URL is configured, so Health.md had nowhere to send the data.", comment: "Detailed error: API endpoint not configured")
         case .apiUploadFailed:
             return String(localized: "Health.md could not deliver the export to the API endpoint. The server may have rejected the request or the connection may have failed.", comment: "Detailed error: API upload failed")
+        case .myselfMdSignedOut:
+            return String(localized: "myself.md no longer accepts this automation's sign-in. It may have been signed out, disconnected on myself.md, or unused for 30 days.", comment: "Detailed error: myself.md signed out")
+        case .myselfMdStorageFull:
+            return String(localized: "Your myself.md storage is full, so these days weren't sent. Nothing was lost.", comment: "Detailed error: myself.md storage full")
+        case .myselfMdConsentRequired:
+            return String(localized: "Not sent: a parent or guardian needs to approve myself.md. Nothing is stored until they do, and nothing was lost.", comment: "Detailed error: myself.md needs a parent's or guardian's approval")
+        case .myselfMdHistoryLimit:
+            return String(localized: "Not sent: older than the history your myself.md plan keeps. Nothing was lost; the days stay in Apple Health.", comment: "Detailed error: the day is older than the history the myself.md plan keeps")
         case .unknown:
             return String(localized: "Health.md encountered an unexpected error during export. Any system message captured at the time appears in the Technical details section.", comment: "Detailed error: unknown")
         }
@@ -833,6 +864,14 @@ enum ExportFailureReason: String, Codable {
             return String(localized: "Set a valid HTTP(S) endpoint URL under Export → API Endpoint, or turn off the schedule for the profile that targets it.", comment: "Recovery: API endpoint not configured")
         case .apiUploadFailed:
             return String(localized: "Check the endpoint URL, credentials, network connection, and server status, then retry the export.", comment: "Recovery: API upload failed")
+        case .myselfMdSignedOut:
+            return String(localized: "Open the automation and tap Sign in. The days that weren't sent go out on the next run.", comment: "Recovery: myself.md signed out")
+        case .myselfMdStorageFull:
+            return String(localized: "Free up space or add storage on myself.md under Apps and storage. The days that weren't sent go out on the next run.", comment: "Recovery: myself.md storage full")
+        case .myselfMdConsentRequired:
+            return String(localized: "Ask a parent or guardian to approve myself.md on its Family page. The days that weren't sent go out on the next run after they do.", comment: "Recovery: myself.md needs a parent's or guardian's approval")
+        case .myselfMdHistoryLimit:
+            return String(localized: "See Apps and storage on myself.md. Health.md doesn't send these days again on its own.", comment: "Recovery: the day is older than the history the myself.md plan keeps")
         case .unknown:
             return String(localized: "Review the Technical details section below, then retry. If it fails again, include that exact message in your bug report.", comment: "Recovery: unknown export error")
         }
@@ -860,7 +899,10 @@ struct FailedDateDetail: Codable {
     /// Returns the detailed error message, including raw error details if available
     var detailedMessage: String {
         if let details = errorDetails, !details.isEmpty {
-            return String(localized: "\(reason.detailedDescription). Details: \(details)")
+            // Descriptions end in a period; the localized join adds its own.
+            var summary = reason.detailedDescription
+            if summary.hasSuffix(".") { summary.removeLast() }
+            return String(localized: "\(summary). Details: \(details)")
         }
         return reason.detailedDescription
     }

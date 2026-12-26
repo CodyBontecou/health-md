@@ -33,6 +33,20 @@ struct AutomationSentence: Equatable {
             )
     }
 
+    /// myself.md stores fixed "myself.md records" with no daily note, so its
+    /// sentence names no format or note token (canvas: "… to myself.md as records").
+    static func recordsTemplate(multiDay: Bool) -> String {
+        multiDay
+            ? String(
+                localized: "{when}, send {metrics} for {range} to {where} as records.",
+                comment: "Automation sentence for several days sent to myself.md, which stores records. Keep every {token}; reorder freely for grammar."
+            )
+            : String(
+                localized: "{when}, send {range}’s {metrics} to {where} as records.",
+                comment: "Automation sentence for one day sent to myself.md, which stores records. Keep every {token}; reorder freely for grammar."
+            )
+    }
+
     /// The read-only sentence of cards. Text in `[brackets]` is left out, brackets and all,
     /// when a token inside it has no value; keep the brackets around the same tokens.
     static func summaryTemplate(multiDay: Bool, sends: Bool) -> String {
@@ -58,6 +72,11 @@ struct AutomationSentence: Equatable {
                 comment: "Automation summary for several days sent to an endpoint. Keep every {token}; [brackets] mark optional parts and must stay around the same tokens."
             )
         }
+    }
+
+    /// The myself.md templates, for translation checks: no {formats} or {note}.
+    static var allRecordsTemplates: [String] {
+        [recordsTemplate(multiDay: false), recordsTemplate(multiDay: true)]
     }
 
     /// Every template, for translation checks.
@@ -158,7 +177,9 @@ struct AutomationSentence: Equatable {
     ) -> AutomationSentence {
         make(
             settings: profile.settings,
-            sends: profile.target == .apiEndpoint || profile.target == .agentDataGateway,
+            sends: profile.target == .apiEndpoint || profile.target == .agentDataGateway
+                || profile.target == .myselfMd,
+            sendsRecords: profile.target == .myselfMd,
             entry: entry,
             destination: destination,
             style: style,
@@ -171,6 +192,7 @@ struct AutomationSentence: Equatable {
     static func make(
         settings: ExportSettingsSnapshot,
         sends: Bool,
+        sendsRecords: Bool = false,
         entry: ScheduledExportEntry?,
         destination: String,
         style: Style,
@@ -208,6 +230,12 @@ struct AutomationSentence: Equatable {
             if !notesOnly, !formats.isEmpty { values[.formats] = formats }
             if noteEnabled { values[.note] = String(localized: "update my daily note") }
             template = summaryTemplate(multiDay: range.isMultiDay, sends: sends)
+        }
+        if sendsRecords {
+            values[.metrics] = metrics
+            values[.formats] = nil
+            values[.note] = nil
+            template = recordsTemplate(multiDay: range.isMultiDay)
         }
 
         var listValues = values

@@ -70,6 +70,16 @@ struct AgentDataGatewayUploadSummary: Equatable {
                 }
             case .uploadFailed(let description):
                 return description
+            case .stopped(.unauthorized):
+                return "myself.md needs you to sign in again before \(ownerDate) can be sent."
+            case .stopped(.quotaExceeded):
+                return "myself.md storage is full, so \(ownerDate) wasn't sent."
+            case .stopped(.consentRequired):
+                return "A parent or guardian needs to approve myself.md before \(ownerDate) can be sent."
+            case .stopped(.historyLimit):
+                return "\(ownerDate) is older than the history the myself.md plan keeps, so it wasn't sent."
+            case .notAttempted:
+                return "\(ownerDate) wasn't sent because the run stopped early."
             }
         }
     }
@@ -102,9 +112,16 @@ struct AgentDataGatewayUploadSummary: Equatable {
 
     var uploadFailedCount: Int {
         outcomes.filter {
-            if case .uploadFailed = $0.result { return true }
-            return false
+            switch $0.result {
+            case .uploadFailed, .stopped, .notAttempted: return true
+            case .accepted, .rejected: return false
+            }
         }.count
+    }
+
+    /// Per-artifact results for the automation's Recent runs record.
+    var automationRunArtifacts: [AutomationRunArtifact] {
+        outcomes.map { AutomationRunArtifact(ownerDate: $0.ownerDate, result: AutomationRunArtifactResult($0.result)) }
     }
 
     var eligibleCount: Int { outcomes.count }
@@ -179,10 +196,13 @@ struct AgentDataGatewayExportRunner {
         healthKitManager: HealthKitManager,
         settings: AdvancedExportSettings,
         destination: AgentDataGatewayDestinationSnapshot,
+        authorization: AgentDataIngestAuthorization? = nil,
+        sendsRecordsOnly: Bool = false,
         externalIntegrations: ExternalIntegrationDailyRecordProviding? = nil,
         client: AgentDataIngestClient? = nil,
         materialize customMaterializer: Materializer? = nil,
         uploader customUploader: Uploader? = nil,
+        now: () -> Date = Date.init,
         onProgress: ProgressHandler? = nil
     ) async -> AgentDataGatewayExportResult {
         guard !dates.isEmpty else {
@@ -219,6 +239,12 @@ struct AgentDataGatewayExportRunner {
         let acceptedSnapshot = acceptedCapture.snapshot
         let externalIntegrations = acceptedCapture.providers
         let settings = acceptedSnapshot.makeAdvancedExportSettings()
+        if sendsRecordsOnly {
+            // myself.md stores records, not files: its format is fixed to the
+            // JSON daily documents, on this run's own copy of the settings.
+            settings.exportFormats = [.json]
+            settings.dailyNoteInjection.enabled = false
+        }
         // Fresh work still acquires its renderer through the ordinary folder engine;
         // recovered work retains the original frozen context/pin admission checks.
         settings.executionSleepCaptureContextIsFrozen = captureAuthorityWasFrozen
@@ -333,7 +359,8 @@ struct AgentDataGatewayExportRunner {
                     manifest: manifest,
                     artifactFileURL: artifactURL,
                     destination: destination,
-                    stagingDirectory: stagingDirectory
+                    stagingDirectory: stagingDirectory,
+                    authorization: authorization
                 )
             }
         }
@@ -398,6 +425,11 @@ struct AgentDataGatewayExportRunner {
         var outcomes: [AgentDataGatewayUploadSummary.ArtifactOutcome] = []
         outcomes.reserveCapacity(eligibleArtifacts.count)
         var wasCancelled = materialization.wasCancelled
+        var stopped = false
+        // A day that hasn't ended yet (a "today refresh" run) is a snapshot,
+        // not the full day: it goes up as a finalized partial so the gateway
+        // never promotes it over the final upload after midnight.
+        let todayOwnerDate = APIExportClient.dayString(from: now(), timeZone: calendarTimeZone)
         for (index, artifact) in eligibleArtifacts.enumerated() {
             if Task.isCancelled {
                 wasCancelled = true
@@ -406,7 +438,7 @@ struct AgentDataGatewayExportRunner {
             onProgress?(.uploading(processed: index, total: eligibleArtifacts.count))
             let manifest: AgentDataIngestManifest
             do {
-                manifest = try ingestManifest(for: artifact)
+                manifest = try ingestManifest(for: artifact, today: todayOwnerDate)
             } catch {
                 outcomes.append(outcome(
                     for: artifact,
@@ -416,8 +448,15 @@ struct AgentDataGatewayExportRunner {
                 ))
                 continue
             }
+            if stopped {
+                outcomes.append(outcome(for: artifact, result: .notAttempted))
+                continue
+            }
             let uploadOutcome = await uploader(manifest, artifact.url, bodySpool)
             outcomes.append(outcome(for: artifact, result: uploadOutcome.result))
+            // After a 401 or 403 every remaining artifact would be refused the
+            // same way (cloud-sharing-v1); stop sending and record the rest.
+            if case .stopped = uploadOutcome.result { stopped = true }
         }
         if !eligibleArtifacts.isEmpty {
             onProgress?(.uploading(
@@ -532,10 +571,17 @@ struct AgentDataGatewayExportRunner {
 
     /// Builds the v1 manifest over the EXACT staged bytes. `byte_count` and
     /// `sha256` are streamed from the file, so the manifest always describes
-    /// the bytes that will be sent. Apple daily artifacts are complete,
-    /// finalized snapshots of their exported day; the phone never emits an
+    /// the bytes that will be sent. A day that has ended is `complete`; a day
+    /// that hasn't (`today` or later, in the capture time zone) is a finalized
+    /// `partial` covering only its own date. The phone never emits an
     /// unfinalized partial on this surface.
-    private static func ingestManifest(for artifact: EligibleArtifact) throws -> AgentDataIngestManifest {
+    static func completeness(ownerDate: String, today: String) -> AgentDataIngestCompleteness {
+        // ISO yyyy-MM-dd strings order like the dates they name.
+        ownerDate >= today ? .partial(finalized: true, coveredOwnerDates: [ownerDate]) : .complete
+    }
+
+    private static func ingestManifest(for artifact: EligibleArtifact, today: String) throws -> AgentDataIngestManifest {
+        let completeness = completeness(ownerDate: artifact.ownerDate, today: today)
         switch artifact.family {
         case .healthDataDaily:
             let identity = try CanonicalDailyJSONStream.schemaIdentity(sourceURL: artifact.url)
@@ -551,7 +597,7 @@ struct AgentDataGatewayExportRunner {
                 physicalFormat: .json,
                 mediaType: "application/json",
                 artifactFileURL: artifact.url,
-                completeness: .complete
+                completeness: completeness
             )
         case .providerSidecar:
             return try AgentDataIngestManifestBuilder.manifest(
@@ -563,7 +609,7 @@ struct AgentDataGatewayExportRunner {
                 physicalFormat: .json,
                 mediaType: "application/json",
                 artifactFileURL: artifact.url,
-                completeness: .complete
+                completeness: completeness
             )
         }
     }
@@ -583,6 +629,17 @@ struct AgentDataGatewayExportRunner {
         calendarTimeZone: TimeZone
     ) -> ExportOrchestrator.ExportResult {
         var failureDescriptionByOwnerDate: [String: String] = [:]
+        // A signed-in endpoint's stop applies to the whole run: every unsent
+        // day carries the same fixable reason.
+        let stopReason: ExportFailureReason? = outcomes.lazy.compactMap { outcome -> ExportFailureReason? in
+            switch outcome.result {
+            case .stopped(.unauthorized): return .myselfMdSignedOut
+            case .stopped(.quotaExceeded): return .myselfMdStorageFull
+            case .stopped(.consentRequired): return .myselfMdConsentRequired
+            case .stopped(.historyLimit): return .myselfMdHistoryLimit
+            default: return nil
+            }
+        }.first
         for outcome in outcomes where !outcome.isAccepted {
             // First failure per day wins; the full per-artifact detail stays
             // in the upload summary.
@@ -606,7 +663,7 @@ struct AgentDataGatewayExportRunner {
                   }) else { continue }
             failedDateDetails.append(FailedDateDetail(
                 date: date,
-                reason: .unknown,
+                reason: stopReason ?? .unknown,
                 errorDetails: description
             ))
         }
@@ -681,4 +738,19 @@ private final class AgentDataGatewayStagingBookmarkResolver: BookmarkResolving {
     func createBookmarkData(for url: URL) throws -> Data { Data(url.path.utf8) }
     func startAccessing(_ url: URL) -> Bool { true }
     func stopAccessing(_ url: URL) {}
+}
+
+extension AutomationRunArtifactResult {
+    init(_ result: AgentDataIngestUploadOutcome.Result) {
+        switch result {
+        case .accepted: self = .accepted
+        case .rejected: self = .rejected
+        case .uploadFailed: self = .failed
+        case .stopped(.unauthorized): self = .unauthorized
+        case .stopped(.quotaExceeded): self = .quotaExceeded
+        case .stopped(.consentRequired): self = .consentRequired
+        case .stopped(.historyLimit): self = .historyLimit
+        case .notAttempted: self = .notAttempted
+        }
+    }
 }

@@ -180,8 +180,8 @@ object ScheduledExportPendingRequests {
                         }
                         // A retained Drive journal is replayed only by explicit recovery.
                         ExportTarget.GOOGLE_DRIVE -> request.driveOperationId == null
-                        // Gateway retries always capture fresh; no durable operation pinning yet.
-                        ExportTarget.AGENT_DATA_GATEWAY -> true
+                        // Gateway and myself.md retries always capture fresh; no durable operation pinning yet.
+                        ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> true
                     }
             }
             .map { it.date }
@@ -434,6 +434,6 @@ object ScheduledExportPendingRequests {
         when (this) {
             ExportTarget.API_ENDPOINT -> APIExportEndpoint.fingerprint(settings.apiEndpointUrl)
             ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.fingerprint(settings.agentDataGatewayUrl)
-            ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE -> null
+            ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE, ExportTarget.MYSELF_MD -> null
         }
 }

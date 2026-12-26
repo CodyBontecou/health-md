@@ -638,6 +638,7 @@ fun ExportScreen(
             ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
             ExportTarget.API_ENDPOINT -> R.string.export_preview_api_destination
             ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
+            ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
             ExportTarget.DEVICE_FOLDER -> R.string.export_preview_device_destination
         }
     )
@@ -657,6 +658,7 @@ fun ExportScreen(
                     ExportTarget.API_ENDPOINT -> R.string.export_preview_api_destination
                     ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
                     ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
+                    ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
                 }
             ),
             formatsPerDay = if (uiState.settings.exportMode == ExportMode.RAW_SNAPSHOT) 1 else uiState.exportFormats.size,
@@ -745,24 +747,10 @@ fun ExportScreen(
             }
             profileSelector?.invoke()
         } else if (onBack != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.back),
-                        tint = AppColors.textPrimary,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.export_now_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = AppColors.textPrimary,
-                )
-            }
+            com.healthmd.presentation.common.SubScreenTopBar(
+                title = stringResource(R.string.export_now_title),
+                onBack = onBack,
+            )
         } else {
         Spacer(modifier = Modifier.height(Spacing.md))
         }
@@ -863,7 +851,7 @@ fun ExportScreen(
                     when (uiState.selectedTarget) {
                         ExportTarget.DEVICE_FOLDER -> Icons.Outlined.Folder
                         ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> Icons.Outlined.UploadFile
-                        ExportTarget.GOOGLE_DRIVE -> Icons.Outlined.CloudUpload
+                        ExportTarget.GOOGLE_DRIVE, ExportTarget.MYSELF_MD -> Icons.Outlined.CloudUpload
                     },
                     contentDescription = null,
                     tint = if (destinationReady) AppColors.success else AppColors.textMuted,
@@ -1073,6 +1061,8 @@ fun ExportScreen(
                                 ExportTarget.GOOGLE_DRIVE -> showDriveSettings = true
                                 ExportTarget.API_ENDPOINT -> showAPISettings = true
                                 ExportTarget.AGENT_DATA_GATEWAY -> showGatewaySettings = true
+                                // Sign-in lives on the automation's Output page.
+                                ExportTarget.MYSELF_MD -> Unit
                             }
                         }
                     },
@@ -1426,6 +1416,16 @@ fun ExportScreen(
                                             )
                                         AgentDataArtifactOutcome.State.UPLOAD_FAILED ->
                                             stringResource(R.string.agent_data_gateway_outcome_upload_failed)
+                                        AgentDataArtifactOutcome.State.UNAUTHORIZED ->
+                                            stringResource(R.string.myselfmd_outcome_signed_out)
+                                        AgentDataArtifactOutcome.State.CONSENT_REQUIRED ->
+                                            stringResource(R.string.myselfmd_outcome_consent_required)
+                                        AgentDataArtifactOutcome.State.QUOTA_EXCEEDED ->
+                                            stringResource(R.string.myselfmd_outcome_storage_full)
+                                        AgentDataArtifactOutcome.State.HISTORY_LIMIT ->
+                                            stringResource(R.string.myselfmd_outcome_history_limit)
+                                        AgentDataArtifactOutcome.State.NOT_ATTEMPTED ->
+                                            stringResource(R.string.myselfmd_outcome_not_attempted)
                                     }
                                     Text(
                                         text = label,
@@ -1755,6 +1755,7 @@ private fun willWriteDestination(state: ExportUiState): String = when (state.sel
         ?: stringResource(R.string.export_target_api_json_unconfigured_subtitle)
     ExportTarget.AGENT_DATA_GATEWAY -> state.destinationLabel?.takeIf { state.agentDataGatewayConfigured }
         ?: stringResource(R.string.export_target_gateway_unconfigured_subtitle)
+    ExportTarget.MYSELF_MD -> stringResource(R.string.myselfmd_destination_label)
 }
 
 /** iOS's "Will write" line: "About 14 files · 7 days · daily notes updated". */
@@ -2296,6 +2297,10 @@ internal fun ExportFailureReason.localizedFailureLabel(): String =
         ExportFailureReason.RAW_UNSUPPORTED_PROVIDER -> stringResource(R.string.raw_snapshot_provider_unsupported)
         ExportFailureReason.RAW_PARTIAL -> stringResource(R.string.raw_snapshot_partial_label)
         ExportFailureReason.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_cancelled_label)
+        ExportFailureReason.MYSELFMD_SIGNED_OUT -> stringResource(R.string.myselfmd_failure_signed_out_label)
+        ExportFailureReason.MYSELFMD_STORAGE_FULL -> stringResource(R.string.myselfmd_failure_storage_full_label)
+        ExportFailureReason.MYSELFMD_CONSENT_REQUIRED -> stringResource(R.string.myselfmd_failure_consent_required_label)
+        ExportFailureReason.MYSELFMD_HISTORY_LIMIT -> stringResource(R.string.myselfmd_failure_history_limit_label)
         ExportFailureReason.UNKNOWN -> stringResource(R.string.export_failure_unknown_label)
     }
 
@@ -2313,6 +2318,10 @@ fun ExportFailureDiagnosticGroup.guidanceText(): String =
         ExportDiagnosticGuidance.HEALTH_CONNECT -> stringResource(R.string.export_guidance_health_connect)
         ExportDiagnosticGuidance.API_CONFIGURATION -> stringResource(R.string.export_guidance_api_configuration)
         ExportDiagnosticGuidance.GATEWAY_FORMAT -> stringResource(R.string.export_guidance_gateway_format)
+        ExportDiagnosticGuidance.MYSELFMD_SIGNED_OUT -> stringResource(R.string.myselfmd_guidance_signed_out)
+        ExportDiagnosticGuidance.MYSELFMD_STORAGE_FULL -> stringResource(R.string.myselfmd_guidance_storage_full)
+        ExportDiagnosticGuidance.MYSELFMD_CONSENT_REQUIRED -> stringResource(R.string.myselfmd_guidance_consent_required)
+        ExportDiagnosticGuidance.MYSELFMD_HISTORY_LIMIT -> stringResource(R.string.myselfmd_guidance_history_limit)
         ExportDiagnosticGuidance.NETWORK -> stringResource(R.string.export_guidance_network)
         ExportDiagnosticGuidance.API_REJECTED -> stringResource(R.string.export_guidance_api_rejected)
         ExportDiagnosticGuidance.RAW_PROVIDER -> stringResource(R.string.raw_snapshot_guidance_provider)

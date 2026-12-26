@@ -1454,6 +1454,8 @@ class SchedulingManager: ObservableObject {
                 ?? ExportTargetSelection.connectedMac.title
         case .googleDrive:
             return ExportTargetSelection.googleDrive.title
+        case .myselfMd:
+            return ExportTargetSelection.myselfMd.title
         }
     }
 
@@ -1581,7 +1583,7 @@ class SchedulingManager: ObservableObject {
                 calendarTimeZone: calendarTimeZone,
                 surface: .localVaultRangeWithoutSideEffects
             )
-        case .agentDataGateway:
+        case .agentDataGateway, .myselfMd:
             // The gateway materializes artifacts exactly as a folder
             // destination does over its staging root before uploading, so its
             // snapshot surface matches the local-folder range surface.
@@ -1639,7 +1641,8 @@ class SchedulingManager: ObservableObject {
         _ profile: ScheduledExportCoordinator.ScheduledProfileRequestContext
     ) async -> ExportSettingsSnapshot {
         guard profile.target == .localIPhoneFolder || profile.target == .apiEndpoint
-                || profile.target == .connectedMac || profile.target == .agentDataGateway else { return profile.settings }
+                || profile.target == .connectedMac || profile.target == .agentDataGateway
+                || profile.target == .myselfMd else { return profile.settings }
         let zone = profile.settings.calendarTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) ?? .current
         let context = AppleSleepCaptureContext.resolve(timeZone: zone,
             attribution: HealthKitManager.shared.sleepDayAttribution)
@@ -1793,6 +1796,7 @@ class SchedulingManager: ObservableObject {
         operationSnapshot?.sleepCaptureContext = context
         let result = await AppleSleepCaptureContext.pinned.withValue(context) {
             await runScheduledExportWithCaptureContext(dates: dates, target: target,
+                profileID: pending?.profileID ?? scheduledProfileStore.activeProfile?.id,
                 settingsSnapshot: operationSnapshot, originalRequestedDates: originalRequestedDates,
                 originalCalendarTimeZoneIdentifier: originalCalendarTimeZoneIdentifier,
                 quotaJobID: quotaJobID, notificationOperationID: notificationOperationID,
@@ -1820,6 +1824,7 @@ class SchedulingManager: ObservableObject {
     @MainActor
     private func runScheduledExportWithCaptureContext(
         dates: [Date], target: ExportTargetSelection,
+        profileID: UUID?,
         settingsSnapshot: ExportSettingsSnapshot?, originalRequestedDates: [Date]?,
         originalCalendarTimeZoneIdentifier: String?, quotaJobID: UUID?,
         notificationOperationID: UUID?,
@@ -1900,6 +1905,13 @@ class SchedulingManager: ObservableObject {
             case .agentDataGateway:
                 result = await performBackgroundAgentDataGatewayExport(
                     dates: dates,
+                    settingsSnapshot: settingsSnapshot,
+                    notificationOperationID: notificationOperationID
+                )
+            case .myselfMd:
+                result = await performBackgroundMyselfMdExport(
+                    dates: dates,
+                    profileID: profileID,
                     settingsSnapshot: settingsSnapshot,
                     notificationOperationID: notificationOperationID
                 )
@@ -2067,6 +2079,49 @@ class SchedulingManager: ObservableObject {
                         processedDays: processed,
                         totalDays: total,
                         message: "Uploading artifacts to the Agent Data gateway…"
+                    )
+                }
+            }
+        )
+        return outcome.export
+    }
+
+    @MainActor
+    private func performBackgroundMyselfMdExport(
+        dates: [Date],
+        profileID: UUID?,
+        settingsSnapshot: ExportSettingsSnapshot?,
+        notificationOperationID: UUID?
+    ) async -> ExportOrchestrator.ExportResult {
+        let settings = settingsSnapshot?.makeAdvancedExportSettings() ?? AdvancedExportSettings()
+        let externalIntegrations: ExternalIntegrationDailyRecordProviding? = ConnectedAppsFeature.isEnabled
+            ? scheduledExternalIntegrations
+            : nil
+        logger.info("Starting scheduled myself.md export")
+        let outcome = await MyselfMdExportRunner.export(
+            dates: dates,
+            profileID: profileID,
+            trigger: .scheduled,
+            healthKitManager: HealthKitManager.shared,
+            settings: settings,
+            externalIntegrations: externalIntegrations,
+            onProgress: { [weak self] phase in
+                switch phase {
+                case .materializing(_, let processed, let total):
+                    self?.updateNotificationExportActivity(
+                        operationID: notificationOperationID,
+                        phase: .capturing,
+                        processedDays: processed,
+                        totalDays: total,
+                        message: "Preparing records for myself.md…"
+                    )
+                case .uploading(let processed, let total):
+                    self?.updateNotificationExportActivity(
+                        operationID: notificationOperationID,
+                        phase: .transferring,
+                        processedDays: processed,
+                        totalDays: total,
+                        message: "Sending records to myself.md…"
                     )
                 }
             }
