@@ -31,7 +31,7 @@ function fields(body, required) {
 }
 
 /** Bearer-only fixed-path API; no cookies, CORS, health payloads, URLs or identities in logs. */
-export function createHandler(service, { operatorToken, operatorTokens=[operatorToken], surface="all", limiter=new RequestLimiter() }) {
+export function createHandler(service, { operatorToken, operatorTokens=[operatorToken], surface="all", limiter=new RequestLimiter(), clinicWeb=null, clinicWebOrigin=null }) {
   if(!operatorTokens.length || operatorTokens.some(token=>typeof token!=="string" || !/^[A-Za-z0-9_-]{32,128}$/.test(token)))throw new Error("Operator credentials required");
   return async (request, {clientIdentity="local"}={}) => {
     try {
@@ -41,9 +41,14 @@ export function createHandler(service, { operatorToken, operatorTokens=[operator
         if(url.pathname==='/readyz')service.db.prepare('SELECT 1').get();
         return response({ok:true});
       }
-      if(request.headers.has('origin'))return response({error:'native_client_required'},403);
+      // The clinic pages are served by the control surface only, and call admin routes from that same origin.
+      if(clinicWeb && surface!=='public' && request.method==='GET' && !url.search && clinicWeb.has(url.pathname))
+        return clinicWeb.serve(url.pathname);
+      const fromClinicWeb=clinicWebOrigin && surface!=='public' && url.pathname.startsWith('/v1/admin/') &&
+        request.headers.get('origin')===clinicWebOrigin;
+      if(request.headers.has('origin') && !fromClinicWeb)return response({error:'native_client_required'},403);
       if(url.search || request.method!=='POST')return response({error:'not_found'},404);
-      const known=new Set(['/v2/invitations/redeem','/v1/sponsorship/refresh','/v1/sponsorship/disconnect',
+      const known=new Set(['/v2/invitations/redeem','/v2/invitations/preview','/v1/admin/clinic','/v1/admin/policy','/v1/admin/invitations/list','/v1/sponsorship/refresh','/v1/sponsorship/disconnect',
         '/v1/admin/invitations','/v1/admin/revoke','/v1/operator/clinics','/v1/operator/activate','/v1/operator/suspend','/v1/operator/rotate-admin','/v1/operator/erase','/v1/admin/memberships']);
       const control=url.pathname.startsWith('/v1/operator/')||url.pathname.startsWith('/v1/admin/');
       if((surface==='public'&&control)||(surface==='control'&&!control))return response({error:'not_found'},404);
@@ -68,6 +73,14 @@ export function createHandler(service, { operatorToken, operatorTokens=[operator
           fields(body,['after']);return response(service.memberships(bearer,body.after));
         case '/v1/admin/invitations':
           fields(body,[]);return response(service.createInvitation(bearer),201);
+        case '/v1/admin/clinic':
+          fields(body,[]);return response(service.clinicSummary(bearer));
+        case '/v1/admin/policy':
+          fields(body,['policy']);return response(service.setPolicy(bearer,body.policy));
+        case '/v1/admin/invitations/list':
+          fields(body,[]);return response(service.invitations(bearer));
+        case '/v2/invitations/preview':
+          fields(body,['invitationCode']);return response(service.preview(body));
         case '/v1/admin/revoke':
           fields(body,['sponsorshipID']);service.revoke(bearer,body.sponsorshipID);return response({ok:true});
         case '/v2/invitations/redeem':

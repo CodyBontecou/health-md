@@ -1,0 +1,151 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, createPublicKey, verify } from 'node:crypto';
+import { LicensingService } from '../src/service.mjs';
+import { createHandler } from '../src/http.mjs';
+import { loadClinicWeb } from '../src/clinic-web.mjs';
+import { createFlyIngress } from '../src/fly-ingress.mjs';
+
+const DAY = 86_400_000, HOUR = 3_600_000;
+const POLICY = { data: ['steps', 'sleep'], sendAt: '07:00', patientMayChange: false, refreshRequests: true, locale: 'pt-BR' };
+function setup(start = 10 * DAY) {
+  const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const privateKey = keys.privateKey.export({ type: 'pkcs8', format: 'pem' });
+  let now = start;
+  const service = new LicensingService({ databasePath: ':memory:', privateKey, keyID: 'test', issuer: 'https://licensing.healthmd.example', now: () => now });
+  const clinic = service.provisionClinic({ name: 'Fictional clinic', endpoint: 'https://intake.clinic.example/upload', paidThroughMilliseconds: start + 100 * DAY });
+  return { service, clinic, privateKey, setNow: v => { now = v; }, now: () => now };
+}
+const secret = c => c.repeat(43);
+function verifyPolicy(token, privateKey) {
+  const parts = token.split('.');
+  assert.equal(parts[0], 'p1');
+  assert.equal(verify('sha256', Buffer.from(parts.slice(0, 3).join('.')), { key: createPublicKey(privateKey), dsaEncoding: 'ieee-p1363' }, Buffer.from(parts[3], 'base64url')), true);
+  return JSON.parse(Buffer.from(parts[2], 'base64url'));
+}
+
+test('preview shows the clinic and its signed policy without creating a membership', () => {
+  const { service, clinic, privateKey } = setup();
+  try {
+    const { invitationCode, handle, link } = service.createInvitation(clinic.adminToken);
+    assert.match(handle, /^[A-HJ-NP-TV-Z2-9]{4}-[A-HJ-NP-TV-Z2-9]{4}$/);
+    assert.equal(link, `https://healthmd.app/c/${invitationCode}`);
+    assert.equal(service.preview({ invitationCode }).policy, undefined, 'no policy until the clinic sets one');
+    service.setPolicy(clinic.adminToken, POLICY);
+    const preview = service.preview({ invitationCode });
+    assert.equal(preview.clinicName, 'Fictional clinic');
+    const claims = verifyPolicy(preview.policy, privateKey);
+    assert.deepEqual(Object.keys(claims).sort(), ['audience', 'clinicID', 'data', 'destinationID', 'issuer', 'locale', 'patientMayChange', 'policyVersion', 'refreshRequests', 'sendAt']);
+    assert.equal(claims.audience, 'healthmd-clinic-policy');
+    assert.deepEqual(claims.data, ['sleep', 'steps'], 'canonical order');
+    assert.equal(claims.policyVersion, 2);
+    assert.equal(service.db.prepare('SELECT COUNT(*) AS n FROM sponsorships').get().n, 0);
+  } finally { service.close(); }
+});
+
+test('preview tells used and expired links apart; a suspended clinic reads as unavailable', () => {
+  const { service, clinic, setNow, now } = setup();
+  try {
+    const used = service.createInvitation(clinic.adminToken);
+    service.redeem({ invitationCode: used.invitationCode, installationID: 'fictional-installation', enrollmentSecret: secret('a') });
+    assert.throws(() => service.preview({ invitationCode: used.invitationCode }), /invitation_used/);
+    const old = service.createInvitation(clinic.adminToken);
+    setNow(now() + DAY + 1);
+    assert.throws(() => service.preview({ invitationCode: old.invitationCode }), /invitation_unavailable/);
+    assert.throws(() => service.preview({ invitationCode: 'x'.repeat(43) }), /invitation_unavailable/);
+    const fresh = service.createInvitation(clinic.adminToken);
+    service.suspendClinic(clinic.clinicID);
+    assert.throws(() => service.preview({ invitationCode: fresh.invitationCode }), /sponsorship_inactive/);
+  } finally { service.close(); }
+});
+
+test('redeem and refresh carry a policy bound to the grant; a change bumps the version', () => {
+  const { service, clinic, privateKey } = setup();
+  try {
+    service.setPolicy(clinic.adminToken, POLICY);
+    const { invitationCode } = service.createInvitation(clinic.adminToken);
+    const reply = service.redeem({ invitationCode, installationID: 'fictional-installation', enrollmentSecret: secret('b') });
+    const grant = JSON.parse(Buffer.from(reply.grant.split('.')[2], 'base64url'));
+    const policy = verifyPolicy(reply.policy, privateKey);
+    for (const k of ['clinicID', 'destinationID', 'policyVersion']) assert.equal(policy[k], grant[k]);
+    assert.equal(service.setPolicy(clinic.adminToken, POLICY).changed, false, 'same policy keeps the version');
+    const changed = service.setPolicy(clinic.adminToken, { ...POLICY, data: ['steps', 'sleep', 'workouts'] });
+    assert.equal(changed.policyVersion, 3);
+    const refreshed = service.refresh({ refreshToken: secret('b'), installationID: 'fictional-installation' });
+    assert.equal(JSON.parse(Buffer.from(refreshed.grant.split('.')[2], 'base64url')).policyVersion, 3);
+    assert.equal(verifyPolicy(refreshed.policy, privateKey).policyVersion, 3);
+  } finally { service.close(); }
+});
+
+test('policy validation rejects anything outside the contract', () => {
+  const { service, clinic } = setup();
+  try {
+    for (const bad of [null, [], { ...POLICY, extra: 1 }, { ...POLICY, data: [] }, { ...POLICY, data: ['blood_glucose'] },
+      { ...POLICY, data: ['steps', 'steps'] }, { ...POLICY, sendAt: '7:00' }, { ...POLICY, sendAt: '24:00' },
+      { ...POLICY, patientMayChange: 'yes' }, { ...POLICY, locale: 'fr' }]) {
+      assert.throws(() => service.setPolicy(clinic.adminToken, bad), /invalid_request/, JSON.stringify(bad));
+    }
+  } finally { service.close(); }
+});
+
+test('memberships show handle, status and the hour last seen; invitations list waiting and expired', () => {
+  const { service, clinic, setNow, now } = setup();
+  try {
+    const start = now();
+    const make = c => { const inv = service.createInvitation(clinic.adminToken); return { inv, ...service.redeem({ invitationCode: inv.invitationCode, installationID: `fictional-${c}`.padEnd(16, 'x'), enrollmentSecret: secret(c) }) }; };
+    const a = make('a'), b = make('b'), c = make('c'), d = make('d');
+    setNow(start + 5 * DAY + 25 * 60_000);
+    service.refresh({ refreshToken: secret('a'), installationID: 'fictional-a'.padEnd(16, 'x') });
+    service.disconnect({ refreshToken: secret('c'), installationID: 'fictional-c'.padEnd(16, 'x') });
+    service.revoke(clinic.adminToken, d.sponsorshipID);
+    const rows = Object.fromEntries(service.memberships(clinic.adminToken).memberships.map(m => [m.sponsorshipID, m]));
+    assert.equal(rows[a.sponsorshipID].status, 'connected');
+    assert.equal(rows[a.sponsorshipID].handle, a.inv.handle);
+    assert.equal(rows[a.sponsorshipID].lastSeenHour % HOUR, 0);
+    assert.equal(rows[a.sponsorshipID].lastSeenHour, start + 5 * DAY);
+    assert.equal(rows[b.sponsorshipID].status, 'not_checking_in');
+    assert.equal(rows[c.sponsorshipID].status, 'left');
+    assert.equal(rows[d.sponsorshipID].status, 'removed');
+    service.createInvitation(clinic.adminToken);
+    setNow(now() - 2 * DAY); service.createInvitation(clinic.adminToken); setNow(start + 5 * DAY + 25 * 60_000);
+    const list = service.invitations(clinic.adminToken).invitations.map(x => x.status).sort();
+    assert.deepEqual(list, ['expired', 'waiting']);
+    const summary = service.clinicSummary(clinic.adminToken);
+    assert.equal(summary.connectedCount, 2);
+    assert.equal(JSON.stringify(summary).includes('fictional-a'), false, 'installation IDs never reach the clinic');
+  } finally { service.close(); }
+});
+
+test('clinic pages are control-only, CSP-locked, and only their own origin may call admin routes', async () => {
+  const { service, clinic } = setup();
+  const operatorTokens = ['o'.repeat(43)];
+  const origin = 'http://127.0.0.1:8793';
+  try {
+    const control = createHandler(service, { operatorTokens, surface: 'control', clinicWeb: loadClinicWeb(), clinicWebOrigin: origin });
+    const pub = createHandler(service, { operatorTokens, surface: 'public', clinicWeb: loadClinicWeb(), clinicWebOrigin: origin });
+    const page = await control(new Request('http://localhost/clinic/'));
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+    assert.equal((await pub(new Request('http://localhost/clinic/'))).status, 404);
+    const call = (handler, o) => handler(new Request('http://localhost/v1/admin/clinic', { method: 'POST', body: '{}',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${clinic.adminToken}`, ...(o ? { Origin: o } : {}) } }));
+    assert.equal((await call(control, origin)).status, 200);
+    assert.equal((await call(control, 'https://evil.example')).status, 403);
+    assert.equal((await call(pub, origin)).status, 403);
+    assert.equal((await call(pub)).status, 404);
+    const preview = await pub(new Request('http://localhost/v2/invitations/preview', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ invitationCode: 'x'.repeat(43) }) }));
+    assert.equal(preview.status, 403);
+  } finally { service.close(); }
+});
+
+test('the public ingress forwards preview but no admin route', async () => {
+  const ingress = createFlyIngress({ issuer: 'https://licensing.healthmd.example/', ingressKey: 'i'.repeat(43), backendPort: 1 });
+  await new Promise(r => ingress.listen(0, '127.0.0.1', r));
+  try {
+    const port = ingress.address().port;
+    const post = path => fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+    assert.equal((await post('/v1/admin/clinic')).status, 404);
+    assert.equal((await post('/v2/invitations/preview')).status, 403, 'known patient route, refused only for the missing Fly client IP');
+  } finally { ingress.close(); }
+});
