@@ -174,6 +174,8 @@ data class ExportUiState(
             ExportTarget.API_ENDPOINT -> if (settings.exportMode == ExportMode.RAW_SNAPSHOT) rawApiEndpointConfigured else apiEndpointConfigured
             ExportTarget.GOOGLE_DRIVE -> googleDriveConfigurationAvailable && googleDriveDestinationId != null
             ExportTarget.AGENT_DATA_GATEWAY -> agentDataGatewayConfigured
+            // Signed out and storage full surface as failed runs with a fix, never a disabled button.
+            ExportTarget.MYSELF_MD -> true
         }
 
     val destinationLabel: String?
@@ -182,8 +184,11 @@ data class ExportUiState(
             ExportTarget.API_ENDPOINT -> APIExportEndpoint.displayName(settings.apiEndpointUrl)
             ExportTarget.GOOGLE_DRIVE -> googleDriveDestinationLabel
             ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.displayName(settings.agentDataGatewayUrl)
+            ExportTarget.MYSELF_MD -> MYSELF_MD_LABEL
         }
 }
+
+private const val MYSELF_MD_LABEL = "myself.md"
 
 @HiltViewModel
 class ExportViewModel @Inject constructor(
@@ -198,6 +203,7 @@ class ExportViewModel @Inject constructor(
     private val fileExportManager: FileExportManager,
     private val apiEndpointExportRunner: APIEndpointExportRunner? = null,
     private val agentDataGatewayExportRunner: AgentDataGatewayExportRunner? = null,
+    private val myselfMdExportRunner: com.healthmd.data.myselfmd.MyselfMdExportRunner? = null,
     private val rawSnapshotExportRunner: RawSnapshotService? = null,
     private val apiCredentialStore: APIExportCredentialStore? = null,
     private val exportScheduler: ExportScheduler? = null,
@@ -555,6 +561,7 @@ class ExportViewModel @Inject constructor(
                 rawProviderSupported = currentState.rawProviderSupported,
                 rawSelectionReady = currentState.rawSelectionReady,
                 agentDataGatewayConfigured = currentState.agentDataGatewayConfigured,
+                myselfMdConnected = true,
                 // Without this a Drive target was never ready and manual Drive export was a no-op.
                 googleDriveReady = currentState.googleDriveConfigurationAvailable && currentState.googleDriveDestinationId != null,
             )) return
@@ -653,7 +660,23 @@ class ExportViewModel @Inject constructor(
         val googleDriveOperationId = if (settings.exportTarget == ExportTarget.GOOGLE_DRIVE) {
             java.util.UUID.randomUUID().toString()
         } else null
-        val result = if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
+        val result = if (settings.exportTarget == ExportTarget.MYSELF_MD) {
+            // myself.md stores records, so it takes the records path in every export mode, for
+            // the active automation (its connection and Recent runs belong to that automation).
+            myselfMdExportRunner?.exportDates(
+                dates = dates,
+                settings = settings,
+                profileId = exportProfileRepository.getActiveProfile()
+                    ?.takeIf { it.target == ExportTarget.MYSELF_MD }?.id,
+                trigger = com.healthmd.domain.automationrun.AutomationRun.Trigger.MANUAL,
+                onProgress = progress,
+            ) ?: ExportResult(
+                successCount = 0,
+                totalCount = dates.size,
+                failedDateDetails = dates.map { FailedDateDetail(it, ExportFailureReason.MYSELFMD_SIGNED_OUT) },
+                target = ExportTarget.MYSELF_MD,
+            )
+        } else if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
             _uiState.update { it.copy(exportProgress = 0, exportTotal = 1, exportProgressDate = _uiState.value.startDate) }
             // Manual export runs are interactive: Health Connect may show per-session exercise
             // route consent prompts for third-party sessions during the read.
@@ -741,6 +764,7 @@ class ExportViewModel @Inject constructor(
                     ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(settings.apiEndpointUrl)
                     ExportTarget.GOOGLE_DRIVE -> _uiState.value.googleDriveDestinationLabel
                     ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.redactedDescription(settings.agentDataGatewayUrl)
+                    ExportTarget.MYSELF_MD -> MYSELF_MD_LABEL
                 },
                 fileCount = when (settings.exportTarget) {
                     ExportTarget.DEVICE_FOLDER -> if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
@@ -749,7 +773,7 @@ class ExportViewModel @Inject constructor(
                         estimatedFileCount(presentationResult.successCount, settings)
                     }
                     ExportTarget.GOOGLE_DRIVE -> presentationResult.artifactCount
-                    ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0
+                    ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> 0
                 },
                 warningSummary = null,
                 exportMode = presentationResult.exportMode,
@@ -920,7 +944,7 @@ class ExportViewModel @Inject constructor(
                         )
                     }
                 }
-                val preview = if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
+                val preview = if (settings.exportMode == ExportMode.RAW_SNAPSHOT && settings.exportTarget != ExportTarget.MYSELF_MD) {
                     _uiState.update {
                         it.copy(
                             exportProgress = 0,
@@ -967,7 +991,7 @@ class ExportViewModel @Inject constructor(
                     // Renderer preview is destination-neutral and performs no Drive request.
                     ExportTarget.GOOGLE_DRIVE -> ExportOrchestrator(healthRepository, exportRepository)
                         .previewDates(dates, settings, onProgress = progress)
-                    ExportTarget.AGENT_DATA_GATEWAY -> agentDataGatewayExportRunner?.previewDates(
+                    ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> agentDataGatewayExportRunner?.previewDates(
                         dates = dates,
                         settings = settings,
                         onProgress = progress,

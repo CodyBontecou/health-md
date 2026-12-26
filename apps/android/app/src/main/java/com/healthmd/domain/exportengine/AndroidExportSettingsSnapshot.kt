@@ -548,7 +548,8 @@ object AndroidExportSettingsSnapshotCodec {
         }
 
         when (snapshot.scheduledExportTarget) {
-            ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE ->
+            // myself.md carries no endpoint identity: its credential is bound per automation.
+            ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE, ExportTarget.MYSELF_MD ->
                 if (snapshot.apiEndpointIdentitySha256 != null) return false
             ExportTarget.API_ENDPOINT -> if (!snapshot.apiEndpointIdentitySha256.isLowercaseSha256()) return false
             ExportTarget.AGENT_DATA_GATEWAY -> {

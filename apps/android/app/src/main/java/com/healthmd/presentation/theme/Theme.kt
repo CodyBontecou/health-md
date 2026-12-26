@@ -100,7 +100,10 @@ fun HealthMdTheme(
     val colors = if (darkTheme) GeistDarkColors else GeistLightColors
     val colorScheme = if (darkTheme) HealthMdDarkScheme else HealthMdLightScheme
 
-    CompositionLocalProvider(LocalGeistColors provides colors) {
+    CompositionLocalProvider(
+        LocalGeistColors provides colors,
+        LocalGlassPalette provides if (darkTheme) GlassPalette.dark else GlassPalette.light,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

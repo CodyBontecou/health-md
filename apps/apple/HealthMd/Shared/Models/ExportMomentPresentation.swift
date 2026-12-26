@@ -56,6 +56,17 @@ struct ExportMomentProgress: Equatable {
     }
 }
 
+/// Run now's progress text for myself.md, in the local exporter's
+/// "Exporting yyyy-MM-dd... (done/total)" form so the export moment shows the
+/// day being sent and the count, history days included. Health-free.
+enum MyselfMdProgressMessage {
+    static func text(day: String?, processed: Int, total: Int) -> String {
+        let total = max(total, 1)
+        let done = min(max(processed, 0), total)
+        return "Exporting \(day ?? "records")... (\(done)/\(total))"
+    }
+}
+
 /// The done line under the crystal: "Oct 24 – 30 · 14 files · daily notes updated".
 enum ExportMomentSummary {
     static func title(_ entry: ExportHistoryEntry) -> String {
