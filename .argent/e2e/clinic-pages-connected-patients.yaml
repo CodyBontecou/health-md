@@ -88,6 +88,10 @@ steps:
   - tap:
       text: No, keep them fixed
       role: input
+  - scroll-to:
+      target:
+        id: save-setup
+      direction: down
   - tap:
       id: save-setup
   - await:

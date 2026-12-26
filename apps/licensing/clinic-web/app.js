@@ -128,6 +128,7 @@ function confirmRemove(m) {
 function alertBanner(text) {
   const main = document.querySelector('main');
   main?.prepend(h('div', { className: 'banner bad', role: 'alert' }, text));
+  window.scrollTo(0, 0);
 }
 
 async function patientsPage() {
@@ -188,8 +189,8 @@ async function setupPage(saved) {
     const returnURL = String(fd.get('returnURL') || '').trim();
     if (returnURL) policy.returnURL = returnURL;
     if (!policy.data.length) return alertBanner('Choose at least one kind of data.');
-    try { const r = await api('/v1/admin/policy', { policy }); app.replaceChildren(await setupPage(r.changed ? 'changed' : 'same')); }
-    catch (err) { if (err instanceof SignedOut) return route(); alertBanner('Could not save. Check the time and try again.'); }
+    try { const r = await api('/v1/admin/policy', { policy }); app.replaceChildren(await setupPage(r.changed ? 'changed' : 'same')); window.scrollTo(0, 0); }
+    catch (err) { if (err instanceof SignedOut) return route(); alertBanner('Could not save. Check the time and the link back to your clinic, then try again.'); }
   } },
   h('div', { className: 'grid' },
     h('section', { className: 'card', 'aria-labelledby': 'dest' }, h('h2', { id: 'dest' }, 'Where data goes'),
