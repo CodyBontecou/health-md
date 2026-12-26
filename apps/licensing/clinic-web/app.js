@@ -185,6 +185,8 @@ async function setupPage(saved) {
     const fd = new FormData(form);
     const policy = { data: fd.getAll('data'), sendAt: fd.get('sendAt'), patientMayChange: fd.get('change') === 'yes',
       refreshRequests: fd.get('refresh') === 'on', locale: fd.get('locale') };
+    const returnURL = String(fd.get('returnURL') || '').trim();
+    if (returnURL) policy.returnURL = returnURL;
     if (!policy.data.length) return alertBanner('Choose at least one kind of data.');
     try { const r = await api('/v1/admin/policy', { policy }); app.replaceChildren(await setupPage(r.changed ? 'changed' : 'same')); }
     catch (err) { if (err instanceof SignedOut) return route(); alertBanner('Could not save. Check the time and try again.'); }
@@ -208,6 +210,9 @@ async function setupPage(saved) {
           h('span', {}, h('b', {}, 'No, keep them fixed'), h('span', {}, 'Patients see "Managed by your clinic". They can still turn sharing off.'))),
         h('label', { className: 'radio' }, h('input', { type: 'radio', name: 'change', value: 'yes', checked: p.patientMayChange }),
           h('span', {}, h('b', {}, 'Yes, they can turn types off and change the time'), h('span', {}, 'They can never add data or change where it goes.'))))),
+    h('section', { className: 'card', 'aria-labelledby': 'rl' }, h('h2', { id: 'rl' }, 'Link back to your clinic (optional)'),
+      h('input', { type: 'url', name: 'returnURL', value: p.returnURL ?? '', placeholder: 'https://', 'data-testid': 'return-url', 'aria-describedby': 'rl-note' }),
+      h('p', { className: 'note', id: 'rl-note' }, 'After joining, patients see "Back to ' + clinic.clinicName + '" and this page opens. Must start with https://.')),
     h('section', { className: 'card', 'aria-labelledby': 'rf' }, h('h2', { id: 'rf' }, 'Fresh data on request'),
       h('label', { className: 'check', style: 'border:0' }, h('input', { type: 'checkbox', name: 'refresh', checked: p.refreshRequests }), h('span', {}, 'Let your app ask phones for the latest data')),
       h('p', { className: 'note' }, 'Patients choose whether to allow it. Android phones can send in the background; iPhones show a notification and send when the patient taps it.'),
