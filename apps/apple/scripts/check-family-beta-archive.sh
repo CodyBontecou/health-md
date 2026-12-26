@@ -6,11 +6,11 @@
 # Fails unless:
 # - the app reports the family-beta version train (4.90.x), never a train the
 #   weekly App Store release uses (4.1.x and up on main);
-# - the app binary is a Release build that can only talk to production myself.md:
+# - the app binary is a Release build that can only talk to production Health.md Cloud:
 #   the Debug-only server override (MYSELFMD_SERVER) and the UI-test scenarios
 #   are compiled out, the myself.md staging Worker host is absent (Health.md's own
 #   production Workers also live on costream.workers.dev, so only that host is
-#   checked), and https://myself.md is present.
+#   checked), and https://cloud.healthmd.app (the Health.md Cloud host) is present.
 # Reads only the archive; changes nothing.
 set -euo pipefail
 
@@ -46,6 +46,6 @@ for forbidden in MYSELFMD_SERVER UITEST_MYSELFMD_SCENARIO myself-md-staging heal
     fail "app binary contains '$forbidden': not a production-only Release build"
   fi
 done
-grep -qF "https://myself.md" <<<"$STRINGS" || fail "app binary lacks https://myself.md"
+grep -qF "https://cloud.healthmd.app" <<<"$STRINGS" || fail "app binary lacks https://cloud.healthmd.app"
 
-echo "OK: $BUNDLE $VERSION ($BUILD), Release, production myself.md only"
+echo "OK: $BUNDLE $VERSION ($BUILD), Release, production Health.md Cloud (cloud.healthmd.app) only"
