@@ -1,4 +1,4 @@
-"""Executable myself.md Cloud sharing v1 proposal semantics.
+"""Executable Health.md Cloud sharing v1 proposal semantics.
 
 NOT a server, store, HTTP handler or authorization service. This module states,
 as code, which records a viewer may read from another person's store (shared

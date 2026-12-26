@@ -127,7 +127,7 @@ def validate(record):
     if outcome not in OUTCOMES or need("fix") != FIX_BY_OUTCOME[outcome]:
         raise ValueError("outcome/fix")
     if outcome in STOPPED_OUTCOMES and record["destination"] != "myself_md":
-        raise ValueError("myself.md outcome on another destination")
+        raise ValueError("Health.md Cloud outcome on another destination")
 
     def count(key):
         value = need(key)
@@ -200,7 +200,7 @@ def title(record):
         return "Sent %d of %d days" % (sent, sent + record["unsent_day_count"])
     return {
         "storage_full": "Storage full",
-        "signed_out": "Signed out of myself.md",
+        "signed_out": "Signed out of Health.md Cloud",
         "consent_required": "Waiting for a parent or guardian",
         "history_limit": "Older than your history limit",
         "failed": "Didn't send",
