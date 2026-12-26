@@ -19,7 +19,7 @@ struct GlassMyselfMdConnectSheet: View {
     @State private var errorText: String?
     @State private var needsGuardian = false
 
-    static let privacyURL = URL(string: "https://myself.md/privacy")!
+    static let privacyURL = URL(string: "https://healthmd.app/privacy-policy.html")!
     private static let logger = Logger(subsystem: "com.codybontecou.healthmd", category: "MyselfMd")
 
     var body: some View {
@@ -27,7 +27,7 @@ struct GlassMyselfMdConnectSheet: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Health.md sends records to your own myself.md account after each run. Explore your history on the web, next to your screen time and places.")
+                    Text("Health.md sends records to your own Health.md Cloud account after each run. Explore your history on the web, next to your screen time and places.")
                         .glassScaledFont(15, relativeTo: .subheadline)
                         .foregroundStyle(palette.sec)
                         .fixedSize(horizontal: false, vertical: true)
@@ -35,11 +35,11 @@ struct GlassMyselfMdConnectSheet: View {
                     GlassPanel {
                         point("lock.fill",
                               String(localized: "Encrypted at rest"),
-                              String(localized: "myself.md can read your data so it can run your agents and weekly insights."))
+                              String(localized: "Health.md Cloud can read your data so it can run your agents and weekly insights."))
                         GlassRowDivider()
                         point("person.crop.circle.badge.checkmark",
                               String(localized: "Shared with nobody"),
-                              String(localized: "until you choose who on myself.md: a person, or your whole family."))
+                              String(localized: "until you choose who on Health.md Cloud: a person, or your whole family."))
                         GlassRowDivider()
                         point("eye.slash.fill",
                               String(localized: "Sensitive data stays private"),
@@ -71,7 +71,7 @@ struct GlassMyselfMdConnectSheet: View {
                         .foregroundStyle(palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Button(String(localized: "How myself.md handles your data")) { openURL(Self.privacyURL) }
+                    Button(String(localized: "How Health.md Cloud handles your data")) { openURL(Self.privacyURL) }
                         .glassFont(.rowSubtitle)
                         .foregroundStyle(palette.accent)
                         .buttonStyle(.plain)
@@ -91,7 +91,7 @@ struct GlassMyselfMdConnectSheet: View {
         HStack(spacing: 8) {
             cancelButton
             Spacer(minLength: 0)
-            Text("Connect to myself.md")
+            Text("Connect to Health.md Cloud")
                 .glassScaledFont(17, weight: .bold, relativeTo: .headline)
                 .foregroundStyle(palette.text)
                 .accessibilityAddTraits(.isHeader)
@@ -175,7 +175,7 @@ struct GlassMyselfMdConnectSheet: View {
             // The error's type and code only: never tokens, credentials or account details.
             let kind: String = (error as? MyselfMdAPIError).map { String(describing: $0) }
                 ?? "\(type(of: error)) \((error as NSError).code)"
-            Self.logger.error("myself.md connect failed: \(kind, privacy: .public)")
+            Self.logger.error("Health.md Cloud connect failed: \(kind, privacy: .public)")
             needsGuardian = (error as? MyselfMdAPIError) == .guardianConsentRequired
             errorText = (error as? MyselfMdAPIError)?.errorDescription
                 ?? MyselfMdAPIError.signInFailed.errorDescription

@@ -10,7 +10,7 @@ import Foundation
 // `AgentDataIngestClient` with the v1 wire format unchanged.
 
 nonisolated enum MyselfMdService {
-    static let productionServer = URL(string: "https://myself.md")!
+    static let productionServer = URL(string: "https://cloud.healthmd.app")!
     /// The myself.md server this build talks to. Release builds always use
     /// production. Debug builds can use another server (the synthetic staging
     /// Worker, myself.md `docs/cloud/staging.md`) with `MYSELFMD_SERVER=<https
@@ -180,19 +180,19 @@ nonisolated enum MyselfMdAPIError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .purchaseRequired:
-            return String(localized: "myself.md needs a Health.md subscription or Lifetime purchase on this Apple Account.", comment: "myself.md connect error: no qualifying purchase")
+            return String(localized: "Health.md Cloud needs a Health.md subscription or Lifetime purchase on this Apple Account.", comment: "Health.md Cloud connect error: no qualifying purchase")
         case .signedOut:
-            return String(localized: "You're signed out of myself.md. Sign in again to keep sending.", comment: "myself.md error: credential no longer valid")
+            return String(localized: "You're signed out of Health.md Cloud. Sign in again to keep sending.", comment: "Health.md Cloud error: credential no longer valid")
         case .signInFailed:
-            return String(localized: "Signing in to myself.md didn't finish. Try again.", comment: "myself.md error: OAuth sign-in failed")
+            return String(localized: "Signing in to Health.md Cloud didn't finish. Try again.", comment: "Health.md Cloud error: OAuth sign-in failed")
         case .guardianConsentRequired:
-            return String(localized: "A parent or guardian needs to approve myself.md first. They can do it on myself.md's Family page, then connect again.", comment: "myself.md connect error: a child's parent or guardian hasn't approved yet")
+            return String(localized: "A parent or guardian needs to approve Health.md Cloud first. They can do it on Health.md Cloud's Family page, then connect again.", comment: "Health.md Cloud connect error: a child's parent or guardian hasn't approved yet")
         case .cancelled:
             return nil
         case .network(let description):
             return description
         case .invalidResponse:
-            return String(localized: "myself.md sent a response Health.md couldn't read. Try again later.", comment: "myself.md error: unreadable response")
+            return String(localized: "Health.md Cloud sent a response Health.md couldn't read. Try again later.", comment: "Health.md Cloud error: unreadable response")
         }
     }
 }

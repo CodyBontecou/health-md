@@ -481,7 +481,7 @@ enum SharedSetupV2Mapper {
             case .myselfMd:
                 // A myself.md connection is bound to this device and account.
                 throw SharedSetupV2Error.invalid(
-                    "myself.md profiles do not participate in shared setup bundles."
+                    "Health.md Cloud profiles do not participate in shared setup bundles."
                 )
             }
         }
