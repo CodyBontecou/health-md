@@ -949,6 +949,29 @@
       ]
     },
     {
+      "id": "destination.healthmd-cloud",
+      "name": "Health.md Cloud destination",
+      "classification": "planned",
+      "summary": "Send an automation's days to Health.md Cloud (cloud.healthmd.app, served by the myself.md backend) after an in-app OAuth sign-in: an upload-only credential bound to the app, device and automation; one Agent Data v1 JSON record per day; optional newest-first history backfill; health-free Recent runs records; and Stop sending, which keeps data already stored. Wire ids stay myself.md-named (realm myselfmd, scope myselfmd.connect, client healthmd-phone, header Myselfmd-Upload, automation-run destination myself_md). Implemented on both platforms only on the health-md cloud branch, not on main, and not released.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Merge the cloud branch's iOS destination (Shared/Cloud/MyselfMdAPI.swift and the automation destination) with productionServer https://cloud.healthmd.app and Health.md Cloud wording, then ship it in the family beta TestFlight build 4.90.x once cloud.healthmd.app serves production (plan steps H2, B7, H5)."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Merge the cloud branch's Play destination (ExportTarget.MYSELF_MD, data/myselfmd/MyselfMdExportRunner.kt) with PRODUCTION_BASE_URL https://cloud.healthmd.app and Health.md Cloud strings, then release it on the Play closed track for the family beta once cloud.healthmd.app serves production (plan steps H3, B7, H5). On that branch the destination and its OAuth redirect exist only in the Play flavor; the F-Droid build has no cloud destination."
+        }
+      },
+      "evidence": [
+        "packages/contracts/agent-data/v1/contract.md",
+        "apps/apple/docs/features/agent-data-gateway-export.md",
+        "apps/android/docs/features/agent-data-gateway.md",
+        "docs/architecture/cross-platform-unification-policy.md"
+      ]
+    },
+    {
       "id": "automation.run-overlap-policy",
       "name": "Choose what happens when an automation's runs overlap",
       "classification": "planned",
