@@ -287,7 +287,7 @@ data class AutomationRun(
         Outcome.SENT -> if (sentDayCount == 1) "Sent 1 day" else "Sent $sentDayCount days"
         Outcome.PARTIAL -> "Sent $sentDayCount of ${sentDayCount + unsentDayCount} days"
         Outcome.STORAGE_FULL -> "Storage full"
-        Outcome.SIGNED_OUT -> "Signed out of myself.md"
+        Outcome.SIGNED_OUT -> "Signed out of Health.md Cloud"
         Outcome.CONSENT_REQUIRED -> "Waiting for a parent or guardian"
         Outcome.HISTORY_LIMIT -> "Older than your history limit"
         Outcome.FAILED -> "Didn't send"

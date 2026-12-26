@@ -1,9 +1,9 @@
-# myself.md Cloud sharing v1 (proposal)
+# Health.md Cloud sharing v1 (proposal)
 
 ## Status
 
 Proposal, not a canonical manifest entry. No Health.md app, CLI or hosted service implements it
-yet. The myself.md Cloud stores each person's data from Health.md, Whereday and screentime.md
+yet. The cloud (Health.md Cloud for Health.md, served by the myself.md backend) stores each person's data from Health.md, Whereday and screentime.md
 and lets them share it with any other person or with their whole family. Its hosted
 implementation is planned in the myself.md backend. This proposal defines the rules that
 implementation must follow and the vectors it must pass.
@@ -19,6 +19,16 @@ Agent Data v1 is unchanged. Its query, response and ingest manifest schemas are 
 are. A share's grant has the Agent Data v1 grant's fields and rules with one difference: its
 explicit `metric_ids` have no count limit, so a share can name every metric. A share grant is
 judged only by the store; it is never sent to a phone or CLI as an Agent Data grant.
+
+## Naming
+
+Health.md Cloud is the public name of the cloud that Health.md people use (owner decision,
+2026-12-25), at `https://cloud.healthmd.app`. The myself.md backend serves it, and also serves
+Whereday and screentime.md under the myself.md name; one account works on both hosts. Wire and
+backend ids are not renamed, because people never see them and stored connections depend on
+them: OAuth realm `myselfmd`, scope `myselfmd.connect`, client `healthmd-phone`, redirect
+`healthmd://myself-md/oauth`, header `Myselfmd-Upload`, and the `myself_md` destination value in
+automation-runs-v1. "The store" and "the backend" below mean that shared myself.md service.
 
 ## Accounts and families
 

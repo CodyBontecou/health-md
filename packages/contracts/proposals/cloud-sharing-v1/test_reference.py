@@ -1,4 +1,4 @@
-"""Behavior tests for the myself.md Cloud sharing v1 proposal; no hosted implementation runs here.
+"""Behavior tests for the Health.md Cloud sharing v1 proposal; no hosted implementation runs here.
 
 1. Every language-neutral vector in vectors/cloud-sharing-v1.json must hold.
 2. Seeded randomized checks state the isolation guarantees directly: a viewer

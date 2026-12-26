@@ -405,7 +405,7 @@ enum AutomationRunTitle: Equatable, Sendable {
         case .sent(let days): return days == 1 ? "Sent 1 day" : "Sent \(days) days"
         case .partial(let sent, let total): return "Sent \(sent) of \(total) days"
         case .storageFull: return "Storage full"
-        case .signedOut: return "Signed out of myself.md"
+        case .signedOut: return "Signed out of Health.md Cloud"
         case .consentRequired: return "Waiting for a parent or guardian"
         case .historyLimit: return "Older than your history limit"
         case .failed: return "Didn't send"
