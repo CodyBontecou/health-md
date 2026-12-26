@@ -9,6 +9,12 @@ struct AutomationFacts {
     /// status must not promise a next run.
     var hasPaidAccess: Bool = PurchaseManager.shared.isUnlocked
 
+    /// A clinic's managed profile runs on the clinic's access, not the patient's plan.
+    private func runsWithoutPlan(_ profile: ExportProfile) -> Bool {
+        hasPaidAccess || (ClinicAccessFeature.isEnabled && ClinicManagedProfile.isManaged(profile.id)
+            && ClinicSponsorshipManager.shared.status.active)
+    }
+
     func entry(_ profile: ExportProfile) -> ScheduledExportEntry? {
         coordinator.scheduledEntryStore.entry(profileID: profile.id)
     }
@@ -63,7 +69,7 @@ struct AutomationFacts {
     }
 
     func statusLine(_ profile: ExportProfile, now: Date = Date()) -> String {
-        if !hasPaidAccess {
+        if !runsWithoutPlan(profile) {
             return entry(profile)?.isEnabled == true
                 ? String(localized: "Daily schedule needs paid access")
                 : String(localized: "Manual")
@@ -76,7 +82,7 @@ struct AutomationFacts {
 
     /// The short status of the iPad list: "Sun 7:30", "Paused" or "No schedule".
     func shortStatus(_ profile: ExportProfile, now: Date = Date()) -> String {
-        if !hasPaidAccess {
+        if !runsWithoutPlan(profile) {
             return entry(profile)?.isEnabled == true ? String(localized: "Needs access") : String(localized: "Manual")
         }
         guard let entry = entry(profile) else { return String(localized: "No schedule") }
@@ -381,7 +387,10 @@ struct AutomationsScreen: View {
                         .glassPane()
                     // iPadAutomationsG: the selected automation opens as the composer.
                     NavigationStack {
-                        if let id = paneProfileID {
+                        if let id = paneProfileID, let profile = profileStore.profile(id: id), isClinicManaged(profile) {
+                            GlassClinicManagedProfileScreen(coordinator: coordinator,
+                                clinicName: ClinicSponsorshipManager.shared.status.clinicName ?? profile.name)
+                        } else if let id = paneProfileID {
                             AutomationComposerPane(
                                 coordinator: coordinator,
                                 profileID: id,
@@ -503,12 +512,23 @@ struct AutomationsScreen: View {
                                 .accessibilityIdentifier("glass.automation.card")
                                 .buttonStyle(.plain)
                         } else {
+                            if isClinicManaged(profile) {
+                                // The clinic's managed profile: its own read-only or limited page;
+                                // sharing in Clinic access, not this switch, pauses it.
+                                NavigationLink {
+                                    GlassClinicManagedProfileScreen(coordinator: coordinator,
+                                        clinicName: ClinicSponsorshipManager.shared.status.clinicName ?? profile.name)
+                                } label: { card(profile) }
+                                    .accessibilityIdentifier("glass.automation.clinicCard")
+                                    .buttonStyle(.plain)
+                            } else {
                             NavigationLink { detail(profile.id) } label: { card(profile) }
                                 .accessibilityIdentifier("glass.automation.card")
                                 .buttonStyle(.plain)
                                 .overlay(alignment: .topTrailing) { enabledSwitch(profile) }
+                            }
                             // Outside the link so the button keeps its own tap and accessibility element.
-                            if !purchaseManager.isUnlocked { accessStrip(profile) }
+                            if !purchaseManager.isUnlocked && !isClinicManaged(profile) { accessStrip(profile) }
                         }
                     }
                 }
@@ -518,6 +538,10 @@ struct AutomationsScreen: View {
             }
             .background((usesTwoPanes ? Color.clear : palette.bg).ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func isClinicManaged(_ profile: ExportProfile) -> Bool {
+        ClinicAccessFeature.isEnabled && ClinicManagedProfile.isManaged(profile.id)
     }
 
     /// Unsaved pane choices are never dropped silently: switching asks to Save or Discard.

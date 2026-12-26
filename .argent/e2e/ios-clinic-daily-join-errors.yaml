@@ -1,0 +1,86 @@
+# ios-clinic-daily-join-errors: clinic daily connection, join error states (link expired, link
+# used, can't open offline + retry, clinic setup unfinished (no policy: Agree disabled), typed
+# code, almost connected (redeem failed) + retry to joined, already connected).
+# packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. The launch
+# forces English, UI-test mode and `-UITEST_CLINIC on` (synthetic licensing, no network). The
+# synthetic codes `uitest-expired-…`, `uitest-used-…`, `uitest-offline-…`, `uitest-nopolicy-…`
+# and `uitest-pending-…` (first redeem fails) give each reply. Opening a link never redeems.
+# The https form (https://healthmd.app/c/#<code>) needs the associated-domains entitlement, so
+# it is covered by ClinicInvitationLinkTests, not here.
+# Side effects: none persistent (in-memory clinic session, managed profile removed at the next
+# UI-test launch). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Launch with synthetic clinic licensing, not joined
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, 'on']
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+
+  - echo: An expired invitation. Expect "This invitation has expired"
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-expired-000000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.expired, text: This invitation has expired }, timeout: 10000 }
+  - tap: { id: clinic.join.done }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: An invitation accepted on another phone. Expect "This invitation was already used"
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-used-000000000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.used, text: This invitation was already used }, timeout: 10000 }
+  - tap: { id: clinic.join.done }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: Licensing unreachable. Expect "Can't open this invitation right now"; Try again checks again
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-offline-000000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.offline }, timeout: 10000 }
+  - tap: { id: clinic.join.retry }
+  - await: { visible: { id: clinic.join.opening }, timeout: 5000 }
+  - await: { visible: { id: clinic.join.offline }, timeout: 10000 }
+  - tap: { id: clinic.join.done }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: The clinic hasn't finished its setup (no policy). Expect the notice and Agree disabled
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-nopolicy-00000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.review.noPolicy }, timeout: 10000 }
+  - assert: { visible: { id: clinic.join.agree, disabled: true } }
+  - tap: { id: clinic.join.notNow }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: Type a code in Clinic access. Expect the same preview path (here, expired)
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic-invitation-code }, timeout: 8000 }
+  - type: { into: { id: clinic-invitation-code }, text: uitest-expired-000000000000000000000, submit: false }
+  - tap: { id: clinic-accept-invitation }
+  - await: { visible: { id: clinic.join.expired }, timeout: 10000 }
+  - tap: { id: clinic.join.done }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: The redeem fails after Agree. Expect "Almost connected"; Try again finishes without a new link
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-pending-000000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.review }, timeout: 10000 }
+  - tap: { id: clinic.join.agree }
+  - await: { visible: { id: clinic.join.pending, text: Almost connected }, timeout: 10000 }
+  - tap: { id: clinic.join.retry }
+  - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
+  - tap: { id: clinic.join.continueHealth }
+  - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
+  - tap: { id: clinic.join.done }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: A second invitation while connected. Expect "You're already connected", nothing redeemed
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-ok-editable-000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.alreadyConnected, text: You’re already connected to Example Clinic }, timeout: 10000 }
+  - tap: { id: clinic.join.done }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }

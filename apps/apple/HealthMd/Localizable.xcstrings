@@ -443939,6 +443939,2352 @@
           }
         }
       }
+    },
+    "%@ asks; you tap to send" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"عند طلب %@، تضغط أنت للإرسال"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ অনুরোধ করে; আপনি ট্যাপ করে পাঠান"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ fragt an, du tippst zum Senden"}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ lo pide; tú tocas para enviar"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ demande, vous touchez pour envoyer"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ अनुरोध करता है; आप टैप करके भेजते हैं"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ chiede, tu tocchi per inviare"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@がリクエストし、あなたがタップして送信"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ сұрайды; жіберу үшін сіз түртесіз"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 요청하면 탭하여 전송"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ vraagt, jij tikt om te versturen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਬੇਨਤੀ ਕਰਦਾ ਹੈ; ਤੁਸੀਂ ਟੈਪ ਕਰਕੇ ਭੇਜਦੇ ਹੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ pede; você toca para enviar"}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ cere; tu atingi pentru a trimite"}},
+        "ru": {"stringUnit":{"state":"translated","value":"%@ запрашивает, а вы отправляете одним касанием"}},
+        "uk": {"stringUnit":{"state":"translated","value":"%@ запитує, а ви надсилаєте одним дотиком"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@请求，你轻点发送"}}
+      }
+    },
+    "%@ ended your access" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تم إنهاء وصولك من قِبل %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ আপনার অ্যাক্সেস শেষ করেছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ hat deinen Zugang beendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ terminó tu acceso"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ a mis fin à votre accès"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ ने आपका एक्सेस खत्म कर दिया"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ ha chiuso il tuo accesso"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@がアクセスを終了しました"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ қолжетімділігіңізді тоқтатты"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 이용 권한을 종료했습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ heeft je toegang beëindigd"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੇ ਤੁਹਾਡੀ ਪਹੁੰਚ ਖ਼ਤਮ ਕਰ ਦਿੱਤੀ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ encerrou seu acesso"}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ ți-a încheiat accesul"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Доступ завершён: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Доступ завершено: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@已终止你的访问权限"}}
+      }
+    },
+    "%@ has your latest data" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"وصلت أحدث بياناتك إلى %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ আপনার সর্বশেষ ডেটা পেয়েছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ hat deine neuesten Daten"}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ tiene tus datos más recientes"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ a reçu vos dernières données"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ के पास आपका ताज़ा डेटा है"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ ha i tuoi dati più recenti"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@に最新のデータが届きました"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ соңғы деректеріңізді алды"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 최신 데이터를 받았습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ heeft je nieuwste gegevens"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਕੋਲ ਤੁਹਾਡਾ ਨਵੀਨਤਮ ਡਾਟਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ recebeu seus dados mais recentes"}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ are cele mai recente date ale tale"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Последние данные получены: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Останні дані отримано: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@已收到你的最新数据"}}
+      }
+    },
+    "%@ hasn’t finished setting up what it receives." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لم يكتمل بعد إعداد ما يصل إلى %@."}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ কী পাবে তা সেট আপ করা এখনও শেষ করেনি।"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ hat noch nicht fertig eingerichtet, was empfangen wird."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ aún no ha terminado de configurar lo que recibe."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ n’a pas encore terminé de configurer les données reçues."}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ ने अभी तक यह सेट करना पूरा नहीं किया है कि उसे क्या मिलेगा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ non ha ancora finito di configurare i dati che riceve."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@は受け取るデータの設定をまだ完了していません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ өзі алатын деректерді баптауды әлі аяқтаған жоқ."}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 받을 데이터 설정을 아직 완료하지 않았습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ heeft nog niet ingesteld wat er wordt ontvangen."}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੇ ਅਜੇ ਇਹ ਸੈੱਟ ਕਰਨਾ ਪੂਰਾ ਨਹੀਂ ਕੀਤਾ ਕਿ ਉਸਨੂੰ ਕੀ ਮਿਲੇਗਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ ainda não terminou de configurar o que recebe."}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ nu a terminat încă de configurat ce primește."}},
+        "ru": {"stringUnit":{"state":"translated","value":"%@: настройка получаемых данных ещё не завершена."}},
+        "uk": {"stringUnit":{"state":"translated","value":"%@: налаштування отримуваних даних ще не завершено."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@尚未完成接收内容的设置。"}}
+      }
+    },
+    "%@ must update its setup. Daily sending is paused." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"يلزم تحديث إعداد %@. الإرسال اليومي متوقف مؤقتًا."}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-কে সেটআপ আপডেট করতে হবে। প্রতিদিনের পাঠানো বিরতিতে আছে।"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ muss die Einrichtung aktualisieren. Das tägliche Senden ist pausiert."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ debe actualizar su configuración. El envío diario está en pausa."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ doit mettre à jour sa configuration. L’envoi quotidien est en pause."}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को अपना सेटअप अपडेट करना होगा। रोज़ाना भेजना रुका हुआ है।"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ deve aggiornare la configurazione. L’invio giornaliero è in pausa."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@の設定の更新が必要です。毎日の送信は一時停止中です。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ баптауын жаңартуы керек. Күнделікті жіберу кідіртілді."}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 설정을 업데이트해야 합니다. 매일 전송이 일시 중지되었습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ moet de configuratie bijwerken. Dagelijks versturen is gepauzeerd."}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੂੰ ਆਪਣਾ ਸੈੱਟਅੱਪ ਅੱਪਡੇਟ ਕਰਨਾ ਪਵੇਗਾ। ਰੋਜ਼ਾਨਾ ਭੇਜਣਾ ਰੁਕਿਆ ਹੋਇਆ ਹੈ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ precisa atualizar a configuração. O envio diário está pausado."}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ trebuie să actualizeze configurarea. Trimiterea zilnică este întreruptă."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Клинике нужно обновить настройки (%@). Ежедневная отправка приостановлена."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Клініка має оновити налаштування (%@). Щоденне надсилання призупинено."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@需要更新设置。每日发送已暂停。"}}
+      }
+    },
+    "%@ sets these. To change what is sent, ask the clinic." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"هذه الإعدادات محددة من %@. لتغيير ما يُرسل، تواصل مع العيادة."}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ এগুলো ঠিক করে। কী পাঠানো হবে তা বদলাতে ক্লিনিককে বলুন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ legt diese fest. Wenn du ändern möchtest, was gesendet wird, frag die Klinik."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ define estos ajustes. Para cambiar lo que se envía, pregunta a la clínica."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ définit ces réglages. Pour modifier ce qui est envoyé, contactez la clinique."}},
+        "hi": {"stringUnit":{"state":"translated","value":"ये सेटिंग %@ तय करता है। क्या भेजा जाता है, इसे बदलने के लिए क्लिनिक से कहें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ definisce queste impostazioni. Per cambiare cosa viene inviato, chiedi alla clinica."}},
+        "ja": {"stringUnit":{"state":"translated","value":"これらは%@が設定しています。送信内容を変更するには、クリニックに依頼してください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бұларды %@ орнатады. Жіберілетін деректерді өзгерту үшін клиникаға жүгініңіз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 설정한 항목입니다. 전송 항목을 변경하려면 병원에 문의하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ stelt deze in. Vraag de kliniek als je wilt wijzigen wat er wordt verstuurd."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਹ ਸੈਟਿੰਗਾਂ %@ ਤੈਅ ਕਰਦਾ ਹੈ। ਕੀ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ ਇਹ ਬਦਲਣ ਲਈ, ਕਲੀਨਿਕ ਨੂੰ ਕਹੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ define estes ajustes. Para mudar o que é enviado, fale com a clínica."}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ stabilește aceste setări. Pentru a schimba ce se trimite, întreabă clinica."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Эти настройки задаёт %@. Чтобы изменить состав отправляемых данных, обратитесь в клинику."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ці налаштування задає %@. Щоб змінити набір даних, які надсилаються, зверніться до клініки."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"这些由%@设置。如需更改发送内容，请联系诊所。"}}
+      }
+    },
+    "%@ still has to finish its setup. Nothing is sent until it does." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لم يكتمل إعداد %@ بعد. لن يُرسل أي شيء حتى يكتمل."}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-কে এখনও সেটআপ শেষ করতে হবে। তা না হওয়া পর্যন্ত কিছুই পাঠানো হবে না।"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ muss die Einrichtung noch abschließen. Bis dahin wird nichts gesendet."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ aún tiene que terminar su configuración. No se envía nada hasta entonces."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ doit encore terminer sa configuration. Rien n’est envoyé d’ici là."}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को अभी अपना सेटअप पूरा करना है। तब तक कुछ नहीं भेजा जाएगा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ deve ancora completare la configurazione. Finché non lo fa, non viene inviato nulla."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@の設定がまだ完了していません。完了するまで何も送信されません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ баптауды әлі аяқтауы керек. Ол аяқталмайынша ештеңе жіберілмейді."}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 아직 설정을 완료해야 합니다. 완료될 때까지 아무것도 전송되지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ moet de configuratie nog afronden. Tot dan wordt er niets verstuurd."}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੇ ਅਜੇ ਆਪਣਾ ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰਨਾ ਹੈ। ਉਦੋਂ ਤੱਕ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ ainda precisa concluir a configuração. Nada é enviado até lá."}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ trebuie să finalizeze configurarea. Până atunci nu se trimite nimic."}},
+        "ru": {"stringUnit":{"state":"translated","value":"%@: настройка ещё не завершена. До этого ничего не отправляется."}},
+        "uk": {"stringUnit":{"state":"translated","value":"%@: налаштування ще не завершено. Доти нічого не надсилається."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@仍需完成设置。完成前不会发送任何内容。"}}
+      }
+    },
+    "%@ stopped sponsoring Health.md on %@. Nothing more is sent to them." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"توقفت رعاية %1$@ لـ Health.md في %2$@. لن يُرسل أي شيء آخر."}},
+        "bn": {"stringUnit":{"state":"translated","value":"%2$@ তারিখে %1$@ Health.md-এর খরচ দেওয়া বন্ধ করেছে। তাদের কাছে আর কিছুই পাঠানো হবে না।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Seit %2$@ sponsert %1$@ Health.md nicht mehr. Es wird nichts mehr dorthin gesendet."}},
+        "es": {"stringUnit":{"state":"translated","value":"%1$@ dejó de patrocinar Health.md el %2$@. Ya no se le envía nada."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%1$@ a cessé de parrainer Health.md le %2$@. Plus rien ne lui est envoyé."}},
+        "hi": {"stringUnit":{"state":"translated","value":"%1$@ ने %2$@ को Health.md का खर्च उठाना बंद कर दिया। अब उन्हें और कुछ नहीं भेजा जाएगा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"%1$@ ha smesso di sponsorizzare Health.md il %2$@. Non viene più inviato nulla."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%1$@は%2$@にHealth.mdの提供を終了しました。今後は何も送信されません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%1$@ %2$@ күні Health.md демеушілігін тоқтатты. Енді оған ештеңе жіберілмейді."}},
+        "ko": {"stringUnit":{"state":"translated","value":"%1$@에서 %2$@에 Health.md 후원을 중단했습니다. 더 이상 아무것도 전송되지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%1$@ is op %2$@ gestopt met het sponsoren van Health.md. Er wordt niets meer naartoe verstuurd."}},
+        "pa": {"stringUnit":{"state":"translated","value":"%1$@ ਨੇ %2$@ ਨੂੰ Health.md ਦਾ ਖ਼ਰਚਾ ਚੁੱਕਣਾ ਬੰਦ ਕਰ ਦਿੱਤਾ। ਉਹਨਾਂ ਨੂੰ ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%1$@ deixou de patrocinar o Health.md em %2$@. Nada mais é enviado."}},
+        "ro": {"stringUnit":{"state":"translated","value":"%1$@ a încetat să sponsorizeze Health.md pe %2$@. Nu se mai trimite nimic."}},
+        "ru": {"stringUnit":{"state":"translated","value":"%1$@ больше не оплачивает Health.md с %2$@. Больше ничего не отправляется."}},
+        "uk": {"stringUnit":{"state":"translated","value":"%1$@ більше не оплачує Health.md з %2$@. Більше нічого не надсилається."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%1$@已于%2$@停止赞助 Health.md。不会再向其发送任何内容。"}}
+      }
+    },
+    "%@ suggested these. You can change them." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"هذه الإعدادات مقترحة من %@. يمكنك تغييرها."}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ এগুলো পরামর্শ দিয়েছে। আপনি এগুলো পরিবর্তন করতে পারেন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ hat diese vorgeschlagen. Du kannst sie ändern."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ sugirió estos ajustes. Puedes cambiarlos."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ a suggéré ces réglages. Vous pouvez les modifier."}},
+        "hi": {"stringUnit":{"state":"translated","value":"ये सेटिंग %@ ने सुझाई हैं। आप इन्हें बदल सकते हैं।"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ ha suggerito queste impostazioni. Puoi modificarle."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@が提案した設定です。変更できます。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бұларды %@ ұсынды. Оларды өзгерте аласыз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 추천한 설정입니다. 변경할 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ heeft deze voorgesteld. Je kunt ze wijzigen."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਹ ਸੈਟਿੰਗਾਂ %@ ਨੇ ਸੁਝਾਈਆਂ ਹਨ। ਤੁਸੀਂ ਇਹਨਾਂ ਨੂੰ ਬਦਲ ਸਕਦੇ ਹੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ sugeriu estes ajustes. Você pode alterá-los."}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ a sugerat aceste setări. Le poți modifica."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Предложено: %@. Эти настройки можно изменить."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Запропоновано: %@. Ці налаштування можна змінити."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"这些是%@建议的设置。你可以更改。"}}
+      }
+    },
+    "%@’s own server" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الخادم الخاص بـ %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর নিজস্ব সার্ভার"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ (eigener Server)"}},
+        "es": {"stringUnit":{"state":"translated","value":"Servidor propio de %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Serveur propre à %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ का अपना सर्वर"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ (server proprio)"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@自身のサーバー"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ өз сервері"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 자체 서버"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Eigen server van %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਦਾ ਆਪਣਾ ਸਰਵਰ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Servidor próprio de %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Serverul propriu (%@)"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Собственный сервер (%@)"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Власний сервер (%@)"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@自己的服务器"}}
+      }
+    },
+    "%lld types" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الأنواع: %lld"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%lldটি ধরন"}},
+        "de": {"stringUnit":{"state":"translated","value":"%lld Typen"}},
+        "es": {"stringUnit":{"state":"translated","value":"%lld tipos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"%lld types"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%lld प्रकार"}},
+        "it": {"stringUnit":{"state":"translated","value":"%lld tipi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%lld種類"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%lld түр"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%lld가지 유형"}},
+        "nl": {"stringUnit":{"state":"translated","value":"%lld typen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%lld ਕਿਸਮਾਂ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%lld tipos"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Tipuri: %lld"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Типов: %lld"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Типів: %lld"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%lld 种类型"}}
+      }
+    },
+    "Access" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الوصول"}},
+        "bn": {"stringUnit":{"state":"translated","value":"অ্যাক্সেস"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zugang"}},
+        "es": {"stringUnit":{"state":"translated","value":"Acceso"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Accès"}},
+        "hi": {"stringUnit":{"state":"translated","value":"एक्सेस"}},
+        "it": {"stringUnit":{"state":"translated","value":"Accesso"}},
+        "ja": {"stringUnit":{"state":"translated","value":"アクセス"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қолжетімділік"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이용 권한"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Toegang"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਪਹੁੰਚ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Acesso"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Acces"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Доступ"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Доступ"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"访问权限"}}
+      }
+    },
+    "Access from %@ · free for you" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"وصول من %@ · مجاني لك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর অ্যাক্সেস · আপনার জন্য বিনামূল্যে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zugang durch %@ · kostenlos für dich"}},
+        "es": {"stringUnit":{"state":"translated","value":"Acceso de %@ · gratis para ti"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Accès offert par %@ · gratuit pour vous"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ से एक्सेस · आपके लिए मुफ़्त"}},
+        "it": {"stringUnit":{"state":"translated","value":"Lo offre %@ · gratis per te"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@によるアクセス · あなたは無料"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қолжетімділікті берген: %@ · сізге тегін"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 제공 이용 권한 · 본인 무료"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Toegang via %@ · gratis voor jou"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਵੱਲੋਂ ਪਹੁੰਚ · ਤੁਹਾਡੇ ਲਈ ਮੁਫ਼ਤ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Acesso de %@ · grátis para você"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Acces de la %@ · gratuit pentru tine"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Доступ: %@ · бесплатно для вас"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Доступ: %@ · безкоштовно для вас"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@提供访问 · 你免费使用"}}
+      }
+    },
+    "Agree" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"موافقة"}},
+        "bn": {"stringUnit":{"state":"translated","value":"সম্মত"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zustimmen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Aceptar"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Accepter"}},
+        "hi": {"stringUnit":{"state":"translated","value":"सहमत हैं"}},
+        "it": {"stringUnit":{"state":"translated","value":"Accetta"}},
+        "ja": {"stringUnit":{"state":"translated","value":"同意する"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Келісу"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동의"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Akkoord"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਸਹਿਮਤ ਹਾਂ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Concordar"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Acceptă"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Согласиться"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Погодитися"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"同意"}}
+      }
+    },
+    "Agree and continue" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"موافقة ومتابعة"}},
+        "bn": {"stringUnit":{"state":"translated","value":"সম্মত হয়ে চালিয়ে যান"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zustimmen und fortfahren"}},
+        "es": {"stringUnit":{"state":"translated","value":"Aceptar y continuar"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Accepter et continuer"}},
+        "hi": {"stringUnit":{"state":"translated","value":"सहमत हों और जारी रखें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Accetta e continua"}},
+        "ja": {"stringUnit":{"state":"translated","value":"同意して続ける"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Келісу және жалғастыру"}},
+        "ko": {"stringUnit":{"state":"translated","value":"동의하고 계속"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Akkoord en doorgaan"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਸਹਿਮਤ ਹੋਵੋ ਅਤੇ ਜਾਰੀ ਰੱਖੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Concordar e continuar"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Acceptă și continuă"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Согласиться и продолжить"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Погодитися й продовжити"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"同意并继续"}}
+      }
+    },
+    "Allow refresh requests" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"السماح بطلبات التحديث"}},
+        "bn": {"stringUnit":{"state":"translated","value":"রিফ্রেশের অনুরোধ অনুমতি দিন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Aktualisierungsanfragen erlauben"}},
+        "es": {"stringUnit":{"state":"translated","value":"Permitir solicitudes de actualización"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Autoriser les demandes d’actualisation"}},
+        "hi": {"stringUnit":{"state":"translated","value":"रीफ़्रेश अनुरोधों की अनुमति दें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Consenti richieste di aggiornamento"}},
+        "ja": {"stringUnit":{"state":"translated","value":"更新リクエストを許可"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жаңарту сұрауларына рұқсат ету"}},
+        "ko": {"stringUnit":{"state":"translated","value":"새로고침 요청 허용"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verversverzoeken toestaan"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਰਿਫ੍ਰੈਸ਼ ਬੇਨਤੀਆਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Permitir pedidos de atualização"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Permite cereri de actualizare"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Разрешить запросы обновления"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Дозволити запити на оновлення"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"允许刷新请求"}}
+      }
+    },
+    "Almost connected" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أوشكت على الاتصال"}},
+        "bn": {"stringUnit":{"state":"translated","value":"প্রায় সংযুক্ত"}},
+        "de": {"stringUnit":{"state":"translated","value":"Fast verbunden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Casi listo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Connexion presque terminée"}},
+        "hi": {"stringUnit":{"state":"translated","value":"लगभग कनेक्ट हो गया"}},
+        "it": {"stringUnit":{"state":"translated","value":"Collegamento quasi completato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"接続まであと少しです"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қосылуға аз қалды"}},
+        "ko": {"stringUnit":{"state":"translated","value":"연결이 거의 완료되었습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Bijna verbonden"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਲਗਭਗ ਕਨੈਕਟ ਹੋ ਗਿਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Quase conectado"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Conectare aproape finalizată"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Почти готово"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Майже готово"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"即将完成连接"}}
+      }
+    },
+    "Apple Health asks you next. Turn these on, and leave the rest off." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"سيسألك Apple Health بعد ذلك. فعّل هذه الأنواع واترك الباقي متوقفًا."}},
+        "bn": {"stringUnit":{"state":"translated","value":"এরপর Apple Health আপনাকে জিজ্ঞেস করবে। এগুলো চালু করুন, বাকিগুলো বন্ধ রাখুন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Als Nächstes fragt Apple Health. Aktiviere diese und lass den Rest aus."}},
+        "es": {"stringUnit":{"state":"translated","value":"Apple Health te preguntará a continuación. Activa estos y deja el resto desactivado."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Apple Health vous le demande ensuite. Activez ceux-ci et laissez le reste désactivé."}},
+        "hi": {"stringUnit":{"state":"translated","value":"इसके बाद Apple Health आपसे पूछेगा। इन्हें चालू करें और बाकी बंद रहने दें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ora te lo chiede Apple Health. Attiva questi e lascia disattivato il resto."}},
+        "ja": {"stringUnit":{"state":"translated","value":"次にApple Healthから確認されます。これらをオンにして、それ以外はオフのままにしてください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Келесі кезекте Apple Health сұрайды. Осыларды қосып, қалғанын өшірулі қалдырыңыз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"다음으로 Apple Health에서 묻습니다. 이 항목들을 켜고 나머지는 끈 상태로 두세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Apple Health vraagt het je hierna. Zet deze aan en laat de rest uit."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਸ ਤੋਂ ਬਾਅਦ Apple Health ਤੁਹਾਨੂੰ ਪੁੱਛੇਗਾ। ਇਹਨਾਂ ਨੂੰ ਚਾਲੂ ਕਰੋ, ਅਤੇ ਬਾਕੀ ਬੰਦ ਰਹਿਣ ਦਿਓ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O Apple Health pergunta em seguida. Ative estes e deixe o resto desativado."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Apple Health te va întreba în continuare. Activează-le pe acestea și lasă restul dezactivate."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Далее Apple Health спросит вас. Включите эти пункты, а остальные оставьте выключенными."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Далі Apple Health запитає вас. Увімкніть ці пункти, а решту залиште вимкненими."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"接下来 Apple Health 会询问你。请打开这些项目，其余保持关闭。"}}
+      }
+    },
+    "Ask your clinic for a new link. Nothing was shared." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"اطلب رابطًا جديدًا من عيادتك. لم تتم مشاركة أي شيء."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার ক্লিনিকের কাছে নতুন লিঙ্ক চান। কিছুই শেয়ার করা হয়নি।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Bitte deine Klinik um einen neuen Link. Es wurde nichts geteilt."}},
+        "es": {"stringUnit":{"state":"translated","value":"Pide un nuevo enlace a tu clínica. No se ha compartido nada."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Demandez un nouveau lien à votre clinique. Rien n’a été partagé."}},
+        "hi": {"stringUnit":{"state":"translated","value":"अपने क्लिनिक से नया लिंक माँगें। कुछ भी शेयर नहीं किया गया।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Chiedi un nuovo link alla tua clinica. Non è stato condiviso nulla."}},
+        "ja": {"stringUnit":{"state":"translated","value":"クリニックに新しいリンクを依頼してください。何も共有されていません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Клиникаңыздан жаңа сілтеме сұраңыз. Ештеңе бөлісілген жоқ."}},
+        "ko": {"stringUnit":{"state":"translated","value":"병원에 새 링크를 요청하세요. 아무것도 공유되지 않았습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Vraag je kliniek om een nieuwe link. Er is niets gedeeld."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਆਪਣੇ ਕਲੀਨਿਕ ਤੋਂ ਨਵਾਂ ਲਿੰਕ ਮੰਗੋ। ਕੁਝ ਵੀ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Peça um novo link à sua clínica. Nada foi compartilhado."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Cere clinicii tale un link nou. Nu s-a partajat nimic."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Попросите в клинике новую ссылку. Никакие данные не переданы."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Попросіть у клініці нове посилання. Жодних даних не передано."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"请向诊所索取新链接。未共享任何内容。"}}
+      }
+    },
+    "Ask your clinic to finish its setup, then open the link again." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"اطلب من عيادتك إكمال الإعداد، ثم افتح الرابط مرة أخرى."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার ক্লিনিককে সেটআপ শেষ করতে বলুন, তারপর লিঙ্কটি আবার খুলুন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Bitte deine Klinik, die Einrichtung abzuschließen, und öffne dann den Link erneut."}},
+        "es": {"stringUnit":{"state":"translated","value":"Pide a tu clínica que termine la configuración y vuelve a abrir el enlace."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Demandez à votre clinique de terminer sa configuration, puis rouvrez le lien."}},
+        "hi": {"stringUnit":{"state":"translated","value":"अपने क्लिनिक से सेटअप पूरा करने को कहें, फिर लिंक दोबारा खोलें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Chiedi alla tua clinica di completare la configurazione, poi riapri il link."}},
+        "ja": {"stringUnit":{"state":"translated","value":"クリニックに設定の完了を依頼してから、もう一度リンクを開いてください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Клиникаңыздан баптауды аяқтауды сұраңыз, содан кейін сілтемені қайта ашыңыз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"병원에 설정을 완료해 달라고 요청한 다음 링크를 다시 여세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Vraag je kliniek de configuratie af te ronden en open de link daarna opnieuw."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਆਪਣੇ ਕਲੀਨਿਕ ਨੂੰ ਸੈੱਟਅੱਪ ਪੂਰਾ ਕਰਨ ਲਈ ਕਹੋ, ਫਿਰ ਲਿੰਕ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Peça à sua clínica para concluir a configuração e abra o link de novo."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Cere clinicii tale să finalizeze configurarea, apoi deschide din nou linkul."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Попросите клинику завершить настройку, а затем снова откройте ссылку."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Попросіть клініку завершити налаштування, а потім знову відкрийте посилання."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"请让诊所完成设置，然后再次打开链接。"}}
+      }
+    },
+    "Asked" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الطلب"}},
+        "bn": {"stringUnit":{"state":"translated","value":"অনুরোধ"}},
+        "de": {"stringUnit":{"state":"translated","value":"Angefragt"}},
+        "es": {"stringUnit":{"state":"translated","value":"Solicitado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Demandé"}},
+        "hi": {"stringUnit":{"state":"translated","value":"अनुरोध"}},
+        "it": {"stringUnit":{"state":"translated","value":"Richiesto"}},
+        "ja": {"stringUnit":{"state":"translated","value":"リクエスト"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Сұралды"}},
+        "ko": {"stringUnit":{"state":"translated","value":"요청"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gevraagd"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਬੇਨਤੀ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Pedido"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Solicitat"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Запрошено"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Запитано"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"请求"}}
+      }
+    },
+    "Body mass" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"كتلة الجسم"}},
+        "bn": {"stringUnit":{"state":"translated","value":"শরীরের ভর"}},
+        "de": {"stringUnit":{"state":"translated","value":"Körpergewicht"}},
+        "es": {"stringUnit":{"state":"translated","value":"Masa corporal"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masse corporelle"}},
+        "hi": {"stringUnit":{"state":"translated","value":"शरीर का वज़न"}},
+        "it": {"stringUnit":{"state":"translated","value":"Massa corporea"}},
+        "ja": {"stringUnit":{"state":"translated","value":"体重"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Дене салмағы"}},
+        "ko": {"stringUnit":{"state":"translated","value":"체중"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gewicht"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਸਰੀਰ ਦਾ ਪੁੰਜ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Massa corporal"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Masă corporală"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Вес"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Вага"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"体重"}}
+      }
+    },
+    "By agreeing, you consent to %@ receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with %@." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"بموافقتك، فإنك توافق على تلقي %1$@ لهذه البيانات الصحية. يمكنك سحب موافقتك في أي وقت من وصول العيادة. ما تم إرساله بالفعل يبقى لدى %2$@."}},
+        "bn": {"stringUnit":{"state":"translated","value":"সম্মত হয়ে, আপনি %1$@-কে এই স্বাস্থ্য ডেটা পাওয়ার অনুমতি দিচ্ছেন। ক্লিনিক অ্যাক্সেস থেকে যেকোনো সময় সম্মতি তুলে নিতে পারবেন। যা আগেই পাঠানো হয়েছে, তা %2$@-এর কাছেই থাকবে।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Mit deiner Zustimmung willigst du ein, dass %1$@ diese Gesundheitsdaten erhält. Du kannst die Einwilligung jederzeit unter „Klinikzugang“ widerrufen. Bereits Gesendetes behält %2$@."}},
+        "es": {"stringUnit":{"state":"translated","value":"Al aceptar, autorizas a %1$@ a recibir estos datos de salud. Puedes retirar el consentimiento en cualquier momento en Acceso de la clínica. Lo que ya se envió lo conserva %2$@."}},
+        "fr": {"stringUnit":{"state":"translated","value":"En acceptant, vous autorisez %1$@ à recevoir ces données de santé. Vous pouvez retirer votre consentement à tout moment dans Accès clinique. Les données déjà envoyées restent chez %2$@."}},
+        "hi": {"stringUnit":{"state":"translated","value":"सहमति देकर, आप %1$@ को यह हेल्थ डेटा पाने की अनुमति देते हैं। आप क्लिनिक एक्सेस में कभी भी सहमति वापस ले सकते हैं। जो पहले ही भेजा जा चुका है, वह %2$@ के पास रहता है।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Accettando, acconsenti che %1$@ riceva questi dati sanitari. Puoi revocare il consenso in qualsiasi momento in Accesso clinica. Ciò che è già stato inviato lo conserva %2$@."}},
+        "ja": {"stringUnit":{"state":"translated","value":"同意すると、%1$@がこの健康データを受け取ることに同意したことになります。同意は「クリニックアクセス」でいつでも撤回できます。送信済みのデータは%2$@に残ります。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Келісу арқылы сіз %1$@ осы денсаулық деректерін алуына келісім бересіз. Келісімді «Клиника арқылы қолжетімділік» бөлімінде кез келген уақытта қайтарып ала аласыз. Бұрын жіберілген деректер %2$@ иелігінде қалады."}},
+        "ko": {"stringUnit":{"state":"translated","value":"동의하면 %1$@에서 이 건강 데이터를 받는 데 동의하게 됩니다. 병원 접근에서 언제든지 동의를 철회할 수 있습니다. 이미 전송된 데이터는 %2$@에 남습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Door akkoord te gaan, geef je %1$@ toestemming om deze gezondheidsgegevens te ontvangen. Je kunt je toestemming altijd intrekken in Toegang kliniek. Wat al is verstuurd, blijft bij %2$@."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਸਹਿਮਤ ਹੋ ਕੇ, ਤੁਸੀਂ %1$@ ਨੂੰ ਇਹ ਸਿਹਤ ਡਾਟਾ ਪ੍ਰਾਪਤ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦੇ ਹੋ। ਤੁਸੀਂ ਕਲੀਨਿਕ ਪਹੁੰਚ ਵਿੱਚ ਕਦੇ ਵੀ ਸਹਿਮਤੀ ਵਾਪਸ ਲੈ ਸਕਦੇ ਹੋ। ਜੋ ਪਹਿਲਾਂ ਭੇਜਿਆ ਜਾ ਚੁੱਕਾ ਹੈ, ਉਹ %2$@ ਕੋਲ ਰਹਿੰਦਾ ਹੈ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ao concordar, você consente que %1$@ receba estes dados de saúde (LGPD). Você pode retirar o consentimento a qualquer momento em Acesso da clínica. O que já foi enviado fica com %2$@."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Dacă accepți, îți dai consimțământul ca %1$@ să primească aceste date de sănătate. Îl poți retrage oricând din Acces clinică. Ce a fost deja trimis rămâne la %2$@."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Соглашаясь, вы даёте согласие на получение этих данных о здоровье. Получатель: %1$@. Отозвать согласие можно в любой момент в разделе «Доступ клиники». Уже отправленные данные остаются у получателя (%2$@)."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Погоджуючись, ви даєте згоду на отримання цих даних про здоров’я. Отримувач: %1$@. Відкликати згоду можна будь-коли в розділі «Доступ клініки». Уже надіслані дані залишаються в отримувача (%2$@)."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"同意即表示你同意%1$@接收这些健康数据。你可以随时在“诊所访问”中撤回同意。已发送的数据仍由%2$@保留。"}}
+      }
+    },
+    "Cancel joining" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"إلغاء الانضمام"}},
+        "bn": {"stringUnit":{"state":"translated","value":"যোগ দেওয়া বাতিল করুন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Beitritt abbrechen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Cancelar unión"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Annuler l’inscription"}},
+        "hi": {"stringUnit":{"state":"translated","value":"जुड़ना रद्द करें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Annulla adesione"}},
+        "ja": {"stringUnit":{"state":"translated","value":"参加をキャンセル"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қосылудан бас тарту"}},
+        "ko": {"stringUnit":{"state":"translated","value":"연결 취소"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Aansluiten annuleren"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਜੁੜਨਾ ਰੱਦ ਕਰੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Cancelar entrada"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Anulează alăturarea"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отменить подключение"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Скасувати приєднання"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"取消加入"}}
+      }
+    },
+    "Can’t open this invitation right now" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"يتعذر فتح هذه الدعوة الآن"}},
+        "bn": {"stringUnit":{"state":"translated","value":"এই আমন্ত্রণটি এখন খোলা যাচ্ছে না"}},
+        "de": {"stringUnit":{"state":"translated","value":"Diese Einladung kann gerade nicht geöffnet werden"}},
+        "es": {"stringUnit":{"state":"translated","value":"No se puede abrir esta invitación ahora"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Impossible d’ouvrir cette invitation pour le moment"}},
+        "hi": {"stringUnit":{"state":"translated","value":"यह न्योता अभी नहीं खुल सकता"}},
+        "it": {"stringUnit":{"state":"translated","value":"Impossibile aprire questo invito ora"}},
+        "ja": {"stringUnit":{"state":"translated","value":"現在この招待を開けません"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бұл шақыруды қазір ашу мүмкін емес"}},
+        "ko": {"stringUnit":{"state":"translated","value":"지금은 이 초대를 열 수 없습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Kan deze uitnodiging nu niet openen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਹ ਸੱਦਾ ਹੁਣੇ ਨਹੀਂ ਖੁੱਲ੍ਹ ਸਕਦਾ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não é possível abrir este convite agora"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Invitația nu poate fi deschisă acum"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Сейчас не удаётся открыть приглашение"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Зараз не вдається відкрити запрошення"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"暂时无法打开此邀请"}}
+      }
+    },
+    "Check your connection and try again. Nothing was shared." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تحقق من اتصالك وحاول مرة أخرى. لم تتم مشاركة أي شيء."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার সংযোগ পরীক্ষা করে আবার চেষ্টা করুন। কিছুই শেয়ার করা হয়নি।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Prüfe deine Verbindung und versuche es erneut. Es wurde nichts geteilt."}},
+        "es": {"stringUnit":{"state":"translated","value":"Comprueba tu conexión e inténtalo de nuevo. No se ha compartido nada."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vérifiez votre connexion et réessayez. Rien n’a été partagé."}},
+        "hi": {"stringUnit":{"state":"translated","value":"अपना कनेक्शन जाँचें और फिर से कोशिश करें। कुछ भी शेयर नहीं किया गया।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Controlla la connessione e riprova. Non è stato condiviso nulla."}},
+        "ja": {"stringUnit":{"state":"translated","value":"接続を確認して、もう一度お試しください。何も共有されていません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Байланысты тексеріп, қайталап көріңіз. Ештеңе бөлісілген жоқ."}},
+        "ko": {"stringUnit":{"state":"translated","value":"연결을 확인하고 다시 시도하세요. 아무것도 공유되지 않았습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Controleer je verbinding en probeer het opnieuw. Er is niets gedeeld."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ ਅਤੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਕੁਝ ਵੀ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Verifique sua conexão e tente de novo. Nada foi compartilhado."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Verifică conexiunea și încearcă din nou. Nu s-a partajat nimic."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Проверьте подключение и повторите попытку. Никакие данные не переданы."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Перевірте з’єднання й спробуйте ще раз. Жодних даних не передано."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"请检查网络连接后重试。未共享任何内容。"}}
+      }
+    },
+    "Checking with your clinic…" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"جارٍ التحقق مع عيادتك…"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার ক্লিনিকের সাথে যাচাই করা হচ্ছে…"}},
+        "de": {"stringUnit":{"state":"translated","value":"Abgleich mit deiner Klinik…"}},
+        "es": {"stringUnit":{"state":"translated","value":"Consultando con tu clínica…"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vérification auprès de votre clinique…"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपके क्लिनिक से जाँच हो रही है…"}},
+        "it": {"stringUnit":{"state":"translated","value":"Verifica con la tua clinica…"}},
+        "ja": {"stringUnit":{"state":"translated","value":"クリニックに確認しています…"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Клиникаңызбен тексерілуде…"}},
+        "ko": {"stringUnit":{"state":"translated","value":"병원에 확인하는 중…"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Controleren bij je kliniek…"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡੇ ਕਲੀਨਿਕ ਨਾਲ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ…"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Verificando com sua clínica…"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Se verifică la clinica ta…"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Проверяем данные в клинике…"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Перевіряємо дані в клініці…"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"正在与诊所确认…"}}
+      }
+    },
+    "Connecting to %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"جارٍ الاتصال بـ %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর সাথে সংযোগ করা হচ্ছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ wird verbunden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Conectando con %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Connexion à %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ से कनेक्ट हो रहा है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Collegamento in corso: %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@に接続しています"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қосылуда: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 연결하는 중"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verbinden met %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨਾਲ ਕਨੈਕਟ ਹੋ ਰਿਹਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Conectando a %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Conectare la %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Подключение: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Підключення: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"正在连接到%@"}}
+      }
+    },
+    "Continue to Apple Health" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"المتابعة إلى Apple Health"}},
+        "bn": {"stringUnit":{"state":"translated","value":"Apple Health-এ চালিয়ে যান"}},
+        "de": {"stringUnit":{"state":"translated","value":"Weiter zu Apple Health"}},
+        "es": {"stringUnit":{"state":"translated","value":"Continuar a Apple Health"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Continuer vers Apple Health"}},
+        "hi": {"stringUnit":{"state":"translated","value":"Apple Health पर जारी रखें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Continua su Apple Health"}},
+        "ja": {"stringUnit":{"state":"translated","value":"Apple Healthへ進む"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Apple Health қолданбасына өту"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Apple Health로 계속"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Ga door naar Apple Health"}},
+        "pa": {"stringUnit":{"state":"translated","value":"Apple Health 'ਤੇ ਜਾਰੀ ਰੱਖੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Continuar para o Apple Health"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Continuă la Apple Health"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Перейти в Apple Health"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Перейти в Apple Health"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"继续前往 Apple Health"}}
+      }
+    },
+    "Cost to you" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"التكلفة عليك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার খরচ"}},
+        "de": {"stringUnit":{"state":"translated","value":"Kosten für dich"}},
+        "es": {"stringUnit":{"state":"translated","value":"Coste para ti"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Coût pour vous"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपके लिए लागत"}},
+        "it": {"stringUnit":{"state":"translated","value":"Costo per te"}},
+        "ja": {"stringUnit":{"state":"translated","value":"あなたの費用"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Сізге құны"}},
+        "ko": {"stringUnit":{"state":"translated","value":"본인 부담 비용"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Kosten voor jou"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡੇ ਲਈ ਲਾਗਤ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Custo para você"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Cost pentru tine"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Стоимость для вас"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Вартість для вас"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的费用"}}
+      }
+    },
+    "Couldn’t reach %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تعذر الوصول إلى %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর কাছে পৌঁছানো যায়নি"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ nicht erreichbar"}},
+        "es": {"stringUnit":{"state":"translated","value":"No se pudo contactar con %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Impossible de joindre %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ तक नहीं पहुँच सका"}},
+        "it": {"stringUnit":{"state":"translated","value":"Impossibile contattare %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@に接続できませんでした"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Байланысу мүмкін болмады: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 연결할 수 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Kan %@ niet bereiken"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਿਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível falar com %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Nu s-a putut contacta %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Нет связи: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Немає зв’язку: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"无法连接%@"}}
+      }
+    },
+    "Couldn’t send yet" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تعذر الإرسال حتى الآن"}},
+        "bn": {"stringUnit":{"state":"translated","value":"এখনও পাঠানো যায়নি"}},
+        "de": {"stringUnit":{"state":"translated","value":"Senden noch nicht möglich"}},
+        "es": {"stringUnit":{"state":"translated","value":"Aún no se pudo enviar"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoi impossible pour l’instant"}},
+        "hi": {"stringUnit":{"state":"translated","value":"अभी भेजा नहीं जा सका"}},
+        "it": {"stringUnit":{"state":"translated","value":"Invio non ancora riuscito"}},
+        "ja": {"stringUnit":{"state":"translated","value":"まだ送信できていません"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Әлі жіберу мүмкін болмады"}},
+        "ko": {"stringUnit":{"state":"translated","value":"아직 전송하지 못했습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Nog niet verstuurd"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਅਜੇ ਭੇਜਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não foi possível enviar"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Încă nu s-a putut trimite"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Пока не удалось отправить"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Поки не вдалося надіслати"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"暂未发送"}}
+      }
+    },
+    "Covers" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الفترة"}},
+        "bn": {"stringUnit":{"state":"translated","value":"সময়কাল"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zeitraum"}},
+        "es": {"stringUnit":{"state":"translated","value":"Período"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Période"}},
+        "hi": {"stringUnit":{"state":"translated","value":"अवधि"}},
+        "it": {"stringUnit":{"state":"translated","value":"Periodo"}},
+        "ja": {"stringUnit":{"state":"translated","value":"対象期間"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Кезең"}},
+        "ko": {"stringUnit":{"state":"translated","value":"기간"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Periode"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਮਿਆਦ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Período"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Perioadă"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Период"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Період"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"涵盖范围"}}
+      }
+    },
+    "Daily export to %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تصدير يومي إلى %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-কে প্রতিদিনের এক্সপোর্ট"}},
+        "de": {"stringUnit":{"state":"translated","value":"Täglicher Export an %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Exportación diaria a %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Export quotidien vers %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को रोज़ाना एक्सपोर्ट"}},
+        "it": {"stringUnit":{"state":"translated","value":"Esportazione giornaliera: %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@への毎日のエクスポート"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Күнделікті экспорт: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 매일 내보내기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Dagelijkse export naar %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੂੰ ਰੋਜ਼ਾਨਾ ਐਕਸਪੋਰਟ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Exportação diária para %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Export zilnic către %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ежедневный экспорт: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Щоденний експорт: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"每日导出到%@"}}
+      }
+    },
+    "Delivery" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"التسليم"}},
+        "bn": {"stringUnit":{"state":"translated","value":"পাঠানোর সময়"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zustellung"}},
+        "es": {"stringUnit":{"state":"translated","value":"Entrega"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoi"}},
+        "hi": {"stringUnit":{"state":"translated","value":"डिलीवरी"}},
+        "it": {"stringUnit":{"state":"translated","value":"Invio"}},
+        "ja": {"stringUnit":{"state":"translated","value":"送信"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жеткізу"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전송"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Bezorging"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਡਿਲੀਵਰੀ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Envio"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Livrare"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Доставка"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Доставка"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"发送"}}
+      }
+    },
+    "Disconnect %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"قطع الاتصال بـ %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর সংযোগ বিচ্ছিন্ন করুন"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ trennen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Desconectar %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Déconnecter %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को डिस्कनेक्ट करें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scollega %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@との接続を切断"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Ажырату: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 연결 해제"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verbinding met %@ verbreken"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੂੰ ਡਿਸਕਨੈਕਟ ਕਰੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Desconectar %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Deconectează-te de la %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отключить: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Від’єднати: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"断开与%@的连接"}}
+      }
+    },
+    "Disconnect %@?" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"قطع الاتصال بـ %@؟"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর সংযোগ বিচ্ছিন্ন করবেন?"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ trennen?"}},
+        "es": {"stringUnit":{"state":"translated","value":"¿Desconectar %@?"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Déconnecter %@ ?"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को डिस्कनेक्ट करें?"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scollegare %@?"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@との接続を切断しますか？"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Ажырату керек пе: %@?"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 연결을 해제하시겠습니까?"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verbinding met %@ verbreken?"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕੀ %@ ਨੂੰ ਡਿਸਕਨੈਕਟ ਕਰਨਾ ਹੈ?"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Desconectar %@?"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Te deconectezi de la %@?"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отключить доступ: %@?"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Від’єднати доступ: %@?"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"要断开与%@的连接吗？"}}
+      }
+    },
+    "Disconnect it in Clinic access before joining another clinic. Nothing was shared." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"افصل الاتصال الحالي من وصول العيادة قبل الانضمام إلى عيادة أخرى. لم تتم مشاركة أي شيء."}},
+        "bn": {"stringUnit":{"state":"translated","value":"অন্য ক্লিনিকে যোগ দেওয়ার আগে ক্লিনিক অ্যাক্সেস থেকে এটি সংযোগ বিচ্ছিন্ন করুন। কিছুই শেয়ার করা হয়নি।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Trenne die Verbindung unter „Klinikzugang“, bevor du einer anderen Klinik beitrittst. Es wurde nichts geteilt."}},
+        "es": {"stringUnit":{"state":"translated","value":"Desconéctala en Acceso de la clínica antes de unirte a otra clínica. No se ha compartido nada."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Déconnectez-la dans Accès clinique avant de rejoindre une autre clinique. Rien n’a été partagé."}},
+        "hi": {"stringUnit":{"state":"translated","value":"किसी दूसरे क्लिनिक से जुड़ने से पहले क्लिनिक एक्सेस में इसे डिस्कनेक्ट करें। कुछ भी शेयर नहीं किया गया।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scollegala in Accesso clinica prima di unirti a un’altra clinica. Non è stato condiviso nulla."}},
+        "ja": {"stringUnit":{"state":"translated","value":"別のクリニックに参加する前に、「クリニックアクセス」で接続を切断してください。何も共有されていません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Басқа клиникаға қосылмас бұрын, «Клиника арқылы қолжетімділік» бөлімінде ажыратыңыз. Ештеңе бөлісілген жоқ."}},
+        "ko": {"stringUnit":{"state":"translated","value":"다른 병원에 연결하기 전에 병원 접근에서 연결을 해제하세요. 아무것도 공유되지 않았습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verbreek de verbinding in Toegang kliniek voordat je je bij een andere kliniek aansluit. Er is niets gedeeld."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕਿਸੇ ਹੋਰ ਕਲੀਨਿਕ ਨਾਲ ਜੁੜਨ ਤੋਂ ਪਹਿਲਾਂ ਕਲੀਨਿਕ ਪਹੁੰਚ ਵਿੱਚ ਇਸਨੂੰ ਡਿਸਕਨੈਕਟ ਕਰੋ। ਕੁਝ ਵੀ ਸਾਂਝਾ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Desconecte em Acesso da clínica antes de entrar em outra clínica. Nada foi compartilhado."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Deconectează-te din Acces clinică înainte de a te alătura altei clinici. Nu s-a partajat nimic."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Сначала отключитесь в разделе «Доступ клиники», а потом подключайтесь к другой клинике. Никакие данные не переданы."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Спершу від’єднайтеся в розділі «Доступ клініки», а потім приєднуйтеся до іншої клініки. Жодних даних не передано."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"加入其他诊所前，请先在“诊所访问”中断开连接。未共享任何内容。"}}
+      }
+    },
+    "Disconnected from %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تم قطع الاتصال بـ %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ থেকে সংযোগ বিচ্ছিন্ন হয়েছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Verbindung getrennt: %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Te desconectaste de %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vous ne partagez plus avec %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ से डिस्कनेक्ट हो गया"}},
+        "it": {"stringUnit":{"state":"translated","value":"Scollegamento completato: %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@との接続を切断しました"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Ажыратылды: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 연결 해제됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verbinding met %@ verbroken"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਤੋਂ ਡਿਸਕਨੈਕਟ ਹੋ ਗਿਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Desconectado de %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Conexiunea cu %@ a fost întreruptă"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отключено: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Від’єднано: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"已断开与%@的连接"}}
+      }
+    },
+    "Every morning" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"كل صباح"}},
+        "bn": {"stringUnit":{"state":"translated","value":"প্রতিদিন সকালে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Jeden Morgen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Cada mañana"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Chaque matin"}},
+        "hi": {"stringUnit":{"state":"translated","value":"हर सुबह"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ogni mattina"}},
+        "ja": {"stringUnit":{"state":"translated","value":"毎朝"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Күнде таңертең"}},
+        "ko": {"stringUnit":{"state":"translated","value":"매일 아침"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Elke ochtend"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਹਰ ਸਵੇਰ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Toda manhã"}},
+        "ro": {"stringUnit":{"state":"translated","value":"În fiecare dimineață"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Каждое утро"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Щоранку"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"每天早上"}}
+      }
+    },
+    "First send: %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أول إرسال: %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"প্রথম পাঠানো: %@"}},
+        "de": {"stringUnit":{"state":"translated","value":"Erster Versand: %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Primer envío: %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Premier envoi : %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"पहला भेजना: %@"}},
+        "it": {"stringUnit":{"state":"translated","value":"Primo invio: %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"最初の送信: %@"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Алғашқы жіберу: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"첫 전송: %@"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Eerste verzending: %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਪਹਿਲੀ ਭੇਜਣਾ: %@"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Primeiro envio: %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Prima trimitere: %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Первая отправка: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Перше надсилання: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"首次发送：%@"}}
+      }
+    },
+    "Free" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"مجاني"}},
+        "bn": {"stringUnit":{"state":"translated","value":"বিনামূল্যে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Kostenlos"}},
+        "es": {"stringUnit":{"state":"translated","value":"Gratis"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Gratuit"}},
+        "hi": {"stringUnit":{"state":"translated","value":"मुफ़्त"}},
+        "it": {"stringUnit":{"state":"translated","value":"Gratis"}},
+        "ja": {"stringUnit":{"state":"translated","value":"無料"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Тегін"}},
+        "ko": {"stringUnit":{"state":"translated","value":"무료"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gratis"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਮੁਫ਼ਤ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Grátis"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Gratuit"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Бесплатно"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Безкоштовно"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"免费"}}
+      }
+    },
+    "Free, paid by %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"مجاني، مدفوع من %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"বিনামূল্যে, %@ পরিশোধ করেছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Kostenlos, bezahlt durch %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Gratis, pagado por %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Gratuit, payé par %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"मुफ़्त, भुगतान %@ द्वारा"}},
+        "it": {"stringUnit":{"state":"translated","value":"Gratis, lo paga %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"無料（%@が支払い）"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Тегін, төлеуші: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"무료, %@에서 결제"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gratis, betaald door %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਮੁਫ਼ਤ, ਭੁਗਤਾਨ %@ ਵੱਲੋਂ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Grátis, pago por %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Gratuit, plătit de %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Бесплатно, оплачивает %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Безкоштовно, оплачує %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"免费，由%@支付"}}
+      }
+    },
+    "Health.md couldn’t reach %@ to finish. Your invitation is saved: you don’t need a new one." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تعذر على Health.md الوصول إلى %@ لإتمام العملية. دعوتك محفوظة: لا تحتاج إلى دعوة جديدة."}},
+        "bn": {"stringUnit":{"state":"translated","value":"শেষ করার জন্য Health.md %@-এর কাছে পৌঁছাতে পারেনি। আপনার আমন্ত্রণ সংরক্ষিত আছে: নতুন আমন্ত্রণের দরকার নেই।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Health.md konnte %@ nicht erreichen, um den Vorgang abzuschließen. Deine Einladung ist gespeichert: Du brauchst keine neue."}},
+        "es": {"stringUnit":{"state":"translated","value":"Health.md no pudo contactar con %@ para terminar. Tu invitación está guardada: no necesitas una nueva."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Health.md n’a pas pu joindre %@ pour terminer. Votre invitation est enregistrée : inutile d’en demander une nouvelle."}},
+        "hi": {"stringUnit":{"state":"translated","value":"Health.md प्रक्रिया पूरी करने के लिए %@ तक नहीं पहुँच सका। आपका न्योता सेव है: आपको नए न्योते की ज़रूरत नहीं है।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Health.md non è riuscito a contattare %@ per completare. Il tuo invito è salvato: non te ne serve uno nuovo."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.mdは%@に接続できず、完了できませんでした。招待は保存されているため、新しい招待は必要ありません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Health.md аяқтау үшін байланыса алмады: %@. Шақыруыңыз сақталған, жаңасы қажет емес."}},
+        "ko": {"stringUnit":{"state":"translated","value":"Health.md가 완료를 위해 %@에 연결하지 못했습니다. 초대는 저장되어 있으므로 새 초대가 필요하지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Health.md kon %@ niet bereiken om af te ronden. Je uitnodiging is bewaard: je hebt geen nieuwe nodig."}},
+        "pa": {"stringUnit":{"state":"translated","value":"Health.md ਪੂਰਾ ਕਰਨ ਲਈ %@ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਿਆ। ਤੁਹਾਡਾ ਸੱਦਾ ਸੇਵ ਹੈ: ਤੁਹਾਨੂੰ ਨਵੇਂ ਸੱਦੇ ਦੀ ਲੋੜ ਨਹੀਂ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O Health.md não conseguiu falar com %@ para concluir. Seu convite está salvo: você não precisa de um novo."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Health.md nu a putut contacta %@ pentru a finaliza. Invitația ta este salvată: nu ai nevoie de una nouă."}},
+        "ru": {"stringUnit":{"state":"translated","value":"%@ не отвечает, поэтому Health.md не удалось завершить подключение. Приглашение сохранено: новое не нужно."}},
+        "uk": {"stringUnit":{"state":"translated","value":"%@ не відповідає, тому Health.md не вдалося завершити підключення. Запрошення збережено: нове не потрібне."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"Health.md 无法连接%@以完成设置。你的邀请已保存，无需新邀请。"}}
+      }
+    },
+    "Health.md couldn’t reach your clinic to finish. Your invitation is saved: you don’t need a new one." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تعذر على Health.md الوصول إلى عيادتك لإتمام العملية. دعوتك محفوظة: لا تحتاج إلى دعوة جديدة."}},
+        "bn": {"stringUnit":{"state":"translated","value":"শেষ করার জন্য Health.md আপনার ক্লিনিকের কাছে পৌঁছাতে পারেনি। আপনার আমন্ত্রণ সংরক্ষিত আছে: নতুন আমন্ত্রণের দরকার নেই।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Health.md konnte deine Klinik nicht erreichen, um den Vorgang abzuschließen. Deine Einladung ist gespeichert: Du brauchst keine neue."}},
+        "es": {"stringUnit":{"state":"translated","value":"Health.md no pudo contactar con tu clínica para terminar. Tu invitación está guardada: no necesitas una nueva."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Health.md n’a pas pu joindre votre clinique pour terminer. Votre invitation est enregistrée : inutile d’en demander une nouvelle."}},
+        "hi": {"stringUnit":{"state":"translated","value":"Health.md प्रक्रिया पूरी करने के लिए आपके क्लिनिक तक नहीं पहुँच सका। आपका न्योता सेव है: आपको नए न्योते की ज़रूरत नहीं है।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Health.md non è riuscito a contattare la tua clinica per completare. Il tuo invito è salvato: non te ne serve uno nuovo."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.mdはクリニックに接続できず、完了できませんでした。招待は保存されているため、新しい招待は必要ありません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Health.md аяқтау үшін клиникаңызбен байланыса алмады. Шақыруыңыз сақталған, жаңасы қажет емес."}},
+        "ko": {"stringUnit":{"state":"translated","value":"Health.md가 완료를 위해 병원에 연결하지 못했습니다. 초대는 저장되어 있으므로 새 초대가 필요하지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Health.md kon je kliniek niet bereiken om af te ronden. Je uitnodiging is bewaard: je hebt geen nieuwe nodig."}},
+        "pa": {"stringUnit":{"state":"translated","value":"Health.md ਪੂਰਾ ਕਰਨ ਲਈ ਤੁਹਾਡੇ ਕਲੀਨਿਕ ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕਿਆ। ਤੁਹਾਡਾ ਸੱਦਾ ਸੇਵ ਹੈ: ਤੁਹਾਨੂੰ ਨਵੇਂ ਸੱਦੇ ਦੀ ਲੋੜ ਨਹੀਂ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O Health.md não conseguiu falar com sua clínica para concluir. Seu convite está salvo: você não precisa de um novo."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Health.md nu a putut contacta clinica ta pentru a finaliza. Invitația ta este salvată: nu ai nevoie de una nouă."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ваша клиника не отвечает, поэтому Health.md не удалось завершить подключение. Приглашение сохранено: новое не нужно."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ваша клініка не відповідає, тому Health.md не вдалося завершити підключення. Запрошення збережено: нове не потрібне."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"Health.md 无法连接你的诊所以完成设置。你的邀请已保存，无需新邀请。"}}
+      }
+    },
+    "Health.md only reads these. It never writes to Apple Health." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"يقرأ Health.md هذه البيانات فقط. ولا يكتب أبدًا في Apple Health."}},
+        "bn": {"stringUnit":{"state":"translated","value":"Health.md শুধু এগুলো পড়ে। এটি কখনো Apple Health-এ কিছু লেখে না।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Health.md liest diese nur. Es schreibt nie in Apple Health."}},
+        "es": {"stringUnit":{"state":"translated","value":"Health.md solo lee estos datos. Nunca escribe en Apple Health."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Health.md lit uniquement ces données. Il n’écrit jamais dans Apple Health."}},
+        "hi": {"stringUnit":{"state":"translated","value":"Health.md सिर्फ़ इन्हें पढ़ता है। यह Apple Health में कभी कुछ नहीं लिखता।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Health.md legge solo questi dati. Non scrive mai in Apple Health."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.mdはこれらを読み取るだけです。Apple Healthに書き込むことはありません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Health.md тек осыларды оқиды. Apple Health қолданбасына ешқашан жазбайды."}},
+        "ko": {"stringUnit":{"state":"translated","value":"Health.md는 이 항목들을 읽기만 합니다. Apple Health에 기록하지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Health.md leest alleen deze gegevens. Het schrijft nooit naar Apple Health."}},
+        "pa": {"stringUnit":{"state":"translated","value":"Health.md ਸਿਰਫ਼ ਇਹਨਾਂ ਨੂੰ ਪੜ੍ਹਦਾ ਹੈ। ਇਹ ਕਦੇ ਵੀ Apple Health ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਲਿਖਦਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O Health.md só lê estes dados. Ele nunca grava no Apple Health."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Health.md doar citește aceste date. Nu scrie niciodată în Apple Health."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Health.md только читает эти данные и никогда не записывает их в Apple Health."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Health.md лише читає ці дані й ніколи не записує їх в Apple Health."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"Health.md 只读取这些数据，从不写入 Apple Health。"}}
+      }
+    },
+    "Health.md tries again by itself. Open it to check." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"يعيد Health.md المحاولة تلقائيًا. افتحه للتحقق."}},
+        "bn": {"stringUnit":{"state":"translated","value":"Health.md নিজে থেকেই আবার চেষ্টা করে। দেখতে এটি খুলুন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Health.md versucht es automatisch erneut. Öffne die App, um nachzusehen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Health.md lo vuelve a intentar solo. Ábrelo para comprobarlo."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Health.md réessaie automatiquement. Ouvrez l’app pour vérifier."}},
+        "hi": {"stringUnit":{"state":"translated","value":"Health.md अपने आप फिर से कोशिश करता है। जाँचने के लिए इसे खोलें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Health.md riprova da solo. Aprilo per controllare."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.mdが自動的に再試行します。アプリを開いて確認してください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Health.md өзі қайталап көреді. Тексеру үшін оны ашыңыз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"Health.md가 자동으로 다시 시도합니다. 앱을 열어 확인하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Health.md probeert het vanzelf opnieuw. Open de app om te controleren."}},
+        "pa": {"stringUnit":{"state":"translated","value":"Health.md ਆਪਣੇ ਆਪ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰਦਾ ਹੈ। ਜਾਂਚ ਕਰਨ ਲਈ ਇਸਨੂੰ ਖੋਲ੍ਹੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O Health.md tenta de novo sozinho. Abra-o para conferir."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Health.md reîncearcă singur. Deschide aplicația pentru a verifica."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Health.md повторит попытку автоматически. Откройте приложение, чтобы проверить."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Health.md повторить спробу автоматично. Відкрийте застосунок, щоб перевірити."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"Health.md 会自动重试。打开 App 查看。"}}
+      }
+    },
+    "Heart rate variability" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تقلب معدل ضربات القلب"}},
+        "bn": {"stringUnit":{"state":"translated","value":"হৃদ্‌স্পন্দনের পরিবর্তনশীলতা"}},
+        "de": {"stringUnit":{"state":"translated","value":"Herzfrequenzvariabilität"}},
+        "es": {"stringUnit":{"state":"translated","value":"Variabilidad de la frecuencia cardíaca"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Variabilité de la fréquence cardiaque"}},
+        "hi": {"stringUnit":{"state":"translated","value":"हृदय गति परिवर्तनशीलता"}},
+        "it": {"stringUnit":{"state":"translated","value":"Variabilità della frequenza cardiaca"}},
+        "ja": {"stringUnit":{"state":"translated","value":"心拍変動"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жүрек соғу жиілігінің өзгергіштігі"}},
+        "ko": {"stringUnit":{"state":"translated","value":"심박변이(HRV)"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Hartslagvariabiliteit"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਦਿਲ ਦੀ ਧੜਕਣ ਵਿੱਚ ਪਰਿਵਰਤਨਸ਼ੀਲਤਾ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Variabilidade da frequência cardíaca"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Variabilitatea ritmului cardiac"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Вариабельность сердечного ритма"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Варіабельність серцевого ритму"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"心率变异性"}}
+      }
+    },
+    "Hide details" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"إخفاء التفاصيل"}},
+        "bn": {"stringUnit":{"state":"translated","value":"বিস্তারিত লুকান"}},
+        "de": {"stringUnit":{"state":"translated","value":"Details ausblenden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ocultar detalles"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Masquer les détails"}},
+        "hi": {"stringUnit":{"state":"translated","value":"विवरण छिपाएँ"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nascondi dettagli"}},
+        "ja": {"stringUnit":{"state":"translated","value":"詳細を隠す"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Мәліметтерді жасыру"}},
+        "ko": {"stringUnit":{"state":"translated","value":"세부 사항 숨기기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verberg details"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਵੇਰਵੇ ਲੁਕਾਓ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar detalhes"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Ascunde detaliile"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Скрыть подробности"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Сховати подробиці"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏详细信息"}}
+      }
+    },
+    "It was accepted on another phone. If that wasn’t you, ask your clinic to cancel it and send a new one." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تم قبولها على هاتف آخر. إذا لم تكن أنت، فاطلب من عيادتك إلغاءها وإرسال دعوة جديدة."}},
+        "bn": {"stringUnit":{"state":"translated","value":"এটি অন্য একটি ফোনে গ্রহণ করা হয়েছে। সেটি আপনি না হলে, আপনার ক্লিনিককে এটি বাতিল করে নতুন একটি পাঠাতে বলুন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Sie wurde auf einem anderen Telefon angenommen. Wenn du das nicht warst, bitte deine Klinik, sie zu widerrufen und dir eine neue zu senden."}},
+        "es": {"stringUnit":{"state":"translated","value":"Se aceptó en otro teléfono. Si no fuiste tú, pide a tu clínica que la cancele y te envíe otra."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Elle a été acceptée sur un autre téléphone. Si ce n’était pas vous, demandez à votre clinique de l’annuler et de vous en envoyer une nouvelle."}},
+        "hi": {"stringUnit":{"state":"translated","value":"इसे किसी दूसरे फ़ोन पर स्वीकार किया गया था। अगर वह आप नहीं थे, तो अपने क्लिनिक से इसे रद्द करके नया भेजने को कहें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"È stato accettato su un altro telefono. Se non eri tu, chiedi alla tua clinica di annullarlo e di inviarne uno nuovo."}},
+        "ja": {"stringUnit":{"state":"translated","value":"別のスマートフォンで承認されました。心当たりがない場合は、クリニックに招待の取り消しと新しい招待の送信を依頼してください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Ол басқа телефонда қабылданды. Егер бұл сіз болмасаңыз, клиникаңыздан оны тоқтатып, жаңасын жіберуді сұраңыз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"다른 휴대폰에서 수락되었습니다. 본인이 아니라면 병원에 초대를 취소하고 새 초대를 보내 달라고 요청하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"De uitnodiging is op een andere telefoon geaccepteerd. Was jij dat niet? Vraag je kliniek dan om deze te annuleren en een nieuwe te sturen."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਸਨੂੰ ਕਿਸੇ ਹੋਰ ਫ਼ੋਨ 'ਤੇ ਸਵੀਕਾਰ ਕੀਤਾ ਗਿਆ ਸੀ। ਜੇ ਉਹ ਤੁਸੀਂ ਨਹੀਂ ਸੀ, ਤਾਂ ਆਪਣੇ ਕਲੀਨਿਕ ਨੂੰ ਇਸਨੂੰ ਰੱਦ ਕਰਕੇ ਨਵਾਂ ਭੇਜਣ ਲਈ ਕਹੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ele foi aceito em outro celular. Se não foi você, peça à sua clínica para cancelá-lo e enviar um novo."}},
+        "ro": {"stringUnit":{"state":"translated","value":"A fost acceptată pe alt telefon. Dacă nu ai fost tu, cere clinicii tale să o anuleze și să trimită una nouă."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Его приняли на другом телефоне. Если это были не вы, попросите клинику отменить его и прислать новое."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Його прийняли на іншому телефоні. Якщо це були не ви, попросіть клініку скасувати його й надіслати нове."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此邀请已在另一部手机上被接受。如果不是你本人操作，请让诊所取消此邀请并发送新邀请。"}}
+      }
+    },
+    "Join a clinic" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الانضمام إلى عيادة"}},
+        "bn": {"stringUnit":{"state":"translated","value":"কোনো ক্লিনিকে যোগ দিন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Einer Klinik beitreten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Unirte a una clínica"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Rejoindre une clinique"}},
+        "hi": {"stringUnit":{"state":"translated","value":"किसी क्लिनिक से जुड़ें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Unisciti a una clinica"}},
+        "ja": {"stringUnit":{"state":"translated","value":"クリニックに参加"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Клиникаға қосылу"}},
+        "ko": {"stringUnit":{"state":"translated","value":"병원 연결하기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Aansluiten bij een kliniek"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕਿਸੇ ਕਲੀਨਿਕ ਨਾਲ ਜੁੜੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Entrar em uma clínica"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Alătură-te unei clinici"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Подключиться к клинике"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Приєднатися до клініки"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"加入诊所"}}
+      }
+    },
+    "Keep" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"إبقاء"}},
+        "bn": {"stringUnit":{"state":"translated","value":"রাখুন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Behalten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mantener"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Conserver"}},
+        "hi": {"stringUnit":{"state":"translated","value":"रखें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Mantieni"}},
+        "ja": {"stringUnit":{"state":"translated","value":"そのままにする"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қалдыру"}},
+        "ko": {"stringUnit":{"state":"translated","value":"유지"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Behouden"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਰੱਖੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Manter"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Păstrează"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Оставить"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Залишити"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"保留"}}
+      }
+    },
+    "Last sent" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"آخر إرسال"}},
+        "bn": {"stringUnit":{"state":"translated","value":"সর্বশেষ পাঠানো"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zuletzt gesendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Último envío"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Dernier envoi"}},
+        "hi": {"stringUnit":{"state":"translated","value":"पिछली बार भेजा गया"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ultimo invio"}},
+        "ja": {"stringUnit":{"state":"translated","value":"最終送信"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Соңғы жіберілгені"}},
+        "ko": {"stringUnit":{"state":"translated","value":"마지막 전송"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Laatst verstuurd"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਪਿਛਲੀ ਵਾਰ ਭੇਜਿਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Último envio"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Ultima trimitere"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Последняя отправка"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Останнє надсилання"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"上次发送"}}
+      }
+    },
+    "Let Health.md read these %lld types" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"اسمح لـ Health.md بقراءة هذه الأنواع (%lld)"}},
+        "bn": {"stringUnit":{"state":"translated","value":"Health.md-কে এই %lldটি ধরন পড়তে দিন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Erlaube Health.md, diese %lld Typen zu lesen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Permite que Health.md lea estos %lld tipos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Autorisez Health.md à lire ces %lld types"}},
+        "hi": {"stringUnit":{"state":"translated","value":"Health.md को ये %lld प्रकार पढ़ने दें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Consenti a Health.md di leggere questi %lld tipi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"Health.mdにこれら%lld種類の読み取りを許可"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Health.md қолданбасына осы %lld түрді оқуға рұқсат етіңіз"}},
+        "ko": {"stringUnit":{"state":"translated","value":"Health.md가 다음 %lld가지 유형을 읽도록 허용"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Laat Health.md deze %lld typen lezen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"Health.md ਨੂੰ ਇਹ %lld ਕਿਸਮਾਂ ਪੜ੍ਹਨ ਦਿਓ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Permita que o Health.md leia estes %lld tipos"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Permite Health.md să citească aceste tipuri (%lld)"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Разрешите Health.md читать эти типы данных (%lld)"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Дозвольте Health.md читати ці типи даних (%lld)"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"允许 Health.md 读取这 %lld 种类型"}}
+      }
+    },
+    "Managed by %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"بإدارة %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ দ্বারা পরিচালিত"}},
+        "de": {"stringUnit":{"state":"translated","value":"Verwaltet durch %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Gestionado por %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Géré par %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ द्वारा प्रबंधित"}},
+        "it": {"stringUnit":{"state":"translated","value":"Lo gestisce %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@が管理"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Басқарады: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 관리"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Beheerd door %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਵੱਲੋਂ ਪ੍ਰਬੰਧਿਤ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Gerenciado por %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Gestionat de %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Управляет: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Керує: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@管理"}}
+      }
+    },
+    "Not yet" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"ليس الآن"}},
+        "bn": {"stringUnit":{"state":"translated","value":"এখন নয়"}},
+        "de": {"stringUnit":{"state":"translated","value":"Noch nicht"}},
+        "es": {"stringUnit":{"state":"translated","value":"Todavía no"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Pas encore"}},
+        "hi": {"stringUnit":{"state":"translated","value":"अभी नहीं"}},
+        "it": {"stringUnit":{"state":"translated","value":"Non ancora"}},
+        "ja": {"stringUnit":{"state":"translated","value":"まだありません"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Әлі жоқ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"아직 없음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Nog niet"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਹੁਣੇ ਨਹੀਂ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Nu încă"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Не сейчас"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Не зараз"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未"}}
+      }
+    },
+    "Nothing else from Apple Health is sent: no other data, notes or location." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لا يُرسل أي شيء آخر من Apple Health: لا بيانات أخرى ولا ملاحظات ولا موقع."}},
+        "bn": {"stringUnit":{"state":"translated","value":"Apple Health থেকে আর কিছুই পাঠানো হয় না: অন্য কোনো ডেটা, নোট বা লোকেশন নয়।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Sonst wird nichts aus Apple Health gesendet: keine anderen Daten, Notizen oder Standorte."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se envía nada más de Apple Health: ni otros datos, ni notas ni ubicación."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Rien d’autre n’est envoyé depuis Apple Health : aucune autre donnée, note ou position."}},
+        "hi": {"stringUnit":{"state":"translated","value":"Apple Health से और कुछ नहीं भेजा जाता: कोई दूसरा डेटा, नोट या लोकेशन नहीं।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Nient’altro viene inviato da Apple Health: nessun altro dato, nota o posizione."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Apple Healthからそれ以外のもの（他のデータ、メモ、位置情報）は送信されません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Apple Health қолданбасынан басқа ештеңе жіберілмейді: басқа деректер, жазбалар және орналасу жіберілмейді."}},
+        "ko": {"stringUnit":{"state":"translated","value":"그 외 Apple Health의 데이터, 메모, 위치는 전송되지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verder wordt niets uit Apple Health verstuurd: geen andere gegevens, notities of locatie."}},
+        "pa": {"stringUnit":{"state":"translated","value":"Apple Health ਤੋਂ ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ: ਕੋਈ ਹੋਰ ਡਾਟਾ, ਨੋਟ ਜਾਂ ਟਿਕਾਣਾ ਨਹੀਂ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais do Apple Health é enviado: nenhum outro dado, nota ou localização."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Nimic altceva din Apple Health nu este trimis: nicio altă dată, notiță sau locație."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Больше ничего из Apple Health не отправляется: ни другие данные, ни заметки, ни геопозиция."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Більше нічого з Apple Health не надсилається: ні інші дані, ні нотатки, ні геопозиція."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会发送 Apple Health 中的其他任何内容：没有其他数据、备忘或位置。"}}
+      }
+    },
+    "Nothing more is sent, and the free access from %@ ends. What %@ already has stays with them." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لن يُرسل أي شيء آخر، وينتهي الوصول المجاني المقدم من %1$@. ما سبق إرساله إلى %2$@ يبقى محفوظًا هناك."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আর কিছুই পাঠানো হবে না, এবং %1$@-এর দেওয়া বিনামূল্যের অ্যাক্সেস শেষ হবে। %2$@-এর কাছে যা আগে থেকে আছে, তা তাদের কাছেই থাকবে।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Es wird nichts mehr gesendet, und der kostenlose Zugang durch %1$@ endet. Was %2$@ bereits hat, bleibt dort."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se envía nada más y termina el acceso gratuito de %1$@. Lo que %2$@ ya tiene lo conserva."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Plus rien n’est envoyé et l’accès gratuit offert par %1$@ prend fin. Les données déjà reçues par %2$@ y restent."}},
+        "hi": {"stringUnit":{"state":"translated","value":"अब और कुछ नहीं भेजा जाएगा, और %1$@ से मिला मुफ़्त एक्सेस खत्म हो जाएगा। जो डेटा %2$@ के पास पहले से है, वह उन्हीं के पास रहेगा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Non viene più inviato nulla e termina l’accesso gratuito che %1$@ ti offriva. Ciò che %2$@ ha già ricevuto resta lì."}},
+        "ja": {"stringUnit":{"state":"translated","value":"これ以上は送信されず、%1$@による無料アクセスも終了します。%2$@がすでに受け取ったデータはそのまま残ります。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Енді ештеңе жіберілмейді, %1$@ берген тегін қолжетімділік аяқталады. %2$@ алып қойған деректер онда қалады."}},
+        "ko": {"stringUnit":{"state":"translated","value":"더 이상 전송되지 않으며 %1$@에서 제공한 무료 이용 권한이 종료됩니다. %2$@에서 이미 받은 데이터는 병원에 남습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Er wordt niets meer verstuurd en de gratis toegang via %1$@ stopt. Wat %2$@ al heeft, blijft daar."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ, ਅਤੇ %1$@ ਵੱਲੋਂ ਮਿਲੀ ਮੁਫ਼ਤ ਪਹੁੰਚ ਖ਼ਤਮ ਹੋ ਜਾਵੇਗੀ। ਜੋ %2$@ ਕੋਲ ਪਹਿਲਾਂ ਤੋਂ ਹੈ, ਉਹ ਉਹਨਾਂ ਕੋਲ ਹੀ ਰਹੇਗਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais é enviado, e o acesso grátis de %1$@ termina. O que %2$@ já tem fica com a clínica."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Nu se mai trimite nimic, iar accesul gratuit oferit de %1$@ se încheie. Ce are deja %2$@ rămâne acolo."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправка прекратится, а бесплатный доступ (%1$@) закончится. Уже полученные данные останутся у клиники (%2$@)."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надсилання припиниться, а безкоштовний доступ (%1$@) завершиться. Уже отримані дані залишаться в клініці (%2$@)."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会再发送任何内容，%1$@提供的免费访问也将结束。%2$@已收到的数据仍由其保留。"}}
+      }
+    },
+    "Nothing more is sent. %@ sees that you left on %@." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لن يُرسل أي شيء آخر. سيظهر لدى %1$@ أنك غادرت في %2$@."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আর কিছুই পাঠানো হবে না। %1$@ দেখতে পাবে যে আপনি %2$@ তারিখে চলে গেছেন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Es wird nichts mehr gesendet. %1$@ sieht, dass du am %2$@ ausgetreten bist."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se envía nada más. %1$@ ve que te diste de baja el %2$@."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Plus rien n’est envoyé. %1$@ voit que vous avez arrêté le %2$@."}},
+        "hi": {"stringUnit":{"state":"translated","value":"अब और कुछ नहीं भेजा जाएगा। %1$@ देख सकता है कि आपने %2$@ को कनेक्शन छोड़ा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Non viene più inviato nulla. %1$@ vede che hai lasciato il %2$@."}},
+        "ja": {"stringUnit":{"state":"translated","value":"これ以上は送信されません。%1$@には、あなたが%2$@に退出したことが表示されます。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Енді ештеңе жіберілмейді. %1$@ сіздің %2$@ күні шыққаныңызды көреді."}},
+        "ko": {"stringUnit":{"state":"translated","value":"더 이상 전송되지 않습니다. %1$@에서는 %2$@에 연결을 해제했다는 것을 볼 수 있습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Er wordt niets meer verstuurd. %1$@ ziet dat je op %2$@ bent gestopt."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ। %1$@ ਦੇਖ ਸਕਦਾ ਹੈ ਕਿ ਤੁਸੀਂ %2$@ ਨੂੰ ਛੱਡ ਦਿੱਤਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais é enviado. %1$@ vê que você saiu em %2$@."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Nu se mai trimite nimic. %1$@ vede că ai renunțat pe %2$@."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Больше ничего не отправляется. %1$@ видит, что вы отключились %2$@."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Більше нічого не надсилається. %1$@ бачить, що ви від’єдналися %2$@."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会再发送任何内容。%1$@会看到你于%2$@离开。"}}
+      }
+    },
+    "Nothing more is sent. Open Health.md to see your plan." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لن يُرسل أي شيء آخر. افتح Health.md لعرض خطتك."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আর কিছুই পাঠানো হবে না। আপনার প্ল্যান দেখতে Health.md খুলুন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Es wird nichts mehr gesendet. Öffne Health.md, um deinen Plan zu sehen."}},
+        "es": {"stringUnit":{"state":"translated","value":"No se envía nada más. Abre Health.md para ver tu plan."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Plus rien n’est envoyé. Ouvrez Health.md pour voir votre formule."}},
+        "hi": {"stringUnit":{"state":"translated","value":"अब और कुछ नहीं भेजा जाएगा। अपना प्लान देखने के लिए Health.md खोलें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Non viene più inviato nulla. Apri Health.md per vedere il tuo piano."}},
+        "ja": {"stringUnit":{"state":"translated","value":"これ以上は送信されません。Health.mdを開いてプランを確認してください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Енді ештеңе жіберілмейді. Жоспарыңызды көру үшін Health.md қолданбасын ашыңыз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"더 이상 전송되지 않습니다. Health.md를 열어 요금제를 확인하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Er wordt niets meer verstuurd. Open Health.md om je abonnement te zien."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ। ਆਪਣਾ ਪਲਾਨ ਦੇਖਣ ਲਈ Health.md ਖੋਲ੍ਹੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais é enviado. Abra o Health.md para ver seu plano."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Nu se mai trimite nimic. Deschide Health.md pentru a vedea planul tău."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Больше ничего не отправляется. Откройте Health.md, чтобы посмотреть свой тариф."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Більше нічого не надсилається. Відкрийте Health.md, щоб переглянути свій тариф."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会再发送任何内容。打开 Health.md 查看你的方案。"}}
+      }
+    },
+    "Opening your invitation" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"جارٍ فتح دعوتك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার আমন্ত্রণ খোলা হচ্ছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine Einladung wird geöffnet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Abriendo tu invitación"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ouverture de votre invitation"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका न्योता खुल रहा है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Apertura dell’invito"}},
+        "ja": {"stringUnit":{"state":"translated","value":"招待を開いています"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Шақыру ашылуда"}},
+        "ko": {"stringUnit":{"state":"translated","value":"초대를 여는 중"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je uitnodiging openen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਸੱਦਾ ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Abrindo seu convite"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Se deschide invitația"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Открываем приглашение"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Відкриваємо запрошення"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"正在打开邀请"}}
+      }
+    },
+    "Paid by %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"مدفوع من %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ পরিশোধ করেছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Bezahlt durch %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Pagado por %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Payé par %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ द्वारा भुगतान किया गया"}},
+        "it": {"stringUnit":{"state":"translated","value":"Lo paga %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@が支払い"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Төлеуші: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 결제"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Betaald door %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਵੱਲੋਂ ਭੁਗਤਾਨ ਕੀਤਾ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Pago por %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Plătit de %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Оплачивает: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Оплачує: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@支付"}}
+      }
+    },
+    "Saving your choice securely…" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"جارٍ حفظ اختيارك بأمان…"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার পছন্দ নিরাপদে সংরক্ষণ করা হচ্ছে…"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine Auswahl wird sicher gespeichert…"}},
+        "es": {"stringUnit":{"state":"translated","value":"Guardando tu elección de forma segura…"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Enregistrement sécurisé de votre choix…"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपकी पसंद सुरक्षित रूप से सेव हो रही है…"}},
+        "it": {"stringUnit":{"state":"translated","value":"Salvataggio sicuro della tua scelta…"}},
+        "ja": {"stringUnit":{"state":"translated","value":"選択内容を安全に保存しています…"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Таңдауыңыз қауіпсіз сақталуда…"}},
+        "ko": {"stringUnit":{"state":"translated","value":"선택 사항을 안전하게 저장하는 중…"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je keuze veilig opslaan…"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡੀ ਚੋਣ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਸੇਵ ਹੋ ਰਹੀ ਹੈ…"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Salvando sua escolha com segurança…"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Se salvează alegerea ta în siguranță…"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Надёжно сохраняем ваш выбор…"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Безпечно зберігаємо ваш вибір…"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"正在安全保存你的选择…"}}
+      }
+    },
+    "See exactly what is sent" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"شاهد بالضبط ما يُرسل"}},
+        "bn": {"stringUnit":{"state":"translated","value":"ঠিক কী পাঠানো হয় তা দেখুন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Genau ansehen, was gesendet wird"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ver exactamente qué se envía"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Voir exactement ce qui est envoyé"}},
+        "hi": {"stringUnit":{"state":"translated","value":"देखें कि ठीक-ठीक क्या भेजा जाता है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Vedi esattamente cosa viene inviato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"送信される内容を詳しく見る"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Не жіберілетінін нақты көру"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전송되는 항목 정확히 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Bekijk precies wat er wordt verstuurd"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਦੇਖੋ ਕਿ ਬਿਲਕੁਲ ਕੀ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ver exatamente o que é enviado"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Vezi exact ce se trimite"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Что именно отправляется"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Що саме надсилається"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"查看具体发送内容"}}
+      }
+    },
+    "See plans" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"عرض الخطط"}},
+        "bn": {"stringUnit":{"state":"translated","value":"প্ল্যান দেখুন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Pläne ansehen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ver planes"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Voir les formules"}},
+        "hi": {"stringUnit":{"state":"translated","value":"प्लान देखें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Vedi i piani"}},
+        "ja": {"stringUnit":{"state":"translated","value":"プランを見る"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жоспарларды көру"}},
+        "ko": {"stringUnit":{"state":"translated","value":"요금제 보기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Bekijk abonnementen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਪਲਾਨ ਦੇਖੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ver planos"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Vezi planurile"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Посмотреть тарифы"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Переглянути тарифи"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"查看方案"}}
+      }
+    },
+    "Send your health data to %@ every day" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أرسل بياناتك الصحية إلى %@ كل يوم"}},
+        "bn": {"stringUnit":{"state":"translated","value":"প্রতিদিন আপনার স্বাস্থ্য ডেটা %@-কে পাঠান"}},
+        "de": {"stringUnit":{"state":"translated","value":"Sende deine Gesundheitsdaten jeden Tag an %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Envía tus datos de salud a %@ todos los días"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoyer vos données de santé à %@ chaque jour"}},
+        "hi": {"stringUnit":{"state":"translated","value":"हर दिन अपना हेल्थ डेटा %@ को भेजें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ogni giorno %@ riceve i tuoi dati sanitari"}},
+        "ja": {"stringUnit":{"state":"translated","value":"健康データを毎日%@に送信"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Денсаулық деректерін күн сайын жіберу: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"매일 건강 데이터를 %@에 보내기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Stuur elke dag je gezondheidsgegevens naar %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਹਰ ਦਿਨ ਆਪਣਾ ਸਿਹਤ ਡਾਟਾ %@ ਨੂੰ ਭੇਜੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Enviar seus dados de saúde para %@ todos os dias"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Trimite zilnic datele tale de sănătate către %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ежедневная отправка данных о здоровье — %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Щоденне надсилання даних про здоров’я — %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"每天将健康数据发送给%@"}}
+      }
+    },
+    "Sending to %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الإرسال إلى %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-কে পাঠানো"}},
+        "de": {"stringUnit":{"state":"translated","value":"Senden an %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Envío a %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoi à %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को भेजना"}},
+        "it": {"stringUnit":{"state":"translated","value":"Condivisione con %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@への送信"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жіберу: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 전송"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Versturen naar %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੂੰ ਭੇਜਣਾ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Envio para %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Trimitere către %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправка: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надсилання: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"发送给%@"}}
+      }
+    },
+    "Sending yesterday and today…" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"جارٍ إرسال بيانات أمس واليوم…"}},
+        "bn": {"stringUnit":{"state":"translated","value":"গতকাল ও আজকের ডেটা পাঠানো হচ্ছে…"}},
+        "de": {"stringUnit":{"state":"translated","value":"Gestern und heute werden gesendet…"}},
+        "es": {"stringUnit":{"state":"translated","value":"Enviando ayer y hoy…"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoi d’hier et d’aujourd’hui…"}},
+        "hi": {"stringUnit":{"state":"translated","value":"कल और आज का डेटा भेजा जा रहा है…"}},
+        "it": {"stringUnit":{"state":"translated","value":"Invio di ieri e oggi…"}},
+        "ja": {"stringUnit":{"state":"translated","value":"昨日と今日の分を送信中…"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Кешегі және бүгінгі деректер жіберілуде…"}},
+        "ko": {"stringUnit":{"state":"translated","value":"어제와 오늘 데이터 전송 중…"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gisteren en vandaag versturen…"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਬੀਤੇ ਕੱਲ੍ਹ ਅਤੇ ਅੱਜ ਦਾ ਡਾਟਾ ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ…"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Enviando ontem e hoje…"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Se trimit datele de ieri și de azi…"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправляем данные за вчера и сегодня…"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надсилаємо дані за вчора й сьогодні…"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"正在发送昨天和今天的数据…"}}
+      }
+    },
+    "Sending your latest data" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"جارٍ إرسال أحدث بياناتك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার সর্বশেষ ডেটা পাঠানো হচ্ছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine neuesten Daten werden gesendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Enviando tus datos más recientes"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoi de vos dernières données"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका ताज़ा डेटा भेजा जा रहा है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Invio dei dati più recenti"}},
+        "ja": {"stringUnit":{"state":"translated","value":"最新のデータを送信中"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Соңғы деректер жіберілуде"}},
+        "ko": {"stringUnit":{"state":"translated","value":"최신 데이터 전송 중"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je nieuwste gegevens versturen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਨਵੀਨਤਮ ਡਾਟਾ ਭੇਜਿਆ ਜਾ ਰਿਹਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Enviando seus dados mais recentes"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Se trimit cele mai recente date"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправляем последние данные"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надсилаємо останні дані"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"正在发送最新数据"}}
+      }
+    },
+    "Sends" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"الإرسال"}},
+        "bn": {"stringUnit":{"state":"translated","value":"পাঠানো হয়"}},
+        "de": {"stringUnit":{"state":"translated","value":"Sendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Envía"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoie"}},
+        "hi": {"stringUnit":{"state":"translated","value":"भेजने का समय"}},
+        "it": {"stringUnit":{"state":"translated","value":"Invia"}},
+        "ja": {"stringUnit":{"state":"translated","value":"送信"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жіберу"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전송"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verzending"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਭੇਜਣ ਦਾ ਸਮਾਂ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Envio"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Trimitere"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправка"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надсилання"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"发送"}}
+      }
+    },
+    "Sent" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تم الإرسال"}},
+        "bn": {"stringUnit":{"state":"translated","value":"পাঠানো হয়েছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Gesendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Enviado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoyé"}},
+        "hi": {"stringUnit":{"state":"translated","value":"भेजा गया"}},
+        "it": {"stringUnit":{"state":"translated","value":"Inviato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"送信済み"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жіберілді"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전송됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verstuurd"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਭੇਜਿਆ ਗਿਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Enviado"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Trimis"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправлено"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надіслано"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"已发送"}}
+      }
+    },
+    "Sent to" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"يُرسل إلى"}},
+        "bn": {"stringUnit":{"state":"translated","value":"যেখানে পাঠানো হয়"}},
+        "de": {"stringUnit":{"state":"translated","value":"Gesendet an"}},
+        "es": {"stringUnit":{"state":"translated","value":"Se envía a"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoyé à"}},
+        "hi": {"stringUnit":{"state":"translated","value":"किसे भेजा जाता है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Inviati a"}},
+        "ja": {"stringUnit":{"state":"translated","value":"送信先"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Алушы"}},
+        "ko": {"stringUnit":{"state":"translated","value":"받는 곳"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Naar"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕਿਸਨੂੰ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Para"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Către"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Куда"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Куди"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"发送至"}}
+      }
+    },
+    "Sent to %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تم الإرسال إلى %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-কে পাঠানো হয়েছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"An %@ gesendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Enviado a %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Envoyé à %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को भेजा गया"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ ha ricevuto i tuoi dati"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@に送信しました"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жіберілді: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 전송됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verstuurd naar %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੂੰ ਭੇਜਿਆ ਗਿਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Enviado para %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Trimis către %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправлено: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надіслано: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"已发送给%@"}}
+      }
+    },
+    "Set by %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"محدد من %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ দ্বারা নির্ধারিত"}},
+        "de": {"stringUnit":{"state":"translated","value":"Festgelegt durch %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Definido por %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Défini par %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ द्वारा सेट"}},
+        "it": {"stringUnit":{"state":"translated","value":"Lo imposta %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@が設定"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Орнатқан: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 설정"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Ingesteld door %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਵੱਲੋਂ ਸੈੱਟ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Definido por %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Setat de %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Задано: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Задано: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@设置"}}
+      }
+    },
+    "Share with %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"المشاركة مع %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর সাথে শেয়ার করুন"}},
+        "de": {"stringUnit":{"state":"translated","value":"An %@ senden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Compartir con %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Partager avec %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ के साथ शेयर करें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Condividi con %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@と共有"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бөлісу: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 공유"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Delen met %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨਾਲ ਸਾਂਝਾ ਕਰੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Compartilhar com %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Partajează cu %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправлять данные (%@)"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надсилати дані (%@)"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"与%@共享"}}
+      }
+    },
+    "Share with %@ again?" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"المشاركة مع %@ مرة أخرى؟"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আবার %@-এর সাথে শেয়ার করবেন?"}},
+        "de": {"stringUnit":{"state":"translated","value":"Wieder an %@ senden?"}},
+        "es": {"stringUnit":{"state":"translated","value":"¿Volver a compartir con %@?"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Partager à nouveau avec %@ ?"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ के साथ फिर से शेयर करें?"}},
+        "it": {"stringUnit":{"state":"translated","value":"Condividere di nuovo con %@?"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@と再び共有しますか？"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қайта бөлісу керек пе: %@?"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 다시 공유하시겠습니까?"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Weer delen met %@?"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕੀ %@ ਨਾਲ ਦੁਬਾਰਾ ਸਾਂਝਾ ਕਰਨਾ ਹੈ?"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Compartilhar com %@ de novo?"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Partajezi din nou cu %@?"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Снова отправлять данные: %@?"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Знову надсилати дані: %@?"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"要再次与%@共享吗？"}}
+      }
+    },
+    "Sharing is off. %@ gets nothing until you turn it back on." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"المشاركة متوقفة. لن يصل أي شيء إلى %@ حتى تعيد تشغيلها."}},
+        "bn": {"stringUnit":{"state":"translated","value":"শেয়ারিং বন্ধ আছে। আপনি আবার চালু না করা পর্যন্ত %@ কিছুই পাবে না।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Teilen ist aus. %@ erhält nichts, bis du es wieder einschaltest."}},
+        "es": {"stringUnit":{"state":"translated","value":"Compartir está desactivado. %@ no recibe nada hasta que lo vuelvas a activar."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Le partage est désactivé. %@ ne reçoit rien tant que vous ne le réactivez pas."}},
+        "hi": {"stringUnit":{"state":"translated","value":"शेयरिंग बंद है। जब तक आप इसे फिर से चालू नहीं करते, %@ को कुछ नहीं मिलेगा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"La condivisione è disattivata. %@ non riceve nulla finché non la riattivi."}},
+        "ja": {"stringUnit":{"state":"translated","value":"共有はオフです。再びオンにするまで、%@には何も送信されません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бөлісу өшірулі. Оны қайта қоспайынша, %@ ештеңе алмайды."}},
+        "ko": {"stringUnit":{"state":"translated","value":"공유가 꺼져 있습니다. 다시 켤 때까지 %@에 아무것도 전송되지 않습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Delen staat uit. %@ ontvangt niets tot je het weer aanzet."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਸਾਂਝਾਕਰਨ ਬੰਦ ਹੈ। ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸਨੂੰ ਦੁਬਾਰਾ ਚਾਲੂ ਨਹੀਂ ਕਰਦੇ, %@ ਨੂੰ ਕੁਝ ਨਹੀਂ ਮਿਲੇਗਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O compartilhamento está desativado. %@ não recebe nada até você reativá-lo."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Partajarea este dezactivată. %@ nu primește nimic până nu o reactivezi."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Отправка выключена. %@ ничего не получает, пока вы её не включите."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Надсилання вимкнено. %@ нічого не отримує, доки ви його не ввімкнете."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"共享已关闭。在你重新打开之前，%@不会收到任何内容。"}}
+      }
+    },
+    "Still on this phone" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لا تزال على هذا الهاتف"}},
+        "bn": {"stringUnit":{"state":"translated","value":"এখনও এই ফোনে আছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Bleiben auf diesem Telefon"}},
+        "es": {"stringUnit":{"state":"translated","value":"Siguen en este teléfono"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Toujours sur ce téléphone"}},
+        "hi": {"stringUnit":{"state":"translated","value":"अभी भी इसी फ़ोन पर है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Restano su questo telefono"}},
+        "ja": {"stringUnit":{"state":"translated","value":"このiPhoneに残っています"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Әлі осы iPhone-да"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 iPhone에 그대로 있음"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Staan nog op deze telefoon"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਅਜੇ ਵੀ ਇਸ ਫ਼ੋਨ 'ਤੇ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Continuam neste celular"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Rămân pe acest telefon"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Остаются на этом телефоне"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Залишаються на цьому телефоні"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"仍保留在此 iPhone 上"}}
+      }
+    },
+    "Stopped" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"متوقف"}},
+        "bn": {"stringUnit":{"state":"translated","value":"বন্ধ"}},
+        "de": {"stringUnit":{"state":"translated","value":"Beendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Detenido"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Arrêté"}},
+        "hi": {"stringUnit":{"state":"translated","value":"रुका हुआ"}},
+        "it": {"stringUnit":{"state":"translated","value":"Interrotto"}},
+        "ja": {"stringUnit":{"state":"translated","value":"停止済み"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Тоқтатылды"}},
+        "ko": {"stringUnit":{"state":"translated","value":"중단됨"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gestopt"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਰੁਕਿਆ ਹੋਇਆ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Interrompido"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Oprit"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Остановлено"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Зупинено"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"已停止"}}
+      }
+    },
+    "Suggested by %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"مقترح من %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এর পরামর্শ"}},
+        "de": {"stringUnit":{"state":"translated","value":"Vorgeschlagen durch %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Sugerido por %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Suggéré par %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ का सुझाव"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ suggerisce"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@からの提案"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Ұсынған: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@ 추천"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Voorgesteld door %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਦਾ ਸੁਝਾਅ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Sugerido por %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Sugerat de %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Предложено: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Запропоновано: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@建议"}}
+      }
+    },
+    "This invitation has expired" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"انتهت صلاحية هذه الدعوة"}},
+        "bn": {"stringUnit":{"state":"translated","value":"এই আমন্ত্রণের মেয়াদ শেষ হয়ে গেছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Diese Einladung ist abgelaufen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Esta invitación ha caducado"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Cette invitation a expiré"}},
+        "hi": {"stringUnit":{"state":"translated","value":"इस न्योते की समय-सीमा खत्म हो गई है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo invito è scaduto"}},
+        "ja": {"stringUnit":{"state":"translated","value":"この招待は期限切れです"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бұл шақырудың мерзімі өтті"}},
+        "ko": {"stringUnit":{"state":"translated","value":"초대가 만료되었습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze uitnodiging is verlopen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਸ ਸੱਦੇ ਦੀ ਮਿਆਦ ਖ਼ਤਮ ਹੋ ਗਈ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este convite expirou"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Această invitație a expirat"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Срок действия приглашения истёк"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Термін дії запрошення минув"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此邀请已过期"}}
+      }
+    },
+    "This invitation was already used" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تم استخدام هذه الدعوة من قبل"}},
+        "bn": {"stringUnit":{"state":"translated","value":"এই আমন্ত্রণ আগেই ব্যবহার করা হয়েছে"}},
+        "de": {"stringUnit":{"state":"translated","value":"Diese Einladung wurde bereits verwendet"}},
+        "es": {"stringUnit":{"state":"translated","value":"Esta invitación ya se usó"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Cette invitation a déjà été utilisée"}},
+        "hi": {"stringUnit":{"state":"translated","value":"यह न्योता पहले ही इस्तेमाल हो चुका है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Questo invito è già stato usato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"この招待はすでに使用されています"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бұл шақыру бұрын пайдаланылған"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미 사용된 초대입니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Deze uitnodiging is al gebruikt"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਹ ਸੱਦਾ ਪਹਿਲਾਂ ਹੀ ਵਰਤਿਆ ਜਾ ਚੁੱਕਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Este convite já foi usado"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Această invitație a fost deja folosită"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Это приглашение уже использовано"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Це запрошення вже використано"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此邀请已被使用"}}
+      }
+    },
+    "Today, %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"اليوم، %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আজ, %@"}},
+        "de": {"stringUnit":{"state":"translated","value":"Heute, %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Hoy, %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Aujourd’hui, %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आज, %@"}},
+        "it": {"stringUnit":{"state":"translated","value":"Oggi, %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"今日 %@"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бүгін, %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"오늘 %@"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Vandaag, %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਅੱਜ, %@"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Hoje, %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Azi, %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Сегодня, %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Сьогодні, %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"今天 %@"}}
+      }
+    },
+    "Tomorrow, %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"غدًا، %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আগামীকাল, %@"}},
+        "de": {"stringUnit":{"state":"translated","value":"Morgen, %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Mañana, %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Demain, %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"कल, %@"}},
+        "it": {"stringUnit":{"state":"translated","value":"Domani, %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"明日 %@"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Ертең, %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내일 %@"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Morgen, %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਆਉਣ ਵਾਲਾ ਕੱਲ੍ਹ, %@"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Amanhã, %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Mâine, %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Завтра, %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Завтра, %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"明天 %@"}}
+      }
+    },
+    "Try again" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"إعادة المحاولة"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আবার চেষ্টা করুন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Erneut versuchen"}},
+        "es": {"stringUnit":{"state":"translated","value":"Intentar de nuevo"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Réessayer"}},
+        "hi": {"stringUnit":{"state":"translated","value":"फिर से कोशिश करें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Riprova"}},
+        "ja": {"stringUnit":{"state":"translated","value":"もう一度試す"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қайталап көру"}},
+        "ko": {"stringUnit":{"state":"translated","value":"다시 시도"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Opnieuw proberen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Tentar de novo"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Încearcă din nou"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Повторить"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Спробувати ще раз"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"重试"}}
+      }
+    },
+    "Turning a type off means %@ won’t see it." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"إيقاف نوع ما يعني أنه لن يظهر لدى %@."}},
+        "bn": {"stringUnit":{"state":"translated","value":"কোনো ধরন বন্ধ করলে %@ সেটি দেখতে পাবে না।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Schaltest du einen Typ aus, sieht %@ ihn nicht."}},
+        "es": {"stringUnit":{"state":"translated","value":"Si desactivas un tipo, %@ no lo verá."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Si vous désactivez un type, %@ ne le verra pas."}},
+        "hi": {"stringUnit":{"state":"translated","value":"किसी प्रकार को बंद करने का मतलब है कि %@ उसे नहीं देख पाएगा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Se disattivi un tipo, %@ non lo vedrà."}},
+        "ja": {"stringUnit":{"state":"translated","value":"種類をオフにすると、%@はそのデータを見られなくなります。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Түрді өшірсеңіз, %@ оны көрмейді."}},
+        "ko": {"stringUnit":{"state":"translated","value":"유형을 끄면 %@에서 해당 데이터를 볼 수 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Als je een type uitzet, ziet %@ het niet."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕਿਸੇ ਕਿਸਮ ਨੂੰ ਬੰਦ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ %@ ਉਸਨੂੰ ਨਹੀਂ ਦੇਖ ਸਕੇਗਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Desativar um tipo significa que %@ não o verá."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Dacă dezactivezi un tip, %@ nu îl va vedea."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Если выключить тип данных, %@ его не увидит."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Якщо вимкнути тип даних, %@ його не бачитиме."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"关闭某个类型后，%@将看不到该数据。"}}
+      }
+    },
+    "What %@ gets" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"ما الذي يصل إلى %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ কী পায়"}},
+        "de": {"stringUnit":{"state":"translated","value":"Was %@ erhält"}},
+        "es": {"stringUnit":{"state":"translated","value":"Lo que recibe %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Données reçues par %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ को क्या मिलता है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Cosa riceve %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@が受け取るデータ"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ не алады"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 받는 데이터"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Wat %@ ontvangt"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O que %@ recebe"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Ce primește %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Что получает %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Що отримує %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@会收到什么"}}
+      }
+    },
+    "What is sent" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"ما الذي يُرسل"}},
+        "bn": {"stringUnit":{"state":"translated","value":"কী পাঠানো হয়"}},
+        "de": {"stringUnit":{"state":"translated","value":"Was gesendet wird"}},
+        "es": {"stringUnit":{"state":"translated","value":"Lo que se envía"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Ce qui est envoyé"}},
+        "hi": {"stringUnit":{"state":"translated","value":"क्या भेजा जाता है"}},
+        "it": {"stringUnit":{"state":"translated","value":"Cosa viene inviato"}},
+        "ja": {"stringUnit":{"state":"translated","value":"送信される内容"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Не жіберіледі"}},
+        "ko": {"stringUnit":{"state":"translated","value":"전송되는 항목"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Wat er wordt verstuurd"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕੀ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O que é enviado"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Ce se trimite"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Что отправляется"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Що надсилається"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"发送的内容"}}
+      }
+    },
+    "Yesterday and today" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أمس واليوم"}},
+        "bn": {"stringUnit":{"state":"translated","value":"গতকাল ও আজ"}},
+        "de": {"stringUnit":{"state":"translated","value":"Gestern und heute"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ayer y hoy"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Hier et aujourd’hui"}},
+        "hi": {"stringUnit":{"state":"translated","value":"कल और आज"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ieri e oggi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"昨日と今日"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Кеше және бүгін"}},
+        "ko": {"stringUnit":{"state":"translated","value":"어제와 오늘"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gisteren en vandaag"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਬੀਤਿਆ ਕੱਲ੍ਹ ਅਤੇ ਅੱਜ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ontem e hoje"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Ieri și azi"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Вчера и сегодня"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Учора й сьогодні"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"昨天和今天"}}
+      }
+    },
+    "Yesterday, %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أمس، %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"গতকাল, %@"}},
+        "de": {"stringUnit":{"state":"translated","value":"Gestern, %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ayer, %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Hier, %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"कल, %@"}},
+        "it": {"stringUnit":{"state":"translated","value":"Ieri, %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"昨日 %@"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Кеше, %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"어제 %@"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gisteren, %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਬੀਤਿਆ ਕੱਲ੍ਹ, %@"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Ontem, %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Ieri, %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Вчера, %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Учора, %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"昨天 %@"}}
+      }
+    },
+    "Your choices" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"اختياراتك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার পছন্দ"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine Auswahl"}},
+        "es": {"stringUnit":{"state":"translated","value":"Tus opciones"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vos choix"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपकी पसंद"}},
+        "it": {"stringUnit":{"state":"translated","value":"Le tue scelte"}},
+        "ja": {"stringUnit":{"state":"translated","value":"あなたの選択"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Таңдауларыңыз"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내 선택"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Jouw keuzes"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡੀਆਂ ਚੋਣਾਂ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Suas escolhas"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Alegerile tale"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ваш выбор"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ваш вибір"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的选择"}}
+      }
+    },
+    "Your clinic pays for sending a fixed set of data to its own server. You see exactly what before you agree. Other export destinations require your own Health.md access." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تدفع عيادتك مقابل إرسال مجموعة ثابتة من البيانات إلى خادمها الخاص. سترى بالضبط ما يُرسل قبل أن توافق. وجهات التصدير الأخرى تتطلب وصولك الخاص إلى Health.md."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার ক্লিনিক তাদের নিজস্ব সার্ভারে নির্দিষ্ট কিছু ডেটা পাঠানোর খরচ দেয়। সম্মত হওয়ার আগে আপনি ঠিক কী পাঠানো হবে তা দেখতে পাবেন। অন্য এক্সপোর্ট গন্তব্যের জন্য আপনার নিজস্ব Health.md অ্যাক্সেস প্রয়োজন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine Klinik bezahlt dafür, dass ein fester Satz von Daten an ihren eigenen Server gesendet wird. Du siehst genau, welche, bevor du zustimmst. Andere Exportziele erfordern deinen eigenen Health.md-Zugang."}},
+        "es": {"stringUnit":{"state":"translated","value":"Tu clínica paga el envío de un conjunto fijo de datos a su propio servidor. Ves exactamente qué antes de aceptar. Otros destinos de exportación requieren tu propio acceso a Health.md."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Votre clinique paie l’envoi d’un ensemble fixe de données vers son propre serveur. Vous voyez exactement lesquelles avant d’accepter. Les autres destinations d’exportation nécessitent votre propre accès à Health.md."}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका क्लिनिक अपने सर्वर पर डेटा का एक तय सेट भेजने का खर्च उठाता है। सहमति देने से पहले आप ठीक-ठीक देखते हैं कि क्या भेजा जाएगा। एक्सपोर्ट की दूसरी जगहों के लिए आपके पास अपना Health.md एक्सेस होना ज़रूरी है।"}},
+        "it": {"stringUnit":{"state":"translated","value":"La tua clinica paga l’invio di un insieme fisso di dati al proprio server. Vedi esattamente quali prima di accettare. Altre destinazioni di esportazione richiedono un tuo accesso a Health.md."}},
+        "ja": {"stringUnit":{"state":"translated","value":"クリニックは、決まったデータをクリニック自身のサーバーに送信する費用を負担します。同意する前に、送信される内容を正確に確認できます。その他のエクスポート先を使うには、ご自身のHealth.mdアクセスが必要です。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Клиникаңыз белгілі бір деректер жиынын өз серверіне жіберу үшін төлейді. Келіспес бұрын не жіберілетінін нақты көресіз. Басқа экспорттау орындары үшін Health.md қолданбасына өз қолжетімділігіңіз қажет."}},
+        "ko": {"stringUnit":{"state":"translated","value":"병원은 정해진 데이터를 병원 자체 서버로 보내는 비용을 부담합니다. 동의하기 전에 정확히 무엇이 전송되는지 확인할 수 있습니다. 다른 내보내기 대상을 사용하려면 본인의 Health.md 이용 권한이 필요합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je kliniek betaalt voor het versturen van een vaste set gegevens naar de eigen server. Voordat je akkoord gaat, zie je precies wat. Voor andere exportbestemmingen heb je je eigen Health.md-toegang nodig."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਕਲੀਨਿਕ ਆਪਣੇ ਸਰਵਰ 'ਤੇ ਡਾਟੇ ਦਾ ਇੱਕ ਤੈਅ ਸੈੱਟ ਭੇਜਣ ਦਾ ਖ਼ਰਚਾ ਦਿੰਦਾ ਹੈ। ਸਹਿਮਤ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਤੁਸੀਂ ਬਿਲਕੁਲ ਦੇਖਦੇ ਹੋ ਕਿ ਕੀ ਭੇਜਿਆ ਜਾਵੇਗਾ। ਹੋਰ ਐਕਸਪੋਰਟ ਟਿਕਾਣਿਆਂ ਲਈ ਤੁਹਾਡੀ ਆਪਣੀ Health.md ਪਹੁੰਚ ਲੋੜੀਂਦੀ ਹੈ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Sua clínica paga pelo envio de um conjunto fixo de dados ao próprio servidor. Você vê exatamente o quê antes de concordar. Outros destinos de exportação exigem seu próprio acesso ao Health.md."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Clinica ta plătește pentru trimiterea unui set fix de date către propriul server. Vezi exact ce se trimite înainte să accepți. Alte destinații de export necesită propriul tău acces Health.md."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Клиника оплачивает отправку фиксированного набора данных на свой сервер. Перед согласием вы видите, что именно отправляется. Для других мест экспорта нужен ваш собственный доступ к Health.md."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Клініка оплачує надсилання фіксованого набору даних на свій сервер. Перед згодою ви бачите, що саме надсилається. Для інших місць експорту потрібен ваш власний доступ до Health.md."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"诊所付费将一组固定数据发送到其自己的服务器。同意前，你会看到具体发送哪些内容。其他导出目标位置需要你自己的 Health.md 访问权限。"}}
+      }
+    },
+    "Your clinic shares a link or QR code. Open it on this iPhone, or type the code here." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تشارك عيادتك رابطًا أو رمز QR. افتحه على هذا iPhone، أو اكتب الرمز هنا."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার ক্লিনিক একটি লিঙ্ক বা QR কোড শেয়ার করে। এটি এই iPhone-এ খুলুন, অথবা এখানে কোডটি লিখুন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine Klinik teilt einen Link oder QR-Code. Öffne ihn auf diesem iPhone oder gib den Code hier ein."}},
+        "es": {"stringUnit":{"state":"translated","value":"Tu clínica comparte un enlace o código QR. Ábrelo en este iPhone o escribe el código aquí."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Votre clinique partage un lien ou un code QR. Ouvrez-le sur cet iPhone ou saisissez le code ici."}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका क्लिनिक एक लिंक या QR कोड शेयर करता है। इसे इस iPhone पर खोलें, या कोड यहाँ टाइप करें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"La tua clinica condivide un link o un codice QR. Aprilo su questo iPhone o inserisci qui il codice."}},
+        "ja": {"stringUnit":{"state":"translated","value":"クリニックからリンクまたはQRコードが共有されます。このiPhoneで開くか、ここにコードを入力してください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Клиникаңыз сілтеме немесе QR кодын бөліседі. Оны осы iPhone-да ашыңыз немесе кодты осында енгізіңіз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"병원에서 링크나 QR 코드를 공유합니다. 이 iPhone에서 열거나 여기에 코드를 입력하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je kliniek deelt een link of QR-code. Open die op deze iPhone of typ hier de code."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਕਲੀਨਿਕ ਇੱਕ ਲਿੰਕ ਜਾਂ QR ਕੋਡ ਸਾਂਝਾ ਕਰਦਾ ਹੈ। ਇਸਨੂੰ ਇਸ iPhone 'ਤੇ ਖੋਲ੍ਹੋ, ਜਾਂ ਕੋਡ ਇੱਥੇ ਟਾਈਪ ਕਰੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Sua clínica compartilha um link ou QR code. Abra neste iPhone ou digite o código aqui."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Clinica ta îți trimite un link sau un cod QR. Deschide-l pe acest iPhone sau introdu codul aici."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Клиника присылает ссылку или QR-код. Откройте его на этом iPhone или введите код здесь."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Клініка надсилає посилання або QR-код. Відкрийте його на цьому iPhone або введіть код тут."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"诊所会分享链接或二维码。请在此 iPhone 上打开，或在此输入代码。"}}
+      }
+    },
+    "Your daily data arrived." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"وصلت بياناتك اليومية."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার প্রতিদিনের ডেটা পৌঁছেছে।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine täglichen Daten sind angekommen."}},
+        "es": {"stringUnit":{"state":"translated","value":"Tus datos diarios han llegado."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vos données du jour sont arrivées."}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका रोज़ का डेटा पहुँच गया।"}},
+        "it": {"stringUnit":{"state":"translated","value":"I tuoi dati giornalieri sono arrivati."}},
+        "ja": {"stringUnit":{"state":"translated","value":"毎日のデータが届きました。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Күнделікті деректеріңіз жетті."}},
+        "ko": {"stringUnit":{"state":"translated","value":"일일 데이터가 도착했습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je dagelijkse gegevens zijn aangekomen."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਰੋਜ਼ਾਨਾ ਡਾਟਾ ਪਹੁੰਚ ਗਿਆ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Seus dados diários chegaram."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Datele tale zilnice au ajuns."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ежедневные данные доставлены."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Щоденні дані доставлено."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的每日数据已送达。"}}
+      }
+    },
+    "Your data" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"بياناتك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার ডেটা"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine Daten"}},
+        "es": {"stringUnit":{"state":"translated","value":"Tus datos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vos données"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका डेटा"}},
+        "it": {"stringUnit":{"state":"translated","value":"I tuoi dati"}},
+        "ja": {"stringUnit":{"state":"translated","value":"あなたのデータ"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Деректеріңіз"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내 데이터"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je gegevens"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਡਾਟਾ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Seus dados"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Datele tale"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ваши данные"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ваші дані"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的数据"}}
+      }
+    },
+    "Your own exports, like your Obsidian vault, stay separate and yours." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"تبقى عمليات التصدير الخاصة بك، مثل خزنة Obsidian، منفصلة وملكًا لك."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার নিজের এক্সপোর্ট, যেমন আপনার Obsidian ভল্ট, আলাদা এবং আপনারই থাকে।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine eigenen Exporte, etwa in deinen Obsidian-Vault, bleiben getrennt und gehören dir."}},
+        "es": {"stringUnit":{"state":"translated","value":"Tus propias exportaciones, como tu bóveda de Obsidian, siguen separadas y son tuyas."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vos propres exports, comme votre coffre Obsidian, restent séparés et vous appartiennent."}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपके अपने एक्सपोर्ट, जैसे आपका Obsidian vault, अलग और आपके ही रहते हैं।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Le tue esportazioni, come il tuo vault Obsidian, restano separate e tue."}},
+        "ja": {"stringUnit":{"state":"translated","value":"Obsidian保管庫など、ご自身のエクスポートはこれとは別で、あなただけのものです。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Obsidian қоймасы сияқты өз экспорттарыңыз бөлек әрі өзіңізде қалады."}},
+        "ko": {"stringUnit":{"state":"translated","value":"Obsidian 보관함 같은 내 내보내기는 별도로 유지되며 나만의 것입니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je eigen exports, zoals je Obsidian-kluis, blijven gescheiden en van jou."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡੇ ਆਪਣੇ ਐਕਸਪੋਰਟ, ਜਿਵੇਂ ਤੁਹਾਡਾ Obsidian vault, ਵੱਖਰੇ ਅਤੇ ਤੁਹਾਡੇ ਹੀ ਰਹਿੰਦੇ ਹਨ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Suas próprias exportações, como seu cofre do Obsidian, continuam separadas e suas."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Exporturile tale, cum ar fi seiful Obsidian, rămân separate și ale tale."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ваши собственные экспорты, например в хранилище Obsidian, остаются отдельными и принадлежат только вам."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ваші власні експорти, як-от сховище Obsidian, залишаються окремими й належать лише вам."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你自己的导出（如 Obsidian 仓库）保持独立，仍归你所有。"}}
+      }
+    },
+    "Your plan" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"خطتك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার প্ল্যান"}},
+        "de": {"stringUnit":{"state":"translated","value":"Dein Plan"}},
+        "es": {"stringUnit":{"state":"translated","value":"Tu plan"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Votre formule"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका प्लान"}},
+        "it": {"stringUnit":{"state":"translated","value":"Il tuo piano"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ご利用のプラン"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Жоспарыңыз"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내 요금제"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je abonnement"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਪਲਾਨ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Seu plano"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Planul tău"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ваш тариф"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ваш тариф"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的方案"}}
+      }
+    },
+    "You’re already connected to %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أنت متصل بالفعل بـ %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনি ইতিমধ্যে %@-এর সাথে সংযুক্ত"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ ist bereits verbunden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Ya hay una conexión con %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Une connexion à %@ est déjà active"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आप पहले से %@ से कनेक्ट हैं"}},
+        "it": {"stringUnit":{"state":"translated","value":"Collegamento già attivo: %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"すでに%@に接続しています"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Сіз қосылып қойғансыз: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"이미 %@에 연결되어 있습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je bent al verbonden met %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ %@ ਨਾਲ ਕਨੈਕਟ ਹੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você já está conectado a %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Există deja o conexiune cu %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Вы уже подключены: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ви вже підключені: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你已连接到%@"}}
+      }
+    },
+    "You’re connected to %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أنت متصل بـ %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনি %@-এর সাথে সংযুক্ত"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ ist jetzt verbunden"}},
+        "es": {"stringUnit":{"state":"translated","value":"Conexión establecida con %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Connexion à %@ établie"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आप %@ से कनेक्ट हैं"}},
+        "it": {"stringUnit":{"state":"translated","value":"Collegamento attivo: %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@に接続しました"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Сіз қосылдыңыз: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에 연결되었습니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je bent verbonden met %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਸੀਂ %@ ਨਾਲ ਕਨੈਕਟ ਹੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você está conectado a %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Conexiune stabilită cu %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Вы подключены: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Ви підключені: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你已连接到%@"}}
+      }
+    },
+    "You’re offline. Health.md tries again by itself when you’re back online." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"أنت غير متصل بالإنترنت. سيعيد Health.md المحاولة تلقائيًا عند عودة الاتصال."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনি অফলাইনে আছেন। আবার অনলাইনে এলে Health.md নিজে থেকেই আবার চেষ্টা করবে।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Du bist offline. Health.md versucht es automatisch erneut, sobald du wieder online bist."}},
+        "es": {"stringUnit":{"state":"translated","value":"No tienes conexión. Health.md lo vuelve a intentar solo cuando vuelvas a estar en línea."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vous êtes hors ligne. Health.md réessaie automatiquement dès que vous êtes de nouveau en ligne."}},
+        "hi": {"stringUnit":{"state":"translated","value":"आप ऑफ़लाइन हैं। जब आप फिर से ऑनलाइन होंगे, Health.md अपने आप फिर से कोशिश करेगा।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Sei offline. Health.md riprova da solo quando torni online."}},
+        "ja": {"stringUnit":{"state":"translated","value":"オフラインです。オンラインに戻ると、Health.mdが自動的に再試行します。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Сіз желіден тыссыз. Желіге қайта қосылғанда, Health.md өзі қайталап көреді."}},
+        "ko": {"stringUnit":{"state":"translated","value":"오프라인 상태입니다. 다시 온라인이 되면 Health.md가 자동으로 다시 시도합니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je bent offline. Health.md probeert het vanzelf opnieuw zodra je weer online bent."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਸੀਂ ਔਫ਼ਲਾਈਨ ਹੋ। ਜਦੋਂ ਤੁਸੀਂ ਦੁਬਾਰਾ ਔਨਲਾਈਨ ਹੋਵੋਗੇ, Health.md ਆਪਣੇ ਆਪ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੇਗਾ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Você está offline. O Health.md tenta de novo sozinho quando você voltar a ficar online."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Ești offline. Health.md reîncearcă singur când revii online."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Нет подключения к интернету. Health.md повторит попытку автоматически, когда вы снова будете онлайн."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Немає з’єднання з інтернетом. Health.md повторить спробу автоматично, коли ви знову будете онлайн."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你已离线。恢复联网后，Health.md 会自动重试。"}}
+      }
+    },
+    "clinic.data.short.heart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "heart"
+          }
+        },
+        "ar": {"stringUnit":{"state":"translated","value":"القلب"}},
+        "bn": {"stringUnit":{"state":"translated","value":"হৃদ্‌স্পন্দন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Herz"}},
+        "es": {"stringUnit":{"state":"translated","value":"corazón"}},
+        "fr": {"stringUnit":{"state":"translated","value":"cœur"}},
+        "hi": {"stringUnit":{"state":"translated","value":"हृदय"}},
+        "it": {"stringUnit":{"state":"translated","value":"cuore"}},
+        "ja": {"stringUnit":{"state":"translated","value":"心拍"}},
+        "kk": {"stringUnit":{"state":"translated","value":"жүрек"}},
+        "ko": {"stringUnit":{"state":"translated","value":"심박"}},
+        "nl": {"stringUnit":{"state":"translated","value":"hart"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਦਿਲ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"coração"}},
+        "ro": {"stringUnit":{"state":"translated","value":"inimă"}},
+        "ru": {"stringUnit":{"state":"translated","value":"пульс"}},
+        "uk": {"stringUnit":{"state":"translated","value":"пульс"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"心率"}}
+      }
+    },
+    "clinic.data.short.hrv" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV"
+          }
+        },
+        "ar": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "bn": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "de": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "es": {"stringUnit":{"state":"translated","value":"VFC"}},
+        "fr": {"stringUnit":{"state":"translated","value":"VFC"}},
+        "hi": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "it": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "ja": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "kk": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "ko": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "nl": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "pa": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"VFC"}},
+        "ro": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "ru": {"stringUnit":{"state":"translated","value":"ВСР"}},
+        "uk": {"stringUnit":{"state":"translated","value":"HRV"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"HRV"}}
+      }
+    },
+    "clinic.data.short.sleep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sleep"
+          }
+        },
+        "ar": {"stringUnit":{"state":"translated","value":"النوم"}},
+        "bn": {"stringUnit":{"state":"translated","value":"ঘুম"}},
+        "de": {"stringUnit":{"state":"translated","value":"Schlaf"}},
+        "es": {"stringUnit":{"state":"translated","value":"sueño"}},
+        "fr": {"stringUnit":{"state":"translated","value":"sommeil"}},
+        "hi": {"stringUnit":{"state":"translated","value":"नींद"}},
+        "it": {"stringUnit":{"state":"translated","value":"sonno"}},
+        "ja": {"stringUnit":{"state":"translated","value":"睡眠"}},
+        "kk": {"stringUnit":{"state":"translated","value":"ұйқы"}},
+        "ko": {"stringUnit":{"state":"translated","value":"수면"}},
+        "nl": {"stringUnit":{"state":"translated","value":"slaap"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਨੀਂਦ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"sono"}},
+        "ro": {"stringUnit":{"state":"translated","value":"somn"}},
+        "ru": {"stringUnit":{"state":"translated","value":"сон"}},
+        "uk": {"stringUnit":{"state":"translated","value":"сон"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"睡眠"}}
+      }
+    },
+    "clinic.data.short.steps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "steps"
+          }
+        },
+        "ar": {"stringUnit":{"state":"translated","value":"الخطوات"}},
+        "bn": {"stringUnit":{"state":"translated","value":"পদক্ষেপ"}},
+        "de": {"stringUnit":{"state":"translated","value":"Schritte"}},
+        "es": {"stringUnit":{"state":"translated","value":"pasos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"pas"}},
+        "hi": {"stringUnit":{"state":"translated","value":"कदम"}},
+        "it": {"stringUnit":{"state":"translated","value":"passi"}},
+        "ja": {"stringUnit":{"state":"translated","value":"歩数"}},
+        "kk": {"stringUnit":{"state":"translated","value":"қадамдар"}},
+        "ko": {"stringUnit":{"state":"translated","value":"걸음 수"}},
+        "nl": {"stringUnit":{"state":"translated","value":"stappen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕਦਮ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"passos"}},
+        "ro": {"stringUnit":{"state":"translated","value":"pași"}},
+        "ru": {"stringUnit":{"state":"translated","value":"шаги"}},
+        "uk": {"stringUnit":{"state":"translated","value":"кроки"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"步数"}}
+      }
+    },
+    "clinic.data.short.weight" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "weight"
+          }
+        },
+        "ar": {"stringUnit":{"state":"translated","value":"الوزن"}},
+        "bn": {"stringUnit":{"state":"translated","value":"ওজন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Gewicht"}},
+        "es": {"stringUnit":{"state":"translated","value":"peso"}},
+        "fr": {"stringUnit":{"state":"translated","value":"poids"}},
+        "hi": {"stringUnit":{"state":"translated","value":"वज़न"}},
+        "it": {"stringUnit":{"state":"translated","value":"peso"}},
+        "ja": {"stringUnit":{"state":"translated","value":"体重"}},
+        "kk": {"stringUnit":{"state":"translated","value":"салмақ"}},
+        "ko": {"stringUnit":{"state":"translated","value":"체중"}},
+        "nl": {"stringUnit":{"state":"translated","value":"gewicht"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਭਾਰ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"peso"}},
+        "ro": {"stringUnit":{"state":"translated","value":"greutate"}},
+        "ru": {"stringUnit":{"state":"translated","value":"вес"}},
+        "uk": {"stringUnit":{"state":"translated","value":"вага"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"体重"}}
+      }
+    },
+    "clinic.data.short.workouts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "workouts"
+          }
+        },
+        "ar": {"stringUnit":{"state":"translated","value":"التمارين"}},
+        "bn": {"stringUnit":{"state":"translated","value":"ওয়ার্কআউট"}},
+        "de": {"stringUnit":{"state":"translated","value":"Trainings"}},
+        "es": {"stringUnit":{"state":"translated","value":"entrenamientos"}},
+        "fr": {"stringUnit":{"state":"translated","value":"entraînements"}},
+        "hi": {"stringUnit":{"state":"translated","value":"वर्कआउट"}},
+        "it": {"stringUnit":{"state":"translated","value":"allenamenti"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ワークアウト"}},
+        "kk": {"stringUnit":{"state":"translated","value":"жаттығулар"}},
+        "ko": {"stringUnit":{"state":"translated","value":"운동"}},
+        "nl": {"stringUnit":{"state":"translated","value":"trainingen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਕਸਰਤਾਂ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"treinos"}},
+        "ro": {"stringUnit":{"state":"translated","value":"antrenamente"}},
+        "ru": {"stringUnit":{"state":"translated","value":"тренировки"}},
+        "uk": {"stringUnit":{"state":"translated","value":"тренування"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"体能训练"}}
+      }
+    },
+    "your clinic" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"عيادتك"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার ক্লিনিক"}},
+        "de": {"stringUnit":{"state":"translated","value":"deine Klinik"}},
+        "es": {"stringUnit":{"state":"translated","value":"tu clínica"}},
+        "fr": {"stringUnit":{"state":"translated","value":"votre clinique"}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका क्लिनिक"}},
+        "it": {"stringUnit":{"state":"translated","value":"la tua clinica"}},
+        "ja": {"stringUnit":{"state":"translated","value":"ご利用のクリニック"}},
+        "kk": {"stringUnit":{"state":"translated","value":"клиникаңыз"}},
+        "ko": {"stringUnit":{"state":"translated","value":"내 병원"}},
+        "nl": {"stringUnit":{"state":"translated","value":"je kliniek"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਕਲੀਨਿਕ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"sua clínica"}},
+        "ro": {"stringUnit":{"state":"translated","value":"clinica ta"}},
+        "ru": {"stringUnit":{"state":"translated","value":"ваша клиника"}},
+        "uk": {"stringUnit":{"state":"translated","value":"ваша клініка"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的诊所"}}
+      }
+    },
+    "Back to %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"العودة إلى %@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@-এ ফিরে যান"}},
+        "de": {"stringUnit":{"state":"translated","value":"Zurück zu %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Volver a %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Retour à %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ पर वापस जाएँ"}},
+        "it": {"stringUnit":{"state":"translated","value":"Torna a %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@ に戻る"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Қайту: %@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@(으)로 돌아가기"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Terug naar %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ’ਤੇ ਵਾਪਸ ਜਾਓ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Voltar para %@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Înapoi la %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Вернуться: %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Повернутися: %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"返回 %@"}}
+      }
+    },
+    "Free access from %@ ends %@" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"ينتهي الوصول المجاني المقدَّم من %1$@ في %2$@"}},
+        "bn": {"stringUnit":{"state":"translated","value":"%1$@-এর বিনামূল্যে অ্যাক্সেস শেষ হবে %2$@"}},
+        "de": {"stringUnit":{"state":"translated","value":"Kostenloser Zugang durch %1$@ endet am %2$@"}},
+        "es": {"stringUnit":{"state":"translated","value":"El acceso gratuito de %1$@ termina el %2$@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"L’accès gratuit offert par %1$@ se termine le %2$@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"%1$@ की ओर से मुफ़्त पहुँच %2$@ को खत्म होगी"}},
+        "it": {"stringUnit":{"state":"translated","value":"L’accesso gratuito offerto da %1$@ termina il %2$@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"%1$@ による無料アクセスは %2$@ に終了します"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Тегін қолжетімділік (%1$@) аяқталады: %2$@"}},
+        "ko": {"stringUnit":{"state":"translated","value":"%1$@ 무료 이용이 %2$@에 종료됩니다"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Gratis toegang van %1$@ eindigt op %2$@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"%1$@ ਵੱਲੋਂ ਮੁਫ਼ਤ ਪਹੁੰਚ %2$@ ਨੂੰ ਖ਼ਤਮ ਹੋਵੇਗੀ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"O acesso grátis de %1$@ termina em %2$@"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Accesul gratuit oferit de %1$@ se încheie pe %2$@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Бесплатный доступ (%1$@) заканчивается %2$@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Безкоштовний доступ (%1$@) закінчується %2$@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%1$@ 提供的免费使用将于 %2$@ 结束"}}
+      }
+    },
+    "Nothing more is sent. Your free access ends %@." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"لن يُرسَل أي شيء بعد الآن. ينتهي وصولك المجاني في %@."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আর কিছু পাঠানো হবে না। আপনার বিনামূল্যে অ্যাক্সেস শেষ হবে %@।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Es wird nichts mehr gesendet. Dein kostenloser Zugang endet am %@."}},
+        "es": {"stringUnit":{"state":"translated","value":"Ya no se envía nada. Tu acceso gratuito termina el %@."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Plus rien n’est envoyé. Votre accès gratuit se termine le %@."}},
+        "hi": {"stringUnit":{"state":"translated","value":"अब कुछ नहीं भेजा जाएगा। आपकी मुफ़्त पहुँच %@ को खत्म होगी।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Non viene inviato più nulla. Il tuo accesso gratuito termina il %@."}},
+        "ja": {"stringUnit":{"state":"translated","value":"今後は何も送信されません。無料アクセスは %@ に終了します。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бұдан әрі ештеңе жіберілмейді. Тегін қолжетімділік аяқталады: %@."}},
+        "ko": {"stringUnit":{"state":"translated","value":"더 이상 전송되지 않습니다. 무료 이용은 %@에 종료됩니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Er wordt niets meer verstuurd. Je gratis toegang eindigt op %@."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਹੁਣ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ। ਤੁਹਾਡੀ ਮੁਫ਼ਤ ਪਹੁੰਚ %@ ਨੂੰ ਖ਼ਤਮ ਹੋਵੇਗੀ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais é enviado. Seu acesso grátis termina em %@."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Nu se mai trimite nimic. Accesul tău gratuit se încheie pe %@."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Больше ничего не отправляется. Бесплатный доступ заканчивается %@."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Більше нічого не надсилається. Безкоштовний доступ закінчується %@."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会再发送任何数据。你的免费使用将于 %@ 结束。"}}
+      }
     }
   },
   "version" : "1.0"

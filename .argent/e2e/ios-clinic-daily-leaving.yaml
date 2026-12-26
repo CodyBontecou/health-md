@@ -1,0 +1,71 @@
+# ios-clinic-daily-leaving: leaving a clinic (states: disconnect confirmation, Keep, disconnected
+# with no grace, sponsorship ended by the clinic: sending stops and the managed profile is removed,
+# 14-day grace "Free access from <clinic> ends <date>" on Clinic access and the plan card,
+# local data kept).
+# packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. Each launch
+# forces English, UI-test mode, purchase locked and a `-UITEST_CLINIC` state (joined; ended: the
+# synthetic licensing denies the next refresh, which opening Clinic access asks for). No network.
+# Side effects: none persistent (in-memory clinic session). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Connected. Disconnect asks first; dismissing (Keep) leaves everything as it was
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, joined]
+  - await: { visible: { id: glass.tab.automations }, timeout: 20000 }
+  - tap: { id: glass.tab.automations }
+  - await: { visible: { id: glass.automation.clinicCard }, timeout: 8000 }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - scroll-to: { target: { id: clinic-disconnect } }
+  - tap: { id: clinic-disconnect }
+  - await: { visible: { id: clinic.disconnect.confirm }, timeout: 5000 }
+  # iOS 27 shows the dialog as a popover without its cancel (Keep) button: tapping outside is Keep.
+  - tap: { id: PopoverDismissRegion }
+  - await: { hidden: { id: clinic.disconnect.confirm }, timeout: 5000 }
+  - assert: { visible: { id: clinic-disconnect } }
+
+  - echo: Disconnect. Expect "Disconnected from Example Clinic" and the managed export gone
+  - tap: { id: clinic-disconnect }
+  - await: { visible: { id: clinic.disconnect.confirm }, timeout: 5000 }
+  - tap: { id: clinic.disconnect.confirm }
+  - await: { visible: { id: clinic.access.disconnected, text: Disconnected from Example Clinic }, timeout: 10000 }
+  - tap: { id: clinic.access.done }
+  - await: { hidden: { id: clinic.access.disconnected }, timeout: 8000 }
+  - await: { visible: { id: clinic-invitation-code }, timeout: 8000 }
+  - tap: { id: BackButton }
+  - tap: { id: glass.tab.automations }
+  - await: { visible: { id: glass.automation.card }, timeout: 8000 }
+  - assert: { hidden: { id: glass.automation.clinicCard } }
+
+  - echo: The clinic ends its sponsorship. Expect the ended notice, managed export removed, free plan
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, ended]
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic.access.ended, text: Example Clinic ended your access }, timeout: 10000 }
+  # sponsorship_inactive: 14 days of clinic-paid access from when the phone learned it.
+  - assert: { visible: { id: clinic.access.grace, text: { matches: '^Free access from Example Clinic ends ' } } }
+  - assert: { visible: { text: { matches: 'Your plan, Paid by Example Clinic' } } }
+  - assert: { visible: { text: { matches: 'Your data, Still on this phone' } } }
+  - assert: { visible: { id: clinic.access.seePlans } }
+  - tap: { id: clinic.access.done }
+  - await: { hidden: { id: clinic.access.ended }, timeout: 8000 }
+  - echo: The notice is closed; the grace stays on Clinic access and the plan card
+  - await: { visible: { id: clinic-invitation-code }, timeout: 8000 }
+  - assert: { visible: { id: clinic.access.grace } }
+  - tap: { id: BackButton }
+  - await: { visible: { id: glass.settings.plan, text: { matches: 'Free access from Example Clinic ends ' } }, timeout: 8000 }
+  - tap: { id: glass.tab.automations }
+  - await: { visible: { id: glass.automation.card }, timeout: 8000 }
+  - assert: { hidden: { id: glass.automation.clinicCard } }

@@ -398,6 +398,8 @@ struct HealthMdApp: App {
         UserDefaults.standard.removeObject(
             forKey: SharedSetupV2ProfileTransaction.undoKey
         )
+        UserDefaults.standard.removeObject(forKey: ClinicManagedProfile.profileIDKey)
+        UserDefaults.standard.removeObject(forKey: ClinicManagedProfile.policyFingerprintKey)
 
         // A folder chosen through Files in an earlier journey must not reach onboarding,
         // which renders before ContentView applies UITEST_VAULT_SELECTED.
@@ -438,6 +440,15 @@ struct HealthMdApp: App {
                 schedule.isEnabled = true
                 schedulingManager.schedule = schedule
             }
+            #if DEBUG
+            // Synthetic clinic daily connection (fake licensing, launch-generated key).
+            if let synthetic = ClinicTestLicensing.shared {
+                await synthetic.seed(ClinicSponsorshipManager.shared)
+                if TestMode.clinicSyncTapResult != nil {
+                    await ClinicSyncDoorbellManager.shared.simulateTappedRequestForUITesting()
+                }
+            }
+            #endif
         }
     }
 
@@ -463,6 +474,7 @@ struct HealthMdApp: App {
             .environmentObject(apiExportSettings)
             .environmentObject(agentDataGatewaySettings)
             .environmentObject(sharedSetupCoordinator)
+            .modifier(ClinicRootPresentation())
             .sheet(isPresented: $showingMyselfClaim) {
                 MyselfClaimView(app: "health.md")
             }
@@ -645,10 +657,16 @@ struct HealthMdApp: App {
                     externalIntegrations: externalIntegrationManager
                 )
             }
+            // Universal links (https://healthmd.app/c/#<code>): only the join preview, never a redeem.
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                _ = ClinicJoinRouter.shared.handle(userActivity: activity)
+            }
             .onOpenURL { url in
                 #if DEBUG
                 if url.host == "scrawl" || url.host == "tether" { return }
                 #endif
+                // Clinic invitation links only fill in the code and show the preview.
+                if ClinicJoinRouter.shared.handle(url: url) { return }
                 if url.scheme == "healthmd", url.host == "myself", url.path == "/claim",
                    url.user == nil, url.password == nil, url.port == nil,
                    url.query == nil, url.fragment == nil {

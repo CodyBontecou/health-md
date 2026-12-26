@@ -18,6 +18,11 @@ struct ClinicLicensingConfiguration {
     var verifier: ClinicGrantVerifier {
         ClinicGrantVerifier(issuer: issuer, audience: audience, trustedKeys: trustedKeys)
     }
+
+    /// Same issuer and keys as grants; audience `healthmd-clinic-policy`.
+    var policyVerifier: ClinicPolicyVerifier {
+        ClinicPolicyVerifier(issuer: issuer, trustedKeys: trustedKeys)
+    }
 }
 
 struct ClinicLicensingReply: Decodable {
@@ -25,10 +30,43 @@ struct ClinicLicensingReply: Decodable {
     let clinicName: String
     let sponsorshipID: String
     let refreshToken: String?
+    /// Revision 2: optional signed `p1` policy. Old services omit it.
+    let policy: String?
+
+    init(grant: String, clinicName: String, sponsorshipID: String, refreshToken: String?, policy: String? = nil) {
+        self.grant = grant
+        self.clinicName = clinicName
+        self.sponsorshipID = sponsorshipID
+        self.refreshToken = refreshToken
+        self.policy = policy
+    }
 }
 
-enum ClinicLicensingError: Error {
+/// `POST /v2/invitations/preview` reply. Creates no membership; `policy` is display-only here.
+struct ClinicInvitationPreview: Decodable, Equatable {
+    let clinicName: String
+    /// Display-only: where the clinic's data goes. The endpoint that counts is the signed grant's.
+    let endpointHost: String?
+    let expiresAtMilliseconds: Int64
+    let policy: String?
+
+    init(clinicName: String, endpointHost: String? = nil, expiresAtMilliseconds: Int64, policy: String?) {
+        self.clinicName = clinicName
+        self.endpointHost = endpointHost
+        self.expiresAtMilliseconds = expiresAtMilliseconds
+        self.policy = policy
+    }
+}
+
+enum ClinicLicensingError: Error, Equatable {
+    /// Definitive: unknown/expired invitation, inactive sponsorship, or unauthorized refresh.
     case inactive
+    /// Definitive: the clinic ended the sponsorship (`403 sponsorship_inactive`). On refresh this
+    /// starts the 14-day grace period (daily-connection.md, "What the phone does" 5).
+    case sponsorshipEnded
+    /// Definitive: the invitation was already redeemed (preview `403 invitation_used`).
+    case invitationUsed
+    /// Network, server or malformed reply: retry later.
     case unavailable
 }
 
@@ -42,9 +80,15 @@ private final class ClinicLicensingNoRedirects: NSObject, URLSessionTaskDelegate
 
 @MainActor
 protocol ClinicLicensingServing {
+    func preview(code: String) async throws -> ClinicInvitationPreview
     func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply
     func refresh(token: String, installationID: String) async throws -> ClinicLicensingReply
     func disconnect(token: String, installationID: String) async throws
+}
+
+extension ClinicLicensingServing {
+    /// Services without the preview endpoint can't show an invitation: fail closed as offline.
+    func preview(code: String) async throws -> ClinicInvitationPreview { throw ClinicLicensingError.unavailable }
 }
 
 @MainActor
@@ -58,6 +102,14 @@ final class ClinicLicensingClient: ClinicLicensingServing {
         settings.httpCookieStorage = nil; settings.urlCredentialStorage = nil; settings.urlCache = nil
         settings.timeoutIntervalForRequest = 15; settings.timeoutIntervalForResource = 15
         session = URLSession(configuration: settings, delegate: ClinicLicensingNoRedirects(), delegateQueue: nil)
+    }
+
+    func preview(code: String) async throws -> ClinicInvitationPreview {
+        let data = try await post("v2/invitations/preview", ["invitationCode": code])
+        guard let preview = try? JSONDecoder().decode(ClinicInvitationPreview.self, from: data) else {
+            throw ClinicLicensingError.unavailable
+        }
+        return preview
     }
 
     func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
@@ -74,6 +126,17 @@ final class ClinicLicensingClient: ClinicLicensingServing {
 
     private func reply(_ path: String, _ body: [String: String]) async throws -> ClinicLicensingReply {
         try JSONDecoder().decode(ClinicLicensingReply.self, from: await post(path, body))
+    }
+
+    /// Maps a service denial to its definitive error, or nil when the reply is not one.
+    static func denial(statusCode: Int, data: Data) -> ClinicLicensingError? {
+        if isDefinitiveDenial(statusCode: statusCode, data: data) {
+            let body = try? JSONDecoder().decode([String: String].self, from: data)
+            return statusCode == 403 && body == ["error": "sponsorship_inactive"] ? .sponsorshipEnded : .inactive
+        }
+        guard statusCode == 403, let body = try? JSONDecoder().decode([String: String].self, from: data),
+              body == ["error": "invitation_used"] else { return nil }
+        return .invitationUsed
     }
 
     static func isDefinitiveDenial(statusCode: Int, data: Data) -> Bool {
@@ -98,7 +161,7 @@ final class ClinicLicensingClient: ClinicLicensingServing {
             guard data.count < 16_384 else { throw ClinicLicensingError.unavailable }
             data.append(byte)
         }
-        if Self.isDefinitiveDenial(statusCode: http.statusCode, data: data) { throw ClinicLicensingError.inactive }
+        if let denial = Self.denial(statusCode: http.statusCode, data: data) { throw denial }
         guard (200..<300).contains(http.statusCode) else { throw ClinicLicensingError.unavailable }
         return data
     }

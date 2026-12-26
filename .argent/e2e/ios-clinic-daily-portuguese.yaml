@@ -1,0 +1,57 @@
+# ios-clinic-daily-portuguese: the clinic daily connection in Brazilian Portuguese (join review,
+# consent, permission, joined, Clinic access, sponsorship ended). Every string comes from the app's
+# String Catalog; clinic-supplied text is only the clinic name.
+# packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. Each launch
+# forces pt-BR, UI-test mode, purchase locked and a `-UITEST_CLINIC` state (on; ended) with
+# synthetic licensing. No network.
+# Side effects: none persistent (in-memory clinic session). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Open an invitation in Portuguese. Expect the review in pt-BR
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (pt-BR), -AppleLocale, pt_BR, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, 'on']
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-ok-editable-000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.review, text: Enviar seus dados de saúde para Example Clinic todos os dias }, timeout: 10000 }
+  - assert: { visible: { text: O que Example Clinic recebe } }
+  - assert: { visible: { id: clinic.join.review.row.2, text: 'Para, intake.clinic.example' } }
+  - assert: { visible: { id: clinic.join.review.row.3, text: { matches: 'Grátis, pago por Example Clinic' } } }
+  - assert: { visible: { id: clinic.join.review.consent, text: { matches: '^Ao concordar, você consente' } } }
+
+  - echo: Agree, Apple Health, joined. Expect pt-BR on every step
+  - tap: { id: clinic.join.agree, text: Concordar e continuar }
+  - await: { visible: { id: clinic.join.permission, text: Permita que o Health.md leia estes 5 tipos }, timeout: 10000 }
+  - tap: { id: clinic.join.continueHealth }
+  - await: { visible: { id: clinic.join.joined, text: Você está conectado a Example Clinic }, timeout: 10000 }
+  - assert: { visible: { id: clinic.join.joined.subtitle, text: { matches: '^Primeiro envio: ' } } }
+  - tap: { id: clinic.join.done }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: Clinic access in pt-BR. Expect status and choices translated
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.plan, text: { matches: 'Acesso de Example Clinic · grátis para você' } }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic.access.status.2, text: 'Acesso, Pago por Example Clinic' }, timeout: 8000 }
+  - assert: { visible: { id: clinic.sharing.toggle, text: Compartilhar com Example Clinic } }
+  - assert: { visible: { id: clinic.refresh.toggle, text: { matches: '^Permitir pedidos de atualização' } } }
+
+  - echo: Sponsorship ended in pt-BR
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (pt-BR), -AppleLocale, pt_BR, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, ended]
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic.access.ended, text: Example Clinic encerrou seu acesso }, timeout: 10000 }
+  - assert: { visible: { id: clinic.access.grace, text: { matches: '^O acesso grátis de Example Clinic termina em ' } } }
+  - assert: { visible: { text: { matches: 'Seu plano, Pago por Example Clinic' } } }
+  - assert: { visible: { id: clinic.access.seePlans, text: Ver planos } }
