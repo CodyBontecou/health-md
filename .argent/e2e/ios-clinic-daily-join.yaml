@@ -1,0 +1,157 @@
+# ios-clinic-daily-join: clinic daily connection, join happy path (states: opening, review,
+# connecting, Apple Health permission, joined, managed profile locked, connected).
+# packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. The launch
+# forces English, UI-test mode, purchase locked and `-UITEST_CLINIC on`: clinic access on with
+# synthetic licensing (test-only signing key, no network). The synthetic code
+# `uitest-ok-locked-…` previews and redeems a locked policy (5 types, 07:00) for "Example Clinic"
+# at https://intake.clinic.example/healthmd. UI-test mode skips the system Health sheet.
+# Side effects: none persistent. The clinic session lives in an in-memory keychain and the
+# managed profile is removed at the next UI-test launch. Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Launch with synthetic clinic licensing (no network), not yet joined.
+      Expect the app home
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+          - --uitesting
+          - -UITEST_SHOW_ONBOARDING
+          - "false"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_SYNTHETIC_HEALTH_RECORDS
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_ANALYTICS_TRANSPORT
+          - offline
+          - -StaticPurchasePrices
+          - "1"
+          - -UITEST_CLINIC
+          - on
+  - await:
+      visible:
+        id: glass.tab.settings
+      timeout: 20000
+  - echo: Open the invitation link (code in the fragment). Expect Opening, then the
+      review of what Example Clinic gets. Nothing is redeemed yet
+  - tool: open-url
+    args:
+      url: healthmd://clinic/join?code=uitest-ok-locked-00000000000000000000
+      bundleId: com.codybontecou.obsidianhealth
+  - await:
+      visible:
+        id: clinic.join.opening
+      timeout: 10000
+  - await:
+      visible:
+        text: Send your health data to Example Clinic every day
+        id: clinic.join.review
+      timeout: 10000
+  - assert:
+      visible:
+        text: Cost to you, Free, paid by Example Clinic
+        id: clinic.join.review.row.3
+  - assert:
+      visible:
+        id: clinic.join.review.consent
+  - echo: Agree. Expect Connecting, then the Apple Health step listing only the
+      clinic's 5 types
+  - tap:
+      id: clinic.join.agree
+  - await:
+      visible:
+        id: clinic.join.connecting
+      timeout: 5000
+  - await:
+      visible:
+        id: clinic.join.permission
+      timeout: 10000
+  - assert:
+      visible:
+        text: Let Health.md read these 5 types
+  - echo: Continue (UI-test mode skips the system Health sheet). Expect Joined with
+      the first send at the clinic's time
+  - tap:
+      id: clinic.join.continueHealth
+  - await:
+      visible:
+        text: You’re connected to Example Clinic
+        id: clinic.join.joined
+      timeout: 10000
+  - tap:
+      id: clinic.join.done
+  - await:
+      hidden:
+        id: clinic.join
+      timeout: 8000
+  - echo: "Automations shows one clinic-managed daily export. Expect it locked:
+      Managed by Example Clinic"
+  - tap:
+      id: glass.tab.automations
+  # The clinic pays for this schedule: no paid-access warning on its card.
+  - await:
+      visible:
+        id: glass.automation.clinicCard
+        text:
+          matches: Next ·
+      timeout: 8000
+  - assert:
+      hidden:
+        text: Daily schedule needs paid access
+  - tap:
+      id: glass.automation.clinicCard
+  - await:
+      visible:
+        text: Managed by Example Clinic
+        id: clinic.managed.locked.eyebrow
+      timeout: 8000
+  - assert:
+      visible:
+        text: Sent to, intake.clinic.example, Locked
+        id: clinic.managed.row.0
+  - tap:
+      id: BackButton
+  - echo: "Settings shows the clinic: plan row says Access from Example Clinic, and
+      Clinic access shows the connection"
+  - tap:
+      id: glass.tab.settings
+  - await:
+      visible:
+        text:
+          matches: Access from Example Clinic · free for you
+        id: glass.settings.plan
+      timeout: 8000
+  - tap:
+      id: glass.settings.clinic
+  - await:
+      visible:
+        text: Access, Paid by Example Clinic
+        id: clinic.access.status.2
+      timeout: 8000
+  - assert:
+      visible:
+        text: Last sent, Not yet
+        id: clinic.access.status.0
+  - assert:
+      visible:
+        id: clinic.sharing.toggle
+        checked: true
+  - assert:
+      visible:
+        text:
+          matches: Locked$
+        id: clinic.whatIsSent

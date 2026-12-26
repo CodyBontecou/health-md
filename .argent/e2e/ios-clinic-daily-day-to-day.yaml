@@ -1,0 +1,75 @@
+# ios-clinic-daily-day-to-day: clinic daily connection after joining (states: connected with a
+# last send, sharing off, sharing back on with consent asked again, managed settings editable
+# (types off only), clinic setup unfinished (no policy: paused), almost connected in Clinic access
+# + retry). packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. Each launch
+# forces English, UI-test mode and a `-UITEST_CLINIC <scenario>` state that the synthetic licensing
+# reaches through the real enrollment path (editable: patientMayChange true; no-policy; pending:
+# first redeem failed). No network.
+# Side effects: none persistent (in-memory clinic session, managed profile removed at the next
+# UI-test launch). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Connected with an editable policy and one delivery. Expect status, both switches on offer
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, editable]
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic.access.status.0, text: { matches: '^Last sent, Today, ' } }, timeout: 8000 }
+  - assert: { visible: { id: clinic.sharing.toggle, checked: true } }
+  - assert: { visible: { id: clinic.refresh.toggle, checked: false } }
+
+  - echo: Turn sharing off. Expect the paused banner and Next shows Paused
+  - tap: { id: clinic.sharing.toggle }
+  - await: { visible: { id: clinic.access.sharingOff }, timeout: 5000 }
+  - assert: { visible: { id: clinic.sharing.toggle, checked: false } }
+  - assert: { visible: { id: clinic.access.status.1, text: { matches: 'Paused' } } }
+
+  - echo: Turn it back on. Expect consent asked again; Agree turns sharing on
+  - tap: { id: clinic.sharing.toggle }
+  - await: { visible: { text: Share with Example Clinic again? }, timeout: 5000 }
+  - tap: { text: { matches: '^Agree$' }, role: button }
+  - await: { hidden: { id: clinic.access.sharingOff }, timeout: 5000 }
+  - assert: { visible: { id: clinic.sharing.toggle, checked: true } }
+
+  - echo: What is sent. Expect "Suggested by Example Clinic" with one switch per type; turning one off sticks
+  - tap: { id: clinic.whatIsSent }
+  - await: { visible: { id: clinic.managed.editable }, timeout: 8000 }
+  - assert: { visible: { id: clinic.managed.time } }
+  - tap: { id: clinic.managed.type.steps }
+  - await: { visible: { id: clinic.managed.type.steps, checked: false }, timeout: 5000 }
+  - assert: { visible: { id: clinic.managed.type.sleep, checked: true } }
+  - tap: { id: BackButton }
+  - await: { visible: { id: clinic.whatIsSent }, timeout: 8000 }
+  - assert: { hidden: { id: clinic.whatIsSent, text: { matches: 'steps' } } }
+
+  - echo: The clinic hasn't finished its setup. Expect the notice and daily sending paused
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, no-policy]
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic.access.noPolicy }, timeout: 8000 }
+
+  - echo: Joining stopped after Agree. Expect "Almost connected"; Try again finishes it
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, pending]
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic.pending.retry }, timeout: 8000 }
+  - tap: { id: clinic.pending.retry }
+  - await: { visible: { id: clinic.sharing.toggle, checked: true }, timeout: 10000 }
