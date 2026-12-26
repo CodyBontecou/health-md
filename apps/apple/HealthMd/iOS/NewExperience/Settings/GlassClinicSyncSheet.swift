@@ -82,10 +82,12 @@ struct ClinicRootPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $router.request) { request in
-                GlassClinicJoinFlow(code: request.code)
+                // Themed here: each sheet reads `glassPalette` for its own background, which an
+                // inner .glassTheme() can't reach (it only themes descendants).
+                GlassClinicJoinFlow(code: request.code).glassTheme()
             }
             .background {
-                Color.clear.sheet(item: $sync.run) { _ in GlassClinicSyncSheet() }
+                Color.clear.sheet(item: $sync.run) { _ in GlassClinicSyncSheet().glassTheme() }
             }
     }
 }
