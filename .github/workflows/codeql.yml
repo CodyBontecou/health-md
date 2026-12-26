@@ -17,6 +17,10 @@
 
 name: CodeQL
 
+# Swift stays on GitHub-hosted macOS 26: CodeQL's traced analysis doesn't run on macOS 27 or
+# later (https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4/),
+# and our Macs run macOS 27 (tried on the mini 2026-12-25: "Traced analysis is not supported on
+# macOS 27 or above").
 on:
   pull_request:
     branches: [main]
