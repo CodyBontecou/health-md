@@ -137,7 +137,7 @@ export class LicensingService {
     requireThat(invitation.expires_at > now, 403, 'invitation_unavailable');
     const clinic = this.db.prepare('SELECT * FROM clinics WHERE id=?').get(invitation.clinic_id);
     requireThat(clinic && !clinic.revoked && clinic.paid_through > now, 403, 'sponsorship_inactive');
-    const result = { clinicName: clinic.name, expiresAtMilliseconds: invitation.expires_at };
+    const result = { clinicName: clinic.name, endpointHost: new URL(clinic.endpoint).host, expiresAtMilliseconds: invitation.expires_at };
     const policy = this.signPolicy(clinic);
     if (policy) result.policy = policy;
     return result;

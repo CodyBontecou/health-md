@@ -34,6 +34,7 @@ test('preview shows the clinic and its signed policy without creating a membersh
     service.setPolicy(clinic.adminToken, POLICY);
     const preview = service.preview({ invitationCode });
     assert.equal(preview.clinicName, 'Fictional clinic');
+    assert.equal(preview.endpointHost, 'intake.clinic.example');
     const claims = verifyPolicy(preview.policy, privateKey);
     assert.deepEqual(Object.keys(claims).sort(), ['audience', 'clinicID', 'data', 'destinationID', 'issuer', 'locale', 'patientMayChange', 'policyVersion', 'refreshRequests', 'sendAt']);
     assert.equal(claims.audience, 'healthmd-clinic-policy');

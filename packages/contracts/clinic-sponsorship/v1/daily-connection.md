@@ -41,12 +41,12 @@ preview.
 
 | Reply | Meaning | Phone shows |
 | --- | --- | --- |
-| `200 {"clinicName", "expiresAtMilliseconds", "policy"}` | The invitation can be redeemed. | What the clinic gets |
+| `200 {"clinicName", "endpointHost", "expiresAtMilliseconds", "policy"}` | The invitation can be redeemed. | What the clinic gets |
 | `403 {"error":"invitation_used"}` | Already redeemed. | Link already used |
 | `403 {"error":"invitation_unavailable"}` | Unknown or expired. | Link expired |
 | `403 {"error":"sponsorship_inactive"}` | The clinic is suspended or unpaid. | Link expired |
 
-The preview creates no membership and records nothing about the caller. `policy` is the signed
+The preview creates no membership and records nothing about the caller. `endpointHost` is display-only (the endpoint that counts is the one in the signed grant). `policy` is the signed
 policy below; in a preview it is display-only, because no grant exists yet to bind it to.
 
 ## Signed clinic policy
