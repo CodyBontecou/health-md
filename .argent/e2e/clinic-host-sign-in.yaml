@@ -1,0 +1,86 @@
+# Clinic pages on the public clinic host, run locally the way Fly runs it: a Fly-style ingress routes by Host
+# (clinic host = 127.0.0.1:8803) to the clinic listener, with the service in production mode (ingress key and
+# Host checks). No key in the link: the clinic types it.
+# Checks: / opens the sign-in page; a wrong clinic key is refused with a message and the page stays signed out;
+# the right key signs in to Connected patients; Invite creates a one-time healthmd.app/c/#code link through the
+# ingress; Sign out returns to the sign-in page.
+# Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, ports 8800-8803 free.
+# Side effects: none outside this computer. apps/licensing runs on 127.0.0.1 with a temporary database of
+# fictional data ("Example Clinic", intake.clinic.example), deleted by the shutdown script. Chrome uses
+# /tmp/argent-e2e-clinic-chrome-host. Both typed keys are fixed local-only fictional values, not credentials.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - script:
+      path: ../scripts/clinic-web-start.mjs
+      env:
+        CLINIC_WEB_PORT: "8801"
+        CLINIC_WEB_CLINIC_PORT: "8802"
+        CLINIC_WEB_INGRESS_PORT: "8803"
+  - launch:
+      chromium:
+        path: /Applications/Google Chrome.app
+        args:
+          - --user-data-dir=/tmp/argent-e2e-clinic-chrome-host
+          - --incognito
+          - --no-first-run
+          - --no-default-browser-check
+          - --window-size=1440,1000
+          - about:blank
+  - tool: open-url
+    args:
+      url: "{{output:clinicHostUrl}}"
+  - await:
+      visible:
+        text:
+          equals: Clinic key
+  - type:
+      into:
+        id: tok
+      text: e2e-wrong-clinic-key-0000000000000000000000
+  - await:
+      visible:
+        id: sign-in-problem
+        text: That clinic key did not work
+  - assert:
+      hidden:
+        role: h1
+        text:
+          equals: Connected patients
+  - type:
+      into:
+        id: tok
+      text: e2e-fictional-clinic-key-000000000000000000
+  - await:
+      visible:
+        role: h1
+        text:
+          equals: Connected patients
+  - assert:
+      hidden:
+        id: sign-in-problem
+  - tap:
+      id: invite
+  - await:
+      text:
+        in:
+          id: invite-link
+        matches: ^https://healthmd\.app/c/#[A-Za-z0-9_-]{43}$
+  - tap:
+      role: button
+      text:
+        equals: Done
+  - tap:
+      role: button
+      text:
+        equals: Sign out
+  - await:
+      visible:
+        text:
+          equals: Clinic key
+shutdown:
+  - script:
+      path: ../scripts/clinic-web-stop.mjs
+      env:
+        CLINIC_WEB_PORT: "8801"

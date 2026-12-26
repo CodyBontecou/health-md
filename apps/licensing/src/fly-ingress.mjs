@@ -1,24 +1,39 @@
 import {createServer, request as upstreamRequest} from 'node:http';
 import {isIP} from 'node:net';
 
-// Only this port is exposed by Fly Proxy; backend/admin listeners stay on loopback.
-export function createFlyIngress({issuer, ingressKey, backendPort=8792, operationalHealth=()=>true}) {
+const PATIENT_ROUTES=new Set(['/v2/invitations/redeem','/v2/invitations/preview','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
+const CLINIC_PAGES=new Set(['/','/clinic/','/clinic/index.html','/clinic/app.js','/clinic/styles.css','/clinic/vendor/toqr.mjs']);
+const CLINIC_ROUTES=new Set(['/v1/admin/clinic','/v1/admin/policy','/v1/admin/invitations','/v1/admin/invitations/list','/v1/admin/memberships','/v1/admin/revoke']);
+const HEALTH=new Set(['/healthz','/readyz']);
+
+/**
+ * Only this port is exposed by Fly Proxy; backend/admin listeners stay on loopback.
+ * Routing is by Host: `clinicHost` (when set) reaches only the clinic listener (pages, clinic-admin routes, health);
+ * every other host reaches only the patient routes. Operator routes are never forwarded.
+ * `clientIP` reads Fly Proxy's Fly-Client-IP; local QA may pass the socket address instead. Never X-Forwarded-For.
+ */
+export function createFlyIngress({issuer, ingressKey, backendPort=8792, clinicHost, clinicBackendPort=8794, operationalHealth=()=>true,
+  clientIP=req=>req.headers['fly-client-ip']}) {
   const expectedHost=new URL(issuer).host;
-  const patients=new Set(['/v2/invitations/redeem','/v2/invitations/preview','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
   const server=createServer({maxHeaderSize:8192},async(req,res)=>{
     const finish=(status)=>{res.writeHead(status,{'Cache-Control':'no-store','Content-Type':'application/json','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({ok:status===200}));};
     try {
-      if(req.method==='GET'&&req.url==='/ops/health'){finish(await operationalHealth()?200:503);return;}
-      if(!((req.method==='POST'&&patients.has(req.url))||(req.method==='GET'&&['/healthz','/readyz'].includes(req.url)))){finish(404);return;}
-      const clientIP=req.headers['fly-client-ip'];
-      // Fly Proxy supplies this header. Never use client-provided X-Forwarded-For.
-      if(typeof clientIP!=='string'||!isIP(clientIP)){finish(403);return;}
+      const clinic=Boolean(clinicHost)&&req.headers.host===clinicHost;
+      if(!clinic&&req.method==='GET'&&req.url==='/ops/health'){finish(await operationalHealth()?200:503);return;}
+      const allowed=clinic
+        ? (req.method==='GET'&&(CLINIC_PAGES.has(req.url)||HEALTH.has(req.url)))||(req.method==='POST'&&CLINIC_ROUTES.has(req.url))
+        : (req.method==='POST'&&PATIENT_ROUTES.has(req.url))||(req.method==='GET'&&HEALTH.has(req.url));
+      if(!allowed){finish(404);return;}
+      const client=clientIP(req);
+      if(typeof client!=='string'||!isIP(client)){finish(403);return;}
       const chunks=[];let length=0;
       for await(const chunk of req){length+=chunk.length;if(length>16384){finish(413);return;}chunks.push(chunk);}
-      const headers={'Host':expectedHost,'X-Licensing-Ingress-Key':ingressKey,'X-Licensing-Client-IP':clientIP,
+      const headers={'Host':clinic?clinicHost:expectedHost,'X-Licensing-Ingress-Key':ingressKey,'X-Licensing-Client-IP':client,
         'Content-Type':req.headers['content-type']||'application/json'};
       if(req.headers.origin)headers.Origin=req.headers.origin;
-      const upstream=upstreamRequest({host:'127.0.0.1',port:backendPort,path:req.url,method:req.method,headers},reply=>{
+      // Only clinic-admin calls carry a bearer (the clinic key); patient routes authenticate in their bodies.
+      if(clinic&&req.method==='POST'&&typeof req.headers.authorization==='string')headers.Authorization=req.headers.authorization;
+      const upstream=upstreamRequest({host:'127.0.0.1',port:clinic?clinicBackendPort:backendPort,path:req.url,method:req.method,headers},reply=>{
         res.writeHead(reply.statusCode,reply.headers);reply.pipe(res);
       });
       upstream.setTimeout(15000,()=>upstream.destroy());

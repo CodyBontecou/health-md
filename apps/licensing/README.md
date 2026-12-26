@@ -56,8 +56,9 @@ limits. The existing website, Wake and analytics deployments are separate.
 The Fly image bootstrap initializes volume ownership, mounts a bounded 192 MiB
 memory filesystem for temporary plaintext backup snapshots, and drops to UID/GID
 1000 before loading secrets or opening network listeners. Only port 8080 is exposed.
-The Fly adapter exposes the patient route allowlist and health checks; backend and
-operator/admin listeners stay on loopback. A generic public `/ops/health` returns
+The Fly adapter routes by Host: the clinic host reaches only the clinic listener
+(see "Clinic pages host" below); every other host reaches only the patient route
+allowlist and health checks. Backend, operator and clinic listeners stay on loopback. A generic public `/ops/health` returns
 only success/failure for maintenance, disk headroom and off-host backup freshness.
 
 Fly stores separate base64 secret values named `LICENSING_SIGNING_KEY_B64`,
@@ -106,6 +107,45 @@ fly checks list --app healthmd-licensing
 fly certs check licensing.healthmd.app --app healthmd-licensing
 ```
 
+### Clinic pages host (`clinics.healthmd.app`)
+
+Clinics use the clinic pages (Connected patients, Connection setup, invitation links) at
+`https://clinics.healthmd.app/`, signing in by typing the clinic key from `provision` or
+`rotate-admin`. `LICENSING_CLINIC_HOST` (set in `deploy/fly.toml`) starts a third loopback
+listener (`LICENSING_CLINIC_PORT`, default 8794) that serves only the pages and the
+clinic-admin routes (`/v1/admin/clinic`, `policy`, `invitations`, `invitations/list`,
+`memberships`, `revoke`); operator and patient routes return 404 there, and operator routes
+are never forwarded on any host. The ingress sends a request to it only when the `Host`
+header equals the clinic host, with the same body/header/time limits, the ingress key and
+`Fly-Client-IP`. A browser `Origin` must equal `https://clinics.healthmd.app`; requests
+without `Origin` (a clinic's own app) are accepted with the bearer key. Responses add HSTS,
+`no-store`, `X-Frame-Options: DENY` and `frame-ancestors 'none'`.
+
+Failed clinic-key sign-ins are limited per client address: 10 failures within 15 minutes
+lock that address out (`429 sign_in_locked`, even for a correct key) until the window
+ends, on top of the per-minute request limits. The minute summary counts `signInFailed`
+and `signInLocked`; each lockout adds an audit row `clinic_sign_in_lockout` with no
+clinic, key or address. Shared NATs share the lockout. The pages never accept a key in the
+link on this host (`#token=` works only on loopback addresses, for local QA).
+
+Owner steps before the first deploy that carries it (nothing here deploys it):
+
+1. Cloudflare DNS: add a DNS-only (grey cloud) CNAME `clinics` → `5yzx85w.healthmd-licensing.fly.dev`,
+   like `licensing`. Proxying through Cloudflare would replace the client address used for limits.
+2. Fly certificate: `fly certs add clinics.healthmd.app --app healthmd-licensing`, then
+   `fly certs check clinics.healthmd.app --app healthmd-licensing` until it is issued.
+3. Deploy as above, then check `https://clinics.healthmd.app/` shows the sign-in page and
+   `https://clinics.healthmd.app/v1/operator/clinics` returns 404.
+4. Give the clinic its key out of band (not by email or in a link); rotate it with
+   `rotate-admin` if it may have leaked.
+
+Sign-in is one shared key per clinic. Personal accounts, MFA and per-person audit are a
+follow-up before more clinics or staff use the pages.
+
+Local check of the whole path (production-mode service behind a local Fly-style ingress,
+fictional data): `CLINIC_WEB_INGRESS_PORT=8803 LICENSING_CLINIC_PORT=8802 node scripts/clinic-web-local.mjs`,
+then open `http://127.0.0.1:8803/`. The Argent e2e test `clinic-host-sign-in` drives it.
+
 Immediate single-writer deployment briefly interrupts service. The phone's saved
 recovery proof permits enrollment retries; active offline grants retain their signed
 expiry. Monitor health after every restart and restore-test a fresh R2 archive.
@@ -124,8 +164,10 @@ Use a dedicated Linux host with Docker Engine and Compose v2, persistent encrypt
 storage and restricted SSH access. Do not use shared ephemeral SQLite storage, NFS,
 multiple writers, multiple replicas or an internet-accessible Docker daemon. Publish
 only ports 80/443; port 8793 is loopback-only administration. The application public
-port 8792 is not host-published. Caddy overwrites trusted ingress headers and only
-proxies patient routes; operator and clinic-admin routes are absent publicly.
+port 8792 and clinic port 8794 are not host-published. Caddy overwrites trusted ingress
+headers; the licensing hostname proxies only patient routes and the clinic hostname
+(`LICENSING_CLINIC_DOMAIN`) only the clinic pages and clinic-admin routes. Operator
+routes are absent publicly.
 Do not place a CDN/proxy in front without reviewing client-IP attribution and limits.
 
 From the repository root, prepare private directories on the host:
@@ -362,8 +404,9 @@ The following receiver decisions require agreement with SetClinic's technical te
 - A synthetic test tenant and enrollment-to-receipt exercise, including repeated
   uploads, partial dates, timeouts, credential revocation and interrupted delivery.
 
-Manual activation and invitation issuance are implemented; subscription checkout,
-clinic admin web UI and patient invitation deep links remain outside this release.
+Manual activation and invitation issuance are implemented, and clinics can issue
+invitations themselves on the clinic pages host; subscription checkout remains outside
+this release.
 SetClinic receiver implementation is deferred until their technical details arrive.
 Native trust configuration and store-policy confirmation remain rollout prerequisites;
 production infrastructure deployment does not activate a real clinic.

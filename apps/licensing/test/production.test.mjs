@@ -181,6 +181,13 @@ test('production configuration requires isolated file credentials, root HTTPS id
     const env={LICENSING_MODE:'production',LICENSING_DATABASE:join(dir,'db.sqlite'),LICENSING_ISSUER:'https://license.clinic.example/',
       LICENSING_PRIVATE_KEY_FILE:privatePath,LICENSING_OPERATOR_TOKENS_FILE:tokensPath,LICENSING_INGRESS_KEY_FILE:ingressPath,LICENSING_KEY_ID:'test'};
     assert.equal(readConfiguration(env).production,true);
+    assert.equal(readConfiguration(env).clinicHost,undefined,'no clinic host unless configured');
+    const withClinic=readConfiguration({...env,LICENSING_CLINIC_HOST:'clinics.clinic.example'});
+    assert.equal(withClinic.clinicHost,'clinics.clinic.example');assert.equal(withClinic.clinicPort,8794);
+    for(const patch of [{LICENSING_CLINIC_HOST:'https://clinics.clinic.example'},{LICENSING_CLINIC_HOST:'clinics.clinic.example:8443'},
+      {LICENSING_CLINIC_HOST:'Clinics.Clinic.example'},{LICENSING_CLINIC_HOST:'license.clinic.example'},{LICENSING_CLINIC_PORT:'8793'},{LICENSING_CLINIC_PORT:'8792'}]) {
+      assert.throws(()=>readConfiguration({...env,...patch}),undefined,JSON.stringify(patch));
+    }
     for(const patch of [{LICENSING_MODE:''},{LICENSING_DATABASE:'relative.sqlite'},{LICENSING_ISSUER:'http://license.clinic.example/'},
       {LICENSING_ISSUER:'https://license.clinic.example/nested/'},{LICENSING_KEY_ID:''},{LICENSING_INGRESS_KEY_FILE:''},
       {LICENSING_OPERATOR_TOKENS_FILE:'',LICENSING_OPERATOR_TOKEN:'o'.repeat(43)},{LICENSING_CONTROL_PORT:'8792'},{LICENSING_HOST:'::'}]) {
