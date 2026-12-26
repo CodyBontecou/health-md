@@ -356,6 +356,8 @@
     <string name="formats_include_metadata_sub">Voegt YAML-metadata bovenaan Markdown-bestanden toe</string>
     <string name="formats_group_by_category">Groeperen op categorie</string>
     <string name="formats_group_by_category_sub">Ordent gezondheidsgegevens onder categoriekoppen</string>
+    <string name="formats_daily_notes_only">Alleen dagelijkse notities</string>
+    <string name="formats_daily_notes_only_sub">Slaat verzamelbestanden, samenvattingen, items en sidecars over; instellingen blijven bewaard</string>
     <string name="formats_need_one">Selecteer minstens één exportindeling.</string>
     <string name="formats_data_detail">Gegevensdetail</string>
     <string name="formats_sleep_day">Slaapdag</string>

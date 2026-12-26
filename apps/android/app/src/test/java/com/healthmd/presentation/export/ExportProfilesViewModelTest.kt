@@ -106,6 +106,21 @@ class ExportProfilesViewModelTest {
         assertThat(draft.copy(settings = draft.settings.copy(exportFormats = setOf(ExportFormat.JSON))).hasOutputFormat).isTrue()
     }
 
+    @Test
+    fun `daily notes only satisfies the output requirement without formats`() {
+        val draft = ExportProfileEditorDraft(
+            name = "Notes",
+            target = ExportTarget.DEVICE_FOLDER,
+            settings = ExportSettings(
+                exportFormats = emptySet(),
+                dailyNoteInjection = com.healthmd.domain.model.DailyNoteInjectionSettings(
+                    enabled = true, dailyNotesOnly = true,
+                ),
+            ),
+        )
+        assertThat(draft.hasOutputFormat).isTrue()
+    }
+
     private val snapshotJson = kotlinx.serialization.json.Json.encodeToString(
         ExportSettingsSnapshotView.serializer(),
         ExportSettingsSnapshotView(

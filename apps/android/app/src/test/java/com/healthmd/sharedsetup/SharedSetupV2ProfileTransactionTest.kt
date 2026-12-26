@@ -92,6 +92,34 @@ class SharedSetupV2ProfileTransactionTest {
     }
 
     @Test
+    fun `Apple daily notes only flag is imported into the stored Android settings`() = runTest {
+        val apple = SharedSetupV2AppleExtension(
+            extensionVersion = SHARED_SETUP_V2_VERSION,
+            export = SharedSetupV2AppleExport(
+                organizeFormatsIntoFolders = false, archiveFiles = false, includeDataDictionary = false,
+                summaryOnly = false, healthkitSourceArchive = "canonical_v1", generateRangeSummary = false,
+            ),
+            dailyNotes = SharedSetupV2AppleDailyNotes(only = true),
+            schedule = null,
+        )
+        val source = importPlan().source.let { document -> document.copy(
+            profiles = document.profiles.mapIndexed { index, profile ->
+                if (index == 0) profile.copy(platformExtensions = profile.platformExtensions.copy(apple = apple)) else profile
+            },
+        ) }
+        val codec = SharedSetupV2Codec(EmptyRegistry)
+        val decoded = codec.decode(codec.encode(source)) as SharedSetupVersionedDecodeResult.Valid
+        val plan = SharedSetupV2Mapper(EmptyRegistry).planImport(decoded.document)
+        transaction(GENERATED_ONE_ID, GENERATED_TWO_ID).apply(
+            plan, listOf("profile-001", "profile-002"), SharedSetupV2ProfileImportMode.ADD,
+        ).getOrThrow()
+        val restored = storedProfiles().map {
+            AndroidExportSettingsSnapshotCodec.decode(it.settingsSnapshotJson).restoreOnto(ExportSettings())
+        }
+        assertThat(restored.map { it.dailyNoteInjection.dailyNotesOnly }).containsExactly(true, false).inOrder()
+    }
+
+    @Test
     fun `EU Dash is never substituted into frozen shared setup v2`() {
         val base = baseSettings()
         val profile = nativeProfile(

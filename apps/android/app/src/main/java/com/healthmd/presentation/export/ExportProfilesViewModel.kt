@@ -72,7 +72,7 @@ data class ExportProfileEditorDraft(
 ) {
     /** Raw snapshots have their own required JSON/NDJSON format, independent of daily formats. */
     val hasOutputFormat: Boolean
-        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || settings.exportFormats.isNotEmpty()
+        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || settings.exportFormats.isNotEmpty() || settings.dailyNotesOnlyModeEnabled
 
     /**
      * 3.5 Reset to Defaults for this automation: its export settings return to their defaults

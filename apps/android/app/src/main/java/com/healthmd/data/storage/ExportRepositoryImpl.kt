@@ -116,6 +116,7 @@ class ExportRepositoryImpl(
 
     private suspend fun exportCapturedHealthData(data: HealthData, settings: ExportSettings): Boolean {
         val folderUri = settingsRepository.getExportFolderUri() ?: return false
+        if (settings.dailyNotesOnlyModeEnabled) return exportLegacy(folderUri, data, settings)
         if (settings.selectedExportFormats.isEmpty()) return false
 
         val selection = try {
@@ -690,6 +691,7 @@ class ExportRepositoryImpl(
         // use a new-file baseline because there is no existing destination file to merge.
         val folderUri = settingsRepository.getExportFolderUri()
 
+        if (settings.dailyNotesOnlyModeEnabled) return previewLegacy(folderUri, data, settings)
         if (settings.selectedExportFormats.isEmpty()) {
             return ExportPreviewDay(
                 date = data.date,
@@ -731,7 +733,9 @@ class ExportRepositoryImpl(
 
     /** Capture before any destination lookup or renderer suspension. */
     private fun freezeWakeDateNote(data: HealthData, settings: ExportSettings): Pair<HealthData, ExportSettings> {
-        require(ExportEnginePinPlanner.supportsWakeDateDailyNote(settings) &&
+        // Daily notes only has no aggregate formats; support is judged as for a Markdown export.
+        val supportProbe = if (settings.dailyNotesOnlyModeEnabled) settings.copy(exportFormats = setOf(ExportFormat.MARKDOWN)) else settings
+        require(ExportEnginePinPlanner.supportsWakeDateDailyNote(supportProbe) &&
             (!settings.executionEngineAuthorityIsFrozen || settings.executionEnginePin != null))
         val request = FrozenDailyAggregateExportRequest.capture(data, settings,
             AndroidExportProfile.android_sleep_v6, ExportEngineMode.rust,
@@ -745,7 +749,8 @@ class ExportRepositoryImpl(
     }
 
     private data class WakeDateNoteOutput(
-        val aggregate: LocalDailyAggregatePlanningResult.Planned,
+        /** Null in Daily notes only mode: no aggregate files are planned. */
+        val aggregate: LocalDailyAggregatePlanningResult.Planned?,
         val note: PreparedWakeDateDailyNote,
         val original: FileExportManager.DurableFileInspection,
         val result: InjectionResult,
@@ -757,14 +762,17 @@ class ExportRepositoryImpl(
     ): WakeDateNoteOutput {
         val note = PreparedWakeDateDailyNote.prepare(data, settings,
             DailyAggregateExportIds(UUID.randomUUID().toString(), UUID.randomUUID().toString()))
-        val aggregate = dailyAggregatePlanner.plan(data, settings.copy(
-            dailyNoteInjection = settings.dailyNoteInjection.copy(enabled = false),
-            executionEnginePin = note.pin, executionEngineAuthorityIsFrozen = true))
-        require(aggregate is LocalDailyAggregatePlanningResult.Planned &&
-            aggregate.mode == ExportEngineMode.rust && aggregate.plan.profile == note.pin.profile)
-        val noteKey = portableArtifactPathKey(note.relativePath)
-        require(aggregate.plan.items.none { portableArtifactPathKey(it.relativePath) == noteKey }) {
-            "daily note path conflicts with aggregate output"
+        val aggregate = if (settings.dailyNotesOnlyModeEnabled) null else {
+            val planned = dailyAggregatePlanner.plan(data, settings.copy(
+                dailyNoteInjection = settings.dailyNoteInjection.copy(enabled = false),
+                executionEnginePin = note.pin, executionEngineAuthorityIsFrozen = true))
+            require(planned is LocalDailyAggregatePlanningResult.Planned &&
+                planned.mode == ExportEngineMode.rust && planned.plan.profile == note.pin.profile)
+            val noteKey = portableArtifactPathKey(note.relativePath)
+            require(planned.plan.items.none { portableArtifactPathKey(it.relativePath) == noteKey }) {
+                "daily note path conflicts with aggregate output"
+            }
+            planned
         }
         val original = folderUri?.let { fileExportManager.inspectDurableFile(it, note.relativePath) }
             ?: FileExportManager.DurableFileInspection.Missing
@@ -784,7 +792,8 @@ class ExportRepositoryImpl(
         if (folderUri == null) false else {
             val output = materializeWakeDateNote(frozenData, frozenSettings, folderUri)
             if (settingsRepository.getExportFolderUri() != folderUri) false
-            else if (!commitPlanAndIndividualEntries(folderUri, frozenData, frozenSettings, output.aggregate.plan, output.note.relativePath)) false
+            else if (output.aggregate != null &&
+                !commitPlanAndIndividualEntries(folderUri, frozenData, frozenSettings, output.aggregate.plan, output.note.relativePath)) false
             else if (output.result == InjectionResult.SKIPPED) true
             else if (settingsRepository.getExportFolderUri() != folderUri) false
             else commitScopedNote(folderUri, output.note.relativePath, output.original, output.content)
@@ -820,7 +829,8 @@ class ExportRepositoryImpl(
         val (frozenData, frozenSettings) = freezeWakeDateNote(data, settings)
         val folderUri = settingsRepository.getExportFolderUri()
         val output = materializeWakeDateNote(frozenData, frozenSettings, folderUri)
-        val preview = previewPlan(frozenData, output.aggregate, frozenSettings, folderUri)
+        val preview = output.aggregate?.let { previewPlan(frozenData, it, frozenSettings, folderUri) }
+            ?: ExportPreviewDay(date = frozenData.date, files = emptyList(), sideEffects = emptyList())
         preview.copy(sideEffects = preview.sideEffects + listOf(ExportPreviewSideEffect(
             type = ExportPreviewSideEffectType.DAILY_NOTE, relativePath = output.note.relativePath,
             action = when (output.result) {
@@ -843,7 +853,7 @@ class ExportRepositoryImpl(
     ): Boolean {
         val writeMode = settings.writeMode.toFileWriteMode()
         val aggregateFiles = buildAggregateFiles(data, settings, streamJson = true)
-        if (aggregateFiles.isEmpty()) return false
+        if (aggregateFiles.isEmpty() && !settings.dailyNotesOnlyModeEnabled) return false
         val sideEffects = buildSideEffects(folderUri, data, settings)
         if (sideEffects.any { it.action == ExportPreviewSideEffectAction.DAILY_NOTE_FAILED }) return false
         if (sideEffects.any { it.scopedNoteBaseline != null }) {
@@ -1079,7 +1089,7 @@ class ExportRepositoryImpl(
         streamJson: Boolean,
     ): List<PlannedAggregateFile> {
         val selectedFormats = settings.selectedExportFormats.sortedBy { it.ordinal }
-        if (selectedFormats.isEmpty()) return emptyList()
+        if (selectedFormats.isEmpty() || settings.dailyNotesOnlyModeEnabled) return emptyList()
 
         return selectedFormats.map { format ->
             val subfolder = settings.aggregateSubfolderPath(data.date, format)
@@ -1200,7 +1210,7 @@ class ExportRepositoryImpl(
         forPreview: Boolean = false,
     ): List<PlannedSideEffect> {
         val trackingSettings = settings.individualTracking
-        if (!trackingSettings.globalEnabled) return emptyList()
+        if (!trackingSettings.globalEnabled || settings.dailyNotesOnlyModeEnabled) return emptyList()
 
         return individualEntryExporter.exportEntries(
             data = data,

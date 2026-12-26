@@ -356,6 +356,8 @@
     <string name="formats_include_metadata_sub">Markdown फ़ाइलों की शुरुआत में YAML मेटाडेटा जोड़ता है</string>
     <string name="formats_group_by_category">श्रेणी के अनुसार समूह बनाएँ</string>
     <string name="formats_group_by_category_sub">स्वास्थ्य डेटा को श्रेणी शीर्षकों के अंतर्गत व्यवस्थित करता है</string>
+    <string name="formats_daily_notes_only">केवल दैनिक नोट्स</string>
+    <string name="formats_daily_notes_only_sub">समग्र फ़ाइलें, रोल-अप, प्रविष्टियाँ और साइडकार छोड़ें — सेटिंग्स बनी रहती हैं</string>
     <string name="formats_need_one">कम से कम एक निर्यात फ़ॉर्मैट चुनें।</string>
     <string name="formats_data_detail">डेटा विवरण</string>
     <string name="formats_sleep_day">नींद-दिन</string>

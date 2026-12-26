@@ -81,6 +81,28 @@ class APIEndpointExportRunnerTest {
     }
 
     @Test
+    fun dailyNotesOnlyFailsExplicitlyAndNeverUploads() = runTest {
+        val date = LocalDate.of(2026, 7, 10)
+        val uploader = CapturingUploader()
+        val runner = runner(dataByDate = mapOf(date to HealthData(date, activity = ActivityData(steps = 100))), uploader = uploader)
+
+        val result = runner.exportDates(
+            dates = listOf(date),
+            settings = ExportSettings(
+                exportTarget = ExportTarget.API_ENDPOINT,
+                apiEndpointUrl = "https://api.example.com/healthmd",
+                dailyNoteInjection = com.healthmd.domain.model.DailyNoteInjectionSettings(
+                    enabled = true, dailyNotesOnly = true,
+                ),
+            ),
+        )
+
+        assertThat(result.successCount).isEqualTo(0)
+        assertThat(result.failedDateDetails.map { it.reason }).containsExactly(ExportFailureReason.UNKNOWN)
+        assertThat(uploader.calls).isEqualTo(0)
+    }
+
+    @Test
     fun emptyAuthoritativeRangeDoesNotFallBackToSingleDayRead() = runTest {
         val date = LocalDate.of(2026, 7, 10)
         val uploader = CapturingUploader()

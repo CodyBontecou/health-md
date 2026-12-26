@@ -356,6 +356,8 @@
     <string name="formats_include_metadata_sub">Markdown файлдарының басына YAML метадеректерін қосады</string>
     <string name="formats_group_by_category">Санат бойынша топтау</string>
     <string name="formats_group_by_category_sub">Денсаулық деректерін санат тақырыптарының астына орналастырады</string>
+    <string name="formats_daily_notes_only">Тек күнделікті жазбалар</string>
+    <string name="formats_daily_notes_only_sub">Біріктірілген файлдарды, жиынтықтарды, жазбалар мен қосалқы файлдарды өткізіп жіберу — параметрлер сақталады</string>
     <string name="formats_need_one">Кемінде бір экспорт пішімін таңдаңыз.</string>
     <string name="formats_data_detail">Деректердің егжей-тегжейі</string>
     <string name="formats_sleep_day">Ұйқы күні</string>

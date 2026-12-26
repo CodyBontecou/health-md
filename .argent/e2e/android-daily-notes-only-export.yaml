@@ -1,0 +1,84 @@
+version: 2
+requires:
+  platform: android
+# android-daily-notes-only-export (issue #901, Android parity with iPhone "Daily notes only"): a
+# manual export to the device folder with Daily notes only on writes only the daily note (no
+# Markdown, JSON, CSV or Bases file) and finishes successfully.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic Health Connect data, unlocked, onboarded) with the
+# export folder "QA Notes", a writable folder inside the e2e app's own files directory served by
+# the e2e-only QaNotesDocumentsProvider (no system picker, no real data). The result is browsed in
+# the system Files app. See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# the emulator's Files app (com.google.android.documentsui).
+# Side effects: writes yesterday's synthetic daily note into the e2e app's own QA Notes folder;
+# changes the Default automation in the e2e app only (restored at the end). Leaves the Files app
+# in the foreground.
+steps:
+  - echo: Launch the QA app. Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Turn Daily notes only on (also turns Daily Note Injection on)
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Daily notes only }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday. Expect success
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Show roots }, timeout: 15000 }
+  - tap: { text: Show roots }
+  - await: { visible: { text: QA Notes }, timeout: 8000 }
+  - tap: { text: QA Notes }
+  - await: { idle: true }
+  # The roots drawer sometimes stays open over the folder list; Back closes it then.
+  - when: { visible: { text: Videos } }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await: { hidden: { text: Videos }, timeout: 8000 }
+  - await: { visible: { text: { matches: '^Daily$' } }, timeout: 8000 }
+  - echo: No aggregate folder next to the daily notes, and the Daily folder holds the note
+  - assert: { hidden: { text: { matches: '^health$' } } }
+  - tap: { text: { matches: '^Daily$' } }
+  - await: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 8000 }
+
+  - echo: Restore the Default automation (Daily notes only off)
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Daily notes only }
+  - await: { idle: true }

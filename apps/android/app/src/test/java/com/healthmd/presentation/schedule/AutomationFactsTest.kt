@@ -101,6 +101,15 @@ class AutomationFactsTest {
     fun outputNeedsAFormat() {
         assertThat(AutomationFacts.hasOutput(ExportSettings())).isTrue()
         assertThat(AutomationFacts.hasOutput(ExportSettings(exportFormats = emptySet()))).isFalse()
+        // Daily notes only is a valid output with every aggregate format cleared.
+        val notesOnly = ExportSettings(
+            exportFormats = emptySet(),
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true),
+        )
+        assertThat(AutomationFacts.hasOutput(notesOnly)).isTrue()
+        // The saved flag without injection enabled is inert.
+        assertThat(AutomationFacts.hasOutput(notesOnly.copy(
+            dailyNoteInjection = notesOnly.dailyNoteInjection.copy(enabled = false)))).isFalse()
     }
 
     @Test

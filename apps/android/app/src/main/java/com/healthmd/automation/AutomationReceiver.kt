@@ -486,7 +486,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
-                    result.successCount * settings.selectedExportFormats.size
+                    result.successCount * settings.estimatedFilesPerDay
                 } else {
                     0
                 },

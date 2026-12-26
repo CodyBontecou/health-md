@@ -15,7 +15,13 @@ data class DailyNoteInjectionSettings(
     // Legacy field retained for backwards-compatible decoding. Metric inclusion is now driven by
     // ExportSettings.metricSelection before the injector receives HealthData, matching iOS parity.
     val enabledMetrics: Set<String> = emptySet(),
+    // iOS "Daily notes only": write only the daily-note injection and skip aggregate files,
+    // individual entries and sidecars. Format settings stay saved.
+    val dailyNotesOnly: Boolean = false,
 ) {
+    val dailyNotesOnlyModeEnabled: Boolean
+        get() = enabled && dailyNotesOnly
+
     fun resolvedPath(date: LocalDate): String {
         val filename = ExportSettings.applyDatePlaceholders(filenamePattern, date)
         return if (folderPath.isNotEmpty()) "$folderPath/$filename.md" else "$filename.md"

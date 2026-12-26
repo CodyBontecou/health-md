@@ -329,6 +329,8 @@
 <string name="formats_include_metadata_sub">Markdown ফাইলের শুরুতে YAML মেটাডেটা যোগ করে</string>
 <string name="formats_group_by_category">বিভাগ অনুযায়ী গ্রুপ করুন</string>
 <string name="formats_group_by_category_sub">বিভাগের শিরোনামের নিচে স্বাস্থ্য ডেটা সাজায়</string>
+<string name="formats_daily_notes_only">শুধু দৈনিক নোট</string>
+<string name="formats_daily_notes_only_sub">অ্যাগ্রিগেট ফাইল, রোল-আপ, এন্ট্রি ও সাইডকার বাদ দিন — সেটিং থাকবে</string>
 <string name="formats_need_one">অন্তত একটি রপ্তানি ফরম্যাট বেছে নিন।</string>
 <string name="formats_data_detail">ডেটার বিস্তারিত</string>
 <string name="formats_sleep_day">ঘুমের দিন</string>

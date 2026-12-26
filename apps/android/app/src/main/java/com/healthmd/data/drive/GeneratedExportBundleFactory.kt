@@ -165,6 +165,8 @@ class GeneratedExportBundleFactory private constructor(
     ): AggregateMaterialization {
         // The aggregate planner requires a nonempty format request. Notes-only Morning
         // exports prepare their accepted Rust projection in dailyNoteArtifact instead.
+        // Drive has no existing daily note to inject into; fail explicitly, never write aggregates.
+        check(!settings.dailyNotesOnlyModeEnabled) { "Daily notes only is not supported for Google Drive" }
         if (settings.exportFormats.isEmpty()) return AggregateMaterialization(emptyList(),
             if (settings.executionSleepCaptureContext?.sleepDayAttribution ==
                 com.healthmd.domain.model.SleepDayAttribution.MORNING_ENDS) "rust" else "legacy")

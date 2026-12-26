@@ -340,6 +340,8 @@
     <string name="formats_include_metadata_sub">Markdownファイルの先頭にYAMLメタデータを追加します</string>
     <string name="formats_group_by_category">カテゴリ別にグループ化</string>
     <string name="formats_group_by_category_sub">カテゴリの見出しの下に健康データをまとめます</string>
+    <string name="formats_daily_notes_only">デイリーノートのみ</string>
+    <string name="formats_daily_notes_only_sub">集計ファイル、ロールアップ、エントリ、サイドカーをスキップします（設定は保持されます）</string>
     <string name="formats_need_one">書き出し形式を1つ以上選択してください。</string>
     <string name="formats_data_detail">データの詳細度</string>
     <string name="formats_sleep_day">睡眠の日付</string>

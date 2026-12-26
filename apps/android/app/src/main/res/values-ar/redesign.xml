@@ -405,6 +405,8 @@
 <string name="formats_include_metadata_sub">يضيف بيانات YAML وصفية في بداية ملفات Markdown</string>
 <string name="formats_group_by_category">التجميع حسب الفئة</string>
 <string name="formats_group_by_category_sub">ينظّم البيانات الصحية تحت عناوين الفئات</string>
+<string name="formats_daily_notes_only">الملاحظات اليومية فقط</string>
+<string name="formats_daily_notes_only_sub">تخطَّ الملفات المجمّعة والملخصات والإدخالات والملفات الجانبية — تبقى الإعدادات محفوظة</string>
 <string name="formats_need_one">اختر صيغة تصدير واحدة على الأقل.</string>
 <string name="formats_data_detail">تفاصيل البيانات</string>
 <string name="formats_sleep_day">يوم النوم</string>

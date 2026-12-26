@@ -1017,7 +1017,7 @@ class ExportWorker @AssistedInject constructor(
             ExportTarget.DEVICE_FOLDER -> when {
                 settings.exportMode == ExportMode.RAW_SNAPSHOT -> result.artifactCount
                 result.usesDurableFolderJournal -> result.artifactCount
-                else -> result.successCount * settings.selectedExportFormats.size
+                else -> result.successCount * settings.estimatedFilesPerDay
             }
             ExportTarget.GOOGLE_DRIVE -> result.artifactCount
             ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0

@@ -186,6 +186,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "organizeFormatsIntoFolders",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Per-format folder organization stays a local Android preference."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "providerCaptureAuthority",
       "coverage_kind": "descriptor",
       "disposition": "prohibited",
@@ -279,6 +287,14 @@
       "disposition": "portable",
       "contract_path": "profiles[].daily_notes.create_if_missing",
       "evidence": "The explicit value preserves the historical native default difference."
+    },
+    {
+      "source_type": "DailyNoteInjectionSettings",
+      "serialized_field": "dailyNotesOnly",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.daily_notes.only, imported always and exported only when a preserved Apple extension exists. Consumers: Android mapper and profile transaction; Apple reads the extension."
     },
     {
       "source_type": "DailyNoteInjectionSettings",
@@ -839,6 +855,14 @@
       "disposition": "portable",
       "contract_path": "profiles[].metrics",
       "evidence": "The nested semantic metric selection is the common selection authority."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "organizeFormatsIntoFolders",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Per-format folder organization stays a local Android preference."
     },
     {
       "source_type": "ExportSettings",
