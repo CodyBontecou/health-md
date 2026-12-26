@@ -232,7 +232,7 @@ fun MyselfMdConnectSheet(
     }
 }
 
-private const val PRIVACY_URL = "https://myself.md/privacy"
+private const val PRIVACY_URL = "https://healthmd.app/privacy-policy.html"
 
 @Composable
 private fun ConnectPoint(title: Int, body: Int) {

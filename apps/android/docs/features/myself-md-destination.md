@@ -1,7 +1,8 @@
-# myself.md destination
+# Health.md Cloud destination (myself.md backend)
 
 ## Purpose and evidence
 
+- **Name:** users see "Health.md Cloud" at `https://cloud.healthmd.app` (2026-12-25 plan). The backend, the API and the stable ids keep the myself.md name: preferences `health_md_myselfmd_connections_v1`, `ExportTarget.MYSELF_MD`, test tags `automation.output.myselfmd.*`, redirect `healthmd://myself-md/oauth`, scope `myselfmd.connect`, client `healthmd-phone`, realm `myselfmd`.
 - **Audience and task:** Maintainers wiring an automation to myself.md Cloud, the destination that matches iOS (#931).
 - **Canonical location:** This guide owns the Android side. The app API is myself.md `docs/cloud/app-api.md`. Run history is [automation-runs-v1](../../../../packages/contracts/proposals/automation-runs-v1/contract.md). Upload is [cloud-sharing-v1](../../../../packages/contracts/proposals/cloud-sharing-v1/) over the unchanged Agent Data v1 wire format.
 - **Source and tests:**
@@ -30,17 +31,17 @@ Each automation can send its days to myself.md as records.
 
 ### Screens
 
-- **Destination menu (Output):** offers "myself.md" on Play. Without a paid plan it reads "myself.md · Needs a subscription" and opens the existing paywall; the automation doesn't change.
-- **Connect to myself.md:** a bottom sheet with what myself.md does with the data and "Continue with Google", which opens the sign-in page in a Custom Tab. Closing the tab, or the sheet, cancels; an automation that never connected goes back to its previous destination. Errors show in a banner; guardian consent adds "How a parent approves".
-- **Output with myself.md:** Account (masked email and Connected, or Signed out · Sign in), Format "Records" (fixed), "When a day was sent before", and the note that folder and file settings don't apply. Those settings are hidden.
-- **Stop sending to myself.md:** confirms, then forgets the connection on this phone and revokes it on myself.md. The automation goes back to the phone folder; data in myself.md stays, and the dialog links to Apps and storage. Choosing another destination for a connected automation asks the same.
-- **Recent runs (automation detail):** the five newest runs with what was sent. The newest offers its fix: Sign in, Manage storage on myself.md, How a parent approves, or Run now.
+- **Destination menu (Output):** offers "Health.md Cloud" on Play. Without a paid plan it reads "Health.md Cloud · Needs a subscription" and opens the existing paywall; the automation doesn't change.
+- **Connect to Health.md Cloud:** a bottom sheet with what Health.md Cloud does with the data and "Continue with Google", which opens the sign-in page in a Custom Tab. Closing the tab, or the sheet, cancels; an automation that never connected goes back to its previous destination. Errors show in a banner; guardian consent adds "How a parent approves".
+- **Output with Health.md Cloud:** Account (masked email and Connected, or Signed out · Sign in), Format "Records" (fixed), "When a day was sent before", and the note that folder and file settings don't apply. Those settings are hidden.
+- **Stop sending to Health.md Cloud:** confirms, then forgets the connection on this phone and revokes it on the server. The automation goes back to the phone folder; data in Health.md Cloud stays, and the dialog links to Apps and storage. Choosing another destination for a connected automation asks the same.
+- **Recent runs (automation detail):** the five newest runs with what was sent. The newest offers its fix: Sign in, Manage storage on Health.md Cloud, How a parent approves, or Run now.
 - **Also send history (Output, connected):** a segmented choice with "Also sends Nov 22 – Dec 21, 2026, newest first, starting with the first run." Once planned, it is replaced by the status: "Sending history from …: N days left. …", "History from … is sent. Later runs send new days." or "There was no earlier Health data to send."
-- **Sentence:** "…send yesterday's N metrics to myself.md as records."
+- **Sentence:** "…send yesterday's N metrics to Health.md Cloud as records."
 
 ## Setup and use
 
-Release builds always use `https://myself.md`, enforced three times: a release task given `-PMYSELFMD_BASE_URL` fails the build, the release variants get `MYSELFMD_BASE_URL` forced to production, and `MyselfMdService.resolveBaseUrl` ignores the configured URL when `BUILD_TYPE` is `release` (`MyselfMdApiTest`). For end-to-end tests, debug and e2e builds can point at a staging Worker with synthetic data:
+Release builds always use `https://cloud.healthmd.app` (the Health.md host of the myself.md backend), enforced three times: a release task given `-PMYSELFMD_BASE_URL` fails the build, the release variants get `MYSELFMD_BASE_URL` forced to production, and `MyselfMdService.resolveBaseUrl` ignores the configured URL when `BUILD_TYPE` is `release` (`MyselfMdApiTest`). For end-to-end tests, debug and e2e builds can point at a staging Worker with synthetic data:
 
 ```sh
 ./gradlew :app:assemblePlayE2e -PMYSELFMD_BASE_URL=https://<staging host>
@@ -62,7 +63,7 @@ Device QA without a server uses the e2e build's synthetic myself.md: launch with
 - Guardian consent: for a child whose parent or guardian hasn't approved myself.md, connect and upload answer 403 with `error: consent_required`. Only that `error` value means consent; every other 403 stays storage full. The run stops like the others (outcome `consent_required`, fix `ask_guardian`, which opens `/cloud/family`), and the connection stays signed in.
 - Dedupe: re-sending bytes the owner deleted on the web is accepted but not stored. Android counts any accepted receipt as sent and never calls `/v1/ingest/known`, so it needs nothing extra.
 - History's Retry doesn't resend myself.md entries, because history doesn't know the automation. It explains that the days send on the automation's next run.
-- The myself.md copy is English only for now (`values/myselfmd.xml`); it joins the translated set with the i18n train.
+- The copy is English only for now (`values/myselfmd.xml`, excluded from the translation check with `tools:ignore="MissingTranslation"`); it joins the translated set with the i18n train.
 
 ## Maintainer rationale
 
