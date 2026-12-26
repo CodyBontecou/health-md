@@ -573,6 +573,17 @@ final class AutomationSentenceTests: XCTestCase {
             listed.suffix(2).map(\.id))
     }
 
+    func testMyselfMdSentenceSendsRecordsWithoutFormatOrNoteChoices() throws {
+        for key in AutomationSentence.allRecordsTemplates {
+            let tokens = AutomationSentence.segments(template: key, values: values).compactMap { segment -> AutomationSentence.Token? in
+                if case .token(let token, _) = segment { return token }
+                return nil
+            }
+            XCTAssertEqual(Set(tokens), [.when, .range, .metrics, .where], key)
+            XCTAssertTrue(key.hasSuffix(" as records."), key)
+        }
+    }
+
     /// A translation that drops a token would silently lose a user's choice.
     func testEveryLocalizedTemplateKeepsEveryToken() throws {
         for locale in ["en", "ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko", "nl", "pa", "pt-BR", "ro", "ru", "uk", "zh-Hans"] {

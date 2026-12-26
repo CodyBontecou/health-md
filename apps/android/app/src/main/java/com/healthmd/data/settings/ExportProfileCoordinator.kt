@@ -47,6 +47,8 @@ class ExportProfileCoordinator @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val snapshotFactory: ScheduledProfileSnapshotFactory,
     private val googleDriveSelectionStore: GoogleDriveSelectionStore,
+    /** Revokes a deleted automation's myself.md connection and deletes its Recent runs. */
+    private val myselfMd: com.healthmd.data.myselfmd.MyselfMdExportRunner? = null,
 ) {
     /** Owns the app-lifetime edit observer; overridable in tests before [ensureStarted]. */
     @VisibleForTesting
@@ -166,7 +168,15 @@ class ExportProfileCoordinator @Inject constructor(
      * before the mutex is released. A pending debounced flush can therefore never freeze outgoing
      * live settings into the successor. Invalid successors and the last-profile guard fail closed.
      */
-    suspend fun delete(profileId: String): Boolean = mutex.withLock {
+    suspend fun delete(profileId: String): Boolean {
+        val deleted = deleteProfile(profileId)
+        // iOS parity: the automation's Recent runs go with it and its upload credential is
+        // revoked. Data already in myself.md stays there (owner decision).
+        if (deleted) myselfMd?.forgetAutomation(profileId)
+        return deleted
+    }
+
+    private suspend fun deleteProfile(profileId: String): Boolean = mutex.withLock {
         val profiles = profileRepository.getProfiles()
         val deleting = profiles.firstOrNull { it.id == profileId } ?: return false
         if (!ExportProfileRules.canDelete(profiles)) return false

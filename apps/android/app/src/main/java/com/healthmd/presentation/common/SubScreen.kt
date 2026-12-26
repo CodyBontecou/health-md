@@ -1,6 +1,17 @@
 package com.healthmd.presentation.common
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.healthmd.presentation.theme.GlassMetrics
+import com.healthmd.presentation.theme.LocalGlassPalette
+import com.healthmd.presentation.theme.glassPanelShadow
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +25,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,9 +41,10 @@ import com.healthmd.presentation.theme.GeistType
 import com.healthmd.presentation.theme.LocalGeistColors
 
 /**
- * The Material 3 sub-screen top app bar (DESIGN.md "Components"): Back, a one-line `heading-20`
- * title with an optional subtitle, and trailing actions (icon or text buttons). No container
- * fill or divider; the bar sits on the page surface.
+ * The iOS navigation bar, shared by every pushed screen: a round glass Back button at the start,
+ * the title centered in 17sp semibold (with an optional subtitle), and trailing actions. The
+ * title stays centered on the screen, not between the buttons, and wraps to two lines before it
+ * would run under them. The system back gesture and predictive back are unchanged.
  */
 @Composable
 fun SubScreenTopBar(
@@ -45,45 +56,74 @@ fun SubScreenTopBar(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = LocalGeistColors.current
-    Row(
+    Layout(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .padding(horizontal = GeistSpacing.space1),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack, modifier = backButtonModifier.size(GeistSizes.minimumTouchTarget)) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = colors.primary,
+            .padding(horizontal = GlassMetrics.screenMargin, vertical = GeistSpacing.space2),
+        content = {
+            Box { if (onBack != null) GlassBackButton(onClick = onBack, modifier = backButtonModifier) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2), content = actions)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    title,
+                    style = GeistType.heading16,
+                    color = colors.primary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
                 )
+                subtitle?.let {
+                    Text(
+                        it,
+                        style = GeistType.copy13,
+                        color = colors.secondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val start = measurables[0].measure(loose)
+        val end = measurables[1].measure(loose.copy(maxWidth = (loose.maxWidth - start.width).coerceAtLeast(0)))
+        val gap = GeistSpacing.space2.roundToPx()
+        // Equal side slots keep the title centered on the screen.
+        val side = maxOf(start.width, end.width)
+        val titleWidth = (constraints.maxWidth - 2 * (side + if (side > 0) gap else 0)).coerceAtLeast(0)
+        val titlePlaceable = measurables[2].measure(loose.copy(maxWidth = titleWidth))
+        val height = maxOf(constraints.minHeight, start.height, end.height, titlePlaceable.height)
+        layout(constraints.maxWidth, height) {
+            start.placeRelative(0, (height - start.height) / 2)
+            end.placeRelative(constraints.maxWidth - end.width, (height - end.height) / 2)
+            titlePlaceable.placeRelative((constraints.maxWidth - titlePlaceable.width) / 2, (height - titlePlaceable.height) / 2)
         }
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(
-                    start = if (onBack != null) GeistSpacing.space1 else GeistSpacing.space3,
-                    end = GeistSpacing.space1,
-                    top = GeistSpacing.space2,
-                    bottom = GeistSpacing.space2,
-                ),
-        ) {
-            Text(
-                title,
-                style = GeistType.heading20,
-                color = colors.primary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            subtitle?.let {
-                Text(it, style = GeistType.copy13, color = colors.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        actions()
+    }
+}
+
+/** iOS round Back button: a 46dp glass circle with a hairline edge and a soft shadow. */
+@Composable
+fun GlassBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val glass = LocalGlassPalette.current
+    val shape = CircleShape
+    Box(
+        modifier = modifier
+            .size(46.dp)
+            .glassPanelShadow(shape)
+            .clip(shape)
+            .background(glass.glassStrong, shape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.AutoMirrored.Outlined.ArrowBack,
+            contentDescription = stringResource(R.string.back),
+            tint = glass.text,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

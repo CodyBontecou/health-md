@@ -24,6 +24,9 @@ struct ClinicSponsorshipRecord: Codable, Equatable {
     var graceEndsAtMilliseconds: Int64?
     /// The patient closed the ended notice; the grace (if any) continues.
     var endedNoticeDismissed: Bool?
+    /// When the patient joined this clinic (first grant for its clinic ID), for the cloud
+    /// report's `joined_on`. Refreshes keep it.
+    var joinedMilliseconds: Int64?
 }
 
 struct ClinicPendingEnrollment: Codable, Equatable {
@@ -66,6 +69,7 @@ final class ClinicSponsorshipSession {
     var clinicName: String? { record.clinicName }
     var pendingEnrollment: ClinicPendingEnrollment? { record.pendingEnrollment }
     var lastSentMilliseconds: Int64? { record.lastSentMilliseconds }
+    var joinedMilliseconds: Int64? { record.joinedMilliseconds }
     var ended: (clinicName: String, atMilliseconds: Int64, noticeDismissed: Bool)? {
         guard let name = record.endedClinicName, let at = record.endedAtMilliseconds else { return nil }
         return (name, at, record.endedNoticeDismissed == true)
@@ -158,6 +162,9 @@ final class ClinicSponsorshipSession {
         var updated = record
         updated.grantToken = grantToken; updated.refreshToken = credential; updated.clinicName = clinicName
         if completingEnrollmentSecret != nil { updated.pendingEnrollment = nil }
+        if old?.clinicID != verified.clinicID || updated.joinedMilliseconds == nil {
+            updated.joinedMilliseconds = try now()
+        }
         // A new policy is kept only when it binds to this grant; otherwise the last applied one
         // stays and applies only while it still matches (checked again on every read).
         if let policyToken, let policyVerifier,

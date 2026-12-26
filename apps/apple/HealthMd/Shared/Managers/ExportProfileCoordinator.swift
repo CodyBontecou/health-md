@@ -861,6 +861,12 @@ final class ExportProfileCoordinator: ObservableObject {
         _ = scheduledEntryStore.delete(profileID: id)
         // Incremental anchors and the sample-day index belong to the deleted profile.
         IncrementalScheduledExportStore().remove(profileID: id)
+        // Its run history goes with it; a myself.md connection is revoked
+        // (data already sent stays on myself.md, as with Stop sending).
+        AutomationRunStore.shared.deleteAutomation(id.uuidString.lowercased())
+        if MyselfMdConnectionStore.shared.record(profileID: id) != nil {
+            Task { await MyselfMdConnector().disconnect(profileID: id) }
+        }
         compactSharedSetupV2Sidecar(afterDeleting: id)
         // Deleting another profile leaves the active one alone. Deleting the active one
         // hands over to the next without flushing: the live settings still hold the
@@ -1023,7 +1029,7 @@ final class ExportProfileCoordinator: ObservableObject {
                 ?? vaultManager.pathForDisplay
         case .connectedMac:
             return ExportProfileOverlapDetector.connectedMacRootKey
-        case .apiEndpoint, .agentDataGateway:
+        case .apiEndpoint, .agentDataGateway, .myselfMd:
             // Upload destinations never write local files.
             return nil
         case .googleDrive:

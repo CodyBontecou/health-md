@@ -33,6 +33,7 @@ struct AutomationFacts {
         case .localFolder(let name): return name ?? coordinator.sharedFolderName ?? HostDevice.current.folderName
         case .googleDrive(let label): return label ?? "Google Drive"
         case .connectedMac: return String(localized: "Connected Mac")
+        case .myselfMd: return ExportTargetSelection.myselfMd.title
         case .apiEndpoint(let url), .agentDataGateway(let url):
             return url ?? String(localized: "not configured")
         }
@@ -55,7 +56,9 @@ struct AutomationFacts {
     ) -> AutomationSentence {
         .make(
             settings: settings,
-            sends: profile.target == .apiEndpoint || profile.target == .agentDataGateway,
+            sends: profile.target == .apiEndpoint || profile.target == .agentDataGateway
+                || profile.target == .myselfMd,
+            sendsRecords: profile.target == .myselfMd,
             entry: entry,
             destination: destination(profile),
             style: .composer,
@@ -213,7 +216,10 @@ struct AutomationSettingsRows: View {
                 value: AutomationFacts.formatsShortLabel(profile.settings.exportFormats)
             ) { onPage(.formats) }
             .accessibilityIdentifier("glass.automation.formats")
-            row(String(localized: "Output"), value: profile.settings.writeMode.localizedDisplayName) {
+            // myself.md keeps the newest version of each day, so no write mode applies.
+            row(String(localized: "Output"), value: profile.target == .myselfMd
+                ? ExportTargetSelection.myselfMd.title
+                : profile.settings.writeMode.localizedDisplayName) {
                 onPage(.output)
             }
             .accessibilityIdentifier("glass.automation.output")
@@ -741,6 +747,7 @@ struct AutomationDetailScreen: View {
     @State private var contextBindingError: String?
     @State private var duplicateConfirmation: AutomationDuplicateConfirmation?
     @State private var openedCopyID: UUID?
+    @State private var showMyselfMdSignIn = false
 
     init(
         coordinator: ExportProfileCoordinator,
@@ -823,6 +830,22 @@ struct AutomationDetailScreen: View {
                         tone: .warning
                     )
                     .accessibilityIdentifier("export.profiles.overlap-warning")
+                }
+
+                AutomationRecentRunsSection(
+                    profileID: profile.id,
+                    runs: AutomationRunStore.shared,
+                    onSignIn: { showMyselfMdSignIn = true },
+                    onRunNow: { onRun(profile.id) }
+                )
+                .sheet(isPresented: $showMyselfMdSignIn) {
+                    GlassMyselfMdConnectSheet(
+                        profileID: profile.id,
+                        profileName: profile.name,
+                        scheduleDescription: facts.sentence(profile).plainText,
+                        historyRange: MyselfMdConnectionStore.shared.record(profileID: profile.id)?.historyRange ?? .none,
+                        onConnected: { _ in }
+                    )
                 }
 
                 section(String(localized: "Settings")) {
@@ -1504,6 +1527,8 @@ struct ComposerScreen: View {
     @State private var inlineToken: AutomationSentence.Token?
     /// Schedule time and look-back moved in the inline editor, staged until Save.
     @State private var stagedEntry: ScheduledExportEntry?
+    /// "Set a schedule" (an on-demand automation) opens the schedule switched on.
+    @State private var scheduleTurnsOn = false
 
     init(
         coordinator: ExportProfileCoordinator,
@@ -1580,7 +1605,8 @@ struct ComposerScreen: View {
         }
         .navigationDestination(isPresented: $showSchedule) {
             // Opens on the staged time and look-back; its autosave writes them with its own edits.
-            GlassScheduleSheet(profile: profile, entry: entry, entryStore: entryStore) { updated in
+            GlassScheduleSheet(profile: profile, entry: entry, entryStore: entryStore,
+                               turnsOnWhenOpened: scheduleTurnsOn) { updated in
                 _ = entryStore.upsert(updated)
                 stagedEntry = nil
                 schedulingManager.refreshScheduledAutomation()
@@ -1634,7 +1660,11 @@ struct ComposerScreen: View {
     private func openFullPage(_ token: AutomationSentence.Token) {
         configurationProtection.performConfigurationChange {
             switch token {
-            case .when, .range: showSchedule = true
+            case .when, .range:
+                // The tray offers "Set a schedule" only while there is no schedule.
+                scheduleTurnsOn = stagedEntry == nil
+                    && !entryStore.entries.contains { $0.profileID == profileID }
+                showSchedule = true
             case .metrics: page = .metrics
             case .where: page = .output
             // The full pages save as they go, so a choice staged here would hide theirs.
@@ -1708,7 +1738,10 @@ struct ComposerScreen: View {
                         entry: entry,
                         includesAllRows: false,
                         onPage: { page = $0 },
-                        onSchedule: { showSchedule = true }
+                        onSchedule: {
+                            scheduleTurnsOn = false
+                            showSchedule = true
+                        }
                     )
                 } else {
                     // The "text" of the editor: it re-renders as the tray below changes a choice.

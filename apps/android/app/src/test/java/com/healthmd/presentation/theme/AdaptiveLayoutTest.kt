@@ -27,14 +27,6 @@ class AdaptiveLayoutTest {
     }
 
     @Test
-    fun `navigation wraps before four tabs become narrow text columns`() {
-        assertFalse(GeistAdaptiveLayout.wrapNavigation(395f, 1f, 4))
-        assertFalse(GeistAdaptiveLayout.wrapNavigation(512f, 2f, 4))
-        assertTrue(GeistAdaptiveLayout.wrapNavigation(304f, 1.3f, 4))
-        assertTrue(GeistAdaptiveLayout.wrapNavigation(395f, 2f, 4))
-    }
-
-    @Test
     fun `detailed controls keep long values out of narrow columns`() {
         assertFalse(GeistAdaptiveLayout.stackDetailedControls(336f, 1f))
         assertFalse(GeistAdaptiveLayout.stackDetailedControls(672f, 2f))

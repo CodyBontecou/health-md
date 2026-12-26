@@ -39,6 +39,17 @@ struct GlassOutputScreen: View {
     @State private var driveConnectionError: String?
     @State private var connectingDrive = false
     @State private var showResetConfiguration = false
+    @ObservedObject private var myselfConnections = MyselfMdConnectionStore.shared
+    @ObservedObject private var purchaseManager = PurchaseManager.shared
+    @Environment(\.openURL) private var openURL
+    @State private var showMyselfMdConnect = false
+    @State private var showMyselfMdPaywall = false
+    /// Where the automation goes if "Stop sending to myself.md" is confirmed.
+    @State private var myselfMdStopTarget: ExportTargetSelection?
+    /// The destination to return to when the first-time sign-in is cancelled.
+    @State private var targetBeforeMyselfMd: ExportTargetSelection = .localIPhoneFolder
+    /// Set while the screen itself moves the selection, so onChange ignores it.
+    @State private var isRevertingTarget = false
 
     /// Which endpoint the shared editor sheet is creating or editing.
     private struct EndpointEditorRequest: Identifiable {
@@ -63,17 +74,40 @@ struct GlassOutputScreen: View {
     }
 
     var body: some View {
+        attachModifiers(to: page)
+    }
+
+    private var page: some View {
         GlassSettingsPage(title: String(localized: "Output")) {
             GlassSectionLabel(title: String(localized: "Where"))
             GlassPanel {
                 GlassMenuRow(
                     title: String(localized: "Destination"),
                     selection: $target,
-                    options: [.localIPhoneFolder, .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway],
-                    label: Self.targetTitle,
+                    options: [.localIPhoneFolder, .connectedMac, .apiEndpoint, .googleDrive, .agentDataGateway, .myselfMd],
+                    label: targetLabel,
                     identifier: "glass.output.destination"
                 )
                 destinationBinding
+                if target != .myselfMd {
+                    fileRows
+                }
+            }
+            if target == .myselfMd {
+                GlassMyselfMdOutputSection(
+                    profileID: profile.id,
+                    connections: myselfConnections,
+                    onSignIn: { showMyselfMdConnect = true },
+                    onStopSending: { myselfMdStopTarget = .localIPhoneFolder }
+                )
+            } else {
+                fileSettings
+            }
+            resetPanel
+        }
+    }
+
+    @ViewBuilder private var fileRows: some View {
                 ForEach(GlassOutputField.allCases) { field in
                     let value = field.value(in: draft)
                     GlassValueLinkRow(
@@ -92,7 +126,9 @@ struct GlassOutputScreen: View {
                     title: String(localized: "Format folders"),
                     isOn: $draft.organizeFormatsIntoFolders
                 )
-            }
+    }
+
+    @ViewBuilder private var fileSettings: some View {
             if let driveBannerReason {
                 GlassBanner(title: driveBannerReason, systemImage: "exclamationmark.triangle", tone: .warning)
             }
@@ -130,7 +166,9 @@ struct GlassOutputScreen: View {
             if let invalidReason, driveInvalidReason == nil {
                 GlassBanner(title: invalidReason, systemImage: "exclamationmark.triangle", tone: .warning)
             }
+    }
 
+    private var resetPanel: some View {
             // 3.5 parity: return this automation's export settings to their defaults.
             GlassPanel {
                 Button(role: .destructive) {
@@ -145,7 +183,11 @@ struct GlassOutputScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("glass.output.resetConfiguration")
             }
-        }
+    }
+
+    /// The page's sheets, dialogs and autosave, kept apart from its rows.
+    @ViewBuilder private func attachModifiers<Content: View>(to content: Content) -> some View {
+        content
         .confirmationDialog(
             String(localized: "Reset export configuration?"),
             isPresented: $showResetConfiguration,
@@ -212,6 +254,91 @@ struct GlassOutputScreen: View {
                 }
             }
         }
+        .onChange(of: target) { oldValue, newValue in handleTargetChange(from: oldValue, to: newValue) }
+        .sheet(isPresented: $showMyselfMdConnect, onDismiss: {
+            // A first-time sign-in that didn't finish leaves the old destination.
+            if target == .myselfMd, myselfConnections.record(profileID: profile.id) == nil {
+                moveTarget(to: targetBeforeMyselfMd)
+            }
+        }) {
+            GlassMyselfMdConnectSheet(
+                profileID: profile.id,
+                profileName: coordinator.profileStore.profile(id: profile.id)?.name ?? profile.name,
+                scheduleDescription: String(localized: "Health.md automation"),
+                historyRange: .none,
+                // The destination was held unsaved while it had no connection.
+                onConnected: { _ in save(currentDraft) }
+            )
+        }
+        .sheet(isPresented: $showMyselfMdPaywall) {
+            PaywallView(context: .schedule, profileCoordinator: coordinator)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        .confirmationDialog(
+            String(localized: "Stop sending to myself.md?"),
+            isPresented: Binding(
+                get: { myselfMdStopTarget != nil },
+                set: { if !$0 { myselfMdStopTarget = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: myselfMdStopTarget
+        ) { next in
+            Button(String(localized: "Stop sending"), role: .destructive) { stopSendingToMyselfMd(then: next) }
+                .accessibilityIdentifier("glass.output.myselfmd.stop.confirm")
+            Button(String(localized: "Open Apps and storage")) { openURL(MyselfMdService.appsAndStorageURL) }
+            Button(String(localized: "Cancel"), role: .cancel) {}
+        } message: { next in
+            Text("This automation goes back to \(targetTitle(next)). Your other automations keep running.\n\nData already in myself.md stays there. To delete it, use Apps and storage on myself.md.")
+        }
+    }
+
+    // MARK: myself.md
+
+    private var hasPaidAccess: Bool { purchaseManager.isUnlocked || TestMode.purchaseUnlocked }
+
+    private func targetLabel(_ value: ExportTargetSelection) -> String {
+        if value == .myselfMd && !hasPaidAccess && target != .myselfMd {
+            return String(localized: "myself.md · Needs a subscription", comment: "Destination menu item locked for free users")
+        }
+        return targetTitle(value)
+    }
+
+    /// Moves the menu selection without treating it as the person's choice.
+    private func moveTarget(to value: ExportTargetSelection) {
+        guard target != value else { return }
+        isRevertingTarget = true
+        target = value
+    }
+
+    private func handleTargetChange(from oldValue: ExportTargetSelection, to newValue: ExportTargetSelection) {
+        if isRevertingTarget {
+            isRevertingTarget = false
+            return
+        }
+        if newValue == .myselfMd {
+            guard hasPaidAccess else {
+                // Free users: the item is locked and opens today's paywall unchanged.
+                moveTarget(to: oldValue)
+                showMyselfMdPaywall = true
+                return
+            }
+            targetBeforeMyselfMd = oldValue
+            if myselfConnections.record(profileID: profile.id) == nil {
+                showMyselfMdConnect = true
+            }
+        } else if oldValue == .myselfMd, myselfConnections.record(profileID: profile.id) != nil {
+            // Leaving myself.md stops its uploads: confirm first.
+            moveTarget(to: .myselfMd)
+            myselfMdStopTarget = newValue
+        }
+    }
+
+    private func stopSendingToMyselfMd(then next: ExportTargetSelection) {
+        let profileID = profile.id
+        let connector = MyselfMdConnector()
+        Task { await connector.disconnect(profileID: profileID) }
+        moveTarget(to: next)
     }
 
     @ViewBuilder private var destinationBinding: some View {
@@ -280,7 +407,7 @@ struct GlassOutputScreen: View {
             )
             GlassRowDivider()
             addRow(String(localized: "Add Gateway…")) { showGatewayForm = true }
-        case .connectedMac:
+        case .connectedMac, .myselfMd:
             EmptyView()
         }
     }
@@ -392,13 +519,14 @@ struct GlassOutputScreen: View {
         .buttonStyle(.plain)
     }
 
-    private static func targetTitle(_ target: ExportTargetSelection) -> String {
+    private func targetTitle(_ target: ExportTargetSelection) -> String {
         switch target {
         case .localIPhoneFolder: return HostDevice.current.vaultTitle
         case .connectedMac: return String(localized: "Connected Mac")
         case .googleDrive: return "Google Drive"
         case .apiEndpoint: return String(localized: "API Endpoint")
         case .agentDataGateway: return String(localized: "Agent Data gateway")
+        case .myselfMd: return ExportTargetSelection.myselfMd.title
         }
     }
 
@@ -421,7 +549,12 @@ struct GlassOutputScreen: View {
     }
 
     private var invalidReason: String? {
-        driveInvalidReason ?? AutomationOutputPathValidation.invalidReason(
+        if target == .myselfMd {
+            return myselfConnections.record(profileID: profile.id) == nil
+                ? String(localized: "Connect to myself.md to send this automation there.")
+                : nil
+        }
+        return driveInvalidReason ?? AutomationOutputPathValidation.invalidReason(
             folders: [draft.healthSubfolder ?? "", draft.folderStructure],
             filename: draft.filenamePrefix + draft.filenameFormat
         )

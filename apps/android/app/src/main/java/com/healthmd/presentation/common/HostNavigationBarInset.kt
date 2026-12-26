@@ -27,12 +27,6 @@ import androidx.core.view.WindowCompat
 val LocalHostNavigationBarInset = compositionLocalOf<Dp> { 0.dp }
 
 /**
- * Bottom space a scrolling screen leaves so its last row clears the floating Export now
- * button: the button, its margin and a gap. Zero where no floating button is shown (rail).
- */
-val LocalFloatingActionClearance = compositionLocalOf<Dp> { 0.dp }
-
-/**
  * True from the `md` breakpoint (601dp of window width), where a navigation rail replaces the
  * bottom bar. List/detail screens read this rather than their own width, which the rail narrows.
  */

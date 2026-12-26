@@ -84,6 +84,21 @@ class SharedSetupV2CodecMapperTest {
     }
 
     @Test
+    fun `myself md automations stay on this device and never enter a shared setup`() {
+        val folder = mappedFixture().profiles.first()
+        val cloud = folder.copy(id = "6f1c2b3a-0000-4000-8000-0000000000a2", name = "Cloud", target = ExportTarget.MYSELF_MD)
+
+        // Even with the myself.md automation active, the bundle holds only the folder automation.
+        val document = mapper.export(listOf(folder, cloud), cloud.id, emptyList(), "2.0-synthetic")
+
+        assertEquals(listOf(folder.name.trim()), document.profiles.map { it.name })
+        assertEquals(1, requireV2(codec.decode(codec.encode(document))).profiles.size)
+        assertThrows(IllegalArgumentException::class.java) {
+            mapper.export(listOf(cloud), cloud.id, emptyList(), "2.0-synthetic")
+        }
+    }
+
+    @Test
     fun `native detail capture opt-in never enters frozen portable setup`() {
         val fixture = mappedFixture()
         val profilesWithNativeDetail = fixture.profiles.map { profile ->

@@ -454,7 +454,8 @@ enum SharedSetupV2Mapper {
             ? .apple : .portable
 
         let destination: SharedSetupV2.Destination
-        if let pendingDestinationIntent, nativeProfile.target != .agentDataGateway {
+        if let pendingDestinationIntent, nativeProfile.target != .agentDataGateway,
+           nativeProfile.target != .myselfMd {
             destination = pendingDestinationIntent
         } else {
             switch nativeProfile.target {
@@ -476,6 +477,11 @@ enum SharedSetupV2Mapper {
                 // Gateway destinations cannot be represented by the v2 grammar.
                 throw SharedSetupV2Error.invalid(
                     "Agent Data gateway profiles do not participate in shared setup bundles."
+                )
+            case .myselfMd:
+                // A myself.md connection is bound to this device and account.
+                throw SharedSetupV2Error.invalid(
+                    "myself.md profiles do not participate in shared setup bundles."
                 )
             }
         }

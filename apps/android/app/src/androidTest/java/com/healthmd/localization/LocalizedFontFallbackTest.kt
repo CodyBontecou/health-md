@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class LocalizedFontFallbackTest {
     @Test
-    fun bundledGeistFamiliesFallBackForEverySupportedScript() {
+    fun bundledFontFamiliesFallBackForEverySupportedScript() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val scriptSamples = mapOf(
             "Arabic" to "ص",
@@ -23,7 +23,7 @@ class LocalizedFontFallbackTest {
             "Japanese kana" to "あ",
         )
 
-        listOf(R.font.geist_regular, R.font.geist_mono_regular).forEach { fontResource ->
+        listOf(R.font.inter_variable, R.font.geist_regular, R.font.geist_mono_regular).forEach { fontResource ->
             val typeface = requireNotNull(ResourcesCompat.getFont(context, fontResource))
             val paint = Paint().apply {
                 this.typeface = typeface

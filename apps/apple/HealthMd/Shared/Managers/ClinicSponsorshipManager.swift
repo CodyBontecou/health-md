@@ -14,6 +14,8 @@ struct ClinicSponsorshipStatus: Equatable {
     /// Revision 2: the verified policy bound to the current grant; nil pauses daily sending.
     var policy: ClinicPolicy?
     var lastSentAt: Date?
+    /// When the patient joined this clinic (cloud report `joined_on`).
+    var joinedAt: Date?
     /// The clinic ended access (refresh denied); kept until the patient dismisses it.
     var endedClinicName: String?
     var endedAt: Date?
@@ -157,6 +159,7 @@ final class ClinicSponsorshipManager: ObservableObject {
                 enrollmentPending: session?.pendingEnrollment != nil,
                 policy: grant == nil ? nil : try session?.policy(),
                 lastSentAt: session?.lastSentMilliseconds.map { Date(timeIntervalSince1970: Double($0) / 1_000) },
+                joinedAt: session?.joinedMilliseconds.map { Date(timeIntervalSince1970: Double($0) / 1_000) },
                 endedClinicName: ended?.noticeDismissed == false ? ended?.clinicName : nil,
                 endedAt: ended?.noticeDismissed == false
                     ? ended.map { Date(timeIntervalSince1970: Double($0.atMilliseconds) / 1_000) } : nil,

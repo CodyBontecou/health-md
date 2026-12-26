@@ -469,7 +469,7 @@ class ExportProfilesViewModel @Inject constructor(
         ExportTarget.API_ENDPOINT -> APIExportEndpoint.normalizedOrNull(draft.apiEndpointUrl)
             ?: throw IllegalArgumentException("API target requires a configured endpoint URL.")
         ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE -> null
-        ExportTarget.AGENT_DATA_GATEWAY -> null
+        ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> null
     }
 
     /** Gateway base URL persisted for gateway targets; null for other destinations. */
@@ -477,20 +477,20 @@ class ExportProfilesViewModel @Inject constructor(
         ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.normalizedOrNull(draft.agentDataGatewayUrl)
             ?: throw IllegalArgumentException("Agent Data gateway target requires a configured gateway URL.")
         ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE -> null
-        ExportTarget.API_ENDPOINT -> null
+        ExportTarget.API_ENDPOINT, ExportTarget.MYSELF_MD -> null
     }
 
     /** Folder binding persisted for folder targets; null for API targets. */
     private fun folderBinding(draft: ExportProfileEditorDraft): Pair<String?, String?>? =
         when (draft.target) {
             ExportTarget.DEVICE_FOLDER -> draft.folderUri to draft.folderDisplayName
-            ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY -> null
+            ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> null
         }
 
     private fun driveBinding(draft: ExportProfileEditorDraft): String? = when (draft.target) {
         ExportTarget.GOOGLE_DRIVE -> draft.destinationId?.takeIf(String::isNotBlank)
             ?: throw IllegalArgumentException("Google Drive target requires a local destination.")
-        ExportTarget.DEVICE_FOLDER, ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> null
+        ExportTarget.DEVICE_FOLDER, ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> null
     }
 
     /**
@@ -506,7 +506,7 @@ class ExportProfilesViewModel @Inject constructor(
                 ExportTarget.API_ENDPOINT -> endpointBinding(draft)
                     ?: throw IllegalArgumentException("API target requires a configured endpoint URL.")
                 ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE -> draft.settings.apiEndpointUrl
-                ExportTarget.AGENT_DATA_GATEWAY -> ""
+                ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> ""
             },
             agentDataGatewayUrl = when (draft.target) {
                 ExportTarget.AGENT_DATA_GATEWAY -> gatewayBinding(draft)

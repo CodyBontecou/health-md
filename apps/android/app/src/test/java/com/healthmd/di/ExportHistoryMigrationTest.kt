@@ -80,7 +80,7 @@ class ExportHistoryMigrationTest {
                 databaseName,
             )
                 .allowMainThreadQueries()
-                .addMigrations(DatabaseModule.MIGRATION_5_6, DatabaseModule.MIGRATION_6_7)
+                .addMigrations(DatabaseModule.MIGRATION_5_6, DatabaseModule.MIGRATION_6_7, DatabaseModule.MIGRATION_7_8)
                 .build()
             try {
                 val migrated = room.openHelper.writableDatabase
@@ -91,6 +91,11 @@ class ExportHistoryMigrationTest {
                     assertThat(cursor.getString(0)).isEqualTo("SCHEDULED")
                     assertThat(cursor.getString(1)).isEqualTo("Research Exports")
                     assertThat(cursor.isNull(2)).isTrue()
+                }
+                // Version 8 adds Recent runs as an empty table.
+                migrated.query("SELECT COUNT(*) FROM automation_runs").use { cursor ->
+                    assertThat(cursor.moveToFirst()).isTrue()
+                    assertThat(cursor.getInt(0)).isEqualTo(0)
                 }
             } finally {
                 room.close()
