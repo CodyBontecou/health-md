@@ -118,6 +118,8 @@ fun ExportProfilesScreen(
     viewModel: ExportProfilesViewModel = hiltViewModel(),
     /** Opens this profile's detail once the screen appears. */
     initialDetailProfileId: String? = null,
+    /** Opens the clinic's own page ("Managed by <clinic>") in place of the clinic-managed profile's editor. */
+    onOpenClinicManaged: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(initialDetailProfileId) {
@@ -127,6 +129,14 @@ fun ExportProfilesScreen(
     val clinicStatus by clinicAccess.status.collectAsStateWithLifecycle()
     val independentAccess by clinicAccess.independentAccess.collectAsStateWithLifecycle()
     val managedClinicEndpoint = clinicStatus.endpoint.takeIf { clinicStatus.active && !independentAccess }
+    // The clinic-managed profile is never edited here: its endpoint and contents come from the clinic.
+    LaunchedEffect(uiState.detailProfileId, clinicStatus.managedProfileId) {
+        val id = uiState.detailProfileId
+        if (com.healthmd.BuildConfig.CLINIC_ACCESS_ENABLED && id != null && id == clinicStatus.managedProfileId) {
+            viewModel.openDetail(null)
+            onOpenClinicManaged()
+        }
+    }
     val protection = LocalConfigurationProtection.current
     val attemptProfileChange: (() -> Unit) -> Unit = { action ->
         if (protection.enabled) protection.onBlockedChange() else action()
@@ -184,7 +194,9 @@ fun ExportProfilesScreen(
         }
     }
 
-    uiState.detailProfileId?.let { profileId ->
+    uiState.detailProfileId?.takeUnless {
+        com.healthmd.BuildConfig.CLINIC_ACCESS_ENABLED && it == clinicStatus.managedProfileId
+    }?.let { profileId ->
         val row = uiState.rows.firstOrNull { it.profile.id == profileId } ?: return
         ProfileDetailDialog(
             clinicSponsoredOnly = managedClinicEndpoint != null,

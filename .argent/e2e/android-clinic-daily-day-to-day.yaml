@@ -67,6 +67,12 @@ steps:
   - tap: { text: Back }
   - scroll-to: { target: { text: 'Access from Example Clinic · free for you' }, direction: up }
   - assert: { visible: { text: 'Access from Example Clinic · free for you' } }
+  - echo: The API endpoint page is locked while the clinic pays ("Managed by Example Clinic")
+  - scroll-to: { target: { text: { equals: API endpoint } } }
+  - tap: { text: { equals: API endpoint } }
+  - await: { visible: { text: Managed by Example Clinic }, timeout: 10000 }
+  - assert: { visible: { text: 'https://intake.clinic.example/healthmd' } }
+  - tap: { text: Back }
   - tool: open-url
     args: { url: "healthmd-qa://clinic?op=purchase&unlocked=true" }
   - await: { visible: { text: 'purchase: true' }, timeout: 15000 }

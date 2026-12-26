@@ -23,7 +23,8 @@ sealed interface ClinicJoinState {
     data object Opening : ClinicJoinState
     data class Review(val preview: ClinicInvitationPreview, val joining: Boolean = false) : ClinicJoinState
     data class Permission(val clinicName: String, val types: List<ClinicDataType>) : ClinicJoinState
-    data class Joined(val clinicName: String, val sendAt: String) : ClinicJoinState
+    /** [returnURL]: the verified policy's https link back to the clinic, if it has one. */
+    data class Joined(val clinicName: String, val sendAt: String, val returnURL: String? = null) : ClinicJoinState
     data object Expired : ClinicJoinState
     data object Used : ClinicJoinState
     data object Offline : ClinicJoinState
@@ -115,7 +116,9 @@ class ClinicJoinViewModel @Inject constructor(
     /** Health Connect answered (or test mode skipped it): the connection is set up either way. */
     fun permissionsHandled() {
         val permission = mutableState.value as? ClinicJoinState.Permission ?: return
-        mutableState.value = ClinicJoinState.Joined(permission.clinicName, manager.status.value.effectiveSendAt ?: "07:00")
+        val status = manager.status.value
+        mutableState.value = ClinicJoinState.Joined(permission.clinicName, status.effectiveSendAt ?: "07:00",
+            status.policy?.returnURL)
     }
 
     private fun denial(error: Exception): ClinicJoinState? = when ((error as? ClinicLicensingException)?.denial) {

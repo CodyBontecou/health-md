@@ -68,9 +68,9 @@ steps:
     steps:
       - tap: { text: { equals: Allow } }
   - await: { visible: { id: clinic.refreshRequests, checked: true }, timeout: 15000 }
-  - assert: { visible: { text: Atualizar em segundo plano } }
+  - assert: { hidden: { text: Atualizar em segundo plano } }
 
-  - echo: A refresh request shows the fixed Portuguese notification
+  - echo: A refresh request sends in the background and shows the fixed Portuguese notification
   - tool: open-url
     args: { url: "healthmd-qa://clinic?op=ring" }
   - await: { visible: { text: 'ring: sent' }, timeout: 15000 }
@@ -79,7 +79,7 @@ steps:
   # Coordinate swipe: the notification shade has no app element to target.
   - tool: gesture-swipe
     args: { fromX: 0.5, fromY: 0.0, toX: 0.5, toY: 0.8, durationMs: 500 }
-  - await: { visible: { text: A Example Clinic está pedindo seus dados mais recentes }, timeout: 10000 }
+  - await: { visible: { text: Enviado à Example Clinic }, timeout: 20000 }
   - tool: button
     args: { button: back }
   - await: { visible: { id: clinic.access }, timeout: 10000 }

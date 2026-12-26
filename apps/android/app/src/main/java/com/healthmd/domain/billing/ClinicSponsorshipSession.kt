@@ -24,16 +24,40 @@ data class ClinicSponsorshipRecord(
     val patientDisabledTypes: List<String> = emptyList(),
     /** The patient's own send time (`HH:MM`), same rule. */
     val patientSendAt: String? = null,
-    /** Android only: a clinic refresh request sends in the background without a tap. */
+    /**
+     * Retired: an earlier test build had a separate "Refresh in the background" switch. Allowing
+     * refresh requests now means background sends on Android, so this is never read. Kept so
+     * records written by that build still decode (unknown keys are rejected).
+     */
     val backgroundRefresh: Boolean = false,
     /** The managed clinic export profile; kept past disconnect so it can still be removed. */
     val managedProfileId: String? = null,
     /** Set when the clinic ended access (refresh denied); cleared when the patient dismisses it. */
     val ended: ClinicEndedNotice? = null,
+    /** Clinic-paid app access after the clinic ended it; never set when the patient disconnects. */
+    val grace: ClinicGrace? = null,
 )
 
 @Serializable
 data class ClinicEndedNotice(val clinicName: String, val atMilliseconds: Long)
+
+/**
+ * 14 days of clinic-paid app access after the clinic ends the sponsorship, counted from when the
+ * phone learned it. Nothing is sent during it. Phone-side only (contract "What the phone does" 5).
+ */
+@Serializable
+data class ClinicGrace(val clinicName: String, val learnedAtMilliseconds: Long, val endsAtMilliseconds: Long) {
+    /** Capped at learnedAt + 14 days; a clock earlier than learnedAt counts as ended. */
+    fun activeAt(nowMilliseconds: Long): Boolean = nowMilliseconds >= learnedAtMilliseconds &&
+        nowMilliseconds < minOf(endsAtMilliseconds, learnedAtMilliseconds + PERIOD_MILLISECONDS)
+
+    companion object {
+        const val PERIOD_MILLISECONDS = 14L * 24 * 60 * 60 * 1_000
+
+        fun startingAt(clinicName: String, learnedAtMilliseconds: Long) =
+            ClinicGrace(clinicName, learnedAtMilliseconds, learnedAtMilliseconds + PERIOD_MILLISECONDS)
+    }
+}
 
 @Serializable
 data class ClinicPendingEnrollment(val invitationCode: String, val enrollmentSecret: String)
@@ -59,9 +83,11 @@ class ClinicSponsorshipSession(
     val refreshToken: String? get() = record.refreshToken
     val clinicName: String? get() = record.clinicName
     val pendingEnrollment: ClinicPendingEnrollment? get() = record.pendingEnrollment
-    val backgroundRefresh: Boolean get() = record.backgroundRefresh
     val managedProfileId: String? get() = record.managedProfileId
     val ended: ClinicEndedNotice? get() = record.ended
+
+    /** The clinic-paid grace period, only while it is running. */
+    fun grace(nowMilliseconds: Long = clock()): ClinicGrace? = record.grace?.takeIf { it.activeAt(nowMilliseconds) }
 
     /** The applied clinic policy, verified against the current grant on every read. */
     fun policy(grant: ClinicExportGrant? = grant()): ClinicPolicy? {
@@ -82,11 +108,6 @@ class ClinicSponsorshipSession(
         require(choices.sendAt == null || ClinicPolicy.SEND_AT.matches(choices.sendAt))
         replace(record.copy(patientDisabledTypes = policy.data.filter { it in choices.disabled }.map { it.wireValue },
             patientSendAt = choices.sendAt))
-    }
-
-    fun setBackgroundRefresh(enabled: Boolean) {
-        require(!enabled || policy()?.refreshRequests == true)
-        replace(record.copy(backgroundRefresh = enabled))
     }
 
     fun setManagedProfileId(id: String?) {
@@ -155,7 +176,7 @@ class ClinicSponsorshipSession(
             clinicName = clinicName, consentBinding = retainedConsent, policyToken = policy,
             patientDisabledTypes = if (retainedChoices) record.patientDisabledTypes else emptyList(),
             patientSendAt = if (retainedChoices) record.patientSendAt else null,
-            backgroundRefresh = record.backgroundRefresh && sameBinding, ended = null,
+            backgroundRefresh = false, ended = null, grace = null,
             pendingEnrollment = if (completingEnrollmentSecret != null) null else record.pendingEnrollment,
             uploadAuthorization = record.uploadAuthorization.takeIf { old != null && binding(old) == binding(verified) }))
     }
@@ -184,9 +205,10 @@ class ClinicSponsorshipSession(
      * Local disconnection takes effect even if the network is unavailable. Identity is retained,
      * and so is the managed profile id, so the profile can still be removed afterwards.
      */
-    fun disconnect(ended: ClinicEndedNotice? = null) = replace(ClinicSponsorshipRecord(installationID,
+    /** [grace] only when the clinic ended it; a patient's own disconnect ends access at once. */
+    fun disconnect(ended: ClinicEndedNotice? = null, grace: ClinicGrace? = null) = replace(ClinicSponsorshipRecord(installationID,
         highestObservedMilliseconds = record.highestObservedMilliseconds,
-        managedProfileId = record.managedProfileId, ended = ended))
+        managedProfileId = record.managedProfileId, ended = ended, grace = grace))
 
     private fun binding(grant: ClinicExportGrant): String = json.encodeToString(listOf(
         grant.clinicID, grant.destinationID, grant.policyVersion.toString(),

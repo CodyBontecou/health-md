@@ -25,14 +25,17 @@ data class ClinicSponsorshipStatus(
     /** The applied, verified policy (revision 2); null for a v1 clinic or an unverifiable policy. */
     val policy: ClinicPolicy? = null,
     val choices: ClinicManagedChoices = ClinicManagedChoices(),
-    /** Android only: refresh requests send in the background without a tap. */
-    val backgroundRefresh: Boolean = false,
     val managedProfileId: String? = null,
     /** The clinic ended access (refresh denied); shown until the patient dismisses it. */
     val ended: ClinicEndedNotice? = null,
     /** A membership credential exists (possibly with an expired grant while offline). */
     val hasMembership: Boolean = false,
+    /** Clinic-paid app access continuing after the clinic ended it; nothing is sent. */
+    val grace: ClinicGrace? = null,
 ) {
+    /** The clinic pays for app access now: an active sponsorship or its grace period. */
+    fun clinicPaidAccessAt(nowMilliseconds: Long): Boolean = active || grace?.activeAt(nowMilliseconds) == true
+
     /** Types the managed profile sends now. */
     val effectiveTypes: List<ClinicDataType> get() = policy?.let(choices::effectiveTypes).orEmpty()
     val effectiveSendAt: String? get() = policy?.let(choices::effectiveSendAt)
@@ -133,10 +136,10 @@ class ClinicSponsorshipManager internal constructor(
             configuration != null && current == null, current?.pendingEnrollment != null,
             policy = grant?.takeIf { dailyConnectionEnabled }?.let { current?.policy(it) },
             choices = current?.choices ?: ClinicManagedChoices(),
-            backgroundRefresh = grant != null && current?.backgroundRefresh == true,
             managedProfileId = current?.managedProfileId,
             ended = current?.ended,
-            hasMembership = current?.refreshToken != null)
+            hasMembership = current?.refreshToken != null,
+            grace = runCatching { current?.grace() }.getOrNull())
     }
 
     /**
@@ -158,10 +161,6 @@ class ClinicSponsorshipManager internal constructor(
         publish()
     }
 
-    fun setBackgroundRefresh(enabled: Boolean) = synchronized(lock) {
-        checkNotNull(session).setBackgroundRefresh(enabled)
-        publish()
-    }
 
     fun setManagedProfileId(id: String?) = synchronized(lock) {
         session?.setManagedProfileId(id)
@@ -242,8 +241,11 @@ class ClinicSponsorshipManager internal constructor(
                 if (error is ClinicLicensingException && error.inactive) {
                     ++revision
                     // The clinic ended access: sharing stops, the patient's own data and purchases stay.
-                    val ended = session?.clinicName?.let { ClinicEndedNotice(it, sessionClock()) }
-                    try { session?.disconnect(ended) } catch (_: Exception) { disconnectPending = true }
+                    val now = sessionClock()
+                    val ended = session?.clinicName?.let { ClinicEndedNotice(it, now) }
+                    // Revision 2: 14 days of clinic-paid access from now; release keeps v1 (none).
+                    val grace = ended?.takeIf { dailyConnectionEnabled }?.let { ClinicGrace.startingAt(it.clinicName, now) }
+                    try { session?.disconnect(ended, grace) } catch (_: Exception) { disconnectPending = true }
                 }
                 publish()
             }

@@ -177,14 +177,14 @@ class ClinicSyncDoorbellManager internal constructor(
 
     /**
      * A ring for a doorbell this phone no longer holds is dropped without a notification. When the
-     * patient turned on "Refresh in the background" for a policy that allows refresh requests, the
-     * ring sends without a tap (Android only, contract "Fresh data on request"); otherwise it
-     * shows the request notification and nothing is sent until the patient taps it.
+     * clinic's policy allows refresh requests (the patient already turned "Allow refresh requests"
+     * on to hold a doorbell), the ring sends without a tap (Android only, contract "Fresh data on
+     * request"); a v1 clinic without a policy shows the request notification and sends on tap.
      */
     fun onSyncRequestReceived(wakeId: String) {
         if (runCatching { storage.load() }.getOrNull()?.wakeId != wakeId) return
         val status = clinicStatus()
-        if (status.backgroundRefresh && status.policy?.refreshRequests == true) {
+        if (status.policy?.refreshRequests == true) {
             backgroundScheduler.schedule(wakeId)
         } else {
             notifier.postRequest(wakeId, status.clinicName)
@@ -209,7 +209,7 @@ class ClinicSyncDoorbellManager internal constructor(
         val doorbell = runCatching { storage.load() }.getOrNull()
         if (doorbell?.wakeId != wakeId) return ClinicSyncExportResult.FAILED
         val status = clinicStatus()
-        if (!status.backgroundRefresh || status.policy?.refreshRequests != true) {
+        if (status.policy?.refreshRequests != true) {
             notifier.postRequest(wakeId, status.clinicName)
             return ClinicSyncExportResult.FAILED
         }

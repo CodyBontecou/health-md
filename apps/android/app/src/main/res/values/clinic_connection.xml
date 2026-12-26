@@ -37,6 +37,9 @@
     <string name="clinic_connection_joined_tomorrow">Your first data goes tomorrow at %1$s.</string>
     <string name="clinic_connection_row_sends">Sends</string>
     <string name="clinic_connection_done">Done</string>
+    <string name="clinic_connection_grace">Free access from %1$s ends %2$s</string>
+    <string name="clinic_connection_ended_plan_grace">Paid by %1$s until %2$s</string>
+    <string name="clinic_connection_back_to">Back to %1$s</string>
     <string name="clinic_connection_expired_title">This invitation has expired</string>
     <string name="clinic_connection_expired_body">Ask your clinic for a new link. Nothing was shared.</string>
     <string name="clinic_connection_used_title">This invitation was already used</string>
@@ -59,8 +62,7 @@
     <string name="clinic_connection_access_share_with">Share with %1$s</string>
     <string name="clinic_connection_access_refresh_requests">Allow refresh requests</string>
     <string name="clinic_connection_access_refresh_requests_sub">%1$s asks; you tap to send</string>
-    <string name="clinic_connection_access_background">Refresh in the background</string>
-    <string name="clinic_connection_access_background_sub">When %1$s asks for fresh data, send it without a tap</string>
+    <string name="clinic_connection_access_background_sub">When %1$s asks, your latest data is sent in the background</string>
     <string name="clinic_connection_access_what_sent">What is sent</string>
     <string name="clinic_connection_access_sharing_off">Sharing is off. %1$s gets nothing until you turn it back on.</string>
     <string name="clinic_connection_access_policy_missing">%1$s needs to update its setup. Nothing is sent until it does.</string>

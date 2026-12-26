@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -78,12 +79,21 @@ fun ClinicJoinScreen(
                 }, modifier = Modifier.padding(top = GeistSpacing.space8).testTag("clinic.primary"))
             }
             is ClinicJoinState.Joined -> {
+                val uriHandler = LocalUriHandler.current
+                val back = current.returnURL?.let { url ->
+                    stringResource(R.string.clinic_connection_back_to, current.clinicName) to {
+                        // Opens the browser; the link was verified (https, no user info/query) with the policy.
+                        runCatching { uriHandler.openUri(url) }
+                        onDone()
+                    }
+                }
                 val later = runCatching { LocalTime.parse(current.sendAt).isAfter(LocalTime.now()) }.getOrDefault(false)
                 ClinicStatusPage("clinic.join.joined", ClinicIcon.CHECK, ClinicTone.GOOD,
                     stringResource(R.string.clinic_connection_joined_title, current.clinicName),
                     stringResource(if (later) R.string.clinic_connection_joined_today else R.string.clinic_connection_joined_tomorrow,
                         localTime(current.sendAt)),
-                    primary = stringResource(R.string.clinic_connection_done) to onDone) {
+                    primary = back ?: (stringResource(R.string.clinic_connection_done) to onDone),
+                    secondary = back?.let { stringResource(R.string.clinic_connection_done) to onDone }) {
                     ClinicGroup(null, rows = listOf(
                         { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_cost),
                             stringResource(R.string.clinic_connection_cost_value, current.clinicName), "clinic.row.cost") },

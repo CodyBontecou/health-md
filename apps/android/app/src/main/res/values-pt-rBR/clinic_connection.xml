@@ -35,6 +35,9 @@
     <string name="clinic_connection_joined_tomorrow">Seus primeiros dados vão amanhã às %1$s.</string>
     <string name="clinic_connection_row_sends">Envio</string>
     <string name="clinic_connection_done">Concluir</string>
+    <string name="clinic_connection_grace">O acesso gratuito da %1$s termina em %2$s</string>
+    <string name="clinic_connection_ended_plan_grace">Pago pela %1$s até %2$s</string>
+    <string name="clinic_connection_back_to">Voltar para a %1$s</string>
     <string name="clinic_connection_expired_title">Este convite expirou</string>
     <string name="clinic_connection_expired_body">Peça um novo link à sua clínica. Nada foi compartilhado.</string>
     <string name="clinic_connection_used_title">Este convite já foi usado</string>
@@ -57,8 +60,7 @@
     <string name="clinic_connection_access_share_with">Compartilhar com a %1$s</string>
     <string name="clinic_connection_access_refresh_requests">Permitir pedidos de atualização</string>
     <string name="clinic_connection_access_refresh_requests_sub">A %1$s pede; você toca para enviar</string>
-    <string name="clinic_connection_access_background">Atualizar em segundo plano</string>
-    <string name="clinic_connection_access_background_sub">Quando a %1$s pedir dados novos, enviar sem tocar</string>
+    <string name="clinic_connection_access_background_sub">Quando a %1$s pedir, seus dados mais recentes são enviados em segundo plano</string>
     <string name="clinic_connection_access_what_sent">O que é enviado</string>
     <string name="clinic_connection_access_sharing_off">O compartilhamento está desativado. A %1$s não recebe nada até você reativá-lo.</string>
     <string name="clinic_connection_access_policy_missing">A %1$s precisa atualizar a configuração. Nada é enviado até lá.</string>

@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
  *
  * - `op=reset`: leave any clinic (as Disconnect does), dismiss an ended notice, clear QA switches
  *   and the app's notifications.
- * - `op=seed&state=editable|locked|sharing-off|pending|ended`: reset, then reach that state through
+ * - `op=seed&state=editable|locked|return|v1|sharing-off|pending|ended`: reset, then reach that state through
  *   the real join path with a synthetic code ([SyntheticClinicCodes]); `ended` then has the
  *   synthetic service deny the refresh, as a clinic ending access does.
  * - `op=network&mode=offline|online|deny`: the synthetic licensing service is unreachable,
@@ -121,6 +121,8 @@ class ClinicQaActivity : ComponentActivity() {
         val kind = when (state) {
             "editable", "sharing-off", "ended" -> SyntheticClinicCodes.EDITABLE
             "locked" -> SyntheticClinicCodes.LOCKED
+            "return" -> SyntheticClinicCodes.RETURN_LINK
+            "v1" -> SyntheticClinicCodes.NO_POLICY
             "pending" -> SyntheticClinicCodes.OFFLINE
             else -> { line("error: unknown state $state"); return }
         }

@@ -36,6 +36,8 @@ data class ClinicPolicy(
     val refreshRequests: Boolean,
     /** `en` or `pt-BR`: the preview language the clinic chose. The app UI follows the phone. */
     val locale: String,
+    /** Optional https link back to the clinic, for "Back to <clinic>" after joining. */
+    val returnURL: String? = null,
 ) {
     val sendAtHour: Int get() = sendAt.substring(0, 2).toInt()
     val sendAtMinute: Int get() = sendAt.substring(3, 5).toInt()
@@ -71,7 +73,7 @@ class ClinicPolicyVerifier(
     fun verifyForPreview(token: String): ClinicPolicy? = runCatching {
         val payload = ClinicSignedEnvelope.payload(token, "p1", keys)
         val claims = Json.parseToJsonElement(payload.toString(Charsets.UTF_8)).jsonObject
-        require(claims.keys == CLAIMS)
+        require(claims.keys == CLAIMS || claims.keys == CLAIMS + RETURN_URL)
         require(claims.string("issuer") == issuer && claims.string("audience") == AUDIENCE)
         val clinicID = claims.string("clinicID").also { require(it.isNotEmpty()) }
         val destinationID = claims.string("destinationID").also { require(it.isNotEmpty()) }
@@ -86,8 +88,13 @@ class ClinicPolicyVerifier(
         val data = names.map { requireNotNull(ClinicDataType.fromWire(it)) }
         val sendAt = claims.string("sendAt").also { require(ClinicPolicy.SEND_AT.matches(it)) }
         val locale = claims.string("locale").also { require(it in ClinicPolicy.LOCALES) }
+        // Same grammar as the endpoint (https, no user info, query or fragment); an invalid link
+        // makes the whole policy invalid.
+        val returnURL = if (RETURN_URL in claims) claims.string(RETURN_URL).also {
+            require(it.length <= MAXIMUM_RETURN_URL && ClinicExportAuthorization.canonicalClinicEndpoint(it) != null)
+        } else null
         ClinicPolicy(clinicID, destinationID, policyVersion, data, sendAt,
-            claims.flag("patientMayChange"), claims.flag("refreshRequests"), locale)
+            claims.flag("patientMayChange"), claims.flag("refreshRequests"), locale, returnURL)
     }.getOrNull()
 
     private fun JsonObject.string(key: String): String =
@@ -101,6 +108,8 @@ class ClinicPolicyVerifier(
 
     companion object {
         const val AUDIENCE = "healthmd-clinic-policy"
+        private const val RETURN_URL = "returnURL"
+        private const val MAXIMUM_RETURN_URL = 512
         private val CLAIMS = setOf("issuer", "audience", "clinicID", "destinationID", "policyVersion", "data",
             "sendAt", "patientMayChange", "refreshRequests", "locale")
     }

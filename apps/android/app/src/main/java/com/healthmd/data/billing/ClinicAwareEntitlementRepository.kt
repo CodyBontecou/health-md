@@ -16,8 +16,9 @@ class ClinicAwareEntitlementRepository(
     private val clinic: ClinicSponsorshipManager,
 ) : EntitlementRepository by personal {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // The manager republishes status every 30 s, so a grace period that runs out is noticed.
     override val canEnterApp = combine(personal.isUnlocked, clinic.status) { unlocked, sponsorship ->
-        unlocked || sponsorship.active
+        unlocked || sponsorship.clinicPaidAccessAt(System.currentTimeMillis())
     }.stateIn(scope, SharingStarted.Eagerly, personal.isUnlocked.value)
 
     override val sponsoredEndpoint = clinic.status.map {

@@ -205,15 +205,15 @@ class ClinicSyncDoorbellManagerTest {
         assertEquals(key, Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { 9 }))
     }
 
-    @Test fun backgroundRefreshRunsWithoutATapOnlyWhenThePatientAndPolicyAllowIt() = runTest {
+    @Test fun allowedRefreshRequestsSendInTheBackgroundWhenThePolicyAllowsThem() = runTest {
         val manager = manager()
         manager.enable()
-        status = status.copy(policy = policy(refreshRequests = true), backgroundRefresh = false)
+        // A v1 clinic without a policy keeps tap-to-send.
         manager.onSyncRequestReceived("wake-0123456789abcdef")
         assertEquals(listOf("wake-0123456789abcdef"), notifier.requests)
         assertTrue(backgroundRuns.isEmpty())
 
-        status = status.copy(backgroundRefresh = true)
+        status = status.copy(policy = policy(refreshRequests = true))
         manager.onSyncRequestReceived("wake-0123456789abcdef")
         assertEquals(listOf("wake-0123456789abcdef"), backgroundRuns)
         assertEquals(1, notifier.requests.size)
@@ -229,13 +229,13 @@ class ClinicSyncDoorbellManagerTest {
     @Test fun backgroundRunReauthorizesLikeATap() = runTest {
         val manager = manager()
         manager.enable()
-        status = status.copy(policy = policy(refreshRequests = true), backgroundRefresh = true, sharingAuthorized = false)
+        status = status.copy(policy = policy(refreshRequests = true), sharingAuthorized = false)
         assertEquals(ClinicSyncExportResult.FAILED, manager.runBackgroundSync("wake-0123456789abcdef"))
         assertTrue(exports.isEmpty())
         assertNull(storage.doorbell)
-        // The patient turned background off between ring and run: it falls back to the tap notification.
+        // The policy lost refresh requests between ring and run: it falls back to the tap notification.
         val other = manager()
-        status = status.copy(sharingAuthorized = true, backgroundRefresh = false)
+        status = status.copy(sharingAuthorized = true, policy = null)
         other.enable()
         assertEquals(ClinicSyncExportResult.FAILED, other.runBackgroundSync("wake-0123456789abcdef"))
         assertTrue(exports.isEmpty())

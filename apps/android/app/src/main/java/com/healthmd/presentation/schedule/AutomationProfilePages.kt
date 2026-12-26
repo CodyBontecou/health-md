@@ -130,11 +130,13 @@ fun NavGraphBuilder.automationProfilePages(
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
     /** Whether scheduled exports are a paid feature in this build (Play); F-Droid includes them. */
     showsScheduleAccessNote: Boolean,
+    /** Shows the clinic's own page instead of [content] for the clinic-managed automation. */
+    managedGuard: @Composable (profileId: String, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
 ) {
     composable(AutomationRoutes.PAGE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         val page = AutomationPage.fromKey(entry.arguments?.getString("page")) ?: return@composable
-        AutomationProfilePage(
+        managedGuard(profileId) { AutomationProfilePage(
             profileId = profileId,
             page = page,
             onBack = { navController.popBackStack() },
@@ -151,20 +153,24 @@ fun NavGraphBuilder.automationProfilePages(
             },
             sleepDayAttribution = sleepDayAttribution(),
             onSleepDayAttributionChanged = onSleepDayAttributionChanged,
-        )
+        ) }
     }
     composable(AutomationRoutes.METRIC_FIELDS) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         val metricId = entry.arguments?.getString("metricId") ?: return@composable
-        AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
+        managedGuard(profileId) {
+            AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
+        }
     }
     composable(AutomationRoutes.SCHEDULE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
-        ProfileSchedulePage(
-            profileId = profileId,
-            onBack = { navController.popBackStack() },
-            showsAccessNote = showsScheduleAccessNote,
-        )
+        managedGuard(profileId) {
+            ProfileSchedulePage(
+                profileId = profileId,
+                onBack = { navController.popBackStack() },
+                showsAccessNote = showsScheduleAccessNote,
+            )
+        }
     }
 }
 

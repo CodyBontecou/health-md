@@ -107,7 +107,7 @@
       "id": "account.clinic-background-refresh",
       "name": "Clinic refresh in the background",
       "classification": "planned",
-      "summary": "When the clinic's signed policy allows refresh requests and the patient turns on \"Refresh in the background\", a clinic refresh request sends yesterday and today without a tap: a WorkManager job re-checks the grant, the sharing consent and the endpoint first, then posts fixed, device-localized \"Sent\" or \"Couldn't send\" copy. Off, a request shows a notification and only the tap sends, as on iPhone. Android-only by design (becomes android_only when it ships); built and tested in the e2e build, disabled until clinic access and Firebase are configured for release.",
+      "summary": "When the clinic's signed policy allows refresh requests and the patient turns on its single \"Allow refresh requests\" switch (off until they do), a clinic refresh request sends yesterday and today without a tap: a WorkManager job re-checks the grant, the sharing consent and the endpoint first, then posts fixed, device-localized \"Sent\" or \"Couldn't send\" copy. A v1 clinic without a policy keeps tap-to-send: a request shows a notification and only the tap sends, as on iPhone. Android-only by design (becomes android_only when it ships); built and tested in the e2e build, disabled until clinic access and Firebase are configured for release.",
       "profiles": [],
       "platforms": {
         "apple": {

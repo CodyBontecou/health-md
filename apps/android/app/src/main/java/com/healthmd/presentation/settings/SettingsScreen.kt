@@ -67,6 +67,8 @@ fun SettingsScreen(
     clinicAccessAvailable: Boolean = false,
     /** The sponsoring clinic while clinic access is active (design: settings_sponsored). */
     clinicSponsorName: String? = null,
+    /** "Free access from <clinic> ends <date>" while a clinic's grace period runs. */
+    clinicGracePlan: String? = null,
     onNavigateToClinicAccess: () -> Unit = {},
     onNavigateToApiEndpoint: () -> Unit = {},
     onNavigateToGateway: () -> Unit = {},
@@ -152,9 +154,10 @@ fun SettingsScreen(
                 else -> R.string.settings_plan_free
             },
         )
-        if (clinicSponsorName != null && !isPurchased) {
+        if ((clinicSponsorName != null || clinicGracePlan != null) && !isPurchased) {
             SettingsPlanCard(
-                plan = stringResource(R.string.clinic_connection_settings_access, clinicSponsorName),
+                plan = clinicSponsorName?.let { stringResource(R.string.clinic_connection_settings_access, it) }
+                    ?: clinicGracePlan.orEmpty(),
                 onClick = onNavigateToClinicAccess,
                 modifier = Modifier.padding(top = Spacing.xs).testTag("settings.clinicPlan"),
             )

@@ -136,12 +136,12 @@ class SyntheticClinicEnvironment @Inject constructor(
         override suspend fun exportClinicProfile(endpoint: String): ClinicSyncExportResult {
             delay(1_500)
             if (offline || exportFails) return ClinicSyncExportResult.FAILED
+            // A v1 clinic (no policy) has no managed profile; the send is recorded without one.
             val profile = profiles.getProfiles().firstOrNull { it.target == ExportTarget.API_ENDPOINT && it.apiEndpointUrl == endpoint }
-                ?: return ClinicSyncExportResult.PROFILE_MISSING
             val today = LocalDate.now()
             history.insertEntry(ExportHistoryEntry(timestamp = System.currentTimeMillis(), source = ExportSource.REMOTE,
                 dateRangeStart = today.minusDays(1), dateRangeEnd = today, successCount = 2, totalCount = 2,
-                target = ExportTarget.API_ENDPOINT, targetLabel = "intake.clinic.example", profileName = profile.name))
+                target = ExportTarget.API_ENDPOINT, targetLabel = "intake.clinic.example", profileName = profile?.name))
             return ClinicSyncExportResult.SENT
         }
     }
@@ -170,6 +170,7 @@ class SyntheticClinicEnvironment @Inject constructor(
                 listOf("sleep", "heart_rate", "heart_rate_variability", "steps", "workouts").forEach { add(JsonPrimitive(it)) }
             })
             put("sendAt", "07:00"); put("patientMayChange", !locked); put("refreshRequests", !locked); put("locale", "en")
+            if (kind == SyntheticClinicCodes.RETURN_LINK) put("returnURL", RETURN_URL)
         }
         return sign("p1", claims.toString())
     }
@@ -200,6 +201,7 @@ class SyntheticClinicEnvironment @Inject constructor(
         const val CLINIC_NAME = "Example Clinic"
         const val CLINIC_ID = "example-clinic"
         const val ENDPOINT = "https://intake.clinic.example/healthmd"
+        const val RETURN_URL = "https://portal.clinic.example/patients"
         const val BASE_URL = "https://licensing.e2e.healthmd.example/"
         const val ISSUER = "https://licensing.e2e.healthmd.example"
         const val KEY_ID = "e2e-synthetic"
@@ -219,7 +221,9 @@ object SyntheticClinicCodes {
     const val EXPIRED = "e2eexpired"
     const val UNREACHABLE = "e2eunreachable"
     const val NO_POLICY = "e2enopolicy"
-    private val ALL = listOf(EDITABLE, LOCKED, OFFLINE, USED, EXPIRED, UNREACHABLE, NO_POLICY)
+    /** Editable policy with a `returnURL` back to the clinic. */
+    const val RETURN_LINK = "e2ereturn"
+    private val ALL = listOf(EDITABLE, LOCKED, OFFLINE, USED, EXPIRED, UNREACHABLE, NO_POLICY, RETURN_LINK)
 
     fun code(kind: String): String = (kind + "_").padEnd(40, '0')
     fun kind(code: String): String? = ALL.firstOrNull { code.startsWith(it + "_") }

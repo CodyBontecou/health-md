@@ -60,7 +60,8 @@ Invitation codes pick the scenario by prefix, padded with `0` to 40 characters
 (`SyntheticClinicCodes`): `e2eeditable_` (patient may change, refresh requests allowed),
 `e2elocked_` (fixed by the clinic, no refresh requests), `e2eused_`, `e2eexpired_`,
 `e2eunreachable_` (preview fails: offline), `e2eoffline_` (preview works, redeem fails: almost
-connected) and `e2enopolicy_` (a v1 clinic without a policy). Open them like a real link:
+connected), `e2enopolicy_` (a v1 clinic without a policy: refresh requests stay tap-to-send) and
+`e2ereturn_` (editable, with a `returnURL` to `https://portal.clinic.example/patients`). Open them like a real link:
 `healthmd://clinic/join?code=<code>`.
 
 `healthmd-qa://clinic?op=…` (`ClinicQaActivity`) drives what a link cannot:
@@ -68,7 +69,7 @@ connected) and `e2enopolicy_` (a v1 clinic without a policy). Open them like a r
 | op | Effect |
 |----|--------|
 | `reset` | Leaves any clinic as Disconnect does, clears the ended notice and the QA switches. |
-| `seed&state=editable\|locked\|sharing-off\|pending\|ended` | Reset, then the real join path with a synthetic code. `ended` then has refresh denied, as when a clinic ends access. |
+| `seed&state=editable\|locked\|return\|v1\|sharing-off\|pending\|ended` | Reset, then the real join path with a synthetic code. `ended` then has refresh denied, as when a clinic ends access (14-day grace period starts). |
 | `network&mode=offline\|online\|deny` | The licensing service is unreachable, reachable, or denies refresh. |
 | `export&result=ok\|fail` | The next clinic sends succeed or fail. A send only writes a history entry; no health data leaves. |
 | `ring` | The clinic's refresh request arrives, as an FCM message would. |

@@ -91,7 +91,6 @@ class ClinicDailyConnectionSessionTest {
         session.accept(grant(version = 3), null, "Example Clinic", policyToken = policy(version = 3, mayChange = false, refresh = false))
         assertTrue(session.choices.disabled.isEmpty())
         assertThrows(IllegalArgumentException::class.java) { session.setChoices(ClinicManagedChoices(sendAt = "06:00")) }
-        assertThrows(IllegalArgumentException::class.java) { session.setBackgroundRefresh(true) }
     }
 
     @Test
@@ -99,17 +98,46 @@ class ClinicDailyConnectionSessionTest {
         val storage = Storage(Json.encodeToString(ClinicSponsorshipRecord(installation)))
         val session = session(storage)
         session.accept(grant(), refresh, "Example Clinic", policyToken = policy())
-        session.setBackgroundRefresh(true)
         session.setManagedProfileId("profile-1")
-        session.disconnect(ClinicEndedNotice("Example Clinic", now))
+        session.disconnect(ClinicEndedNotice("Example Clinic", now), ClinicGrace.startingAt("Example Clinic", now))
         assertNull(session.grant())
         assertNull(session.refreshToken)
         assertNull(session.policy())
-        assertFalse(session.backgroundRefresh)
         assertEquals("profile-1", session.managedProfileId)
         assertEquals("Example Clinic", session.ended?.clinicName)
         assertEquals(installation, session.installationID)
         session.clearEnded()
         assertNull(session(storage).ended)
+        // Dismissing the notice keeps the grace period.
+        assertEquals("Example Clinic", session(storage).grace(now)?.clinicName)
+    }
+
+    @Test
+    fun graceLastsFourteenDaysFromWhenThePhoneLearnedAndNeverForAPatientDisconnect() {
+        val day = 24L * 60 * 60 * 1_000
+        val grace = ClinicGrace.startingAt("Example Clinic", now)
+        assertTrue(grace.activeAt(now))
+        assertTrue(grace.activeAt(now + 14 * day - 1))
+        assertFalse(grace.activeAt(now + 14 * day))
+        // A clock set back before the phone learned it counts as ended.
+        assertFalse(grace.activeAt(now - 1))
+        // A stored end beyond 14 days is capped.
+        assertFalse(grace.copy(endsAtMilliseconds = now + 60 * day).activeAt(now + 15 * day))
+
+        val storage = Storage(Json.encodeToString(ClinicSponsorshipRecord(installation)))
+        val session = session(storage)
+        session.accept(grant(), refresh, "Example Clinic", policyToken = policy())
+        session.disconnect()
+        assertNull(session.grace(now))
+        // Joining again ends any grace period.
+        session.disconnect(ClinicEndedNotice("Example Clinic", now), grace)
+        session.accept(grant(), refresh, "Example Clinic", policyToken = policy())
+        assertNull(session.grace(now))
+    }
+
+    @Test
+    fun anOldRecordWithTheRetiredBackgroundSwitchStillDecodes() {
+        val storage = Storage("""{"installationID":"$installation","backgroundRefresh":true}""")
+        assertEquals(installation, session(storage).installationID)
     }
 }

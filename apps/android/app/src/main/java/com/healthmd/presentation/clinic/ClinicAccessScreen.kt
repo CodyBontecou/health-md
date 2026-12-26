@@ -75,11 +75,14 @@ fun ClinicAccessScreen(
                 primary = stringResource(R.string.clinic_connection_done) to { viewModel.dismissEnded(); onDone() },
                 secondary = onSeePlans?.let { see -> stringResource(R.string.clinic_connection_see_plans) to { viewModel.dismissEnded(); see() } },
             ) {
+                val grace = status.grace
+                grace?.let { ClinicGraceBanner(it) }
                 ClinicGroup(null, rows = listOf(
                     { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_sending, ended.clinicName),
                         stringResource(R.string.clinic_connection_ended_stopped), "clinic.row.sending") },
                     { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_plan),
-                        stringResource(R.string.clinic_connection_ended_free), "clinic.row.plan") },
+                        grace?.let { stringResource(R.string.clinic_connection_ended_plan_grace, it.clinicName, localDate(it.endsAtMilliseconds)) }
+                            ?: stringResource(R.string.clinic_connection_ended_free), "clinic.row.plan") },
                     { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_data),
                         stringResource(R.string.clinic_connection_ended_data_value), "clinic.row.yourData") },
                 ))
@@ -89,7 +92,7 @@ fun ClinicAccessScreen(
             }
             status.enrollmentPending -> ClinicPendingPage(onRetry = viewModel::resumeEnrollment, busy = busy)
             status.active -> Connected(status, viewModel, busy, onOpenManaged)
-            status.configured -> InvitationEntry(busy, onOpenInvitation)
+            status.configured -> InvitationEntry(busy, onOpenInvitation, status.grace)
             else -> ClinicPage("clinic.access.notConfigured") {
                 ToolNote(stringResource(R.string.m3_tools_clinic_not_configured), Modifier.padding(top = GeistSpacing.space4))
             }
@@ -100,10 +103,11 @@ fun ClinicAccessScreen(
 }
 
 @Composable
-private fun InvitationEntry(busy: Boolean, onOpenInvitation: (String) -> Unit) {
+private fun InvitationEntry(busy: Boolean, onOpenInvitation: (String) -> Unit, grace: com.healthmd.domain.billing.ClinicGrace?) {
     var code by remember { mutableStateOf("") }
     val shape = RoundedCornerShape(GeistRadii.small)
     ClinicPage("clinic.access.invitation") {
+        grace?.let { ClinicGraceBanner(it) }
         Text(stringResource(R.string.m3_tools_clinic_intro), style = GeistType.copy14, color = LocalGeistColors.current.secondary,
             modifier = Modifier.padding(horizontal = GeistSpacing.space4))
         ToolGroupHeading(stringResource(R.string.m3_tools_clinic_invitation))
@@ -161,18 +165,15 @@ private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessVi
                 add { shape ->
                     ToolSwitchRow(shape, stringResource(R.string.clinic_connection_access_refresh_requests), syncEnabled,
                         enabled = syncState != ClinicSyncState.Updating && (syncEnabled || status.sharingAuthorized),
-                        subtitle = stringResource(R.string.clinic_connection_access_refresh_requests_sub, name),
+                        // With a policy, Android sends in the background; a v1 clinic keeps tap-to-send.
+                        subtitle = stringResource(if (policy != null) R.string.clinic_connection_access_background_sub
+                            else R.string.clinic_connection_access_refresh_requests_sub, name),
                         tag = "clinic.refreshRequests",
                         onCheckedChange = { enable ->
                             if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else viewModel.setSyncRequests(enable)
                         })
-                }
-                if (syncEnabled && policy?.refreshRequests == true) add { shape ->
-                    ToolSwitchRow(shape, stringResource(R.string.clinic_connection_access_background), status.backgroundRefresh,
-                        enabled = !busy, subtitle = stringResource(R.string.clinic_connection_access_background_sub, name),
-                        tag = "clinic.backgroundRefresh", onCheckedChange = viewModel::setBackgroundRefresh)
                 }
             }
         }
@@ -246,4 +247,11 @@ private fun syncUnavailableMessage(reason: ClinicSyncState.Reason): Int = when (
     ClinicSyncState.Reason.WAKE_SERVICE -> R.string.m3_tools_clinic_sync_wake_service
     ClinicSyncState.Reason.CLINIC_UNREACHABLE -> R.string.m3_tools_clinic_sync_clinic_unreachable
     ClinicSyncState.Reason.STORAGE -> R.string.m3_tools_clinic_sync_storage
+}
+
+/** "Free access from <clinic> ends <date>": the clinic ended it; nothing is sent meanwhile. */
+@Composable
+private fun ClinicGraceBanner(grace: com.healthmd.domain.billing.ClinicGrace) {
+    ClinicBanner(stringResource(R.string.clinic_connection_grace, grace.clinicName, localDate(grace.endsAtMilliseconds)),
+        ClinicTone.INFO)
 }

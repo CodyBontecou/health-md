@@ -154,6 +154,18 @@ fun HealthMdNavigation(
     // entry points enforce paid access once the first free action is consumed.
 
     val navController = rememberNavController()
+    // The clinic-managed automation is edited only on the clinic's page ("Managed by <clinic>"):
+    // the signed policy decides what it sends and the grant decides where, so no general editor
+    // (detail, composer, pages, schedule, export profiles) may change its endpoint or contents.
+    val isClinicManaged: (String?) -> Boolean = { id ->
+        BuildConfig.CLINIC_ACCESS_ENABLED && id != null && id == clinicStatus.managedProfileId
+    }
+    val clinicManagedGuard: @Composable (String?, @Composable () -> Unit) -> Unit = { id, content ->
+        if (isClinicManaged(id)) {
+            com.healthmd.presentation.clinic.ClinicManagedScreen(
+                onBack = { navController.popBackStack() }, viewModel = clinicAccessViewModel)
+        } else content()
+    }
     val coroutineScope = rememberCoroutineScope()
     val appContext = LocalContext.current
     val showRunNowFailed: () -> Unit = {
@@ -580,6 +592,8 @@ fun HealthMdNavigation(
                     }
                     val schedule: @Composable () -> Unit = {
                         AutomationsScreen(
+                            clinicManaged = clinicStatus.managedProfileId?.takeIf { BuildConfig.CLINIC_ACCESS_ENABLED }
+                                ?.let { id -> id to (clinicStatus.clinicName ?: "") },
                             onOpenAutomation = { id ->
                                 if (twoPane) {
                                     selectedAutomation = id
@@ -600,7 +614,9 @@ fun HealthMdNavigation(
                             Box(Modifier.weight(1f)) { schedule() }
                             Box(Modifier.weight(1f).padding(Spacing.md)) {
                                 GeistCard(padding = Spacing.xxs) {
-                                    AutomationDetailPane(
+                                    if (isClinicManaged(selectedAutomation)) {
+                                        clinicManagedGuard(selectedAutomation) {}
+                                    } else AutomationDetailPane(
                                         profileId = selectedAutomation,
                                         onCompose = { id -> navController.navigate(SubRoutes.automationCompose(id)) { launchSingleTop = true } },
                                         onRunNow = runNow,
@@ -667,6 +683,11 @@ fun HealthMdNavigation(
                             viewModel = settingsViewModel,
                             protectionSettingsRequestId = protectionSettingsRequestId,
                             clinicAccessAvailable = BuildConfig.CLINIC_ACCESS_ENABLED && clinicStatus.configured,
+                            clinicGracePlan = clinicStatus.grace?.takeIf { BuildConfig.CLINIC_ACCESS_ENABLED && !clinicStatus.active }
+                                ?.let { grace ->
+                                    stringResource(R.string.clinic_connection_grace, grace.clinicName,
+                                        com.healthmd.presentation.clinic.localDate(grace.endsAtMilliseconds))
+                                },
                             clinicSponsorName = clinicStatus.clinicName.takeIf {
                                 BuildConfig.CLINIC_ACCESS_ENABLED && clinicStatus.active
                             },
@@ -799,23 +820,21 @@ fun HealthMdNavigation(
                 DiagnosticsScreen(onBack = { navController.popBackStack() })
             }
             composable(SubRoutes.EXPORT_PROFILES) {
-                ExportProfilesScreen(onBack = { navController.popBackStack() })
+                ExportProfilesScreen(onBack = { navController.popBackStack() },
+                    onOpenClinicManaged = { navController.navigate(SubRoutes.CLINIC_MANAGED) { launchSingleTop = true } })
             }
             composable(SubRoutes.EXPORT_PROFILE) { entry ->
-                ExportProfilesScreen(
-                    onBack = { navController.popBackStack() },
-                    initialDetailProfileId = entry.arguments?.getString("profileId"),
-                )
+                clinicManagedGuard(entry.arguments?.getString("profileId")) {
+                    ExportProfilesScreen(
+                        onBack = { navController.popBackStack() },
+                        initialDetailProfileId = entry.arguments?.getString("profileId"),
+                    )
+                }
             }
             composable(SubRoutes.AUTOMATION_DETAIL) { entry ->
                 val profileId = entry.arguments?.getString("profileId")
-                // The managed clinic automation opens the clinic's own page: the policy decides
-                // what it sends, so the general editor never edits it.
-                if (BuildConfig.CLINIC_ACCESS_ENABLED && profileId != null &&
-                    profileId == clinicStatus.managedProfileId && clinicStatus.policy != null
-                ) {
-                    com.healthmd.presentation.clinic.ClinicManagedScreen(
-                        onBack = { navController.popBackStack() }, viewModel = clinicAccessViewModel)
+                if (isClinicManaged(profileId)) {
+                    clinicManagedGuard(profileId) {}
                     return@composable
                 }
                 val profiles: ExportProfilesViewModel = hiltViewModel()
@@ -844,6 +863,7 @@ fun HealthMdNavigation(
                     settingsViewModel.performConfigurationChange { settingsViewModel.updateSleepDayAttribution(mode) }
                 },
                 showsScheduleAccessNote = settingsViewModel.distributionPolicy.purchasesAvailable,
+                managedGuard = { id, content -> clinicManagedGuard(id, content) },
             )
             composable(SubRoutes.SCHEDULE_SETTINGS) {
                 SubScreenFrame(
@@ -863,7 +883,9 @@ fun HealthMdNavigation(
             }
             composable(SubRoutes.AUTOMATION_COMPOSE) { entry ->
                 val profileId = entry.arguments?.getString("profileId")
-                if (profileId != null) {
+                if (isClinicManaged(profileId)) {
+                    clinicManagedGuard(profileId) {}
+                } else if (profileId != null) {
                     AutomationComposerScreen(
                         profileId = profileId,
                         onBack = { navController.popBackStack() },

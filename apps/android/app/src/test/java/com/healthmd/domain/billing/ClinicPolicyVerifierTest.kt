@@ -46,6 +46,7 @@ class ClinicPolicyVerifierTest {
             assertEquals(id, expected.getValue("patientMayChange").jsonPrimitive.boolean, actual.patientMayChange)
             assertEquals(id, expected.getValue("refreshRequests").jsonPrimitive.boolean, actual.refreshRequests)
             assertEquals(id, expected.getValue("locale").jsonPrimitive.content, actual.locale)
+            assertEquals(id, expected["returnURL"]?.jsonPrimitive?.content, actual.returnURL)
         }
     }
 
@@ -57,7 +58,8 @@ class ClinicPolicyVerifierTest {
         // Display-only: a policy for another clinic still shows in a preview, never applies to a grant.
         assertNotNull(verifier.verifyForPreview(cases.getValue("other-clinic")))
         assertNull(verifier.verify(cases.getValue("other-clinic"), grant))
-        for (id in listOf("wrong-issuer", "grant-audience", "unknown-field", "tampered-payload", "grant-envelope", "unknown-key", "oversized")) {
+        for (id in listOf("http-return-link", "userinfo-return-link", "query-return-link", "number-return-link",
+            "long-return-link", "wrong-issuer", "grant-audience", "unknown-field", "tampered-payload", "grant-envelope", "unknown-key", "oversized")) {
             assertNull(id, verifier.verifyForPreview(cases.getValue(id)))
         }
     }

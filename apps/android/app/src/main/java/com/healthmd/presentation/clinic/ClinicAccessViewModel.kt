@@ -82,14 +82,10 @@ class ClinicAccessViewModel @Inject constructor(
 
     fun setSyncRequests(enabled: Boolean) {
         viewModelScope.launch {
-            if (enabled) syncRequests.enable() else {
-                syncRequests.disable()
-                runCatching { manager.setBackgroundRefresh(false) }
-            }
+            if (enabled) syncRequests.enable() else syncRequests.disable()
         }
     }
 
-    fun setBackgroundRefresh(enabled: Boolean) = run { manager.setBackgroundRefresh(enabled) }
 
     /** Patient choices: only when the policy allows; types can be turned off, never added. */
     fun setTypeEnabled(type: ClinicDataType, enabled: Boolean) = run {
