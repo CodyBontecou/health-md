@@ -22,7 +22,7 @@
     <string name="myselfmd_outcome_consent_required">Waiting for a parent or guardian</string>
     <!-- Connect sheet (iOS GlassMyselfMdConnectSheet) -->
     <string name="myselfmd_connect_title">Connect to Health.md Cloud</string>
-    <string name="myselfmd_connect_intro">Health.md sends records to your own Health.md Cloud account after each run. Explore your history on the web, next to your screen time and places.</string>
+    <string name="myselfmd_connect_intro">Health.md sends records to your own Health.md Cloud account after each run. See your health history on the web at cloud.healthmd.app.</string>
     <string name="myselfmd_connect_encrypted_title">Encrypted at rest</string>
     <string name="myselfmd_connect_encrypted_body">Health.md Cloud can read your data so it can run your agents and weekly insights.</string>
     <string name="myselfmd_connect_shared_title">Shared with nobody</string>

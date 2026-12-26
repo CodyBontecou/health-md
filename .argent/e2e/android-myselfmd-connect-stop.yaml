@@ -46,6 +46,9 @@ steps:
   - assert:
       hidden:
         text: myself.md
+  - assert:
+      visible:
+        text: See your health history on the web at cloud.healthmd.app.
   - tap:
       text: Continue with Google
   - await:
