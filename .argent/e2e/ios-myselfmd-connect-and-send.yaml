@@ -79,6 +79,9 @@ steps:
   - assert:
       hidden:
         text: myself.md
+  - assert:
+      visible:
+        text: See your health history on the web at cloud.healthmd.app.
   - echo: Continue with Apple (synthetic sign-in). Expect the sheet to close and
       Account to show the masked email, Connected
   - tap:

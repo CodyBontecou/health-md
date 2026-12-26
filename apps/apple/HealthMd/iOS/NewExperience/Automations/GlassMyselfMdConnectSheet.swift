@@ -27,7 +27,7 @@ struct GlassMyselfMdConnectSheet: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Health.md sends records to your own Health.md Cloud account after each run. Explore your history on the web, next to your screen time and places.")
+                    Text("Health.md sends records to your own Health.md Cloud account after each run. See your health history on the web at cloud.healthmd.app.")
                         .glassScaledFont(15, relativeTo: .subheadline)
                         .foregroundStyle(palette.sec)
                         .fixedSize(horizontal: false, vertical: true)
