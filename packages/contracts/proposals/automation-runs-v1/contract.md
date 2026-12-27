@@ -118,7 +118,7 @@ Titles come from `outcome` and counts; native strings are localized from these.
 | `sent` | `Sent 1 day` / `Sent N days` |
 | `partial` | `Sent N of M days` (M = sent + unsent) |
 | `storage_full` | `Storage full` |
-| `signed_out` | `Signed out of myself.md` |
+| `signed_out` | `Signed out of Health.md Cloud` |
 | `consent_required` | `Waiting for a parent or guardian` |
 | `history_limit` | `Older than your history limit` |
 | `failed` | `Didn't send` |
