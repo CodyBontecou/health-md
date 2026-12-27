@@ -1,140 +1,62 @@
 {
   "schema": "healthmd.clinic_policy_consent_digest.fixtures",
-  "version": 1,
+  "version": 2,
   "algorithm": "sha256-hex(utf8(canonical_json))",
   "cases": [
     {
       "id": "base",
       "policy": {
-        "data": [
-          "sleep",
-          "heart_rate",
-          "steps"
-        ],
-        "sendAt": "07:00",
-        "patientMayChange": true,
-        "refreshRequests": true,
-        "locale": "pt-BR"
+        "refreshRequests": true
       },
-      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
-      "digest": "16e195a5f25ce007b6388c0c973308a375c4f83365cd06feabeb987d26700f21"
+      "canonical": "{\"api\":\"\",\"refreshRequests\":true}",
+      "digest": "6e9180255f392bc83e1fc45cbb33a0dc9b5286673d97fe4d196129e47260b204"
     },
     {
-      "id": "same-content-other-order",
+      "id": "return-link-ignored",
       "policy": {
-        "data": [
-          "steps",
-          "sleep",
-          "heart_rate"
-        ],
-        "sendAt": "07:00",
-        "patientMayChange": true,
         "refreshRequests": true,
-        "locale": "pt-BR"
-      },
-      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
-      "digest": "16e195a5f25ce007b6388c0c973308a375c4f83365cd06feabeb987d26700f21"
-    },
-    {
-      "id": "locale-and-return-link-ignored",
-      "policy": {
-        "data": [
-          "sleep",
-          "heart_rate",
-          "steps"
-        ],
-        "sendAt": "07:00",
-        "patientMayChange": true,
-        "refreshRequests": true,
-        "locale": "en",
         "returnURL": "https://portal.clinic.example/patients"
       },
-      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
-      "digest": "16e195a5f25ce007b6388c0c973308a375c4f83365cd06feabeb987d26700f21"
-    },
-    {
-      "id": "added-type",
-      "policy": {
-        "data": [
-          "sleep",
-          "heart_rate",
-          "steps",
-          "workouts"
-        ],
-        "sendAt": "07:00",
-        "patientMayChange": true,
-        "refreshRequests": true,
-        "locale": "pt-BR"
-      },
-      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\",\"workouts\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
-      "digest": "eeb34d0f3dd40e1af9b4445e5222f04f7b03eed5e6346912c0b2f60a8418c2ed"
-    },
-    {
-      "id": "other-time",
-      "policy": {
-        "data": [
-          "sleep",
-          "heart_rate",
-          "steps"
-        ],
-        "sendAt": "08:30",
-        "patientMayChange": true,
-        "refreshRequests": true,
-        "locale": "pt-BR"
-      },
-      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"08:30\"}",
-      "digest": "f312587d30d512aff26740243cd3622f8c84f20b8a536b3599dbd5088a95b2dc"
-    },
-    {
-      "id": "locked",
-      "policy": {
-        "data": [
-          "sleep",
-          "heart_rate",
-          "steps"
-        ],
-        "sendAt": "07:00",
-        "patientMayChange": false,
-        "refreshRequests": true,
-        "locale": "pt-BR"
-      },
-      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":false,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
-      "digest": "88e156b2820978c07c9469f10041deac91178708342836bb1bc032cbd93cffe7"
+      "canonical": "{\"api\":\"\",\"refreshRequests\":true}",
+      "digest": "6e9180255f392bc83e1fc45cbb33a0dc9b5286673d97fe4d196129e47260b204"
     },
     {
       "id": "no-refresh-requests",
       "policy": {
-        "data": [
-          "sleep",
-          "heart_rate",
-          "steps"
-        ],
-        "sendAt": "07:00",
-        "patientMayChange": true,
-        "refreshRequests": false,
-        "locale": "pt-BR"
+        "refreshRequests": false
       },
-      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":false,\"sendAt\":\"07:00\"}",
-      "digest": "6469563e3461dbf7c9ec4e801a24179924d23460560ba269085fa93cacb40d89"
+      "canonical": "{\"api\":\"\",\"refreshRequests\":false}",
+      "digest": "af8e6e68a35eaacaaf980732bb8c1948d031ce860dbbef4a0bcbb04a49b33cb4"
     },
     {
-      "id": "all-types",
+      "id": "clinic-server",
       "policy": {
-        "data": [
-          "body_mass",
-          "heart_rate",
-          "heart_rate_variability",
-          "sleep",
-          "steps",
-          "workouts"
-        ],
-        "sendAt": "07:00",
-        "patientMayChange": true,
         "refreshRequests": true,
-        "locale": "pt-BR"
+        "api": "https://intake.clinic.example/healthmd/"
       },
-      "canonical": "{\"data\":[\"body_mass\",\"heart_rate\",\"heart_rate_variability\",\"sleep\",\"steps\",\"workouts\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
-      "digest": "771ed464bc3c28eaec6769d901467a9d590633ac2c2ee4e11fe8eff4bda5a802"
+      "canonical": "{\"api\":\"https://intake.clinic.example/healthmd/\",\"refreshRequests\":true}",
+      "digest": "dd312419a2f51e8782a52b301da06e3f7817c9fc77c844e85bdd31ff1fcac0e5"
+    },
+    {
+      "id": "other-clinic-server",
+      "policy": {
+        "refreshRequests": true,
+        "api": "https://other.clinic.example/healthmd/"
+      },
+      "canonical": "{\"api\":\"https://other.clinic.example/healthmd/\",\"refreshRequests\":true}",
+      "digest": "637170d2c9e2a7c088afc2a9745a23c3b8080c39211273cc529b4c63a4f37f40"
+    }
+  ],
+  "request_keys": [
+    {
+      "invitationCode": "EXAMPLE_code-0123456789_abcdefghijklmnopqrs",
+      "requestKey": "pJmVrFr27oXd5dc_mnzUK9RYNyvLgB5CfhaDEgX55rI",
+      "requestKeyHash": "a3923faaff4adb35da93ce4af78ee58351840384c34efe7d2f69965f5c2ac808"
+    },
+    {
+      "invitationCode": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "requestKey": "_6BnbZmCrr85sOtzuno4nbaO_1UrKnA68sE-aY2QSaM",
+      "requestKeyHash": "635ffd3ea49e73faf09977a89f141c8c88b52f38394f357046cd48fc7dc015f6"
     }
   ]
 }
