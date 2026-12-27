@@ -43,7 +43,7 @@ class SettingsViewModel @Inject constructor(
 
     val isPurchased: StateFlow<Boolean> = combine(
         settingsRepository.isPurchased,
-        // The plan card shows what the person bought; a clinic's grace period is shown separately.
+        // The plan card shows what the person bought; a clinic sponsorship is not a plan.
         entitlementRepository.personalUnlocked,
     ) { persisted, live -> distributionPolicy.fullAccessIncluded || persisted || live }
         .stateIn(

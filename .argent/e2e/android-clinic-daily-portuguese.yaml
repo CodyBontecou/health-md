@@ -38,7 +38,7 @@ steps:
   - assert: { visible: { text: Entrar em uma clínica } }
   - assert: { visible: { text: Enviar seus dados de saúde à Example Clinic todos os dias } }
   - assert: { visible: { text: 'Sono, ' } }
-  - assert: { visible: { text: 'Grátis, pago pela Example Clinic' } }
+  - assert: { visible: { text: 'Grátis para enviar à Example Clinic' } }
   - assert: { visible: { text: intake.clinic.example, within: { id: clinic.row.sentTo } } }
   - assert: { visible: { text: Concordar e continuar } }
   - await: { idle: true }
