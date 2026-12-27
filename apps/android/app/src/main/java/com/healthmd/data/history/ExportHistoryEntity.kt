@@ -46,7 +46,8 @@ data class ExportHistoryEntity(
             dateRangeEnd = LocalDate.parse(dateRangeEnd),
             successCount = successCount,
             totalCount = totalCount,
-            failureReason = failureReason?.let { ExportFailureReason.valueOf(it) },
+            // A reason written by a newer app version reads as UNKNOWN instead of crashing.
+            failureReason = failureReason?.let { runCatching { ExportFailureReason.valueOf(it) }.getOrDefault(ExportFailureReason.UNKNOWN) },
             failedDateDetails = failedDateDetailsJson?.let {
                 try {
                     json.decodeFromString<List<FailedDateDetail>>(it)

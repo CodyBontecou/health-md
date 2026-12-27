@@ -33,6 +33,7 @@ class BackupRulesEncryptedPreferencesTest {
             "health_md_google_drive_account_authority",
             "clinic_sponsorship_secure_v1",
             "clinic_sync_doorbell_secure_v1",
+            "clinic_cloud_report_v1",
             "health_md_oauth_tokens",
         )
     }

@@ -23,4 +23,19 @@ class MyselfClaimPurchaseTest {
         assertEquals("play-token", myselfClaimPurchaseToken(listOf(
             purchase(product = "other"), purchase(state = Purchase.PurchaseState.PENDING), purchase())))
     }
+
+    @Test fun cloudProofPrefersLifetimeThenYearlyThenWeekly() {
+        assertNull(cloudPurchaseProof(emptyList()))
+        assertNull(cloudPurchaseProof(listOf(purchase(product = "health_md_premium_weekly", state = Purchase.PurchaseState.PENDING))))
+        assertNull(cloudPurchaseProof(listOf(purchase(product = "other"))))
+        assertEquals("health_md_premium_weekly",
+            cloudPurchaseProof(listOf(purchase(product = "health_md_premium_weekly", token = "w")))?.productId)
+        val yearly = cloudPurchaseProof(listOf(
+            purchase(product = "health_md_premium_weekly", token = "w"),
+            purchase(product = "health_md_premium_yearly", token = "y")))
+        assertEquals("health_md_premium_yearly", yearly?.productId)
+        assertEquals("y", yearly?.purchaseToken)
+        assertEquals("health_md_premium_lifetime", cloudPurchaseProof(listOf(
+            purchase(product = "health_md_premium_yearly", token = "y"), purchase()))?.productId)
+    }
 }

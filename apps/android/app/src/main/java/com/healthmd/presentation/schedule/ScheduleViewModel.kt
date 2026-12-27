@@ -230,6 +230,8 @@ class ScheduleViewModel @Inject constructor(
                 ExportTarget.API_ENDPOINT -> state.apiEndpointConfigured
                 ExportTarget.GOOGLE_DRIVE -> state.googleDriveConfigured
                 ExportTarget.AGENT_DATA_GATEWAY -> state.agentDataGatewayConfigured
+                // The app-wide schedule can't send to myself.md: it needs an automation.
+                ExportTarget.MYSELF_MD -> false
             }
             state.copy(
                 selectedTarget = target,

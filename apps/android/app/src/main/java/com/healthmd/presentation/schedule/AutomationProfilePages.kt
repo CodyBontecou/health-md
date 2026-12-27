@@ -43,6 +43,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.healthmd.presentation.schedule.myselfmd.MyselfMdConnectSheet
+import com.healthmd.presentation.schedule.myselfmd.MyselfMdOutputSection
+import com.healthmd.presentation.schedule.myselfmd.MyselfMdStopSendingDialog
+import com.healthmd.presentation.schedule.myselfmd.MyselfMdViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -81,6 +86,7 @@ import com.healthmd.presentation.settings.AutomationOutputPathValidation
 import com.healthmd.presentation.settings.SettingsFieldRow
 import com.healthmd.presentation.settings.SettingsGroupHeading
 import com.healthmd.presentation.settings.SettingsSegmentedChoice
+import com.healthmd.presentation.settings.SettingsMenuRow
 import com.healthmd.presentation.settings.SettingsToggleRow
 import com.healthmd.presentation.settings.groupRowShape
 import com.healthmd.presentation.settings.settingsTextFieldColors
@@ -111,13 +117,14 @@ enum class AutomationPage(val key: String) {
 /** Routes of an automation's own pages, beside `automation/{profileId}` (its detail). */
 object AutomationRoutes {
     const val PAGE = "automation/{profileId}/page/{page}"
-    const val SCHEDULE = "automation/{profileId}/schedule"
+    /** `start=true`: opened to set a schedule ("On demand" in the sentence), so it turns on. */
+    const val SCHEDULE = "automation/{profileId}/schedule?start={start}"
     /** "<Metric> fields": which of one metric's frontmatter fields are written (#546). */
     const val METRIC_FIELDS = "automation/{profileId}/fields/{metricId}"
 
     fun page(profileId: String, page: AutomationPage): String = "automation/$profileId/page/${page.key}"
     fun metricFields(profileId: String, metricId: String): String = "automation/$profileId/fields/$metricId"
-    fun schedule(profileId: String): String = "automation/$profileId/schedule"
+    fun schedule(profileId: String, start: Boolean = false): String = "automation/$profileId/schedule?start=$start"
 }
 
 /**
@@ -132,6 +139,8 @@ fun NavGraphBuilder.automationProfilePages(
     showsScheduleAccessNote: Boolean,
     /** Shows the clinic's own page instead of [content] for the clinic-managed automation. */
     managedGuard: @Composable (profileId: String, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
+    /** Opens the existing paywall (myself.md's locked menu item). */
+    onOpenPaywall: () -> Unit = {},
 ) {
     composable(AutomationRoutes.PAGE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
@@ -151,6 +160,7 @@ fun NavGraphBuilder.automationProfilePages(
             onOpenFields = { metricId ->
                 navController.navigate(AutomationRoutes.metricFields(profileId, metricId)) { launchSingleTop = true }
             },
+            onOpenPaywall = onOpenPaywall,
             sleepDayAttribution = sleepDayAttribution(),
             onSleepDayAttributionChanged = onSleepDayAttributionChanged,
         ) }
@@ -162,11 +172,20 @@ fun NavGraphBuilder.automationProfilePages(
             AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
         }
     }
-    composable(AutomationRoutes.SCHEDULE) { entry ->
+    composable(
+        AutomationRoutes.SCHEDULE,
+        arguments = listOf(
+            androidx.navigation.navArgument("start") {
+                type = androidx.navigation.NavType.BoolType
+                defaultValue = false
+            },
+        ),
+    ) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         managedGuard(profileId) {
             ProfileSchedulePage(
                 profileId = profileId,
+                startsSchedule = entry.arguments?.getBoolean("start") == true,
                 onBack = { navController.popBackStack() },
                 showsAccessNote = showsScheduleAccessNote,
             )
@@ -272,6 +291,8 @@ fun AutomationProfilePage(
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
     /** Opens "<Metric> fields" for one metric (#546). */
     onOpenFields: (String) -> Unit = {},
+    /** The existing paywall, for myself.md's locked menu item. */
+    onOpenPaywall: () -> Unit = {},
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
 ) {
     val uiState by profilesViewModel.uiState.collectAsStateWithLifecycle()
@@ -370,6 +391,10 @@ fun AutomationProfilePage(
         )
         AutomationPage.OUTPUT -> ProfileOutputPage(
             key = key,
+            profileId = profileId,
+            profileName = row.profile.name,
+            onOpenPaywall = onOpenPaywall,
+            myselfMd = hiltViewModel(),
             stored = stored,
             onSave = saveDraft,
             overlap = { draft ->
@@ -620,6 +645,8 @@ private data class OutputDraft(
             ExportTarget.DEVICE_FOLDER -> true
             ExportTarget.API_ENDPOINT -> APIExportEndpoint.isConfigured(apiEndpointUrl)
             ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.isConfigured(agentDataGatewayUrl)
+            // Its connection lives in the encrypted store, not in the draft.
+            ExportTarget.MYSELF_MD -> true
         }
 
     fun applyTo(draft: ExportProfileEditorDraft): ExportProfileEditorDraft = draft.copy(
@@ -666,10 +693,15 @@ internal object AutomationOutputTags {
 @Composable
 internal fun ProfileOutputPage(
     key: String,
+    profileId: String,
+    profileName: String,
+    onOpenPaywall: () -> Unit,
     stored: ExportProfileEditorDraft,
     onSave: ((ExportProfileEditorDraft) -> ExportProfileEditorDraft) -> Unit,
     overlap: (ExportProfileEditorDraft) -> List<String>,
     onBack: () -> Unit,
+    /** myself.md (Play): null where it isn't offered, such as host tests without Hilt. */
+    myselfMd: MyselfMdViewModel? = null,
 ) {
     val colors = LocalGeistColors.current
     val context = LocalContext.current
@@ -691,6 +723,32 @@ internal fun ProfileOutputPage(
         onSave { reset.applyTo(it).resettingExportConfiguration() }
     }
     val draft = state.value
+    val myselfMdRecords by (myselfMd?.records ?: remember { MutableStateFlow(emptyMap()) }).collectAsStateWithLifecycle()
+    val myselfMdUnlocked by (myselfMd?.isUnlocked ?: remember { MutableStateFlow(false) }).collectAsStateWithLifecycle()
+    val myselfMdPaid = myselfMdUnlocked || myselfMd?.hasPaidAccess == true
+    val myselfMdRecord = myselfMdRecords[profileId]
+    val isMyselfMd = draft.target == ExportTarget.MYSELF_MD
+    var showMyselfMdConnect by remember { mutableStateOf(false) }
+    // Where "Stop sending" takes the automation; non-null while its confirmation shows.
+    var myselfMdStopTarget by remember { mutableStateOf<ExportTarget?>(null) }
+    // Where a cancelled connect returns to.
+    var targetBeforeMyselfMd by remember { mutableStateOf(ExportTarget.DEVICE_FOLDER) }
+    val selectTarget: (ExportTarget) -> Unit = { next ->
+        val current = state.value
+        when {
+            next == ExportTarget.MYSELF_MD -> if (!myselfMdPaid) {
+                // Free users: the item is locked and opens today's paywall unchanged.
+                onOpenPaywall()
+            } else {
+                targetBeforeMyselfMd = current.target
+                state.value = current.copy(target = ExportTarget.MYSELF_MD)
+                if (myselfMdRecord == null) showMyselfMdConnect = true
+            }
+            // Leaving myself.md stops its uploads: confirm first.
+            current.target == ExportTarget.MYSELF_MD && myselfMdRecord != null -> myselfMdStopTarget = next
+            else -> state.value = current.copy(target = next)
+        }
+    }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         val files = FileExportManager(context)
@@ -710,26 +768,26 @@ internal fun ProfileOutputPage(
     SubScreen(title = stringResource(R.string.output_page_title), onBack = back) {
         PageColumn(Modifier.imePadding()) {
             SettingsGroupHeading(stringResource(R.string.output_where))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsFieldRow(shape = groupRowShape(0, 2)) {
-                    Text(stringResource(R.string.output_destination), style = GeistType.label16, color = colors.primary)
-                    SettingsSegmentedChoice(
-                        options = ExportTarget.entries.toList(),
-                        selected = draft.target,
-                        label = { target ->
-                            stringResource(
-                                when (target) {
-                                    ExportTarget.DEVICE_FOLDER -> R.string.m3_profiles_editor_target_device
-                                    ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
-                                    ExportTarget.API_ENDPOINT -> R.string.m3_profiles_editor_target_api
-                                    ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
-                                },
-                            )
-                        },
-                        onSelect = { state.value = draft.copy(target = it) },
-                    )
-                }
-                SettingsFieldRow(shape = groupRowShape(1, 2)) {
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                // A menu row, as on iOS: room for every destination, including myself.md.
+                SettingsMenuRow(
+                    shape = groupRowShape(0, if (isMyselfMd) 1 else 2),
+                    title = stringResource(R.string.output_destination),
+                    // myself.md is Play only (F-Droid hides it); an already chosen one still shows.
+                    options = ExportTarget.entries.filter { it != ExportTarget.MYSELF_MD || myselfMd?.isAvailable == true || it == draft.target },
+                    selected = draft.target,
+                    label = { target ->
+                        if (target == ExportTarget.MYSELF_MD && !isMyselfMd && !myselfMdPaid) {
+                            stringResource(R.string.myselfmd_destination_locked)
+                        } else {
+                            outputTargetLabel(target)
+                        }
+                    },
+                    onSelect = selectTarget,
+                    modifier = Modifier.testTag(OutputPageTags.DESTINATION),
+                    optionModifier = { Modifier.testTag(OutputPageTags.destination(it)) },
+                )
+                if (!isMyselfMd) SettingsFieldRow(shape = groupRowShape(1, 2)) {
                     when (draft.target) {
                         ExportTarget.DEVICE_FOLDER -> {
                             Text(stringResource(R.string.output_folder), style = GeistType.label16, color = colors.primary)
@@ -756,6 +814,7 @@ internal fun ProfileOutputPage(
                             }
                         }
                         ExportTarget.GOOGLE_DRIVE -> Text(stringResource(R.string.google_drive_title), style = GeistType.copy14, color = colors.secondary)
+                        ExportTarget.MYSELF_MD -> Text(stringResource(R.string.myselfmd_destination_label), style = GeistType.copy14, color = colors.secondary)
                         ExportTarget.API_ENDPOINT -> UrlField(
                             value = draft.apiEndpointUrl,
                             label = stringResource(R.string.api_export_endpoint_url_label),
@@ -772,6 +831,14 @@ internal fun ProfileOutputPage(
                 }
             }
 
+            if (isMyselfMd) {
+                MyselfMdOutputSection(
+                    record = myselfMdRecord,
+                    onSignIn = { showMyselfMdConnect = true },
+                    onStopSending = { myselfMdStopTarget = ExportTarget.DEVICE_FOLDER },
+                    onHistoryRange = { range -> myselfMd?.setHistoryRange(profileId, range) },
+                )
+            } else {
             SettingsGroupHeading(stringResource(R.string.output_files))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 SettingsFieldRow(shape = groupRowShape(0, 4)) {
@@ -839,6 +906,7 @@ internal fun ProfileOutputPage(
                 )
                 Text(stringResource(R.string.output_write_mode_note), style = GeistType.copy14, color = colors.secondary)
             }
+            }
 
             val yesterday = LocalDate.now().minusDays(1)
             val paths = ExportFormat.entries.filter { it in preview.settings.exportFormats }
@@ -878,6 +946,32 @@ internal fun ProfileOutputPage(
         }
     }
 
+    if (showMyselfMdConnect && myselfMd != null) {
+        MyselfMdConnectSheet(
+            profileId = profileId,
+            profileName = profileName,
+            viewModel = myselfMd,
+            onDismiss = { connected ->
+                showMyselfMdConnect = false
+                // Closed without a connection: the automation goes back where it was.
+                if (!connected && myselfMd.records.value[profileId] == null && state.value.target == ExportTarget.MYSELF_MD) {
+                    state.value = state.value.copy(target = targetBeforeMyselfMd)
+                }
+            },
+        )
+    }
+    myselfMdStopTarget?.let { next ->
+        MyselfMdStopSendingDialog(
+            nextDestination = outputTargetLabel(next),
+            onStop = {
+                myselfMdStopTarget = null
+                myselfMd?.stopSending(profileId)
+                state.value = state.value.copy(target = next)
+            },
+            onDismiss = { myselfMdStopTarget = null },
+        )
+    }
+
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
@@ -898,6 +992,17 @@ internal fun ProfileOutputPage(
         )
     }
 }
+
+@Composable
+private fun outputTargetLabel(target: ExportTarget): String = stringResource(
+    when (target) {
+        ExportTarget.DEVICE_FOLDER -> R.string.m3_profiles_editor_target_device
+        ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
+        ExportTarget.API_ENDPOINT -> R.string.m3_profiles_editor_target_api
+        ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
+        ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
+    },
+)
 
 @Composable
 private fun PageColumn(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -981,4 +1086,10 @@ fun AutomationMetricFieldsPage(
         },
         onBack = onBack,
     )
+}
+
+/** Test tags on the Output page. */
+internal object OutputPageTags {
+    const val DESTINATION = "output.destination"
+    fun destination(target: ExportTarget): String = "output.destination.${target.name.lowercase()}"
 }

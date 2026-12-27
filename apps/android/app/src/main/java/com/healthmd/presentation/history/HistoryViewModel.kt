@@ -98,6 +98,13 @@ class HistoryViewModel @Inject constructor(
                 } else {
                     null
                 }
+                if (entry.target == ExportTarget.MYSELF_MD) {
+                    // Unsent days belong to the automation's connection and send on its next run.
+                    _uiState.update {
+                        it.copy(retryMessage = HistoryUiMessage.Text(R.string.myselfmd_history_retry))
+                    }
+                    return@launch
+                }
                 if (entry.target == ExportTarget.DEVICE_FOLDER && folderUri == null) {
                     _uiState.update {
                         it.copy(retryMessage = HistoryUiMessage.Text(R.string.history_retry_folder_required))
@@ -193,6 +200,7 @@ class HistoryViewModel @Inject constructor(
                     ).also {
                         Timber.w("Agent Data gateway service unavailable while retrying export history")
                     }
+                    ExportTarget.MYSELF_MD -> error("myself.md entries return before retrying")
                 }
 
                 exportHistoryRepository.insertEntry(
@@ -216,12 +224,12 @@ class HistoryViewModel @Inject constructor(
                                     ?.trim()
                                     ?.takeIf { it.isNotEmpty() }
                                     ?: EXPORT_FOLDER_ROOT_TARGET_LABEL
-                            ExportTarget.GOOGLE_DRIVE -> entry.targetLabel
+                            ExportTarget.GOOGLE_DRIVE, ExportTarget.MYSELF_MD -> entry.targetLabel
                         },
                         fileCount = when (entry.target) {
                             ExportTarget.DEVICE_FOLDER -> if (settings.exportMode == ExportMode.RAW_SNAPSHOT) result.artifactCount else estimatedFileCount(result.successCount, settings)
                             ExportTarget.GOOGLE_DRIVE -> result.artifactCount
-                            ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0
+                            ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> 0
                         },
                         // The UI derives a localized warning from the typed result fields.
                         warningSummary = null,

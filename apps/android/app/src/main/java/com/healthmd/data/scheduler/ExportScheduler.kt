@@ -691,6 +691,8 @@ class ExportScheduler @Inject constructor(
             AgentDataGatewayEndpoint.fingerprint(settings.agentDataGatewayUrl)
                 ?: throw IllegalStateException("Scheduled gateway destination is not configured")
         ExportTarget.DEVICE_FOLDER -> null
+        // myself.md belongs to one automation; the app-wide schedule can't target it.
+        ExportTarget.MYSELF_MD -> throw IllegalStateException("myself.md needs an automation")
     }
 
     private suspend fun armOccurrence(occurrence: ScheduledExportOccurrence) {

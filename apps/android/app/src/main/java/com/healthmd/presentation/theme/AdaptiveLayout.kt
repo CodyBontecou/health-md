@@ -4,7 +4,6 @@ package com.healthmd.presentation.theme
 object GeistAdaptiveLayout {
     const val readingFontScale = 1.3f
     const val pairedActionsMinWidthDp = 256
-    const val tabMinWidthDp = 64
     const val detailedControlsMinWidthDp = 336
 
     fun readingFirst(widthDp: Float, heightDp: Float, fontScale: Float): Boolean =
@@ -16,7 +15,4 @@ object GeistAdaptiveLayout {
 
     fun stackDetailedControls(widthDp: Float, fontScale: Float): Boolean =
         widthDp / fontScale < detailedControlsMinWidthDp
-
-    fun wrapNavigation(widthDp: Float, fontScale: Float, tabCount: Int): Boolean =
-        widthDp / fontScale < tabCount * tabMinWidthDp
 }

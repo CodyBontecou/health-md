@@ -33,6 +33,8 @@ data class ClinicSponsorshipStatus(
     /** The 14-day "connection ends on <date>" notice after the clinic ended it. Wording only: it
      *  unlocks nothing and nothing is sent (owner decision 2026-12-27). */
     val grace: ClinicGrace? = null,
+    /** The verified grant's clinic id (for the cloud connection report); null without a grant. */
+    val clinicId: String? = null,
     /**
      * The canonical endpoint the stored grant names, also once it has expired: a send there is
      * clinic-bound and never falls back to personal access (fix spec S1).
@@ -145,6 +147,7 @@ class ClinicSponsorshipManager internal constructor(
             ended = current?.ended,
             hasMembership = current?.refreshToken != null,
             grace = runCatching { current?.grace() }.getOrNull(),
+            clinicId = grant?.clinicID,
             clinicEndpoint = runCatching { current?.clinicEndpoint() }.getOrNull(),
             policyIssued = current?.policyIssued == true)
     }

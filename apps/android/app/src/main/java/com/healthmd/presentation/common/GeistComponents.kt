@@ -31,6 +31,7 @@ import com.healthmd.presentation.theme.GeistSizes
 import com.healthmd.presentation.theme.GeistSpacing
 import com.healthmd.presentation.theme.GeistType
 import com.healthmd.presentation.theme.LocalGeistColors
+import com.healthmd.presentation.theme.glassPanelShadow
 
 /**
  * Standard Material 3 tonal card. Hierarchy comes from its container surface and large
@@ -48,6 +49,7 @@ fun GeistCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .glassPanelShadow(shape)
             .background(colors.background200, shape)
             .padding(padding),
         content = content,
@@ -67,6 +69,7 @@ fun GeistCardClickable(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .glassPanelShadow(shape)
             .clip(shape)
             .background(colors.background200, shape)
             .defaultMinSize(minHeight = GeistSizes.minimumTouchTarget)

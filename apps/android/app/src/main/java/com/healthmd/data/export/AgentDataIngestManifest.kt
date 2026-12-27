@@ -20,9 +20,11 @@ import kotlinx.serialization.json.jsonPrimitive
  * The phone uploads one artifact per request: a `\n`-terminated JSON manifest line followed
  * immediately by exactly `byteCount` artifact bytes. `recordCount` is deliberately OMITTED
  * per the Android client decision: the phone does not declare the informational count.
- * Completeness is always `complete` for raw kinds (required by the contract) and `complete`
- * for the per-day daily artifacts the folder-parity path renders; the phone only uploads
- * finalized artifacts and never emits `finalized: false`.
+ * Completeness is always `complete` for raw kinds (required by the contract). A per-day daily
+ * artifact is `complete` once its day has ended in the capture time zone; a day that hasn't
+ * ended yet (Today refresh, a same-day export) goes up as a finalized partial covering only that
+ * day, so a mid-day snapshot never competes with the final complete upload after midnight. The
+ * phone never emits `finalized: false`.
  */
 @Serializable
 data class AgentDataIngestManifest(
@@ -173,6 +175,7 @@ object AgentDataIngestManifestBuilder {
         ownerDate: LocalDate,
         artifactBytes: ByteArray,
         mediaType: String = MEDIA_TYPE_JSON,
+        completeness: AgentDataCompleteness = AgentDataCompleteness.complete(),
     ): AgentDataIngestManifest {
         require(mediaType.isNotEmpty()) { "media type is required" }
         val root = runCatching {
@@ -201,9 +204,20 @@ object AgentDataIngestManifestBuilder {
             physicalFormat = AgentDataIngestManifest.PHYSICAL_FORMAT_JSON,
             mediaType = mediaType,
             bytes = artifactBytes,
-            completeness = AgentDataCompleteness.complete(),
+            completeness = completeness,
         )
     }
+
+    /**
+     * A daily artifact's completeness: `complete` for a day that has ended, a finalized partial
+     * covering only [ownerDate] when it is [today] or later in the capture time zone (Apple #949).
+     */
+    fun dailyCompleteness(ownerDate: LocalDate, today: LocalDate): AgentDataCompleteness =
+        if (ownerDate >= today) {
+            AgentDataCompleteness.finalizedPartial(listOf(ownerDate))
+        } else {
+            AgentDataCompleteness.complete()
+        }
 
     /** Manifest for one complete raw snapshot artifact (JSON or NDJSON). */
     fun rawSnapshot(

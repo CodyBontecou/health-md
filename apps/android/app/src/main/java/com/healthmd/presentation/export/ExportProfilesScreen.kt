@@ -474,6 +474,7 @@ private fun destinationLine(profile: ExportProfile): String = when (profile.targ
         profile.agentDataGatewayUrl ?: stringResource(R.string.m3_profiles_not_configured),
     )
     ExportTarget.GOOGLE_DRIVE -> stringResource(R.string.google_drive_title)
+    ExportTarget.MYSELF_MD -> stringResource(R.string.myselfmd_destination_label)
 }
 
 @Composable

@@ -1,5 +1,8 @@
 package com.healthmd.di
 
+import com.healthmd.data.automationrun.AutomationRunDao
+import com.healthmd.data.automationrun.AutomationRunRepository
+import com.healthmd.data.automationrun.RoomAutomationRunRepository
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -67,6 +70,17 @@ object DatabaseModule {
         }
     }
 
+    /** Recent runs (automation-runs-v1): a new table; export history is untouched. */
+    internal val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `automation_runs` (`automationId` TEXT NOT NULL, " +
+                    "`runId` TEXT NOT NULL, `finishedAt` TEXT NOT NULL, `recordJson` TEXT NOT NULL, " +
+                    "PRIMARY KEY(`automationId`, `runId`))",
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideExportHistoryDatabase(@ApplicationContext context: Context): ExportHistoryDatabase =
@@ -82,12 +96,22 @@ object DatabaseModule {
                 MIGRATION_4_5,
                 MIGRATION_5_6,
                 MIGRATION_6_7,
+                MIGRATION_7_8,
             )
             .build()
 
     @Provides
     fun provideExportHistoryDao(database: ExportHistoryDatabase): ExportHistoryDao =
         database.exportHistoryDao()
+
+    @Provides
+    fun provideAutomationRunDao(database: ExportHistoryDatabase): AutomationRunDao =
+        database.automationRunDao()
+
+    @Provides
+    @Singleton
+    fun provideAutomationRunRepository(dao: AutomationRunDao): AutomationRunRepository =
+        RoomAutomationRunRepository(dao)
 
     @Provides
     @Singleton

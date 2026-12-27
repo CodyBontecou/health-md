@@ -31,6 +31,8 @@ python3 apps/apple/scripts/validate-app-store-metadata.py --skip-screenshots
 # All manifests, fixtures and producer/consumer mirrors; source-only checkout omits media links.
 python3 packages/contracts/validate.py --product-parity-only
 python3 -m unittest discover -s packages/contracts -p 'test_validate_manifest.py'
+# myself.md Cloud sharing proposal: reference model, synthetic vectors and isolation properties.
+python3 -m unittest discover -s packages/contracts/proposals/cloud-sharing-v1 -p 'test_*.py'
 python3 packages/healthmd-core-rust/scripts/import-native-registry.py --check
 python3 packages/healthmd-core-rust/scripts/generate-registry-adapters.py --check
 
@@ -38,3 +40,5 @@ python3 packages/healthmd-core-rust/scripts/generate-registry-adapters.py --chec
 node --test apps/licensing/test/*.test.mjs
 python3 -m unittest scripts.tests.test_clinic_export_authorization
 python3 packages/healthmd-core-rust/scripts/update-package-fixtures.py --check
+# Automation run history proposal (Recent runs): reference model against synthetic vectors.
+python3 -m unittest discover -s packages/contracts/proposals/automation-runs-v1 -p 'test_*.py'

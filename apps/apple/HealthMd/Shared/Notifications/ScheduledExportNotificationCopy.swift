@@ -27,6 +27,26 @@ nonisolated enum ScheduledExportNotificationCopy {
                 localized: "\(profile) couldn’t send — the API endpoint needs review.",
                 comment: "Scheduled export failure for an API endpoint destination"
             )
+        case .myselfMdSignedOut:
+            return String(
+                localized: "\(profile) couldn’t send — sign in to Health.md Cloud again.",
+                comment: "Scheduled export failure: Health.md Cloud signed out"
+            )
+        case .myselfMdStorageFull:
+            return String(
+                localized: "\(profile) couldn’t send — Health.md Cloud storage is full.",
+                comment: "Scheduled export failure: Health.md Cloud storage full"
+            )
+        case .myselfMdConsentRequired:
+            return String(
+                localized: "\(profile) couldn’t send — a parent or guardian needs to approve Health.md Cloud.",
+                comment: "Scheduled export failure: Health.md Cloud needs a parent's or guardian's approval"
+            )
+        case .myselfMdHistoryLimit:
+            return String(
+                localized: "\(profile) couldn’t send — some days are older than your Health.md Cloud history limit.",
+                comment: "Scheduled export failure: the day is older than the history your Health.md Cloud plan keeps"
+            )
         case .healthKitError:
             return String(
                 localized: "\(profile) couldn’t read Apple Health — Health access needs review.",

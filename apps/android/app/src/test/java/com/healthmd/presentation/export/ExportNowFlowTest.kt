@@ -105,4 +105,20 @@ class ExportNowFlowTest {
         assertThat(ExportResultDays.retryRange(result)).isEqualTo(day(4) to day(6))
         assertThat(ExportResultDays.retryRange(ExportResult(successCount = 1, totalCount = 1))).isNull()
     }
+
+    @Test
+    fun daysPastTheMyselfMdHistoryLimitAreNeverRetried() {
+        val onlyLimit = ExportResult(
+            successCount = 1,
+            totalCount = 2,
+            failedDateDetails = listOf(FailedDateDetail(day(1), ExportFailureReason.MYSELFMD_HISTORY_LIMIT)),
+        )
+        assertThat(ExportResultDays.retryRange(onlyLimit)).isNull()
+
+        val mixed = onlyLimit.copy(
+            totalCount = 3,
+            failedDateDetails = onlyLimit.failedDateDetails + FailedDateDetail(day(3), ExportFailureReason.NETWORK_ERROR),
+        )
+        assertThat(ExportResultDays.retryRange(mixed)).isEqualTo(day(3) to day(3))
+    }
 }

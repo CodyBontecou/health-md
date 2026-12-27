@@ -19,11 +19,11 @@ Apple and Android should expose the same capability, terminology, settings seman
 
 ## Design System — Required
 
-`DESIGN.md` and `DESIGN.dark.md` are the governing visual specifications for this app. They define the Health.md Material 3 light and dark systems: a fixed brand-seeded tonal palette, tonal surfaces, and the Archive / Automations / Settings navigation with a global Export now action.
+`DESIGN.md` and `DESIGN.dark.md` are the governing visual specifications for this app. They define the Health.md light and dark systems, matched to the iOS app: the iOS glass colors on Material 3 components, and the iOS floating tab bar (Archive / Automations / Settings) with the round Export now button.
 
 - Use named Compose tokens from `presentation/theme`; do not add ad hoc colors, spacing, type sizes, radii, shadows, or motion values. The `Geist*` Kotlin identifiers are legacy names for these tokens.
 - Support both documented themes and follow the system appearance. Do not use Material dynamic color.
-- Use the platform sans-serif (Roboto) for UI/copy and bundled Geist Mono for code, paths, dates, and tabular data.
+- Use bundled Inter (`AppSans`) at the iOS text sizes for UI/copy and bundled Geist Mono for code, paths, dates, and tabular data.
 - Update the governing documents first before intentionally deviating from a token.
 
 ## Local Build & Deploy

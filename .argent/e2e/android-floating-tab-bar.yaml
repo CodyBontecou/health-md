@@ -1,0 +1,75 @@
+version: 3
+requires:
+  platform: android
+# android-floating-tab-bar (myself.md Cloud, Android matched to iOS, PR #925): the Material bottom
+# bar and the extended Export now button are replaced by the iOS floating tab bar. Checks the tab
+# capsule (glass.tab.*) and the round Export now button (glass.exportNow): tabs switch and show
+# selection, a pushed screen (automation detail) hides the bar and Back brings it back, and
+# Export now is offered on Settings too (as on iOS) and opens the Export now sheet.
+#
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e, debug-based so
+# tags are resource ids), started UNLOCKED in UI test mode just before the run:
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED true
+# Side effects: none (the Export now sheet is cancelled). Leaves the app on Settings.
+executionPrerequisite: "QA app com.healthmd.android.e2e just started UNLOCKED in UI test mode with the adb command in the header; Archive showing."
+steps:
+  # The tree reader reattaches after `am start -S`; allow it time before the first check.
+  - await:
+      visible:
+        id: glass.tabBar
+      timeout: 20000
+  - assert:
+      visible:
+        id: glass.tab.archive
+        selected: true
+  - tap:
+      id: glass.tab.schedule
+  - await:
+      visible:
+        text: New automation
+      timeout: 8000
+  - assert:
+      visible:
+        id: glass.tab.schedule
+        selected: true
+  - tap:
+      text: Default
+  - await:
+      visible:
+        text: Run now
+      timeout: 8000
+  - assert:
+      hidden:
+        id: glass.tabBar
+  - tool: button
+    args:
+      button: back
+  - await:
+      visible:
+        id: glass.tabBar
+      timeout: 8000
+  - tap:
+      id: glass.tab.settings
+  - await:
+      visible:
+        id: glass.tab.settings
+        selected: true
+      timeout: 8000
+  - tap:
+      id: glass.exportNow
+  - await:
+      visible:
+        text: WILL WRITE
+      timeout: 8000
+  - tap:
+      text: Cancel
+  - await:
+      hidden:
+        text: WILL WRITE
+      timeout: 5000
+  - await:
+      visible:
+        id: glass.tab.settings
+        selected: true
+      timeout: 5000

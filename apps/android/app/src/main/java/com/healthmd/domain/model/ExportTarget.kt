@@ -12,6 +12,11 @@ enum class ExportTarget {
     API_ENDPOINT,
     GOOGLE_DRIVE,
     AGENT_DATA_GATEWAY,
+    /**
+     * myself.md Cloud: the Agent Data v1 upload path with a per-automation upload credential.
+     * Play only (F-Droid hides it); bound to this device and automation, so never shared.
+     */
+    MYSELF_MD,
 }
 
 /** Validation and privacy-safe display helpers for user-configured API destinations. */
@@ -108,14 +113,19 @@ object ExportTargetReadiness {
         rawProviderSupported: Boolean = true,
         rawSelectionReady: Boolean = true,
         agentDataGatewayConfigured: Boolean = false,
+        myselfMdConnected: Boolean = false,
     ): Boolean {
         if (!hasHealthPermissions || historicalPermissionNeeded || !hasSelectedFormat) return false
-        if (exportMode == ExportMode.RAW_SNAPSHOT && (!rawProviderSupported || !rawSelectionReady)) return false
+        // myself.md always takes the records path, so raw-mode readiness doesn't apply to it.
+        if (target != ExportTarget.MYSELF_MD && exportMode == ExportMode.RAW_SNAPSHOT &&
+            (!rawProviderSupported || !rawSelectionReady)
+        ) return false
         return when (target) {
             ExportTarget.DEVICE_FOLDER -> hasExportFolder
             ExportTarget.API_ENDPOINT -> apiEndpointConfigured
             ExportTarget.GOOGLE_DRIVE -> googleDriveReady
             ExportTarget.AGENT_DATA_GATEWAY -> agentDataGatewayConfigured
+            ExportTarget.MYSELF_MD -> myselfMdConnected
         }
     }
 }

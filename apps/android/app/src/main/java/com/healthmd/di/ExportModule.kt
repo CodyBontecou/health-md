@@ -31,6 +31,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
+import com.healthmd.BuildConfig
+import com.healthmd.testing.MyselfMdTestServer
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -68,6 +70,8 @@ object ExportModule {
         .callTimeout(90, TimeUnit.SECONDS)
         .followRedirects(true)
         .followSslRedirects(true)
+        // e2e build only: a synthetic myself.md answered on the device (UITEST_MYSELFMD).
+        .apply { if (BuildConfig.TEST_MODE_AVAILABLE) addInterceptor(MyselfMdTestServer.interceptor) }
         .build()
 
     @Provides
