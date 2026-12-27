@@ -159,7 +159,7 @@ final class ClinicTestLicensing: ClinicLicensingServing {
     func seed(_ manager: ClinicSponsorshipManager) async {
         let code: String
         switch TestMode.clinicScenario {
-        case "joined", "editable", "sharing-off", "ended": code = Code.editable
+        case "joined", "editable", "sharing-off", "ended", "left": code = Code.editable
         case "locked": code = Code.locked
         case "no-policy": code = Code.noPolicy
         case "pending": code = Code.pending // first redeem fails: Almost connected
@@ -174,7 +174,7 @@ final class ClinicTestLicensing: ClinicLicensingServing {
             }
         }
         if TestMode.clinicScenario == "sharing-off" { try? manager.setSharingAuthorized(false) }
-        if ["joined", "editable", "locked", "sharing-off", "ended"].contains(TestMode.clinicScenario ?? ""),
+        if ["joined", "editable", "locked", "sharing-off", "ended", "left"].contains(TestMode.clinicScenario ?? ""),
            let endpoint = manager.status.endpoint {
             await manager.recordClinicDelivery(endpoint: endpoint, succeeded: true, notify: false)
         }

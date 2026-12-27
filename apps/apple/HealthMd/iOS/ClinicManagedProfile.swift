@@ -127,7 +127,6 @@ enum ClinicManagedProfile {
     /// - Sharing off or no applied policy: pause it. All clear again: resume it.
     /// The foreground reconcile (`reconcile`) still creates, updates and finally removes it.
     static func applyOutsideViews(_ status: ClinicSponsorshipStatus) {
-        guardStatus = status
         let changed = applyOutsideViews(status, defaults: .standard, profiles: ExportProfileStore(),
             entries: ScheduledExportEntryStore(), destinations: ProfileDestinationStore())
         let ended = !status.active && !status.hasMembership
@@ -147,6 +146,7 @@ enum ClinicManagedProfile {
     static func applyOutsideViews(_ status: ClinicSponsorshipStatus, defaults: UserDefaults,
                                   profiles: ExportProfileStore, entries: ScheduledExportEntryStore,
                                   destinations: ProfileDestinationStore) -> Bool {
+        guardStatus = status
         guard let id = profileID(defaults: defaults), let profile = profiles.profile(id: id) else { return false }
         var changed = false
         let maySend = status.managedProfileMaySend

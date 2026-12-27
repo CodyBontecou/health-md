@@ -26,6 +26,15 @@ extension ClinicSyncDoorbellManager {
             observeClinicStatus: true)
     }
 
+    /// `-UITEST_CLINIC left`: the patient allowed refresh requests, left the clinic, and then a
+    /// request the clinic sent before the leave is tapped. Nothing may be sent (no Sending screen).
+    func simulateRequestTappedAfterLeavingForUITesting() async {
+        await enable()
+        let wakeID = heldWakeID
+        try? await ClinicSponsorshipManager.shared.disconnect()
+        if let wakeID { await handleSyncRequestTap(wakeID: wakeID) }
+    }
+
     /// Acts as if the patient allowed refresh requests and then tapped one.
     func simulateTappedRequestForUITesting() async {
         await enable()

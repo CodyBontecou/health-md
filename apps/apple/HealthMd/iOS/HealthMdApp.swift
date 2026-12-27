@@ -450,7 +450,9 @@ struct HealthMdApp: App {
             // Synthetic clinic daily connection (fake licensing, launch-generated key).
             if let synthetic = ClinicTestLicensing.shared {
                 await synthetic.seed(ClinicSponsorshipManager.shared)
-                if TestMode.clinicSyncTapResult != nil {
+                if TestMode.clinicScenario == "left" {
+                    await ClinicSyncDoorbellManager.shared.simulateRequestTappedAfterLeavingForUITesting()
+                } else if TestMode.clinicSyncTapResult != nil {
                     await ClinicSyncDoorbellManager.shared.simulateTappedRequestForUITesting()
                 }
             }
