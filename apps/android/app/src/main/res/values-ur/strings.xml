@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">غیر فعال</string>
     <string name="section_individual_tracking">انفرادی اندراجات کی ٹریکنگ</string>
     <string name="granular_data_title">تفصیلی ٹائم سیریز شامل کریں</string>
+    <string name="automation_summary_access_group">آٹومیشن کی رسائی</string>
+    <string name="automation_summary_access_title">آٹومیشنز کو صحت کے خلاصے پڑھنے کی اجازت دیں</string>
+    <string name="automation_summary_access_description">Tasker، adb یا Health.md کو پیغام بھیج سکنے والی کسی بھی ایپ کو کسی دن کے قدم، نیند اور دل کی دھڑکن پڑھنے دیتا ہے۔ بطورِ طے شدہ بند ہے؛ کسی فائل میں کچھ نہیں لکھا جاتا۔</string>
     <string name="granular_data_description">مطابقت والی ایکسپورٹس میں وقت کے نشان والے نمونے شامل کریں، جیسے دل کی دھڑکن اور نیند کے مراحل۔ API کی مکمل کاپی کے لیے Raw API Snapshot استعمال کریں۔</string>
     <string name="detail_overrides_title">زمرے کے لحاظ سے تفصیل</string>
     <string name="detail_overrides_description">انفرادی زمروں کے لیے ڈیفالٹ تبدیل کریں۔ خلاصہ صرف روزانہ کل مقدار رکھتا ہے؛ روزانہ خلاصے کبھی تبدیل نہیں ہوتے۔</string>

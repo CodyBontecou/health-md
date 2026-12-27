@@ -96,11 +96,8 @@ class AutomationReceiver : BroadcastReceiver() {
     @Inject lateinit var agentDataGatewayExportRunner: AgentDataGatewayExportRunner
     @Inject lateinit var entitlementRepository: EntitlementRepository
     @Inject lateinit var distributionPolicy: DistributionPolicy
-<<<<<<< HEAD
     @Inject lateinit var healthSummaryAccess: HealthSummaryAccess
-=======
     @Inject lateinit var scheduleEnabledController: ScheduleEnabledController
->>>>>>> 501406be34e8687d2877aa6b951f8f186d3818b0
 
     override fun onReceive(context: Context, intent: Intent) {
         val pendingResult = goAsync()
@@ -130,11 +127,8 @@ class AutomationReceiver : BroadcastReceiver() {
                         }
                     }
                     ACTION_GET_LAST_STATUS -> publishLastStatus(publishResult)
-<<<<<<< HEAD
                     ACTION_GET_HEALTH_SUMMARY -> publishHealthSummary(intent, publishResult)
-=======
                     ACTION_SET_SCHEDULE_ENABLED -> setScheduleEnabled(intent, publishResult)
->>>>>>> 501406be34e8687d2877aa6b951f8f186d3818b0
                     else -> publishResult(
                         RESULT_INVALID_INPUT,
                         "$PROTOCOL_UNKNOWN_ACTION_PREFIX${intent.action}",
@@ -561,11 +555,8 @@ class AutomationReceiver : BroadcastReceiver() {
         const val ACTION_EXPORT_DATE = "com.healthmd.android.action.EXPORT_DATE"
         const val ACTION_EXPORT_RANGE = "com.healthmd.android.action.EXPORT_RANGE"
         const val ACTION_GET_LAST_STATUS = "com.healthmd.android.action.GET_LAST_STATUS"
-<<<<<<< HEAD
         const val ACTION_GET_HEALTH_SUMMARY = "com.healthmd.android.action.GET_HEALTH_SUMMARY"
-=======
         const val ACTION_SET_SCHEDULE_ENABLED = "com.healthmd.android.action.SET_SCHEDULE_ENABLED"
->>>>>>> 501406be34e8687d2877aa6b951f8f186d3818b0
 
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
         const val EXTRA_DATE = "com.healthmd.android.extra.DATE"

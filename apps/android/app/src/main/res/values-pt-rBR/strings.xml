@@ -540,6 +540,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Incluir séries temporais detalhadas</string>
+    <string name="automation_summary_access_group">Acesso de automações</string>
+    <string name="automation_summary_access_title">Permitir que automações leiam resumos de saúde</string>
+    <string name="automation_summary_access_description">Permite que o Tasker, o adb ou qualquer app que possa enviar mensagens ao Health.md leia os passos, o sono e a frequência cardíaca de um dia. Desativado por padrão; nada é gravado em arquivo.</string>
     <string name="granular_data_description">Adicione amostras com data e hora, como frequência cardíaca e fases do sono, às exportações de compatibilidade. Para uma cópia completa da API, use Raw API Snapshot.</string>
     <string name="detail_overrides_title">Detalhe por categoria</string>
     <string name="detail_overrides_description">Substitua o padrão em categorias específicas. Resumo mantém apenas os totais diários; os resumos diários nunca mudam.</string>

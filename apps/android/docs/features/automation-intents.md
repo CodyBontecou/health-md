@@ -44,13 +44,9 @@ adb shell am broadcast \
   --es com.healthmd.android.extra.PROFILE "Weekly Archive"
 ```
 
-<<<<<<< HEAD
-Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`DATE` ISO), `EXPORT_RANGE` (+`START_DATE`/`END_DATE`), `GET_LAST_STATUS`, `GET_HEALTH_SUMMARY` (+optional `DATE` ISO, default today; read-only, returns steps, calories, sleep, heart rate, `HRV_RMSSD_MS`, workout count and `SUMMARY_TEXT` extras — see `../android-automation-intents.md`). Export actions accept optional `PROFILE` (stable ID or trimmed, case-insensitive name); omitting it uses the active profile once profiles exist.
+Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`DATE` ISO), `EXPORT_RANGE` (+`START_DATE`/`END_DATE`), `GET_LAST_STATUS`, `SET_SCHEDULE_ENABLED` (+required boolean `ENABLED`; result extras `ENABLED`, `CHANGED`; see `android-automation-intents.md`), `GET_HEALTH_SUMMARY` (+optional `DATE` ISO, default today; read-only, returns steps, calories, sleep, heart rate, `HRV_RMSSD_MS`, workout count and `SUMMARY_TEXT` extras; see `../android-automation-intents.md`). Export actions accept optional `PROFILE` (stable ID or trimmed, case-insensitive name); omitting it uses the active profile once profiles exist.
 
-**Privacy:** `GET_HEALTH_SUMMARY` is the one action that returns health values to the caller, so it is off until you turn on Settings › *Allow automations to read health summaries*. While off it returns result 0 with `HEALTH_SUMMARY_ACCESS_DISABLED`; with it on, missing Health Connect permission returns `ACCESS_DENIED`.
-=======
-Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`DATE` ISO), `EXPORT_RANGE` (+`START_DATE`/`END_DATE`), `GET_LAST_STATUS`, `SET_SCHEDULE_ENABLED` (+required boolean `ENABLED`; result extras `ENABLED`, `CHANGED`; see `android-automation-intents.md`). Export actions accept optional `PROFILE` (stable ID or trimmed, case-insensitive name); omitting it uses the active profile once profiles exist.
->>>>>>> 501406be34e8687d2877aa6b951f8f186d3818b0
+**Privacy:** `GET_HEALTH_SUMMARY` is the only action that returns health values, so it is off by default. Turn it on in Settings › Automation access › *Allow automations to read health summaries*. While it is off, callers get result code 0 with `FAILURE_REASON=HEALTH_SUMMARY_ACCESS_DISABLED` and no values. Once it is on, any app on the device can request the summary. Missing Health Connect permission returns result code 0 with `FAILURE_REASON=ACCESS_DENIED`.
 
 ## Tips
 

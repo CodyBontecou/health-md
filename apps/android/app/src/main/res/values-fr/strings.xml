@@ -540,6 +540,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Inclure des séries chronologiques détaillées</string>
+    <string name="automation_summary_access_group">Accès des automatisations</string>
+    <string name="automation_summary_access_title">Autoriser les automatisations à lire les résumés de santé</string>
+    <string name="automation_summary_access_description">Permet à Tasker, à adb ou à toute app pouvant envoyer des messages à Health.md de lire les pas, le sommeil et la fréquence cardiaque d’une journée. Désactivé par défaut ; rien n’est écrit dans un fichier.</string>
     <string name="granular_data_description">Ajoutez aux exportations de compatibilité des échantillons horodatés, comme la fréquence cardiaque et les phases de sommeil. Pour obtenir une copie complète de l’API, utilisez un instantané brut de l’API.</string>
     <string name="detail_overrides_title">Détail par catégorie</string>
     <string name="detail_overrides_description">Remplacez la valeur par défaut pour certaines catégories. Résumé ne conserve que les totaux quotidiens ; les résumés quotidiens ne changent jamais.</string>
