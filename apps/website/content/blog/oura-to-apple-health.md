@@ -106,7 +106,7 @@ Limits: Health.md doesn't import Oura's account download, doesn't call the Oura 
 
 ## Where do the files stay?
 
-The local folder export needs no Health.md account, and files go only to the folder you choose. Oura, Apple and any synced-folder service keep their own data handling. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; the folder workflow doesn't use it. See the [retention policy](/privacy-policy.html#retention).
+The local folder export needs no Health.md account, and files go only to the folder you choose. Oura, Apple and any synced-folder service keep their own data handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [retention policy](/privacy-policy.html#retention).
 
 ## FAQ
 

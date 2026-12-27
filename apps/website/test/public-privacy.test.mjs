@@ -12,10 +12,10 @@ import { buildLocalizedLanding, loadCatalog, renderLanding } from '../scripts/bu
 import { buildLocalizedLegalPages, renderLegalPage } from '../scripts/build-localized-legal-pages.mjs';
 import { renderLocalizedSitemap } from '../scripts/build-localized-sitemap.mjs';
 import {
-  assertPilotBoundaries,
+  assertCloudBoundaries,
+  assertNoRetiredPilot,
   assertPublicPrivacyCopy,
   checkBuiltPublicPrivacy,
-  privacyReviewLocale,
   publicPrivacyPages,
 } from '../scripts/check-public-privacy.mjs';
 
@@ -25,32 +25,32 @@ const source = await read('index.html');
 const english = await loadCatalog(defaultLocale);
 
 for (const file of publicPrivacyPages) {
-  test(`${file}: default/local privacy and optional retained-export pilot are consistent, including FAQs`, async () => {
+  test(`${file}: default/local privacy and optional Health.md Cloud beta are consistent, including FAQs`, async () => {
     const html = await read(file);
     assertPublicPrivacyCopy(html, file);
-    assertPilotBoundaries(html, defaultLocale, file);
+    assertCloudBoundaries(html, file);
     assert.match(html, /by default/i);
     assert.match(html, /optional/i);
-    assert.match(html, /href="\/privacy-policy\.html(?:#retention)?"/);
+    assert.match(html, /href="\/privacy-policy\.html(?:#retention|#cloud)?"/);
   });
 }
 
 for (const { code, path: localePath, surfaces } of publishedLocales('landing')) {
-  test(`${code}: landing and both authored guides disclose the single-owner pilot in the reader's language`, async () => {
+  test(`${code}: landing and both authored guides disclose the Health.md Cloud beta in the reader's language`, async () => {
     const catalog = await loadCatalog(code);
     const html = renderLanding(source, code, english, catalog);
     assertPublicPrivacyCopy(html, code);
-    assertPilotBoundaries(html, await privacyReviewLocale(code), `landing/${code}`, { deviceSync: false });
+    assertCloudBoundaries(html, `landing/${code}`);
     for (const file of surfaces.docs ? ['android.md', 'guides/platform-features.md'] : []) {
       const guide = await read(path.join('docs-src/src/content/docs', localePath, file));
       assertPublicPrivacyCopy(guide, `${code}/${file}`);
-      assertPilotBoundaries(guide, code, `${code}/${file}`);
+      assertCloudBoundaries(guide, `${code}/${file}`);
       assert.match(guide, /\]\(\/privacy-policy\.html\)/);
     }
   });
 }
 
-test('local blog workflows and canonical CLI agent index do not deny the optional cloud pilot', async () => {
+test('local blog workflows and canonical CLI agent index do not deny optional Health.md Cloud', async () => {
   for (const file of [
     'content/blog/export-apple-health-data-to-obsidian.md',
     'content/blog/local-first-health-data-architecture.md',
@@ -58,24 +58,39 @@ test('local blog workflows and canonical CLI agent index do not deny the optiona
   ]) {
     const copy = await read(file);
     assertPublicPrivacyCopy(copy, file);
-    assertPilotBoundaries(copy, defaultLocale, file);
+    assertCloudBoundaries(copy, file);
   }
 });
 
-test('privacy policy keeps the pilot retention, deletion, failure, AI-provider, and analytics boundaries', async () => {
+test('privacy policy carries the interim Health.md Cloud beta notice and no retired pilot wording', async () => {
   const privacy = renderLegalPage(await read('privacy-policy.html'), 'privacy', defaultLocale);
   assertPublicPrivacyCopy(privacy, 'privacy');
+  assertCloudBoundaries(privacy, 'privacy');
   assert.match(privacy, /No cloud copy is created by default/);
-  assert.match(privacy, /original API-export JSON envelopes[\s\S]*historical revisions[\s\S]*embedded source data/);
-  assert.match(privacy, /read-only MCP endpoint[\s\S]*provider may retain or use the results under its own policies/);
-  assert.match(privacy, /without an age cutoff[\s\S]*storage quota/);
-  assert.match(privacy, /unbacked VM[\s\S]*permanently destroy exports/);
-  assert.match(privacy, /Account deletion disables access immediately[\s\S]*completion is not instantaneous/);
-  assert.match(privacy, /no off-host backup or account recovery[\s\S]*not an independently audited or generally available service/);
-  assert.match(privacy, /No public signup or automatic device sync exists/);
-  assert.match(privacy, /health records and exported content cannot be represented in an analytics payload/);
+  const notice = privacy.match(/<section id="cloud">([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(notice, 'the Health.md Cloud (beta) section exists');
+  for (const fact of [
+    /Health\.md Cloud \(beta\)/,
+    /Updated: 2026-12-27/,
+    /under legal review/,
+    /beta period ends on 2027-01-31/,
+    /operated by Cody Bontecou under the isolated\.tech name/,
+    /Anyone can sign in with Apple or Google/,
+    /Access log:[\s\S]*deleted after one year/,
+    /held in the EU, for every account/,
+    /wherever Cloudflare places it, which may be outside the EU/,
+    /records no usage analytics/,
+    /does not send your data to an AI model/,
+    /delete your whole account/,
+    /<strong>Delete account<\/strong>/,
+    /for a limited time in Cloudflare's logs and database backups/,
+    /session cookie[\s\S]*30 days after you last use it/,
+    /stores no data for a child below that age/,
+    /mailto:support@healthmd\.app/,
+  ]) assert.match(notice, fact);
+  assert.match(privacy, /Last updated: 2026-12-27/);
   const description = privacy.match(/<meta name="description" content="([^"]+)"/)[1];
-  assert.match(description, /optional single-owner cloud pilot/i);
+  assert.match(description, /Optional Health\.md Cloud, in beta/);
 });
 
 test('generated source sitemap is deterministic and dates track page revisions', async () => {
@@ -165,15 +180,22 @@ test('built guard independently verifies translated Markdown and rendered blog d
     await checkBuiltPublicPrivacy(output);
     const file = 'de/docs/android/index.md';
     const markdown = await readFile(path.join(output, file), 'utf8');
-    await stage(file, markdown.replace('nur für einen Eigentümer', 'für alle Benutzer'));
-    await assert.rejects(checkBuiltPublicPrivacy(output), /index\.md: missing localized pilot boundary/);
+    await stage(file, markdown.replaceAll('Health.md Cloud', 'die Cloud'));
+    await assert.rejects(checkBuiltPublicPrivacy(output), /index\.md: missing Health\.md Cloud beta disclosure/);
     await stage(file, markdown);
     const blog = 'blog/local-first-health-data-architecture/index.html';
     const html = await readFile(path.join(output, blog), 'utf8');
-    await stage(blog, html.replace('optional single-owner', 'optional multi-user'));
-    await assert.rejects(checkBuiltPublicPrivacy(output), /index\.html: missing localized pilot boundary/);
+    await stage(blog, html.replace('Health.md Cloud beta', 'single-owner Health.md Cloud beta'));
+    await assert.rejects(checkBuiltPublicPrivacy(output), /index\.html: still describes the retired single-owner cloud pilot/);
   } finally {
     await rm(output, { recursive: true, force: true });
+  }
+});
+
+test('guard rejects the retired pilot wording in every language it was published in', () => {
+  for (const claim of ['The single-owner Health.md Cloud pilot', 'no public signup', 'keine öffentliche Registrierung', '一般公開の登録はありません']) {
+    assert.throws(() => assertNoRetiredPilot(`<p>${claim}</p>`, 'regression'), /retired single-owner cloud pilot/);
+    assert.throws(() => assertPublicPrivacyCopy(`<p>${claim}</p>`, 'regression'), /retired single-owner cloud pilot/);
   }
 });
 

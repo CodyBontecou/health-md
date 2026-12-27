@@ -93,4 +93,4 @@ If you already have relevant records in Health Connect, use the [Health Connect 
 
 Health.md's local folder export workflow saves files to a folder you choose. Core folder exports require no Health.md account and create no Health.md server copy by default. A synced destination and any downstream service have their own storage rules. Inspect files for detailed times, identifiers or locations before sharing them.
 
-The separate optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; it has no public signup or automatic device sync and is not generally available. This folder workflow does not upload to that pilot. See the [retention policy](/privacy-policy.html#retention) and [local destination guide](/blog/export-health-data-without-the-cloud/) for storage and backup choices.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [retention policy](/privacy-policy.html#retention) and [local destination guide](/blog/export-health-data-without-the-cloud/) for storage and backup choices.

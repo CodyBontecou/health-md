@@ -113,7 +113,7 @@ Health Connect normally lets an app read data from up to 30 days before it was f
 
 The local Health.md folder workflow requires no Health.md account and creates no Health.md server copy by default. Synced folders, spreadsheets and recipients follow their own storage policies, so review the actual file before sharing it.
 
-The separate, optional, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup, no automatic device sync, and the pilot is not generally available. This folder workflow does not upload to it. Read the [retention policy](/privacy-policy.html#retention) before choosing a destination.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. Read the [retention policy](/privacy-policy.html#retention) before choosing a destination.
 
 ## Common questions
 

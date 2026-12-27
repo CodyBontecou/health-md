@@ -171,7 +171,7 @@ Android has no built-in JSON export for Health Connect. Health.md for Android re
 
 ## Where do the JSON files stay?
 
-The folder export writes files to a folder you choose on your own devices and whatever sync service you pick. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available. See the [privacy policy](/privacy-policy.html). For analysis in code, see [Apple Health with Python](/blog/apple-health-to-python/); for spreadsheets, [Apple Health to CSV](/apple-health-to-csv/).
+The folder export writes files to a folder you choose on your own devices and whatever sync service you pick. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html). For analysis in code, see [Apple Health with Python](/blog/apple-health-to-python/); for spreadsheets, [Apple Health to CSV](/apple-health-to-csv/).
 
 ## Common questions
 
