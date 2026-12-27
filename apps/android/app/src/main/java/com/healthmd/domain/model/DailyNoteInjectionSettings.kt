@@ -19,6 +19,10 @@ data class DailyNoteInjectionSettings(
     // ExportSettings.outputPlan turns it into what a run may write. Other choices stay saved.
     val dailyNotesOnly: Boolean = false,
 ) {
+    /** Turning injection off also ends Daily notes only, so turning it on again never brings the mode back. */
+    fun withEnabled(value: Boolean): DailyNoteInjectionSettings =
+        copy(enabled = value, dailyNotesOnly = value && dailyNotesOnly)
+
     fun resolvedPath(date: LocalDate): String {
         val filename = ExportSettings.applyDatePlaceholders(filenamePattern, date)
         return if (folderPath.isNotEmpty()) "$folderPath/$filename.md" else "$filename.md"

@@ -376,7 +376,7 @@ fun AutomationProfilePage(
 }
 
 /** The part of a profile's settings the Formats page edits. */
-private data class FormatsDraft(
+internal data class FormatsDraft(
     val formats: Set<ExportFormat>,
     val includeMetadata: Boolean,
     val groupByCategory: Boolean,
@@ -403,7 +403,9 @@ private data class FormatsDraft(
             groupByCategory = settings.groupByCategory,
             includeGranularData = settings.includeGranularData,
             detailOverrides = settings.detailOverrides,
-            dailyNotesOnly = settings.dailyNoteInjection.dailyNotesOnly,
+            // Only while injection is on, whatever the export type: a saved flag left over from before
+            // must not show the mode as on, nor turn injection back on in [applyTo].
+            dailyNotesOnly = settings.dailyNoteInjection.run { enabled && dailyNotesOnly },
         )
     }
 }

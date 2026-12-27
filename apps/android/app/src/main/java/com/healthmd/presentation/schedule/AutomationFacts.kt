@@ -178,7 +178,7 @@ data class ComposerDraft(
             .withPlacementFieldsDisabled(textOnly.filter(selection::isEnabled))
             .withSavedFieldSwitches(chosenFields.filter(selection::isEnabled), saved)
         return withFields.copy(
-            dailyNoteInjection = note?.let { saved.dailyNoteInjection.copy(enabled = it) } ?: saved.dailyNoteInjection,
+            dailyNoteInjection = note?.let { saved.dailyNoteInjection.withEnabled(it) } ?: saved.dailyNoteInjection,
         )
     }
 
