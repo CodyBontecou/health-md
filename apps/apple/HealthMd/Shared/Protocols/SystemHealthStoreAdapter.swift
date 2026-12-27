@@ -1123,15 +1123,15 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 break
             }
 
-            var effortScore: Double?
-            var estimatedEffortScore: Double?
+            var workoutMetadata = Self.serializedMetadata(w.metadata)
             if #available(iOS 18.0, macOS 15.0, watchOS 11.0, *) {
-                effortScore = try await fetchOptional("workout effort score") {
+                let effort = try await fetchOptional("workout effort score") {
                     try await queryWorkoutEffort(identifier: .workoutEffortScore, workout: w)
                 }
-                estimatedEffortScore = try await fetchOptional("estimated workout effort score") {
+                let estimated = try await fetchOptional("estimated workout effort score") {
                     try await queryWorkoutEffort(identifier: .estimatedWorkoutEffortScore, workout: w)
                 }
+                Self.addWorkoutEffort(effort: effort, estimated: estimated, to: &workoutMetadata)
             }
 
             // Wave 1: laps from HKWorkoutEvent + GPS route + elevation gain.
@@ -1180,7 +1180,7 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 sourceRevision: Self.sourceRevision(from: w.sourceRevision),
                 device: Self.deviceProvenance(from: w.device),
                 isIndoor: metadataIndoor(w),
-                metadata: Self.serializedMetadata(w.metadata),
+                metadata: workoutMetadata,
                 totalEnergyBurned: w.totalEnergyBurned?.doubleValue(for: .kilocalorie()),
                 totalDistance: w.totalDistance?.doubleValue(for: .meter()),
                 avgHeartRate: hrStats?.avg,
@@ -1193,8 +1193,6 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
                 avgCyclingCadence: avgCyclingCadence,
                 avgPower: avgPower,
                 maxPower: maxPower,
-                effortScore: effortScore,
-                estimatedEffortScore: estimatedEffortScore,
                 elevationGainMeters: elevationGain,
                 elevationLossMeters: elevationLoss,
                 laps: laps,
@@ -1207,6 +1205,17 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
     }
 
     // MARK: - Workout Granular Helpers
+
+    /// Metadata keys carrying Workout Effort. Namespaced so they cannot collide with Apple's own
+    /// `HKMetadataKey*` names; the values are plain numbers on Apple's 1–10 effort scale.
+    static let workoutEffortMetadataKey = "healthmd.workout_effort_score"
+    static let estimatedWorkoutEffortMetadataKey = "healthmd.estimated_workout_effort_score"
+
+    /// Adds the scores that exist; a missing sample adds nothing (never 0).
+    static func addWorkoutEffort(effort: Double?, estimated: Double?, to metadata: inout [String: String]) {
+        if let effort { metadata[workoutEffortMetadataKey] = serializedMetadataValue(NSNumber(value: effort)) }
+        if let estimated { metadata[estimatedWorkoutEffortMetadataKey] = serializedMetadataValue(NSNumber(value: estimated)) }
+    }
 
     /// Latest Workout Effort sample of `identifier` related to `workout`, on
     /// Apple's 1–10 effort scale. Nil when no sample exists (never 0).

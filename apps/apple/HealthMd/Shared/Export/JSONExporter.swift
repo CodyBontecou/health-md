@@ -27,7 +27,7 @@ extension HealthData {
             let timeContext = self.timeContext
             let fallback: [String: Any] = [
                 "schema": HealthMdExportSchema.identifier,
-                "schema_version": dailySchemaVersion,
+                "schema_version": HealthMdExportSchema.version,
                 "type": "health-data-serialization-error",
                 "time_context": [
                     "calendar_timezone": timeContext.calendarTimeZoneIdentifier,
@@ -340,7 +340,7 @@ extension HealthData {
 
         var json: [String: Any] = [
             "schema": HealthMdExportSchema.identifier,
-            "schema_version": snapshot.dailySchemaVersion,
+            "schema_version": HealthMdExportSchema.version,
             "date": snapshot.dateString,
             "type": "health-data",
             "time_context": [
@@ -1077,12 +1077,6 @@ extension HealthData {
                 }
                 if let maxPow = workout.maxPower {
                     workoutDict["maxPower"] = workoutNumber(maxPow)
-                }
-                if let effort = workout.effortScore {
-                    workoutDict["effortScore"] = effort
-                }
-                if let estimated = workout.estimatedEffortScore {
-                    workoutDict["estimatedEffortScore"] = estimated
                 }
                 if let elevation = workout.elevationGainMeters {
                     workoutDict["elevationGainMeters"] = elevation

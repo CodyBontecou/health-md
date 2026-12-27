@@ -359,7 +359,7 @@ enum HealthMdQueryContextProjector {
         metricDrafts.sort { $0.metricID < $1.metricID }
         let digest = try HealthMdQueryCanonicalSerializer.sha256(of: DigestMaterial(
             sourceSchema: HealthMdExportSchema.identifier,
-            sourceSchemaVersion: HealthMdExportSchema.appleV8Version,
+            sourceSchemaVersion: HealthMdExportSchema.version,
             ownerDate: ownerDate,
             intervalStart: ownership.intervalStart,
             intervalEnd: ownership.intervalEnd,
@@ -372,7 +372,7 @@ enum HealthMdQueryContextProjector {
         ))
         let source = HealthMdSourceDescriptor(
             schema: HealthMdExportSchema.identifier,
-            schemaVersion: HealthMdExportSchema.appleV8Version,
+            schemaVersion: HealthMdExportSchema.version,
             digest: digest
         )
         let evidence = evidenceDrafts.map { draft in

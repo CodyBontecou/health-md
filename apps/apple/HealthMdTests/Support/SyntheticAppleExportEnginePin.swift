@@ -10,7 +10,7 @@ func makeSyntheticAppleExportEnginePin(
         "engine": engine.rawValue,
         "profile": AppleExportEnginePin.profileID,
         "public_schema": HealthMdExportSchema.identifier,
-        "public_schema_version": HealthMdExportSchema.appleV8Version,
+        "public_schema_version": HealthMdExportSchema.version,
         "core_api_version": 4,
         "semantic_input_version": 1,
         "canonical_model_version": 1,

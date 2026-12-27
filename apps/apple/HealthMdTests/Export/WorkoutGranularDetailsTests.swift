@@ -88,8 +88,6 @@ private enum WorkoutGranularFixtures {
                 avgHeartRate: 154.0,
                 maxHeartRate: 175.0,
                 minHeartRate: 95.0,
-                effortScore: 8,
-                estimatedEffortScore: 6.5,
                 elevationGainMeters: 152.0,
                 elevationLossMeters: 48.0,
                 laps: laps,
@@ -188,20 +186,34 @@ final class WorkoutGranularMarkdownTests: XCTestCase {
         XCTAssertTrue(md.contains("| HealthKit Activity Type Raw Value | 37 |"), md)
     }
 
-    func testMarkdown_emitsWorkoutEffortScores() {
-        let md = WorkoutGranularFixtures.richRunWithGranular.toMarkdown(
-            customization: WorkoutGranularCustomizations.metric
-        )
-        XCTAssertTrue(md.contains("Effort Score:** 8\n"), md)
-        XCTAssertTrue(md.contains("Estimated Effort:** 6.5\n"), md)
-        XCTAssertTrue(md.contains("| Effort Score | 8 |"), md)
+    func testMarkdown_andJSON_carryWorkoutEffortMetadata_keepingExistingEntries() throws {
+        var metadata = ["HKMetadataKeyAppleFitnessPlusCatalogIdentifier": "abc"]
+        SystemHealthStoreAdapter.addWorkoutEffort(effort: 8, estimated: 6.5, to: &metadata)
+        XCTAssertEqual(metadata["healthmd.workout_effort_score"], "8")
+        XCTAssertEqual(metadata["healthmd.estimated_workout_effort_score"], "6.5")
+
+        var data = WorkoutGranularFixtures.minimalRun
+        let w = data.workouts[0]
+        data.workouts[0] = WorkoutData(
+            workoutType: w.workoutType, startTime: w.startTime, metadata: metadata,
+            duration: w.duration, calories: w.calories, distance: w.distance)
+        let md = data.toMarkdown(customization: WorkoutGranularCustomizations.metric)
+        XCTAssertTrue(md.contains("| healthmd.workout_effort_score | 8 |"), md)
+        XCTAssertTrue(md.contains("| healthmd.estimated_workout_effort_score | 6.5 |"), md)
+        XCTAssertTrue(md.contains("| HKMetadataKeyAppleFitnessPlusCatalogIdentifier | abc |"), md)
+        let json = data.toJSON(customization: WorkoutGranularCustomizations.metric)
+        XCTAssertTrue(json.contains("\"healthmd.workout_effort_score\""), json)
+        XCTAssertTrue(json.contains("HKMetadataKeyAppleFitnessPlusCatalogIdentifier"), json)
     }
 
-    func testMarkdown_minimalRun_omitsEffortScores() {
-        let md = WorkoutGranularFixtures.minimalRun.toMarkdown(
-            customization: WorkoutGranularCustomizations.metric
-        )
-        XCTAssertFalse(md.contains("Effort"), md)
+    func testWorkoutEffortMetadata_estimateOnly_andUnrated() {
+        var estimateOnly: [String: String] = [:]
+        SystemHealthStoreAdapter.addWorkoutEffort(effort: nil, estimated: 6.5, to: &estimateOnly)
+        XCTAssertEqual(estimateOnly, ["healthmd.estimated_workout_effort_score": "6.5"])
+
+        var unrated = ["Device": "Apple Watch Ultra"]
+        SystemHealthStoreAdapter.addWorkoutEffort(effort: nil, estimated: nil, to: &unrated)
+        XCTAssertEqual(unrated, ["Device": "Apple Watch Ultra"])
     }
 
     func testMarkdown_emitsElevationGainMetric() {
@@ -478,15 +490,6 @@ final class WorkoutGranularJSONTests: XCTestCase {
         XCTAssertEqual(route[2]["altitude"] as? Double, 202)
     }
 
-    func testJSON_includesEffortScores() {
-        let json = WorkoutGranularFixtures.richRunWithGranular.toJSON(
-            customization: WorkoutGranularCustomizations.metric
-        )
-        guard let w = parseWorkout(json) else { XCTFail("Workout missing"); return }
-        XCTAssertEqual(w["effortScore"] as? Double, 8)
-        XCTAssertEqual(w["estimatedEffortScore"] as? Double, 6.5)
-    }
-
     func testJSON_includesElevationGain() {
         let json = WorkoutGranularFixtures.richRunWithGranular.toJSON(
             customization: WorkoutGranularCustomizations.metric
@@ -529,19 +532,6 @@ final class WorkoutGranularCSVTests: XCTestCase {
         XCTAssertTrue(csv.contains("Running Split 1 Pace,6:00 /km,"), "Split 1 pace row missing")
         XCTAssertTrue(csv.contains("Running Split 1 Avg Heart Rate,150,bpm"), "Split 1 HR row missing")
         XCTAssertTrue(csv.contains("Running Split 2 Avg Heart Rate,158,bpm"), "Split 2 HR row missing")
-    }
-
-    func testCSV_emitsEffortScoreRows_onlyWhenSampled() {
-        let rated = WorkoutGranularFixtures.richRunWithGranular.toCSV(
-            customization: WorkoutGranularCustomizations.metric
-        )
-        XCTAssertTrue(rated.contains("Running Effort Score,8,score"), rated)
-        XCTAssertTrue(rated.contains("Running Estimated Effort,6.5,score"), rated)
-
-        let unrated = WorkoutGranularFixtures.minimalRun.toCSV(
-            customization: WorkoutGranularCustomizations.metric
-        )
-        XCTAssertFalse(unrated.contains("Effort"), unrated)
     }
 
     func testCSV_emitsElevationGain() {

@@ -25,7 +25,7 @@ class ProductCapabilityManifestTest {
         val profiles = inventory.getValue("output_profiles").jsonArray
             .map { it.jsonObject.getValue("id").jsonPrimitive.content }
             .toSet()
-        assertEquals(setOf("apple-v8", "apple-v13", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"), profiles)
+        assertEquals(setOf("apple-v8", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"), profiles)
 
         val capabilities = inventory.getValue("capabilities").jsonArray.map { it.jsonObject }
         val states = capabilities.associate { capability ->
@@ -211,8 +211,8 @@ class ProductCapabilityManifestTest {
             "apple.lossless-healthkit-archive",
             "apple.medication-dose-events",
             "apple.state-of-mind",
-            "apple.workout-effort-score",
             "apple.wrist-temperature",
+            "apple.workout-effort-score",
             "apple.hearing-and-symptoms",
             "apple.typed-whoop-provider-section",
         "authorization.history-window-detection",

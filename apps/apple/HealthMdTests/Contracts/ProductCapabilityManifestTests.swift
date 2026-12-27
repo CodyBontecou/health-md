@@ -12,7 +12,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         XCTAssertEqual(inventory.schemaVersion, 1)
         XCTAssertEqual(
             Set(inventory.outputProfiles.map(\.id)),
-            ["apple-v8", "apple-v13", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"]
+            ["apple-v8", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"]
         )
 
         let states = Dictionary(uniqueKeysWithValues: inventory.capabilities.map {
@@ -120,8 +120,8 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "export.vitals-and-body",
         "export.nutrient-totals",
         "export.mindfulness-sessions",
-        "export.selected-time-series-detail",
         "export.filename-prefix",
+        "export.selected-time-series-detail",
         "export.per-group-detail-selection",
         "export.compatibility-detail-expansion",
         "export.completed-workouts",
@@ -145,8 +145,8 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "apple.lossless-healthkit-archive",
         "apple.medication-dose-events",
         "apple.state-of-mind",
-        "apple.workout-effort-score",
         "apple.wrist-temperature",
+        "apple.workout-effort-score",
         "apple.hearing-and-symptoms",
         "apple.typed-whoop-provider-section",
         "authorization.history-window-detection",

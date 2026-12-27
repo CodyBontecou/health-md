@@ -101,12 +101,10 @@ struct APIEndpointExportRunner {
         init(
             _ outcome: HealthKitDailyCapture.Outcome,
             settings: AdvancedExportSettings,
-            artifactDirectory: URL,
-            matchesAppleV8Engine: Bool = false
+            artifactDirectory: URL
         ) throws {
             sourceDate = outcome.sourceDate
-            // A pinned apple-v8 engine operation compares and sends apple-v8, not the native schema.
-            record = matchesAppleV8Engine ? outcome.record?.shippedReaderProjection() : outcome.record
+            record = outcome.record
             if settings.executionSleepCaptureContext?.sleepDayAttribution == .morningEnds {
                 if let record {
                     do { try AppleWakeDateMindfulnessProjection.validateCapture(record) }
@@ -114,7 +112,7 @@ struct APIEndpointExportRunner {
                 }
                 recordArtifact = nil
             } else {
-                recordArtifact = try record.map {
+                recordArtifact = try outcome.record.map {
                     // HealthKitDailyCapture already applied this exact selection.
                     // Stream compact canonical bytes once into an immutable spool.
                     try APIExportClient.makeSelectedRecordJSONArtifact(
@@ -167,23 +165,19 @@ struct APIEndpointExportRunner {
         let calendarTimeZone: TimeZone
         let artifactDirectory: URL
         let captureContext: AppleSleepCaptureContext?
-        /// Identity declared by a batch in which no day produced a record.
-        let emptyRecordIdentity: APIExportClient.DailyRecordIdentity
 
         init(
             exportedAt: Date = Date(),
             connectedAppsEnabled: Bool,
             calendarTimeZone: TimeZone = .current,
             artifactDirectory: URL,
-            captureContext: AppleSleepCaptureContext? = nil,
-            emptyRecordIdentity: APIExportClient.DailyRecordIdentity = .current
+            captureContext: AppleSleepCaptureContext? = nil
         ) {
             self.exportedAt = exportedAt
             self.connectedAppsEnabled = connectedAppsEnabled
             self.calendarTimeZone = calendarTimeZone
             self.artifactDirectory = artifactDirectory
             self.captureContext = captureContext
-            self.emptyRecordIdentity = emptyRecordIdentity
         }
 
         mutating func append(_ outcome: PreparedOutcome) {
@@ -213,7 +207,7 @@ struct APIEndpointExportRunner {
                 connectedAppsEnabled: connectedAppsEnabled,
                 calendarTimeZone: calendarTimeZone,
                 captureContext: captureContext,
-                dailyRecordIdentity: try APIExportClient.dailyRecordIdentity(records, whenEmpty: emptyRecordIdentity)
+                dailyRecordsUseAppleV12: try APIExportClient.dailyRecordsUseAppleV12(records)
             )
         }
 
@@ -232,7 +226,7 @@ struct APIEndpointExportRunner {
                 calendarTimeZone: calendarTimeZone,
                 directoryURL: artifactDirectory,
                 captureContext: captureContext,
-                dailyRecordIdentity: try APIExportClient.dailyRecordIdentity(records, whenEmpty: emptyRecordIdentity)
+                dailyRecordsUseAppleV12: try APIExportClient.dailyRecordsUseAppleV12(records)
             )
             return PreparedBatch(
                 requestedDates: requestedDates,
@@ -860,8 +854,7 @@ struct APIEndpointExportRunner {
             try PreparedOutcome(
                 $0,
                 settings: frozenSettings,
-                artifactDirectory: artifactDirectory,
-                matchesAppleV8Engine: !wakeDate
+                artifactDirectory: artifactDirectory
             )
         }
         let nativeBatches: [PreparedBatch]
@@ -1021,8 +1014,7 @@ struct APIEndpointExportRunner {
                 connectedAppsEnabled: connectedAppsEnabled,
                 calendarTimeZone: calendarTimeZone,
                 artifactDirectory: artifactDirectory,
-                captureContext: captureContext,
-                emptyRecordIdentity: .appleV8
+                captureContext: captureContext
             )
             candidate.append(outcome)
             let exceedsDayLimit = candidate.requestedDates.count > maxBatchDaySpan
@@ -1034,8 +1026,7 @@ struct APIEndpointExportRunner {
                     connectedAppsEnabled: connectedAppsEnabled,
                     calendarTimeZone: calendarTimeZone,
                     artifactDirectory: artifactDirectory,
-                    captureContext: captureContext,
-                    emptyRecordIdentity: .appleV8
+                    captureContext: captureContext
                 )
                 singleton.append(outcome)
                 current = singleton
