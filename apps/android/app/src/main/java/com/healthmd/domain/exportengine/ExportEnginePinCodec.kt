@@ -2,6 +2,7 @@ package com.healthmd.domain.exportengine
 
 import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
 import com.healthmd.core.HealthMdCoreService
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.CompatibilitySchemaProfile
 import com.healthmd.domain.model.ExportSettings
@@ -227,8 +228,7 @@ class ExportEnginePinPlanner @Inject constructor() {
                 AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings) ||
                     AndroidDailyAggregateExportPlanner.supportsWakeDateFiles(settings)
             ExportTarget.API_ENDPOINT ->
-                settings.exportMode == ExportMode.COMPATIBILITY &&
-                    settings.selectedExportFormats.isNotEmpty()
+                settings.exportMode == ExportMode.COMPATIBILITY && settings.outputPlan.hasOutput
             ExportTarget.GOOGLE_DRIVE ->
                 AndroidDailyAggregateExportPlanner.supportsNonLegacy(
                     settings.copy(exportTarget = ExportTarget.DEVICE_FOLDER),

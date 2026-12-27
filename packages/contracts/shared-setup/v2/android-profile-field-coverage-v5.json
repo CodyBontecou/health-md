@@ -290,6 +290,14 @@
     },
     {
       "source_type": "DailyNoteInjectionSettings",
+      "serialized_field": "dailyNotesOnly",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.daily_notes.only, imported always and exported only when a preserved Apple extension exists. Consumers: Android mapper and profile transaction; Apple reads the extension."
+    },
+    {
+      "source_type": "DailyNoteInjectionSettings",
       "serialized_field": "enabled",
       "coverage_kind": "descriptor",
       "disposition": "portable",

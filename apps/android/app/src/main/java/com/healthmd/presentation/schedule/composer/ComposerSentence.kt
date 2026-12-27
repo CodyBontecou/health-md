@@ -4,6 +4,7 @@ import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.rawexport.ExportMode
 import java.time.LocalDate
 
@@ -117,7 +118,7 @@ object ComposerSentence {
     ): List<String> = if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
         listOf("$rawSnapshotName (${settings.rawSnapshot.format.name})")
     } else {
-        ExportFormat.entries.filter { it in settings.exportFormats }.map(name)
+        ExportFormat.entries.filter { it in settings.outputPlan.aggregateFormats }.map(name)
     }
 
     fun plainText(segments: List<ComposerSegment>): String = segments.joinToString("") {

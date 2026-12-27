@@ -18,11 +18,14 @@ import com.healthmd.domain.exportengine.artifactIdHex
 import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.DailyNoteInjectionSettings
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.export.ENTRIES
+import com.healthmd.export.ExportFixtures
 import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.File
@@ -62,6 +65,35 @@ class DirectGeneratedFilesProducerTest {
                 .containsExactly(ArtifactFormat.MARKDOWN, ArtifactFormat.JSON)
             assertThat(files.all { it.file.isFile && it.file.length() > 0 }).isTrue()
             assertThat(files.all { it.relativePath.contains("2026") }).isTrue()
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun dailyNotesOnlyProducesOnlyTheDailyNoteAndRestoresFormatsWhenOff() = runTest {
+        val repository = mockk<HealthRepository>()
+        val data = ExportFixtures.fullDay
+        coEvery { repository.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(data)
+        val producer = DirectGeneratedFilesProducer(repository, MarkdownExporter(), JsonExporter(), CsvExporter(),
+            ObsidianBasesExporter())
+        val on = ExportSettings.newInstallDefaults().copy(
+            exportFormat = ExportFormat.MARKDOWN,
+            exportFormats = ExportFormat.entries.toSet(),
+            individualTracking = ENTRIES,
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true),
+        )
+        val root = Files.createTempDirectory("direct-notes-only-test").toFile()
+        try {
+            for (settings in listOf(on, on.copy(exportFormats = emptySet()))) {
+                val files = producer.produce(root, listOf(data.date), settings, captureContext())
+                assertThat(files.map(ProducedGeneratedFile::relativePath)).containsExactly("Daily/${data.date}.md")
+            }
+            val off = producer.produce(root, listOf(data.date),
+                on.copy(dailyNoteInjection = on.dailyNoteInjection.copy(dailyNotesOnly = false)), captureContext())
+            assertThat(off.map(ProducedGeneratedFile::relativePath)).contains("Daily/${data.date}.md")
+            assertThat(off.map(ProducedGeneratedFile::format).toSet())
+                .containsAtLeast(ArtifactFormat.MARKDOWN, ArtifactFormat.JSON, ArtifactFormat.CSV)
         } finally {
             root.deleteRecursively()
         }

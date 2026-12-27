@@ -29,6 +29,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
@@ -493,7 +494,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
-                    result.successCount * settings.selectedExportFormats.size
+                    result.successCount * settings.outputPlan.estimatedFilesPerDay
                 } else {
                     0
                 },

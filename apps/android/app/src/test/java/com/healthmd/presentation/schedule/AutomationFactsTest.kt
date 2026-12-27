@@ -16,11 +16,13 @@ import com.healthmd.domain.model.HealthDataFields
 import com.healthmd.domain.model.MetricSelectionState
 import com.healthmd.domain.model.writesFrontmatter
 import com.healthmd.domain.model.frontmatterFieldCounts
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.placementFrontmatterKeys
 import com.healthmd.data.export.DailyNoteInjector
 import com.healthmd.export.ExportFixtures
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.presentation.archive.CoverageStatus
+import com.healthmd.rawexport.ExportMode
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Test
@@ -39,6 +41,43 @@ class AutomationFactsTest {
         cadenceValue = value,
         cadenceUnit = unit,
     )
+
+    @Test
+    fun turningInjectionOffEndsDailyNotesOnly() {
+        val notesOnly = ExportSettings(
+            exportFormats = setOf(ExportFormat.JSON),
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true),
+        )
+        val off = ComposerDraft(note = false).applyTo(notesOnly)
+        assertThat(off.dailyNoteInjection).isEqualTo(DailyNoteInjectionSettings())
+        assertThat(off.outputPlan.aggregateFormats).containsExactly(ExportFormat.JSON)
+        // Turning injection on again does not bring the mode back.
+        assertThat(ComposerDraft(note = true).applyTo(off).outputPlan.dailyNotesOnly).isFalse()
+        // Staying on keeps the mode.
+        assertThat(ComposerDraft(note = true).applyTo(notesOnly)).isEqualTo(notesOnly)
+    }
+
+    @Test
+    fun formatsPageIgnoresALeftoverDailyNotesOnlyFlagWhileInjectionIsOff() {
+        val leftover = ExportSettings(
+            exportFormats = setOf(ExportFormat.JSON),
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = false, dailyNotesOnly = true),
+        )
+        val draft = FormatsDraft.of(leftover)
+        assertThat(draft.dailyNotesOnly).isFalse()
+        assertThat(draft.formats).containsExactly(ExportFormat.JSON)
+        // An unrelated edit leaves injection off.
+        val edited = draft.copy(groupByCategory = !draft.groupByCategory).applyTo(leftover)
+        assertThat(edited.dailyNoteInjection).isEqualTo(DailyNoteInjectionSettings())
+        assertThat(edited.exportFormats).containsExactly(ExportFormat.JSON)
+
+        // The mode itself survives an edit, also while the export type is Raw API Snapshot.
+        val on = leftover.copy(dailyNoteInjection = leftover.dailyNoteInjection.copy(enabled = true))
+        assertThat(FormatsDraft.of(on).applyTo(on)).isEqualTo(on)
+        assertThat(FormatsDraft.of(on.copy(exportMode = ExportMode.RAW_SNAPSHOT)).dailyNotesOnly).isTrue()
+        // Switching it on also turns injection on.
+        assertThat(draft.copy(dailyNotesOnly = true).applyTo(leftover).outputPlan.dailyNotesOnly).isTrue()
+    }
 
     @Test
     fun recentDaysCoverTheFourteenCompletedDaysBeforeTodayOldestFirst() {
@@ -101,6 +140,15 @@ class AutomationFactsTest {
     fun outputNeedsAFormat() {
         assertThat(AutomationFacts.hasOutput(ExportSettings())).isTrue()
         assertThat(AutomationFacts.hasOutput(ExportSettings(exportFormats = emptySet()))).isFalse()
+        // Daily notes only is a valid output with every aggregate format cleared.
+        val notesOnly = ExportSettings(
+            exportFormats = emptySet(),
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true),
+        )
+        assertThat(AutomationFacts.hasOutput(notesOnly)).isTrue()
+        // The saved flag without injection enabled is inert.
+        assertThat(AutomationFacts.hasOutput(notesOnly.copy(
+            dailyNoteInjection = notesOnly.dailyNoteInjection.copy(enabled = false)))).isFalse()
     }
 
     @Test
