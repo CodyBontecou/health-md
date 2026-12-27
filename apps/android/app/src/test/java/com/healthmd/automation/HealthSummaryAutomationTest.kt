@@ -1,9 +1,11 @@
 package com.healthmd.automation
 
 import com.google.common.truth.Truth.assertThat
+import com.healthmd.data.health.HealthDataMerger
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.HeartData
+import com.healthmd.domain.model.ProviderFailureProvenance
 import com.healthmd.domain.model.SleepData
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +55,10 @@ class HealthSummaryAutomationTest {
         assertThat(HealthSummaryAutomation.parseDate(null)).isNull()
     }
 
-    private class FakeRepo(var permitted: Boolean) : com.healthmd.domain.repository.HealthRepository {
+    private class FakeRepo(
+        var permitted: Boolean,
+        val fetch: ((LocalDate) -> HealthData)? = null,
+    ) : com.healthmd.domain.repository.HealthRepository {
         var fetchedDates: List<LocalDate>? = null
         var granular: Boolean? = null
         override suspend fun fetchHealthData(date: LocalDate) = HealthData(date = date)
@@ -72,6 +77,7 @@ class HealthSummaryAutomationTest {
         ): List<HealthData> {
             fetchedDates = dates
             granular = includeGranularData
+            fetch?.let { return dates.map(it) }
             return dates.map { HealthData(date = it, activity = ActivityData(steps = 100)) }
         }
         override suspend fun isAvailable() = true
@@ -128,5 +134,55 @@ class HealthSummaryAutomationTest {
         val repo = FakeRepo(permitted = true)
         HealthSummaryAutomation.resolve(repo, "2026-12-21", today, accessEnabled = true)
         assertThat(repo.fetchedDates).containsExactly(date)
+    }
+
+    private suspend fun resolveFailing(error: Exception) =
+        HealthSummaryAutomation.resolve(FakeRepo(true) { throw error }, "2026-12-21", today, accessEnabled = true)
+
+    private fun assertFailure(r: HealthSummaryAutomation.Result, code: Int, reason: String) {
+        assertThat(r.code).isEqualTo(code)
+        assertThat(r.extras.keySet()).containsExactly(AutomationReceiver.EXTRA_FAILURE_REASON)
+        assertThat(r.extras.getString(AutomationReceiver.EXTRA_FAILURE_REASON)).isEqualTo(reason)
+    }
+
+    @Test fun backgroundReadDeniedIsCanceledWithReason() = kotlinx.coroutines.runBlocking<Unit> {
+        assertFailure(
+            resolveFailing(SecurityException(
+                // Health Connect's own text on API 35.
+                "com.healthmd.androidmust be in foreground to call aggregate method: uid 10215 does not have " +
+                    "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND.",
+            )),
+            AutomationReceiver.RESULT_CANCELED, "BACKGROUND_PERMISSION_DENIED",
+        )
+    }
+
+    @Test fun typeOrHistoryPermissionDeniedDuringReadIsCanceledWithReason() = kotlinx.coroutines.runBlocking<Unit> {
+        listOf("Caller doesn't have android.permission.health.READ_STEPSto read to record typeclass StepsRecord", "history access denied").forEach {
+            assertFailure(resolveFailing(SecurityException(it)), AutomationReceiver.RESULT_CANCELED, "ACCESS_DENIED")
+        }
+    }
+
+    @Test fun otherReadFailuresCarryAReason() = kotlinx.coroutines.runBlocking<Unit> {
+        assertFailure(resolveFailing(IllegalStateException("Too many requests")), AutomationReceiver.RESULT_FAILURE, "RATE_LIMITED")
+        assertFailure(resolveFailing(IllegalStateException("boom")), AutomationReceiver.RESULT_FAILURE, "UNKNOWN")
+    }
+
+    private fun merged(succeeded: List<String>, vararg failures: ProviderFailureProvenance) = HealthDataMerger.mergeAllConnected(
+        date = date,
+        attemptedProviderIds = (succeeded + failures.map { it.providerId }),
+        successfulData = succeeded.map { HealthDataMerger.ProviderData(it, HealthData(date = date)) },
+        failures = failures.toList(),
+    )
+
+    @Test fun allConnectedSourcesFailingIsNotAnEmptyDay() = kotlinx.coroutines.runBlocking<Unit> {
+        val denied = ProviderFailureProvenance("health_connect", "fetchHealthDataRange", "SecurityException", "background read denied")
+        val offline = ProviderFailureProvenance("fitbit", "fetchHealthDataRange", "IOException", "offline")
+        suspend fun run(data: HealthData) =
+            HealthSummaryAutomation.resolve(FakeRepo(true) { data }, "2026-12-21", today, accessEnabled = true)
+
+        assertFailure(run(merged(emptyList(), offline, denied)), AutomationReceiver.RESULT_CANCELED, "BACKGROUND_PERMISSION_DENIED")
+        assertFailure(run(merged(emptyList(), offline)), AutomationReceiver.RESULT_FAILURE, "UNKNOWN")
+        // One provider answered: a real, if empty, day.
+        assertThat(run(merged(listOf("fitbit"), denied)).code).isEqualTo(AutomationReceiver.RESULT_SUCCESS)
     }
 }

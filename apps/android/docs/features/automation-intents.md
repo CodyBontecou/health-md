@@ -48,6 +48,8 @@ Actions: `EXPORT_YESTERDAY`, `EXPORT_LAST_DAYS` (+`DAYS` int), `EXPORT_DATE` (+`
 
 **Privacy:** `GET_HEALTH_SUMMARY` is the only action that returns health values, so it is off by default. Turn it on in Settings › Automation access › *Allow automations to read health summaries*. While it is off, callers get result code 0 with `FAILURE_REASON=HEALTH_SUMMARY_ACCESS_DISABLED` and no values. Once it is on, any app on the device can request the summary. Missing Health Connect permission returns result code 0 with `FAILURE_REASON=ACCESS_DENIED`.
 
+**Background reads:** when Health.md is not open, `GET_HEALTH_SUMMARY` also needs Health Connect's background access. Without it, callers get result code 0 with `FAILURE_REASON=BACKGROUND_PERMISSION_DENIED`. Other read failures also carry a `FAILURE_REASON`; see `../android-automation-intents.md`.
+
 ## Tips
 
 - The receiver is exported but has **no intent-filter** — only explicit component addressing works, so no implicit broadcast can trigger exports.

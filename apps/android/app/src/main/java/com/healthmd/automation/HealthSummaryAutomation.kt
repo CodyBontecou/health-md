@@ -1,10 +1,12 @@
 package com.healthmd.automation
 
 import android.os.Bundle
+import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.repository.HealthRepository
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlin.math.roundToInt
 
 /**
@@ -27,6 +29,8 @@ internal object HealthSummaryAutomation {
     const val EXTRA_SUMMARY_TEXT = "com.healthmd.android.extra.SUMMARY_TEXT"
 
     internal const val MESSAGE_INVALID_DATE = "Invalid date"
+    internal const val MESSAGE_READ_DENIED = "Health data access denied"
+    internal const val MESSAGE_READ_FAILED = "Health data read failed"
     internal const val MESSAGE_ACCESS_DISABLED =
         "Health summary access is off. Turn on Settings > Allow automations to read health summaries."
     /** Failure reason when the user has not opted in (see [HealthSummaryAccess]). */
@@ -53,17 +57,39 @@ internal object HealthSummaryAutomation {
         }
         val date = if (rawDate.isNullOrBlank()) today else parseDate(rawDate)
             ?: return Result(AutomationReceiver.RESULT_INVALID_INPUT, MESSAGE_INVALID_DATE, Bundle.EMPTY)
-        if (!repository.hasPermissions()) {
-            return Result(
-                AutomationReceiver.RESULT_CANCELED,
-                AutomationReceiver.PROTOCOL_HEALTH_PERMISSIONS_MISSING,
-                Bundle().apply {
-                    putString(AutomationReceiver.EXTRA_FAILURE_REASON, ExportFailureReason.ACCESS_DENIED.name)
-                },
-            )
+        val data = try {
+            if (!repository.hasPermissions()) {
+                return failure(
+                    AutomationReceiver.RESULT_CANCELED,
+                    AutomationReceiver.PROTOCOL_HEALTH_PERMISSIONS_MISSING,
+                    ExportFailureReason.ACCESS_DENIED,
+                )
+            }
+            repository.fetchHealthDataRange(listOf(date), includeGranularData = false).first()
+                .also { it.allProvidersFailure()?.let { error -> throw error } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SecurityException) {
+            // Any read permission passes the check above; Health Connect can still refuse the read
+            // (no background or history access, or a type such as steps not granted).
+            return failure(AutomationReceiver.RESULT_CANCELED, MESSAGE_READ_DENIED, ExportOrchestrator.classifyReadFailure(e))
+        } catch (e: Exception) {
+            return failure(AutomationReceiver.RESULT_FAILURE, MESSAGE_READ_FAILED, ExportOrchestrator.classifyReadFailure(e))
         }
-        val data = repository.fetchHealthDataRange(listOf(date), includeGranularData = false).first()
         return Result(AutomationReceiver.RESULT_SUCCESS, summaryText(data), toBundle(date, data))
+    }
+
+    private fun failure(code: Int, message: String, reason: ExportFailureReason) =
+        Result(code, message, Bundle().apply { putString(AutomationReceiver.EXTRA_FAILURE_REASON, reason.name) })
+
+    /** "All connected sources" records provider errors instead of throwing; no success is a failed read, not an empty day. */
+    private fun HealthData.allProvidersFailure(): Exception? {
+        val provenance = compatibilityProvenance ?: return null
+        if (provenance.providerIdsSucceeded.isNotEmpty()) return null
+        val failures = provenance.providerFailures
+        val denied = failures.firstOrNull { it.errorType == "SecurityException" }
+        return if (denied != null) SecurityException(denied.message)
+        else IllegalStateException(failures.firstNotNullOfOrNull { it.message })
     }
 
     /** ISO yyyy-MM-dd; absent or unparseable input is null so the caller can decide. */
