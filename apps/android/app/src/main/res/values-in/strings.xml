@@ -100,6 +100,9 @@
     <string name="daily_note_disabled">Nonaktif</string>
     <string name="section_individual_tracking">Pelacakan Entri Individual</string>
     <string name="granular_data_title">Sertakan Deret Waktu Terperinci</string>
+    <string name="automation_summary_access_group">Akses otomatisasi</string>
+    <string name="automation_summary_access_title">Izinkan otomatisasi membaca ringkasan kesehatan</string>
+    <string name="automation_summary_access_description">Mengizinkan Tasker, adb, atau aplikasi apa pun yang dapat mengirim pesan ke Health.md membaca langkah, tidur, dan detak jantung pada suatu hari. Nonaktif secara default; tidak ada yang ditulis ke file.</string>
     <string name="granular_data_description">Tambahkan sampel berstempel waktu seperti detak jantung dan tahap tidur ke ekspor kompatibilitas. Untuk salinan lengkap API, gunakan Raw API Snapshot.</string>
     <string name="detail_overrides_title">Detail per kategori</string>
     <string name="detail_overrides_description">Timpa pengaturan default untuk kategori tertentu. Ringkasan hanya menyimpan total harian; ringkasan harian tidak pernah berubah.</string>
@@ -725,6 +728,9 @@
     <string name="onboarding_note_sample_title_lead">Seperti inilah</string>
     <string name="onboarding_note_sample_title_accent">tampilan catatan</string>
     <string name="onboarding_note_sample_no_data">Data contoh. Catatan sebenarnya akan memakai data Health Connect Anda.</string>
+    <string name="onboarding_note_no_data_help">Belum ada data kesehatan dari 7 hari terakhir. Aktifkan sinkronisasi Health Connect di aplikasi jam tangan atau kesehatan Anda, lalu periksa lagi.</string>
+    <string name="onboarding_note_check_again">Periksa lagi</string>
+    <string name="onboarding_note_connect_guide">Cara menghubungkan</string>
     <string name="onboarding_note_sample_no_access">Data contoh. Hubungkan Health Connect untuk melihat catatan Anda sendiri.</string>
     <string name="onboarding_note_sample_badge">Contoh</string>
     <string name="onboarding_note_chart_sleep">Tidur</string>
@@ -739,6 +745,7 @@
     <string name="onboarding_note_view_rendered">Lihat catatan berformat</string>
     <string name="onboarding_note_range">Mencakup %1$s hingga %2$s.</string>
     <string name="onboarding_note_free">Ekspor pertama Anda gratis dan mencakup 7 hari terakhir.</string>
+    <string name="onboarding_note_free_setup">Menyimpan catatan ini gratis, dan Anda mendapat satu ekspor gratis lagi setelah penyiapan.</string>
     <string name="onboarding_note_finish">Selesaikan penyiapan</string>
     <string name="onboarding_note_finish_fine">Ekspor gratis Anda tidak terpakai sampai ada data untuk ditulis.</string>
     <string name="onboarding_note_choose_folder">Pilih folder untuk menyimpan</string>

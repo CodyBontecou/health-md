@@ -471,9 +471,37 @@ class HealthConnectManager(
             if (selection.mobility) {
                 applyMobilityRangeReads(dataByDate, chunkDates, instantRange, zoneId)
             }
+            dropEstimatedOnlyDays(dataByDate, chunkDates, instantRange, zoneId)
         }
 
         return dates.map { date -> dataByDate[date]?.filtered(selection) ?: HealthData(date) }
+    }
+
+    /**
+     * Health Connect answers the total and basal calorie aggregates with an estimate from a default
+     * body even when no app ever recorded anything, so an empty phone looked like it had data for
+     * every day. A day whose only values are those aggregates counts as empty unless a calorie or
+     * basal-rate record backs it. Days with any other data keep Health Connect's total unchanged.
+     */
+    private suspend fun dropEstimatedOnlyDays(
+        dataByDate: MutableMap<LocalDate, HealthData>,
+        requestedDates: Set<LocalDate>,
+        timeRange: TimeRangeFilter,
+        zone: ZoneId,
+    ) {
+        val candidates = requestedDates.filter { dataByDate[it]?.hasOnlyCalorieEstimates == true }
+        if (candidates.isEmpty()) return
+
+        // Null: the check itself failed, so keep what Health Connect reported.
+        val totals = readRecordsIfPermitted(TotalCaloriesBurnedRecord::class, timeRange) ?: return
+        val basalDates = (readRecordsIfPermitted(BasalMetabolicRateRecord::class, timeRange) ?: return)
+            .mapTo(mutableSetOf()) { it.time.atZone(zone).toLocalDate() }
+        for (date in candidates) {
+            val start = date.atStartOfDay(zone).toInstant()
+            val end = date.plusDays(1).atStartOfDay(zone).toInstant()
+            val isRecorded = date in basalDates || totals.any { it.startTime < end && it.endTime > start }
+            if (!isRecorded) dataByDate[date] = HealthData(date)
+        }
     }
 
     /**
@@ -2110,6 +2138,17 @@ class HealthConnectManager(
             pageToken = response.pageToken
         } while (!pageToken.isNullOrEmpty())
         return retained
+    }
+
+    /** Records, empty when the type isn't readable, or null when the read failed another way. */
+    private suspend fun <T : androidx.health.connect.client.records.Record> readRecordsIfPermitted(
+        recordType: KClass<T>,
+        timeRange: TimeRangeFilter,
+    ): List<T>? = try {
+        readRecordsPaged(recordType, timeRange)
+    } catch (e: Exception) {
+        e.rethrowIfActionableExportFailure()
+        if (e is SecurityException) emptyList() else null
     }
 
     private suspend fun <T : androidx.health.connect.client.records.Record> readRecordsOrEmpty(

@@ -89,6 +89,10 @@
     <string name="widget_state_no_activity_data">कोई गतिविधि डेटा नहीं</string>
     <string name="widget_state_no_heart_data">कोई हृदय डेटा नहीं</string>
     <string name="widget_state_no_sleep_data">कोई नींद डेटा नहीं</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">इस सप्ताह आर्काइव में %1$d अंतराल है। भरने के लिए टैप करें।</item>
+        <item quantity="other">इस सप्ताह आर्काइव में %1$d अंतराल हैं। भरने के लिए टैप करें।</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s मिनट पहले अपडेट किया गया</item>
         <item quantity="other">%1$s मिनट पहले अपडेट किया गया</item>
@@ -281,6 +285,9 @@
         <item quantity="other">सक्षम • %1$d मेट्रिक्स</item>
     </plurals>
     <string name="granular_data_title">विस्तृत टाइम-सीरीज़ शामिल करें</string>
+    <string name="automation_summary_access_group">ऑटोमेशन एक्सेस</string>
+    <string name="automation_summary_access_title">ऑटोमेशन को स्वास्थ्य सारांश पढ़ने दें</string>
+    <string name="automation_summary_access_description">Tasker, adb या Health.md को संदेश भेज सकने वाले किसी भी ऐप को किसी दिन के कदम, नींद और हृदय गति पढ़ने देता है। डिफ़ॉल्ट रूप से बंद; किसी फ़ाइल में कुछ नहीं लिखा जाता।</string>
     <string name="granular_data_description">संगतता निर्यात में हृदय गति और नींद के चरण जैसे टाइमस्टैम्प वाले नमूने जोड़ें। API-पूर्ण प्रतिलिपि के लिए, Raw API Snapshot का उपयोग करें।</string>
     <string name="detail_overrides_title">श्रेणी के अनुसार विवरण</string>
     <string name="detail_overrides_description">अलग-अलग श्रेणियों के लिए डिफ़ॉल्ट बदलें। सारांश केवल दैनिक योग रखता है; दैनिक सारांश कभी नहीं बदलते।</string>
@@ -803,6 +810,9 @@
     <string name="onboarding_note_sample_title_lead">नोट कुछ</string>
     <string name="onboarding_note_sample_title_accent">ऐसा दिखता है</string>
     <string name="onboarding_note_sample_no_data">नमूना डेटा। असली नोट्स आपके Health Connect रिकॉर्ड का उपयोग करेंगे।</string>
+    <string name="onboarding_note_no_data_help">पिछले 7 दिनों का अभी कोई स्वास्थ्य रिकॉर्ड नहीं है। अपनी घड़ी या स्वास्थ्य ऐप में Health Connect सिंक चालू करें, फिर दोबारा जाँचें।</string>
+    <string name="onboarding_note_check_again">दोबारा जाँचें</string>
+    <string name="onboarding_note_connect_guide">कैसे कनेक्ट करें</string>
     <string name="onboarding_note_sample_no_access">नमूना डेटा। अपने नोट्स देखने के लिए Health Connect कनेक्ट करें।</string>
     <string name="onboarding_note_sample_badge">नमूना</string>
     <string name="onboarding_note_chart_sleep">नींद</string>
@@ -825,6 +835,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s से %2$s तक शामिल है।</string>
     <string name="onboarding_note_free">आपका पहला निर्यात मुफ़्त है और इसमें पिछले 7 दिन शामिल हैं।</string>
+    <string name="onboarding_note_free_setup">इन नोट्स को सहेजना मुफ़्त है, और सेटअप के बाद आपको एक और मुफ़्त निर्यात मिलेगा।</string>
     <string name="onboarding_note_finish">सेटअप पूरा करें</string>
     <string name="onboarding_note_finish_fine">जब तक लिखने के लिए डेटा न हो, आपका मुफ़्त निर्यात इस्तेमाल नहीं होगा।</string>
     <string name="onboarding_note_choose_folder">सहेजने के लिए फ़ोल्डर चुनें</string>
@@ -934,6 +945,8 @@
     <string name="health_subfolder_label">स्वास्थ्य उपफ़ोल्डर</string>
     <string name="folder_organization_label">स्वचालित फ़ोल्डर</string>
     <string name="folder_structure_template_label">कस्टम फ़ोल्डर टेम्पलेट</string>
+    <string name="format_folders_title">फ़ॉर्मैट फ़ोल्डर</string>
+    <string name="format_folders_description">तारीख़ वाले फ़ोल्डरों से पहले हर फ़ॉर्मैट को उसके अपने फ़ोल्डर (Markdown, Bases, JSON, CSV) में रखें। मौजूदा प्लगइन और शॉर्टकट चलते रहें, इसलिए यह डिफ़ॉल्ट रूप से बंद है।</string>
     <string name="path_preview_label">पथ पूर्वावलोकन</string>
     <string name="frontmatter_customization_title">frontmatter फ़ील्ड</string>
     <string name="frontmatter_customization_subtitle">फ़ील्ड का नाम बदलें, YAML मान जोड़ें, और चुनें कि कौन से फ़ील्ड frontmatter में जाएँ।</string>

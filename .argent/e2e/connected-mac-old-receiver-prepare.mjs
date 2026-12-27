@@ -36,6 +36,10 @@ try {
   // Not installed.
 }
 execFileSync("xcrun", ["simctl", "keychain", udid, "reset"], { stdio: "ignore" });
+// Health access is cleared by healthd a few seconds after the uninstall. Installing before that
+// lands lets the new install see access as already decided (no permission sheet), after which
+// reads come back empty and onboarding shows its sample note. Give healthd time to catch up.
+await new Promise((resolve) => setTimeout(resolve, 10_000));
 execFileSync("xcrun", ["simctl", "install", udid, appPath], { stdio: "ignore" });
 
 const y = new Date(Date.now() - 24 * 60 * 60 * 1000);

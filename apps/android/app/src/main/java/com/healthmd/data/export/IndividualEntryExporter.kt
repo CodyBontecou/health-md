@@ -11,6 +11,7 @@ class IndividualEntryExporter {
         data: HealthData,
         settings: IndividualTrackingSettings,
         customization: FormatCustomization = FormatCustomization(),
+        includeRouteFiles: Boolean = true,
     ): List<Pair<String, String>> {
         if (!settings.globalEnabled) return emptyList()
 
@@ -24,7 +25,17 @@ class IndividualEntryExporter {
                 category = entry.category,
                 timestamp = entry.timestamp,
             )
-            entries.add(uniquePath(relativePath, pathCounts) to entry.render(customization))
+            val path = uniquePath(relativePath, pathCounts)
+            // Workout notes with a GPS route reference a sidecar that carries the coordinates,
+            // named after the note's unique filename (matches Apple). Previews omit it.
+            if (includeRouteFiles && entry.route.isNotEmpty()) {
+                val sidecarName = path.substringAfterLast('/').removeSuffix(".md") + ROUTE_SIDECAR_SUFFIX
+                entries.add(path to entry.copy(routeFile = sidecarName).render(customization))
+                entries.add(path.substringBeforeLast('/', "").let { if (it.isEmpty()) sidecarName else "$it/$sidecarName" } to
+                    routeSidecarJson(entry.route))
+            } else {
+                entries.add(path to entry.render(customization))
+            }
         }
 
         addWorkoutEntries(data, settings, customization, ::add)
@@ -111,6 +122,7 @@ class IndividualEntryExporter {
                     unit = "",
                     additionalFields = additional,
                     bodyLines = bodyLines,
+                    route = workout.route,
                 )
             )
         }
@@ -541,6 +553,8 @@ class IndividualEntryExporter {
         val unit: String,
         val additionalFields: Map<String, EntryValue> = emptyMap(),
         val bodyLines: List<String> = emptyList(),
+        val route: List<WorkoutRoutePointData> = emptyList(),
+        val routeFile: String? = null,
     ) {
         fun render(customization: FormatCustomization): String = buildString {
             append("---\n")
@@ -553,6 +567,9 @@ class IndividualEntryExporter {
             if (unit.isNotBlank()) append("unit: $unit\n")
             additionalFields.toSortedMap().forEach { (key, value) ->
                 append("$key: ${value.renderYaml()}\n")
+                if (key == "route_points" && routeFile != null) {
+                    append("route_file: ${EntryValue.Text(routeFile).renderYaml()}\n")
+                }
             }
             append("---\n\n")
             append("# $metricName\n\n")
@@ -584,6 +601,36 @@ class IndividualEntryExporter {
 
     companion object {
         private val DISPLAY_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+        const val ROUTE_SIDECAR_SUFFIX = ".route.json"
+
+        fun isRouteSidecar(path: String): Boolean = path.endsWith(ROUTE_SIDECAR_SUFFIX)
+
+        /** Same bytes as Apple's `routeSidecarJSON`: sorted keys, no whitespace, unescaped slashes. */
+        internal fun routeSidecarJson(route: List<WorkoutRoutePointData>): String = buildString {
+            append("{\"point_count\":").append(route.size).append(",\"route\":[")
+            route.forEachIndexed { index, point ->
+                if (index > 0) append(',')
+                // Keys sorted: altitude, courseDegrees, horizontalAccuracyMeters, latitude,
+                // longitude, speedMps, timestamp. Health Connect has no speed/course.
+                append('{')
+                point.altitude?.let { append("\"altitude\":").append(jsonNumber(it)).append(',') }
+                point.horizontalAccuracy?.let { append("\"horizontalAccuracyMeters\":").append(jsonNumber(it)).append(',') }
+                append("\"latitude\":").append(jsonNumber(point.latitude))
+                append(",\"longitude\":").append(jsonNumber(point.longitude))
+                append(",\"timestamp\":\"").append(utcTimestamp(point)).append("\"}")
+            }
+            append("],\"schema\":\"healthmd.workout_route\",\"schema_version\":1}")
+        }
+
+        private fun utcTimestamp(point: WorkoutRoutePointData): String {
+            val instant = point.exactTime?.instant()
+                ?: point.time.atZone(java.time.ZoneId.systemDefault()).toInstant()
+            return DateTimeFormatter.ISO_INSTANT.format(instant.truncatedTo(java.time.temporal.ChronoUnit.SECONDS))
+        }
+
+        private fun jsonNumber(value: Double): String =
+            java.math.BigDecimal(value.toString()).stripTrailingZeros().toPlainString()
 
         private fun uniquePath(path: String, counts: MutableMap<String, Int>): String {
             val nextCount = (counts[path] ?: 0) + 1

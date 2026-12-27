@@ -8,7 +8,13 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
@@ -47,7 +53,10 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_GOOGLE_DRIVE_OPERATION_ID = "com.healthmd.GOOGLE_DRIVE_OPERATION_ID"
         /** Wake id of a tapped clinic sync request notification. */
         const val EXTRA_CLINIC_SYNC_WAKE_ID = "com.healthmd.CLINIC_SYNC_WAKE_ID"
+        /** A tapped weekly gap reminder: open the Archive with Export now over the gaps. */
+        const val EXTRA_WEEKLY_GAP_BACKFILL = "com.healthmd.WEEKLY_GAP_BACKFILL"
         private const val STATE_HANDLED_MYSELF_CLAIM = "myselfClaim.handledIntent"
+        private const val STATE_HANDLED_WEEKLY_GAP = "weeklyGap.handledIntent"
         private const val STATE_HANDLED_CLINIC_SYNC = "clinicSync.handledIntent"
         private const val STATE_HANDLED_EXTERNAL_INTENT = "sharedSetup.handledExternalIntent"
         private const val STATE_SHARED_SETUP_PROCESS_ID = "sharedSetup.processInstanceID"
@@ -60,6 +69,8 @@ class MainActivity : ComponentActivity() {
     private var myselfClaimRequestId by mutableStateOf(0L)
     private var startRoute by mutableStateOf<String?>(null)
     private var scheduledRecoveryPromptRequestId by mutableStateOf(0L)
+    private var weeklyGapBackfillRequestId by mutableStateOf(0L)
+    private var handledWeeklyGapIntent = false
     internal var googleDriveOperationId by mutableStateOf<String?>(null)
         private set
     private var handledExternalIntent = false
@@ -128,6 +139,7 @@ class MainActivity : ComponentActivity() {
         )
         handledMyselfClaimIntent = savedInstanceState?.getBoolean(STATE_HANDLED_MYSELF_CLAIM) == true
         handledClinicSyncIntent = savedInstanceState?.getBoolean(STATE_HANDLED_CLINIC_SYNC) == true
+        handledWeeklyGapIntent = savedInstanceState?.getBoolean(STATE_HANDLED_WEEKLY_GAP) == true
         val alreadyHandledExternalIntent =
             savedInstanceState?.getBoolean(STATE_HANDLED_EXTERNAL_INTENT) == true
         val restoredExternalBytes = savedInstanceState?.getByteArray(STATE_EXTERNAL_DOCUMENT_BYTES)
@@ -164,13 +176,29 @@ class MainActivity : ComponentActivity() {
             HealthMdTheme {
                 ProvideHostNavigationBarInset {
                     ProvideAppFolderName(settingsRepository.exportFolderUri) {
+                        androidx.compose.foundation.layout.Box {
                         HealthMdNavigation(
                             settingsRepository = settingsRepository,
                             sharedSetupCoordinator = sharedSetupCoordinator,
                             initialRoute = startRoute,
                             myselfClaimRequestId = myselfClaimRequestId,
                             scheduledRecoveryPromptRequestId = scheduledRecoveryPromptRequestId,
+                            weeklyGapBackfillRequestId = weeklyGapBackfillRequestId,
                         )
+                        if (BuildConfig.TEST_MODE_AVAILABLE) {
+                            val probe by com.healthmd.testing.HealthSummaryProbe.line
+                                .collectAsState()
+                            probe?.let {
+                                androidx.compose.material3.Text(
+                                    it,
+                                    modifier = Modifier.align(Alignment.TopStart)
+                                        .background(androidx.compose.ui.graphics.Color.White)
+                                        .padding(top = 48.dp),
+                                    color = androidx.compose.ui.graphics.Color.Black,
+                                )
+                            }
+                        }
+                        }
                     }
                 }
             }
@@ -180,6 +208,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(STATE_HANDLED_MYSELF_CLAIM, handledMyselfClaimIntent)
         outState.putBoolean(STATE_HANDLED_CLINIC_SYNC, handledClinicSyncIntent)
+        outState.putBoolean(STATE_HANDLED_WEEKLY_GAP, handledWeeklyGapIntent)
         outState.putBoolean(STATE_HANDLED_EXTERNAL_INTENT, handledExternalIntent)
         if (handledExternalIntent) {
             outState.putString(STATE_SHARED_SETUP_PROCESS_ID, sharedSetupCoordinator.processInstanceID)
@@ -225,6 +254,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handledMyselfClaimIntent = false
         handledClinicSyncIntent = false
+        handledWeeklyGapIntent = false
         handleLaunchIntent(intent, acceptExternalDocument = true)
     }
 
@@ -234,9 +264,24 @@ class MainActivity : ComponentActivity() {
             handledClinicSyncIntent = true
             lifecycleScope.launch { clinicSyncDoorbell.handleSyncRequestTap(wakeId) }
         }
+        // A weekly gap reminder tap runs once; Activity recreation restores the handled flag.
+        if (intent?.getBooleanExtra(EXTRA_WEEKLY_GAP_BACKFILL, false) == true && !handledWeeklyGapIntent) {
+            handledWeeklyGapIntent = true
+            weeklyGapBackfillRequestId = System.currentTimeMillis()
+        }
         // Claim links must never enter Shared Setup's document importer. Reject noncanonical
         // variants here as well; presenting a disclosure never authorizes a proof upload.
         if (BuildConfig.TEST_MODE_AVAILABLE && intent?.data?.scheme == "healthmd-qa") {
+            if (intent.data?.host == "health-summary") {
+                // e2e build only: broadcast GET_HEALTH_SUMMARY to ourselves and show the result.
+                com.healthmd.testing.HealthSummaryProbe.run(
+                    this,
+                    intent.data?.getQueryParameter("date"),
+                    denied = intent.data?.getQueryParameter("permission") == "denied",
+                    accessEnabled = intent.data?.getQueryParameter("access")?.let { it == "on" },
+                )
+                return
+            }
             // e2e build only (declared in src/e2e/AndroidManifest.xml): seed the subscription preview.
             com.healthmd.presentation.settings.SubscriptionStatusPreview.configure(
                 intent.data?.getQueryParameter("status"),

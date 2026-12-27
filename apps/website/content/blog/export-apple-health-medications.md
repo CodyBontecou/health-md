@@ -78,4 +78,4 @@ For one file per dose, turn on [Individual Entry Tracking](/docs/individual-trac
 
 ## Where the file goes
 
-The export is written to the folder you chose on your device. Core folder exports need no Health.md account and create no Health.md server copy by default; see [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/). The separate Health.md Cloud pilot is opt-in, single-owner and not generally available, and it does not receive folder exports. If you share a file with a clinician, open it first and check what it contains.
+The export is written to the folder you chose on your device. Core folder exports need no Health.md account and create no Health.md server copy by default; see [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/). The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. If you share a file with a clinician, open it first and check what it contains.

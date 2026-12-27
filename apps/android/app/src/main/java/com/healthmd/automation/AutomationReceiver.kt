@@ -9,6 +9,8 @@ import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.ExportAwakeCoordinator
 import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.scheduler.ProfileFolderAdoptionScope
+import com.healthmd.data.scheduler.ScheduleEnabledController
+import com.healthmd.data.scheduler.ScheduleEnabledResult
 import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.distribution.DistributionPolicy
 import com.healthmd.domain.export.ExportAccountingPolicy
@@ -94,6 +96,8 @@ class AutomationReceiver : BroadcastReceiver() {
     @Inject lateinit var agentDataGatewayExportRunner: AgentDataGatewayExportRunner
     @Inject lateinit var entitlementRepository: EntitlementRepository
     @Inject lateinit var distributionPolicy: DistributionPolicy
+    @Inject lateinit var healthSummaryAccess: HealthSummaryAccess
+    @Inject lateinit var scheduleEnabledController: ScheduleEnabledController
 
     override fun onReceive(context: Context, intent: Intent) {
         val pendingResult = goAsync()
@@ -123,6 +127,8 @@ class AutomationReceiver : BroadcastReceiver() {
                         }
                     }
                     ACTION_GET_LAST_STATUS -> publishLastStatus(publishResult)
+                    ACTION_GET_HEALTH_SUMMARY -> publishHealthSummary(intent, publishResult)
+                    ACTION_SET_SCHEDULE_ENABLED -> setScheduleEnabled(intent, publishResult)
                     else -> publishResult(
                         RESULT_INVALID_INPUT,
                         "$PROTOCOL_UNKNOWN_ACTION_PREFIX${intent.action}",
@@ -399,6 +405,32 @@ class AutomationReceiver : BroadcastReceiver() {
         publishExportResult(result, protocolDaysExported(result.successCount, result.totalCount), publishResult)
     }
 
+    private suspend fun setScheduleEnabled(intent: Intent, publishResult: AutomationResultPublisher) {
+        if (!intent.hasExtra(EXTRA_ENABLED)) {
+            publishResult(RESULT_INVALID_INPUT, PROTOCOL_ENABLED_REQUIRED, Bundle.EMPTY)
+            return
+        }
+        val enabled = intent.getBooleanExtra(EXTRA_ENABLED, false)
+        when (val result = scheduleEnabledController.setEnabled(enabled, profileReference(intent))) {
+            is ScheduleEnabledResult.Applied -> publishResult(
+                RESULT_SUCCESS,
+                scheduleMessage(result),
+                Bundle().apply {
+                    putBoolean(EXTRA_ENABLED, result.enabled)
+                    putBoolean(EXTRA_CHANGED, result.changed)
+                },
+            )
+            is ScheduleEnabledResult.Rejected ->
+                publishResult(RESULT_FAILURE, result.reason, Bundle.EMPTY)
+        }
+    }
+
+    /** Mirrors the iOS dialog text; resultData is a locale-invariant protocol field. */
+    private fun scheduleMessage(result: ScheduleEnabledResult.Applied): String = when {
+        !result.changed -> if (result.enabled) "Scheduled export is already on." else "Scheduled export is already off."
+        else -> if (result.enabled) "Scheduled export turned on." else "Scheduled export turned off."
+    }
+
     private suspend fun publishLastStatus(publishResult: AutomationResultPublisher) {
         val entry = exportHistoryRepository.getAllEntries().first().firstOrNull()
         if (entry == null) {
@@ -419,6 +451,11 @@ class AutomationReceiver : BroadcastReceiver() {
                 putString(EXTRA_WARNING, entry.warningSummary)
             },
         )
+    }
+
+    private suspend fun publishHealthSummary(intent: Intent, publishResult: AutomationResultPublisher) {
+        val r = HealthSummaryAutomation.resolve(healthRepository, intent.getStringExtra(EXTRA_DATE), LocalDate.now(), healthSummaryAccess.enabled)
+        publishResult(r.code, r.message, r.extras)
     }
 
     private suspend fun recordHistory(
@@ -518,12 +555,18 @@ class AutomationReceiver : BroadcastReceiver() {
         const val ACTION_EXPORT_DATE = "com.healthmd.android.action.EXPORT_DATE"
         const val ACTION_EXPORT_RANGE = "com.healthmd.android.action.EXPORT_RANGE"
         const val ACTION_GET_LAST_STATUS = "com.healthmd.android.action.GET_LAST_STATUS"
+        const val ACTION_GET_HEALTH_SUMMARY = "com.healthmd.android.action.GET_HEALTH_SUMMARY"
+        const val ACTION_SET_SCHEDULE_ENABLED = "com.healthmd.android.action.SET_SCHEDULE_ENABLED"
 
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
         const val EXTRA_DATE = "com.healthmd.android.extra.DATE"
         const val EXTRA_START_DATE = "com.healthmd.android.extra.START_DATE"
         const val EXTRA_END_DATE = "com.healthmd.android.extra.END_DATE"
         /** Optional export profile id or name; empty resolves the active profile. */
+        /** Required boolean for SET_SCHEDULE_ENABLED; echoed in the result as the new state. */
+        const val EXTRA_ENABLED = "com.healthmd.android.extra.ENABLED"
+        /** Result boolean: whether SET_SCHEDULE_ENABLED changed the schedule. */
+        const val EXTRA_CHANGED = "com.healthmd.android.extra.CHANGED"
         const val EXTRA_PROFILE = "com.healthmd.android.extra.PROFILE"
         const val EXTRA_SUCCESS_COUNT = "com.healthmd.android.extra.SUCCESS_COUNT"
         const val EXTRA_TOTAL_COUNT = "com.healthmd.android.extra.TOTAL_COUNT"
@@ -536,7 +579,10 @@ class AutomationReceiver : BroadcastReceiver() {
     const val RESULT_SUCCESS = 1
     const val RESULT_FAILURE = 2
         const val RESULT_INVALID_INPUT = 3
+        /** Same value as Activity.RESULT_CANCELED. */
+        const val RESULT_CANCELED = 0
 
+        private const val PROTOCOL_ENABLED_REQUIRED = "Missing boolean extra: ENABLED"
         private const val PROTOCOL_INVALID_DATE_RANGE = "Invalid date range"
         private const val PROTOCOL_UNKNOWN_ACTION_PREFIX = "Unknown action: "
         private const val PROTOCOL_AUTOMATION_FAILED = "Automation failed"
@@ -544,7 +590,7 @@ class AutomationReceiver : BroadcastReceiver() {
         private const val PROTOCOL_UNLOCK_REQUIRED = "Unlock Health.md to run automation exports"
         private const val PROTOCOL_SCHEDULE_UNLOCK_REQUIRED = "Unlock Health.md to enable scheduled exports."
         private const val PROTOCOL_NO_EXPORT_FOLDER = "No export folder selected"
-        private const val PROTOCOL_HEALTH_PERMISSIONS_MISSING = "Health Connect permissions missing"
+        internal const val PROTOCOL_HEALTH_PERMISSIONS_MISSING = "Health Connect permissions missing"
         private const val PROTOCOL_NO_EXPORT_HISTORY = "No export history"
         private const val PROTOCOL_DRIVE_REQUIRES_FOREGROUND = "destination_requires_foreground:google_drive"
         private const val PROTOCOL_PROFILE_UNAVAILABLE = "profile_unavailable"

@@ -86,6 +86,9 @@
     <string name="widget_state_no_activity_data">アクティビティデータがありません</string>
     <string name="widget_state_no_heart_data">心拍データがありません</string>
     <string name="widget_state_no_sleep_data">睡眠データがありません</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="other">今週のアーカイブに%1$d日分の欠けがあります。タップして補完します。</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="other">%1$s分前に更新</item>
     </plurals>
@@ -261,6 +264,9 @@
         <item quantity="other">有効 • %1$d件の指標</item>
     </plurals>
     <string name="granular_data_title">詳細な時系列を含める</string>
+    <string name="automation_summary_access_group">オートメーションのアクセス</string>
+    <string name="automation_summary_access_title">オートメーションにヘルスサマリーの読み取りを許可</string>
+    <string name="automation_summary_access_description">Tasker、adb、またはHealth.mdにメッセージを送信できるすべてのアプリが、1日の歩数、睡眠、心拍数を読み取れるようになります。デフォルトはオフです。ファイルには何も書き込まれません。</string>
     <string name="granular_data_description">心拍数や睡眠ステージなどのタイムスタンプ付きサンプルを互換性書き出しに追加します。APIの完全なコピーが必要な場合は、Raw API Snapshotを使用してください。</string>
     <string name="detail_overrides_title">カテゴリ別の詳細</string>
     <string name="detail_overrides_description">カテゴリごとにデフォルトを上書きします。「概要」は日ごとの合計のみを保持し、日次サマリーは変わりません。</string>
@@ -750,6 +756,9 @@
     <string name="onboarding_note_sample_title_lead">ノートは</string>
     <string name="onboarding_note_sample_title_accent">このように表示されます</string>
     <string name="onboarding_note_sample_no_data">サンプルデータです。実際のノートにはHealth Connectの記録が使われます。</string>
+    <string name="onboarding_note_no_data_help">過去7日間の健康記録がまだありません。ウォッチまたは健康アプリでHealth Connectとの同期をオンにしてから、もう一度確認してください。</string>
+    <string name="onboarding_note_check_again">もう一度確認</string>
+    <string name="onboarding_note_connect_guide">接続方法</string>
     <string name="onboarding_note_sample_no_access">サンプルデータです。Health Connectを接続すると、自分のノートを確認できます。</string>
     <string name="onboarding_note_sample_badge">サンプル</string>
     <string name="onboarding_note_chart_sleep">睡眠</string>
@@ -770,6 +779,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$sから%2$sまでを含みます。</string>
     <string name="onboarding_note_free">最初の書き出しは無料で、過去7日間が含まれます。</string>
+    <string name="onboarding_note_free_setup">これらのノートの保存は無料です。設定後にもう1回無料で書き出せます。</string>
     <string name="onboarding_note_finish">設定を完了</string>
     <string name="onboarding_note_finish_fine">書き込むデータができるまで、無料書き出しは使用されません。</string>
     <string name="onboarding_note_choose_folder">保存先のフォルダを選択</string>
@@ -874,6 +884,8 @@
     <string name="health_subfolder_label">健康データ用サブフォルダ</string>
     <string name="folder_organization_label">自動フォルダ</string>
     <string name="folder_structure_template_label">カスタムフォルダテンプレート</string>
+    <string name="format_folders_title">フォーマットフォルダ</string>
+    <string name="format_folders_description">日付フォルダの前に、各フォーマットを専用フォルダ（Markdown、Bases、JSON、CSV）に入れます。既存のプラグインやショートカットが動き続けるよう、初期設定ではオフです。</string>
     <string name="path_preview_label">パスのプレビュー</string>
     <string name="frontmatter_customization_title">frontmatterフィールド</string>
     <string name="frontmatter_customization_subtitle">フィールドの名前を変更し、YAML値を追加し、frontmatterに入れるフィールドを選択します。</string>

@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Ei käytössä</string>
     <string name="section_individual_tracking">Yksittäisten merkintöjen seuranta</string>
     <string name="granular_data_title">Sisällytä yksityiskohtaiset aikasarjat</string>
+    <string name="automation_summary_access_group">Automaatioiden käyttöoikeus</string>
+    <string name="automation_summary_access_title">Salli automaatioiden lukea terveysyhteenvetoja</string>
+    <string name="automation_summary_access_description">Taskerin, adb:n tai minkä tahansa sovelluksen, joka voi lähettää viestejä Health.md:lle, sallitaan lukea päivän askeleet, uni ja syke. Oletuksena pois päältä; mitään ei kirjoiteta tiedostoon.</string>
     <string name="granular_data_description">Lisää aikaleimatut näytteet, kuten syke ja unen vaiheet, yhteensopivuusvienteihin. Täydellistä API-kopiota varten käytä Raw API Snapshotia.</string>
     <string name="detail_overrides_title">Tarkkuus kategorioittain</string>
     <string name="detail_overrides_description">Ohita oletus yksittäisille kategorioille. Yhteenveto säilyttää vain päiväsummat; päiväyhteenvedot eivät koskaan muutu.</string>
@@ -725,6 +728,9 @@
     <string name="onboarding_note_sample_title_lead">Tältä</string>
     <string name="onboarding_note_sample_title_accent">muistiinpano näyttää</string>
     <string name="onboarding_note_sample_no_data">Esimerkkitietoja. Oikeat muistiinpanot käyttävät Health Connect -tietojasi.</string>
+    <string name="onboarding_note_no_data_help">Viimeisiltä 7 päivältä ei ole vielä terveystietoja. Ota Health Connect -synkronointi käyttöön kello- tai terveyssovelluksessasi ja tarkista uudelleen.</string>
+    <string name="onboarding_note_check_again">Tarkista uudelleen</string>
+    <string name="onboarding_note_connect_guide">Näin yhdistät</string>
     <string name="onboarding_note_sample_no_access">Esimerkkitietoja. Yhdistä Health Connect nähdäksesi omat muistiinpanosi.</string>
     <string name="onboarding_note_sample_badge">Esimerkki</string>
     <string name="onboarding_note_chart_sleep">Uni</string>
@@ -739,6 +745,7 @@
     <string name="onboarding_note_view_rendered">Näytä muotoiltu muistiinpano</string>
     <string name="onboarding_note_range">Sisältää ajanjakson %1$s–%2$s.</string>
     <string name="onboarding_note_free">Ensimmäinen vientisi on ilmainen ja sisältää viimeiset 7 päivää.</string>
+    <string name="onboarding_note_free_setup">Näiden muistiinpanojen tallennus on ilmaista, ja saat asennuksen jälkeen vielä yhden ilmaisen viennin.</string>
     <string name="onboarding_note_finish">Viimeistele asennus</string>
     <string name="onboarding_note_finish_fine">Ilmainen vientisi pysyy käyttämättä, kunnes kirjoitettavaa dataa on.</string>
     <string name="onboarding_note_choose_folder">Valitse tallennuskansio</string>

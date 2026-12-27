@@ -105,7 +105,7 @@ Choose Health.md when you want per-day files in a folder or [Obsidian vault](/bl
 2. **Open the real output.** Open the file in your folder, or check your endpoint's log, for the expected date.
 3. **Check the content.** Look at units, dates and missing metrics. A notification or a "next run" label isn't proof that data was written, and a saved file isn't proof of complete source capture.
 
-Once a file looks right, our [Google Sheets guide](/blog/apple-health-to-google-sheets/) shows how to import daily CSVs and append new days.
+Once a file looks right, our [Google Sheets guide](/blog/apple-health-to-google-sheets/) shows how to import daily CSVs and append new days. To turn scheduled CSV files into a workbook, see the [Apple Health to Excel guide](/blog/apple-health-to-excel/).
 
 Ready? Try one completed day by hand, then turn on a daily schedule: [Health.md on the App Store](https://apps.apple.com/us/app/health-md/id6757763969).
 
@@ -137,6 +137,6 @@ iOS treats the time as a target, and a locked iPhone blocks Health reads. Unlock
 
 ### Does Health.md upload my data?
 
-Folder exports are written only to the folder you choose. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; see the retention section of the [privacy policy](/privacy-policy.html#retention).
+Folder exports are written only to the folder you choose. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#cloud).
 
 Using a WHOOP? See [how to export WHOOP data and get daily files](/blog/export-whoop-data/): WHOOP has no scheduled export, but what it shares to Apple Health can be scheduled here.

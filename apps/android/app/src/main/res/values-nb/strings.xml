@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Deaktivert</string>
     <string name="section_individual_tracking">Sporing av enkeltoppføringer</string>
     <string name="granular_data_title">Ta med detaljerte tidsserier</string>
+    <string name="automation_summary_access_group">Tilgang for automatiseringer</string>
+    <string name="automation_summary_access_title">La automatiseringer lese helsesammendrag</string>
+    <string name="automation_summary_access_description">Lar Tasker, adb eller en hvilken som helst app som kan sende meldinger til Health.md, lese skritt, søvn og puls for en dag. Av som standard; ingenting skrives til en fil.</string>
     <string name="granular_data_description">Legg til prøver med tidsstempel, for eksempel puls og søvnfaser, i kompatibilitetseksporter. Bruk Raw API Snapshot for en komplett API-kopi.</string>
     <string name="detail_overrides_title">Detaljer per kategori</string>
     <string name="detail_overrides_description">Overstyr standarden for enkeltkategorier. Sammendrag beholder bare dagssummer, og daglige sammendrag endres aldri.</string>
@@ -725,6 +728,9 @@
     <string name="onboarding_note_sample_title_lead">Slik ser et</string>
     <string name="onboarding_note_sample_title_accent">notat ut</string>
     <string name="onboarding_note_sample_no_data">Eksempeldata. Ekte notater bruker dine Health Connect-poster.</string>
+    <string name="onboarding_note_no_data_help">Det finnes ingen helsedata fra de siste 7 dagene ennå. Slå på synkronisering med Health Connect i klokke- eller helseappen din, og sjekk igjen.</string>
+    <string name="onboarding_note_check_again">Sjekk igjen</string>
+    <string name="onboarding_note_connect_guide">Slik kobler du til</string>
     <string name="onboarding_note_sample_no_access">Eksempeldata. Koble til Health Connect for å se dine egne notater.</string>
     <string name="onboarding_note_sample_badge">Eksempel</string>
     <string name="onboarding_note_chart_sleep">Søvn</string>
@@ -739,6 +745,7 @@
     <string name="onboarding_note_view_rendered">Vis formatert notat</string>
     <string name="onboarding_note_range">Inkluderer %1$s til og med %2$s.</string>
     <string name="onboarding_note_free">Den første eksporten din er gratis og inkluderer de siste 7 dagene.</string>
+    <string name="onboarding_note_free_setup">Det er gratis å lagre disse notatene, og du får én gratis eksport til etter oppsettet.</string>
     <string name="onboarding_note_finish">Fullfør oppsettet</string>
     <string name="onboarding_note_finish_fine">Den gratis eksporten din forblir ubrukt til det finnes data å skrive.</string>
     <string name="onboarding_note_choose_folder">Velg en mappe å lagre i</string>

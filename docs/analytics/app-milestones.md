@@ -76,6 +76,9 @@ The rule is the website's (healthmd.app privacy policy, "Website analytics"):
 - The macOS app, watchOS app, widgets, Shortcuts, the CLI and the Direct protocol send nothing.
 - **Debug, e2e/UI-test and test-mode builds** never send to production: they log the batch instead. QA asserts on that
   log or on the local queue, not on server counts.
+- **Google's Android test devices** (Firebase Test Lab, which also runs Play's pre-launch report on every upload) only
+  log too, detected by the `firebase.test.lab` system setting. Builds up to 3.5.10 did send, so Android counts for a
+  version around its upload date can include test devices.
 
 ## Delivery
 

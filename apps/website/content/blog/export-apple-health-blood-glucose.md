@@ -96,7 +96,7 @@ CSV opens directly in Excel or Google Sheets: see [Apple Health to Excel](/blog/
 
 ## Privacy
 
-Files go to the folder you choose, and the core export needs no Health.md account. A folder synced by iCloud Drive or another provider is then governed by that provider. See [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/). Health.md Cloud is a separate, opt-in, single-owner pilot that is not generally available, and the local folder workflow above does not use it.
+Files go to the folder you choose, and the core export needs no Health.md account. A folder synced by iCloud Drive or another provider is then governed by that provider. See [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/). The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 
