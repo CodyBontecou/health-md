@@ -864,7 +864,9 @@
         "apps/apple/HealthMdTests/Wake/ClinicSyncDoorbellManagerTests.swift",
         "apps/wake/src/delegated-sync.test.ts",
         "apps/licensing/test/daily-connection.test.mjs",
-        "apps/website/test/clinic-join-page.test.mjs"
+        "apps/website/test/clinic-join-page.test.mjs",
+        "apps/licensing/test/clinic-host.test.mjs",
+        "apps/licensing/test/clinic-web-token.test.mjs"
       ],
       "documentation": [
         "apps/licensing/README.md"
@@ -890,15 +892,23 @@
         },
         {
           "path": "packages/contracts/clinic-sponsorship/v1/policy-fixtures.json",
-          "sha256": "0b5771bb3a706d706874933a8f57572f1894643fa1fbde39775f8222cb3abe14",
-          "provenance": "Synthetic revision-2 signed clinic policy vectors from an ephemeral P-256 key (generate-policy-fixtures.mjs); fictional clinic identifiers, no private signing key or patient data.",
+          "sha256": "61b892d45b3f48c568a3b14679e1fdc30d23360179234ba14e32fed2aaf21fac",
+          "provenance": "Synthetic revision-3 signed clinic policy vectors from an ephemeral P-256 key (generate-policy-fixtures.mjs); fictional clinic identifiers, no private signing key or patient data.",
           "mirrors": []
         },
         {
           "path": "packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json",
-          "sha256": "097a5d26f1c7ced6e06b00e8314a2b79dfe157ca1daca7124fecaaf770f36659",
-          "provenance": "Deterministic revision-2 consent digests of synthetic policy content (generate-policy-digest-fixtures.mjs); no keys or patient data.",
+          "sha256": "5ec4d648d6be23e1f6f9b19eaa63dddcb9bcd3440722b9c4dc1b51a3a939536d",
+          "provenance": "Deterministic revision-3 consent digests of synthetic policy content and request keys of made-up invitation codes (generate-policy-digest-fixtures.mjs); no patient data.",
           "mirrors": []
+        },
+        {
+          "path": "packages/contracts/clinic-sponsorship/v1/data-types.json",
+          "sha256": "a5198a99b0278ce2f3dbe327258d2a29bbc999dd3b6eb52b804c0f996cfb2f46",
+          "provenance": "Data types a clinic may ask for, generated from the shared metric registry (generate-data-types.mjs).",
+          "mirrors": [
+            "apps/licensing/clinic-web/data-types.json"
+          ]
         }
       ]
     },

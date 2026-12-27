@@ -31,7 +31,7 @@ try {
     maintenanceFailed=event.maintenanceFailed;process.stdout.write(JSON.stringify(event)+'\n');
   }});
   await runtime.start();
-  const ingress=createFlyIngress({...configuration,backendPort:configuration.publicPort,operationalHealth:()=>{
+  const ingress=createFlyIngress({...configuration,backendPort:configuration.publicPort,clinicBackendPort:configuration.clinicPort,operationalHealth:()=>{
     const disk=statfsSync('/data');service.db.prepare('SELECT 1').get();
     return !maintenanceFailed&&Date.now()-lastBackup<7200000&&disk.bavail*disk.bsize>134217728;
   }});
