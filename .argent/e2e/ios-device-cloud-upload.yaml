@@ -1,0 +1,74 @@
+# Real-device check: Health.md (4.90.x family beta) sends a day to Health.md Cloud (cloud.healthmd.app).
+# Prerequisites: the owner's iPhone with the family beta installed from TestFlight, unlocked, UI automation
+#   allowed; an automation whose output is Health.md Cloud, already connected (signed in) to the owner's account.
+# Side effects: sends the owner's real data for "yesterday" (plus any unsent history days) to production
+#   Health.md Cloud. Sending a day again is safe: the cloud keeps the newest version of each day.
+#   No health values are read or asserted.
+# Run: argent e2e run ios-device-cloud-upload --platform ios --device "$(myphone id)"
+version: 3
+requires:
+  platform: ios
+steps:
+  - launch: com.codybontecou.obsidianhealth
+  - when:
+      visible:
+        id: whatsNew.continue
+    steps:
+      - await:
+          idle: true
+      - tap:
+          id: whatsNew.continue
+      - await:
+          hidden:
+            id: whatsNew.continue
+  - await:
+      visible:
+        id: glass.tab.automations
+  - tap:
+      id: glass.tab.automations
+  - await:
+      visible:
+        id: glass.automations
+  - tap:
+      text: Health.md Cloud as records
+      id: glass.automation.card
+  - tap:
+      id: glass.automation.output
+  - assert:
+      visible:
+        text: Connected
+        id: glass.output.myselfmd.account
+  - tap:
+      id: BackButton
+  - await:
+      visible:
+        id: glass.automation.recentRuns
+  - tap:
+      text: Run now
+      role: button
+      index: 0
+  - assert:
+      visible:
+        text: Health.md Cloud
+        id: glass.exportNow.destination
+  - tap:
+      id: glass.exportNow.confirm
+  - await:
+      visible:
+        text: ago
+        id: glass.automation.run.0
+      timeout: 900000
+  - assert:
+      hidden:
+        text: didn’t send
+        id: glass.automation.run.0
+shutdown:
+  - when:
+      visible:
+        id: BackButton
+    steps:
+      - tap:
+          id: BackButton
+      - await:
+          visible:
+            id: glass.automations
