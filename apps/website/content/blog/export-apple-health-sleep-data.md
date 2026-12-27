@@ -187,7 +187,7 @@ On Android, use the [Health Connect export guide](/health-connect-export/). Heal
 
 This folder workflow reads authorized Apple Health data on the iPhone and writes to the destination you select. It requires no Health.md account and creates no Health.md server copy by default. Your selected file or sync provider governs its copy.
 
-The separate, optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup and no automatic device sync; this folder workflow does not upload to it. See the [privacy policy](/privacy-policy.html#retention) for retention, deletion, and storage limits.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#retention) for retention, deletion, and storage limits.
 
 For the native archive route, see [the short answer](#the-short-answer) and the [Apple Health export guide](/apple-health-export/).
 

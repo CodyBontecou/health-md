@@ -40,7 +40,12 @@ play_http_error() {
 [[ -n "$token" || ( -n "$key" && -r "$key" ) ]] \
   || fail 'PLAY_ACCESS_TOKEN or a readable PLAY_CONSOLE_KEY_PATH is required'
 play_phone_assert_version_code "$version_code" || exit 1
-[[ "$track" == internal ]] || fail 'the release workflow may upload only to the internal track'
+# Internal is the release workflows' track. "Family beta" is the closed testing track that only
+# android-family-beta.yml uploads to (owner ruling 2026-12-26); production stays promotion-only.
+case "$track" in
+  internal|'Family beta') ;;
+  *) fail "track must be internal or \"Family beta\", not: $track" ;;
+esac
 [[ "$confirmation" == "$expected_confirmation" ]] || fail "set CONFIRM_PLAY_PHONE_UPLOAD=$expected_confirmation"
 [[ -f "$aab" ]] || fail "phone AAB is missing: $aab"
 [[ -s "$release_notes" ]] || fail "release notes are missing: $release_notes"
@@ -102,7 +107,7 @@ track_contains_code() {
 
 # A rerun after a lost workflow response must not consume or re-upload a versionCode. Reconcile the
 # exact immutable code first. The initial workflow's retained pre-mutation intent binds its AAB hash.
-encoded_track=${track//:/%3A}
+encoded_track=$(jq -rn --arg track "$track" '$track | @uri')
 set +e
 preflight_http=$(curl --fail-with-body --retry 2 --retry-all-errors --max-time 30 -sS \
   "${auth[@]}" "$api/tracks/$encoded_track/releases" -o "$work/track-before.json" \

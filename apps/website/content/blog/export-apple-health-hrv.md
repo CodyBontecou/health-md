@@ -107,6 +107,6 @@ This guide describes exported records and calculations. It does not turn an HRV 
 
 The core local folder workflow requires no Health.md account and creates no Health.md server copy by default. A synced folder, recipient service, online spreadsheet, or AI upload follows that provider's storage and privacy rules. Detailed records can contain exact timestamps and source information; inspect the file before sharing it.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 For a non-synced destination and backup checks, follow [export health data without the cloud](/blog/export-health-data-without-the-cloud/). For exact CSV row contracts, return to [Apple Health to CSV](/apple-health-to-csv/). For Android, use the [Health Connect guide](/health-connect-export/) and its documented metric semantics rather than assuming its HRV definitions and reducers are identical to Apple's SDNN path.

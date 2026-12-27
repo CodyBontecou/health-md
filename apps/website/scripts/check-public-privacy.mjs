@@ -4,9 +4,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sanitizeHtml from 'sanitize-html';
-import { defaultLocale, localeFor, publishedLocales } from '../i18n/locales.mjs';
+import { defaultLocale, publishedLocales } from '../i18n/locales.mjs';
 import { routePath } from '../i18n/routes.mjs';
-import { hasCatalog, loadCatalog } from './build-localized-pages.mjs';
+import { loadCatalog } from './build-localized-pages.mjs';
 import { renderLocalizedSitemap } from './build-localized-sitemap.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,7 +18,7 @@ export const publicPrivacyPages = [
   'health-connect-export/index.html',
 ];
 
-// These global promises contradict the optional retained-export pilot. A
+// These global promises contradict optional Health.md Cloud. A
 // statement scoped to the default/local path should say so explicitly.
 const absoluteClaims = [
   /Health\.md\s+never\s+(?:stores?|retains?|keeps?)\s+(?:your\s+)?health\s+data/i,
@@ -40,54 +40,60 @@ const absoluteClaims = [
   /✓\s+(?:no Health\.md health-data cloud|keine Health\.md-Cloud für Gesundheitsdaten|sin nube de datos de salud de Health\.md|aucun cloud de données de santé Health\.md|nessun cloud di dati sanitari di Health\.md|geen Health\.md-cloud voor gezondheidsgegevens|sem nuvem de dados de saúde do Health\.md|Health\.mdのヘルスデータクラウドなし|Health\.md 건강 데이터 클라우드 없음|无 Health\.md 健康数据云端)/i,
 ];
 
-// Meaning-level checks for the reviewed authored disclosures in every language:
-// one owner, intentional uploads only, no public signup, no automatic device sync.
-export const pilotBoundaryPatterns = {
-  en: [/single-owner/i, /intentionally (?:uploaded|sent)/i, /no public signup/i, /no automatic device sync/i],
-  de: [/nur für einen Eigentümer/i, /bewusst (?:hochgeladen|gesendet)/i, /keine öffentliche Registrierung/i, /keine automatische Gerätesynchronisierung/i],
-  es: [/un único propietario/i, /(?:enviadas|cargadas) (?:de forma )?intencionalmente/i, /no (?:hay|ofrece) registro público/i, /(?:no hay|ni) sincronización automática de dispositivos/i],
-  fr: [/un seul propriétaire/i, /(?:envoyés|téléversés) volontairement/i, /pas d’inscription publique/i, /(?:pas de|ni de) synchronisation automatique des appareils/i],
-  it: [/un solo proprietario/i, /(?:inviate|caricate) intenzionalmente/i, /nessuna registrazione pubblica/i, /(?:nessuna|né) sincronizzazione automatica dei dispositivi/i],
-  nl: [/één eigenaar/i, /bewust (?:geüploade|verstuurde)/i, /geen openbare registratie/i, /(?:geen|of) automatische apparaatsynchronisatie/i],
-  'pt-br': [/um único proprietário/i, /(?:enviadas|carregadas) intencionalmente/i, /não há cadastro público/i, /(?:não há|nem) sincronização automática de dispositivos/i],
-  ja: [/単一所有者/, /意図的に(?:アップロード|送信)した/, /一般公開の登録はありません/, /デバイスの自動同期(?:も|は)ありません/],
-  ko: [/단일 소유자/, /의도적으로 업로드한/, /공개 가입은 없/, /기기 자동 동기화(?:도|는) 없/],
-  'zh-hans': [/单一所有者/, /主动上传的/, /不开放公众注册/, /不自动同步设备/],
-  // Landing-only locales: reviewed against the home-page trust copy; the device-sync pattern joins them when their docs ship.
-  tr: [/tek sahipli/i, /bilerek yüklenen/i, /herkese açık kayıt yoktur/i],
-  uk: [/для одного власника/i, /навмисно завантажені/i, /публічної реєстрації немає/i],
-  ur: [/واحد مالک/, /جان بوجھ کر اپ لوڈ کی گئی/, /کوئی عوامی سائن اپ نہیں/],
-  vi: [/một chủ sở hữu/i, /chủ động tải lên/i, /không có đăng ký công khai/i],
-  'zh-hant': [/單一擁有者/, /刻意上傳的/, /不開放公開註冊/],
-  ar: [/لمالك واحد/, /المرفوعة عمدًا/, /لا يوجد تسجيل عام/],
-  bn: [/একক-মালিকের/, /ইচ্ছাকৃতভাবে আপলোড করা/, /কোনো পাবলিক সাইনআপ নেই/],
-  da: [/for én ejer/i, /bevidst uploadede/i, /ingen offentlig tilmelding/i],
-  fi: [/yhden omistajan/i, /tarkoituksella ladatut/i, /ei julkista rekisteröitymistä/i],
-  he: [/לבעלים יחיד/, /שהועלו בכוונה/, /אין הרשמה פומבית/],
-  hi: [/सिंगल-ओनर/, /जानबूझकर अपलोड किए गए/, /कोई सार्वजनिक साइनअप नहीं/],
-  hu: [/egytulajdonosos/i, /szándékosan feltöltött/i, /nincs nyilvános regisztráció/i],
-  id: [/untuk satu pemilik/i, /sengaja diunggah/i, /tanpa pendaftaran publik/i],
-  nb: [/for én eier/i, /bevisst har lastet opp/i, /ingen offentlig registrering/i],
-  pl: [/dla jednego właściciela/i, /celowo przesłane/i, /bez publicznej rejestracji/i],
-  ru: [/для одного владельца/i, /намеренно загруженные/i, /публичной регистрации нет/i],
-  sv: [/för en enda ägare/i, /medvetet laddat upp/i, /ingen öppen registrering/i],
-  ta: [/ஒற்றை உரிமையாளர்/, /நோக்கத்துடன் பதிவேற்றிய/, /பொதுப் பதிவு இல்லை/],
-  th: [/เจ้าของคนเดียว/, /ตั้งใจอัปโหลด/, /ไม่เปิดให้สมัครสาธารณะ/],
-};
+// Health.md Cloud is an opt-in beta (privacy-policy.html#cloud, 2026-12-27). A page that
+// discloses it names "Health.md Cloud" and says it is a beta, in the reader's language.
+export const cloudBetaPatterns = [
+  /Health\.md Cloud/,
+  /beta|bêta|bèta|béta|ベータ|베타|测试版|測試版|бета|بیٹا|تجريبي|বেটা|בטא|बीटा|பீட்டா|เบต้า/i,
+];
 
-// A pending locale without its catalog serves the English copy, so the English
-// review patterns apply. Once its translation lands, reviewed patterns for that
-// language must be added above before the privacy gate passes.
-export async function privacyReviewLocale(code) {
-  return localeFor(code).pendingTranslation && !(await hasCatalog(code)) ? defaultLocale : code;
+// The retired single-owner pilot's promises (one owner, no public signup), in every language
+// they were published in. Health.md Cloud takes sign-ins from anyone, so no public page may
+// still make them.
+export const retiredPilotClaims = [
+  /single-owner/i, /owner-operated cloud pilot/i, /no public signup/i, /Cloud pilot/i, /unbacked/i,
+  /nur für einen Eigentümer/i, /keine öffentliche Registrierung/i,
+  /un único propietario/i, /no (?:hay|ofrece) registro público/i,
+  /un seul propriétaire/i, /pas d’inscription publique/i,
+  /un solo proprietario/i, /nessuna registrazione pubblica/i,
+  /één eigenaar/i, /geen openbare registratie/i,
+  /um único proprietário/i, /não há cadastro público/i,
+  /単一所有者/, /一般公開の登録はありません/,
+  /단일 소유자/, /공개 가입은 없/,
+  /单一所有者/, /不开放公众注册/,
+  /tek sahipli/i, /herkese açık kayıt yoktur/i,
+  /для одного власника/i, /публічної реєстрації немає/i,
+  /واحد مالک/, /کوئی عوامی سائن اپ نہیں/,
+  /một chủ sở hữu/i, /không có đăng ký công khai/i,
+  /單一擁有者/, /不開放公開註冊/,
+  /لمالك واحد/, /لا يوجد تسجيل عام/,
+  /একক-মালিকের/, /কোনো পাবলিক সাইনআপ নেই/,
+  /for én ejer/i, /ingen offentlig tilmelding/i,
+  /yhden omistajan/i, /ei julkista rekisteröitymistä/i,
+  /לבעלים יחיד/, /אין הרשמה פומבית/,
+  /सिंगल-ओनर/, /कोई सार्वजनिक साइनअप नहीं/,
+  /egytulajdonosos/i, /nincs nyilvános regisztráció/i,
+  /untuk satu pemilik/i, /tanpa pendaftaran publik/i,
+  /for én eier/i, /ingen offentlig registrering/i,
+  /dla jednego właściciela/i, /bez publicznej rejestracji/i,
+  /для одного владельца/i, /публичной регистрации нет/i,
+  /för en enda ägare/i, /ingen öppen registrering/i,
+  /ஒற்றை உரிமையாளர்/, /பொதுப் பதிவு இல்லை/,
+  /เจ้าของคนเดียว/, /ไม่เปิดให้สมัครสาธารณะ/,
+];
+
+export function assertNoRetiredPilot(copy, label) {
+  const text = textContent(copy);
+  for (const pattern of retiredPilotClaims) {
+    assert.doesNotMatch(text, pattern, `${label}: still describes the retired single-owner cloud pilot (${pattern})`);
+  }
 }
 
-export function assertPilotBoundaries(copy, locale, label, { deviceSync = true } = {}) {
-  const patterns = pilotBoundaryPatterns[locale];
-  assert.ok(patterns, `Missing privacy review patterns for ${locale}`);
-  for (const pattern of deviceSync ? patterns : patterns.slice(0, 3)) {
-    assert.match(textContent(copy), pattern, `${label}: missing localized pilot boundary ${pattern}`);
+export function assertCloudBoundaries(copy, label) {
+  for (const pattern of cloudBetaPatterns) {
+    assert.match(textContent(copy), pattern, `${label}: missing Health.md Cloud beta disclosure ${pattern}`);
   }
+  assertNoRetiredPilot(copy, label);
 }
 
 export function textContent(html) {
@@ -109,6 +115,7 @@ export function assertPublicPrivacyCopy(html, label) {
   for (const pattern of absoluteClaims) {
     assert.doesNotMatch(copy, pattern, `${label}: unqualified no-cloud promise`);
   }
+  assertNoRetiredPilot(copy, label);
 
   const visibleFaqs = new Map([...body.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>\s*<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
     .map(([, question, answer]) => [textContent(question), textContent(answer)]));
@@ -150,9 +157,9 @@ export async function checkBuiltPublicPrivacy(outputRoot) {
     const updated = source.match(/^updated: "([^"]+)"$/m)[1].slice(0, 10);
     assert.equal(dates.get(`https://healthmd.app/blog/${slug}/`), updated, `${slug}: stale built blog revision date`);
     const file = path.join('blog', slug, 'index.html');
-    assertPilotBoundaries(await read(file), defaultLocale, file);
+    assertCloudBoundaries(await read(file), file);
   }
-  for (const file of publicPrivacyPages) assertPilotBoundaries(await read(file), defaultLocale, file);
+  for (const file of publicPrivacyPages) assertCloudBoundaries(await read(file), file);
   for (const locale of publishedLocales('landing')) {
     const { code } = locale;
     const route = routePath('home', code).replace(/^\//, '');
@@ -163,25 +170,25 @@ export async function checkBuiltPublicPrivacy(outputRoot) {
     for (const key of ['trust', 'agentLede', 'meta.description']) {
       assert.ok(html.includes(catalog.landing.static[key]), `${file}: missing localized ${key} disclosure`);
     }
-    assertPilotBoundaries(html, await privacyReviewLocale(code), file, { deviceSync: false });
+    assertCloudBoundaries(html, file);
     for (const slug of locale.surfaces.docs ? ['android', 'guides/platform-features'] : []) {
       const guide = path.join(route, 'docs', slug, 'index.html');
       const copy = await read(guide);
-      assertPilotBoundaries(copy, code, guide);
+      assertCloudBoundaries(copy, guide);
       assert.ok(copy.includes('href="/privacy-policy.html"'), `${guide}: missing canonical privacy policy link`);
       const markdown = guide.replace(/index\.html$/, 'index.md');
-      assertPilotBoundaries(await read(markdown), code, markdown);
+      assertCloudBoundaries(await read(markdown), markdown);
     }
   }
   const cliIndex = await read('docs/cli/llms.txt');
-  assertPilotBoundaries(cliIndex, defaultLocale, 'docs/cli/llms.txt');
+  assertCloudBoundaries(cliIndex, 'docs/cli/llms.txt');
   assert.equal(cliIndex, await fs.readFile(path.join(ROOT, 'docs-src/agent-docs/cli-llms.txt'), 'utf8'),
     'Built CLI agent index differs from its canonical authored source');
   const pages = await publicFiles(outputRoot);
   for (const file of pages) assertPublicPrivacyCopy(await read(file), file);
   assert.equal(publishedLocales('legal').map(({ code }) => code).join(','), defaultLocale,
-    'Pilot-era legal translations require human review before publication');
-  console.log(`Public privacy copy and FAQ parity audited on all ${pages.length} built HTML/text/Markdown pages; pilot boundaries verified in every landing/Android/platform locale.`);
+    'Legal translations require human review before publication');
+  console.log(`Public privacy copy and FAQ parity audited on all ${pages.length} built HTML/text/Markdown pages; Health.md Cloud beta disclosure verified in every landing/Android/platform locale.`);
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
