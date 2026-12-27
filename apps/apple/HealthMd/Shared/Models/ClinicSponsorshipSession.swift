@@ -24,17 +24,32 @@ struct ClinicSponsorshipRecord: Codable, Equatable {
     var graceEndsAtMilliseconds: Int64?
     /// The patient closed the ended notice; the grace (if any) continues.
     var endedNoticeDismissed: Bool?
+    /// A redeem or refresh reply carried a policy (revision 2), even one that did not verify.
+    /// Revision-2 clinics send only through the managed profile.
+    var policyOffered: Bool?
+    /// Canonical endpoints of every clinic grant this phone accepted. Kept after access ends or
+    /// the patient leaves, so a send to one never falls back to personal access.
+    var clinicEndpoints: [String]?
 }
 
 struct ClinicPendingEnrollment: Codable, Equatable {
     let invitationCode: String
     let enrollmentSecret: String
+    /// The previewed policy the patient agreed to (S5). Redeem sends the version; the redeemed
+    /// policy must have the same content digest and endpoint host, or no consent is recorded.
+    var expectedPolicyVersion: Int? = nil
+    var expectedPolicyDigest: String? = nil
+    var expectedEndpointHost: String? = nil
 }
 
 enum ClinicSponsorshipError: Error {
     case invalidGrant
     case inactive
     case invalidCredential
+    /// The policy the patient agreed to is no longer the applied one.
+    case policyChanged
+    /// Already a member of a clinic: leave it before joining another (S9).
+    case alreadyMember
 }
 
 /// Serialized by its native owner. Storage failures never become a fresh identity or new access.
@@ -66,6 +81,8 @@ final class ClinicSponsorshipSession {
     var clinicName: String? { record.clinicName }
     var pendingEnrollment: ClinicPendingEnrollment? { record.pendingEnrollment }
     var lastSentMilliseconds: Int64? { record.lastSentMilliseconds }
+    var policyOffered: Bool { record.policyOffered == true }
+    var clinicEndpoints: [String] { record.clinicEndpoints ?? [] }
     var ended: (clinicName: String, atMilliseconds: Int64, noticeDismissed: Bool)? {
         guard let name = record.endedClinicName, let at = record.endedAtMilliseconds else { return nil }
         return (name, at, record.endedNoticeDismissed == true)
@@ -89,13 +106,23 @@ final class ClinicSponsorshipSession {
         return effective < end ? end : nil
     }
 
-    func beginEnrollment(code: String) throws -> ClinicPendingEnrollment {
+    func beginEnrollment(code: String, expectedPolicy: ClinicPolicy? = nil,
+                         expectedEndpointHost: String? = nil) throws -> ClinicPendingEnrollment {
         guard code.range(of: #"^[A-Za-z0-9_-]{32,128}$"#, options: .regularExpression) != nil else {
             throw ClinicSponsorshipError.invalidCredential
         }
         if let pending = record.pendingEnrollment {
             guard pending.invitationCode == code else { throw ClinicSponsorshipError.invalidCredential }
-            return pending
+            // A new agreement (a policy reviewed again) replaces what the saved enrollment expects.
+            guard let expectedPolicy, pending.expectedPolicyDigest != expectedPolicy.contentDigest
+                    || pending.expectedPolicyVersion != expectedPolicy.policyVersion else { return pending }
+            var changed = pending
+            changed.expectedPolicyVersion = expectedPolicy.policyVersion
+            changed.expectedPolicyDigest = expectedPolicy.contentDigest
+            changed.expectedEndpointHost = expectedEndpointHost
+            var updated = record; updated.pendingEnrollment = changed
+            try replace(updated)
+            return changed
         }
         var bytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
@@ -103,7 +130,9 @@ final class ClinicSponsorshipSession {
         }
         let secret = Data(bytes).base64EncodedString().replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        let pending = ClinicPendingEnrollment(invitationCode: code, enrollmentSecret: secret)
+        let pending = ClinicPendingEnrollment(invitationCode: code, enrollmentSecret: secret,
+            expectedPolicyVersion: expectedPolicy?.policyVersion, expectedPolicyDigest: expectedPolicy?.contentDigest,
+            expectedEndpointHost: expectedEndpointHost)
         var updated = record; updated.pendingEnrollment = pending
         try replace(updated) // Must succeed before the manager starts any network request.
         return pending
@@ -164,6 +193,11 @@ final class ClinicSponsorshipSession {
            policyVerifier.verify(policyToken, boundTo: ClinicPolicyBinding(verified)) != nil {
             updated.policyToken = policyToken
         }
+        if policyToken != nil { updated.policyOffered = true }
+        if let endpoint = ClinicExportAuthorization.canonicalClinicEndpoint(verified.endpoint),
+           !(updated.clinicEndpoints ?? []).contains(endpoint) {
+            updated.clinicEndpoints = Array(((updated.clinicEndpoints ?? []) + [endpoint]).suffix(16))
+        }
         updated.endedClinicName = nil; updated.endedAtMilliseconds = nil
         updated.graceEndsAtMilliseconds = nil; updated.endedNoticeDismissed = nil
         if old.map(binding) != binding(verified) {
@@ -173,21 +207,38 @@ final class ClinicSponsorshipSession {
         try replace(updated)
     }
 
-    func setSharingAuthorized(_ authorized: Bool) throws {
+    /// Records (or withdraws) sharing consent, bound to the grant and the applied policy's
+    /// content. `agreedPolicyDigest`, when given, must be the applied policy's digest: the
+    /// patient agrees to what they saw, never to a policy that changed in between.
+    func setSharingAuthorized(_ authorized: Bool, agreedPolicyDigest: String? = nil) throws {
         var updated = record
         if authorized {
             guard let grant = try grant() else { throw ClinicSponsorshipError.inactive }
-            updated.consentBinding = binding(grant)
+            let applied = try policy()
+            if let agreedPolicyDigest, applied?.contentDigest != agreedPolicyDigest {
+                throw ClinicSponsorshipError.policyChanged
+            }
+            updated.consentBinding = consentBinding(grant, policy: applied)
         } else { updated.consentBinding = nil }
         try replace(updated)
     }
 
+    /// True while stored consent matches the current grant and the applied policy's content.
+    func sharingAuthorized() throws -> Bool {
+        guard let grant = try grant() else { return false }
+        return record.consentBinding == consentBinding(grant, policy: try policy())
+    }
+
+    /// Sharing is authorized only with consent bound to this grant and the applied policy's
+    /// content. A revision-2 clinic without an applied policy is paused: nothing is sent.
     func authorize(endpoint: String) throws -> ClinicExportDecision {
         let grant = try grant()
+        let applied = try policy()
+        let consented = grant.map { record.consentBinding == consentBinding($0, policy: applied) } ?? false
         return ClinicExportAuthorization.decide(independentAccess: false, grant: grant,
             request: ClinicExportRequest(isDirectClinicDelivery: true, clinicID: grant?.clinicID,
                 destinationID: grant?.destinationID, policyVersion: grant?.policyVersion, endpoint: endpoint,
-                sharingAuthorized: grant.map { record.consentBinding == binding($0) } ?? false),
+                sharingAuthorized: consented && (record.policyOffered != true || applied != nil)),
             nowMilliseconds: try now())
     }
 
@@ -218,6 +269,7 @@ final class ClinicSponsorshipSession {
         let learned = max(clock(), record.highestObservedMilliseconds)
         var cleared = ClinicSponsorshipRecord(installationID: installationID,
             highestObservedMilliseconds: learned)
+        cleared.clinicEndpoints = record.clinicEndpoints
         if endedByClinic, let name = record.clinicName {
             cleared.endedClinicName = name
             cleared.endedAtMilliseconds = learned
@@ -239,6 +291,10 @@ final class ClinicSponsorshipSession {
             updated.graceEndsAtMilliseconds = nil; updated.endedNoticeDismissed = nil
         }
         try replace(updated)
+    }
+
+    private func consentBinding(_ grant: ClinicExportGrant, policy: ClinicPolicy?) -> String {
+        binding(grant) + (policy.map { "p\($0.contentDigest)" } ?? "")
     }
 
     private func binding(_ grant: ClinicExportGrant) -> String {

@@ -43,6 +43,7 @@ final class PurchaseManager: ObservableObject {
     var freeExportsRemaining: Int { 0 }
     var canExportFree: Bool { true }
     var canExport: Bool { true }
+    var hasPaidAccess: Bool { true }
     func canExport(jobID: UUID) -> Bool { true }
     func consumeCancelPrompt() { cancelPrompt = nil }
     func applyRenewingSubscription(_ productID: String?, afterPurchase: Bool = false) {}
@@ -335,12 +336,20 @@ final class PurchaseManager: ObservableObject {
         do { return try keychain.readStringOrThrow(key: setupExportClosedKey) == nil } catch { return false }
     }
 
-    /// True when the user may perform an export (unlocked or within free quota).
+    /// The 14-day clinic-paid grace after a clinic ended it (S7): paid access for the person's own
+    /// destinations only. Clinic-bound sends are decided by the clinic alone and never use it.
+    var clinicGraceAccess: () -> Bool = { ClinicSponsorshipManager.shared.isInClinicGrace }
+
+    /// Paid access: a purchase, or the clinic-paid grace period.
+    var hasPaidAccess: Bool { isUnlocked || clinicGraceAccess() }
+
+    /// True when the user may perform an export (unlocked, clinic grace, or within free quota).
     var canExport: Bool {
         if TestMode.isUITesting {
-            return TestMode.purchaseUnlocked || freeExportsUsed < Self.freeExportLimit
+            return TestMode.purchaseUnlocked || freeExportsUsed < Self.freeExportLimit || clinicGraceAccess()
         }
         return canExportFree || (isUnlocked && (activeEntitlementExpiration.map { $0 > Date() } ?? true))
+            || clinicGraceAccess()
     }
 
     /// Durable jobs use the same allowance at admission, including resume.

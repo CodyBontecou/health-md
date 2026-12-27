@@ -196,6 +196,9 @@ class SchedulingManager: ObservableObject {
     @MainActor @Published private(set) var incrementalStatusRevision = 0
     @MainActor private var activeProfileRequests: [UUID: PendingExportRequest] = [:]
     @MainActor @Published private(set) var pendingRecoveryProfileIDs: Set<UUID> = []
+    private static let clinicSendRefusedMessage = String(localized: "Clinic sharing is off, so nothing was sent.")
+    /// S1 seam: is a scheduled send for this profile and endpoint clinic-bound?
+    private let clinicBoundSend: @MainActor (UUID?, String?) -> Bool
     private static let apiRecoveryDestinationChangedMessage = String(
         localized: "The original API recovery destination cannot be verified. Discard Pending Recovery, or disable and re-enable the legacy schedule, before exporting to the current endpoint.",
         comment: "Fail-closed scheduled API recovery after a destination or credential change"
@@ -306,8 +309,10 @@ class SchedulingManager: ObservableObject {
         scheduledProfileDestinationAdopter: (@MainActor (ExportProfile?) -> Void)? = nil,
         isSharedSetupV2ProfileBlocked: (@MainActor (UUID) -> Bool)? = nil,
         scheduledAPIDestinationResolver: (@MainActor (ExportProfile?) -> APIExportDestinationSnapshot?)? = nil,
-        incrementalScheduledExport: IncrementalScheduledExportRuntime? = nil
+        incrementalScheduledExport: IncrementalScheduledExportRuntime? = nil,
+        clinicBoundSend: (@MainActor (UUID?, String?) -> Bool)? = nil
     ) {
+        self.clinicBoundSend = clinicBoundSend ?? { ClinicManagedProfile.isClinicBound(profileID: $0, endpoint: $1) }
         self.incrementalScheduledExport = incrementalScheduledExport ?? (TestMode.isUnitTesting
             ? .unavailableForTests()
             : IncrementalScheduledExportRuntime())
@@ -1797,7 +1802,8 @@ class SchedulingManager: ObservableObject {
                 originalCalendarTimeZoneIdentifier: originalCalendarTimeZoneIdentifier,
                 quotaJobID: quotaJobID, notificationOperationID: notificationOperationID,
                 resolvedAPIDestination: resolvedAPIDestination,
-                googleDriveDestinationSnapshot: googleDriveDestinationSnapshot)
+                googleDriveDestinationSnapshot: googleDriveDestinationSnapshot,
+                profileID: pending?.profileID)
         }
         if let (id, authority, binding) = coverageCheckpoint, let pending {
             do {
@@ -1824,7 +1830,8 @@ class SchedulingManager: ObservableObject {
         originalCalendarTimeZoneIdentifier: String?, quotaJobID: UUID?,
         notificationOperationID: UUID?,
         resolvedAPIDestination: APIExportDestinationSnapshot?,
-        googleDriveDestinationSnapshot: GoogleDriveDestinationSnapshot?
+        googleDriveDestinationSnapshot: GoogleDriveDestinationSnapshot?,
+        profileID: UUID? = nil
     ) async -> ExportOrchestrator.ExportResult {
         var diagnosticFields: [DiagnosticField: DiagnosticValue] = [.dayCount: .integer(Int64(dates.count))]
         if let quotaJobID { diagnosticFields[.operationId] = .text(quotaJobID.uuidString.lowercased()) }
@@ -1835,9 +1842,26 @@ class SchedulingManager: ObservableObject {
             return blockedResult
         }
 
-        let clinicAllowed = if let endpoint = resolvedAPIDestination?.endpointURL.absoluteString {
-            await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint)
-        } else { false }
+        // S1: a clinic-bound send (the managed profile, or any clinic endpoint) needs the clinic's
+        // grant, consent and sharing, whatever the person bought. Refused: no request at all, and
+        // the profile's schedule pauses. It never runs as a personal export.
+        let endpoint = resolvedAPIDestination?.endpointURL.absoluteString
+        let clinicBound = target == .apiEndpoint
+            && clinicBoundSend(profileID, endpoint)
+        let clinicAllowed: Bool
+        if clinicBound {
+            clinicAllowed = if let endpoint { await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint) }
+                else { false }
+            guard clinicAllowed else {
+                if let profileID { scheduledEntryStore.update(profileID: profileID) { $0.isEnabled = false } }
+                diagnosticFields[.reason] = .text("failure")
+                logger.notice("Scheduled clinic export refused — clinic access, consent or sharing missing")
+                return scheduledFailureResult(dates: dates, reason: .unknown,
+                    message: Self.clinicSendRefusedMessage, wasCancelled: true)
+            }
+        } else {
+            clinicAllowed = false
+        }
         let access: ScheduledExportAccessDecision = clinicAllowed
             ? .allowed : await scheduledExportQuotaAccess(quotaJobID)
         switch access {

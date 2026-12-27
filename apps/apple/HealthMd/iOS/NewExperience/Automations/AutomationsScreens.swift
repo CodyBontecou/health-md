@@ -7,12 +7,14 @@ struct AutomationFacts {
     let coordinator: ExportProfileCoordinator
     /// Scheduled runs need paid access. Without it a schedule never runs, so the
     /// status must not promise a next run.
-    var hasPaidAccess: Bool = PurchaseManager.shared.isUnlocked
+    var hasPaidAccess: Bool = PurchaseManager.shared.hasPaidAccess
 
-    /// A clinic's managed profile runs on the clinic's access, not the patient's plan.
+    /// A clinic's managed profile runs on the clinic's access alone, never the patient's plan (S1).
     private func runsWithoutPlan(_ profile: ExportProfile) -> Bool {
-        hasPaidAccess || (ClinicAccessFeature.isEnabled && ClinicManagedProfile.isManaged(profile.id)
-            && ClinicSponsorshipManager.shared.status.active)
+        if ClinicManagedProfile.isManaged(profile.id) {
+            return ClinicSponsorshipManager.shared.status.managedProfileMaySend
+        }
+        return hasPaidAccess
     }
 
     func entry(_ profile: ExportProfile) -> ScheduledExportEntry? {
@@ -346,7 +348,7 @@ struct AutomationsScreen: View {
     }
 
     private var facts: AutomationFacts {
-        AutomationFacts(coordinator: coordinator, hasPaidAccess: purchaseManager.isUnlocked)
+        AutomationFacts(coordinator: coordinator, hasPaidAccess: purchaseManager.hasPaidAccess)
     }
 
     private func consumeCreationRequest() {
@@ -528,7 +530,7 @@ struct AutomationsScreen: View {
                                 .overlay(alignment: .topTrailing) { enabledSwitch(profile) }
                             }
                             // Outside the link so the button keeps its own tap and accessibility element.
-                            if !purchaseManager.isUnlocked && !isClinicManaged(profile) { accessStrip(profile) }
+                            if !purchaseManager.hasPaidAccess && !isClinicManaged(profile) { accessStrip(profile) }
                         }
                     }
                 }

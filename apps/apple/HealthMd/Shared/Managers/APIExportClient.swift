@@ -106,11 +106,18 @@ struct APIExportClient {
         self.maximumResponseBytes = max(1, maximumResponseBytes)
     }
 
+    /// `managed` is true for every clinic-bound endpoint (S1), allowed or not: such a send uses
+    /// only the clinic credential and never follows redirects.
     @MainActor
     private static func productionClinicContext(_ endpoint: URL) -> (managed: Bool, authorization: String?) {
-        let clinic = ClinicSponsorshipManager.shared
-        return (clinic.authorizeCached(endpoint: endpoint.absoluteString).isAllowed,
-                clinic.uploadAuthorization(endpoint: endpoint.absoluteString))
+        clinicContext(endpoint, clinic: .shared)
+    }
+
+    @MainActor
+    static func clinicContext(_ endpoint: URL, clinic: ClinicSponsorshipManager) -> (managed: Bool, authorization: String?) {
+        let value = endpoint.absoluteString
+        return (clinic.isClinicEndpoint(value) || clinic.authorizeCached(endpoint: value).isAllowed,
+                clinic.uploadAuthorization(endpoint: value))
     }
 
     @MainActor
@@ -123,11 +130,23 @@ struct APIExportClient {
         return destination.authorizationHeaderValue.map { ["Authorization": $0] } ?? [:]
     }
 
+    /// A clinic-bound endpoint is decided by the clinic alone (S1): an active verified grant,
+    /// consent and sharing on, whatever the person has purchased. Never personal access.
     @MainActor
     private static func productionAuthorization(_ endpoint: URL) async -> ClinicExportDecision {
-        await PurchaseManager.shared.refreshStatus()
-        if PurchaseManager.shared.canExport { return .allowedPersonal }
-        let clinic = ClinicSponsorshipManager.shared
+        await authorization(endpoint, clinic: .shared) {
+            await PurchaseManager.shared.refreshStatus()
+            return PurchaseManager.shared.canExport
+        }
+    }
+
+    @MainActor
+    static func authorization(_ endpoint: URL, clinic: ClinicSponsorshipManager,
+                              personalAccess: @MainActor () async -> Bool) async -> ClinicExportDecision {
+        if clinic.isClinicEndpoint(endpoint.absoluteString) {
+            return await clinic.authorizeClinicSend(endpoint: endpoint.absoluteString)
+        }
+        if await personalAccess() { return .allowedPersonal }
         await clinic.refresh()
         return clinic.authorizeCached(endpoint: endpoint.absoluteString)
     }
@@ -232,6 +251,8 @@ struct APIExportClient {
         guard access.isAllowed else { throw APIExportClientError.accessDenied }
         let clinic = clinicContext(destination.endpointURL)
         let managedClinic = clinic.managed
+        // S1: a clinic-bound send goes out only as an allowed clinic delivery, never personally.
+        guard !managedClinic || access == .allowedClinicDestination else { throw APIExportClientError.accessDenied }
         let loader = access == .allowedClinicDestination || managedClinic ? clinicResponseLoader : responseLoader
 
         var request = URLRequest(url: destination.endpointURL)
@@ -307,6 +328,8 @@ struct APIExportClient {
         guard access.isAllowed else { throw APIExportClientError.accessDenied }
         let clinic = clinicContext(destination.endpointURL)
         let managedClinic = clinic.managed
+        // S1: a clinic-bound send goes out only as an allowed clinic delivery, never personally.
+        guard !managedClinic || access == .allowedClinicDestination else { throw APIExportClientError.accessDenied }
         let loader = access == .allowedClinicDestination || managedClinic ? clinicResponseLoader : responseLoader
 
         try payloadArtifact.validateIntegrity()

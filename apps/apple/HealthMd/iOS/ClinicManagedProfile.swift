@@ -2,19 +2,6 @@
 
 import Foundation
 
-extension ClinicPolicyDataType {
-    /// The metric category the managed profile enables for this type.
-    var appleCategoryID: String {
-        switch self {
-        case .sleep: return HealthMetricCategory.sleep.rawValue
-        case .heartRate, .heartRateVariability: return HealthMetricCategory.heart.rawValue
-        case .steps: return HealthMetricCategory.activity.rawValue
-        case .workouts: return HealthMetricCategory.workouts.rawValue
-        case .bodyMass: return HealthMetricCategory.bodyMeasurements.rawValue
-        }
-    }
-}
-
 /// The one managed clinic export profile (daily-connection.md, "What the phone does").
 ///
 /// It is derived from the verified clinic status, never from patient input: API endpoint = the
@@ -63,12 +50,18 @@ enum ClinicManagedProfile {
     @discardableResult
     static func reconcile(status: ClinicSponsorshipStatus, coordinator: ExportProfileCoordinator,
                           settings: AdvancedExportSettings, defaults: UserDefaults = .standard) -> Bool {
+        if !status.storageUnavailable { guardStatus = status }
         let store = coordinator.profileStore
         let existing = profileID(defaults: defaults).flatMap { store.profile(id: $0) }
         guard status.active, let endpoint = status.endpoint, let name = status.clinicName else {
             guard let existing else {
-                defaults.removeObject(forKey: profileIDKey)
+                if !status.hasMembership { defaults.removeObject(forKey: profileIDKey) }
                 return false
+            }
+            // A membership whose grant expired (offline, say) is paused, not removed: the next
+            // refresh resumes it. Only the end of the membership removes the profile.
+            if status.hasMembership || status.storageUnavailable {
+                return coordinator.scheduledEntryStore.update(profileID: existing.id) { $0.isEnabled = false }
             }
             return remove(existing, coordinator: coordinator, defaults: defaults)
         }
@@ -77,7 +70,7 @@ enum ClinicManagedProfile {
             guard let existing else { return false }
             return coordinator.scheduledEntryStore.update(profileID: existing.id) { $0.isEnabled = false }
         }
-        let fingerprint = "\(policy.clinicID)|\(policy.destinationID)|\(policy.policyVersion)|\(endpoint)"
+        let fingerprint = "\(policy.clinicID)|\(policy.destinationID)|\(policy.policyVersion)|\(policy.contentDigest)|\(endpoint)"
         let policyChanged = defaults.string(forKey: policyFingerprintKey) != fingerprint
         guard let endpointID = coordinator.importAPIEndpointSelection(
             name: name, endpointURLString: endpoint, bearerToken: nil) else { return false }
@@ -90,10 +83,10 @@ enum ClinicManagedProfile {
             selection.enabledMetricIDs = (!policy.patientMayChange || policyChanged || kept.isEmpty) ? allowed : kept
             selection.enabledCategoryIDs = Set(policy.data.map(\.appleCategoryID))
             selection.nativeDetailMetricIDs = []
-            snapshot.exportFormats = [.json]
-            if selection != snapshot.metricSelection || existing.settings.exportFormats != [.json]
-                || existing.apiEndpointID != endpointID || existing.target != .apiEndpoint {
-                snapshot.setMetricSelection(selection)
+            snapshot.setMetricSelection(selection)
+            // Nothing beyond the policy, and none of the patient's own extras (S4).
+            snapshot = policy.restrict(snapshot) ?? snapshot
+            if snapshot != existing.settings || existing.apiEndpointID != endpointID || existing.target != .apiEndpoint {
                 _ = coordinator.updateProfile(id: existing.id, name: existing.name, target: .apiEndpoint,
                     folderVaultID: nil, apiEndpointID: endpointID, settings: snapshot)
             }
@@ -103,11 +96,10 @@ enum ClinicManagedProfile {
         }
 
         var snapshot = ExportSettingsSnapshot.from(settings)
-        snapshot.exportFormats = [.json]
-        snapshot.dailyNoteInjection.enabled = false
-        snapshot.detailPolicy = .summary
         snapshot.setMetricSelection(MetricSelectionSnapshot(enabledMetricIDs: allowed,
             enabledCategoryIDs: Set(policy.data.map(\.appleCategoryID))))
+        // The managed profile never inherits the patient's advanced settings beyond the policy (S4).
+        snapshot = policy.restrict(snapshot) ?? snapshot
         let previousActive = store.activeProfileID
         guard let created = coordinator.createProfile(name: uniqueName(name, in: store), target: .apiEndpoint,
             apiEndpointID: endpointID, settings: snapshot) else { return false }
@@ -118,6 +110,84 @@ enum ClinicManagedProfile {
         return upsertSchedule(profileID: created.id, policy: policy, enabled: status.sharingAuthorized,
             resetTime: true, coordinator: coordinator)
     }
+
+    // MARK: - Outside views (S1, S2, S8)
+
+    /// True when a send for this profile and endpoint is clinic-bound (S1): the managed profile,
+    /// or any clinic endpoint. Such a send needs the clinic's grant, consent and sharing on.
+    static func isClinicBound(profileID: UUID?, endpoint: String?, defaults: UserDefaults = .standard) -> Bool {
+        if let profileID, isManaged(profileID, defaults: defaults) { return true }
+        return endpoint.map { ClinicSponsorshipManager.shared.isClinicEndpoint($0) } ?? false
+    }
+
+    /// The managed profile follows every clinic status change from the manager, also in a
+    /// background launch with no view (S2). Uses plain stores: no coordinator, no UI.
+    /// - Access ended or the patient left: pause it, clear its clinic endpoint (even when it is the
+    ///   only profile), drop its pending recovery, and turn refresh requests off.
+    /// - Sharing off or no applied policy: pause it. All clear again: resume it.
+    /// The foreground reconcile (`reconcile`) still creates, updates and finally removes it.
+    static func applyOutsideViews(_ status: ClinicSponsorshipStatus) {
+        guardStatus = status
+        let changed = applyOutsideViews(status, defaults: .standard, profiles: ExportProfileStore(),
+            entries: ScheduledExportEntryStore(), destinations: ProfileDestinationStore())
+        let ended = !status.active && !status.hasMembership
+        guard changed || ended, !TestMode.isUnitTesting else { return }
+        // Deferred: the manager may publish while SchedulingManager itself is starting.
+        Task { @MainActor in
+            if ended, let id = profileID() {
+                try? SchedulingManager.shared.discardPendingRecovery(profileID: id)
+            }
+            if changed, !TestMode.suppressesRuntimeServices { SchedulingManager.shared.refreshScheduledAutomation() }
+            await ClinicSyncDoorbellManager.shared.reconcile()
+        }
+    }
+
+    /// Store-only part of `applyOutsideViews`; returns true when a schedule or binding changed.
+    @discardableResult
+    static func applyOutsideViews(_ status: ClinicSponsorshipStatus, defaults: UserDefaults,
+                                  profiles: ExportProfileStore, entries: ScheduledExportEntryStore,
+                                  destinations: ProfileDestinationStore) -> Bool {
+        guard let id = profileID(defaults: defaults), let profile = profiles.profile(id: id) else { return false }
+        var changed = false
+        let maySend = status.managedProfileMaySend
+        if let entry = entries.entry(profileID: id), entry.isEnabled != maySend {
+            // Resume only while the profile still points at the clinic's current endpoint.
+            let pointsAtClinic = destinations.apiEndpoint(id: profile.apiEndpointID).map {
+                ClinicExportAuthorization.canonicalClinicEndpoint($0.endpointURLString)
+                    == status.endpoint.flatMap(ClinicExportAuthorization.canonicalClinicEndpoint)
+            } ?? false
+            if !maySend || pointsAtClinic {
+                changed = entries.update(profileID: id) { $0.isEnabled = maySend } || changed
+            }
+        }
+        if !status.active && !status.hasMembership, let endpointID = profile.apiEndpointID,
+           destinations.apiEndpoint(id: endpointID) != nil {
+            // Clear the clinic endpoint. The binding stays and now resolves to nothing, which
+            // fails closed: a missing bound endpoint never falls back to another URL.
+            destinations.deleteAPIEndpoint(id: endpointID)
+            changed = true
+        }
+        return changed
+    }
+
+    /// Below-the-UI lock (S8): the managed profile's schedule may be turned on only while the
+    /// clinic allows sending, and its settings never carry anything outside the policy.
+    /// The guards read the last status the manager applied (never `ClinicSponsorshipManager.shared`,
+    /// which may still be initializing when its first status is applied).
+    static func installStoreGuards() {
+        ScheduledExportEntryStore.enableGuard = { profileID in
+            guard isManaged(profileID) else { return true }
+            return guardStatus?.managedProfileMaySend == true
+        }
+        ExportProfileStore.settingsGuard = { profileID, settings in
+            guard isManaged(profileID) else { return settings }
+            guard let policy = guardStatus?.policy else { return nil }
+            return policy.restrict(settings)
+        }
+    }
+
+    /// The clinic status the store guards decide on; nil until the manager applied one.
+    private(set) static var guardStatus: ClinicSponsorshipStatus?
 
     /// Patient choices on an editable managed profile: types off (never added) and the time.
     static func setTypes(_ types: [ClinicPolicyDataType], policy: ClinicPolicy,

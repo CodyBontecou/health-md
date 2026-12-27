@@ -29,6 +29,13 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         static let noPolicy = "uitest-nopolicy-00000000000000000000"
         /// Editable policy with a return link ("Back to Example Clinic").
         static let returnLink = "uitest-ok-return-00000000000000000000"
+        /// The clinic changes its policy after the preview: the preview shows version 1, the
+        /// service now has version 2 (steps added) and answers redeem with `409 policy_changed`
+        /// unless the phone agreed to version 2.
+        static let changing = "uitest-ok-changing-000000000000000000"
+        /// An older service that ignores `expectedPolicyVersion`: redeem succeeds with version-1
+        /// content that differs from the preview (steps added, same version).
+        static let silentChange = "uitest-ok-silent-0000000000000000000"
     }
 
     static let returnURL = "https://portal.clinic.example/patients"
@@ -39,6 +46,8 @@ final class ClinicTestLicensing: ClinicLicensingServing {
     private var redeemedCodes: [String: String] = [:] // code -> installation
     private var membershipCode: String?
     private var pendingFailuresRemaining = 1
+    /// `changing`: the clinic saved version 2 after the first preview.
+    private var changingPreviews = 0
     /// `ended` scenario: the next refresh is denied, as when the clinic stops sponsoring.
     var deniesNextRefresh = false
 
@@ -58,14 +67,24 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         if code.hasPrefix("uitest-expired") { throw ClinicLicensingError.inactive }
         if code.hasPrefix("uitest-offline") { throw ClinicLicensingError.unavailable }
         guard code.hasPrefix("uitest-") else { throw ClinicLicensingError.inactive }
+        var version = 1
+        if code == Code.changing {
+            changingPreviews += 1
+            version = changingPreviews > 1 ? 2 : 1
+        }
         return ClinicInvitationPreview(clinicName: Self.clinicName,
             endpointHost: URL(string: Self.endpoint)?.host,
             expiresAtMilliseconds: Self.nowMilliseconds() + 20 * 3_600_000,
-            policy: code.hasPrefix("uitest-nopolicy") ? nil : policy(for: code))
+            policy: code.hasPrefix("uitest-nopolicy") ? nil : policy(for: code, version: version, changed: version == 2))
     }
 
-    func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
+    func redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply {
         try await Task.sleep(for: .milliseconds(1500)) // long enough to see "Connecting"
+        // The service's current policy for `changing` is version 2 (contract: 409 on a mismatch).
+        if code == Code.changing, let expectedPolicyVersion, expectedPolicyVersion != 2 {
+            throw ClinicLicensingError.policyChanged
+        }
         if code.hasPrefix("uitest-used") { throw ClinicLicensingError.inactive }
         if code.hasPrefix("uitest-pending"), pendingFailuresRemaining > 0 {
             pendingFailuresRemaining -= 1
@@ -88,27 +107,32 @@ final class ClinicTestLicensing: ClinicLicensingServing {
 
     private func reply(installationID: String, refreshToken: String?) -> ClinicLicensingReply {
         let code = membershipCode ?? Code.editable
-        return ClinicLicensingReply(grant: grant(installationID: installationID), clinicName: Self.clinicName,
-            sponsorshipID: "uitest-sponsorship", refreshToken: refreshToken,
-            policy: code.hasPrefix("uitest-nopolicy") ? nil : policy(for: code))
+        let version = code == Code.changing ? 2 : 1
+        return ClinicLicensingReply(grant: grant(installationID: installationID, policyVersion: version),
+            clinicName: Self.clinicName, sponsorshipID: "uitest-sponsorship", refreshToken: refreshToken,
+            policy: code.hasPrefix("uitest-nopolicy") ? nil
+                : policy(for: code, version: version, changed: code == Code.changing || code == Code.silentChange))
     }
 
-    private func grant(installationID: String) -> String {
+    private func grant(installationID: String, policyVersion: Int) -> String {
         let now = Self.nowMilliseconds()
         return sign("v1", [
             "issuer": Self.issuer, "audience": "healthmd-clinic-access", "installationID": installationID,
             "sponsorshipID": "uitest-sponsorship", "clinicID": "example-clinic", "destinationID": "primary",
-            "policyVersion": 1, "endpoint": Self.endpoint,
+            "policyVersion": policyVersion, "endpoint": Self.endpoint,
             "issuedAtMilliseconds": now - 1_000, "expiresAtMilliseconds": now + 6 * 86_400_000,
         ])
     }
 
-    private func policy(for code: String) -> String {
+    /// `changed`: the clinic's later setup, which adds body mass to what is sent.
+    private func policy(for code: String, version: Int = 1, changed: Bool = false) -> String {
         let locked = code.hasPrefix("uitest-ok-locked")
+        var data = ["sleep", "heart_rate", "heart_rate_variability", "steps", "workouts"]
+        if changed { data.append("body_mass") }
         var claims: [String: Any] = [
             "issuer": Self.issuer, "audience": ClinicPolicyVerifier.audience,
-            "clinicID": "example-clinic", "destinationID": "primary", "policyVersion": 1,
-            "data": ["sleep", "heart_rate", "heart_rate_variability", "steps", "workouts"],
+            "clinicID": "example-clinic", "destinationID": "primary", "policyVersion": version,
+            "data": data,
             "sendAt": "07:00", "patientMayChange": !locked, "refreshRequests": true, "locale": "en",
         ]
         if code.hasPrefix("uitest-ok-return") { claims["returnURL"] = Self.returnURL }
@@ -133,17 +157,21 @@ final class ClinicTestLicensing: ClinicLicensingServing {
 
     /// Puts the real manager into the requested state through its real enrollment path.
     func seed(_ manager: ClinicSponsorshipManager) async {
+        let code: String
         switch TestMode.clinicScenario {
-        case "joined", "editable", "sharing-off", "ended":
-            _ = await manager.join(code: Code.editable)
-        case "locked":
-            _ = await manager.join(code: Code.locked)
-        case "no-policy":
-            _ = await manager.join(code: Code.noPolicy)
-        case "pending":
-            _ = await manager.join(code: Code.pending) // first redeem fails: Almost connected
-        default:
-            return
+        case "joined", "editable", "sharing-off", "ended": code = Code.editable
+        case "locked": code = Code.locked
+        case "no-policy": code = Code.noPolicy
+        case "pending": code = Code.pending // first redeem fails: Almost connected
+        default: return
+        }
+        // The real path: preview, then agree to exactly the previewed policy.
+        if case .ready(let preview) = await manager.preview(code: code) {
+            if preview.policy == nil {
+                try? await manager.enroll(code: code)
+            } else {
+                _ = await manager.join(preview)
+            }
         }
         if TestMode.clinicScenario == "sharing-off" { try? manager.setSharingAuthorized(false) }
         if ["joined", "editable", "locked", "sharing-off", "ended"].contains(TestMode.clinicScenario ?? ""),

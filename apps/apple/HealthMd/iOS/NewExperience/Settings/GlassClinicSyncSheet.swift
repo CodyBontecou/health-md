@@ -89,6 +89,10 @@ struct ClinicRootPresentation: ViewModifier {
             .background {
                 Color.clear.sheet(item: $sync.run) { _ in GlassClinicSyncSheet().glassTheme() }
             }
+            .alert(String(localized: "Clinic connections aren’t available in this version yet."),
+                   isPresented: $router.showsUnavailable) {
+                Button(String(localized: "OK"), role: .cancel) {}
+            }
     }
 }
 #endif
