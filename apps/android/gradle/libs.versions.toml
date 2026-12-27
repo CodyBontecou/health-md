@@ -2,7 +2,7 @@
 agp = "9.5.3"
 kotlin = "2.3.0"
 composeBom = "2024.12.01"
-healthConnect = "1.2.0-alpha02"
+healthConnect = "1.2.0-alpha06"
 hilt = "2.59.2"
 hiltNavigationCompose = "1.2.0"
 hiltWork = "1.4.0"
