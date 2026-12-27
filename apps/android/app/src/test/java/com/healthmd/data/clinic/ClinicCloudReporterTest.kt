@@ -136,6 +136,56 @@ class ClinicCloudReporterTest {
         assertThat(take().body.readUtf8()).isEqualTo("""{"clinics":[]}""")
     }
 
+    @Test fun lapsedGrantWhileStillAMemberKeepsTheEntryPaused() = runTest {
+        connect()
+        repeat(2) { server.enqueue(MockResponse().setBody("{}")) }
+        val reporter = reporter()
+        reporter.report(facts())
+        // The grant expired (no renewal yet): still a member, so not an empty list.
+        val lapsed = active().copy(active = false, policy = null)
+        reporter.report(facts(lapsed))
+        take()
+        val paused = take().body.readUtf8()
+        assertThat(paused).contains("\"clinic_id\":\"clinic_example\"")
+        assertThat(paused).contains("\"sharing\":\"paused\"")
+        assertThat(paused).contains("\"fresh_data_on_request\":false")
+        assertThat(paused).contains("\"grace_ends_on\":null")
+        // Renewed: on again, same joined_on.
+        server.enqueue(MockResponse().setBody("{}"))
+        reporter.report(facts())
+        assertThat(take().body.readUtf8()).contains("\"sharing\":\"on\"")
+    }
+
+    @Test fun leavingSendsTheEmptyListOnceEvenIfTheLastReportFailed() = runTest {
+        connect()
+        server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AT_START))
+        server.enqueue(MockResponse().setBody("{}"))
+        val reporter = reporter()
+        assertThat(reporter.report(facts())).isFalse()
+        // Left before the retry: nothing was stored, the empty list still goes once.
+        assertThat(reporter.report(facts(ClinicSponsorshipStatus(configured = true)))).isTrue()
+        assertThat(reporter.report(facts(ClinicSponsorshipStatus(configured = true)))).isTrue()
+        assertThat(server.requestCount).isEqualTo(2)
+        take()
+        assertThat(take().body.readUtf8()).isEqualTo("""{"clinics":[]}""")
+    }
+
+    @Test fun joinedOnStaysWhenTheManagedProfileIsRecreatedAndResetsForANewClinic() = runTest {
+        connect()
+        repeat(2) { server.enqueue(MockResponse().setBody("{}")) }
+        val reporter = reporter()
+        reporter.report(facts())
+        assertThat(take().body.readUtf8()).contains("\"joined_on\":\"2026-12-01\"")
+        val recreated = ClinicCloudReportFacts(active(sharing = false), true, null,
+            Instant.parse("2026-12-20T15:00:00Z").toEpochMilli())
+        reporter.report(recreated)
+        assertThat(take().body.readUtf8()).contains("\"joined_on\":\"2026-12-01\"")
+        // Another clinic: its own joined_on.
+        server.enqueue(MockResponse().setBody("{}"))
+        reporter.report(recreated.copy(status = active().copy(clinicId = "clinic_other")))
+        assertThat(take().body.readUtf8()).contains("\"joined_on\":\"2026-12-20\"")
+    }
+
     @Test fun v1ClinicWithoutAPolicyIsNotReported() = runTest {
         connect()
         reporter().report(facts(active().copy(policy = null)))

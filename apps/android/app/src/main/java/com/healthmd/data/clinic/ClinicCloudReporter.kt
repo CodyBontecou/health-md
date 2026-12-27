@@ -20,6 +20,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -75,6 +77,8 @@ data class ClinicCloudReportState(
     val refusedBody: String? = null,
     /** The last active entry, kept to report the grace period after the clinic ends access. */
     val lastActive: ClinicCloudReportEntry? = null,
+    /** The patient left a reported clinic: the empty list is sent once, even if nothing was stored. */
+    val clearPending: Boolean = false,
 )
 
 interface ClinicCloudReportStorage {
@@ -134,12 +138,14 @@ class ClinicCloudReporter internal constructor(
             combine(facts, connections.records) { current, _ -> current }
                 .distinctUntilChanged()
                 .collect { current ->
+                    // A newer state replaces a waiting retry; a report already on the wire is
+                    // never cancelled (the next one waits for it on the mutex).
                     retry?.cancel()
                     if (!report(current)) {
                         retry = scope.launch {
                             for (wait in retryDelaysMillis) {
                                 delay(wait)
-                                if (report(current)) break
+                                if (withContext(NonCancellable) { report(current) }) break
                             }
                         }
                     }
@@ -151,9 +157,13 @@ class ClinicCloudReporter internal constructor(
     suspend fun report(facts: ClinicCloudReportFacts): Boolean = mutex.withLock {
         val state = readState()
         val entry = activeEntry(facts, state.lastActive?.takeIf { it.clinicId == facts.status.clinicId })
-        val reported = entry ?: graceEntry(facts, state.lastActive)
+        val reported = entry ?: pausedEntry(facts, state.lastActive) ?: graceEntry(facts, state.lastActive)
         val body = encode(ClinicCloudReportBody(listOfNotNull(reported)))
-        var next = state.copy(lastActive = entry ?: state.lastActive.takeIf { reported != null })
+        val left = reported == null && state.lastActive != null
+        var next = state.copy(
+            lastActive = entry ?: state.lastActive.takeIf { reported != null },
+            clearPending = state.clearPending || left,
+        )
 
         val live = liveConnections()
         val target = live.minWithOrNull(compareBy({ it.second.connectedAtMillis }, { it.first }))
@@ -172,8 +182,9 @@ class ClinicCloudReporter internal constructor(
             next = next.copy(connectionId = null, body = null)
         }
         val unchanged = next.connectionId == record.connectionId && next.body == body
-        val nothingToClear = next.connectionId == null && body == EMPTY
+        val nothingToClear = next.connectionId == null && body == EMPTY && !next.clearPending
         if (unchanged || nothingToClear || body == next.refusedBody) {
+            if (unchanged && body == EMPTY) next = next.copy(clearPending = false)
             writeState(next)
             return@withLock true
         }
@@ -181,7 +192,8 @@ class ClinicCloudReporter internal constructor(
         try {
             when (val result = api.reportClinics(body, credential)) {
                 MyselfMdClinicReportResult.Stored ->
-                    next = next.copy(connectionId = record.connectionId, body = body, refusedBody = null)
+                    next = next.copy(connectionId = record.connectionId, body = body, refusedBody = null,
+                        clearPending = next.clearPending && body != EMPTY)
                 is MyselfMdClinicReportResult.Refused -> {
                     Timber.w("Clinic cloud report refused: %s", result.message)
                     next = next.copy(refusedBody = body)
@@ -214,7 +226,9 @@ class ClinicCloudReporter internal constructor(
         val data = status.effectiveTypes.map { it.wireValue }.distinct()
         if (data.isEmpty() || data.size > 6) return null
         val sendAt = status.effectiveSendAt?.takeIf(SEND_AT::matches) ?: return null
-        val joinedOn = facts.joinedAtMillis?.let { localDate(it) } ?: previous?.joinedOn ?: localDate(now())
+        // Kept while the clinic stays the same (a re-created managed profile doesn't move it);
+        // a missing value comes from the managed profile's creation, else today.
+        val joinedOn = previous?.joinedOn ?: facts.joinedAtMillis?.let { localDate(it) } ?: localDate(now())
         return ClinicCloudReportEntry(
             clinicId = clinicId,
             clinicName = name,
@@ -228,6 +242,19 @@ class ClinicCloudReporter internal constructor(
             graceEndsOn = null,
             returnUrl = returnUrl(policy.returnURL),
         )
+    }
+
+    /**
+     * Still a member, but the grant lapsed (expired, not yet renewed or not verifiable now): the
+     * last entry stays, paused, instead of disappearing from the report.
+     */
+    internal fun pausedEntry(facts: ClinicCloudReportFacts, previous: ClinicCloudReportEntry?): ClinicCloudReportEntry? {
+        val status = facts.status
+        if (status.active || !status.hasMembership) return null
+        val last = previous?.takeIf { status.clinicId == null || it.clinicId == status.clinicId } ?: return null
+        val grace = status.grace?.takeIf { it.activeAt(now()) }
+        return last.copy(sharing = "paused", freshDataOnRequest = false,
+            graceEndsOn = grace?.let { localDate(it.endsAtMilliseconds) })
     }
 
     /** After the clinic ended access: paused, until the grace period's last day; then nothing. */
