@@ -8,6 +8,12 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.90.1] - 2026-12-27
+
+### Added
+- On Android, your automations can now get a health summary for any day, including steps, sleep, heart rate and workouts.
+- A new Automation access setting on Android lets you choose whether other apps on your device can read health summaries, and it's off until you turn it on.
+
 ## [4.1.6] - 2026-12-26
 
 ### Fixed
