@@ -37,7 +37,7 @@
         X-Content-Type-Options "nosniff"
         -Server
     }
-    @public path /v2/invitations/preview /v2/invitations/redeem /v1/sponsorship/refresh /v1/sponsorship/disconnect /healthz /readyz
+    @public path /v2/invitations/preview /v2/invitations/redeem /v1/sponsorship/refresh /v1/sponsorship/selection /v1/sponsorship/disconnect /healthz /readyz
     handle @public {
         reverse_proxy licensing:8792 {
             header_up Host {$LICENSING_DOMAIN}
@@ -69,11 +69,11 @@
     }
     @pages {
         method GET
-        path / /clinic/ /clinic/index.html /clinic/app.js /clinic/styles.css /clinic/vendor/toqr.mjs /healthz /readyz
+        path / /clinic/ /clinic/index.html /clinic/app.js /clinic/styles.css /clinic/vendor/toqr.mjs /clinic/data-types.json /clinic/c/* /healthz /readyz
     }
     @admin {
         method POST
-        path /v1/admin/clinic /v1/admin/policy /v1/admin/invitations /v1/admin/invitations/list /v1/admin/memberships /v1/admin/revoke
+        path /v1/admin/clinic /v1/admin/setup /v1/admin/request /v1/admin/invitations /v1/admin/invitations/list /v1/admin/memberships /v1/admin/revoke
     }
     handle @pages {
         import clinic_upstream
