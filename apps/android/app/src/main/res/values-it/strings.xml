@@ -100,6 +100,9 @@
     <string name="daily_note_disabled">Disattivato</string>
     <string name="section_individual_tracking">Monitoraggio voci individuali</string>
     <string name="granular_data_title">Includi serie temporali dettagliate</string>
+    <string name="automation_summary_access_group">Accesso delle automazioni</string>
+    <string name="automation_summary_access_title">Consenti alle automazioni di leggere i riepiloghi della salute</string>
+    <string name="automation_summary_access_description">Consente a Tasker, adb o a qualsiasi app in grado di inviare messaggi a Health.md di leggere passi, sonno e frequenza cardiaca di un giorno. Disattivato per impostazione predefinita; non viene scritto nulla su file.</string>
     <string name="granular_data_description">Aggiunge campioni con data e ora, come frequenza cardiaca e fasi del sonno, alle esportazioni di compatibilità. Per una copia completa dell\'API, usa Snapshot API grezzo.</string>
     <string name="detail_overrides_title">Dettaglio per categoria</string>
     <string name="detail_overrides_description">Sostituisci il valore predefinito per singole categorie. Riepilogo mantiene solo i totali giornalieri; i riepiloghi giornalieri non cambiano mai.</string>

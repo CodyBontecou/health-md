@@ -85,6 +85,6 @@ To compare apps by destination and choose a Shortcuts trigger that works on a lo
 
 Companion sensors send selected data to your Home Assistant server. Health.md folder exports save to the destination you choose and create no Health.md server copy by default. Synced folders and your own receiver have their own storage and retention rules.
 
-The separate optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it. It has no public signup or automatic device sync and is not generally available. This folder workflow does not upload to that pilot.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 Inspect detailed times, identifiers and locations before sharing files. Keep payloads and credentials out of public traces and issue reports. See [local storage choices](/blog/export-health-data-without-the-cloud/) and the [retention policy](/privacy-policy.html#retention).

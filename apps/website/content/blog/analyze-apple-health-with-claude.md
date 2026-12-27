@@ -79,7 +79,7 @@ For the **local folder export** used in this file-upload workflow, Health.md bui
 
 Review Anthropic's current [consumer model-training policy](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training) and [data-retention information](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data) before uploading. Consumer settings, safety review, feedback, and commercial account terms can affect how conversations are used or retained. A dedicated Project organizes files; it does not make an upload local or guarantee immediate deletion from every system.
 
-This guide does not use the separate opt-in, single-owner Health.md Cloud pilot. That pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. See the [Health.md privacy policy](/privacy-policy.html#retention) for that destination's boundaries.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [Health.md privacy policy](/privacy-policy.html#retention) for that destination's boundaries.
 
 
 ## Step 1: Export only the data you want to explore

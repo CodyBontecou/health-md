@@ -124,7 +124,7 @@ Other apps can write overlapping records, and WHOOP notes that duplicate workout
 
 WHOOP's account services and emailed downloads have their own data handling rules. The separate local Health.md folder workflow requires no Health.md account and creates no Health.md server copy by default. Synced folders, spreadsheets and recipients have separate storage policies.
 
-The optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup, no automatic device sync, and the pilot is not generally available. This folder workflow does not upload to it. Read the [privacy policy's retention boundaries](/privacy-policy.html#retention) before selecting a destination.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. Read the [privacy policy's retention boundaries](/privacy-policy.html#retention) before selecting a destination.
 
 ## Common questions
 

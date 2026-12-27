@@ -540,6 +540,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Include serii temporale detaliate</string>
+    <string name="automation_summary_access_group">Acces pentru automatizări</string>
+    <string name="automation_summary_access_title">Permite automatizărilor să citească rezumatele de sănătate</string>
+    <string name="automation_summary_access_description">Permite aplicației Tasker, adb sau oricărei aplicații care poate trimite mesaje către Health.md să citească pașii, somnul și ritmul cardiac dintr-o zi. Dezactivat implicit; nu se scrie nimic într-un fișier.</string>
     <string name="granular_data_description">Adaugă în exporturile de compatibilitate mostre cu marcaj temporal, precum ritmul cardiac și fazele somnului. Pentru o copie completă a datelor API, folosește Raw API Snapshot.</string>
     <string name="detail_overrides_title">Detaliu pe categorie</string>
     <string name="detail_overrides_description">Înlocuiește valoarea implicită pentru anumite categorii. Rezumat păstrează doar totalurile zilnice; rezumatele zilnice nu se schimbă niciodată.</string>
