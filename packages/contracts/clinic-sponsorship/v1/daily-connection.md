@@ -17,6 +17,8 @@ patient, and fresh data when their own app refreshes.
 | The app redeems before the patient sees anything. | The app shows a preview (clinic name and what is sent) first. Declining creates no membership. |
 | The patient picks metrics and a schedule in an export profile. | The clinic's signed **policy** sets the data, the morning time and whether the patient may change them. |
 | No clinic UI. | Clinic admins get a "Connected patients" page and a "Connection setup" page, served by the licensing service. |
+| A clinic may invite before choosing anything. | A clinic must save a policy before it can create invitations (`409 policy_required`). |
+| A clinic sync request sends only when the patient taps it (v1 "Clinic sync requests"). | **Android only:** with "Allow refresh requests" on, a request sends in the background without a tap (see [Fresh data on request](#fresh-data-on-request)). iPhone is unchanged. |
 
 ## Invitation links
 
@@ -28,12 +30,33 @@ healthmd://clinic/join?code=<invitationCode>
 `invitationCode` is the unchanged v1 single-use code (`^[A-Za-z0-9_-]{32,128}$`, valid at most
 one day). It goes in the **fragment** of the https link: browsers never send a fragment to a
 server, so the code stays out of the website's request logs and analytics. The https form is an
-iOS universal link (`/c/*` in `apple-app-site-association`) and, once the owner adds the Play
-signing fingerprint to `assetlinks.json`, an Android verified app link; apps read the code from
-the fragment. Without the app, `healthmd.app/c/` (no analytics, `no-referrer`, `no-store`) checks
-the code's shape in the browser and offers "Open in Health.md" (the custom scheme) and the stores.
+iOS universal link (`/c/*` in `apple-app-site-association`) and an Android verified app link
+(`assetlinks.json`, Play app signing key); apps read the code from the fragment. Both association
+files are served without a redirect. Without the app, or when the link opens inside a browser,
+`healthmd.app/c/` (no analytics, `no-referrer`, `no-store`) checks the code's shape in the browser
+(a malformed or cut-off code shows "This link is incomplete or damaged") and offers "Open in
+Health.md" and the stores:
+
+- **Android:** `intent://clinic/join?code=<code>#Intent;scheme=healthmd;package=com.healthmd.android;end`.
+  Pinned to the Health.md package, so no other app that claims the `healthmd` scheme receives the
+  code; without the app, Chrome opens Google Play.
+- **iPhone:** `healthmd://clinic/join?code=<code>`. A universal link to the same page would not
+  leave the browser, so the custom scheme is the only hand-off.
+
+**Remaining custom-scheme risk (iPhone, and typed codes shared outside the link):** iOS lets any
+app register `healthmd://`; if a malicious app is installed and iOS picks it, it receives the
+code. The code is single-use, expires within a day and grants nothing until redeemed with a
+phone's own installation proof. A stolen code that is redeemed first shows the patient "Link
+already used" and gives the clinic a connected handle that no patient of theirs joined; the clinic
+removes it and sends a new link. The code never carries a name or health data.
+
 Opening a link never redeems or shares by itself. A link only fills in the code and opens the
 preview.
+
+**Re-tapping a used link.** A phone that holds a stored enrollment for that same code (it agreed,
+and the redeem reply may have been lost) skips the preview and goes straight to redeem with its
+stored proof, which recovers the same membership for 24 hours (v1 recovery). It never shows "Link
+already used" for its own code. Any other phone gets `invitation_used` from the preview.
 
 ## Preview
 
@@ -48,6 +71,37 @@ preview.
 
 The preview creates no membership and records nothing about the caller. `endpointHost` is display-only (the endpoint that counts is the one in the signed grant). `policy` is the signed
 policy below; in a preview it is display-only, because no grant exists yet to bind it to.
+
+## Redeem
+
+`POST /v2/invitations/redeem` is the v1 route with one optional field added:
+
+```json
+{"invitationCode": "...", "installationID": "...", "enrollmentSecret": "...", "expectedPolicyVersion": 3}
+```
+
+`expectedPolicyVersion` is the `policyVersion` of the signed policy the patient reviewed in the
+preview. A revision-2 phone sends it whenever its preview carried a policy; phones built before
+revision 2 omit it and redeem as before. It must be an integer ≥ 1, or the request is `400`.
+
+| Reply | Meaning | Phone does |
+| --- | --- | --- |
+| `200 {"grant", "clinicName", "sponsorshipID", "policy"}` | v1 reply plus the signed policy. | Verifies grant and policy, compares the policy with the preview (below), then records consent. |
+| `409 {"error":"policy_changed", "policy"}` | The clinic saved a different policy after the preview. Nothing was created; the invitation is still unused (or, for a recovery, the membership is unchanged). `policy` is the current signed policy, display-only like a preview's. | Shows the review again with the new policy. Agreeing retries with its version. |
+
+The check applies to a first redemption and to a recovery with the same proof alike, and runs
+after every other check, so a `409` never reveals a policy to a caller who could not redeem.
+
+Even with a matching version, the phone compares the redeemed policy's content with the one it
+previewed: `data`, `sendAt`, `patientMayChange`, `refreshRequests` and the endpoint host. On any
+difference it records no consent and shows the review again. Stored consent binds the policy
+version and a digest of this content (see `policy-digest-fixtures.json`):
+
+```
+SHA-256 hex of UTF-8 {"data":[ids sorted by code point],"patientMayChange":bool,"refreshRequests":bool,"sendAt":"HH:MM"}
+```
+
+Keys in this order (sorted), no whitespace. `locale` and `returnURL` are not part of the digest.
 
 ## Signed clinic policy
 
@@ -93,14 +147,19 @@ permission only for these types.
 
 ### Policy changes
 
-A clinic admin's change to the policy increments `policyVersion`. Because the v1 sharing consent
-binds clinic, destination, policy version and endpoint, every patient is asked to agree again
-before the next send. This is existing v1 behaviour, not a new rule.
+Saving a policy whose content differs in any way increments `policyVersion`; saving identical
+content keeps it. The licensing database refuses any write that changes the stored policy
+without a higher version, so no code path can change content under an old version. Because the
+v1 sharing consent binds clinic, destination, policy version and endpoint (and, in revision 2,
+the policy digest), every patient is asked to agree again before the next send. A change made
+between a patient's preview and their redeem is caught by `expectedPolicyVersion`.
 
 ## What the phone does
 
 1. A link or typed code opens the **preview**. The patient sees the clinic name, the data, the
-   time, where it goes (the endpoint host) and that the clinic pays.
+   time, where it goes (the endpoint host), that the clinic pays, and what the clinic learns about
+   them from Health.md: a random reference and whether their phone is connected or not checking
+   in, never their name or when the phone checks in.
 2. **Agree** redeems (v2, unchanged), then, once the grant and policy verify, records sharing
    consent, creates one managed clinic export profile (API endpoint = the grant endpoint, the
    policy's data, daily at `sendAt`) and asks Health permission for those types only.
@@ -122,9 +181,17 @@ When `refreshRequests` is true, the patient is offered one switch, "Allow refres
 (off until they turn it on). On iPhone a ring shows a notification and sends only when tapped
 (v1). On Android a ring sends in the background once the switch is on. Background sending
 re-authorizes the grant and consent exactly like a tapped send, sends only the policy's data
-for yesterday and today, and shows a "Sent to <clinic>" notification. Android background
-sending is a recorded platform difference (`android_only`, currently `planned`), because iOS
-does not allow reading Health data while locked.
+for yesterday and today, and shows a "Sent to <clinic>" notification whose lock-screen version
+says only "Health.md". With `refreshRequests` false the switch is hidden and the doorbell is
+unregistered.
+
+**This is an explicit revision-2 change to v1.** The v1 rule "a ring never uploads without that
+tap; silent background execution is not part of v1" (contract.md, Clinic sync requests) no longer
+holds on Android once revision 2 ships. The owner decided it on 2026-12-26 ("Android background
+refresh"; "merge the two refresh switches into one", so the one switch both allows requests and
+allows them to send in the background). It is recorded as capability
+`account.clinic-background-refresh` (Android `planned`, Apple `unavailable`, because iOS does not
+allow reading Health data while locked); iPhone keeps v1 tap-to-send.
 
 ## Clinic admin pages
 
@@ -137,15 +204,23 @@ listener's address). Admin routes:
 | --- | --- |
 | `POST /v1/admin/clinic` | Name, endpoint host, paid-through, places, current policy. |
 | `POST /v1/admin/policy` | Replace the policy (increments `policyVersion`). |
-| `POST /v1/admin/invitations` | v1 route; the reply now adds `handle` and `link`. |
+| `POST /v1/admin/invitations` | v1 route; the reply now adds `handle` and `link`. `409 policy_required` until the clinic has saved a policy. |
 | `POST /v1/admin/invitations/list` | Open and expired invitations from the last 7 days, by handle. |
-| `POST /v1/admin/memberships` | v1 route; rows now add `handle`, `status` and `lastSeenHour`. |
+| `POST /v1/admin/memberships` | v1 route; rows now add `handle`, `status` and `endedAtMilliseconds` (start of the UTC day). |
 | `POST /v1/admin/revoke` | v1 route, unchanged. |
 
 A **handle** is a random 8-character reference (for example `K7Q2-M4XP`) shown to the clinic
 when it creates an invitation, so it can record which of its patients received it in its own
-system. Licensing never stores a patient name or a clinic-chosen label. `lastSeenHour` is the
-start of the hour of the last refresh, nothing finer, and it is deleted with the membership.
+system. Licensing never stores a patient name or a clinic-chosen label.
+
+**Clinics see no per-patient activity.** `status` is derived: `connected`, `not_checking_in` (no
+refresh for more than three days), `left` or `removed`. Licensing stores only the start of the UTC
+day of the last refresh, uses it for that status and never returns it; it is deleted with the
+membership. `link` starts with the service's configured invitation base (default
+`https://healthmd.app/c/`).
+
+**Removal is idempotent.** Removing a patient who was already removed or already left keeps the
+first end time, so the 30-day deletion of ended memberships is never pushed back.
 
 Exposing admin routes to clinics on the public ingress (so a clinic's own app can create
 invitation links) is a separate rollout decision for the owner and is not part of this
