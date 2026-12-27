@@ -92,6 +92,13 @@ class HostCoreDailyNoteTest {
             try {
                 val files = producer.produce(directory, listOf(date), settings.copy(executionEnginePin = pin,
                     executionEngineAuthorityIsFrozen = true), capture, scopedNoteVersion = 1)
+                // Daily notes only, even with no formats saved, returns the same note and nothing else.
+                val notesOnly = settings.copy(exportFormats = emptySet(),
+                    dailyNoteInjection = settings.dailyNoteInjection.copy(dailyNotesOnly = true))
+                val notesOnlyFiles = producer.produce(directory, listOf(date), notesOnly.copy(
+                    executionEnginePin = ExportEnginePinPlanner().forDirectGeneratedFiles(notesOnly, capture.zoneId),
+                    executionEngineAuthorityIsFrozen = true), capture, scopedNoteVersion = 1)
+                assertThat(notesOnlyFiles.map { it.relativePath }).containsExactly("Daily/$date.md")
                 val note = files.single { it.scopedNotePolicy != null }
                 val policy = requireNotNull(note.scopedNotePolicy)
                 assertThat(policy.createIfMissing).isFalse()
