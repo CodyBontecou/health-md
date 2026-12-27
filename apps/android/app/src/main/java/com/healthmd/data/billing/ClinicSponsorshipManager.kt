@@ -32,6 +32,13 @@ data class ClinicSponsorshipStatus(
     val hasMembership: Boolean = false,
     /** Clinic-paid app access continuing after the clinic ended it; nothing is sent. */
     val grace: ClinicGrace? = null,
+    /**
+     * The canonical endpoint the stored grant names, also once it has expired: a send there is
+     * clinic-bound and never falls back to personal access (fix spec S1).
+     */
+    val clinicEndpoint: String? = null,
+    /** The service issued a signed policy for this membership (revision 2), verified or not. */
+    val policyIssued: Boolean = false,
 ) {
     /** The clinic pays for app access now: an active sponsorship or its grace period. */
     fun clinicPaidAccessAt(nowMilliseconds: Long): Boolean = active || grace?.activeAt(nowMilliseconds) == true
@@ -139,7 +146,26 @@ class ClinicSponsorshipManager internal constructor(
             managedProfileId = current?.managedProfileId,
             ended = current?.ended,
             hasMembership = current?.refreshToken != null,
-            grace = runCatching { current?.grace() }.getOrNull())
+            grace = runCatching { current?.grace() }.getOrNull(),
+            clinicEndpoint = runCatching { current?.clinicEndpoint() }.getOrNull(),
+            policyIssued = current?.policyIssued == true)
+    }
+
+    /** A signed policy for display (a `policy_changed` reply), verified like a preview's. */
+    fun previewPolicy(token: String?): ClinicPolicy? = token?.let { configuration?.policyVerifier()?.verifyForPreview(it) }
+
+    /**
+     * Whether a clinic-bound send may go now (S1): an active verified grant for [endpoint] (the
+     * grant's own when null), recorded consent with sharing on, and for a revision-2 clinic a
+     * verified policy. Personal purchases never count. [refresh] renews the grant first.
+     */
+    suspend fun authorizeClinicBoundSend(endpoint: String?, refresh: Boolean = true): Boolean {
+        if (refresh) refresh()
+        val status = synchronized(lock) { publish(); mutableStatus.value }
+        val target = endpoint ?: status.endpoint ?: return false
+        if (!status.active || !status.sharingAuthorized) return false
+        if (status.policyIssued && dailyConnectionEnabled && status.policy == null) return false
+        return authorizeCached(target) == ClinicExportDecision.ALLOWED_CLINIC_DESTINATION
     }
 
     /**
@@ -172,11 +198,18 @@ class ClinicSponsorshipManager internal constructor(
         publish()
     }
 
-    suspend fun enroll(code: String) {
+    /**
+     * Agree on the preview: redeems [code]. [reviewed] is the policy the patient saw; its version
+     * goes with the redeem so a policy changed since the preview answers `policy_changed` (S5).
+     * Throws [ClinicAlreadyConnectedException] while a membership exists (S9).
+     */
+    suspend fun enroll(code: String, reviewed: ClinicPolicy? = null) {
         synchronized(lock) {
             recoverStorage()
             check(!disconnectPending)
-            checkNotNull(session).beginEnrollment(code)
+            val current = checkNotNull(session)
+            if (current.refreshToken != null) throw ClinicAlreadyConnectedException(current.clinicName)
+            current.beginEnrollment(code, reviewed?.policyVersion)
             ++revision
             publish()
         }
@@ -192,7 +225,7 @@ class ClinicSponsorshipManager internal constructor(
         }
         try {
             val reply = checkNotNull(client).redeem(pending.first.invitationCode, pending.second,
-                pending.first.enrollmentSecret)
+                pending.first.enrollmentSecret, pending.first.expectedPolicyVersion)
             synchronized(lock) {
                 check(pending.third == revision) { "enrollment_cancelled" }
                 session?.accept(reply.grant, pending.first.enrollmentSecret, reply.clinicName,
@@ -202,7 +235,10 @@ class ClinicSponsorshipManager internal constructor(
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             synchronized(lock) {
-                if (pending.third == revision && error is ClinicLicensingException && error.inactive) {
+                // Nothing was created for policy_changed: drop this enrollment, so no background
+                // retry redeems it; agreeing to the new policy starts a new one (S5).
+                if (pending.third == revision && error is ClinicLicensingException &&
+                    (error.inactive || error.denial == "policy_changed")) {
                     session?.cancelEnrollment(pending.first.enrollmentSecret)
                     publish()
                 }
@@ -252,8 +288,9 @@ class ClinicSponsorshipManager internal constructor(
         }
     }
 
-    fun setSharingAuthorized(authorized: Boolean) = synchronized(lock) {
-        checkNotNull(session).setSharingAuthorized(authorized)
+    /** [expectedPolicyDigest]: the digest of the policy the patient agreed to (S5). */
+    fun setSharingAuthorized(authorized: Boolean, expectedPolicyDigest: String? = null) = synchronized(lock) {
+        checkNotNull(session).setSharingAuthorized(authorized, expectedPolicyDigest)
         publish()
     }
 

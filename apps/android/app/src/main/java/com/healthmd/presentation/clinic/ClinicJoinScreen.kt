@@ -117,6 +117,10 @@ fun ClinicJoinScreen(
                 stringResource(R.string.clinic_connection_setup_body, current.clinicName),
                 primary = stringResource(R.string.clinic_connection_done) to onDone)
             ClinicJoinState.Pending -> ClinicPendingPage(onRetry = viewModel::retryPending)
+            is ClinicJoinState.LeaveFirst -> ClinicStatusPage("clinic.join.leaveFirst", ClinicIcon.INFO, ClinicTone.PLAIN,
+                stringResource(R.string.clinic_connection_leave_first_title, current.clinicName),
+                stringResource(R.string.clinic_connection_leave_first_body, current.clinicName),
+                primary = stringResource(R.string.clinic_connection_done) to onDone)
         }
     }
 }
@@ -136,6 +140,10 @@ private fun Review(state: ClinicJoinState.Review, onAgree: () -> Unit, onNotNow:
     val colors = LocalGeistColors.current
     ClinicPage("clinic.join.review") {
         ClinicHeadline(stringResource(R.string.clinic_connection_review_title, preview.clinicName), eyebrow = preview.clinicName)
+        if (state.changed) {
+            ClinicBanner(stringResource(R.string.clinic_connection_policy_changed, preview.clinicName), ClinicTone.WARN,
+                Modifier.testTag("clinic.review.changed"))
+        }
         ClinicGroup(stringResource(R.string.clinic_connection_review_group, preview.clinicName),
             stringResource(R.string.clinic_connection_review_footer), listOf(
                 { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_data), typeList(policy.data), "clinic.row.data") },

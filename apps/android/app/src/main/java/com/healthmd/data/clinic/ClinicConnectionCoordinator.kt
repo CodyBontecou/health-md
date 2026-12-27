@@ -68,7 +68,13 @@ object ClinicHealthPermissions {
  * - every status change re-derives the profile from the policy, so an edit elsewhere can never add
  *   a type or move the endpoint;
  * - sharing off pauses it; no verified policy pauses it ("the clinic must update its setup");
- * - disconnecting or the clinic ending access removes it. Local files and history stay.
+ * - a membership whose grant is no longer active (expired, offline) pauses it and clears its
+ *   clinic endpoint until a refresh renews the grant (fix spec S2);
+ * - disconnecting or the clinic ending access removes it; if it cannot be removed (the only
+ *   profile), it is paused and its clinic endpoint cleared. Local files and history stay.
+ *
+ * This runs from the status flow in [start], so it also works in a background launch; the
+ * refresh doorbell follows the same status in HealthMdApplication.
  */
 @Singleton
 class ClinicConnectionCoordinator @Inject constructor(
@@ -90,9 +96,13 @@ class ClinicConnectionCoordinator @Inject constructor(
         }
     }
 
-    /** Agree: record consent bound to the current grant and policy, then create the managed profile. */
-    suspend fun agree() {
-        manager.setSharingAuthorized(true)
+    /**
+     * Agree: record consent bound to the current grant and policy, then create the managed
+     * profile. [reviewed] is the policy the patient saw; a different applied policy is refused
+     * with [com.healthmd.domain.billing.ClinicPolicyChangedException] and records nothing (S5).
+     */
+    suspend fun agree(reviewed: com.healthmd.domain.billing.ClinicPolicy? = null) {
+        manager.setSharingAuthorized(true, reviewed?.digest)
         reconcile(manager.status.value)
     }
 
@@ -122,6 +132,9 @@ class ClinicConnectionCoordinator @Inject constructor(
                 remove(managedId)
                 status.ended?.let { notifier.postEnded(it.clinicName) }
             }
+            // A membership without an active grant (expired, refresh not yet answered): stop
+            // sending at once; a renewed grant re-derives the endpoint and schedule (S2).
+            !status.active && status.hasMembership -> if (managedId != null) pauseAndDetach(managedId)
             status.active && policy != null && endpoint != null -> {
                 val types = status.effectiveTypes
                 val metricIds = ClinicPolicyMetrics.metricIds(types)
@@ -154,8 +167,18 @@ class ClinicConnectionCoordinator @Inject constructor(
             apiEndpointUrl = endpoint, exportMode = ExportMode.COMPATIBILITY,
             exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),
             metricSelection = MetricSelectionState(enabledMetrics = metricIds),
+            // Same scope a send is limited to (S4): no metadata, tracking or detail extras.
+            includeMetadata = false,
         )
         return snapshots.captureFromCurrent(settings, ExportTarget.API_ENDPOINT, endpoint)
+    }
+
+    /** Pause the managed profile, cancel its alarms and work, and drop its clinic endpoint. */
+    private suspend fun pauseAndDetach(profileId: String) {
+        entries.entry(profileId)?.let { entry ->
+            if (entry.isEnabled) schedule(profileId, enabled = false, hour = entry.hour, minute = entry.minute)
+        }
+        if (profiles.profileById(profileId)?.apiEndpointUrl != null) profiles.clearApiEndpoint(profileId)
     }
 
     private suspend fun schedule(profileId: String, enabled: Boolean, hour: Int, minute: Int) {
@@ -173,7 +196,9 @@ class ClinicConnectionCoordinator @Inject constructor(
     private suspend fun remove(profileId: String) {
         if (TestMode.isActive) entries.delete(profileId) else scheduler.removeEntry(profileId)
         if (profiles.profileById(profileId) != null && !profiles.delete(profileId)) {
-            Timber.w("Managed clinic profile could not be deleted; its schedule is removed")
+            // The only profile cannot be deleted: it stays, paused, with no clinic endpoint (S2).
+            profiles.clearApiEndpoint(profileId)
+            Timber.w("Managed clinic profile could not be deleted; its schedule and clinic endpoint are removed")
         }
         manager.setManagedProfileId(null)
     }

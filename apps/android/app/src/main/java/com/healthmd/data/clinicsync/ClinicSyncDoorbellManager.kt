@@ -19,13 +19,20 @@ sealed interface ClinicSyncState {
     data class Unavailable(val reason: Reason) : ClinicSyncState
 
     enum class Reason {
-        SHARING_REQUIRED, PUSH_UNAVAILABLE, NOTIFICATIONS_DENIED, WAKE_SERVICE, CLINIC_UNREACHABLE, STORAGE
+        SHARING_REQUIRED, PUSH_UNAVAILABLE, NOTIFICATIONS_DENIED, WAKE_SERVICE, CLINIC_UNREACHABLE, STORAGE,
+        /** The clinic's policy does not allow refresh requests (S6). */
+        NOT_ALLOWED
     }
 }
 
-/** Runs the clinic profile export for yesterday and today; returns whether it succeeded. */
+/**
+ * Runs the clinic profile export for yesterday and today; returns whether it succeeded.
+ * [profileId] is the clinic-managed profile when the clinic has a policy (revision 2): only that
+ * profile is sent, never another one that happens to use the same endpoint (fix spec S3). Null
+ * only for a v1 clinic, whose patient-built profile is found by its endpoint.
+ */
 interface ClinicSyncExportLauncher {
-    suspend fun exportClinicProfile(endpoint: String): ClinicSyncExportResult
+    suspend fun exportClinicProfile(endpoint: String, profileId: String?): ClinicSyncExportResult
 }
 
 enum class ClinicSyncExportResult { SENT, FAILED, PROFILE_MISSING }
@@ -116,7 +123,11 @@ class ClinicSyncDoorbellManager internal constructor(
     val pushAvailable: Boolean get() = push.available
 
     fun canEnable(status: ClinicSponsorshipStatus = clinicStatus()): Boolean =
-        push.available && status.active && status.sharingAuthorized && status.endpoint != null
+        push.available && status.active && status.sharingAuthorized && status.endpoint != null && refreshAllowed(status)
+
+    /** Refresh requests follow the policy (S6); a revision-2 clinic needs a verified one. v1: allowed. */
+    private fun refreshAllowed(status: ClinicSponsorshipStatus): Boolean =
+        status.policy?.refreshRequests ?: !status.policyIssued
 
     suspend fun enable() = mutex.withLock {
         if (storage.load() != null) { mutableState.value = ClinicSyncState.Enabled; return@withLock }
@@ -125,6 +136,7 @@ class ClinicSyncDoorbellManager internal constructor(
         if (!status.active || !status.sharingAuthorized || endpoint == null) {
             return@withLock unavailable(ClinicSyncState.Reason.SHARING_REQUIRED)
         }
+        if (!refreshAllowed(status)) return@withLock unavailable(ClinicSyncState.Reason.NOT_ALLOWED)
         if (!push.available) return@withLock unavailable(ClinicSyncState.Reason.PUSH_UNAVAILABLE)
         if (!notifier.canPostNotifications()) return@withLock unavailable(ClinicSyncState.Reason.NOTIFICATIONS_DENIED)
         mutableState.value = ClinicSyncState.Updating
@@ -160,7 +172,7 @@ class ClinicSyncDoorbellManager internal constructor(
             return@withLock
         }
         if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint ||
-            status.policy?.refreshRequests == false
+            !refreshAllowed(status)
         ) {
             return@withLock disableLocked()
         }
@@ -184,6 +196,8 @@ class ClinicSyncDoorbellManager internal constructor(
     fun onSyncRequestReceived(wakeId: String) {
         if (runCatching { storage.load() }.getOrNull()?.wakeId != wakeId) return
         val status = clinicStatus()
+        // Refresh requests no longer allowed: drop the ring; reconcile removes the doorbell (S6).
+        if (!refreshAllowed(status)) return
         if (status.policy?.refreshRequests == true) {
             backgroundScheduler.schedule(wakeId)
         } else {
@@ -223,11 +237,17 @@ class ClinicSyncDoorbellManager internal constructor(
     private suspend fun send(doorbell: ClinicSyncDoorbell, background: Boolean): ClinicSyncExportResult = syncMutex.withLock {
         if (!background) mutableProgress.value = ClinicSyncProgress.Sending
         val status = clinicStatus()
-        val result = if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint) {
+        // With a policy only the managed profile is sent (S3); a v1 clinic finds its profile by endpoint.
+        val revision2 = status.policy != null || status.policyIssued
+        val result = if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint ||
+            !refreshAllowed(status)) {
             disable()
             ClinicSyncExportResult.FAILED
+        } else if (revision2 && status.managedProfileId == null) {
+            ClinicSyncExportResult.PROFILE_MISSING
         } else {
-            guarded { exporter.exportClinicProfile(doorbell.endpoint) } ?: ClinicSyncExportResult.FAILED
+            guarded { exporter.exportClinicProfile(doorbell.endpoint, status.managedProfileId.takeIf { revision2 }) }
+                ?: ClinicSyncExportResult.FAILED
         }
         notifier.postResult(result, status.clinicName)
         if (!background) {

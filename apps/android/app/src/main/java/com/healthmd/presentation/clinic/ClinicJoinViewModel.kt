@@ -9,7 +9,9 @@ import com.healthmd.data.billing.ClinicSponsorshipManager
 import com.healthmd.data.clinic.ClinicConnectionCoordinator
 import com.healthmd.data.clinic.ClinicHealthPermissions
 import com.healthmd.data.health.HealthConnectManager
+import com.healthmd.domain.billing.ClinicAlreadyConnectedException
 import com.healthmd.domain.billing.ClinicDataType
+import com.healthmd.domain.billing.ClinicPolicyChangedException
 import com.healthmd.domain.billing.ClinicInvitationLinks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -21,7 +23,18 @@ import kotlinx.coroutines.launch
 /** The join flow's screens (design: link_opening … link_pending, joined). */
 sealed interface ClinicJoinState {
     data object Opening : ClinicJoinState
-    data class Review(val preview: ClinicInvitationPreview, val joining: Boolean = false) : ClinicJoinState
+    /**
+     * [changed]: the clinic's policy changed since the patient last saw it; this is the new one.
+     * [redeemed]: the membership exists already; agreeing records consent to exactly this policy.
+     */
+    data class Review(
+        val preview: ClinicInvitationPreview,
+        val joining: Boolean = false,
+        val changed: Boolean = false,
+        val redeemed: Boolean = false,
+    ) : ClinicJoinState
+    /** Already a member of [clinicName]: one clinic at a time (fix spec S9). */
+    data class LeaveFirst(val clinicName: String) : ClinicJoinState
     data class Permission(val clinicName: String, val types: List<ClinicDataType>) : ClinicJoinState
     /** [returnURL]: the verified policy's https link back to the clinic, if it has one. */
     data class Joined(val clinicName: String, val sendAt: String, val returnURL: String? = null) : ClinicJoinState
@@ -52,7 +65,12 @@ class ClinicJoinViewModel @Inject constructor(
         if (manager.status.value.enrollmentPending) mutableState.value = ClinicJoinState.Pending else load()
     }
 
+    private fun leaveFirst(): ClinicJoinState.LeaveFirst? = manager.status.value
+        .takeIf { it.hasMembership }?.let { ClinicJoinState.LeaveFirst(it.clinicName.orEmpty()) }
+
     fun load() {
+        // A member of one clinic cannot join another: nothing is previewed or redeemed (S9).
+        leaveFirst()?.let { mutableState.value = it; return }
         val code = code ?: run { mutableState.value = ClinicJoinState.Expired; return }
         mutableState.value = ClinicJoinState.Opening
         viewModelScope.launch {
@@ -74,14 +92,47 @@ class ClinicJoinViewModel @Inject constructor(
         mutableState.value = review.copy(joining = true)
         viewModelScope.launch {
             mutableState.value = try {
-                manager.enroll(review.preview.code)
-                afterRedeem()
+                if (review.redeemed) {
+                    // The membership exists; consent binds the policy shown on this review (S5).
+                    afterRedeem(review.preview)
+                } else {
+                    manager.enroll(review.preview.code, review.preview.policy)
+                    afterRedeem(review.preview)
+                }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                denial(error) ?: if (manager.status.value.enrollmentPending) ClinicJoinState.Pending else ClinicJoinState.Offline
+                changed(error, review.preview) ?: denial(error)
+                    ?: if (manager.status.value.enrollmentPending) ClinicJoinState.Pending else ClinicJoinState.Offline
             }
         }
     }
+
+    /**
+     * The policy changed between the preview and agreeing (409 `policy_changed`, or the redeemed
+     * policy differs): no consent was recorded; the review shows again with the new policy (S5).
+     */
+    private fun changed(error: Exception, previous: ClinicInvitationPreview): ClinicJoinState? = when {
+        error is ClinicLicensingException && error.denial == "policy_changed" -> {
+            val policy = manager.previewPolicy(error.policy)
+            if (policy == null) ClinicJoinState.SetupIncomplete(previous.clinicName)
+            else ClinicJoinState.Review(previous.copy(policy = policy), changed = true)
+        }
+        error is ClinicPolicyChangedException -> redeemedReview(previous)
+        error is ClinicAlreadyConnectedException -> ClinicJoinState.LeaveFirst(error.clinicName.orEmpty())
+        else -> null
+    }
+
+    /** The review of the policy that applies to the new membership. */
+    private fun redeemedReview(previous: ClinicInvitationPreview?): ClinicJoinState {
+        val status = manager.status.value
+        val policy = status.policy ?: return ClinicJoinState.SetupIncomplete(status.clinicName.orEmpty())
+        return ClinicJoinState.Review(ClinicInvitationPreview(previous?.code.orEmpty(), status.clinicName.orEmpty(),
+            previous?.expiresAtMilliseconds ?: 0, policy, grantHost(status.endpoint)),
+            changed = previous != null, redeemed = true)
+    }
+
+    private fun grantHost(endpoint: String?): String? =
+        endpoint?.let { runCatching { java.net.URI(it).host?.lowercase() }.getOrNull() }
 
     /** Almost connected → Try again: finishes the saved enrollment without a new invitation. */
     fun retryPending() {
@@ -89,21 +140,36 @@ class ClinicJoinViewModel @Inject constructor(
         viewModelScope.launch {
             mutableState.value = try {
                 manager.resumeEnrollment()
-                afterRedeem()
+                // What the patient saw before the interruption is gone: review what applies now.
+                afterRedeem(null)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                denial(error) ?: ClinicJoinState.Pending
+                if (error is ClinicLicensingException && error.denial == "policy_changed") {
+                    manager.previewPolicy(error.policy)?.let { policy ->
+                        code?.let { c -> ClinicJoinState.Review(ClinicInvitationPreview(c, manager.status.value.clinicName.orEmpty(),
+                            0, policy, null), changed = true) }
+                    } ?: ClinicJoinState.Expired
+                } else denial(error) ?: ClinicJoinState.Pending
             }
         }
     }
 
-    private suspend fun afterRedeem(): ClinicJoinState {
+    /**
+     * After redeem: consent is recorded only when the applied policy matches what the patient
+     * reviewed ([reviewed]): data types, send time, patientMayChange, refreshRequests (the
+     * content digest) and the endpoint host. Otherwise the review shows again (S5).
+     */
+    private suspend fun afterRedeem(reviewed: ClinicInvitationPreview?): ClinicJoinState {
         val status = manager.status.value
         val name = status.clinicName.orEmpty()
         val policy = status.policy
         if (!status.active) return if (status.enrollmentPending) ClinicJoinState.Pending else ClinicJoinState.Expired
         if (policy == null) return ClinicJoinState.SetupIncomplete(name)
-        coordinator.agree()
+        val seen = reviewed?.policy
+        val host = grantHost(status.endpoint)
+        if (seen == null || seen.digest != policy.digest ||
+            (reviewed.endpointHost != null && reviewed.endpointHost != host)) return redeemedReview(reviewed)
+        coordinator.agree(seen)
         return ClinicJoinState.Permission(name, manager.status.value.effectiveTypes)
     }
 

@@ -32,10 +32,9 @@ class AutomationClinicSyncExportLauncher @Inject constructor(
     @ApplicationContext private val context: Context,
     private val profiles: ExportProfileRepository,
 ) : ClinicSyncExportLauncher {
-    override suspend fun exportClinicProfile(endpoint: String): ClinicSyncExportResult {
-        val profile = profiles.getProfiles().firstOrNull {
-            it.target == ExportTarget.API_ENDPOINT && it.apiEndpointUrl == endpoint
-        } ?: return ClinicSyncExportResult.PROFILE_MISSING
+    override suspend fun exportClinicProfile(endpoint: String, profileId: String?): ClinicSyncExportResult {
+        val profile = clinicSyncProfile(profiles.getProfiles(), endpoint, profileId)
+            ?: return ClinicSyncExportResult.PROFILE_MISSING
         val today = LocalDate.now()
         val intent = Intent(context, AutomationReceiver::class.java)
             .setAction(AutomationReceiver.ACTION_EXPORT_RANGE)
@@ -51,6 +50,21 @@ class AutomationClinicSyncExportLauncher @Inject constructor(
         }
         return if (code == AutomationReceiver.RESULT_SUCCESS) ClinicSyncExportResult.SENT else ClinicSyncExportResult.FAILED
     }
+}
+
+/**
+ * The profile a clinic refresh sends (fix spec S3): with a policy, only the managed profile, and
+ * only while it still targets the clinic endpoint; a v1 clinic (no [managedProfileId]) uses the
+ * patient's profile for that endpoint.
+ */
+internal fun clinicSyncProfile(
+    profiles: List<com.healthmd.domain.model.ExportProfile>,
+    endpoint: String,
+    managedProfileId: String?,
+): com.healthmd.domain.model.ExportProfile? = if (managedProfileId != null) {
+    profiles.firstOrNull { it.id == managedProfileId && it.target == ExportTarget.API_ENDPOINT && it.apiEndpointUrl == endpoint }
+} else {
+    profiles.firstOrNull { it.target == ExportTarget.API_ENDPOINT && it.apiEndpointUrl == endpoint }
 }
 
 class AndroidClinicSyncNotifier @Inject constructor(
@@ -117,6 +131,18 @@ class AndroidClinicSyncNotifier @Inject constructor(
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .apply { tap?.let { setContentIntent(it) } }
+            // A notification naming the clinic shows only plain "Health.md" text on the lock
+            // screen (fix spec S11); the full text appears once the phone is unlocked.
+            .apply {
+                if (title != null) {
+                    setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    setPublicVersion(NotificationCompat.Builder(context, CHANNEL_ID)
+                        .setSmallIcon(android.R.drawable.ic_popup_sync)
+                        .setContentTitle(context.getString(R.string.app_name))
+                        .setContentText(context.getString(R.string.clinic_connection_notify_public_body))
+                        .build())
+                }
+            }
             .build()
         try {
             NotificationManagerCompat.from(context).notify(id, notification)

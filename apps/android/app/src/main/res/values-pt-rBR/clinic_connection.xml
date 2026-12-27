@@ -116,4 +116,10 @@
     <string name="clinic_connection_notify_failed_body">Abra o Health.md para tentar de novo.</string>
     <string name="clinic_connection_notify_ended_title">A %1$s encerrou seu acesso</string>
     <string name="clinic_connection_notify_ended_body">Nada mais é enviado. Abra o Health.md para ver seu plano.</string>
+    <!-- Correções da revisão de 2026-12-27 (S9, S5, S6, S11). -->
+    <string name="clinic_connection_leave_first_title">Saia da %1$s primeiro</string>
+    <string name="clinic_connection_leave_first_body">Você está conectado à %1$s. Para entrar em outra clínica, desconecte-se da %1$s em Acesso da clínica primeiro. Nada foi compartilhado.</string>
+    <string name="clinic_connection_policy_changed">A %1$s mudou o que pede. Revise de novo antes de concordar.</string>
+    <string name="clinic_connection_refresh_not_allowed">Esta clínica não usa pedidos de atualização.</string>
+    <string name="clinic_connection_notify_public_body">Abra o Health.md para ver os detalhes.</string>
 </resources>

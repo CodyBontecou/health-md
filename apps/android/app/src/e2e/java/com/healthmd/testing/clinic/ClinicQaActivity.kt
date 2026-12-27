@@ -28,6 +28,8 @@ import kotlinx.coroutines.launch
  * - `op=network&mode=offline|online|deny`: the synthetic licensing service is unreachable,
  *   reachable, or denies refresh (sponsorship ended).
  * - `op=export&result=ok|fail`: the next clinic sends succeed or fail.
+ * - `op=policy&change=bump|reset`: the clinic saves a new policy (higher version, adds Weight),
+ *   or goes back to the original; a redeem with the old previewed version answers `policy_changed`.
  * - `op=ring`: the doorbell rings, as an FCM data message would (`onSyncRequestReceived`).
  * - `op=tap`: the patient taps the request notification.
  * - `op=locale&tag=pt-BR|system`: the app language (Android 13+ per-app locale), for the Portuguese test.
@@ -80,12 +82,17 @@ class ClinicQaActivity : ComponentActivity() {
                         entitlements.debugSetUnlocked(unlocked)
                         line("purchase: $unlocked")
                     }
+                    "policy" -> {
+                        synthetic.policyRevision = if (data.getQueryParameter("change") == "bump") synthetic.policyRevision + 1 else 0
+                        line("policy: revision ${synthetic.policyRevision}")
+                    }
                     "ring" -> {
                         val wakeId = doorbellStorage.load()?.wakeId
                         if (wakeId == null) line("ring: no doorbell") else {
                             doorbell.onSyncRequestReceived(wakeId)
                             line("ring: sent")
                         }
+                        line("doorbell: ${if (doorbellStorage.load() != null) "registered" else "none"}")
                     }
                     "tap" -> {
                         val wakeId = doorbellStorage.load()?.wakeId

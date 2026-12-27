@@ -35,6 +35,7 @@ class ClinicAccessViewModel @Inject constructor(
     private val syncRequests: com.healthmd.data.clinicsync.ClinicSyncDoorbellManager,
     private val connection: ClinicConnectionCoordinator,
     entries: ScheduledProfileEntryStore,
+    private val healthConnect: com.healthmd.data.health.HealthConnectManager,
 ) : ViewModel() {
     val syncRequestState = syncRequests.state
     val syncRequestsAvailable: Boolean get() = syncRequests.pushAvailable
@@ -74,10 +75,20 @@ class ClinicAccessViewModel @Inject constructor(
 
     fun dismissEnded() = run { manager.clearEnded() }
 
-    /** Sharing on asks for consent again (bound to the current grant and policy); off pauses the profile. */
-    fun setSharing(authorized: Boolean) = run {
+    /**
+     * Sharing on asks for consent again (bound to the current grant and policy); off pauses the
+     * profile. A re-consent then asks Health Connect for any read permission the policy's types
+     * need that is not granted yet, e.g. a type a changed policy added ([onPermissions], S10).
+     */
+    fun setSharing(authorized: Boolean, onPermissions: (Set<String>) -> Unit = {}) = run {
         manager.setSharingAuthorized(authorized)
         connection.reconcile(manager.status.value)
+        if (authorized) {
+            val needed = com.healthmd.data.clinic.ClinicHealthPermissions.forTypes(manager.status.value.effectiveTypes,
+                healthConnect.isBackgroundReadFeatureAvailable())
+            val missing = needed - runCatching { healthConnect.getGrantedPermissions() }.getOrDefault(emptySet())
+            if (missing.isNotEmpty()) onPermissions(needed)
+        }
     }
 
     fun setSyncRequests(enabled: Boolean) {

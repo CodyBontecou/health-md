@@ -1,0 +1,233 @@
+package com.healthmd.clinic
+
+import com.healthmd.data.billing.ClinicAwareEntitlementRepository
+import com.healthmd.data.billing.ClinicLicensingClient
+import com.healthmd.data.billing.ClinicLicensingException
+import com.healthmd.data.billing.ClinicLicensingReply
+import com.healthmd.data.clinic.ClinicConnectionCoordinator
+import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.data.scheduler.ScheduledProfileEntryStore
+import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.domain.billing.ClinicDataType
+import com.healthmd.domain.billing.ClinicEndedNotice
+import com.healthmd.domain.billing.ClinicExportDecision
+import com.healthmd.domain.billing.ClinicGrace
+import com.healthmd.domain.billing.ClinicPolicyChangedException
+import com.healthmd.domain.billing.ClinicPolicyDigest
+import com.healthmd.domain.billing.ClinicPolicyVerifier
+import com.healthmd.domain.billing.ClinicSendScope
+import com.healthmd.domain.billing.ClinicSponsorshipRecord
+import com.healthmd.domain.billing.ClinicSponsorshipSession
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportProfile
+import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.IndividualTrackingSettings
+import com.healthmd.domain.model.MetricSelectionState
+import com.healthmd.rawexport.ExportMode
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import io.mockk.slot
+import java.io.File
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/** Fix spec S2, S4, S5, S7 on Android. Fictional clinic, synthetic keys. */
+class ClinicReviewFixesTest {
+    private fun contract(name: String): JsonObject = Json.parseToJsonElement(
+        generateSequence(File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
+            .map { File(it, "packages/contracts/clinic-sponsorship/v1/$name") }.first { it.isFile }.readText(),
+    ).jsonObject
+
+    /** S5: the consent digest matches the shared contract fixtures byte for byte. */
+    @Test fun consentDigestMatchesTheSharedFixtures() {
+        for (case in contract("policy-digest-fixtures.json").getValue("cases").jsonArray.map { it.jsonObject }) {
+            val policy = case.getValue("policy").jsonObject
+            val canonical = ClinicPolicyDigest.canonical(policy.getValue("data").jsonArray.map { it.jsonPrimitive.content },
+                policy.getValue("patientMayChange").jsonPrimitive.boolean, policy.getValue("refreshRequests").jsonPrimitive.boolean,
+                policy.getValue("sendAt").jsonPrimitive.content)
+            val id = case.getValue("id").jsonPrimitive.content
+            assertEquals(id, case.getValue("canonical").jsonPrimitive.content, canonical)
+            assertEquals(id, case.getValue("digest").jsonPrimitive.content, ClinicPolicyDigest.sha256Hex(canonical))
+        }
+    }
+
+    /** S5: consent binds the policy content: a same-version change needs a new consent. */
+    @Test fun consentBindsThePolicyContentNotOnlyItsVersion() {
+        val f = ClinicTestFixtures()
+        val storage = ClinicTestFixtures.Storage(Json.encodeToString(ClinicSponsorshipRecord(f.installation)))
+        val session = ClinicSponsorshipSession(storage, f.configuration.verifier(), ClinicPolicyVerifier(f.issuer,
+            mapOf("k" to f.configuration.trustedKeys.getValue("k")))) { f.now }
+        session.accept(f.grant(), f.refreshToken, "Example Clinic", policyToken = f.policy())
+        val shown = session.policy()!!
+        // Consent to a policy other than the one applied is refused and records nothing.
+        assertThrows(ClinicPolicyChangedException::class.java) {
+            session.setSharingAuthorized(true, ClinicPolicyDigest.of(shown.copy(sendAt = "08:00")))
+        }
+        assertEquals(ClinicExportDecision.BLOCKED_SHARING_NOT_AUTHORIZED, session.authorize(f.endpoint))
+        session.setSharingAuthorized(true, shown.digest)
+        assertEquals(ClinicExportDecision.ALLOWED_CLINIC_DESTINATION, session.authorize(f.endpoint))
+        // Same version, new content (a server bug or replay): consent no longer holds.
+        session.accept(f.grant(), null, "Example Clinic", policyToken = f.policy(data = listOf("sleep", "steps", "body_mass")))
+        assertEquals(ClinicExportDecision.BLOCKED_SHARING_NOT_AUTHORIZED, session.authorize(f.endpoint))
+        // A v1 clinic (no policy) keeps the v1 binding.
+        val v1 = ClinicSponsorshipSession(ClinicTestFixtures.Storage(Json.encodeToString(ClinicSponsorshipRecord(f.installation))),
+            f.configuration.verifier()) { f.now }
+        v1.accept(f.grant(), f.refreshToken, "Example Clinic")
+        v1.setSharingAuthorized(true)
+        assertEquals(ClinicExportDecision.ALLOWED_CLINIC_DESTINATION, v1.authorize(f.endpoint))
+    }
+
+    /** S5: the redeem carries the previewed version; 409 policy_changed creates and keeps nothing. */
+    @Test fun redeemSendsTheReviewedVersionAndPolicyChangedKeepsNothing() = runTest {
+        val f = ClinicTestFixtures()
+        val versions = mutableListOf<Int?>()
+        val api = object : com.healthmd.data.billing.ClinicLicensingAPI {
+            var current = 2
+            override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?): ClinicLicensingReply {
+                versions += expectedPolicyVersion
+                if (expectedPolicyVersion != current) throw ClinicLicensingException(false, "policy_changed", f.policy(version = current))
+                return ClinicLicensingReply(f.grant(current), "Example Clinic", "m", enrollmentSecret, f.policy(version = current))
+            }
+            override suspend fun refresh(token: String, installationID: String) = error("not used")
+            override suspend fun disconnect(token: String, installationID: String) {}
+        }
+        val manager = f.manager(backgroundScope, api)
+        val previewed = manager.previewPolicy(f.policy(version = 1))!!
+        try { manager.enroll(ClinicTestFixtures.CODE, previewed); fail("Expected policy_changed") }
+        catch (error: ClinicLicensingException) {
+            assertEquals("policy_changed", error.denial)
+            assertEquals(2, manager.previewPolicy(error.policy)?.policyVersion)
+        }
+        assertFalse(manager.status.value.enrollmentPending)
+        assertFalse(manager.status.value.hasMembership)
+        manager.enroll(ClinicTestFixtures.CODE, manager.previewPolicy(f.policy(version = 2)))
+        assertEquals(listOf<Int?>(1, 2), versions)
+        assertTrue(manager.status.value.active)
+        assertFalse(manager.status.value.sharingAuthorized)
+
+        // The real client puts it on the wire as an integer, and parses the 409 with its policy.
+        val body = java.util.concurrent.atomic.AtomicReference("")
+        val transport = OkHttpClient.Builder().addInterceptor { chain ->
+            body.set(Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8())
+            okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(409).message("x")
+                .body("""{"error":"policy_changed","policy":"p1.k.x.y"}""".toResponseBody()).build()
+        }.build()
+        try {
+            // Real time: the client's timeout must not run on the test's virtual clock.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                ClinicLicensingClient(f.configuration, transport).redeem("i".repeat(43), "fictional-installation", "s".repeat(43), 3)
+            }
+            fail("Expected policy_changed")
+        } catch (error: ClinicLicensingException) {
+            assertEquals("policy_changed", error.denial)
+            assertEquals("p1.k.x.y", error.policy)
+            assertFalse(error.inactive)
+        } finally { transport.dispatcher.executorService.shutdown() }
+        assertEquals(3, Json.parseToJsonElement(body.get()).jsonObject.getValue("expectedPolicyVersion").jsonPrimitive.content.toInt())
+        assertFalse(Json.parseToJsonElement(body.get()).jsonObject.getValue("expectedPolicyVersion").jsonPrimitive.isString)
+    }
+
+    /** S4: a clinic-bound send carries only the policy's data from Health Connect, no extras. */
+    @Test fun clinicSendsAreLimitedToThePolicy() {
+        val personal = ExportSettings().copy(
+            exportMode = ExportMode.RAW_SNAPSHOT, exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON),
+            metricSelection = MetricSelectionState(enabledMetrics = setOf("steps", "weight", "blood_glucose", "sleep_total"),
+                nativeDetailMetricIds = setOf("steps")),
+            includeMetadata = true, includeGranularData = true, detailOverrides = mapOf("steps" to "samples"),
+            individualTracking = IndividualTrackingSettings(globalEnabled = true),
+        )
+        val scoped = ClinicSendScope.restrict(personal, listOf(ClinicDataType.STEPS, ClinicDataType.SLEEP))
+        assertEquals(setOf("steps", "sleep_total"), scoped.metricSelection.enabledMetrics)
+        assertTrue(scoped.metricSelection.nativeDetailMetricIds.isEmpty())
+        assertEquals(ExportMode.COMPATIBILITY, scoped.exportMode)
+        assertEquals(setOf(ExportFormat.JSON), scoped.exportFormats)
+        assertFalse(scoped.includeMetadata || scoped.includeGranularData || scoped.individualTracking.globalEnabled)
+        assertTrue(scoped.detailOverrides.isEmpty())
+        assertTrue(scoped.dataTypes.sleep && scoped.dataTypes.activity)
+        assertFalse(scoped.dataTypes.body || scoped.dataTypes.nutrition || scoped.dataTypes.heart || scoped.dataTypes.vitals)
+        // Health Connect only: connected apps (WHOOP etc.) are never read for a clinic.
+        assertEquals(listOf("health_connect"), scoped.executionProviderCaptureAuthority?.providerIds)
+        assertTrue(scoped.executionProviderCaptureAuthorityIsFrozen)
+        scoped.executionProviderCaptureAuthority!!.validatedCopy()
+    }
+
+    /** S7: the grace period is paid access for the patient's own destinations, never the clinic's. */
+    @Test fun graceGivesPaidAccessForOwnDestinationsOnly() = runTest {
+        val f = ClinicTestFixtures()
+        val storage = ClinicTestFixtures.Storage(Json.encodeToString(ClinicSponsorshipRecord(f.installation,
+            grace = ClinicGrace.startingAt("Example Clinic", f.now), ended = ClinicEndedNotice("Example Clinic", f.now))))
+        val manager = f.manager(backgroundScope, storage = storage)
+        val entitlements = ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = false), manager) { f.now }
+        assertTrue(entitlements.verifyAccess())
+        assertTrue(entitlements.isUnlocked.value)
+        assertTrue(entitlements.verifyExportAccess(ExportTarget.DEVICE_FOLDER, null))
+        assertTrue(entitlements.verifyExportAccess(ExportTarget.API_ENDPOINT, "https://own.example.org/health"))
+        val later = ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = false), manager) {
+            f.now + ClinicGrace.PERIOD_MILLISECONDS }
+        assertFalse(later.verifyAccess())
+    }
+
+    /** S2: a membership whose grant expired pauses the managed profile and clears its endpoint. */
+    @Test fun expiredMembershipPausesAndDetachesTheManagedProfileInTheCoordinator() = runTest {
+        val f = ClinicTestFixtures()
+        val manager = f.manager(backgroundScope)
+        manager.enroll(ClinicTestFixtures.CODE)
+        manager.setSharingAuthorized(true)
+        manager.setManagedProfileId("clinic-profile")
+        val profile = mockk<ExportProfile>(relaxed = true) {
+            io.mockk.every { id } returns "clinic-profile"
+            io.mockk.every { apiEndpointUrl } returns f.endpoint
+        }
+        val profiles = mockk<ExportProfileRepository>(relaxed = true) {
+            coEvery { profileById("clinic-profile") } returns profile
+            coEvery { delete(any()) } returns false
+        }
+        val saved = slot<ScheduledProfileEntry>()
+        val entries = mockk<ScheduledProfileEntryStore>(relaxed = true) {
+            coEvery { entry("clinic-profile") } returns ScheduledProfileEntry(profileId = "clinic-profile", isEnabled = true,
+                anchorEpochDay = 0, hour = 7, minute = 0)
+            coEvery { upsert(capture(saved)) } returns true
+        }
+        val history = mockk<com.healthmd.domain.repository.ExportHistoryRepository>(relaxed = true) {
+            io.mockk.every { getAllEntries() } returns flowOf(emptyList())
+        }
+        val coordinator = ClinicConnectionCoordinator(manager, profiles, mockk(relaxed = true), entries, mockk(relaxed = true),
+            mockk(relaxed = true), history)
+        f.now += 2 * 86_400_000L
+        manager.authorizeCached(f.endpoint) // republishes: the grant has expired
+        assertFalse(manager.status.value.active)
+        assertTrue(manager.status.value.hasMembership)
+        coordinator.reconcile()
+        assertFalse(saved.captured.isEnabled)
+        coVerify { profiles.clearApiEndpoint("clinic-profile") }
+
+        // Leaving with the managed profile as the only one: it stays, paused and detached.
+        manager.disconnect()
+        coordinator.reconcile()
+        coVerify(exactly = 2) { profiles.clearApiEndpoint("clinic-profile") }
+        assertNull(manager.status.value.managedProfileId)
+    }
+
+    @Suppress("unused") private fun unused() = runBlocking { }
+}

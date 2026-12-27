@@ -135,6 +135,9 @@ private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessVi
     var confirmDisconnect by remember { mutableStateOf(false) }
     var confirmSharing by remember { mutableStateOf(false) }
     var uploadToken by remember { mutableStateOf("") }
+    // Re-consent asks Health Connect for the policy's types (a changed policy may add one, S10).
+    val healthPermissions = rememberLauncherForActivityResult(
+        remember { androidx.health.connect.client.PermissionController.createRequestPermissionResultContract() }) { }
     // Android 13+ asks for notification permission before a sync request doorbell is created.
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.setSyncRequests(true)
@@ -160,7 +163,7 @@ private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessVi
                     onCheckedChange = { on -> if (on) confirmSharing = true else viewModel.setSharing(false) })
             }
             // The v1 doorbell is offered only when the clinic's policy allows refresh requests.
-            if (viewModel.syncRequestsAvailable && (policy == null || policy.refreshRequests)) {
+            if (viewModel.syncRequestsAvailable && (if (policy == null) !status.policyIssued else policy.refreshRequests)) {
                 val syncEnabled = syncState == ClinicSyncState.Enabled
                 add { shape ->
                     ToolSwitchRow(shape, stringResource(R.string.clinic_connection_access_refresh_requests), syncEnabled,
@@ -192,8 +195,9 @@ private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessVi
                 ClinicValueRow(shape, stringResource(R.string.clinic_connection_when_value, localTime(status.effectiveSendAt.orEmpty())),
                     typeList(status.effectiveTypes), "clinic.row.whatSent", locked = !policy.patientMayChange, onClick = onOpenManaged)
             })
-        } else {
+        } else if (!status.policyIssued) {
             // v1 clinic without a signed policy: the patient's own profile toward the clinic endpoint.
+            // Never for a revision-2 clinic, even when its policy fails to verify (S3).
             ClinicGroup(null, stringResource(R.string.m3_tools_clinic_upload_token_description), listOf { rowShape ->
                 ToolFieldRow(rowShape) {
                     OutlinedTextField(uploadToken, { uploadToken = it }, label = { Text(stringResource(R.string.m3_tools_clinic_upload_token)) },
@@ -235,7 +239,12 @@ private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessVi
         confirm = stringResource(R.string.clinic_connection_review_agree),
         dismiss = stringResource(R.string.clinic_connection_not_now),
         onDismiss = { confirmSharing = false },
-        onConfirm = { confirmSharing = false; viewModel.setSharing(true) },
+        onConfirm = {
+            confirmSharing = false
+            viewModel.setSharing(true) { permissions ->
+                if (!com.healthmd.testing.TestMode.isActive) runCatching { healthPermissions.launch(permissions) }
+            }
+        },
     )
 }
 
@@ -247,6 +256,7 @@ private fun syncUnavailableMessage(reason: ClinicSyncState.Reason): Int = when (
     ClinicSyncState.Reason.WAKE_SERVICE -> R.string.m3_tools_clinic_sync_wake_service
     ClinicSyncState.Reason.CLINIC_UNREACHABLE -> R.string.m3_tools_clinic_sync_clinic_unreachable
     ClinicSyncState.Reason.STORAGE -> R.string.m3_tools_clinic_sync_storage
+    ClinicSyncState.Reason.NOT_ALLOWED -> R.string.clinic_connection_refresh_not_allowed
 }
 
 /** "Free access from <clinic> ends <date>": the clinic ended it; nothing is sent meanwhile. */
