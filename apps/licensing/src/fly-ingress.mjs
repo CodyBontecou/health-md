@@ -1,15 +1,19 @@
 import {createServer, request as upstreamRequest} from 'node:http';
 import {isIP} from 'node:net';
 
+/** Patient routes the public ingress forwards. deploy/Caddyfile `@public` must list the same set (tested). */
+export const PATIENT_ROUTES=Object.freeze(['/v2/invitations/preview','/v2/invitations/redeem','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
+export const HEALTH_ROUTES=Object.freeze(['/healthz','/readyz']);
+
 // Only this port is exposed by Fly Proxy; backend/admin listeners stay on loopback.
 export function createFlyIngress({issuer, ingressKey, backendPort=8792, operationalHealth=()=>true}) {
   const expectedHost=new URL(issuer).host;
-  const patients=new Set(['/v2/invitations/redeem','/v2/invitations/preview','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
+  const patients=new Set(PATIENT_ROUTES);
   const server=createServer({maxHeaderSize:8192},async(req,res)=>{
     const finish=(status)=>{res.writeHead(status,{'Cache-Control':'no-store','Content-Type':'application/json','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({ok:status===200}));};
     try {
       if(req.method==='GET'&&req.url==='/ops/health'){finish(await operationalHealth()?200:503);return;}
-      if(!((req.method==='POST'&&patients.has(req.url))||(req.method==='GET'&&['/healthz','/readyz'].includes(req.url)))){finish(404);return;}
+      if(!((req.method==='POST'&&patients.has(req.url))||(req.method==='GET'&&HEALTH_ROUTES.includes(req.url)))){finish(404);return;}
       const clientIP=req.headers['fly-client-ip'];
       // Fly Proxy supplies this header. Never use client-provided X-Forwarded-For.
       if(typeof clientIP!=='string'||!isIP(clientIP)){finish(403);return;}

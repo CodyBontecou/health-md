@@ -6,10 +6,12 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const secret = () => randomBytes(32).toString('base64url');
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{16,128}$/.test(value);
 const millis = value => Number.isSafeInteger(value) && value >= 0;
-const HOUR = 3_600_000;
+export const DEFAULT_INVITATION_BASE_URL = 'https://healthmd.app/c/';
 export const POLICY_DATA = ['sleep', 'heart_rate', 'heart_rate_variability', 'steps', 'workouts', 'body_mass'];
 export const POLICY_LOCALES = ['en', 'pt-BR'];
 const HANDLE_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
+/** Start of the UTC day: the finest time licensing keeps about when a phone checked in. */
+const startOfDay = ms => ms - (ms % DAY);
 /** A random 8-character reference the clinic records in its own system; never a name. */
 function newHandle() {
   const bytes = randomBytes(8);
@@ -56,11 +58,44 @@ export function canonicalEndpoint(value) {
   return `https://${host}${port === 443 ? '' : `:${port}`}${path}`;
 }
 
+/** Rollback aid for the revision-2 deploy. With licensing stopped, turns a schema-2 database back
+ * into the exact schema-1 layout the previous image accepts, keeping every clinic, invitation and
+ * membership with its credentials. It drops only revision-2 data: policies (policy_version stays,
+ * so phones re-consent after a later re-upgrade), handles, invitation creation times, last-seen
+ * days and who ended a membership. Refuses any other schema version.
+ */
+export function downgradeSchemaToV1(databasePath) {
+  const db = new DatabaseSync(databasePath);
+  try {
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA foreign_keys=OFF;');
+    requireThat(db.prepare('PRAGMA user_version').get().user_version === 2, 500, 'unsupported_database_version');
+    db.exec(`BEGIN IMMEDIATE;
+      DROP TRIGGER IF EXISTS policy_change_bumps_version;
+      ALTER TABLE clinics DROP COLUMN policy_json;
+      ALTER TABLE invitations DROP COLUMN handle;
+      ALTER TABLE invitations DROP COLUMN created_at;
+      ALTER TABLE sponsorships DROP COLUMN handle;
+      ALTER TABLE sponsorships DROP COLUMN last_seen_day;
+      ALTER TABLE sponsorships DROP COLUMN revoked_by;
+      PRAGMA user_version=1; COMMIT;`);
+    db.exec('PRAGMA foreign_keys=ON;');
+    requireThat(db.prepare('PRAGMA quick_check').get().quick_check === 'ok' && !db.prepare('PRAGMA foreign_key_check').all().length,
+      500, 'integrity_failed');
+  } catch (error) {
+    try { db.exec('ROLLBACK'); } catch { }
+    throw error;
+  } finally { db.close(); }
+}
+
 /** Isolated licensing metadata only. This service never receives or forwards health exports. */
 export class LicensingService {
-  constructor({ databasePath, privateKey, keyID, issuer, audience = 'healthmd-clinic-access', now = Date.now }) {
+  constructor({ databasePath, privateKey, keyID, issuer, audience = 'healthmd-clinic-access', now = Date.now,
+    invitationBaseURL = DEFAULT_INVITATION_BASE_URL }) {
     requireThat(typeof databasePath === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(keyID));
     requireThat(typeof issuer === 'string' && issuer.startsWith('https://'));
+    // Invitation links are <base>#<code>; the code stays in the fragment, so the base has no query or fragment.
+    requireThat(canonicalEndpoint(invitationBaseURL) === invitationBaseURL && invitationBaseURL.endsWith('/'));
+    this.invitationBaseURL = invitationBaseURL;
     this.key = createPrivateKey(privateKey);
     requireThat(this.key.asymmetricKeyType === 'ec' && this.key.asymmetricKeyDetails.namedCurve === 'prime256v1');
     this.keyID = keyID; this.issuer = issuer; this.audience = audience; this.now = now;
@@ -97,7 +132,7 @@ export class LicensingService {
           ALTER TABLE invitations ADD COLUMN handle TEXT;
           ALTER TABLE invitations ADD COLUMN created_at INTEGER;
           ALTER TABLE sponsorships ADD COLUMN handle TEXT;
-          ALTER TABLE sponsorships ADD COLUMN last_seen_hour INTEGER;
+          ALTER TABLE sponsorships ADD COLUMN last_seen_day INTEGER;
           ALTER TABLE sponsorships ADD COLUMN revoked_by TEXT;
           PRAGMA user_version=2; COMMIT;`);
       }
@@ -134,11 +169,13 @@ export class LicensingService {
   createInvitation(adminToken) {
     const clinic = this.clinicAdmin(adminToken), now = this.now();
     requireThat(clinic.paid_through > now, 403, 'sponsorship_inactive');
+    // Revision 2: nobody joins a clinic before it has chosen what is sent.
+    requireThat(clinic.policy_json, 409, 'policy_required');
     const invitationCode = secret(), expiresAtMilliseconds = Math.min(now + DAY, clinic.paid_through), handle = newHandle();
     this.db.prepare('INSERT INTO invitations(token_hash,clinic_id,expires_at,handle,created_at) VALUES(?,?,?,?,?)')
       .run(hash(invitationCode), clinic.id, expiresAtMilliseconds, handle, now);
     return { invitationCode, expiresAtMilliseconds, clinicName: clinic.name, handle,
-      link: `https://healthmd.app/c/#${invitationCode}` };
+      link: `${this.invitationBaseURL}#${invitationCode}` };
   }
 
   /** Revision 2: what a patient sees before agreeing. Creates nothing and records nothing. */
@@ -187,9 +224,9 @@ export class LicensingService {
         this.requirePolicyVersion(clinic, expectedPolicyVersion);
         membership = { id: randomUUID(), installation_id: installationID };
         this.db.prepare(`INSERT INTO sponsorships(id,clinic_id,installation_id,refresh_hash,created_at,
-          enrollment_invitation_hash,recovery_until,handle,last_seen_hour) VALUES(?,?,?,?,?,?,?,?,?)`)
+          enrollment_invitation_hash,recovery_until,handle,last_seen_day) VALUES(?,?,?,?,?,?,?,?,?)`)
           .run(membership.id, clinic.id, installationID, secretHash, now, invitationHash, now + DAY,
-            invitation.handle ?? newHandle(), now - (now % HOUR));
+            invitation.handle ?? newHandle(), startOfDay(now));
         this.db.prepare('UPDATE invitations SET redeemed=1 WHERE token_hash=?').run(invitationHash);
         this.audit('enrollment', clinic.id);
       }
@@ -219,8 +256,8 @@ export class LicensingService {
     const clinic = this.db.prepare('SELECT * FROM clinics WHERE id=?').get(membership.clinic_id);
     const now = this.now();
     requireThat(!membership.revoked && clinic && !clinic.revoked && clinic.paid_through > now, 403, 'sponsorship_inactive');
-    // Hour precision only: enough for "not checking in", not a usage timeline.
-    this.db.prepare('UPDATE sponsorships SET last_seen_hour=? WHERE id=?').run(now - (now % HOUR), membership.id);
+    // Day precision only, and never shown to the clinic: it feeds the derived "not checking in" status.
+    this.db.prepare('UPDATE sponsorships SET last_seen_day=? WHERE id=?').run(startOfDay(now), membership.id);
     return this.issue(clinic, membership, now);
   }
 
@@ -231,8 +268,11 @@ export class LicensingService {
 
   revoke(adminToken, sponsorshipID) {
     const clinic = this.clinicAdmin(adminToken);
-    const result = this.db.prepare("UPDATE sponsorships SET revoked=1,revoked_at=?,revoked_by=COALESCE(revoked_by,'clinic') WHERE id=? AND clinic_id=?").run(this.now(),sponsorshipID, clinic.id);
-    requireThat(result.changes === 1, 404, 'not_found');
+    requireThat(typeof sponsorshipID === 'string' && sponsorshipID.length <= 128, 404, 'not_found');
+    // Repeating a removal (or removing someone who already left) keeps the first end time, so the
+    // 30-day deletion clock in maintain() is never pushed back.
+    const result = this.db.prepare("UPDATE sponsorships SET revoked=1,revoked_at=COALESCE(revoked_at,?),revoked_by=COALESCE(revoked_by,'clinic') WHERE id=? AND clinic_id=? AND revoked=0").run(this.now(),sponsorshipID, clinic.id);
+    if (result.changes === 0) requireThat(this.db.prepare('SELECT 1 FROM sponsorships WHERE id=? AND clinic_id=?').get(sponsorshipID, clinic.id), 404, 'not_found');
   }
 
   activate(clinicID, paidThroughMilliseconds) {
@@ -260,13 +300,14 @@ export class LicensingService {
   memberships(adminToken, after = '') {
     const clinic = this.clinicAdmin(adminToken);
     requireThat(typeof after === 'string' && after.length <= 128);
-    const rows = this.db.prepare('SELECT id,created_at,revoked,revoked_at,revoked_by,handle,last_seen_hour FROM sponsorships WHERE clinic_id=? AND id>? ORDER BY id LIMIT 100')
+    const rows = this.db.prepare('SELECT id,created_at,revoked,revoked_at,revoked_by,handle,last_seen_day FROM sponsorships WHERE clinic_id=? AND id>? ORDER BY id LIMIT 100')
       .all(clinic.id,after);
-    const now = this.now();
+    const today = startOfDay(this.now());
+    // The clinic sees a derived status only, never when a phone checked in.
     const status = x => x.revoked ? (x.revoked_by === 'clinic' ? 'removed' : 'left')
-      : (x.last_seen_hour ?? x.created_at) < now - 3 * DAY ? 'not_checking_in' : 'connected';
+      : (x.last_seen_day ?? startOfDay(x.created_at)) < today - 3 * DAY ? 'not_checking_in' : 'connected';
     return { memberships: rows.map(x=>({sponsorshipID:x.id,createdAtMilliseconds:x.created_at,revoked:!!x.revoked,
-      handle:x.handle ?? null,status:status(x),lastSeenHour:x.last_seen_hour ?? null,endedAtMilliseconds:x.revoked_at ?? null})),
+      handle:x.handle ?? null,status:status(x),endedAtMilliseconds:x.revoked_at == null ? null : startOfDay(x.revoked_at)})),
       nextCursor: rows.length === 100 ? rows.at(-1).id : null };
   }
 

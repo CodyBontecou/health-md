@@ -4,16 +4,18 @@ import { generateKeyPairSync, createPublicKey, verify } from 'node:crypto';
 import { LicensingService } from '../src/service.mjs';
 import { createHandler } from '../src/http.mjs';
 import { loadClinicWeb } from '../src/clinic-web.mjs';
-import { createFlyIngress } from '../src/fly-ingress.mjs';
+import { createFlyIngress, PATIENT_ROUTES, HEALTH_ROUTES } from '../src/fly-ingress.mjs';
+import { readFileSync } from 'node:fs';
 
 const DAY = 86_400_000, HOUR = 3_600_000;
 const POLICY = { data: ['steps', 'sleep'], sendAt: '07:00', patientMayChange: false, refreshRequests: true, locale: 'pt-BR' };
-function setup(start = 10 * DAY) {
+function setup(start = 10 * DAY, { withPolicy = true } = {}) {
   const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const privateKey = keys.privateKey.export({ type: 'pkcs8', format: 'pem' });
   let now = start;
   const service = new LicensingService({ databasePath: ':memory:', privateKey, keyID: 'test', issuer: 'https://licensing.healthmd.example', now: () => now });
   const clinic = service.provisionClinic({ name: 'Fictional clinic', endpoint: 'https://intake.clinic.example/upload', paidThroughMilliseconds: start + 100 * DAY });
+  if (withPolicy) service.setPolicy(clinic.adminToken, POLICY);
   return { service, clinic, privateKey, setNow: v => { now = v; }, now: () => now };
 }
 const secret = c => c.repeat(43);
@@ -25,13 +27,13 @@ function verifyPolicy(token, privateKey) {
 }
 
 test('preview shows the clinic and its signed policy without creating a membership', () => {
-  const { service, clinic, privateKey } = setup();
+  const { service, clinic, privateKey } = setup(10 * DAY, { withPolicy: false });
   try {
+    assert.throws(() => service.createInvitation(clinic.adminToken), /policy_required/, 'no invitation before a policy');
+    service.setPolicy(clinic.adminToken, POLICY);
     const { invitationCode, handle, link } = service.createInvitation(clinic.adminToken);
     assert.match(handle, /^[A-HJ-NP-TV-Z2-9]{4}-[A-HJ-NP-TV-Z2-9]{4}$/);
     assert.equal(link, `https://healthmd.app/c/#${invitationCode}`);
-    assert.equal(service.preview({ invitationCode }).policy, undefined, 'no policy until the clinic sets one');
-    service.setPolicy(clinic.adminToken, POLICY);
     const preview = service.preview({ invitationCode });
     assert.equal(preview.clinicName, 'Fictional clinic');
     assert.equal(preview.endpointHost, 'intake.clinic.example');
@@ -63,7 +65,6 @@ test('preview tells used and expired links apart; a suspended clinic reads as un
 test('redeem and refresh carry a policy bound to the grant; a change bumps the version', () => {
   const { service, clinic, privateKey } = setup();
   try {
-    service.setPolicy(clinic.adminToken, POLICY);
     const { invitationCode } = service.createInvitation(clinic.adminToken);
     const reply = service.redeem({ invitationCode, installationID: 'fictional-installation', enrollmentSecret: secret('b') });
     const grant = JSON.parse(Buffer.from(reply.grant.split('.')[2], 'base64url'));
@@ -99,21 +100,26 @@ test('policy validation rejects anything outside the contract', () => {
   } finally { service.close(); }
 });
 
-test('memberships show handle, status and the hour last seen; invitations list waiting and expired', () => {
+test('memberships show handle and a derived status only; last seen is kept by day and never shown', () => {
   const { service, clinic, setNow, now } = setup();
   try {
     const start = now();
     const make = c => { const inv = service.createInvitation(clinic.adminToken); return { inv, ...service.redeem({ invitationCode: inv.invitationCode, installationID: `fictional-${c}`.padEnd(16, 'x'), enrollmentSecret: secret(c) }) }; };
     const a = make('a'), b = make('b'), c = make('c'), d = make('d');
-    setNow(start + 5 * DAY + 25 * 60_000);
+    setNow(start + 5 * DAY + 13 * HOUR + 25 * 60_000);
     service.refresh({ refreshToken: secret('a'), installationID: 'fictional-a'.padEnd(16, 'x') });
+    assert.equal(service.db.prepare('SELECT last_seen_day FROM sponsorships WHERE id=?').get(a.sponsorshipID).last_seen_day,
+      start + 5 * DAY, 'stored at the start of the UTC day');
     service.disconnect({ refreshToken: secret('c'), installationID: 'fictional-c'.padEnd(16, 'x') });
     service.revoke(clinic.adminToken, d.sponsorshipID);
-    const rows = Object.fromEntries(service.memberships(clinic.adminToken).memberships.map(m => [m.sponsorshipID, m]));
+    const reply = service.memberships(clinic.adminToken);
+    const rows = Object.fromEntries(reply.memberships.map(m => [m.sponsorshipID, m]));
+    for (const m of reply.memberships) {
+      assert.deepEqual(Object.keys(m).sort(), ['createdAtMilliseconds', 'endedAtMilliseconds', 'handle', 'revoked', 'sponsorshipID', 'status']);
+      if (m.endedAtMilliseconds !== null) assert.equal(m.endedAtMilliseconds % DAY, 0, 'end date by day');
+    }
     assert.equal(rows[a.sponsorshipID].status, 'connected');
     assert.equal(rows[a.sponsorshipID].handle, a.inv.handle);
-    assert.equal(rows[a.sponsorshipID].lastSeenHour % HOUR, 0);
-    assert.equal(rows[a.sponsorshipID].lastSeenHour, start + 5 * DAY);
     assert.equal(rows[b.sponsorshipID].status, 'not_checking_in');
     assert.equal(rows[c.sponsorshipID].status, 'left');
     assert.equal(rows[d.sponsorshipID].status, 'removed');
@@ -124,6 +130,43 @@ test('memberships show handle, status and the hour last seen; invitations list w
     const summary = service.clinicSummary(clinic.adminToken);
     assert.equal(summary.connectedCount, 2);
     assert.equal(JSON.stringify(summary).includes('fictional-a'), false, 'installation IDs never reach the clinic');
+  } finally { service.close(); }
+});
+
+test('removing a patient again keeps the first end time, so the 30-day deletion clock never restarts', () => {
+  const { service, clinic, setNow, now } = setup();
+  try {
+    const start = now();
+    const join = c => { const inv = service.createInvitation(clinic.adminToken);
+      return service.redeem({ invitationCode: inv.invitationCode, installationID: `fictional-${c}`.padEnd(16, 'x'), enrollmentSecret: secret(c) }); };
+    const removed = join('r'), left = join('l');
+    service.revoke(clinic.adminToken, removed.sponsorshipID);
+    service.disconnect({ refreshToken: secret('l'), installationID: 'fictional-l'.padEnd(16, 'x') });
+    const endedAt = id => service.db.prepare('SELECT revoked_at, revoked_by FROM sponsorships WHERE id=?').get(id);
+    setNow(start + 20 * DAY);
+    service.revoke(clinic.adminToken, removed.sponsorshipID);
+    service.revoke(clinic.adminToken, left.sponsorshipID);
+    assert.deepEqual({ ...endedAt(removed.sponsorshipID) }, { revoked_at: start, revoked_by: 'clinic' });
+    assert.deepEqual({ ...endedAt(left.sponsorshipID) }, { revoked_at: start, revoked_by: 'patient' });
+    assert.throws(() => service.revoke(clinic.adminToken, 'unknown-sponsorship-id'), /not_found/);
+    setNow(start + 30 * DAY + 1);
+    service.maintain();
+    assert.equal(service.db.prepare('SELECT COUNT(*) AS n FROM sponsorships').get().n, 0, 'deleted 30 days after the first end');
+  } finally { service.close(); }
+});
+
+test('invitation links use the configured base', () => {
+  const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const privateKey = keys.privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const options = { databasePath: ':memory:', privateKey, keyID: 'test', issuer: 'https://licensing.healthmd.example', now: () => 10 * DAY };
+  for (const bad of ['http://staging.healthmd.example/c/', 'https://staging.healthmd.example/c', 'https://staging.healthmd.example/c/?x=1'])
+    assert.throws(() => new LicensingService({ ...options, invitationBaseURL: bad }), /invalid_request/, bad);
+  const service = new LicensingService({ ...options, invitationBaseURL: 'https://staging.healthmd.example/c/' });
+  try {
+    const clinic = service.provisionClinic({ name: 'Fictional clinic', endpoint: 'https://intake.clinic.example/upload', paidThroughMilliseconds: 100 * DAY });
+    service.setPolicy(clinic.adminToken, POLICY);
+    const { link, invitationCode } = service.createInvitation(clinic.adminToken);
+    assert.equal(link, `https://staging.healthmd.example/c/#${invitationCode}`);
   } finally { service.close(); }
 });
 
@@ -167,7 +210,6 @@ test('redeem with expectedPolicyVersion refuses a policy changed after the previ
   const post = body => handler(new Request('http://localhost/v2/invitations/redeem', { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
   try {
-    service.setPolicy(clinic.adminToken, POLICY);
     const { invitationCode } = service.createInvitation(clinic.adminToken);
     const previewed = verifyPolicy(service.preview({ invitationCode }).policy, privateKey);
     service.setPolicy(clinic.adminToken, { ...POLICY, data: ['steps', 'sleep', 'heart_rate'] });
@@ -198,8 +240,14 @@ test('redeem with expectedPolicyVersion refuses a policy changed after the previ
 test('the database refuses a policy content change that keeps the version', () => {
   const { service, clinic } = setup();
   try {
-    service.setPolicy(clinic.adminToken, POLICY);
     assert.throws(() => service.db.prepare('UPDATE clinics SET policy_json=? WHERE id=?')
       .run(JSON.stringify({ ...POLICY, sendAt: '08:00' }), clinic.clinicID), /policy_version_required/);
   } finally { service.close(); }
+});
+
+test('the Caddy ingress forwards exactly the paths the Fly ingress forwards', () => {
+  const caddy = readFileSync(new URL('../deploy/Caddyfile', import.meta.url), 'utf8');
+  const matchers = [...caddy.matchAll(/^\s*@public\s+path\s+(.+)$/gm)];
+  assert.equal(matchers.length, 1, 'one @public matcher');
+  assert.deepEqual(matchers[0][1].trim().split(/\s+/).sort(), [...PATIENT_ROUTES, ...HEALTH_ROUTES].sort());
 });
