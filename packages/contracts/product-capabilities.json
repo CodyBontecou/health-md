@@ -62,7 +62,7 @@
       "id": "account.clinic-sponsored-access",
       "name": "Clinic-sponsored destination access",
       "classification": "shared",
-      "summary": "Build-configured manually activated flat clinic sponsorship, proof-bound recoverable enrollment, signed installation-bound access, separate patient sharing consent and endpoint-scoped credentials. Sponsorship permits only approved API delivery and never sets personal purchase flags. Includes a production deployment package; disabled in unconfigured builds, with the isolated licensing service deployed and native store qualification pending.",
+      "summary": "Build-configured manually activated flat clinic sponsorship, proof-bound recoverable enrollment, signed installation-bound access, separate patient sharing consent and endpoint-scoped credentials. Sponsorship permits only approved API delivery and never sets personal purchase flags; when the clinic ends access, clinic-paid app access continues for a 14-day grace period for the patient's own destinations only, never the clinic. Revision 2 (daily connection: invitation links with a preview, a signed clinic policy, a managed daily clinic export and clinic admin pages) is tracked by the account.clinic-invitation-links, account.clinic-signed-policy, account.clinic-daily-connection and account.clinic-background-refresh capabilities. Includes a production deployment package; disabled in unconfigured builds, with the isolated licensing service deployed and native store qualification pending.",
       "profiles": [],
       "platforms": {
         "apple": {
@@ -74,6 +74,7 @@
       },
       "evidence": [
         "packages/contracts/clinic-sponsorship/v1/contract.md",
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
         "apps/licensing/src/service.mjs",
         "apps/apple/HealthMd/Shared/Managers/ClinicSponsorshipManager.swift",
         "apps/android/app/src/main/java/com/healthmd/data/billing/ClinicSponsorshipManager.kt"
@@ -83,7 +84,7 @@
       "id": "account.clinic-sync-requests",
       "name": "Clinic sync requests",
       "classification": "planned",
-      "summary": "A patient with clinic-sponsored sharing may separately allow the clinic to request a sync. The phone registers a delegated doorbell with the notification-only wake service and delivers its key only to the approved clinic endpoint; a ring shows fixed, device-localized copy and only the patient's tap runs a clinic export of yesterday and today. The wake service receives no clinic metadata. Implemented on both platforms; disabled until push credentials are configured, with physical-device notification QA pending.",
+      "summary": "A patient with clinic-sponsored sharing may separately allow the clinic to request a sync. The phone registers a delegated doorbell with the notification-only wake service and delivers its key only to the approved clinic endpoint; a ring shows fixed, device-localized copy and only the patient's tap runs a clinic export of yesterday and today (v1). Revision 2 changes Android only: once the patient turns on the single \"Allow refresh requests\" switch, a ring sends in the background without a tap (account.clinic-background-refresh); iPhone keeps tap-to-send. The wake service receives no clinic metadata. Implemented on both platforms; disabled until push credentials are configured, with physical-device notification QA pending.",
       "profiles": [],
       "platforms": {
         "apple": {
@@ -97,10 +98,101 @@
       },
       "evidence": [
         "packages/contracts/clinic-sponsorship/v1/contract.md",
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
         "packages/contracts/clinic-sponsorship/v1/sync-doorbell-fixtures.json",
         "apps/wake/src/wake.ts",
         "apps/apple/HealthMd/iOS/ClinicSyncDoorbellManager.swift",
         "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbellManager.kt"
+      ]
+    },
+    {
+      "id": "account.clinic-invitation-links",
+      "name": "Clinic invitation links and preview",
+      "classification": "planned",
+      "summary": "A clinic shares a one-time invitation as an https link (code in the fragment), QR code or typed code. The phone opens a preview of the clinic name, the data, the daily time and the endpoint host before anything is redeemed; declining creates nothing. Agreeing redeems with the previewed policy version (409 policy_changed asks again). The licensing preview route, the no-analytics healthmd.app/c/ page and the association files are implemented; the phone flows are in review.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Ship the iPhone join flow (universal link, custom scheme, typed code, preview and expectedPolicyVersion redeem) from the clinic-daily-connection-ios branch with Argent e2e QA."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship the Android join flow (verified app link, package-pinned intent, typed code, preview and expectedPolicyVersion redeem) from the clinic-daily-connection-android branch with Argent e2e QA."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "apps/licensing/src/service.mjs",
+        "apps/website/c/join.js",
+        "apps/website/.well-known/apple-app-site-association",
+        "apps/website/.well-known/assetlinks.json"
+      ]
+    },
+    {
+      "id": "account.clinic-signed-policy",
+      "name": "Signed clinic policy",
+      "classification": "planned",
+      "summary": "The clinic's policy (data types from a fixed list of six, daily send time, whether the patient may change them, refresh requests, preview locale, optional return link) is signed by the licensing key and bound to the verified grant's clinic, destination and policy version. Any content change raises the version, and consent binds the version and a digest of the content, so every patient agrees again. Phones never fall back to a patient-built profile.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Verify policy-fixtures.json and policy-digest-fixtures.json in the iPhone verifier and consent store on the clinic-daily-connection-ios branch."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Verify policy-fixtures.json and policy-digest-fixtures.json in the Android verifier and consent store on the clinic-daily-connection-android branch."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "packages/contracts/clinic-sponsorship/v1/policy-fixtures.json",
+        "packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json",
+        "apps/licensing/src/service.mjs"
+      ]
+    },
+    {
+      "id": "account.clinic-daily-connection",
+      "name": "Clinic daily connection",
+      "classification": "planned",
+      "summary": "After consent, one managed clinic export profile sends only the policy's data to the grant endpoint once a day at the policy time, read-only unless the policy lets the patient turn types off or move the time. Clinic-bound sends never fall back to personal access. The clinic sees a random handle and a derived connected / not checking in status, never patient names or check-in times.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Ship the managed clinic profile, policy-limited payloads and leave/end cleanup from the clinic-daily-connection-ios branch, qualified on a pool simulator and a TestFlight build."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship the managed clinic profile, policy-limited payloads and leave/end cleanup from the clinic-daily-connection-android branch, qualified on the pool emulator and a Play internal build."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "apps/licensing/src/service.mjs",
+        "apps/licensing/clinic-web/app.js"
+      ]
+    },
+    {
+      "id": "account.clinic-background-refresh",
+      "name": "Clinic refresh requests sent in the background",
+      "classification": "planned",
+      "summary": "Owner decision 2026-12-26 (revision 2): on Android, with the patient's single \"Allow refresh requests\" switch on and policy.refreshRequests true, a clinic ring sends yesterday and today in the background without a tap, re-authorizing the grant and consent like any clinic send and showing a \"Sent to <clinic>\" notification with generic lock-screen text. This overrides v1's tap-only rule for Android only.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "unavailable",
+          "reason": "iOS does not allow reading HealthKit data while the device is locked, so a ring cannot send in the background; iPhone keeps v1 tap-to-send (account.clinic-sync-requests)."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship background refresh sending from the clinic-daily-connection-android branch after FCM is configured for the Play build, with TalkBack and lock-screen notification QA."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "packages/contracts/clinic-sponsorship/v1/contract.md"
       ]
     },
     {
