@@ -50,13 +50,13 @@ The bundled Mac MCP server is a production component of the Mac app. The standal
 
 Local-first does not ban networks. It makes remote movement explicit.
 
-The iPhone API Endpoint target POSTs selected JSON to a URL the user configures. Android raw snapshots can be sent to an explicitly selected HTTPS endpoint under stricter redirect and checksum rules. The cloud pilot does not accept Android Raw API Snapshot artifacts. Connected provider features contact the provider the user chose. These are disclosed destinations, not a hidden Health.md relay.
+The iPhone API Endpoint target POSTs selected JSON to a URL the user configures. Android raw snapshots can be sent to an explicitly selected HTTPS endpoint under stricter redirect and checksum rules. Connected provider features contact the provider the user chose. These are disclosed destinations, not a hidden Health.md relay.
 
-### Separate optional cloud pilot
+### Separate optional Health.md Cloud beta
 
-The optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup and no automatic device sync. Local folder exports and direct CLI queries do not automatically create a copy there. A separately authorized read-only cloud MCP endpoint can return retained fields to an agent; agent hosts and model providers may process or retain those values under their own policies.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload. Local folder exports and direct CLI queries do not automatically create a copy there. An assistant you authorize to connect to it can read that data; agent hosts and model providers may process or retain those values under their own policies.
 
-The pilot retains original API-export JSON envelopes, including historical revisions and embedded source data, without an age cutoff, subject to its quota. It runs on an unbacked VM: disk, key, or VM loss can permanently destroy exports. Account deletion disables access immediately; background erasure is not instantaneous. It is not a generally available multi-user service. See the [privacy policy](/privacy-policy.html#retention) for the full boundaries.
+See the [privacy policy](/privacy-policy.html#cloud) for the full boundaries.
 
 ## Analytics and billing boundaries
 

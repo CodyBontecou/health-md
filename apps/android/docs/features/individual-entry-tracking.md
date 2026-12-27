@@ -51,6 +51,10 @@ vault/
 
 Workout entries carry duration, type, calories, distance, elevation, heart-rate and speed stats, cadence/power when present, lap/split/segment counts, route status, and title/notes metadata.
 
+### Route sidecars
+
+When Health Connect returns a GPS route for a workout, the note keeps `route_points` and gains `route_file: "<note-filename>.route.json"` right after it, and the exporter writes that JSON file next to the note (schema `healthmd.workout_route`, version 1; same bytes as iPhone: sorted keys, no whitespace, `timestamp` in UTC `Z`). Each point carries `latitude`, `longitude` and, when Health Connect supplies them, `altitude` and `horizontalAccuracyMeters`; `speedMps` and `courseDegrees` are absent because Health Connect routes have none. Route-less and consent-required workouts write no sidecar and no `route_file`. Export previews omit `route_file` and the sidecar. The sidecar is always overwritten, regardless of the write mode.
+
 ## Tips
 
 - Names are pinned to iPhone by `packages/contracts/individual-entry-filenames/path-matrix.json`, which both apps test.

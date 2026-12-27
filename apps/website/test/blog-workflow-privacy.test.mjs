@@ -18,18 +18,17 @@ for (const slug of slugs) {
 }
 
 for (const slug of slugs) {
-  test(`${slug}: privacy claims name the local folder workflow and exclude the owner-only pilot`, () => {
+  test(`${slug}: privacy claims name the local folder workflow and keep the Health.md Cloud beta separate`, () => {
     const body = posts[slug];
     assert.doesNotMatch(body, /Health\.md(?: itself)? (?:keeps|has|operates|runs|provides) no (?:health-data cloud|cloud hop)/i);
     assert.doesNotMatch(body, /nothing to leak|no retention policy to read/i);
     assert.match(body, /local folder (?:export|workflow)/i);
-    const pilotBoundary = body.split(/\n\s*\n/).find((paragraph) => /Health\.md Cloud pilot/.test(paragraph));
-    assert.ok(pilotBoundary, 'the separate pilot is distinguished from the tutorial workflow');
-    for (const qualifier of [/separate/i, /opt-in/i, /single-owner/i, /not generally available/i]) {
-      assert.match(pilotBoundary, qualifier);
+    const cloudBoundary = body.split(/\n\s*\n/).find((paragraph) => /Health\.md Cloud/.test(paragraph));
+    assert.ok(cloudBoundary, 'Health.md Cloud is distinguished from the tutorial workflow');
+    for (const qualifier of [/separate/i, /opt-in/i, /\bbeta\b/i, /only what[^.\n]*upload/i]) {
+      assert.match(cloudBoundary, qualifier);
     }
-    assert.match(pilotBoundary, /only[^.\n]*exports[^.\n]*(?:intentionally|explicitly)/i);
-    assert.match(pilotBoundary, /no public signup(?: or| and no) automatic device sync/i);
+    assert.doesNotMatch(body, /single-owner|no public signup|Cloud pilot/i);
   });
 }
 

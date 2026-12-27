@@ -107,6 +107,6 @@ For weight records that actually reached Apple Health, use the [weight export gu
 
 An emailed report and a synced folder create copies governed by their recipients and providers. Inspect the actual file before sharing it, including detailed times and any source information.
 
-Core Health.md folder exports require no Health.md account and create no Health.md server copy by default. The optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; it has no public signup or automatic device sync and is not generally available. This folder workflow does not upload to that pilot.
+Core Health.md folder exports require no Health.md account and create no Health.md server copy by default. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 Use the [local destination guide](/blog/export-health-data-without-the-cloud/) and [retention policy](/privacy-policy.html#retention) for storage choices. Keep the original OMRON report until you have checked the dates, records and representation in any derived daily files.

@@ -76,7 +76,7 @@
             "name": "Does Health.md store health data in its cloud?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Not by default. Core exports and direct device queries do not create a Health.md server copy. The optional single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; separately authorized read-only cloud MCP calls can return retained fields. There is no public signup and no automatic device sync."
+              "text": "Not by default. Core exports and direct device queries do not create a Health.md server copy. The opt-in Health.md Cloud beta stores only what the apps you connect to it upload, and assistants you authorize there can read that stored data."
             }
           },
           {
@@ -207,8 +207,8 @@
           <div class="difference-list">
             <div>
               <span>01</span>
-              <h3>Local-first, with an optional cloud pilot</h3>
-              <p>The apps require no Health.md account by default. The user's device and chosen destination remain the working data boundary unless they opt in to sending exports to the separate Health.md Cloud pilot. That optional single-owner pilot retains API exports intentionally uploaded to it; it has no public signup and no automatic device sync. Direct device queries are not automatically stored there. See the <a href="/privacy-policy.html#retention">privacy policy</a> for retention, deletion, and the pilot's unbacked storage limits. Unlike account-based online services such as Guava and FitnessSyncer, the default workflow requires no product account. Follow the <a href="/blog/export-health-data-without-the-cloud/">local export walkthrough</a> to choose a folder and check sync, backups, and downstream copies.</p>
+              <h3>Local-first, with an optional cloud beta</h3>
+              <p>The apps require no Health.md account by default. The user's device and chosen destination remain the working data boundary unless they opt in to the separate Health.md Cloud beta, which stores only what the apps they connect to it upload. Direct device queries are not automatically stored there. See the <a href="/privacy-policy.html#cloud">privacy policy</a> for what it stores, where, and how to delete it. Unlike account-based online services such as Guava and FitnessSyncer, the default workflow requires no product account. Follow the <a href="/blog/export-health-data-without-the-cloud/">local export walkthrough</a> to choose a folder and check sync, backups, and downstream copies.</p>
             </div>
             <div>
               <span>02</span>
@@ -333,7 +333,7 @@
             </div>
             <div>
               <h3>Does Health.md store health data in its cloud?</h3>
-              <p>Not by default. Core exports and direct device queries do not create a Health.md server copy. The optional single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; separately authorized read-only cloud MCP calls can return retained fields. There is no public signup and no automatic device sync.</p>
+              <p>Not by default. Core exports and direct device queries do not create a Health.md server copy. The opt-in Health.md Cloud beta stores only what the apps you connect to it upload, and assistants you authorize there can read that stored data.</p>
             </div>
             <div>
               <h3>Which platforms does Health.md support?</h3>

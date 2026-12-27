@@ -89,6 +89,10 @@
     <string name="widget_state_no_activity_data">কোনো কার্যকলাপের ডেটা নেই</string>
     <string name="widget_state_no_heart_data">হৃদ্‌যন্ত্রের কোনো ডেটা নেই</string>
     <string name="widget_state_no_sleep_data">ঘুমের কোনো ডেটা নেই</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">আর্কাইভে এই সপ্তাহে %1$dটি ফাঁক আছে। পূরণ করতে ট্যাপ করুন।</item>
+        <item quantity="other">আর্কাইভে এই সপ্তাহে %1$dটি ফাঁক আছে। পূরণ করতে ট্যাপ করুন।</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s মিনিট আগে আপডেট হয়েছে</item>
         <item quantity="other">%1$s মিনিট আগে আপডেট হয়েছে</item>
@@ -281,6 +285,9 @@
         <item quantity="other">সক্রিয় • %1$d মেট্রিক</item>
     </plurals>
     <string name="granular_data_title">বিস্তারিত সময়-সিরিজ অন্তর্ভুক্ত করুন</string>
+    <string name="automation_summary_access_group">অটোমেশন অ্যাক্সেস</string>
+    <string name="automation_summary_access_title">অটোমেশনকে স্বাস্থ্য সারাংশ পড়তে দিন</string>
+    <string name="automation_summary_access_description">Tasker, adb বা Health.md-কে বার্তা পাঠাতে পারে এমন যেকোনো অ্যাপকে কোনো দিনের পদক্ষেপ, ঘুম ও হৃদস্পন্দন পড়তে দেয়। ডিফল্টভাবে বন্ধ; কোনো ফাইলে কিছু লেখা হয় না।</string>
     <string name="granular_data_description">সামঞ্জস্য রপ্তানিতে হৃদ্‌স্পন্দন এবং ঘুমের পর্যায়ের মতো টাইমস্ট্যাম্পযুক্ত নমুনাগুলি যোগ করুন। একটি API-সম্পূর্ণ অনুলিপির জন্য, Raw API Snapshot ব্যবহার করুন।</string>
     <string name="detail_overrides_title">বিভাগ অনুযায়ী বিস্তারিত</string>
     <string name="detail_overrides_description">নির্দিষ্ট বিভাগের জন্য ডিফল্ট পরিবর্তন করুন। সারাংশ শুধু দৈনিক মোট রাখে; দৈনিক সারাংশ কখনও বদলায় না।</string>
@@ -803,6 +810,9 @@
     <string name="onboarding_note_sample_title_lead">একটি নোট</string>
     <string name="onboarding_note_sample_title_accent">দেখতে এমন হয়</string>
     <string name="onboarding_note_sample_no_data">নমুনা ডেটা। আসল নোটে আপনার Health Connect রেকর্ড ব্যবহার হবে।</string>
+    <string name="onboarding_note_no_data_help">গত ৭ দিনের কোনো স্বাস্থ্য রেকর্ড এখনও নেই। আপনার ঘড়ি বা স্বাস্থ্য অ্যাপে Health Connect সিঙ্ক চালু করুন, তারপর আবার দেখুন।</string>
+    <string name="onboarding_note_check_again">আবার দেখুন</string>
+    <string name="onboarding_note_connect_guide">কীভাবে সংযুক্ত করবেন</string>
     <string name="onboarding_note_sample_no_access">নমুনা ডেটা। নিজের নোট দেখতে Health Connect সংযুক্ত করুন।</string>
     <string name="onboarding_note_sample_badge">নমুনা</string>
     <string name="onboarding_note_chart_sleep">ঘুম</string>
@@ -825,6 +835,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s থেকে %2$s পর্যন্ত অন্তর্ভুক্ত।</string>
     <string name="onboarding_note_free">আপনার প্রথম রপ্তানি বিনামূল্যে, এবং এতে গত ৭ দিন অন্তর্ভুক্ত।</string>
+    <string name="onboarding_note_free_setup">এই নোটগুলো সংরক্ষণ করা বিনামূল্যে, এবং সেটআপের পরে আপনি আরও একটি বিনামূল্যের রপ্তানি পাবেন।</string>
     <string name="onboarding_note_finish">সেটআপ শেষ করুন</string>
     <string name="onboarding_note_finish_fine">লেখার মতো ডেটা না থাকা পর্যন্ত আপনার বিনামূল্যের রপ্তানি অব্যবহৃত থাকবে।</string>
     <string name="onboarding_note_choose_folder">সংরক্ষণের জন্য একটি ফোল্ডার বেছে নিন</string>
@@ -934,6 +945,8 @@
     <string name="health_subfolder_label">স্বাস্থ্য সাবফোল্ডার</string>
     <string name="folder_organization_label">স্বয়ংক্রিয় ফোল্ডার</string>
     <string name="folder_structure_template_label">কাস্টম ফোল্ডার টেমপ্লেট</string>
+    <string name="format_folders_title">ফরম্যাট ফোল্ডার</string>
+    <string name="format_folders_description">তারিখের ফোল্ডারের আগে প্রতিটি ফরম্যাট নিজস্ব ফোল্ডারে (Markdown, Bases, JSON, CSV) রাখুন। বিদ্যমান প্লাগইন ও শর্টকাট যাতে কাজ করতে থাকে তাই ডিফল্টে বন্ধ।</string>
     <string name="path_preview_label">পথের প্রিভিউ</string>
     <string name="frontmatter_customization_title">frontmatter ফিল্ড</string>
     <string name="frontmatter_customization_subtitle">ফিল্ডের নাম বদলান, YAML মান যোগ করুন এবং কোন ফিল্ড frontmatter-এ যাবে তা বেছে নিন।</string>

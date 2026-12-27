@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">முடக்கப்பட்டது</string>
     <string name="section_individual_tracking">தனிப்பட்ட பதிவு கண்காணிப்பு</string>
     <string name="granular_data_title">விரிவான கால-தொடரைச் சேர்</string>
+    <string name="automation_summary_access_group">தானியக்க அணுகல்</string>
+    <string name="automation_summary_access_title">உடல்நலச் சுருக்கங்களைப் படிக்க தானியக்கங்களை அனுமதி</string>
+    <string name="automation_summary_access_description">Tasker, adb அல்லது Health.md-க்கு செய்தி அனுப்பக்கூடிய எந்த ஆப்ஸும் ஒரு நாளின் அடிகள், தூக்கம் மற்றும் இதயத் துடிப்பைப் படிக்க அனுமதிக்கிறது. இயல்பாக முடக்கப்பட்டிருக்கும்; எந்தக் கோப்பிலும் எதுவும் எழுதப்படாது.</string>
     <string name="granular_data_description">இதயத் துடிப்பு, தூக்க நிலைகள் போன்ற நேரமுத்திரையிடப்பட்ட மாதிரிகளை இணக்க ஏற்றுமதிகளில் சேர்க்கவும். API-முழுமையான நகலுக்கு Raw API Snapshot ஐப் பயன்படுத்தவும்.</string>
     <string name="detail_overrides_title">வகை வாரியான விவரம்</string>
     <string name="detail_overrides_description">தனிப்பட்ட வகைகளுக்கு இயல்புநிலையை மாற்றவும். சுருக்கம் தினசரி மொத்தங்களை மட்டுமே வைத்திருக்கும்; தினசரி சுருக்கங்கள் மாறாது.</string>
@@ -725,6 +728,9 @@
     <string name="onboarding_note_sample_title_lead">குறிப்பு</string>
     <string name="onboarding_note_sample_title_accent">இப்படித் தோன்றும்</string>
     <string name="onboarding_note_sample_no_data">மாதிரித் தரவு. உண்மையான குறிப்புகள் உங்கள் Health Connect பதிவுகளைப் பயன்படுத்தும்.</string>
+    <string name="onboarding_note_no_data_help">கடந்த 7 நாட்களுக்கான உடல்நலப் பதிவுகள் இன்னும் இல்லை. உங்கள் வாட்ச் அல்லது உடல்நலச் செயலியில் Health Connect ஒத்திசைவை இயக்கி, மீண்டும் சரிபார்க்கவும்.</string>
+    <string name="onboarding_note_check_again">மீண்டும் சரிபார்</string>
+    <string name="onboarding_note_connect_guide">இணைப்பது எப்படி</string>
     <string name="onboarding_note_sample_no_access">மாதிரித் தரவு. உங்கள் சொந்தக் குறிப்புகளைப் பார்க்க Health Connect ஐ இணைக்கவும்.</string>
     <string name="onboarding_note_sample_badge">மாதிரி</string>
     <string name="onboarding_note_chart_sleep">உறக்கம்</string>
@@ -739,6 +745,7 @@
     <string name="onboarding_note_view_rendered">வடிவமைக்கப்பட்ட குறிப்பைப் பார்</string>
     <string name="onboarding_note_range">%1$s முதல் %2$s வரை அடங்கும்.</string>
     <string name="onboarding_note_free">உங்கள் முதல் ஏற்றுமதி இலவசம்; கடந்த 7 நாட்களை உள்ளடக்கும்.</string>
+    <string name="onboarding_note_free_setup">இந்தக் குறிப்புகளைச் சேமிப்பது இலவசம், அமைப்பிற்குப் பிறகு மேலும் ஒரு இலவச ஏற்றுமதி கிடைக்கும்.</string>
     <string name="onboarding_note_finish">அமைப்பை முடி</string>
     <string name="onboarding_note_finish_fine">எழுத தரவு கிடைக்கும் வரை உங்கள் இலவச ஏற்றுமதி பயன்படுத்தப்படாமல் இருக்கும்.</string>
     <string name="onboarding_note_choose_folder">சேமிக்க ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்</string>

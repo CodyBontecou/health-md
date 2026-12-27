@@ -268,6 +268,16 @@ enum TestMode {
         env("UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES") == "true"
     }
 
+    /// Debug builds only: every health read returns the synthetic fixture day, so a journey can run
+    /// setup's real save (files, history, free-export accounting) without HealthKit records.
+    static var servesSyntheticHealthRecords: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_SYNTHETIC_HEALTH_RECORDS") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Explicit synthetic QA configuration; existing preview journeys retain Lossless + range.
     static var healthKitExportPreviewDetailPolicy: AppleExportDetailPolicy {
         switch env("UITEST_HEALTHKIT_EXPORT_PREVIEW_DETAIL_POLICY") {

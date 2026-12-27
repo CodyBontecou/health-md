@@ -89,7 +89,7 @@ Health.md only reads what other apps have already written to Health Connect, and
 5. Select metrics and set the date range to one day.
 6. Preview the output, tap export, and check the files in your folder.
 
-The folder export needs no Health.md account, and files go to a folder you choose. A separate, optional, single-owner Health.md Cloud pilot exists; it is opt-in and not generally available, and the folder workflow does not upload to it. The Google Play release includes one free export, then needs a trial, subscription or Lifetime purchase, as the [Android docs](/docs/android/) explain.
+The folder export needs no Health.md account, and files go to a folder you choose. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. The Google Play release includes one free export, then needs a trial, subscription or Lifetime purchase, as the [Android docs](/docs/android/) explain.
 
 <a class="button" href="https://play.google.com/store/apps/details?id=com.healthmd.android">Export Health Connect data to CSV, JSON or Markdown: get Health.md on Google Play</a>
 

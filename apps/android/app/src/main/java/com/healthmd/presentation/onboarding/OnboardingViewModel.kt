@@ -87,6 +87,8 @@ data class OnboardingUiState(
     /** Notes written by onboarding's export, or null when nothing was exported. */
     val savedNoteCount: Int? = null,
     val hasPaidAccess: Boolean = false,
+    /** First-run setup's save doesn't use the free export (once per install). */
+    val setupExportAvailable: Boolean = false,
     val trialOffer: PurchaseOffer? = null,
     val lifetimeOffer: PurchaseOffer? = null,
     /** Trial or Lifetime on Make it daily; the trial is preselected. */
@@ -200,6 +202,11 @@ class OnboardingViewModel @Inject constructor(
             combine(settingsRepository.exportSettings, endpointCoordinator.endpoints) { settings, endpoints ->
                 SavedAPIEndpointRules.byUrl(endpoints, settings.apiEndpointUrl)
             }.collect { endpoint -> _uiState.update { it.copy(apiEndpoint = endpoint) } }
+        }
+        viewModelScope.launch {
+            settingsRepository.setupExportAvailable.collect { available ->
+                _uiState.update { it.copy(setupExportAvailable = available) }
+            }
         }
         viewModelScope.launch {
             combine(settingsRepository.isPurchased, entitlementRepository.isUnlocked) { persisted, live ->

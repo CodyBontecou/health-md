@@ -181,6 +181,7 @@
             "NSURLErrorDomain",
             "MCErrorDomain",
             "HKErrorDomain",
+            "UNErrorDomain",
             "IOException",
             "SecurityException",
             "unknown"

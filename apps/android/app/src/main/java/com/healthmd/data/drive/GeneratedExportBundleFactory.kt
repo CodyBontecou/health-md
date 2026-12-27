@@ -285,7 +285,11 @@ class GeneratedExportBundleFactory private constructor(
             settings.individualTracking,
             settings.formatCustomization,
         ).map { (path, content) ->
-            artifact(operationId, path, "text/markdown; charset=utf-8", intent, content.encodeToByteArray())
+            if (IndividualEntryExporter.isRouteSidecar(path)) {
+                artifact(operationId, path, "application/json", GeneratedArtifactWriteIntent.OVERWRITE, content.encodeToByteArray())
+            } else {
+                artifact(operationId, path, "text/markdown; charset=utf-8", intent, content.encodeToByteArray())
+            }
         }
     }
 

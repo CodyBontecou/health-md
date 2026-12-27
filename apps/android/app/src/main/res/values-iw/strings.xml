@@ -100,6 +100,9 @@
     <string name="daily_note_disabled">מושבת</string>
     <string name="section_individual_tracking">מעקב אחר רשומות בודדות</string>
     <string name="granular_data_title">הכללת סדרות זמן מפורטות</string>
+    <string name="automation_summary_access_group">גישה לאוטומציות</string>
+    <string name="automation_summary_access_title">לאפשר לאוטומציות לקרוא סיכומי בריאות</string>
+    <string name="automation_summary_access_description">מאפשר ל-Tasker, ל-adb או לכל אפליקציה שיכולה לשלוח הודעות אל Health.md לקרוא את הצעדים, השינה והדופק של יום מסוים. כבוי כברירת מחדל; שום דבר לא נכתב לקובץ.</string>
     <string name="granular_data_description">הוספת דגימות עם חותמות זמן, כמו דופק ושלבי שינה, לייצואים תואמים. לעותק מלא של ה-API, השתמשו ב-Raw API Snapshot.</string>
     <string name="detail_overrides_title">פירוט לפי קטגוריה</string>
     <string name="detail_overrides_description">עקיפת ברירת המחדל עבור קטגוריות בודדות. \"סיכום\" שומר סכומים יומיים בלבד; הסיכומים היומיים לא משתנים.</string>
@@ -725,6 +728,9 @@
     <string name="onboarding_note_sample_title_lead">כך נראה</string>
     <string name="onboarding_note_sample_title_accent">פתק</string>
     <string name="onboarding_note_sample_no_data">נתוני דוגמה. פתקים אמיתיים ישתמשו ברשומות Health Connect שלכם.</string>
+    <string name="onboarding_note_no_data_help">עדיין אין רשומות בריאות מ-7 הימים האחרונים. הפעילו סנכרון עם Health Connect באפליקציית השעון או הבריאות שלכם, ואז בדקו שוב.</string>
+    <string name="onboarding_note_check_again">בדיקה חוזרת</string>
+    <string name="onboarding_note_connect_guide">איך מתחברים</string>
     <string name="onboarding_note_sample_no_access">נתוני דוגמה. התחברו אל Health Connect כדי לראות את הפתקים שלכם.</string>
     <string name="onboarding_note_sample_badge">דוגמה</string>
     <string name="onboarding_note_chart_sleep">שינה</string>
@@ -739,6 +745,7 @@
     <string name="onboarding_note_view_rendered">הצגת הפתק המעוצב</string>
     <string name="onboarding_note_range">כולל מ-%1$s עד %2$s.</string>
     <string name="onboarding_note_free">הייצוא הראשון שלכם בחינם וכולל את 7 הימים האחרונים.</string>
+    <string name="onboarding_note_free_setup">שמירת הפתקים האלה חינמית, ותקבלו ייצוא חינמי נוסף אחרי ההגדרה.</string>
     <string name="onboarding_note_finish">סיום ההגדרה</string>
     <string name="onboarding_note_finish_fine">הייצוא החינמי שלכם נשאר ללא שימוש עד שיהיו נתונים לכתיבה.</string>
     <string name="onboarding_note_choose_folder">בחרו תיקייה לשמירה</string>

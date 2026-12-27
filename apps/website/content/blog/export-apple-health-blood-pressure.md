@@ -96,6 +96,6 @@ The example tests serializer output, not a complete day from which every daily s
 
 The local folder workflow requires no Health.md account and creates no Health.md server copy by default. Synced folders and recipients govern their own copies. Inspect detailed timestamps and source information before sharing.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 For a non-synced destination, follow [export health data without the cloud](/blog/export-health-data-without-the-cloud/). Android users should start with the [Health Connect export guide](/health-connect-export/); this article's Apple field names and query behavior are not an Android contract.

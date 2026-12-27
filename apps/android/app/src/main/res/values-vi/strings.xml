@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Đã tắt</string>
     <string name="section_individual_tracking">Theo dõi từng mục riêng lẻ</string>
     <string name="granular_data_title">Bao gồm chuỗi thời gian chi tiết</string>
+    <string name="automation_summary_access_group">Quyền truy cập của tự động hóa</string>
+    <string name="automation_summary_access_title">Cho phép tự động hóa đọc bản tóm tắt sức khỏe</string>
+    <string name="automation_summary_access_description">Cho phép Tasker, adb hoặc bất kỳ ứng dụng nào có thể gửi thông điệp đến Health.md đọc số bước, giấc ngủ và nhịp tim của một ngày. Tắt theo mặc định; không có gì được ghi vào tệp.</string>
     <string name="granular_data_description">Thêm các mẫu có dấu thời gian như nhịp tim và các giai đoạn ngủ vào bản xuất tương thích. Để có bản sao đầy đủ theo API, hãy dùng Raw API Snapshot.</string>
     <string name="detail_overrides_title">Chi tiết theo danh mục</string>
     <string name="detail_overrides_description">Ghi đè mặc định cho từng danh mục. Tóm tắt chỉ giữ tổng theo ngày; bản tóm tắt hằng ngày không bao giờ thay đổi.</string>
@@ -725,6 +728,9 @@
     <string name="onboarding_note_sample_title_lead">Đây là</string>
     <string name="onboarding_note_sample_title_accent">giao diện một ghi chú</string>
     <string name="onboarding_note_sample_no_data">Dữ liệu mẫu. Ghi chú thực tế sẽ dùng dữ liệu Health Connect của bạn.</string>
+    <string name="onboarding_note_no_data_help">Chưa có dữ liệu sức khỏe nào trong 7 ngày qua. Hãy bật đồng bộ Health Connect trong ứng dụng đồng hồ hoặc sức khỏe của bạn, rồi kiểm tra lại.</string>
+    <string name="onboarding_note_check_again">Kiểm tra lại</string>
+    <string name="onboarding_note_connect_guide">Cách kết nối</string>
     <string name="onboarding_note_sample_no_access">Dữ liệu mẫu. Hãy kết nối Health Connect để xem ghi chú của riêng bạn.</string>
     <string name="onboarding_note_sample_badge">Mẫu</string>
     <string name="onboarding_note_chart_sleep">Giấc ngủ</string>
@@ -739,6 +745,7 @@
     <string name="onboarding_note_view_rendered">Xem ghi chú đã định dạng</string>
     <string name="onboarding_note_range">Bao gồm từ %1$s đến %2$s.</string>
     <string name="onboarding_note_free">Lần xuất đầu tiên của bạn là miễn phí và bao gồm 7 ngày qua.</string>
+    <string name="onboarding_note_free_setup">Lưu các ghi chú này là miễn phí, và bạn có thêm một lượt xuất miễn phí sau khi thiết lập.</string>
     <string name="onboarding_note_finish">Hoàn tất thiết lập</string>
     <string name="onboarding_note_finish_fine">Lượt xuất miễn phí của bạn vẫn chưa dùng cho đến khi có dữ liệu để ghi.</string>
     <string name="onboarding_note_choose_folder">Chọn thư mục để lưu</string>

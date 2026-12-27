@@ -86,6 +86,10 @@
     <string name="widget_state_no_activity_data">Белсенділік деректері жоқ</string>
     <string name="widget_state_no_heart_data">Жүрек деректері жоқ</string>
     <string name="widget_state_no_sleep_data">Ұйқы деректері жоқ</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Архивте осы аптада %1$d олқылық бар. Толтыру үшін түртіңіз.</item>
+        <item quantity="other">Архивте осы аптада %1$d олқылық бар. Толтыру үшін түртіңіз.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s минут бұрын жаңартылды</item>
         <item quantity="other">%1$s минут бұрын жаңартылды</item>
@@ -269,6 +273,9 @@
         <item quantity="other">Қосулы • %1$d көрсеткіш</item>
     </plurals>
     <string name="granular_data_title">Егжей-тегжейлі уақыт қатарларын қосу</string>
+    <string name="automation_summary_access_group">Автоматтандыру рұқсаты</string>
+    <string name="automation_summary_access_title">Автоматтандыруларға денсаулық жиынтығын оқуға рұқсат беру</string>
+    <string name="automation_summary_access_description">Tasker, adb немесе Health.md қолданбасына хабар жібере алатын кез келген қолданбаға бір күннің қадамдарын, ұйқысын және жүрек соғу жиілігін оқуға мүмкіндік береді. Әдепкіде өшірулі; файлға ештеңе жазылмайды.</string>
     <string name="granular_data_description">Үйлесімділік экспорттарына жүрек соғу жиілігі мен ұйқы кезеңдері сияқты уақыт белгісі бар өлшемдерді қосады. API деректерінің толық көшірмесі үшін «Өңделмеген API снапшоты» пішімін пайдаланыңыз.</string>
     <string name="detail_overrides_title">Санат бойынша егжей-тегжей</string>
     <string name="detail_overrides_description">Жеке санаттар үшін әдепкі мәнді қайта анықтаңыз. «Қорытынды» тек күндік жиынтықтарды сақтайды; күндік қорытындылар өзгермейді.</string>
@@ -766,6 +773,9 @@
     <string name="onboarding_note_sample_title_lead">Жазба</string>
     <string name="onboarding_note_sample_title_accent">осындай болып көрінеді</string>
     <string name="onboarding_note_sample_no_data">Үлгі деректер. Нақты жазбалар Health Connect жазбаларыңызды пайдаланады.</string>
+    <string name="onboarding_note_no_data_help">Соңғы 7 күннің денсаулық жазбалары әлі жоқ. Сағат немесе денсаулық қолданбаңызда Health Connect синхрондауын қосып, қайта тексеріңіз.</string>
+    <string name="onboarding_note_check_again">Қайта тексеру</string>
+    <string name="onboarding_note_connect_guide">Қалай қосуға болады</string>
     <string name="onboarding_note_sample_no_access">Үлгі деректер. Өз жазбаларыңызды көру үшін Health Connect-ке қосылыңыз.</string>
     <string name="onboarding_note_sample_badge">Үлгі</string>
     <string name="onboarding_note_chart_sleep">Ұйқы</string>
@@ -788,6 +798,7 @@
     </plurals>
     <string name="onboarding_note_range">%1$s – %2$s аралығын қамтиды.</string>
     <string name="onboarding_note_free">Алғашқы экспортыңыз тегін және өткен 7 күнді қамтиды.</string>
+    <string name="onboarding_note_free_setup">Бұл жазбаларды сақтау тегін, ал баптаудан кейін тағы бір тегін экспорт аласыз.</string>
     <string name="onboarding_note_finish">Баптауды аяқтау</string>
     <string name="onboarding_note_finish_fine">Жазатын деректер пайда болғанша тегін экспортыңыз пайдаланылмайды.</string>
     <string name="onboarding_note_choose_folder">Сақтау үшін қалта таңдаңыз</string>
@@ -896,6 +907,8 @@
     <string name="health_subfolder_label">Денсаулық деректерінің ішкі қалтасы</string>
     <string name="folder_organization_label">Автоматты қалталар</string>
     <string name="folder_structure_template_label">Теңшелетін қалта үлгісі</string>
+    <string name="format_folders_title">Пішім қапшықтары</string>
+    <string name="format_folders_description">Күн қапшықтарының алдында әр пішімді өз қапшығына (Markdown, Bases, JSON, CSV) салыңыз. Қолданыстағы плагиндер мен жылдам пәрмендер жұмысын жалғастыруы үшін әдепкіде өшірулі.</string>
     <string name="path_preview_label">Жолды алдын ала қарау</string>
     <string name="frontmatter_customization_title">Frontmatter өрістері</string>
     <string name="frontmatter_customization_subtitle">Өрістердің атын өзгертіңіз, YAML мәндерін қосыңыз және frontmatter-ге қай өрістер кіретінін таңдаңыз.</string>
