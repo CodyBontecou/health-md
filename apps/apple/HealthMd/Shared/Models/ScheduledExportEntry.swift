@@ -327,9 +327,20 @@ final class ScheduledExportEntryStore: ObservableObject {
 
     /// Inserts or replaces the entry for its profile. Returns false when the
     /// store is full and the entry's profile is not already present.
+    /// Optional gate for turning a schedule on (iOS installs the clinic one): false refuses it.
+    /// Turning a schedule off is never refused.
+    static var enableGuard: ((UUID) -> Bool)?
+
+    private func mayEnable(_ profileID: UUID) -> Bool { Self.enableGuard?(profileID) ?? true }
+
     @discardableResult
     func upsert(_ entry: ScheduledExportEntry) -> Bool {
         reloadFromDefaults()
+        if entry.isEnabled, !mayEnable(entry.profileID) {
+            var paused = entry
+            paused.isEnabled = false
+            return upsert(paused)
+        }
         if let index = entries.firstIndex(where: { $0.profileID == entry.profileID }) {
             let stored = entries[index]
             let startsEnabledPeriod = !stored.isEnabled && entry.isEnabled
@@ -366,6 +377,7 @@ final class ScheduledExportEntryStore: ObservableObject {
         let current = entries[index]
         var changed = current
         change(&changed)
+        if changed.isEnabled, !current.isEnabled, !mayEnable(profileID) { changed.isEnabled = false }
         if changed.isEnabled != current.isEnabled {
             if changed.isEnabled {
                 guard current.recoveryGeneration < Int.max else { return false }

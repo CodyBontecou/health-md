@@ -148,6 +148,51 @@ final class ClinicLicensingPreviewDenialTests: XCTestCase {
         XCTAssertNil(ClinicLicensingClient.denial(statusCode: 403, data: Data("{\"error\":\"invitation_used\",\"x\":1}".utf8)))
         XCTAssertNil(ClinicLicensingClient.denial(statusCode: 403, data: body("rate_limited")))
     }
+
+    /// C1/S5: redeem with a stale `expectedPolicyVersion` answers 409 with the current policy.
+    func testRedeemPolicyChangedMapsToReviewAgain() {
+        XCTAssertEqual(ClinicLicensingClient.denial(statusCode: 409, data: body("policy_changed")), .policyChanged)
+        XCTAssertEqual(ClinicLicensingClient.denial(statusCode: 409,
+            data: Data(#"{"error":"policy_changed","policy":"p1.k.e30.sig"}"#.utf8)), .policyChanged)
+        XCTAssertNil(ClinicLicensingClient.denial(statusCode: 409, data: body("conflict")))
+        XCTAssertNil(ClinicLicensingClient.denial(statusCode: 403, data: body("policy_changed")))
+    }
+}
+
+/// S5: the consent digest matches the shared contract fixture (same canonical form as Android).
+final class ClinicPolicyDigestFixtureTests: XCTestCase {
+    private struct Fixture: Decodable {
+        struct Policy: Decodable {
+            let data: [String]
+            let sendAt: String
+            let patientMayChange: Bool
+            let refreshRequests: Bool
+            let locale: String
+        }
+        struct Case: Decodable { let id: String; let policy: Policy; let canonical: String; let digest: String }
+        let schema: String
+        let cases: [Case]
+    }
+
+    func testDigestsMatchTheContractFixture() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json")
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
+        XCTAssertEqual(fixture.schema, "healthmd.clinic_policy_consent_digest.fixtures")
+        XCTAssertFalse(fixture.cases.isEmpty)
+        for item in fixture.cases {
+            let types = item.policy.data.compactMap(ClinicPolicyDataType.init(rawValue:))
+            XCTAssertEqual(types.count, item.policy.data.count, item.id)
+            let policy = ClinicPolicy(issuer: "i", audience: ClinicPolicyVerifier.audience, clinicID: "c",
+                destinationID: "d", policyVersion: 1, data: types, sendAt: item.policy.sendAt,
+                patientMayChange: item.policy.patientMayChange, refreshRequests: item.policy.refreshRequests,
+                locale: item.policy.locale)
+            XCTAssertEqual(policy.canonicalContent, item.canonical, item.id)
+            XCTAssertEqual(policy.contentDigest, item.digest, item.id)
+        }
+    }
 }
 
 // MARK: - Manager: preview, join, policy, end
@@ -181,18 +226,33 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         var patientMayChange = true
         var sendsPolicy = true
         var previewHost: String? = "intake.clinic.example"
+        /// The service's current policy differs from the previewed one in content (same version).
+        var redeemedData = ["sleep", "steps"]
+        var previewData = ["sleep", "steps"]
+        /// Contract C1: answer redeem with 409 when `expectedPolicyVersion` differs.
+        var enforcesExpectedVersion = true
+        var redeemVersion: Int?
+        var clinicName = "Example Clinic"
         private(set) var redeemCount = 0
+        private(set) var expectedVersions: [Int?] = []
 
         func preview(code: String) async throws -> ClinicInvitationPreview {
             if let previewError { throw previewError }
-            return ClinicInvitationPreview(clinicName: "Example Clinic", endpointHost: previewHost,
+            return ClinicInvitationPreview(clinicName: clinicName, endpointHost: previewHost,
                                            expiresAtMilliseconds: 2_000_000,
-                                           policy: sendsPolicy ? policy() : nil)
+                                           policy: sendsPolicy ? policy(data: previewData) : nil)
         }
 
-        func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
+        func redeem(code: String, installationID: String, enrollmentSecret: String,
+                    expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply {
             redeemCount += 1
+            expectedVersions.append(expectedPolicyVersion)
             if !redeemErrors.isEmpty { throw redeemErrors.removeFirst() }
+            if enforcesExpectedVersion, let expectedPolicyVersion, expectedPolicyVersion != (redeemVersion ?? policyVersion) {
+                throw ClinicLicensingError.policyChanged
+            }
+            if let redeemVersion { policyVersion = redeemVersion }
+            previewData = redeemedData
             return reply(installationID)
         }
 
@@ -210,14 +270,14 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
                 "destinationID": "primary", "policyVersion": policyVersion,
                 "endpoint": "https://intake.clinic.example/healthmd",
                 "issuedAtMilliseconds": 1_000_000, "expiresAtMilliseconds": 1_000_000 + 6 * 86_400_000,
-            ]), clinicName: "Example Clinic", sponsorshipID: "s1", refreshToken: nil,
-                policy: sendsPolicy ? policy() : nil)
+            ]), clinicName: clinicName, sponsorshipID: "s1", refreshToken: nil,
+                policy: sendsPolicy ? policy(data: redeemedData) : nil)
         }
 
-        func policy() -> String {
+        func policy(data: [String]? = nil) -> String {
             sign("p1", ["issuer": "https://licensing.test.invalid", "audience": "healthmd-clinic-policy",
                         "clinicID": policyClinicID, "destinationID": "primary", "policyVersion": policyVersion,
-                        "data": ["sleep", "steps"], "sendAt": "07:00", "patientMayChange": patientMayChange,
+                        "data": data ?? redeemedData, "sendAt": "07:00", "patientMayChange": patientMayChange,
                         "refreshRequests": true, "locale": "en"])
         }
 
@@ -235,15 +295,27 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
     private var notifications: [String] = []
     private var now: Int64 = 1_000_500
 
+    private var applied: [ClinicSponsorshipStatus] = []
+
     private func make(_ service: Service, keychain: Memory = Memory()) throws -> ClinicSponsorshipManager {
         let configuration = try ClinicLicensingConfiguration(baseURL: URL(string: "https://licensing.test.invalid/")!,
             issuer: "https://licensing.test.invalid", audience: "healthmd-clinic-access",
             trustedKeys: ["k1": service.key.publicKey.derRepresentation])
         let manager = ClinicSponsorshipManager(configuration: configuration, keychain: keychain, client: service,
             clock: { [unowned self] in self.now },
-            postNotification: { [unowned self] title, _, _ in self.notifications.append(title) })
+            postNotification: { [unowned self] title, body, _ in self.notifications.append(title); self.bodies.append(body) },
+            applyStatus: { [unowned self] in self.applied.append($0) })
         Self.retained.append(manager)
         return manager
+    }
+
+    private var bodies: [String] = []
+
+    /// The real path: preview, then agree to exactly what the preview showed.
+    @discardableResult
+    private func join(_ manager: ClinicSponsorshipManager, _ code: String) async -> ClinicJoinResult {
+        guard case .ready(let preview) = await manager.preview(code: code) else { return .failed }
+        return await manager.join(preview)
     }
 
     func testPreviewCreatesNothingAndMapsDenials() async throws {
@@ -287,7 +359,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
 
     func testAgreeRedeemsAppliesTheBoundPolicyAndRecordsConsent() async throws {
         let manager = try make(Service())
-        do { let result = await manager.join(code: code); XCTAssertEqual(result, .joined) }
+        do { let result = await join(manager, code); XCTAssertEqual(result, .joined) }
         XCTAssertTrue(manager.status.active)
         XCTAssertTrue(manager.status.sharingAuthorized)
         XCTAssertEqual(manager.status.policy?.sendAt, "07:00")
@@ -298,7 +370,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         let service = Service()
         service.policyClinicID = "another-clinic"
         let manager = try make(service)
-        do { let result = await manager.join(code: code); XCTAssertEqual(result, .joinedWithoutPolicy) }
+        do { let result = await join(manager, code); XCTAssertEqual(result, .joinedWithoutPolicy) }
         XCTAssertTrue(manager.status.active)
         XCTAssertNil(manager.status.policy)
         XCTAssertFalse(manager.status.sharingAuthorized, "no policy: daily sending stays paused")
@@ -308,7 +380,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         let service = Service()
         service.redeemErrors = [.unavailable]
         let manager = try make(service)
-        do { let result = await manager.join(code: code); XCTAssertEqual(result, .pending) }
+        do { let result = await join(manager, code); XCTAssertEqual(result, .pending) }
         XCTAssertTrue(manager.status.enrollmentPending)
         do { let result = await manager.retryPendingEnrollment(); XCTAssertEqual(result, .joined) }
         XCTAssertFalse(manager.status.enrollmentPending)
@@ -317,7 +389,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
 
     func testSharingOffThenOnNeedsANewChoice() async throws {
         let manager = try make(Service())
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         try manager.setSharingAuthorized(false)
         XCTAssertFalse(manager.status.sharingAuthorized)
         XCTAssertNotNil(manager.status.policy, "sharing off keeps the clinic's policy")
@@ -328,7 +400,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
     func testAPolicyChangeAsksForConsentAgain() async throws {
         let service = Service()
         let manager = try make(service)
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         service.policyVersion = 2
         await manager.refresh()
         XCTAssertEqual(manager.status.policy?.policyVersion, 2)
@@ -338,10 +410,10 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
     func testRefreshDeniedEndsSponsorshipAndKeepsOnlyTheReason() async throws {
         let service = Service()
         let manager = try make(service)
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         await manager.recordClinicDelivery(endpoint: "https://intake.clinic.example/healthmd", succeeded: true, notify: true)
         XCTAssertNotNil(manager.status.lastSentAt)
-        XCTAssertEqual(notifications, ["Sent to Example Clinic"])
+        XCTAssertEqual(notifications, ["Health.md"], "S11: lock-screen safe, no clinic name")
 
         service.refreshError = .inactive
         await manager.refresh()
@@ -349,7 +421,8 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertNil(manager.status.policy)
         XCTAssertFalse(manager.status.sharingAuthorized)
         XCTAssertEqual(manager.status.endedClinicName, "Example Clinic")
-        XCTAssertEqual(notifications.last, "Example Clinic ended your access")
+        XCTAssertEqual(notifications.last, "Health.md")
+        XCTAssertFalse((notifications + bodies).contains { $0.contains("Example Clinic") }, "S11")
         manager.dismissEnded()
         XCTAssertNil(manager.status.endedClinicName)
     }
@@ -357,7 +430,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
     func testSponsorshipInactiveKeepsClinicPaidAccessForFourteenDays() async throws {
         let service = Service()
         let manager = try make(service)
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         service.refreshError = .sponsorshipEnded
         let learned = now
         await manager.refresh()
@@ -367,7 +440,8 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertEqual(Int64(end.timeIntervalSince1970 * 1_000), learned + 14 * 86_400_000)
         XCTAssertTrue(manager.status.hasClinicPaidAccess)
         XCTAssertEqual(manager.status.graceClinicName, "Example Clinic")
-        XCTAssertEqual(notifications.last, "Example Clinic ended your access")
+        XCTAssertEqual(notifications.last, "Health.md")
+        XCTAssertFalse((notifications + bodies).contains { $0.contains("Example Clinic") }, "S11")
 
         // Closing the notice keeps the grace.
         manager.dismissEnded()
@@ -395,7 +469,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
     func testAClockSetBackAfterTheGraceDoesNotReopenIt() async throws {
         let service = Service()
         let manager = try make(service)
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         service.refreshError = .sponsorshipEnded
         let learned = now
         await manager.refresh()
@@ -410,13 +484,13 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
     func testOtherDefinitiveRefreshDenialsAndPatientDisconnectHaveNoGrace() async throws {
         let service = Service()
         let manager = try make(service)
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         service.refreshError = .inactive
         await manager.refresh()
         XCTAssertNil(manager.status.graceEndsAt)
 
         let other = try make(Service())
-        _ = await other.join(code: code)
+        _ = await join(other, code)
         try await other.disconnect()
         XCTAssertNil(other.status.graceEndsAt)
         XCTAssertFalse(other.status.hasClinicPaidAccess)
@@ -426,7 +500,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         let service = Service()
         let manager = try make(service)
         let joinedAt = now
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         XCTAssertEqual(manager.status.joinedAt, Date(timeIntervalSince1970: Double(joinedAt) / 1_000))
         now = joinedAt + 3_600_000
         await manager.refresh()
@@ -434,15 +508,15 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertEqual(manager.status.joinedAt, Date(timeIntervalSince1970: Double(joinedAt) / 1_000))
     }
 
-    func testRejoiningClearsTheGrace() async throws {
+    func testRejoiningAfterTheClinicEndedItClearsTheGrace() async throws {
         let service = Service()
         let manager = try make(service)
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         service.refreshError = .sponsorshipEnded
         await manager.refresh()
         XCTAssertNotNil(manager.status.graceEndsAt)
         service.refreshError = nil
-        _ = await manager.join(code: "uitest-ok-locked-00000000000000000000")
+        _ = await join(manager, "uitest-ok-locked-00000000000000000000")
         XCTAssertTrue(manager.status.active)
         XCTAssertNil(manager.status.graceEndsAt)
         XCTAssertNil(manager.status.endedClinicName)
@@ -451,7 +525,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
     func testANetworkOutageDuringRefreshKeepsAccess() async throws {
         let service = Service()
         let manager = try make(service)
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         service.refreshError = .unavailable
         await manager.refresh()
         XCTAssertTrue(manager.status.active)
@@ -460,10 +534,211 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
 
     func testPatientDisconnectLeavesNoEndedNotice() async throws {
         let manager = try make(Service())
-        _ = await manager.join(code: code)
+        _ = await join(manager, code)
         try await manager.disconnect()
         XCTAssertFalse(manager.status.active)
         XCTAssertNil(manager.status.endedClinicName)
+    }
+
+    // MARK: - Review fixes (2026-12-27): each reproduces a finding before its fix.
+
+    /// S1, the key scenario: a paid user whose clinic ended access, in a background export with
+    /// no view, makes no request to the clinic endpoint, and never sends with personal access.
+    func testPaidUserAfterTheClinicEndedAccessMakesNoRequestToTheClinicEndpoint() async throws {
+        let service = Service()
+        let manager = try make(service)
+        await join(manager, code)
+        let endpoint = URL(string: "https://intake.clinic.example/healthmd")!
+        service.refreshError = .sponsorshipEnded
+        await manager.refresh()
+        XCTAssertFalse(manager.status.active)
+        XCTAssertTrue(manager.isClinicEndpoint(endpoint.absoluteString), "remembered after access ends")
+
+        // Production decision and context, built on this manager, for a paying person.
+        let decision = await APIExportClient.authorization(endpoint, clinic: manager) { true }
+        XCTAssertNotEqual(decision, .allowedPersonal, "never personal access for a clinic endpoint")
+        XCTAssertFalse(decision.isAllowed)
+        XCTAssertTrue(APIExportClient.clinicContext(endpoint, clinic: manager).managed)
+
+        ExternalIntegrationURLProtocolStub.reset()
+        defer { ExternalIntegrationURLProtocolStub.reset() }
+        final class Count: @unchecked Sendable { var value = 0 }
+        let requests = Count()
+        ExternalIntegrationURLProtocolStub.setHandler { _ in
+            requests.value += 1
+            return (HTTPURLResponse(url: endpoint, statusCode: 202, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let client = APIExportClient(session: .externalIntegrationTestSession(),
+            authorizeAccess: { url in await APIExportClient.authorization(url, clinic: manager) { true } },
+            clinicContext: { url in APIExportClient.clinicContext(url, clinic: manager) })
+        let destination = APIExportDestinationSnapshot(endpointURL: endpoint,
+            authorizationHeaderValue: "Bearer personal-secret", displayName: "Clinic",
+            redactedEndpointDescription: endpoint.absoluteString)
+        do { _ = try await client.upload(payload: Data("{}".utf8), destination: destination); XCTFail("must refuse") }
+        catch APIExportClientError.accessDenied {}
+        XCTAssertEqual(requests.value, 0, "no request reaches the clinic endpoint")
+
+        // The patient leaving is the same: still clinic-bound, still refused.
+        let other = try make(Service())
+        await join(other, code)
+        try await other.disconnect()
+        let left = await APIExportClient.authorization(endpoint, clinic: other) { true }
+        XCTAssertFalse(left.isAllowed)
+    }
+
+    /// S1: a personal endpoint is unaffected by the clinic.
+    func testPersonalEndpointsKeepPersonalAccess() async throws {
+        let manager = try make(Service())
+        await join(manager, code)
+        let personal = URL(string: "https://api.example.com/healthmd")!
+        XCTAssertFalse(manager.isClinicEndpoint(personal.absoluteString))
+        let decision = await APIExportClient.authorization(personal, clinic: manager) { true }
+        XCTAssertEqual(decision, .allowedPersonal)
+    }
+
+    /// S2: the status reaches the outside-view hook when access ends, with no view involved.
+    func testAccessEndingReachesTheOutsideViewHookWithoutAView() async throws {
+        let service = Service()
+        let manager = try make(service)
+        await join(manager, code)
+        XCTAssertEqual(applied.last?.managedProfileMaySend, true)
+        service.refreshError = .inactive
+        await manager.refresh()
+        let last = try XCTUnwrap(applied.last)
+        XCTAssertFalse(last.active)
+        XCTAssertFalse(last.hasMembership, "access ended: the hook clears the managed profile")
+
+        let other = try make(Service())
+        await join(other, code)
+        try await other.disconnect()
+        XCTAssertEqual(applied.last?.hasMembership, false, "the patient left")
+    }
+
+    /// S5: join sends the previewed policy version; a 409 shows the new policy and records nothing.
+    func testAPolicyChangedBetweenPreviewAndAgreeShowsTheNewPolicy() async throws {
+        let service = Service()
+        let manager = try make(service)
+        guard case .ready(let preview) = await manager.preview(code: code) else { return XCTFail("preview") }
+        service.redeemVersion = 2
+        service.redeemedData = ["sleep", "steps", "body_mass"]
+        service.previewData = service.redeemedData
+        service.policyVersion = 2
+        let result = await manager.join(preview)
+        XCTAssertEqual(service.expectedVersions, [1])
+        guard case .policyChanged(let fresh) = result else { return XCTFail("expected the new policy, got \(result)") }
+        XCTAssertEqual(fresh.policy?.data, [.sleep, .steps, .bodyMass])
+        XCTAssertFalse(manager.status.active, "a 409 creates nothing")
+        XCTAssertFalse(manager.status.enrollmentPending)
+
+        do { let joined = await manager.join(fresh); XCTAssertEqual(joined, .joined) }
+        XCTAssertEqual(service.expectedVersions, [1, 2])
+        XCTAssertTrue(manager.status.sharingAuthorized)
+    }
+
+    /// S5: an older service that ignores the version: the redeemed content differs from the
+    /// preview, so no consent is recorded until the patient agrees to the new policy.
+    func testRedeemedContentDifferentFromThePreviewRecordsNoConsent() async throws {
+        let service = Service()
+        service.enforcesExpectedVersion = false
+        let manager = try make(service)
+        guard case .ready(let preview) = await manager.preview(code: code) else { return XCTFail("preview") }
+        service.redeemedData = ["sleep", "steps", "body_mass"]
+        let result = await manager.join(preview)
+        guard case .policyChanged(let changed) = result else { return XCTFail("expected review again, got \(result)") }
+        XCTAssertTrue(manager.status.active)
+        XCTAssertFalse(manager.status.sharingAuthorized, "no consent for a policy the patient did not see")
+        XCTAssertEqual(changed.policy?.data, [.sleep, .steps, .bodyMass])
+
+        // Agreeing to an outdated copy is refused; agreeing to the shown one records consent.
+        guard case .policyChanged = manager.agreeAgain(preview) else { return XCTFail("outdated copy accepted") }
+        XCTAssertFalse(manager.status.sharingAuthorized)
+        XCTAssertEqual(manager.agreeAgain(changed), .joined)
+        XCTAssertTrue(manager.status.sharingAuthorized)
+    }
+
+    /// S5: the endpoint host shown in the preview must be the grant's.
+    func testARedeemToAnotherHostThanThePreviewRecordsNoConsent() async throws {
+        let service = Service()
+        service.previewHost = "other.clinic.example"
+        let manager = try make(service)
+        let result = await join(manager, code)
+        guard case .policyChanged = result else { return XCTFail("expected review again, got \(result)") }
+        XCTAssertFalse(manager.status.sharingAuthorized)
+    }
+
+    /// S5: consent binds the policy's content too: a same-version change asks again.
+    func testASameVersionContentChangeAsksForConsentAgain() async throws {
+        let service = Service()
+        let manager = try make(service)
+        await join(manager, code)
+        XCTAssertTrue(manager.status.sharingAuthorized)
+        service.redeemedData = ["sleep"]
+        await manager.refresh()
+        XCTAssertEqual(manager.status.policy?.data, [.sleep])
+        XCTAssertEqual(manager.status.policy?.policyVersion, 1)
+        XCTAssertFalse(manager.status.sharingAuthorized)
+        XCTAssertFalse(manager.authorizeCached(endpoint: "https://intake.clinic.example/healthmd").isAllowed)
+        try manager.setSharingAuthorized(true, agreedPolicyDigest: manager.status.policy?.contentDigest)
+        XCTAssertTrue(manager.status.sharingAuthorized)
+    }
+
+    /// S5 digest: the canonical form both platforms share (SHA-256 of sorted-key compact JSON).
+    func testPolicyDigestCanonicalForm() {
+        let policy = ClinicPolicy(issuer: "i", audience: ClinicPolicyVerifier.audience, clinicID: "c",
+            destinationID: "d", policyVersion: 2, data: [.sleep, .heartRate, .heartRateVariability, .steps, .workouts],
+            sendAt: "07:00", patientMayChange: true, refreshRequests: true, locale: "pt-BR")
+        XCTAssertEqual(policy.canonicalContent,
+            #"{"data":["heart_rate","heart_rate_variability","sleep","steps","workouts"],"patientMayChange":true,"refreshRequests":true,"sendAt":"07:00"}"#)
+        XCTAssertEqual(policy.contentDigest, "16c50e16150c7f17d72c087c2824898d9a1e7bf1cfc185d92143cc0576038627")
+        let locked = ClinicPolicy(issuer: "i", audience: "a", clinicID: "x", destinationID: "y", policyVersion: 9,
+            data: [.steps], sendAt: "23:59", patientMayChange: false, refreshRequests: false, locale: "en")
+        XCTAssertEqual(locked.contentDigest, "5061082f1ef2bbb25d36ab5131a87b63d7dc0577d37acfe04e47bbdbdb69b15c")
+    }
+
+    /// S9: a member never joins a second clinic, even with an expired grant; nothing is redeemed.
+    func testJoiningASecondClinicWhileAMemberIsBlocked() async throws {
+        let service = Service()
+        let manager = try make(service)
+        await join(manager, code)
+        service.clinicName = "Second Example Clinic"
+        guard case .ready(let second) = await manager.preview(code: "uitest-ok-second-0000000000000000000") else {
+            return XCTFail("preview")
+        }
+        do { let joined = await manager.join(second); XCTAssertEqual(joined, .alreadyMember(clinicName: "Example Clinic")) }
+        XCTAssertEqual(service.redeemCount, 1)
+        XCTAssertEqual(manager.status.clinicName, "Example Clinic")
+
+        // The grant expires (offline for days): still a member, still blocked.
+        now += 8 * 86_400_000
+        service.refreshError = .unavailable
+        await manager.refresh()
+        XCTAssertFalse(manager.status.active)
+        XCTAssertTrue(manager.status.hasMembership)
+        do { let joined = await manager.join(second); XCTAssertEqual(joined, .alreadyMember(clinicName: "Example Clinic")) }
+        XCTAssertEqual(service.redeemCount, 1)
+    }
+
+    /// S3: "Use clinic destination" is v1 only, also when a revision-2 policy fails to verify.
+    func testRevisionTwoClinicsNeverOfferTheClinicDestination() async throws {
+        let service = Service()
+        service.policyClinicID = "another-clinic" // a policy is offered but never verifies
+        let manager = try make(service)
+        await join(manager, code)
+        XCTAssertTrue(manager.status.revision2)
+        XCTAssertThrowsError(try manager.requestClinicDestination())
+    }
+
+    /// S7: the grace is live clinic-paid access for the person's own destinations.
+    func testTheGraceIsLiveAccess() async throws {
+        let service = Service()
+        let manager = try make(service)
+        await join(manager, code)
+        XCTAssertFalse(manager.isInClinicGrace, "an active sponsorship covers the clinic only")
+        service.refreshError = .sponsorshipEnded
+        await manager.refresh()
+        XCTAssertTrue(manager.isInClinicGrace)
+        now += 15 * 86_400_000
+        XCTAssertFalse(manager.isInClinicGrace)
     }
 }
 
@@ -493,10 +768,13 @@ final class ClinicJoinRouterTests: XCTestCase {
         XCTAssertNil(router.request)
     }
 
-    func testClinicAccessOffSwallowsTheLinkWithoutOpening() {
+    /// S12: with clinic access off (Release), a join link opens no flow but says why.
+    func testClinicAccessOffShowsANoticeInsteadOfTheFlow() {
         let router = ClinicJoinRouter(isAvailable: { false })
+        XCTAssertFalse(router.showsUnavailable)
         XCTAssertTrue(router.handle(userActivity: activity("https://healthmd.app/c/#\(code)")))
         XCTAssertNil(router.request)
+        XCTAssertTrue(router.showsUnavailable)
     }
 
     func testTheAppDeclaresTheHealthmdAppLinksDomain() throws {
@@ -627,6 +905,188 @@ final class ClinicManagedProfileTests: XCTestCase {
         XCTAssertFalse(coordinator.destinationStore.apiEndpoints.contains {
             $0.endpointURLString == "https://intake.clinic.example/healthmd"
         })
+    }
+
+    // MARK: - Review fixes (2026-12-27)
+
+    private func stores() -> (ExportProfileStore, ScheduledExportEntryStore, ProfileDestinationStore) {
+        let keychain = FakeKeychainStore()
+        let result = (ExportProfileStore(userDefaults: defaults), ScheduledExportEntryStore(userDefaults: defaults),
+                      ProfileDestinationStore(userDefaults: defaults, keychain: keychain))
+        Self.retained += [result.0, result.1, result.2]
+        return result
+    }
+
+    private func ended() -> ClinicSponsorshipStatus {
+        ClinicSponsorshipStatus(configured: true, active: false, clinicName: nil, endpoint: nil)
+    }
+
+    /// S2: when access ends, the manager's hook pauses the managed profile and clears its clinic
+    /// endpoint with plain stores (no coordinator, no view), even when it is the only profile.
+    func testAccessEndingPausesAndClearsTheOnlyProfileWithoutAView() throws {
+        let (coordinator, settings) = coordinator()
+        let policy = policy(mayChange: true)
+        ClinicManagedProfile.reconcile(status: status(policy), coordinator: coordinator, settings: settings, defaults: defaults)
+        let id = try XCTUnwrap(ClinicManagedProfile.profileID(defaults: defaults))
+        // Make it the only profile: the patient's own default goes away.
+        for other in coordinator.profileStore.profiles where other.id != id { _ = coordinator.deleteProfile(id: other.id) }
+        XCTAssertEqual(coordinator.profileStore.profiles.map(\.id), [id])
+
+        let (profiles, entries, destinations) = stores()
+        XCTAssertTrue(ClinicManagedProfile.applyOutsideViews(ended(), defaults: defaults, profiles: profiles,
+                                                             entries: entries, destinations: destinations))
+        XCTAssertEqual(entries.entry(profileID: id)?.isEnabled, false)
+        let fresh = ProfileDestinationStore(userDefaults: defaults, keychain: FakeKeychainStore())
+        Self.retained.append(fresh)
+        XCTAssertNil(fresh.apiEndpoint(id: profiles.profile(id: id)?.apiEndpointID), "clinic endpoint cleared")
+        // The binding now resolves to nothing: never another URL.
+        XCTAssertNil(ExportIntentRunner.resolveAPIDestination(for: try XCTUnwrap(profiles.profile(id: id)),
+            destinationStore: fresh, legacyDestination: nil))
+    }
+
+    /// S2: an expired grant with a live membership pauses but keeps the endpoint; it resumes.
+    func testAnExpiredGrantPausesAndTheRefreshResumes() throws {
+        let (coordinator, settings) = coordinator()
+        let policy = policy(mayChange: true)
+        ClinicManagedProfile.reconcile(status: status(policy), coordinator: coordinator, settings: settings, defaults: defaults)
+        let id = try XCTUnwrap(ClinicManagedProfile.profileID(defaults: defaults))
+        let (profiles, entries, destinations) = stores()
+        var expired = ClinicSponsorshipStatus(configured: true, active: false, clinicName: "Example Clinic")
+        expired.hasMembership = true
+        ClinicManagedProfile.applyOutsideViews(expired, defaults: defaults, profiles: profiles,
+                                               entries: entries, destinations: destinations)
+        XCTAssertEqual(entries.entry(profileID: id)?.isEnabled, false)
+        XCTAssertNotNil(destinations.apiEndpoint(id: profiles.profile(id: id)?.apiEndpointID))
+        ClinicManagedProfile.applyOutsideViews(status(policy), defaults: defaults, profiles: profiles,
+                                               entries: entries, destinations: destinations)
+        XCTAssertEqual(entries.entry(profileID: id)?.isEnabled, true)
+        // The foreground reconcile pauses too and never removes a member's profile.
+        ClinicManagedProfile.reconcile(status: expired, coordinator: coordinator, settings: settings, defaults: defaults)
+        XCTAssertNotNil(coordinator.profileStore.profile(id: id))
+    }
+
+    /// S4: the managed profile never inherits the patient's advanced settings, and a clinic send
+    /// is narrowed to the policy whatever the profile holds.
+    func testClinicSendsCarryOnlyThePolicy() throws {
+        let (coordinator, settings) = coordinator()
+        settings.includeMetadata = true
+        var snapshot = ExportSettingsSnapshot.from(settings)
+        snapshot.includeMetadata = true
+        snapshot.individualTracking.globalEnabled = true
+        snapshot.generateRangeSummary = true
+        snapshot.detailPolicy = .lossless
+        snapshot.setMetricSelection(MetricSelectionSnapshot(enabledMetricIDs: ["steps", "weight", "sleep_total", "blood_glucose"],
+            enabledCategoryIDs: ["activity", "bodyMeasurements", "sleep"], nativeDetailMetricIDs: ["steps"]))
+        let policy = policy(mayChange: true)
+        let restricted = try XCTUnwrap(policy.restrict(snapshot))
+        XCTAssertEqual(restricted.metricSelection.enabledMetricIDs, ["steps", "sleep_total"])
+        XCTAssertTrue(restricted.metricSelection.nativeDetailMetricIDs.isEmpty)
+        XCTAssertFalse(restricted.includeMetadata)
+        XCTAssertFalse(restricted.individualTracking.globalEnabled)
+        XCTAssertFalse(restricted.generateRangeSummary)
+        XCTAssertEqual(restricted.detailPolicy, .summary)
+        XCTAssertEqual(restricted.exportFormats, [.json])
+        XCTAssertEqual(restricted.externalProviderCaptureAuthority?.connections.isEmpty, true, "no connected-app records")
+        // Nothing the policy allows: refused, not widened.
+        snapshot.setMetricSelection(MetricSelectionSnapshot(enabledMetricIDs: ["weight"], enabledCategoryIDs: []))
+        XCTAssertNil(policy.restrict(snapshot))
+
+        ClinicManagedProfile.reconcile(status: status(policy), coordinator: coordinator, settings: settings, defaults: defaults)
+        let profile = try XCTUnwrap(coordinator.profileStore.profile(id: try XCTUnwrap(ClinicManagedProfile.profileID(defaults: defaults))))
+        XCTAssertFalse(profile.settings.includeMetadata, "the managed profile does not inherit includeMetadata")
+        XCTAssertTrue(profile.settings.metricSelection.enabledMetricIDs.isSubset(of: policy.allowedAppleMetricIDs))
+    }
+
+    /// S4 at send time: the runner refuses or narrows a clinic send before any capture.
+    func testTheRunnerRefusesARevisionTwoClinicSendWithoutAPolicy() async throws {
+        let destination = APIExportDestinationSnapshot(endpointURL: URL(string: "https://intake.clinic.example/healthmd")!,
+            authorizationHeaderValue: nil, displayName: "Clinic", redactedEndpointDescription: "intake.clinic.example")
+        let settings = AdvancedExportSettings(userDefaults: defaults)
+        Self.retained.append(settings)
+        var uploads = 0
+        let result = await APIEndpointExportRunner.export(dates: [Date()], healthKitManager: HealthKitManager.shared,
+            settings: settings, destination: destination, clinicSendScope: { _ in .refused },
+            upload: { _, _ in uploads += 1; return APIExportUploadResult(statusCode: 202, responseBodyPreview: nil) })
+        XCTAssertEqual(result.successCount, 0)
+        XCTAssertEqual(uploads, 0)
+    }
+
+    /// S3: a refresh request sends only the managed profile, never the first profile that
+    /// happens to use the clinic endpoint; a v1 clinic keeps the first match.
+    func testRefreshRequestsSendOnlyTheManagedProfile() throws {
+        let (profiles, _, destinations) = stores()
+        let endpoint = destinations.upsertAPIEndpoint(name: "Clinic", endpointURLString: "https://intake.clinic.example/healthmd",
+                                                      bearerToken: nil)
+        let own = profiles.add(name: "Mine", settings: ExportSettingsSnapshot.from(AdvancedExportSettings(userDefaults: defaults)),
+                               target: .apiEndpoint)
+        _ = profiles.setAPIEndpointBinding(profileID: own.id, endpointID: endpoint.id)
+        let managed = profiles.add(name: "Example Clinic", settings: own.settings, target: .apiEndpoint)
+        _ = profiles.setAPIEndpointBinding(profileID: managed.id, endpointID: endpoint.id)
+        let withPolicy = status(policy(mayChange: true))
+        XCTAssertEqual(ClinicSyncDoorbellManager.clinicProfile(endpoint: endpoint.endpointURLString, status: withPolicy,
+            profiles: profiles, destinations: destinations, managedProfileID: managed.id)?.id, managed.id)
+        XCTAssertNil(ClinicSyncDoorbellManager.clinicProfile(endpoint: endpoint.endpointURLString, status: withPolicy,
+            profiles: profiles, destinations: destinations, managedProfileID: nil), "no managed profile: nothing")
+        var failedVerification = status(nil)
+        failedVerification.revision2 = true
+        XCTAssertNil(ClinicSyncDoorbellManager.clinicProfile(endpoint: endpoint.endpointURLString, status: failedVerification,
+            profiles: profiles, destinations: destinations, managedProfileID: nil))
+        XCTAssertEqual(ClinicSyncDoorbellManager.clinicProfile(endpoint: endpoint.endpointURLString, status: status(nil),
+            profiles: profiles, destinations: destinations, managedProfileID: nil)?.id, own.id, "v1 clinic")
+    }
+
+    /// S6: refresh requests follow `policy.refreshRequests`.
+    func testRefreshRequestsFollowThePolicy() {
+        var noRefresh = policy(mayChange: true)
+        noRefresh = ClinicPolicy(issuer: noRefresh.issuer, audience: noRefresh.audience, clinicID: noRefresh.clinicID,
+            destinationID: noRefresh.destinationID, policyVersion: 1, data: noRefresh.data, sendAt: noRefresh.sendAt,
+            patientMayChange: true, refreshRequests: false, locale: "en")
+        XCTAssertTrue(ClinicSyncDoorbellManager.allowsRequests(status(policy(mayChange: true))))
+        XCTAssertFalse(ClinicSyncDoorbellManager.allowsRequests(status(noRefresh)))
+        XCTAssertFalse(ClinicSyncDoorbellManager.allowsRequests(status(policy(mayChange: true), sharing: false)))
+        var unverified = status(nil)
+        unverified.revision2 = true
+        XCTAssertFalse(ClinicSyncDoorbellManager.allowsRequests(unverified))
+        XCTAssertTrue(ClinicSyncDoorbellManager.allowsRequests(status(nil)), "v1 clinic keeps the v1 doorbell")
+    }
+
+    /// S8: below the UI, the managed profile's schedule turns on only while the clinic allows it,
+    /// and its settings never carry metrics outside the policy.
+    func testStoreGuardsLockTheManagedProfile() throws {
+        let (coordinator, settings) = coordinator()
+        let policy = policy(mayChange: true)
+        ClinicManagedProfile.reconcile(status: status(policy, sharing: false), coordinator: coordinator,
+                                       settings: settings, defaults: defaults)
+        let id = try XCTUnwrap(ClinicManagedProfile.profileID(defaults: defaults))
+        UserDefaults.standard.set(id.uuidString, forKey: ClinicManagedProfile.profileIDKey)
+        ClinicManagedProfile.installStoreGuards()
+        defer {
+            ScheduledExportEntryStore.enableGuard = nil
+            ExportProfileStore.settingsGuard = nil
+            UserDefaults.standard.removeObject(forKey: ClinicManagedProfile.profileIDKey)
+        }
+        // The guard decides on the last status the manager applied: sharing off.
+        let (profiles, entries, destinations) = stores()
+        ClinicManagedProfile.applyOutsideViews(status(policy, sharing: false), defaults: defaults, profiles: profiles,
+                                               entries: entries, destinations: destinations)
+        coordinator.scheduledEntryStore.update(profileID: id) { $0.isEnabled = true }
+        XCTAssertEqual(coordinator.scheduledEntryStore.entry(profileID: id)?.isEnabled, false, "a toggle can't turn it on")
+        var entry = try XCTUnwrap(coordinator.scheduledEntryStore.entry(profileID: id))
+        entry.isEnabled = true
+        coordinator.scheduledEntryStore.upsert(entry)
+        XCTAssertEqual(coordinator.scheduledEntryStore.entry(profileID: id)?.isEnabled, false)
+
+        var widened = try XCTUnwrap(coordinator.profileStore.profile(id: id)).settings
+        widened.setMetricSelection(MetricSelectionSnapshot(enabledMetricIDs: ["steps", "weight", "blood_glucose"],
+                                                           enabledCategoryIDs: []))
+        coordinator.profileStore.updateSettings(id: id, settings: widened)
+        let stored = try XCTUnwrap(coordinator.profileStore.profile(id: id)).settings.metricSelection.enabledMetricIDs
+        XCTAssertEqual(stored, ["steps"], "metrics outside the policy are never added")
+
+        // Sharing back on: the schedule may run again.
+        ClinicManagedProfile.applyOutsideViews(status(policy), defaults: defaults, profiles: profiles,
+                                               entries: entries, destinations: destinations)
+        XCTAssertEqual(coordinator.scheduledEntryStore.entry(profileID: id)?.isEnabled, true)
     }
 }
 #endif

@@ -16,6 +16,7 @@ kill_timeout = "150s"
   LICENSING_HOST = "127.0.0.1"
   LICENSING_DATABASE = "/data/licensing.sqlite"
   LICENSING_ISSUER = "https://licensing.healthmd.app/"
+  LICENSING_INVITATION_BASE_URL = "https://healthmd.app/c/"
   LICENSING_BACKUP_UPLOAD_URL = "https://healthmd-licensing-ops.costream.workers.dev/v1/backup"
 
 [[mounts]]

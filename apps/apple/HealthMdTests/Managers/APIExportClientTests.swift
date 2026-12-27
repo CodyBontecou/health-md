@@ -340,17 +340,24 @@ final class APIExportClientTests: XCTestCase {
             try $0.write(Data("{}".utf8))
         }
         defer { try? FileManager.default.removeItem(at: artifact.url) }
-        for access in [ClinicExportDecision.allowedClinicDestination, .allowedPersonal] {
-            let client = APIExportClient(session: .shared, authorizeAccess: { _ in access },
-                clinicContext: { _ in (true, "Bearer synthetic-clinic-token") })
-            do { _ = try await client.upload(payload: Data("{}".utf8), destination: destination); XCTFail("Expected redirect rejection") }
-            catch APIExportClientError.serverRejected(let status, let body) { XCTAssertEqual(status, 307); XCTAssertNil(body) }
-            do { _ = try await client.upload(payloadArtifact: artifact, destination: destination); XCTFail("Expected redirect rejection") }
-            catch APIExportClientError.serverRejected(let status, let body) { XCTAssertEqual(status, 307); XCTAssertNil(body) }
-        }
-        XCTAssertEqual(receiver.requestCount, 4, "Redirects must not generate additional requests")
+        let client = APIExportClient(session: .shared, authorizeAccess: { _ in .allowedClinicDestination },
+            clinicContext: { _ in (true, "Bearer synthetic-clinic-token") })
+        do { _ = try await client.upload(payload: Data("{}".utf8), destination: destination); XCTFail("Expected redirect rejection") }
+        catch APIExportClientError.serverRejected(let status, let body) { XCTAssertEqual(status, 307); XCTAssertNil(body) }
+        do { _ = try await client.upload(payloadArtifact: artifact, destination: destination); XCTFail("Expected redirect rejection") }
+        catch APIExportClientError.serverRejected(let status, let body) { XCTAssertEqual(status, 307); XCTAssertNil(body) }
+        // S1: personal access never sends to a clinic-bound endpoint, so nothing reaches it at all.
+        let personal = APIExportClient(session: .shared, authorizeAccess: { _ in .allowedPersonal },
+            clinicContext: { _ in (true, "Bearer synthetic-clinic-token") })
+        do { _ = try await personal.upload(payload: Data("{}".utf8), destination: destination); XCTFail("Expected refusal") }
+        catch APIExportClientError.accessDenied {}
+        do { _ = try await personal.upload(payloadArtifact: artifact, destination: destination); XCTFail("Expected refusal") }
+        catch APIExportClientError.accessDenied {}
+        XCTAssertEqual(receiver.requestCount, 2, "Redirects must not generate additional requests")
     }
 
+    /// S1: a personal purchase never turns a clinic-bound upload into a personal one, and an
+    /// allowed clinic upload carries only the clinic credential and keeps the response private.
     func testManagedClinicUploadKeepsCredentialsAndResponsesScopedAfterPersonalPurchase() async throws {
         ExternalIntegrationURLProtocolStub.reset()
         defer { ExternalIntegrationURLProtocolStub.reset() }
@@ -358,21 +365,32 @@ final class APIExportClientTests: XCTestCase {
         let destination = APIExportDestinationSnapshot(endpointURL: endpoint,
             authorizationHeaderValue: "Bearer unrelated-personal-secret", displayName: "Clinic",
             redactedEndpointDescription: endpoint.absoluteString)
-        let client = APIExportClient(session: .externalIntegrationTestSession(),
-            authorizeAccess: { _ in .allowedPersonal },
-            clinicContext: { _ in (true, "Bearer clinic-upload-secret") })
+        final class Count: @unchecked Sendable { var value = 0 }
+        let requests = Count()
         ExternalIntegrationURLProtocolStub.setHandler { request in
+            requests.value += 1
             XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer clinic-upload-secret")
             return (HTTPURLResponse(url: endpoint, statusCode: 202, httpVersion: nil, headerFields: nil)!,
                     Data("private clinic response".utf8))
         }
-        let result = try await client.upload(payload: Data("{}".utf8), destination: destination)
+        let personal = APIExportClient(session: .externalIntegrationTestSession(),
+            authorizeAccess: { _ in .allowedPersonal },
+            clinicContext: { _ in (true, "Bearer clinic-upload-secret") })
+        do { _ = try await personal.upload(payload: Data("{}".utf8), destination: destination); XCTFail("must refuse") }
+        catch APIExportClientError.accessDenied {}
+        XCTAssertEqual(requests.value, 0)
+
+        let clinic = APIExportClient(session: .externalIntegrationTestSession(),
+            authorizeAccess: { _ in .allowedClinicDestination },
+            clinicContext: { _ in (true, "Bearer clinic-upload-secret") })
+        let result = try await clinic.upload(payload: Data("{}".utf8), destination: destination)
         XCTAssertNil(result.responseBodyPreview)
+        XCTAssertEqual(requests.value, 1)
 
         let noClinicCredential = APIExportClient(session: .externalIntegrationTestSession(),
-            authorizeAccess: { _ in .allowedPersonal }, clinicContext: { _ in (true, nil) })
+            authorizeAccess: { _ in .allowedClinicDestination }, clinicContext: { _ in (true, nil) })
         ExternalIntegrationURLProtocolStub.setHandler { request in
-            XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+            XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"), "never the personal credential")
             return (HTTPURLResponse(url: endpoint, statusCode: 400, httpVersion: nil, headerFields: nil)!,
                     Data("private rejection details".utf8))
         }

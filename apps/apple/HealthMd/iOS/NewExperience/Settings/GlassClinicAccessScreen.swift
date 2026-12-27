@@ -20,6 +20,8 @@ struct GlassClinicAccessScreen: View {
     @State private var errorMessage: String?
     @State private var confirmingDisconnect = false
     @State private var confirmingSharing = false
+    /// The policy shown in the "Share again?" question; consent binds to exactly it (S5).
+    @State private var consentPolicy: ClinicPolicy?
     @State private var disconnected: (name: String, at: Date)?
     @State private var showPlans = false
 
@@ -87,10 +89,13 @@ struct GlassClinicAccessScreen: View {
         .alert(String(localized: "Share with \(status.clinicName ?? String(localized: "your clinic")) again?"),
                isPresented: $confirmingSharing) {
             Button(String(localized: "Agree")) { setSharing(true) }
+                .accessibilityIdentifier("clinic.sharing.agree")
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {
             let name = status.clinicName ?? String(localized: "your clinic")
-            Text("By agreeing, you consent to \(name) receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with \(name).")
+            let data = consentPolicy.map { ClinicPolicyDataType.summary($0.data) } ?? ""
+            Text(verbatim: [data, String(localized: "By agreeing, you consent to \(name) receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with \(name).")]
+                .filter { !$0.isEmpty }.joined(separator: "\n\n"))
         }
         .sheet(isPresented: $showPlans) {
             PaywallView(context: .schedule, profileCoordinator: coordinator)
@@ -122,7 +127,7 @@ struct GlassClinicAccessScreen: View {
                     isOn: Binding(get: { status.sharingAuthorized }, set: { value in
                         configurationProtection.performConfigurationChange {
                             // Turning sharing on again asks for consent again.
-                            if value { confirmingSharing = true } else { setSharing(false) }
+                            if value { consentPolicy = status.policy; confirmingSharing = true } else { setSharing(false) }
                         }
                     })
                 )
@@ -338,10 +343,24 @@ struct GlassClinicAccessScreen: View {
 
     private func setSharing(_ on: Bool) {
         do {
-            try manager.setSharingAuthorized(on)
+            try manager.setSharingAuthorized(on, agreedPolicyDigest: on ? consentPolicy?.contentDigest : nil)
             errorMessage = nil
+        } catch ClinicSponsorshipError.policyChanged {
+            // The clinic changed its policy while the question was open: ask about the new one.
+            consentPolicy = status.policy
+            confirmingSharing = status.policy != nil
+            return
         } catch {
             errorMessage = String(localized: "Could not save your sharing choice. Please try again.")
+            return
+        }
+        // S10: agreeing again (for example after the clinic added a type) asks Apple Health for the
+        // policy's types; the system only prompts for ones not asked before.
+        if on, let policy = status.policy, !TestMode.isUITesting {
+            Task { @MainActor in
+                _ = try? await HealthKitManager.shared.requestAuthorization(
+                    forMetricIDs: ClinicPolicyDataType.appleMetricIDs(for: policy.data))
+            }
         }
     }
 

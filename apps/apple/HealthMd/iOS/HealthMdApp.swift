@@ -10,6 +10,12 @@ import WidgetKit
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         DiagnosticRecorder.shared.record(.appStarted)
+        if !TestMode.isUnitTesting {
+            // The clinic lock below the UI (S8), then the clinic status applied on every launch,
+            // background launches included, so an ended clinic pauses its profile without a view (S2).
+            ClinicManagedProfile.installStoreGuards()
+            _ = ClinicSponsorshipManager.shared
+        }
         UNUserNotificationCenter.current().delegate = self
         // RFC-0005 P2: the worker's wake notification carries this category. Tapping it is the
         // user-presence surface — the app foregrounds, the direct service reconnects, and the
@@ -444,7 +450,9 @@ struct HealthMdApp: App {
             // Synthetic clinic daily connection (fake licensing, launch-generated key).
             if let synthetic = ClinicTestLicensing.shared {
                 await synthetic.seed(ClinicSponsorshipManager.shared)
-                if TestMode.clinicSyncTapResult != nil {
+                if TestMode.clinicScenario == "left" {
+                    await ClinicSyncDoorbellManager.shared.simulateRequestTappedAfterLeavingForUITesting()
+                } else if TestMode.clinicSyncTapResult != nil {
                     await ClinicSyncDoorbellManager.shared.simulateTappedRequestForUITesting()
                 }
             }

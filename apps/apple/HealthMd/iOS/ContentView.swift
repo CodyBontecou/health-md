@@ -1484,12 +1484,16 @@ struct ContentView: View {
         return coordinator
     }
 
-    /// Daily connection: one managed clinic profile follows the verified clinic status. With the
-    /// feature off nothing is created; a managed profile left from earlier is still removed when
-    /// sponsorship ends.
+    /// Daily connection, foreground part: creates and updates the managed clinic profile and
+    /// finally removes it. Pausing and clearing it when access ends happens in the manager, with
+    /// or without this view (`ClinicManagedProfile.applyOutsideViews`). With the feature off
+    /// nothing is created; a managed profile left from earlier is still removed when sponsorship ends.
     private func reconcileClinicManagedProfile(_ status: ClinicSponsorshipStatus) {
         guard ClinicAccessFeature.isEnabled || ClinicManagedProfile.profileID() != nil else { return }
-        let changed = ClinicManagedProfile.reconcile(status: status, coordinator: ensureProfileCoordinator(),
+        let coordinator = ensureProfileCoordinator()
+        // The manager may have cleared the clinic endpoint through its own store instance.
+        coordinator.destinationStore.reloadPersistedDestinations()
+        let changed = ClinicManagedProfile.reconcile(status: status, coordinator: coordinator,
                                                      settings: advancedSettings)
         if changed, !TestMode.suppressesRuntimeServices {
             SchedulingManager.shared.refreshScheduledAutomation()

@@ -50,16 +50,7 @@ async function api(path, body = {}) {
 
 const day = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
-function lastSeen(ms) {
-  if (ms == null) return '—';
-  const d = new Date(ms), now = new Date();
-  const sameDay = (a, b) => a.toDateString() === b.toDateString();
-  if (sameDay(d, now)) return `Today, around ${time.format(d)}`;
-  const y = new Date(now); y.setDate(now.getDate() - 1);
-  if (sameDay(d, y)) return `Yesterday, around ${time.format(d)}`;
-  const days = Math.round((now - d) / 86_400_000);
-  return days < 14 ? `${Math.max(days, 2)} days ago` : day.format(d);
-}
+const since = ms => ms == null ? '—' : day.format(ms);
 
 function shell(active, clinic, ...content) {
   const link = (id, label) => h('a', { href: `#/${id}`, 'aria-current': active === id ? 'page' : null }, label);
@@ -141,7 +132,7 @@ async function patientsPage() {
     h('span', { className: 'v' }, v), h('span', { className: `n${bad ? ' bad' : ''}` }, n));
   const rows = [
     ...memberships.filter(m => m.status === 'connected' || m.status === 'not_checking_in')
-      .sort((a, b) => (b.lastSeenHour ?? 0) - (a.lastSeenHour ?? 0)),
+      .sort((a, b) => (a.status === b.status ? 0 : a.status === 'not_checking_in' ? -1 : 1) || b.createdAtMilliseconds - a.createdAtMilliseconds),
     ...invitations,
     ...memberships.filter(m => m.status === 'left' || m.status === 'removed'),
   ];
@@ -154,11 +145,11 @@ async function patientsPage() {
     h('div', { className: 'tablewrap' }, h('table', {},
       h('caption', { className: 'sr' }, 'Connected patients'),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Reference'), h('th', { scope: 'col' }, 'Status'),
-        h('th', { scope: 'col' }, 'Last seen'), h('th', { scope: 'col' }, h('span', { className: 'sr' }, 'Actions')))),
+        h('th', { scope: 'col' }, 'Since'), h('th', { scope: 'col' }, h('span', { className: 'sr' }, 'Actions')))),
       h('tbody', {}, rows.map(r => h('tr', { 'data-testid': `row-${r.handle}` },
         h('th', { scope: 'row', className: 'mono' }, r.handle ?? '—'), h('td', {}, statusCell(r)),
-        h('td', { className: 'mono', style: 'font-size:14px' }, lastSeen(r.lastSeenHour)), h('td', {}, action(r))))))),
-    h('p', { className: 'note' }, 'Last seen is when the phone last checked in with Health.md, to the hour. Your own server knows when data last arrived.'),
+        h('td', { className: 'mono', style: 'font-size:14px' }, since(r.createdAtMilliseconds)), h('td', {}, action(r))))))),
+    h('p', { className: 'note' }, 'Not checking in means the phone hasn\'t reached Health.md for more than three days. Health.md doesn\'t tell you when a phone checks in; your own server knows when data last arrived.'),
   ] : [h('section', { className: 'card empty', 'aria-labelledby': 'none' },
     h('h2', { id: 'none' }, 'No patients connected yet'),
     h('p', {}, 'Invite a patient here. They open the link on their phone, see what you receive, and agree.'),

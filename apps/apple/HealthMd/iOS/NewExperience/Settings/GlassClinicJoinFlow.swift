@@ -14,6 +14,8 @@ final class ClinicJoinRouter: ObservableObject {
     }
 
     @Published var request: Request?
+    /// A clinic link opened while clinic access is off in this build (S12): a short notice, no flow.
+    @Published var showsUnavailable = false
     private let isAvailable: @MainActor () -> Bool
 
     init(isAvailable: (@MainActor () -> Bool)? = nil) {
@@ -38,7 +40,11 @@ final class ClinicJoinRouter: ObservableObject {
     }
 
     func open(code: String) {
-        guard isAvailable(), ClinicInvitationLink.isValidCode(code) else { return }
+        guard ClinicInvitationLink.isValidCode(code) else { return }
+        guard isAvailable() else {
+            showsUnavailable = true
+            return
+        }
         request = Request(code: code)
     }
 }
@@ -51,6 +57,8 @@ struct GlassClinicJoinFlow: View {
     enum Phase: Equatable {
         case opening
         case review(ClinicJoinPreview)
+        /// The clinic changed its policy after the patient saw it (S5): review the new one.
+        case reviewAgain(ClinicJoinPreview)
         case connecting(ClinicJoinPreview)
         case permission(ClinicPolicy, clinicName: String)
         case joined(ClinicPolicy?, clinicName: String)
@@ -78,9 +86,12 @@ struct GlassClinicJoinFlow: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    if case .review = phase {
+                    switch phase {
+                    case .review, .reviewAgain:
                         Button(String(localized: "Not now")) { dismiss() }
                             .accessibilityIdentifier("clinic.join.notNow")
+                    default:
+                        EmptyView()
                     }
                 }
             }
@@ -107,6 +118,11 @@ struct GlassClinicJoinFlow: View {
             spinner(title: String(localized: "Opening your invitation"),
                     status: String(localized: "Checking with your clinic…"), id: "clinic.join.opening")
         case .review(let preview):
+            review(preview)
+        case .reviewAgain(let preview):
+            GlassBanner(title: String(localized: "\(preview.clinicName) changed what it receives. Review it again before you agree."),
+                        systemImage: "arrow.triangle.2.circlepath", tone: .warning)
+                .accessibilityIdentifier("clinic.join.policyChanged")
             review(preview)
         case .connecting(let preview):
             spinner(title: String(localized: "Connecting to \(preview.clinicName)"),
@@ -137,7 +153,7 @@ struct GlassClinicJoinFlow: View {
                 id: "clinic.join.pending")
         case .alreadyConnected(let name):
             ClinicStateIcon(systemImage: "link", tone: .info)
-            ClinicHeader(title: String(localized: "You’re already connected to \(name)"),
+            ClinicHeader(title: String(localized: "Leave \(name) first"),
                 subtitle: String(localized: "Disconnect it in Clinic access before joining another clinic. Nothing was shared."),
                 id: "clinic.join.alreadyConnected")
         }
@@ -220,7 +236,7 @@ struct GlassClinicJoinFlow: View {
     @ViewBuilder private var actions: some View {
         VStack(spacing: 10) {
             switch phase {
-            case .review(let preview):
+            case .review(let preview), .reviewAgain(let preview):
                 Button(String(localized: "Agree and continue")) { agree(preview) }
                     .buttonStyle(GlassPrimaryButtonStyle())
                     .disabled(preview.policy == nil)
@@ -276,7 +292,8 @@ struct GlassClinicJoinFlow: View {
 
     private func load() async {
         guard case .opening = phase else { return }
-        if manager.status.active, let name = manager.status.clinicName {
+        // One clinic at a time (S9): a member (even with an expired grant) leaves first.
+        if manager.status.hasMembership, let name = manager.status.clinicName {
             phase = .alreadyConnected(name)
             return
         }
@@ -292,9 +309,15 @@ struct GlassClinicJoinFlow: View {
         }
     }
 
+    /// Agree binds to exactly the policy shown. After a redeem whose policy changed, the
+    /// membership exists already, so agreeing records consent for the new policy only.
     private func agree(_ preview: ClinicJoinPreview) {
+        if case .reviewAgain = phase, manager.status.hasMembership {
+            apply(manager.agreeAgain(preview), name: preview.clinicName)
+            return
+        }
         phase = .connecting(preview)
-        Task { @MainActor in apply(await manager.join(code: preview.code), name: preview.clinicName) }
+        Task { @MainActor in apply(await manager.join(preview), name: preview.clinicName) }
     }
 
     private func retry() {
@@ -315,6 +338,8 @@ struct GlassClinicJoinFlow: View {
         case .pending, .failed: phase = .pending
         case .used: phase = .used
         case .expired: phase = .expired
+        case .alreadyMember(let member): phase = .alreadyConnected(member)
+        case .policyChanged(let preview): phase = .reviewAgain(preview)
         }
     }
 

@@ -1,12 +1,13 @@
 # ios-clinic-daily-leaving: leaving a clinic (states: disconnect confirmation, Keep, disconnected
 # with no grace, sponsorship ended by the clinic: sending stops and the managed profile is removed,
 # 14-day grace "Free access from <clinic> ends <date>" on Clinic access and the plan card,
-# local data kept).
+# local data kept; a refresh request tapped after leaving sends nothing (S2)).
 # packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
 #
 # Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. Each launch
 # forces English, UI-test mode, purchase locked and a `-UITEST_CLINIC` state (joined; ended: the
-# synthetic licensing denies the next refresh, which opening Clinic access asks for). No network.
+# synthetic licensing denies the next refresh, which opening Clinic access asks for; left: the
+# patient allowed refresh requests, left, and then a request sent before the leave is tapped). No network.
 # Side effects: none persistent (in-memory clinic session). Nothing is sent.
 version: 3
 requires:
@@ -66,6 +67,26 @@ steps:
   - assert: { visible: { id: clinic.access.grace } }
   - tap: { id: BackButton }
   - await: { visible: { id: glass.settings.plan, text: { matches: 'Free access from Example Clinic ends ' } }, timeout: 8000 }
+  - tap: { id: glass.tab.automations }
+  - await: { visible: { id: glass.automation.card }, timeout: 8000 }
+  - assert: { hidden: { id: glass.automation.clinicCard } }
+
+  - echo: The patient allowed refresh requests, then left; a request from before is tapped. Expect no Sending screen, not connected
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, left]
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  # The synthetic send takes 1.5 s after the tap; wait past it so a send would have shown.
+  - wait: 3000
+  - assert: { hidden: { id: clinic.sync.sending } }
+  - assert: { hidden: { id: clinic.sync.sent } }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic-invitation-code }, timeout: 8000 }
+  - assert: { hidden: { id: clinic.refresh.toggle } }
+  - tap: { id: BackButton }
   - tap: { id: glass.tab.automations }
   - await: { visible: { id: glass.automation.card }, timeout: 8000 }
   - assert: { hidden: { id: glass.automation.clinicCard } }

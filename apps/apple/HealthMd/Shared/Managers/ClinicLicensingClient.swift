@@ -66,6 +66,9 @@ enum ClinicLicensingError: Error, Equatable {
     case sponsorshipEnded
     /// Definitive: the invitation was already redeemed (preview `403 invitation_used`).
     case invitationUsed
+    /// Definitive: redeem sent `expectedPolicyVersion` and the clinic's policy has another version
+    /// (`409 policy_changed`). Nothing was created; the patient reviews the new policy.
+    case policyChanged
     /// Network, server or malformed reply: retry later.
     case unavailable
 }
@@ -81,7 +84,9 @@ private final class ClinicLicensingNoRedirects: NSObject, URLSessionTaskDelegate
 @MainActor
 protocol ClinicLicensingServing {
     func preview(code: String) async throws -> ClinicInvitationPreview
-    func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply
+    /// `expectedPolicyVersion`: the previewed policy's version the patient agreed to (optional).
+    func redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply
     func refresh(token: String, installationID: String) async throws -> ClinicLicensingReply
     func disconnect(token: String, installationID: String) async throws
 }
@@ -112,8 +117,14 @@ final class ClinicLicensingClient: ClinicLicensingServing {
         return preview
     }
 
-    func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
-        try await reply("v2/invitations/redeem", ["invitationCode": code, "installationID": installationID, "enrollmentSecret": enrollmentSecret])
+    func redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply {
+        var body: [String: Any] = ["invitationCode": code, "installationID": installationID,
+                                   "enrollmentSecret": enrollmentSecret]
+        if let expectedPolicyVersion { body["expectedPolicyVersion"] = expectedPolicyVersion }
+        let data = try await post("v2/invitations/redeem",
+            body: try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys]))
+        return try JSONDecoder().decode(ClinicLicensingReply.self, from: data)
     }
 
     func refresh(token: String, installationID: String) async throws -> ClinicLicensingReply {
@@ -130,6 +141,12 @@ final class ClinicLicensingClient: ClinicLicensingServing {
 
     /// Maps a service denial to its definitive error, or nil when the reply is not one.
     static func denial(statusCode: Int, data: Data) -> ClinicLicensingError? {
+        // `409 {"error":"policy_changed","policy":"p1…"}`: the policy is display-only; the phone
+        // previews again and asks the patient to review it before retrying with its version.
+        if statusCode == 409, let body = try? JSONDecoder().decode([String: String].self, from: data),
+           body["error"] == "policy_changed", Set(body.keys).isSubset(of: ["error", "policy"]) {
+            return .policyChanged
+        }
         if isDefinitiveDenial(statusCode: statusCode, data: data) {
             let body = try? JSONDecoder().decode([String: String].self, from: data)
             return statusCode == 403 && body == ["error": "sponsorship_inactive"] ? .sponsorshipEnded : .inactive
@@ -147,9 +164,13 @@ final class ClinicLicensingClient: ClinicLicensingServing {
     }
 
     private func post(_ path: String, _ body: [String: String]) async throws -> Data {
+        try await post(path, body: try JSONEncoder().encode(body))
+    }
+
+    private func post(_ path: String, body: Data) async throws -> Data {
         let url = configuration.baseURL.appendingPathComponent(path)
         var request = URLRequest(url: url)
-        request.httpMethod = "POST"; request.httpBody = try JSONEncoder().encode(body)
+        request.httpMethod = "POST"; request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("no-store", forHTTPHeaderField: "Cache-Control")

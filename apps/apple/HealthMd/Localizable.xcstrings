@@ -446285,6 +446285,69 @@
         "uk": {"stringUnit":{"state":"translated","value":"Більше нічого не надсилається. Безкоштовний доступ закінчується %@."}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"不会再发送任何数据。你的免费使用将于 %@ 结束。"}}
       }
+    },
+    "Leave %@ first" : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"غادر %@ أولاً"}},
+        "bn": {"stringUnit":{"state":"translated","value":"আগে %@ ছেড়ে দিন"}},
+        "de": {"stringUnit":{"state":"translated","value":"Verlasse zuerst %@"}},
+        "es": {"stringUnit":{"state":"translated","value":"Primero sal de %@"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Quittez d’abord %@"}},
+        "hi": {"stringUnit":{"state":"translated","value":"पहले %@ छोड़ें"}},
+        "it": {"stringUnit":{"state":"translated","value":"Prima esci da %@"}},
+        "ja": {"stringUnit":{"state":"translated","value":"先に%@から退出してください"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Алдымен %@ ішінен шығыңыз"}},
+        "ko": {"stringUnit":{"state":"translated","value":"먼저 %@에서 나가세요"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Verlaat eerst %@"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਪਹਿਲਾਂ %@ ਛੱਡੋ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Saia de %@ primeiro"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Mai întâi părăsește %@"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Сначала выйдите из %@"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Спочатку вийдіть з %@"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"请先退出%@"}}
+      }
+    },
+    "%@ changed what it receives. Review it again before you agree." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"غيّر %@ ما يتلقاه. راجعه مرة أخرى قبل أن توافق."}},
+        "bn": {"stringUnit":{"state":"translated","value":"%@ যা পায় তা বদলেছে। সম্মতি দেওয়ার আগে আবার দেখে নিন।"}},
+        "de": {"stringUnit":{"state":"translated","value":"%@ hat geändert, was es erhält. Prüfe es erneut, bevor du zustimmst."}},
+        "es": {"stringUnit":{"state":"translated","value":"%@ cambió lo que recibe. Revísalo de nuevo antes de aceptar."}},
+        "fr": {"stringUnit":{"state":"translated","value":"%@ a modifié ce qu’elle reçoit. Vérifiez à nouveau avant d’accepter."}},
+        "hi": {"stringUnit":{"state":"translated","value":"%@ ने बदल दिया है कि उसे क्या मिलता है। सहमति देने से पहले इसे फिर से देखें।"}},
+        "it": {"stringUnit":{"state":"translated","value":"%@ ha cambiato ciò che riceve. Controlla di nuovo prima di accettare."}},
+        "ja": {"stringUnit":{"state":"translated","value":"%@が受け取る内容を変更しました。同意する前にもう一度確認してください。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"%@ алатын деректерін өзгертті. Келіспес бұрын қайта қараңыз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"%@에서 받는 항목을 변경했습니다. 동의하기 전에 다시 확인하세요."}},
+        "nl": {"stringUnit":{"state":"translated","value":"%@ heeft gewijzigd wat het ontvangt. Bekijk het opnieuw voordat je akkoord gaat."}},
+        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੇ ਬਦਲ ਦਿੱਤਾ ਹੈ ਕਿ ਉਸਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ। ਸਹਿਮਤੀ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਇਸਨੂੰ ਦੁਬਾਰਾ ਵੇਖੋ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ mudou o que recebe. Revise de novo antes de concordar."}},
+        "ro": {"stringUnit":{"state":"translated","value":"%@ a schimbat ce primește. Verifică din nou înainte să fii de acord."}},
+        "ru": {"stringUnit":{"state":"translated","value":"%@ изменила, что получает. Проверьте ещё раз, прежде чем соглашаться."}},
+        "uk": {"stringUnit":{"state":"translated","value":"%@ змінила, що отримує. Перегляньте ще раз, перш ніж погоджуватися."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"%@更改了接收的内容。同意前请再次查看。"}}
+      }
+    },
+    "Clinic connections aren’t available in this version yet." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"اتصالات العيادات غير متاحة في هذا الإصدار بعد."}},
+        "bn": {"stringUnit":{"state":"translated","value":"এই সংস্করণে এখনও ক্লিনিক সংযোগ উপলব্ধ নয়।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Klinikverbindungen sind in dieser Version noch nicht verfügbar."}},
+        "es": {"stringUnit":{"state":"translated","value":"Las conexiones con clínicas aún no están disponibles en esta versión."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Les connexions aux cliniques ne sont pas encore disponibles dans cette version."}},
+        "hi": {"stringUnit":{"state":"translated","value":"इस संस्करण में क्लिनिक कनेक्शन अभी उपलब्ध नहीं हैं।"}},
+        "it": {"stringUnit":{"state":"translated","value":"Le connessioni con le cliniche non sono ancora disponibili in questa versione."}},
+        "ja": {"stringUnit":{"state":"translated","value":"このバージョンではクリニック連携はまだ利用できません。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Бұл нұсқада клиника байланыстары әлі қолжетімсіз."}},
+        "ko": {"stringUnit":{"state":"translated","value":"이 버전에서는 아직 클리닉 연결을 사용할 수 없습니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Kliniekverbindingen zijn in deze versie nog niet beschikbaar."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਇਸ ਵਰਜਨ ਵਿੱਚ ਕਲੀਨਿਕ ਕਨੈਕਸ਼ਨ ਅਜੇ ਉਪਲਬਧ ਨਹੀਂ ਹਨ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"As conexões com clínicas ainda não estão disponíveis nesta versão."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Conexiunile cu clinicile nu sunt încă disponibile în această versiune."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Подключение к клиникам пока недоступно в этой версии."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Підключення до клінік поки недоступне в цій версії."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"此版本暂不支持诊所连接。"}}
+      }
     }
   },
   "version" : "1.0"
