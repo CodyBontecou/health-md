@@ -742,12 +742,15 @@ internal fun FirstNoteStep(
     selectedDay: Int,
     showRaw: Boolean,
     action: FirstNoteAction,
+    @StringRes freeNote: Int?,
     isSaving: Boolean,
     saveFailed: Boolean,
     onSelectDay: (Int) -> Unit,
     onToggleRaw: () -> Unit,
     onPrimary: () -> Unit,
     onContinueWithoutSaving: () -> Unit,
+    onCheckAgain: () -> Unit,
+    onOpenGuide: () -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
@@ -786,7 +789,7 @@ internal fun FirstNoteStep(
             val fine = when (action) {
                 is FirstNoteAction.Save -> days.firstOrNull()?.let { first ->
                     stringResource(R.string.onboarding_note_range, formatDate(first.date, "MMMd"), formatDate(days.last().date, "MMMd")) +
-                        " " + stringResource(R.string.onboarding_note_free)
+                        freeNote?.let { " " + stringResource(it) }.orEmpty()
                 }
                 FirstNoteAction.Finish -> stringResource(R.string.onboarding_note_finish_fine)
                 FirstNoteAction.FreeUsed -> stringResource(R.string.onboarding_note_free_used)
@@ -816,6 +819,18 @@ internal fun FirstNoteStep(
                     style = GeistType.copy14,
                     color = colors.onTertiaryContainer,
                 )
+            }
+            if (sample.reason == SampleReason.NO_DATA) {
+                OnboardingBodyText(stringResource(R.string.onboarding_note_no_data_help))
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2)) {
+                    TextButton(onClick = onCheckAgain, modifier = Modifier.testTag(OnboardingTestTags.SAMPLE_RETRY)) {
+                        Text(stringResource(R.string.onboarding_note_check_again), style = GeistType.button14, color = colors.brandPrimary)
+                    }
+                    TextButton(onClick = onOpenGuide, modifier = Modifier.testTag(OnboardingTestTags.SAMPLE_GUIDE)) {
+                        Text(stringResource(R.string.onboarding_note_connect_guide), style = GeistType.button14, color = colors.brandPrimary)
+                    }
+                }
             }
         } else {
             OnboardingTitle(stringResource(R.string.onboarding_note_title_lead), stringResource(R.string.onboarding_note_title_accent))

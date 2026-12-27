@@ -3,7 +3,7 @@
     <!-- History status labels shown beside a status icon (no glyph prefix). -->
     <string name="m3_history_status_success">Успешно</string>
     <string name="m3_history_status_partial">Частично</string>
-    <string name="m3_history_status_failed">Ошибка</string>
+    <string name="m3_history_status_failed">Сбой</string>
     <plurals name="m3_history_snapshot_actions">
         <item quantity="one">%1$d/%2$d действие со снимком</item>
         <item quantity="few">%1$d/%2$d действия со снимком</item>

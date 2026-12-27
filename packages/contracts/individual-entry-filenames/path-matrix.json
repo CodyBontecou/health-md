@@ -1,0 +1,11 @@
+{
+  "description": "Individual entry file names (without folders) for new installs. Apple and Android must produce expectedFileName for the same template, metric and local wall-clock time. Android installs that predate this contract keep the legacy naming through a stored flag and are not covered here.",
+  "cases": [
+    {"template": "{date}_{time}_{metric}", "appleMetricId": "weight", "androidMetricId": "weight", "appleCategory": "Body Measurements", "androidCategory": "BODY", "localDateTime": "2026-03-27T10:30:00", "expectedFileName": "2026_03_27_1030_weight.md"},
+    {"template": "{date}_{time}_{metric}", "appleMetricId": "heart_rate_avg", "androidMetricId": "avg_hr", "appleCategory": "Heart", "androidCategory": "HEART", "localDateTime": "2026-03-15T10:30:00", "expectedFileName": "2026_03_15_1030_heart_rate_avg.md"},
+    {"template": "{date}_{time}_{metric}", "appleMetricId": "blood_pressure_systolic", "androidMetricId": "bp_systolic", "appleCategory": "Vitals", "androidCategory": "VITALS", "localDateTime": "2026-01-05T00:05:59", "expectedFileName": "2026_01_05_0005_blood_pressure_systolic.md"},
+    {"template": "{category}-{metric}-{date}-{time}", "appleMetricId": "weight", "androidMetricId": "weight", "appleCategory": "Body Measurements", "androidCategory": "BODY", "localDateTime": "2026-12-31T23:59:00", "expectedFileName": "body_measurements-weight-2026_12_31-2359.md"},
+    {"template": "{metric}-{date}-{time}", "appleMetricId": "mindful_sessions", "androidMetricId": "mindful_sessions", "appleCategory": "Mindfulness", "androidCategory": "MINDFULNESS", "localDateTime": "2026-03-15T09:00:00", "expectedFileName": "mindful_sessions-2026_03_15-0900.md"},
+    {"template": "{date}_{time}_{metric}", "appleMetricId": "workouts", "androidMetricId": "workouts", "appleCategory": "Workouts", "androidCategory": "WORKOUTS", "localDateTime": "2026-03-15T17:45:00", "expectedFileName": "2026_03_15_1745_workouts.md"}
+  ]
+}

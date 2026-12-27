@@ -4,5 +4,5 @@
     <string name="a11y_metrics_collapse_category">Restrânge %1$s</string>
     <string name="a11y_metrics_expanded">Extins</string>
     <string name="a11y_metrics_collapsed">Restrâns</string>
-    <string name="a11y_metrics_category_selection">Toate valorile din %1$s</string>
+    <string name="a11y_metrics_category_selection">Toți indicatorii din %1$s</string>
 </resources>

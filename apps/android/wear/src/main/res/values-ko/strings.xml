@@ -41,11 +41,19 @@
     <string name="wear_short_activity">활동</string>
     <string name="wear_short_recovery">회복</string>
     <string name="wear_short_steps">걸음</string>
-    <string name="wear_short_move">활동량</string>
+    <string name="wear_short_move">움직이기</string>
     <string name="wear_short_exercise">운동</string>
     <string name="wear_short_sleep">수면</string>
     <string name="wear_short_resting_hr">안정 시</string>
     <string name="wear_short_average_hr">평균 심박</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="other">%1$d분 전 업데이트됨</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="other">%1$d시간 전 업데이트됨</item>
+    </plurals>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
 </resources>

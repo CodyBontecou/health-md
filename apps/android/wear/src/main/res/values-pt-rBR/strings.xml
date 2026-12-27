@@ -10,6 +10,7 @@
     <string name="wear_expired">Os dados têm mais de 24 horas. Sincronize para mostrar as medições.</string>
     <plurals name="wear_updated_hours">
         <item quantity="one">Atualizado há %1$d hora</item>
+        <item quantity="many">Atualizado há %1$d horas</item>
         <item quantity="other">Atualizado há %1$d horas</item>
     </plurals>
     <string name="wear_sync">Sincronizar dados de saúde</string>
@@ -29,6 +30,7 @@
     <string name="wear_health_connect_unavailable">O Health Connect não está disponível no seu telefone.</string>
     <plurals name="wear_updated_minutes">
         <item quantity="one">Atualizado há %1$d minuto</item>
+        <item quantity="many">Atualizado há %1$d minutos</item>
         <item quantity="other">Atualizado há %1$d minutos</item>
     </plurals>
     <string name="wear_value_kcal">%1$s kcal</string>

@@ -1,0 +1,55 @@
+version: 1
+requires:
+  platform: android
+# android-automation-set-schedule-enabled: an automation app (Tasker, MacroDroid, adb) can pause a
+# scheduled export with the ordered broadcast SET_SCHEDULE_ENABLED (Android's counterpart of the
+# iPhone Shortcuts action "Turn Scheduled Export On or Off"). Disabling an enabled schedule returns
+# result code 1 with ENABLED=false and CHANGED=true, and Automations then shows the schedule
+# Paused. Sending it again returns CHANGED=false.
+#
+# Argent cannot send broadcasts, so the e2e build's QA link healthmd-qa://automation
+# (AutomationQaActivity, e2e source set only) sends the real ordered broadcast to
+# AutomationReceiver and prints the result code, text and extras on a plain screen.
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. A fresh
+# install needs nothing else: `launch` opens the synthetic, unlocked, onboarded QA app and the
+# `seed` link turns on the Default automation's schedule and unlocks configuration.
+# Side effects: Default's schedule ends paused; configuration lock is off.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Seed an enabled schedule through the QA link
+  - tool: open-url
+    args: { url: "healthmd-qa://automation?op=seed" }
+  - await: { visible: { text: { matches: '^seeded: .* enabled=true$' } }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tap: { text: Automations }
+  - await: { visible: { text: { matches: '^Next' } }, timeout: 10000 }
+  - assert: { hidden: { text: Paused } }
+
+  - echo: Broadcast SET_SCHEDULE_ENABLED ENABLED=false. Expect code 1, ENABLED false, CHANGED true
+  - tool: open-url
+    args: { url: "healthmd-qa://automation?op=set-schedule-enabled&enabled=false" }
+  - await: { visible: { text: 'code: 1' }, timeout: 15000 }
+  - assert: { visible: { text: 'ENABLED: false' } }
+  - assert: { visible: { text: 'CHANGED: true' } }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Automations shows the schedule paused
+  - await: { visible: { text: Paused }, timeout: 10000 }
+  - assert: { hidden: { text: { matches: '^Next' } } }
+
+  - echo: Send it again. Expect code 1, ENABLED false, CHANGED false
+  - tool: open-url
+    args: { url: "healthmd-qa://automation?op=set-schedule-enabled&enabled=false" }
+  - await: { visible: { text: 'code: 1' }, timeout: 15000 }
+  - assert: { visible: { text: 'ENABLED: false' } }
+  - assert: { visible: { text: 'CHANGED: false' } }
+  - tap: { text: Done }
+  - await: { visible: { text: Paused }, timeout: 10000 }

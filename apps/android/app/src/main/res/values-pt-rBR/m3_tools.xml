@@ -2,12 +2,12 @@
 <resources>
     <string name="m3_tools_diagnostics_verbosity">Nível de detalhe</string>
     <string name="m3_tools_diagnostics_subsystem">Subsistema</string>
-    <string name="m3_tools_diagnostics_time_range">Período</string>
+    <string name="m3_tools_diagnostics_time_range">Intervalo de tempo</string>
     <string name="m3_tools_diagnostics_events">Eventos recentes</string>
     <string name="m3_tools_diagnostics_files">Arquivos do pacote</string>
-    <string name="m3_tools_direct_cli_pairing">Parear com seu computador</string>
+    <string name="m3_tools_direct_cli_pairing">Emparelhar com seu computador</string>
     <string name="m3_tools_direct_cli_manual">Inserir manualmente</string>
-    <string name="m3_tools_direct_cli_computer">Computador pareado</string>
+    <string name="m3_tools_direct_cli_computer">Computador emparelhado</string>
     <string name="m3_tools_direct_cli_export">Exportar</string>
     <string name="m3_tools_clinic_title">Acesso da clínica</string>
     <string name="m3_tools_clinic_intro">Sua clínica pode patrocinar o envio para o endpoint aprovado dela. Você escolhe o que compartilhar. Outros destinos de exportação exigem seu próprio acesso ao Health.md.</string>

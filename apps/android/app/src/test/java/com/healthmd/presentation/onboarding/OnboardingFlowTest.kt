@@ -127,6 +127,14 @@ class OnboardingFlowTest {
     }
 
     @Test
+    fun firstNoteSaysWhatSavingCosts() {
+        val first = OnboardingUiState(setupExportAvailable = true)
+        assertThat(firstNoteFreeText(first)).isEqualTo(com.healthmd.R.string.onboarding_note_free_setup)
+        assertThat(firstNoteFreeText(first.copy(setupExportAvailable = false))).isEqualTo(com.healthmd.R.string.onboarding_note_free)
+        assertThat(firstNoteFreeText(first.copy(hasPaidAccess = true))).isNull()
+    }
+
+    @Test
     fun firstNoteActionUsesTheFreeExportOnlyForRealNotes() {
         val dates = OnboardingFlow.firstNoteDates(LocalDate.of(2026, 11, 12))
         val sample = OnboardingUiState(

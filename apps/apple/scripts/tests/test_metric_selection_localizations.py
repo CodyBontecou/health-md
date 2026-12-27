@@ -13,10 +13,18 @@ validator = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(validator)
 
 
+def reviewed_slice(catalog, manifest):
+    keys = set(manifest["keys"]) | set(manifest.get("displayDependencies", {})) | set(manifest.get("pluralKeys", []))
+    return {**catalog, "strings": {key: value for key, value in catalog["strings"].items() if key in keys}}
+
+
 class MetricSelectionLocalizationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.catalog, cls.manifest, cls.sources = validator.load_inputs()
+        # The validator reads only the reviewed keys, so the mutation cases copy that
+        # slice instead of the whole multi-megabyte catalog (keeps `contracts` in budget).
+        cls.catalog = reviewed_slice(cls.catalog, cls.manifest)
 
     def inputs(self) -> tuple[dict, dict, dict[str, str]]:
         return deepcopy(self.catalog), deepcopy(self.manifest), dict(self.sources)
@@ -35,7 +43,7 @@ class MetricSelectionLocalizationTests(unittest.TestCase):
     def test_missing_catalog_key_is_rejected(self) -> None:
         catalog, manifest, sources = self.inputs()
         del catalog["strings"]["Permission pending"]
-        self.assertEqual(len(validator.validate(catalog, manifest, sources)), 9)
+        self.assertEqual(len(validator.validate(catalog, manifest, sources)), len(validator.LOCALES))
 
     def test_empty_untranslated_and_unfinished_units_are_rejected(self) -> None:
         for value, state in [("", "translated"), ("Permission pending", "translated"), ("Berechtigung ausstehend", "needs_review")]:

@@ -1,0 +1,52 @@
+version: 1
+requires:
+  platform: android
+# android-automation-set-schedule-locked: with Prevent accidental changes on, the ordered broadcast
+# SET_SCHEDULE_ENABLED is refused with result code 2 and the text configuration_locked, carries no
+# ENABLED/CHANGED extras, and leaves the schedule as it was (still enabled).
+#
+# Argent cannot send broadcasts, so the e2e build's QA link healthmd-qa://automation
+# (AutomationQaActivity, e2e source set only) seeds the schedule, sets the lock and sends the real
+# ordered broadcast, then prints the result on a plain screen.
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e; nothing
+# else on a fresh install (`launch` opens the synthetic, unlocked, onboarded QA app).
+# Side effects: Default's schedule ends enabled; configuration lock is off again.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Seed an enabled schedule, then turn the lock on
+  - tool: open-url
+    args: { url: "healthmd-qa://automation?op=seed" }
+  - await: { visible: { text: { matches: '^seeded: .* enabled=true$' } }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://automation?op=lock&value=true" }
+  - await: { visible: { text: 'lock: true' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Broadcast ENABLED=false while locked. Expect code 2, configuration_locked, no extras
+  - tool: open-url
+    args: { url: "healthmd-qa://automation?op=set-schedule-enabled&enabled=false" }
+  - await: { visible: { text: 'code: 2' }, timeout: 15000 }
+  - assert: { visible: { text: 'message: configuration_locked' } }
+  - assert: { visible: { text: 'ENABLED: null' } }
+  - assert: { visible: { text: 'CHANGED: null' } }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Unlock, then confirm the schedule is unchanged (still enabled)
+  - tool: open-url
+    args: { url: "healthmd-qa://automation?op=lock&value=false" }
+  - await: { visible: { text: 'lock: false' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tap: { text: Automations }
+  - await: { visible: { text: { matches: '^Next' } }, timeout: 10000 }
+  - assert: { hidden: { text: Paused } }

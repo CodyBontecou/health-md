@@ -21,7 +21,14 @@
     "ko",
     "nl-NL",
     "pt-BR",
-    "zh-Hans"
+    "zh-Hans",
+    "ar-SA",
+    "bn-BD",
+    "hi",
+    "pa-IN",
+    "ro",
+    "ru",
+    "uk"
   ],
   "slides": [
     {
@@ -105,6 +112,55 @@
             "{展开，看整个月。}"
           ],
           "caption": null
+        },
+        "ar-SA": {
+          "headline": [
+            "اطوه لصحة اليوم.",
+            "{افتحه للشهر كله.}"
+          ],
+          "caption": null
+        },
+        "bn-BD": {
+          "headline": [
+            "ভাঁজ করুন: আজকের স্বাস্থ্য।",
+            "{খুলুন: পুরো মাস।}"
+          ],
+          "caption": null
+        },
+        "hi": {
+          "headline": [
+            "मोड़ें: आज की सेहत।",
+            "{खोलें: पूरा महीना।}"
+          ],
+          "caption": null
+        },
+        "pa-IN": {
+          "headline": [
+            "ਮੋੜੋ: ਅੱਜ ਦੀ ਸਿਹਤ।",
+            "{ਖੋਲ੍ਹੋ: ਪੂਰਾ ਮਹੀਨਾ।}"
+          ],
+          "caption": null
+        },
+        "ro": {
+          "headline": [
+            "Pliat: sănătatea de azi.",
+            "{Desfăcut: toată luna.}"
+          ],
+          "caption": null
+        },
+        "ru": {
+          "headline": [
+            "Сложите — здоровье за день.",
+            "{Разложите — за месяц.}"
+          ],
+          "caption": null
+        },
+        "uk": {
+          "headline": [
+            "Складіть — здоров’я за день.",
+            "{Розкладіть — за місяць.}"
+          ],
+          "caption": null
         }
       }
     },
@@ -186,6 +242,55 @@
             "并排呈现。"
           ],
           "caption": null
+        },
+        "ar-SA": {
+          "headline": [
+            "بياناتك الصحية و{الملف}",
+            "جنبًا إلى جنب."
+          ],
+          "caption": null
+        },
+        "bn-BD": {
+          "headline": [
+            "স্বাস্থ্য ডেটা আর {ফাইল},",
+            "পাশাপাশি।"
+          ],
+          "caption": null
+        },
+        "hi": {
+          "headline": [
+            "स्वास्थ्य डेटा और {फ़ाइल},",
+            "साथ-साथ।"
+          ],
+          "caption": null
+        },
+        "pa-IN": {
+          "headline": [
+            "ਸਿਹਤ ਡਾਟਾ ਅਤੇ {ਫਾਈਲ},",
+            "ਨਾਲ-ਨਾਲ।"
+          ],
+          "caption": null
+        },
+        "ro": {
+          "headline": [
+            "Datele de sănătate și {fișierul},",
+            "unul lângă altul."
+          ],
+          "caption": null
+        },
+        "ru": {
+          "headline": [
+            "Данные о здоровье и {файл}",
+            "рядом друг с другом."
+          ],
+          "caption": null
+        },
+        "uk": {
+          "headline": [
+            "Дані про здоров’я і {файл}",
+            "поруч."
+          ],
+          "caption": null
         }
       }
     },
@@ -265,6 +370,55 @@
           "headline": [
             "今天的健康，",
             "{尽在掌中。}"
+          ],
+          "caption": null
+        },
+        "ar-SA": {
+          "headline": [
+            "صحة اليوم",
+            "{بحجم الجيب.}"
+          ],
+          "caption": null
+        },
+        "bn-BD": {
+          "headline": [
+            "আজকের স্বাস্থ্য,",
+            "{পকেটের মাপে।}"
+          ],
+          "caption": null
+        },
+        "hi": {
+          "headline": [
+            "आज की सेहत,",
+            "{जेब के आकार में।}"
+          ],
+          "caption": null
+        },
+        "pa-IN": {
+          "headline": [
+            "ਅੱਜ ਦੀ ਸਿਹਤ,",
+            "{ਜੇਬ ਦੇ ਆਕਾਰ ਵਿੱਚ।}"
+          ],
+          "caption": null
+        },
+        "ro": {
+          "headline": [
+            "Sănătatea de azi,",
+            "{de buzunar.}"
+          ],
+          "caption": null
+        },
+        "ru": {
+          "headline": [
+            "Здоровье за сегодня —",
+            "{в кармане.}"
+          ],
+          "caption": null
+        },
+        "uk": {
+          "headline": [
+            "Здоров’я за сьогодні —",
+            "{у кишені.}"
           ],
           "caption": null
         }

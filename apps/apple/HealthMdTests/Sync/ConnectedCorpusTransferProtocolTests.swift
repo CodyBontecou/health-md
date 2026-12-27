@@ -307,6 +307,75 @@ final class ConnectedCorpusTransferProtocolTests: XCTestCase {
         XCTAssertNoThrow(try scopedContextManifest.validate())
     }
 
+    /// A Mac built before `filenamePrefix` (macOS 4.0.1) decodes the manifest without
+    /// the key and re-encodes it to check the request fingerprint. An iPhone that wrote
+    /// an empty prefix made that check fail for every Connected Mac job.
+    @MainActor
+    func testEmptyFilenamePrefixKeepsFingerprintCompatibleWithPrePrefixMac() throws {
+        let suiteName = "ConnectedCorpusFingerprintTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        let settings = AdvancedExportSettings(userDefaults: defaults)
+        Self.retainedSettings.append(settings)
+        settings.exportFormats = [.markdown, .json]
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+
+        func manifest(prefix: String) -> ConnectedCorpusExportManifest {
+            var snapshot = ExportSettingsSnapshot.from(settings)
+            snapshot.filenamePrefix = prefix
+            return ConnectedCorpusExportManifest(
+                mode: .writeFiles,
+                createdAt: date,
+                sourceDeviceName: "iPhone",
+                dateRangeStart: date,
+                dateRangeEnd: date,
+                requestedDates: [date],
+                transferDates: [date],
+                settingsSnapshot: snapshot,
+                requestedTarget: nil
+            )
+        }
+
+        // A pre-prefix Mac drops unknown keys and fingerprints its re-encoding, so the
+        // fingerprints match only when the iPhone never writes the key for no prefix.
+        let unprefixed = manifest(prefix: "")
+        let unprefixedData = try JSONEncoder().encode(unprefixed)
+        let unprefixedSnapshotObject = try XCTUnwrap(
+            (JSONSerialization.jsonObject(with: unprefixedData) as? [String: Any])?[
+                "settingsSnapshot"
+            ] as? [String: Any]
+        )
+        XCTAssertNil(
+            unprefixedSnapshotObject["filenamePrefix"],
+            "An empty prefix must be omitted so pre-prefix Macs accept the request"
+        )
+        let reencoded = try JSONEncoder().encode(
+            JSONDecoder().decode(ConnectedCorpusExportManifest.self, from: unprefixedData)
+        )
+        XCTAssertEqual(
+            try ConnectedCorpusRequestFingerprint.make(for: unprefixed),
+            try ConnectedCorpusRequestFingerprint.make(
+                for: JSONDecoder().decode(ConnectedCorpusExportManifest.self, from: reencoded)
+            )
+        )
+
+        // A chosen prefix is still sent, and survives a same-version round trip.
+        let prefixed = manifest(prefix: "hm-")
+        let decoded = try JSONDecoder().decode(
+            ConnectedCorpusExportManifest.self,
+            from: JSONEncoder().encode(prefixed)
+        )
+        XCTAssertEqual(decoded.settingsSnapshot.filenamePrefix, "hm-")
+        XCTAssertEqual(
+            try ConnectedCorpusRequestFingerprint.make(for: prefixed),
+            try ConnectedCorpusRequestFingerprint.make(for: decoded)
+        )
+        XCTAssertNotEqual(
+            try ConnectedCorpusRequestFingerprint.make(for: prefixed),
+            try ConnectedCorpusRequestFingerprint.make(for: unprefixed)
+        )
+    }
+
     @MainActor
     func testConnectedManifestPinRoundTripAndLegacyDecode() throws {
         let suiteName = "ConnectedCorpusPinTests.\(UUID().uuidString)"

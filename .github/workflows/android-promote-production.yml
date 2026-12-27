@@ -242,15 +242,39 @@ jobs:
               shortDescription:($short | sub("\\n+$"; "")),
               fullDescription:($full | sub("\\n+$"; ""))
             }')
-          curl --fail-with-body --retry 3 --retry-all-errors --max-time 30 -sS \
-            -X PUT -H "Authorization: Bearer $ACCESS_TOKEN" -H 'Content-Type: application/json' \
-            --data "$listing_payload" "$api/edits/$edit_id/listings/$locale" \
-            -o "$RUNNER_TEMP/google-play-listing-update.json"
-          jq -e --argjson expected "$listing_payload" '
-            .language == $expected.language and .title == $expected.title and
-            .shortDescription == $expected.shortDescription and
-            .fullDescription == $expected.fullDescription
-          ' "$RUNNER_TEMP/google-play-listing-update.json" >/dev/null
+          # isobot's ASO train edits the live listing and syncs the repo by PR. Never let a
+          # promotion overwrite live text the repo doesn't have yet (play-listing-guard.py).
+          live_listing="$RUNNER_TEMP/google-play-listing-live.json"
+          live_status=$(curl --retry 3 --retry-all-errors --max-time 30 -sS -o "$live_listing" -w '%{http_code}' \
+            -H "Authorization: Bearer $ACCESS_TOKEN" "$api/edits/$edit_id/listings/$locale")
+          case "$live_status" in
+            200) ;;
+            404) rm -f "$live_listing" ;;
+            *) echo "::error::Reading the live $locale listing failed (HTTP $live_status)."; exit 1 ;;
+          esac
+          previous_listing="$RUNNER_TEMP/previous-listing"
+          mkdir -p "$previous_listing"
+          previous_tag=$(git describe --tags --match 'android/v*' --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [[ -n "$previous_tag" ]]; then
+            for file in title.txt short-description.txt full-description.txt; do
+              git show "$previous_tag:apps/android/$listing_dir/$file" > "$previous_listing/$file" 2>/dev/null \
+                || rm -f "$previous_listing/$file"
+            done
+          fi
+          listing_action=$(python3 scripts/play-listing-guard.py --live "$live_listing" \
+            --repo "$listing_dir" --previous "$previous_listing")
+          echo "Play $locale listing: $listing_action (previous release: ${previous_tag:-none})"
+          if [[ "$listing_action" == update ]]; then
+            curl --fail-with-body --retry 3 --retry-all-errors --max-time 30 -sS \
+              -X PUT -H "Authorization: Bearer $ACCESS_TOKEN" -H 'Content-Type: application/json' \
+              --data "$listing_payload" "$api/edits/$edit_id/listings/$locale" \
+              -o "$RUNNER_TEMP/google-play-listing-update.json"
+            jq -e --argjson expected "$listing_payload" '
+              .language == $expected.language and .title == $expected.title and
+              .shortDescription == $expected.shortDescription and
+              .fullDescription == $expected.fullDescription
+            ' "$RUNNER_TEMP/google-play-listing-update.json" >/dev/null
+          fi
 
           source_encoded=${SOURCE_TRACK//:/%3A}
           curl --fail-with-body --retry 3 --retry-all-errors --max-time 30 -sS \

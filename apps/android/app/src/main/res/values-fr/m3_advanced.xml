@@ -2,5 +2,5 @@
 <resources>
     <!-- Advanced settings list-group headings (Material 3 pass). -->
     <string name="m3_advanced_group_notes">Notes et entrées</string>
-    <string name="m3_advanced_group_detail">Données de séries temporelles</string>
+    <string name="m3_advanced_group_detail">Données de séries chronologiques</string>
 </resources>

@@ -54,6 +54,13 @@ class PlayAppMilestonesTest {
     }
 
     @Test
+    fun onlyTheTestLabSettingMarksATestDevice() {
+        assertThat(isTestLabDevice("true")).isTrue()
+        assertThat(isTestLabDevice(null)).isFalse()
+        assertThat(isTestLabDevice("false")).isFalse()
+    }
+
+    @Test
     fun optOutRegionRecordsByDefaultAndSendsOneBatch() = runTest {
         val h = Harness()
         val recorder = h.recorder(this)

@@ -6,9 +6,11 @@ This guide describes the subscription-enabled source for the planned 3.5.0 phone
 
 ## Your first export
 
-Setup is free, and so is your first export. After that, manual and scheduled exports and automations need an active trial, subscription, Lifetime purchase, or preserved permanent access. `PurchaseAccessGate` no longer blocks setup; each export entry point enforces paid access once the free export is used. Start an eligible store-backed trial, subscribe, buy Lifetime, or restore an existing purchase. There is no dismissible first/third-export offer. An unavailable catalog, canceled purchase, or pending purchase does not grant access.
+Setup is free, including saving the past week's notes once, and so is your first export after it. After that, manual and scheduled exports and automations need an active trial, subscription, Lifetime purchase, or preserved permanent access. `PurchaseAccessGate` no longer blocks setup; each export entry point enforces paid access once the free export is used. Start an eligible store-backed trial, subscribe, buy Lifetime, or restore an existing purchase. There is no dismissible first/third-export offer. An unavailable catalog, canceled purchase, or pending purchase does not grant access.
 
 Individual and Apple Family Sharing each offer weekly, yearly, and Lifetime access. Family shares access with up to five other eligible family members through Apple; it does not share health records, folders, or exports. The Mac companion remains free. Google Play offers Individual weekly/yearly/Lifetime; the F-Droid build includes access without billing. Apple purchases do not transfer to Google Play.
+
+On iPhone and iPad, setup's save has its own allowance, recorded in the Keychain when setup saves or finishes (`PurchaseManager.recordSetupExportUse`, `closeSetupExport`). It is available once per device: replaying setup, or saving again after closing the app midway, uses the free export instead of adding one.
 
 ## Trials and billing
 

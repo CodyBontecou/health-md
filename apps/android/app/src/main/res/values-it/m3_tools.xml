@@ -5,9 +5,9 @@
     <string name="m3_tools_diagnostics_time_range">Intervallo di tempo</string>
     <string name="m3_tools_diagnostics_events">Eventi recenti</string>
     <string name="m3_tools_diagnostics_files">File del pacchetto</string>
-    <string name="m3_tools_direct_cli_pairing">Associa al computer</string>
+    <string name="m3_tools_direct_cli_pairing">Abbina al computer</string>
     <string name="m3_tools_direct_cli_manual">Inserisci manualmente</string>
-    <string name="m3_tools_direct_cli_computer">Computer associato</string>
+    <string name="m3_tools_direct_cli_computer">Computer abbinato</string>
     <string name="m3_tools_direct_cli_export">Esporta</string>
     <string name="m3_tools_clinic_title">Accesso clinica</string>
     <string name="m3_tools_clinic_intro">La tua clinica può sponsorizzare l\'invio al suo endpoint approvato. Scegli tu cosa condividere. Le altre destinazioni di esportazione richiedono il tuo accesso a Health.md.</string>
@@ -15,7 +15,7 @@
     <string name="m3_tools_clinic_fallback_name">Clinica</string>
     <string name="m3_tools_clinic_sharing">Condivisione</string>
     <string name="m3_tools_clinic_allow_sharing">Consenti la condivisione con questa clinica</string>
-    <string name="m3_tools_clinic_sharing_description">Verranno inviati solo le metriche e le date selezionate in Health.md. La programmazione usa la selezione salvata. Disattivando la condivisione si interrompono i futuri invii alla clinica; le copie già ricevute non vengono eliminate.</string>
+    <string name="m3_tools_clinic_sharing_description">Verranno inviati solo le metriche e le date selezionate in Health.md. La pianificazione usa la selezione salvata. Disattivando la condivisione si interrompono i futuri invii alla clinica; le copie già ricevute non vengono eliminate.</string>
     <string name="m3_tools_clinic_upload_token">Token di caricamento clinica (facoltativo)</string>
     <string name="m3_tools_clinic_upload_token_description">Se la tua clinica fornisce un token di caricamento personale, inseriscilo qui. Viene archiviato in modo sicuro e usato solo per l\'endpoint approvato di questa clinica.</string>
     <string name="m3_tools_clinic_use_destination">Usa destinazione clinica</string>

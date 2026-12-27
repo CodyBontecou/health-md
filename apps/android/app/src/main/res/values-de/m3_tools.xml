@@ -15,7 +15,7 @@
     <string name="m3_tools_clinic_fallback_name">Klinik</string>
     <string name="m3_tools_clinic_sharing">Freigabe</string>
     <string name="m3_tools_clinic_allow_sharing">Freigabe für diese Klinik erlauben</string>
-    <string name="m3_tools_clinic_sharing_description">Nur die Messwerte und Daten, die du in Health.md auswählst, werden gesendet. Zeitpläne verwenden deine gespeicherte Auswahl. Wenn du die Freigabe deaktivierst, werden künftige Uploads an die Klinik gestoppt; bereits empfangene Kopien der Klinik werden nicht gelöscht.</string>
+    <string name="m3_tools_clinic_sharing_description">Nur die Metriken und Tage, die du in Health.md auswählst, werden gesendet. Zeitpläne verwenden deine gespeicherte Auswahl. Wenn du die Freigabe deaktivierst, werden künftige Uploads an die Klinik gestoppt; bereits empfangene Kopien der Klinik werden nicht gelöscht.</string>
     <string name="m3_tools_clinic_upload_token">Upload-Token der Klinik (optional)</string>
     <string name="m3_tools_clinic_upload_token_description">Wenn deine Klinik ein persönliches Upload-Token bereitstellt, gib es hier ein. Es wird sicher gespeichert und nur für den freigegebenen Endpunkt dieser Klinik verwendet.</string>
     <string name="m3_tools_clinic_use_destination">Klinikziel verwenden</string>

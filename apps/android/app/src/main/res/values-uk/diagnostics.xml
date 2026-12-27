@@ -3,9 +3,9 @@
     <string name="diagnostics_title">Діагностика</string>
     <string name="diagnostics_entry">Перегляньте локальні технічні події та виберіть, чим поділитися</string>
     <string name="diagnostics_recording">Локальний запис</string>
-    <string name="diagnostics_privacy">Діагностика залишається на цьому пристрої, доки ви її не збережете або не надішлете. Операційні події не містять показників здоров’я, ідентифікаторів медичних записів, запитаних дат даних здоров’я, шляхів, адрес підключення та облікових даних. Вони не анонімні.</string>
+    <string name="diagnostics_privacy">Діагностика залишається на цьому пристрої, доки ви її не збережете або не надішлете. Операційні події не містять показників здоров’я, ідентифікаторів медичних записів, запитаних дат, шляхів, кінцевих точок та облікових даних. Вони не анонімні.</string>
     <string name="diagnostics_enabled">Записувати операційні події</string>
-    <string name="diagnostics_retention">Рівень докладності змінює деталі, а не дозвіл збирати дані здоров’я. Зберігання: до 7 днів / 20 MiB. Автоматичного надсилання немає.</string>
+    <string name="diagnostics_retention">Рівень докладності змінює лише деталізацію, а не дозвіл збирати дані про здоров’я. Зберігання: до 7 днів / 20 MiB. Автоматичного надсилання немає.</string>
     <string name="diagnostics_start_private">Записувати приватний контекст 15 хвилин</string>
     <string name="diagnostics_stop_private">Зупинити приватний запис</string>
     <string name="diagnostics_private_description">Приватний контекст V1 записує доступні назви підключених пристроїв. Дані здоров’я, облікові дані та довільний текст помилок не записуються. Приватні сегменти видаляються під час наступного доступу до застосунку після спливу 24 годин.</string>
@@ -29,7 +29,7 @@
     <string name="diagnostics_prepare">Підготувати пакет</string>
     <string name="diagnostics_review">Підготувати й перевірити</string>
     <string name="diagnostics_frozen">Зафіксований знімок. Події: %1$d. Дані здоров’я: %2$s. ZIP не зашифровано.</string>
-    <string name="diagnostics_reviewed">Я перевірив файли, якими хочу поділитися</string>
+    <string name="diagnostics_reviewed">Файли, якими хочу поділитися, перевірено</string>
     <string name="diagnostics_share">Надіслати перевірений ZIP</string>
     <string name="diagnostics_save">Зберегти перевірений ZIP</string>
     <string name="diagnostics_share_question">Надіслати цей діагностичний пакет?</string>

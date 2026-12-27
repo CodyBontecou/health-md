@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">الصحة</string>
-    <string name="wear_dashboard_title">الصحة</string>
+    <string name="app_name">Health.md</string>
+    <string name="wear_dashboard_title">Health.md</string>
     <string name="wear_setup">افتح Health.md على هاتفك لإكمال الإعداد.</string>
     <string name="wear_phone_missing">تطبيق الهاتف غير موجود</string>
     <string name="wear_unreachable">الهاتف غير متاح حاليًا. تبقى آخر البيانات المحفوظة متاحة.</string>
@@ -24,8 +24,8 @@
     <string name="wear_move">طاقة الحركة</string>
     <string name="wear_exercise">دقائق التمرين</string>
     <string name="wear_sleep">النوم</string>
-    <string name="wear_resting_hr">معدل القلب أثناء الراحة</string>
-    <string name="wear_average_hr">متوسط معدل القلب</string>
+    <string name="wear_resting_hr">معدل ضربات القلب أثناء الراحة</string>
+    <string name="wear_average_hr">متوسط معدل ضربات القلب</string>
     <string name="wear_hrv">HRV RMSSD</string>
     <string name="wear_blood_oxygen">أكسجين الدم</string>
     <string name="wear_not_realtime">آخر مزامنة للهاتف؛ ليست فورية</string>
@@ -39,16 +39,16 @@
         <item quantity="many">تم التحديث قبل %1$d دقيقة</item>
         <item quantity="other">تم التحديث قبل %1$d دقيقة</item>
     </plurals>
-    <string name="wear_value_kcal">%1$s سعرة حرارية</string>
+    <string name="wear_value_kcal">%1$s kcal</string>
     <string name="wear_value_minutes">%1$s دقيقة</string>
     <string name="wear_value_hours">%1$s ساعة</string>
     <string name="wear_value_bpm">%1$s نبضة/د</string>
-    <string name="wear_value_ms">%1$s مللي ثانية</string>
+    <string name="wear_value_ms">%1$s مللي ث</string>
     <string name="wear_value_percent">%1$s%%</string>
     <string name="wear_tile_steps">%1$s خطوة</string>
     <string name="wear_tile_exercise">%1$s دقيقة</string>
     <string name="wear_tile_sleep">نوم %1$s ساعة</string>
-    <string name="wear_tile_hrv">RMSSD ‏%1$s مللي ثانية</string>
+    <string name="wear_tile_hrv">RMSSD ‏%1$s مللي ث</string>
     <string name="wear_metric_separator"> · </string>
     <string name="wear_tile_activity_empty">لا توجد بيانات نشاط</string>
     <string name="wear_tile_recovery_empty">لا توجد بيانات نوم أو HRV</string>
@@ -62,7 +62,7 @@
     <string name="wear_short_exercise">التمرين</string>
     <string name="wear_short_sleep">النوم</string>
     <string name="wear_short_resting_hr">الراحة</string>
-    <string name="wear_short_average_hr">متوسط</string>
+    <string name="wear_short_average_hr">متوسط النبض</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
 </resources>

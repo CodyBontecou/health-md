@@ -30,7 +30,11 @@ class UpgradedProfileSnapshotTest {
         val canonical = Json.parseToJsonElement(AndroidExportSettingsSnapshotCodec.encodeCanonical(decoded!!)).jsonObject
         val original = Json.parseToJsonElement(stored).jsonObject
         assertEquals(original.keys, canonical.keys)
-        for (key in original.keys - "metricSelection") assertEquals(key, original[key], canonical[key])
+        for (key in original.keys - "metricSelection" - "individualTracking") assertEquals(key, original[key], canonical[key])
+        // 4.x added individualTracking.iphoneNaming; absent means false, i.e. the names it always had.
+        val tracking = canonical["individualTracking"]!!.jsonObject
+        assertEquals(original["individualTracking"]!!.jsonObject, JsonObject(tracking - "iphoneNaming"))
+        assertEquals("false", tracking["iphoneNaming"].toString())
         val metrics = canonical["metricSelection"]!!.jsonObject
         assertEquals(original["metricSelection"]!!.jsonObject["enabledMetrics"], metrics["enabledMetrics"])
         assertEquals("[]", metrics["nativeDetailMetricIds"].toString())

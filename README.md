@@ -81,6 +81,10 @@ See [`apps/apple/docs/features/export-schema.md`](apps/apple/docs/features/expor
 
 Apple v8, Android frozen v4, and Android analytical v5 remain explicit historical/current profiles. The proposed common successor is [`healthmd.health_data` v9](packages/contracts/proposals/unified-health-data-v9/contract.md); it unifies truthful shared semantics while preserving independently versioned platform sections for OS-specific data.
 
+## Support Health.md
+
+Health.md is open source. If it's useful to you, you can support its development through [GitHub Sponsors](https://github.com/sponsors/CodyBontecou) or [Ko-fi](https://ko-fi.com/codybontecou).
+
 ## License
 
 Licensing is documented in [`LICENSES.md`](LICENSES.md). Apple, Android, CLI, Practice, wake, contracts, and shared-core Rust source are AGPL-3.0-only; the website is MIT-licensed.

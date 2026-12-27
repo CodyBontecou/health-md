@@ -5,7 +5,7 @@
     <string name="m3_history_status_partial">Gedeeltelijk</string>
     <string name="m3_history_status_failed">Mislukt</string>
     <plurals name="m3_history_snapshot_actions">
-        <item quantity="one">%1$d/%2$d snapshotactie</item>
-        <item quantity="other">%1$d/%2$d snapshotacties</item>
+        <item quantity="one">%1$d/%2$d momentopnameactie</item>
+        <item quantity="other">%1$d/%2$d momentopnameacties</item>
     </plurals>
 </resources>

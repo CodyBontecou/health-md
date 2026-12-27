@@ -435,6 +435,24 @@ final class ScheduledExportEntryStore: ObservableObject {
         }
     }
 
+    // MARK: - Repair
+
+    /// Undoes a switch-off the user did not ask for. Unlike `update`, this continues the
+    /// earlier enabled period, so missed occurrences are due and pending work keeps its
+    /// recovery generation.
+    @discardableResult
+    func resumeEnabledPeriod(profileID: UUID, enabledAt: Date?) -> Bool {
+        reloadFromDefaults()
+        guard let index = entries.firstIndex(where: { $0.profileID == profileID }),
+              !entries[index].isEnabled else { return false }
+        var entry = entries[index]
+        entry.isEnabled = true
+        entry.enabledAt = enabledAt
+        entries[index] = entry
+        persist()
+        return true
+    }
+
     // MARK: - Migration
 
     /// One-time migration of the legacy single schedule into an entry bound
@@ -507,42 +525,49 @@ final class ScheduledExportEntryStore: ObservableObject {
         reloadFromDefaults()
         return entries
             .filter(\.isEnabled)
-            .flatMap { entry -> [DueEntryOccurrence] in
-                let projection = entry.dateMathProjection
-                return ScheduleDateMath.dueScheduledOccurrences(
+            .flatMap { Self.dueOccurrences(for: $0, now: now, calendar: calendar) }
+            .sorted { $0.fireDate < $1.fireDate }
+    }
+
+    /// The due occurrences of one entry, evaluated as of `now`.
+    static func dueOccurrences(
+        for entry: ScheduledExportEntry,
+        now: Date,
+        calendar: Calendar
+    ) -> [DueEntryOccurrence] {
+        let projection = entry.dateMathProjection
+        return ScheduleDateMath.dueScheduledOccurrences(
+            schedule: projection,
+            now: now,
+            calendar: calendar
+        )
+        .compactMap { occurrence -> DueEntryOccurrence? in
+            let exportDates: [Date]
+            switch occurrence.kind {
+            case .completedDay:
+                if let lastSuccess = entry.lastExportDate, lastSuccess >= occurrence.fireDate {
+                    return nil
+                }
+                let dates = ScheduleDateMath.scheduledExportDates(
                     schedule: projection,
-                    now: now,
+                    fireDate: occurrence.fireDate,
                     calendar: calendar
                 )
-                .compactMap { occurrence -> DueEntryOccurrence? in
-                    let exportDates: [Date]
-                    switch occurrence.kind {
-                    case .completedDay:
-                        if let lastSuccess = entry.lastExportDate, lastSuccess >= occurrence.fireDate {
-                            return nil
-                        }
-                        let dates = ScheduleDateMath.scheduledExportDates(
-                            schedule: projection,
-                            fireDate: occurrence.fireDate,
-                            calendar: calendar
-                        )
-                        guard !dates.isEmpty else { return nil }
-                        exportDates = dates
-                    case .todayRefresh:
-                        exportDates = []
-                    }
-                    return DueEntryOccurrence(
-                        entryID: entry.id,
-                        profileID: entry.profileID,
-                        kind: occurrence.kind,
-                        fireDate: occurrence.fireDate,
-                        recoveryGeneration: entry.recoveryGeneration,
-                        enabledAt: entry.enabledAt,
-                        exportDates: exportDates
-                    )
-                }
+                guard !dates.isEmpty else { return nil }
+                exportDates = dates
+            case .todayRefresh:
+                exportDates = []
             }
-            .sorted { $0.fireDate < $1.fireDate }
+            return DueEntryOccurrence(
+                entryID: entry.id,
+                profileID: entry.profileID,
+                kind: occurrence.kind,
+                fireDate: occurrence.fireDate,
+                recoveryGeneration: entry.recoveryGeneration,
+                enabledAt: entry.enabledAt,
+                exportDates: exportDates
+            )
+        }
     }
 
     // MARK: - Persistence

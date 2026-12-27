@@ -119,4 +119,22 @@ class SubscriptionUiTest {
             .isEqualTo(SubscriptionStatus.Subscribed(PurchasePlan.WEEKLY, isAutoRenewing = true))
         assertThat(SubscriptionStatusPreview.parse("lifetime_dated", now)).isNull()
     }
+
+    @Test fun onlySubscribersAreOfferedSwitchToLifetime() {
+        for (plan in listOf(PurchasePlan.WEEKLY, PurchasePlan.YEARLY)) for (renewing in listOf(true, false)) {
+            assertThat(subscriptionUi(SubscriptionStatus.Subscribed(plan, isAutoRenewing = renewing)).showsSwitchToLifetime).isTrue()
+        }
+        assertThat(subscriptionUi(SubscriptionStatus.Lifetime).showsSwitchToLifetime).isFalse()
+        assertThat(subscriptionUi(SubscriptionStatus.Free).showsSwitchToLifetime).isFalse()
+        assertThat(subscriptionUi(SubscriptionStatus.IncludedAccess).showsSwitchToLifetime).isFalse()
+    }
+
+    @Test fun renewalLabelIsBillingDateOnlyWhenAutoRenewing() {
+        assertThat(subscriptionUi(SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, isAutoRenewing = true)).showsBillingDate).isTrue()
+        val off = subscriptionUi(SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, isAutoRenewing = false))
+        assertThat(off.showsBillingDate).isFalse()
+        assertThat(off.showsAccessUntil).isTrue()
+        // Auto-renew off must read the "Ends" row, never the "Renews" row.
+        assertThat(subscriptionUi(SubscriptionStatus.Subscribed(PurchasePlan.YEARLY, true)).showsAccessUntil).isFalse()
+    }
 }

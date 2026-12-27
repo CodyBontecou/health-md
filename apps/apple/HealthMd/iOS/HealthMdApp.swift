@@ -289,6 +289,7 @@ struct HealthMdApp: App {
         // Register background tasks at app launch - must happen before app finishes launching
         Task { @MainActor in
             SchedulingManager.shared.registerBackgroundTask()
+            SchedulingManager.shared.restoreSchedulesSwitchedOffWhileProfilesWereHidden()
 
             // Restored profile schedules also need local fallbacks, the
             // HealthKit delivery callback, and APNs registration/schedule sync.
@@ -414,6 +415,13 @@ struct HealthMdApp: App {
             // Purchase: set unlock/quota state without StoreKit
             if TestMode.purchaseUnlocked {
                 PurchaseManager.shared.setUnlocked(true)
+                if let raw = TestMode.subscriptionOptionRawValue,
+                   let option = HealthMdPurchaseOption(rawValue: raw) {
+                    PurchaseManager.shared.setUnlockedProductID(option.productID)
+                    PurchaseManager.shared.setSubscriptionRenewalForTesting(SubscriptionRenewal(
+                        willAutoRenew: TestMode.subscriptionAutoRenews,
+                        date: Date().addingTimeInterval(30 * 24 * 3600)))
+                }
             }
             if TestMode.lifetimeRenewingSubscription {
                 PurchaseManager.shared.seedLifetimeWithRenewingSubscriptionForTesting()

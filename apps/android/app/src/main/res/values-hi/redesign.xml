@@ -14,7 +14,7 @@
     <string name="archive_day_on_track">%2$d में से %1$d योजना के अनुसार</string>
     <string name="archive_day_status">%1$s, %2$s</string>
     <string name="archive_row_last_export">अंतिम निर्यात %1$s</string>
-    <string name="archive_action_backfill">पूरा करें</string>
+    <string name="archive_action_backfill">पुराना डेटा भरें</string>
     <string name="archive_empty_title">आपका संग्रह यहाँ से शुरू होता है</string>
     <string name="automations_subtitle">सहेजे गए निर्यात जिन्हें आप शेड्यूल कर सकते हैं, ऑटोमेशन ऐप्स से शुरू कर सकते हैं, या healthmd CLI से चला सकते हैं।</string>
     <string name="automations_profiles_title">निर्यात प्रोफ़ाइल</string>
@@ -50,18 +50,18 @@
     <string name="moment_keep_open">पूरा होने तक Health.md खुला रखें।</string>
     <string name="moment_heart_description">दिन लिखे जाने के साथ भरता क्रिस्टल दिल</string>
     <string name="archive_automations_manage">प्रबंधित करें</string>
-    <string name="archive_action_reexport">फिर से एक्सपोर्ट करें</string>
-    <string name="day_page_share">फ़ाइल शेयर करें</string>
+    <string name="archive_action_reexport">फिर से निर्यात करें</string>
+    <string name="day_page_share">फ़ाइल साझा करें</string>
     <string name="day_page_empty">मौजूदा सेटिंग्स के साथ इस तारीख के लिए कुछ नहीं लिखा जाएगा।</string>
-    <string name="day_page_range_only">रॉ स्नैपशॉट पूरी अवधि के लिए एक फ़ाइल लिखते हैं, इसलिए अलग दिन की फ़ाइल नहीं है।</string>
+    <string name="day_page_range_only">रॉ स्नैपशॉट निर्यात पूरी अवधि के लिए एक ही फ़ाइल लिखते हैं, इसलिए दिखाने के लिए किसी एक दिन की फ़ाइल नहीं है।</string>
     <string name="day_page_failed">Health Connect से यह दिन पढ़ा नहीं जा सका।</string>
-    <string name="notification_open_archive">आर्काइव खोलें</string>
+    <string name="notification_open_archive">संग्रह खोलें</string>
     <string name="direct_cli_chip_connecting">CLI</string>
     <string name="direct_cli_chip_done">हो गया</string>
-    <string name="paywall_slide">स्लाइड %1$d / %2$d</string>
+    <string name="paywall_slide">स्लाइड %2$d में से %1$d</string>
     <string name="paywall_cta_subscribe">सदस्यता लें</string>
     <string name="paywall_see_all_plans">सभी प्लान देखें</string>
-    <string name="paywall_benefit_title">आपका हेल्थ डेटा, ऐसी फ़ाइलों में जो आपके पास रहें</string>
+    <string name="paywall_benefit_title">आपका स्वास्थ्य डेटा, ऐसी फ़ाइलों में जो आपके पास रहें</string>
     <string name="paywall_benefit_body">हर दिन के लिए एक Markdown नोट, Health Connect से आपके चुने फ़ोल्डर में अपने-आप लिखा जाता है।</string>
     <string name="paywall_example_label">उदाहरण</string>
     <string name="paywall_destination_obsidian">Obsidian</string>
@@ -70,7 +70,7 @@
     <string name="paywall_destination_api">API एंडपॉइंट</string>
     <string name="paywall_trial_title">आपका मुफ़्त ट्रायल कैसे काम करता है</string>
     <string name="paywall_trial_today">आज</string>
-    <string name="paywall_trial_today_body">पूरा एक्सेस: असीमित एक्सपोर्ट, शेड्यूल और ऑटोमेशन।</string>
+    <string name="paywall_trial_today_body">Full Access: असीमित निर्यात, शेड्यूल और ऑटोमेशन।</string>
     <string name="paywall_trial_end_day">दिन 7</string>
     <string name="paywall_trial_end_body_generic">आपका ट्रायल खत्म होता है। अगर आप पहले Google Play में रद्द नहीं करते, तो चुना गया प्लान शुरू होता है।</string>
     <string name="paywall_trial_no_trial_body">इस प्लान में ट्रायल नहीं है: यह खरीदते ही शुरू होता है।</string>
@@ -80,21 +80,21 @@
     <string name="paywall_best_value">सबसे फ़ायदेमंद</string>
     <string name="paywall_plan_weekly">साप्ताहिक</string>
     <string name="paywall_plan_yearly">वार्षिक</string>
-    <string name="paywall_plan_lifetime">लाइफ़टाइम</string>
+    <string name="paywall_plan_lifetime">आजीवन</string>
     <string name="paywall_lifetime_terms">एक बार भुगतान, आज लिया जाएगा। कोई नवीनीकरण नहीं।</string>
-    <string name="paywall_cta_lifetime">लाइफ़टाइम खरीदें</string>
+    <string name="paywall_cta_lifetime">आजीवन एक्सेस खरीदें</string>
     <string name="paywall_cta_trial">7 दिन का मुफ़्त ट्रायल शुरू करें</string>
     <string name="direct_cli_torch_on">टॉर्च चालू करें</string>
     <string name="direct_cli_torch_off">टॉर्च बंद करें</string>
-    <string name="direct_cli_scanner_privacy">कैमरा सिर्फ़ आपका चुना कोड पढ़ता है। अगर कैमरा एक्सेस ब्लॉक है, तो Android सेटिंग में अनुमति दें या कोड डालें।</string>
+    <string name="direct_cli_scanner_privacy">कैमरा सिर्फ़ आपका चुना कोड पढ़ता है। अगर कैमरा एक्सेस ब्लॉक है, तो Android सेटिंग्स में अनुमति दें या कोड डालें।</string>
     <string name="direct_cli_enter_code_instead">कोड डालें</string>
     <plurals name="large_export_title">
-        <item quantity="one">%1$d दिन एक्सपोर्ट करें?</item>
-        <item quantity="other">%1$d दिन एक्सपोर्ट करें?</item>
+        <item quantity="one">%1$d दिन निर्यात करें?</item>
+        <item quantity="other">%1$d दिन निर्यात करें?</item>
     </plurals>
     <plurals name="large_export_confirm">
-        <item quantity="one">%1$d दिन एक्सपोर्ट करें</item>
-        <item quantity="other">%1$d दिन एक्सपोर्ट करें</item>
+        <item quantity="one">%1$d दिन निर्यात करें</item>
+        <item quantity="other">%1$d दिन निर्यात करें</item>
     </plurals>
     <plurals name="large_export_body">
         <item quantity="one">इससे लगभग %1$d फ़ाइल लिखी जाएगी और कई मिनट लग सकते हैं। पूरा होने तक Health.md खुला रखें। रोकने पर पूरे हुए दिन बने रहते हैं।</item>
@@ -102,7 +102,7 @@
     </plurals>
     <string name="composer_template_single">{when}, {range} के {metrics} को {formats} के रूप में {where} में लिखें, और {note}।</string>
     <string name="composer_template_multi">{when}, {range} के {metrics} को {formats} के रूप में {where} में लिखें, और {note}।</string>
-    <string name="composer_when_manual">मांग पर</string>
+    <string name="composer_when_manual">ज़रूरत पड़ने पर</string>
     <string name="composer_when_morning">हर सुबह %1$s बजे</string>
     <string name="composer_when_afternoon">हर दोपहर %1$s बजे</string>
     <string name="composer_when_evening">हर शाम %1$s बजे</string>
@@ -110,20 +110,20 @@
     <string name="composer_when_weekly">हर %1$s %2$s बजे</string>
     <string name="composer_when_monthly">हर महीने %1$s बजे</string>
     <string name="composer_range_yesterday">कल</string>
-    <string name="composer_note_update">मेरा डेली नोट अपडेट करें</string>
-    <string name="composer_note_leave">डेली नोट्स न बदलें</string>
-    <string name="composer_save">सेव करें</string>
+    <string name="composer_note_update">मेरा दैनिक नोट अपडेट करें</string>
+    <string name="composer_note_leave">दैनिक नोट्स न बदलें</string>
+    <string name="composer_save">सहेजें</string>
     <string name="composer_discard">छोड़ें</string>
     <string name="composer_done">हो गया</string>
-    <string name="composer_unsaved_title">बदलाव सेव करें?</string>
-    <string name="composer_unsaved_body">इस ऑटोमेशन में बिना सेव किए बदलाव हैं।</string>
-    <string name="composer_preview_title">पिछले दिन की फ़ाइल</string>
+    <string name="composer_unsaved_title">बदलाव सहेजें?</string>
+    <string name="composer_unsaved_body">इस ऑटोमेशन में ऐसे बदलाव हैं जो अभी सहेजे नहीं गए हैं।</string>
+    <string name="composer_preview_title">सबसे हाल के दिन की फ़ाइल</string>
     <string name="composer_preview_note">Health Connect के सबसे हाल के पूरे दिन से बनी। कुछ भी लिखा नहीं जाता।</string>
     <string name="composer_fields">इस नोट के फ़ील्ड</string>
     <string name="composer_all_settings">सभी सेटिंग्स</string>
     <string name="composer_label_when">कब</string>
     <string name="composer_label_range">दिन</string>
-    <string name="composer_label_note">डेली नोट</string>
+    <string name="composer_label_note">दैनिक नोट</string>
     <string name="composer_edit_sentence">वाक्य संपादित करें</string>
     <string name="export_profile_label">प्रोफ़ाइल</string>
     <plurals name="composer_range_last_days">
@@ -135,7 +135,7 @@
         <item quantity="other">%1$d मेट्रिक्स</item>
     </plurals>
     <string name="widget_archive_wide_name">संग्रह अवलोकन</string>
-    <string name="widget_archive_wide_description">इस महीने संग्रहीत दिन, अगला निर्धारित रन, अभी निर्यात करें और पिछले दो सप्ताह।</string>
+    <string name="widget_archive_wide_description">इस महीने संग्रहीत दिन, अगला शेड्यूल किया गया रन, अभी निर्यात करें और पिछले दो सप्ताह।</string>
     <string name="widget_archive_next_run">अगला %1$s</string>
     <string name="widget_archive_empty_body">अपना संग्रह शुरू करने के लिए एक बार निर्यात करें।</string>
     <string name="widget_archive_preview_next_time">सुबह 7:30</string>
@@ -170,15 +170,15 @@
     <string name="date_to_label">तक</string>
     <string name="export_will_write">लिखा जाएगा</string>
     <string name="settings_plan_free">मुफ़्त प्लान</string>
-    <string name="settings_plan_full_access">पूरी पहुँच</string>
-    <string name="settings_plan_manage">%1$s · पुनर्स्थापित या प्रबंधित करें</string>
+    <string name="settings_plan_full_access">Full Access</string>
+    <string name="settings_plan_manage">%1$s · रीस्टोर या प्रबंधित करें</string>
     <string name="settings_status_ready">तैयार</string>
     <string name="settings_status_off">बंद</string>
     <string name="settings_status_allowed">अनुमति है</string>
     <string name="settings_status_not_allowed">अनुमति नहीं</string>
     <string name="settings_status_partly_allowed">आंशिक अनुमति है</string>
     <string name="settings_status_paired">पेयर किया गया</string>
-    <string name="settings_health_connect_subtitle">अनुमतियाँ और इतिहास पहुँच</string>
+    <string name="settings_health_connect_subtitle">अनुमतियाँ और इतिहास का एक्सेस</string>
     <string name="settings_default_metrics">डिफ़ॉल्ट मेट्रिक्स</string>
     <string name="settings_connected_apps">कनेक्टेड ऐप्स</string>
     <string name="archive_no_gaps">कोई अंतराल नहीं</string>
@@ -194,7 +194,7 @@
     <string name="archive_next_run">अगला रन</string>
     <string name="archive_next_run_value">%1$s · %2$s</string>
     <string name="archive_when_today">आज %1$s बजे</string>
-    <string name="archive_when_tomorrow">आने वाले कल %1$s बजे</string>
+    <string name="archive_when_tomorrow">कल %1$s बजे</string>
     <string name="archive_nothing_scheduled">कुछ भी शेड्यूल नहीं है</string>
     <string name="archive_day_fix">इस दिन के लिए %1$s</string>
     <string name="archive_see_this_day">यह दिन देखें</string>
@@ -214,7 +214,7 @@
     <string name="archive_setup_connect_subtitle">चुनें कि Health.md क्या पढ़ सकता है</string>
     <string name="archive_setup_folder">फ़ोल्डर चुनें</string>
     <string name="archive_setup_folder_subtitle">आपका Obsidian वॉल्ट या इस डिवाइस का कोई भी फ़ोल्डर</string>
-    <string name="archive_setup_backfill">पुराना डेटा पूरा करें</string>
+    <string name="archive_setup_backfill">पुराना डेटा भरें</string>
     <string name="archive_setup_backfill_subtitle">वैकल्पिक — पिछले महीनों का डेटा एक साथ निर्यात करें</string>
     <string name="archive_setup_body">आपके द्वारा निर्यात किया गया हर दिन कैलेंडर का एक खाना भरता है। पहले ये दो चरण पूरे करें:</string>
     <string name="archive_setup_choose_folder">फ़ोल्डर चुनें</string>
@@ -222,8 +222,8 @@
     <string name="archive_setup_next">अगला</string>
     <string name="archive_read_whole_note">पूरा नोट पढ़ें</string>
     <plurals name="archive_attention_count">
-        <item quantity="one">%d मद पर ध्यान देना ज़रूरी है।</item>
-        <item quantity="other">%d मदों पर ध्यान देना ज़रूरी है।</item>
+        <item quantity="one">%d आइटम पर ध्यान देने की ज़रूरत है।</item>
+        <item quantity="other">%d आइटम पर ध्यान देने की ज़रूरत है।</item>
     </plurals>
     <string name="attention_title">ध्यान देना ज़रूरी है</string>
     <string name="attention_empty_title">किसी चीज़ पर ध्यान देने की ज़रूरत नहीं</string>
@@ -248,8 +248,8 @@
         <item quantity="one">%1$s: %2$s।</item>
         <item quantity="other">%1$s %3$s बार विफल हुआ: %2$s।</item>
     </plurals>
-    <string name="attention_retry_refresh">%1$s अगले रीफ़्रेश पर फिर कोशिश करेगा।</string>
-    <string name="attention_retry_run">%1$s अगले निर्धारित रन पर फिर कोशिश करेगा।</string>
+    <string name="attention_retry_refresh">%1$s अगले रीफ़्रेश पर फिर से कोशिश करेगा।</string>
+    <string name="attention_retry_run">%1$s अगले शेड्यूल किए गए रन पर फिर से कोशिश करेगा।</string>
     <string name="attention_endpoint_action">एंडपॉइंट देखें</string>
     <string name="day_page_reading">फ़ाइल पढ़ी जा रही है…</string>
     <string name="day_page_not_on_device">यह ऑटोमेशन ऐसी जगह लिखता है जहाँ से यह फ़ोन पढ़ नहीं सकता, इसलिए फ़ाइल यहाँ नहीं दिखाई जाती।</string>
@@ -266,8 +266,8 @@
     <string name="whats_new_continue">जारी रखें</string>
     <string name="automations_no_schedule">कोई शेड्यूल नहीं</string>
     <string name="automation_section_automation">ऑटोमेशन</string>
-    <string name="automation_duplicate">प्रतिलिपि बनाएँ</string>
-    <string name="automation_duplicated_snackbar">“%1$s” के रूप में प्रतिलिपि बनाई गई</string>
+    <string name="automation_duplicate">डुप्लिकेट करें</string>
+    <string name="automation_duplicated_snackbar">“%1$s” के रूप में डुप्लिकेट किया गया</string>
     <string name="automation_duplicated_open">खोलें</string>
     <string name="automation_pause">रोकें</string>
     <string name="automation_resume">फिर शुरू करें</string>
@@ -275,7 +275,7 @@
     <string name="automation_row_formats">फ़ॉर्मैट और विवरण</string>
     <string name="automation_row_output">आउटपुट</string>
     <string name="automation_row_format">फ़ॉर्मैट</string>
-    <string name="automation_row_daily_notes">डेली नोट्स</string>
+    <string name="automation_row_daily_notes">दैनिक नोट्स</string>
     <string name="automation_row_entries">अलग-अलग प्रविष्टियाँ</string>
     <string name="automation_value_on">चालू</string>
     <string name="automation_value_off">बंद</string>
@@ -295,7 +295,7 @@
         <item quantity="one">हर %1$d महीने में %2$s बजे</item>
         <item quantity="other">हर %1$d महीनों में %2$s बजे</item>
     </plurals>
-    <string name="automation_overlap_title">एक ही फ़ाइलों में निर्यात</string>
+    <string name="automation_overlap_title">ओवरलैप होने वाले निर्यात</string>
     <string name="automation_overlap_body">यह प्रोफ़ाइल उन्हीं फ़ाइलों में लिखती है जिनमें %1$s लिखता है। बाद वाला रन पहले वाले को ओवरराइट करता है। उन्हें अलग रखने के लिए हर प्रोफ़ाइल का अपना फ़ोल्डर या फ़ाइल नाम टेम्पलेट रखें।</string>
     <string name="automation_use_in_automation_apps">ऑटोमेशन ऐप्स में उपयोग करें</string>
     <string name="automation_use_in_automation_apps_sub">Tasker या adb: इस प्रोफ़ाइल ID को PROFILE अतिरिक्त पैरामीटर के रूप में भेजें</string>
@@ -340,10 +340,10 @@
     </plurals>
     <string name="schedule_pending_recovery">लंबित पुनर्प्राप्ति</string>
     <string name="schedule_pending_recovery_range">%1$s की पुनर्प्राप्ति लंबित है। इसे छोड़ने पर आपकी प्रोफ़ाइल, क्रेडेंशियल, इतिहास और पूरी हुई फ़ाइलें बनी रहती हैं; शेड्यूल अगले रन पर फिर शुरू होगा।</string>
-    <string name="schedule_pending_recovery_body">एक निर्धारित पुनर्प्राप्ति लंबित है। इसे छोड़ने पर आपकी प्रोफ़ाइल, क्रेडेंशियल, इतिहास और पूरी हुई फ़ाइलें बनी रहती हैं; शेड्यूल अगले रन पर फिर शुरू होगा।</string>
+    <string name="schedule_pending_recovery_body">शेड्यूल की गई एक पुनर्प्राप्ति लंबित है। इसे छोड़ने पर आपकी प्रोफ़ाइल, क्रेडेंशियल, इतिहास और पूरी हुई फ़ाइलें बनी रहती हैं; शेड्यूल अगले रन पर फिर शुरू होगा।</string>
     <string name="schedule_background_timing">बैकग्राउंड में समय निर्धारण</string>
     <string name="schedule_background_timing_sub">अलार्म और रिमाइंडर की अनुमति के बिना Android इस समय को एक लक्ष्य मानता है</string>
-    <string name="schedule_access_note">निर्धारित निर्यात के लिए सक्रिय ट्रायल, सदस्यता या आजीवन एक्सेस ज़रूरी है।</string>
+    <string name="schedule_access_note">शेड्यूल किए गए निर्यात के लिए सक्रिय ट्रायल, सदस्यता या आजीवन एक्सेस ज़रूरी है।</string>
     <string name="profile_page_discard_title">यह बदलाव छोड़ें?</string>
     <string name="profile_page_discard">बदलाव छोड़ें</string>
     <string name="profile_page_keep_editing">संपादन जारी रखें</string>
@@ -352,13 +352,13 @@
     <string name="formats_bases_description">Obsidian में डेटाबेस व्यू</string>
     <string name="formats_json_description">पूरा संरचित डेटा</string>
     <string name="formats_csv_description">स्प्रेडशीट के लिए उपयुक्त पंक्तियाँ</string>
-    <string name="formats_include_metadata">फ्रंटमैटर मेटाडेटा शामिल करें</string>
+    <string name="formats_include_metadata">frontmatter मेटाडेटा शामिल करें</string>
     <string name="formats_include_metadata_sub">Markdown फ़ाइलों की शुरुआत में YAML मेटाडेटा जोड़ता है</string>
     <string name="formats_group_by_category">श्रेणी के अनुसार समूह बनाएँ</string>
     <string name="formats_group_by_category_sub">स्वास्थ्य डेटा को श्रेणी शीर्षकों के अंतर्गत व्यवस्थित करता है</string>
     <string name="formats_need_one">कम से कम एक निर्यात फ़ॉर्मैट चुनें।</string>
-    <string name="formats_data_detail">डेटा का विवरण</string>
-    <string name="formats_sleep_day">नींद का दिन</string>
+    <string name="formats_data_detail">डेटा विवरण</string>
+    <string name="formats_sleep_day">नींद-दिन</string>
     <string name="formats_sleep_day_note">इस डिवाइस के हर ऑटोमेशन पर लागू होता है।</string>
     <string name="formats_uploads_note">API और गेटवे अपलोड भी इस सेटिंग का उपयोग करते हैं।</string>
     <string name="output_page_title">आउटपुट</string>
@@ -374,7 +374,7 @@
     <string name="output_endpoint_invalid">मान्य http(s) URL दर्ज करें। मान्य होते ही बदलाव सहेज दिए जाएँगे।</string>
     <string name="output_reset_configuration">निर्यात कॉन्फ़िगरेशन रीसेट करें</string>
     <string name="output_reset_configuration_title">निर्यात कॉन्फ़िगरेशन रीसेट करें?</string>
-    <string name="output_reset_configuration_message">इस ऑटोमेशन के फ़ॉर्मैट, मेट्रिक्स, फ़ाइल नाम, फ़ॉर्मैट कस्टमाइज़ेशन, अलग-अलग प्रविष्टियाँ और डेली नोट्स अपने डिफ़ॉल्ट पर लौट आएँगे। इसका गंतव्य, उपफ़ोल्डर और शेड्यूल वही रहेंगे।</string>
+    <string name="output_reset_configuration_message">इस ऑटोमेशन के फ़ॉर्मैट, मेट्रिक्स, फ़ाइल नाम, फ़ॉर्मैट कस्टमाइज़ेशन, अलग-अलग प्रविष्टियाँ और दैनिक नोट्स अपने डिफ़ॉल्ट पर लौट आएँगे। इसका गंतव्य, उपफ़ोल्डर और शेड्यूल वही रहेंगे।</string>
     <string name="automation_summary_single">{when}, {range}[ के {metrics}] को[ {formats} के रूप में] {where} में लिखें[ और {note}]।</string>
     <string name="automation_summary_multi">{when}, {range}[ के {metrics}] को[ {formats} के रूप में] {where} में लिखें[ और {note}]।</string>
     <string name="automation_summary_send_single">{when}, {range}[ के {metrics}] को[ {formats} के रूप में] {where} पर भेजें[ और {note}]।</string>
@@ -398,7 +398,7 @@
     <string name="settings_cli_paired_one">1 पेयर किया गया कंप्यूटर</string>
     <string name="settings_api_subtitle_off">अपने सर्वर पर JSON भेजें</string>
     <string name="settings_gateway_subtitle_off">/v1/ingest पर अपलोड करें</string>
-    <string name="settings_schedule_subtitle">रन का समय, निर्धारित गंतव्य और बैकग्राउंड एक्सेस</string>
+    <string name="settings_schedule_subtitle">रन का समय, शेड्यूल किया गया गंतव्य और बैकग्राउंड एक्सेस</string>
     <string name="settings_clinic_access">क्लिनिक एक्सेस</string>
     <string name="settings_lock_configuration">कॉन्फ़िगरेशन लॉक करें</string>
     <string name="settings_value_on">चालू</string>
@@ -462,10 +462,10 @@
         <item quantity="one">%1$d फ़ाइल</item>
         <item quantity="other">%1$d फ़ाइलें</item>
     </plurals>
-    <string name="export_now_daily_notes_updated">डेली नोट्स अपडेट किए गए</string>
+    <string name="export_now_daily_notes_updated">दैनिक नोट्स अपडेट किए गए</string>
     <string name="export_now_large_title">बड़ा निर्यात।</string>
     <string name="export_now_large_body">इसमें कई मिनट लग सकते हैं; पूरा होने तक Health.md खुला रखें।</string>
-    <string name="export_now_cta_yesterday">बीते कल का निर्यात करें</string>
+    <string name="export_now_cta_yesterday">कल का डेटा निर्यात करें</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">%1$d दिन निर्यात करें</item>
         <item quantity="other">%1$d दिन निर्यात करें</item>
@@ -477,61 +477,61 @@
     <string name="export_now_setup_gateway">वह Agent Data गेटवे सेट करें जिस पर यह निर्यात अपलोड होगा।</string>
     <string name="moment_replay">फिर चलाएँ</string>
     <plurals name="export_result_title">
-        <item quantity="one">%2$d में से %1$d दिन लिखे गए</item>
+        <item quantity="one">%2$d में से %1$d दिन लिखा गया</item>
         <item quantity="other">%2$d में से %1$d दिन लिखे गए</item>
     </plurals>
     <string name="export_result_days">दिन</string>
     <string name="export_result_complete">पूर्ण</string>
     <string name="export_result_not_written">नहीं लिखा गया</string>
     <string name="export_result_cancelled">रोक दिया गया</string>
-    <string name="export_result_retry">%1$s के लिए फिर कोशिश करें</string>
+    <string name="export_result_retry">%1$s के लिए फिर से कोशिश करें</string>
     <string name="export_result_retry_note_one">पूरी हो चुकी तारीखें पूरी ही रहती हैं। दोबारा कोशिश करने पर केवल %1$s लिखा जाता है।</string>
     <string name="export_result_retry_note">पूरी हो चुकी तारीखें पूरी ही रहती हैं। दोबारा कोशिश करने पर %1$s लिखा जाता है।</string>
-    <string name="export_result_show_in_files">फ़ाइलें में दिखाएँ</string>
+    <string name="export_result_show_in_files">फ़ाइलें ऐप में दिखाएँ</string>
     <string name="export_result_open_in_obsidian">Obsidian में खोलें</string>
-    <string name="frontmatter_fields_ownership_note">सिर्फ़ उन मेट्रिक्स के फ़ील्ड दिखते हैं जिन्हें आप एक्सपोर्ट करते हैं; मेट्रिक्स, मेट्रिक्स में चुनें। यहाँ बंद किया गया फ़ील्ड फ़्रंटमैटर से बाहर रहता है, और उसका डेटा नोट के मुख्य भाग में रहता है।</string>
-    <string name="composer_fields_frontmatter_note">चुने गए मेट्रिक्स इस नोट में जाते हैं। हर एक प्रॉपर्टी के रूप में सेव होता है जिसे आप Obsidian में खोज सकते हैं, या सिर्फ़ टेक्स्ट के रूप में। बदलने के लिए प्रॉपर्टी के नाम पर टैप करें।</string>
+    <string name="frontmatter_fields_ownership_note">सिर्फ़ उन मेट्रिक्स के फ़ील्ड दिखते हैं जिन्हें आप निर्यात करते हैं; मेट्रिक “मेट्रिक्स” में चुनें। यहाँ बंद किया गया फ़ील्ड frontmatter से बाहर रहता है, और उसका डेटा नोट के मुख्य भाग में रहता है।</string>
+    <string name="composer_fields_frontmatter_note">चुने गए मेट्रिक्स इस नोट में जाते हैं। हर मेट्रिक ऐसी प्रॉपर्टी के रूप में सहेजा जाता है जिसे आप Obsidian में खोज सकते हैं, या केवल टेक्स्ट के रूप में। बदलने के लिए प्रॉपर्टी के नाम पर टैप करें।</string>
     <string name="composer_placement_property">प्रॉपर्टी</string>
     <string name="composer_placement_all_properties">सभी प्रॉपर्टी के रूप में</string>
     <plurals name="composer_placement_property_count">
         <item quantity="one">%1$d प्रॉपर्टी</item>
         <item quantity="other">%1$d प्रॉपर्टी</item>
     </plurals>
-    <string name="composer_placement_text_only">सिर्फ़ टेक्स्ट</string>
-    <string name="composer_placement_text_only_pill">सिर्फ़ टेक्स्ट</string>
+    <string name="composer_placement_text_only">केवल टेक्स्ट</string>
+    <string name="composer_placement_text_only_pill">केवल टेक्स्ट</string>
     <string name="composer_placement_choose_fields">फ़ील्ड चुनें…</string>
     <string name="metrics_fields_row">फ़ील्ड</string>
     <string name="metrics_fields_count">%2$d में से %1$d</string>
     <string name="metric_fields_title">%1$s फ़ील्ड</string>
-    <string name="metric_fields_footnote">बंद किए गए फ़ील्ड प्रॉपर्टी के रूप में नहीं लिखे जाते। फ़ील्ड के नाम फ़ॉर्मेट → फ्रंटमैटर फ़ील्ड्स में बदलें।</string>
+    <string name="metric_fields_footnote">बंद किए गए फ़ील्ड प्रॉपर्टी के रूप में नहीं लिखे जाते। फ़ील्ड के नाम फ़ॉर्मैट → frontmatter फ़ील्ड में बदलें।</string>
     <string name="metric_fields_all">सभी फ़ील्ड</string>
     <string name="metric_fields_none">कोई फ़ील्ड नहीं</string>
-    <string name="frontmatter_fields_chosen_in_metrics_note">बिना स्विच वाले फ़ील्ड कई फ़ील्ड वाले मेट्रिक के हैं। इनमें से कौन-से एक्सपोर्ट हों, यह मेट्रिक्स में चुनें।</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">बिना स्विच वाले फ़ील्ड कई फ़ील्ड वाले मेट्रिक के हैं। इनमें से कौन-से निर्यात हों, यह मेट्रिक्स में चुनें।</string>
     <string name="composer_placement_opens_metric_fields">मेट्रिक के फ़ील्ड खोलता है</string>
-    <string name="composer_placement_property_description">%1$s प्रॉपर्टी %2$s के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</string>
-    <string name="composer_placement_text_only_description">%1$s सिर्फ़ टेक्स्ट के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</string>
-    <string name="composer_key_conflict_title">की पहले से इस्तेमाल में है</string>
-    <string name="composer_key_conflict_body">फ़ॉर्मेट में इनमें से किसी एक का नाम बदलें, या मेट्रिक को सिर्फ़ टेक्स्ट रखें। कुछ भी सेव नहीं हुआ।</string>
-    <string name="composer_key_conflict_open_format">फ़ॉर्मेट खोलें</string>
-    <string name="composer_preview_on_save">सेव करने पर</string>
+    <string name="composer_placement_property_description">%1$s प्रॉपर्टी %2$s के रूप में सहेजा जाता है। प्रॉपर्टी या केवल टेक्स्ट चुनें।</string>
+    <string name="composer_placement_text_only_description">%1$s केवल टेक्स्ट के रूप में सहेजा जाता है। प्रॉपर्टी या केवल टेक्स्ट चुनें।</string>
+    <string name="composer_key_conflict_title">कुंजी पहले से उपयोग में है</string>
+    <string name="composer_key_conflict_body">फ़ॉर्मैट में इनमें से किसी एक का नाम बदलें, या मेट्रिक को केवल टेक्स्ट रखें। कुछ भी सहेजा नहीं गया।</string>
+    <string name="composer_key_conflict_open_format">फ़ॉर्मैट खोलें</string>
+    <string name="composer_preview_on_save">सहेजने पर</string>
     <plurals name="composer_placement_partial_pill">
         <item quantity="one">%2$d में से %1$d प्रॉपर्टी</item>
         <item quantity="other">%2$d में से %1$d प्रॉपर्टी</item>
     </plurals>
     <plurals name="composer_placement_partial_description">
-        <item quantity="one">%1$s, %3$d में से %2$d प्रॉपर्टी के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</item>
-        <item quantity="other">%1$s, %3$d में से %2$d प्रॉपर्टी के रूप में सेव होता है। प्रॉपर्टी या सिर्फ़ टेक्स्ट चुनें।</item>
+        <item quantity="one">%1$s, %3$d में से %2$d प्रॉपर्टी के रूप में सहेजा जाता है। प्रॉपर्टी या केवल टेक्स्ट चुनें।</item>
+        <item quantity="other">%1$s, %3$d में से %2$d प्रॉपर्टी के रूप में सहेजा जाता है। प्रॉपर्टी या केवल टेक्स्ट चुनें।</item>
     </plurals>
     <plurals name="composer_preview_more_changes">
         <item quantity="one">और %1$d</item>
         <item quantity="other">और %1$d</item>
     </plurals>
-    <string name="day_page_view_source">Source</string>
+    <string name="day_page_view_source">स्रोत</string>
     <string name="day_page_view_obsidian">Obsidian</string>
-    <string name="obsidian_preview_subtitle">Rendered by the Health.md Visualizations plugin for Obsidian.</string>
-    <string name="obsidian_preview_no_data">This file has no Health.md data to visualize.</string>
-    <string name="obsidian_preview_unavailable">Visualizations are unavailable.</string>
-    <string name="obsidian_preview_rollup_only">This chart needs Health.md roll-up summaries.</string>
-    <string name="obsidian_preview_multi_day_only">This chart compares several days; this note has one.</string>
-    <string name="obsidian_preview_needs_samples">This chart needs sample rows this note doesn’t include.</string>
+    <string name="obsidian_preview_subtitle">Obsidian के लिए Health.md Visualizations प्लगइन द्वारा रेंडर किया गया।</string>
+    <string name="obsidian_preview_no_data">इस फ़ाइल में दिखाने लायक कोई Health.md डेटा नहीं है।</string>
+    <string name="obsidian_preview_unavailable">विज़ुअलाइज़ेशन उपलब्ध नहीं हैं।</string>
+    <string name="obsidian_preview_rollup_only">इस चार्ट के लिए Health.md के रोल-अप सारांश ज़रूरी हैं।</string>
+    <string name="obsidian_preview_multi_day_only">यह चार्ट कई दिनों की तुलना करता है; इस नोट में एक ही दिन है।</string>
+    <string name="obsidian_preview_needs_samples">इस चार्ट के लिए सैंपल पंक्तियाँ ज़रूरी हैं, जो इस नोट में नहीं हैं।</string>
 </resources>

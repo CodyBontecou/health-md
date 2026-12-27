@@ -24,7 +24,7 @@
     <string name="wear_sleep">Сон</string>
     <string name="wear_resting_hr">Пульс в покое</string>
     <string name="wear_average_hr">Средний пульс</string>
-    <string name="wear_hrv">HRV RMSSD</string>
+    <string name="wear_hrv">ВСР (RMSSD)</string>
     <string name="wear_blood_oxygen">Кислород в крови</string>
     <string name="wear_not_realtime">Последняя синхронизация с телефоном; не в реальном времени</string>
     <string name="wear_no_data_short">--</string>
@@ -57,8 +57,8 @@
     <string name="wear_short_move">Движение</string>
     <string name="wear_short_exercise">Упражнения</string>
     <string name="wear_short_sleep">Сон</string>
-    <string name="wear_short_resting_hr">Покой</string>
+    <string name="wear_short_resting_hr">В покое</string>
     <string name="wear_short_average_hr">Ср. пульс</string>
-    <string name="wear_short_hrv">HRV</string>
+    <string name="wear_short_hrv">ВСР</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
 </resources>
