@@ -52,6 +52,7 @@ jobs:
           !*.xlsx
           !*.ttf
           !*.woff2
+          /apps/licensing/clinic-web/fonts/*
           PATTERNS
           git -c protocol.version=2 fetch -q --filter=blob:none --depth=1 origin "$SOURCE_REVISION"
           git checkout -q --detach FETCH_HEAD
