@@ -91,4 +91,4 @@ For another Apple Watch sensor metric, see [Time in Daylight](/blog/export-apple
 
 ## Privacy
 
-Health.md's export workflow writes files to a local folder you choose. A separate Health.md Cloud pilot exists; it is opt-in, single-owner and not generally available, and the folder workflow does not use it.
+Health.md's export workflow writes files to a local folder you choose. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.

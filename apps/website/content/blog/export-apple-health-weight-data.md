@@ -126,6 +126,6 @@ Leave missing days visible instead of filling them with zero or an assumed carri
 
 Core folder exports require no Health.md account and create no Health.md server copy by default. Synced folders, online spreadsheets and services you share files with follow their own storage and privacy rules. Review the export before sharing it.
 
-The separate optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. Read the [retention policy](/privacy-policy.html#retention) and [local-only destination guide](/blog/export-health-data-without-the-cloud/) for destination and backup checks.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. Read the [retention policy](/privacy-policy.html#retention) and [local-only destination guide](/blog/export-health-data-without-the-cloud/) for destination and backup checks.
 
 For broader choices, return to [Apple Health export](/apple-health-export/) or the [CSV walkthrough](/apple-health-to-csv/).

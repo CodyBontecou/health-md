@@ -120,6 +120,6 @@ For canonical source records, preserve the original UUID, type, exact start/end 
 
 The core local folder workflow requires no Health.md account and creates no Health.md server copy by default. Synced folders, recipients, online spreadsheets, and model providers follow their own storage and privacy rules. Source archives can preserve exact timestamps, identifiers, and provenance; inspect them before sharing.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 For a non-synced folder and backup checks, follow [export health data without the cloud](/blog/export-health-data-without-the-cloud/). For exact row contracts, use [Apple Health to CSV](/apple-health-to-csv/). Android readers should follow the [Health Connect export guide](/health-connect-export/) and its documented aggregation behavior rather than assume identical source semantics.

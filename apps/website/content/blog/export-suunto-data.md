@@ -73,6 +73,6 @@ For sleep records that actually exist in Apple Health, Health.md's daily summari
 
 Routes and activity files can disclose precise locations and times. Inspect the file itself before sharing; do not assume that a map's visibility setting changes every downloaded field.
 
-Core folder exports require no Health.md account and create no Health.md server copy by default. A synced folder or downstream service has separate storage rules. The optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it, has no public signup or automatic device sync, and is not generally available. This folder workflow does not upload to that pilot.
+Core folder exports require no Health.md account and create no Health.md server copy by default. A synced folder or downstream service has separate storage rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 Use the [local destination guide](/blog/export-health-data-without-the-cloud/) and [retention policy](/privacy-policy.html#retention) to choose storage. Retain the original Suunto files until you have verified the coverage and meaning of any derived daily files.
