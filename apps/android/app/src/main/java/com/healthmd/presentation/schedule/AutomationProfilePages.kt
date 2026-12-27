@@ -117,13 +117,14 @@ enum class AutomationPage(val key: String) {
 /** Routes of an automation's own pages, beside `automation/{profileId}` (its detail). */
 object AutomationRoutes {
     const val PAGE = "automation/{profileId}/page/{page}"
-    const val SCHEDULE = "automation/{profileId}/schedule"
+    /** `start=true`: opened to set a schedule ("On demand" in the sentence), so it turns on. */
+    const val SCHEDULE = "automation/{profileId}/schedule?start={start}"
     /** "<Metric> fields": which of one metric's frontmatter fields are written (#546). */
     const val METRIC_FIELDS = "automation/{profileId}/fields/{metricId}"
 
     fun page(profileId: String, page: AutomationPage): String = "automation/$profileId/page/${page.key}"
     fun metricFields(profileId: String, metricId: String): String = "automation/$profileId/fields/$metricId"
-    fun schedule(profileId: String): String = "automation/$profileId/schedule"
+    fun schedule(profileId: String, start: Boolean = false): String = "automation/$profileId/schedule?start=$start"
 }
 
 /**
@@ -167,10 +168,19 @@ fun NavGraphBuilder.automationProfilePages(
         val metricId = entry.arguments?.getString("metricId") ?: return@composable
         AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
     }
-    composable(AutomationRoutes.SCHEDULE) { entry ->
+    composable(
+        AutomationRoutes.SCHEDULE,
+        arguments = listOf(
+            androidx.navigation.navArgument("start") {
+                type = androidx.navigation.NavType.BoolType
+                defaultValue = false
+            },
+        ),
+    ) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         ProfileSchedulePage(
             profileId = profileId,
+            startsSchedule = entry.arguments?.getBoolean("start") == true,
             onBack = { navController.popBackStack() },
             showsAccessNote = showsScheduleAccessNote,
         )

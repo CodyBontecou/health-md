@@ -93,6 +93,14 @@ class MyselfMdExportRunner @Inject constructor(
             ),
         )
 
+        // One bar for the whole run (iOS #992): when history may follow, the run's own days don't
+        // fill it, and history counts on after them.
+        val historyMayFollow = connections.records.value[profileId]?.let {
+            it.historyRange != MyselfMdHistoryRange.NONE && (it.historyQueuedAtMillis == null || it.historyNext != null)
+        } == true
+        val ownProgress: ((Int, Int, String) -> Unit)? = onProgress?.let { report ->
+            if (historyMayFollow) { current, total, day -> report(current, total + 1, day) } else report
+        }
         val result = send(
             ownerDates,
             if (trigger == AutomationRun.Trigger.MANUAL) {
@@ -100,7 +108,7 @@ class MyselfMdExportRunner @Inject constructor(
             } else {
                 AgentDataIngestAuthorization.Purpose.SCHEDULED
             },
-            onProgress,
+            ownProgress,
         )
         // A run that failed before uploading (capture or rendering) still gets a row.
         val artifacts = result.runArtifacts().ifEmpty {
@@ -119,6 +127,7 @@ class MyselfMdExportRunner @Inject constructor(
                 skipping = ownerDates.toSet(),
                 limit = MyselfMdHistory.daysPerRun(trigger),
                 onProgress = onProgress,
+                countedBefore = ownerDates.size,
             ) { day -> send(listOf(day), AgentDataIngestAuthorization.Purpose.BACKFILL, null) }
             artifacts += history.first
             results += history.second
@@ -170,6 +179,7 @@ class MyselfMdExportRunner @Inject constructor(
         skipping: Set<LocalDate>,
         limit: Int,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+        countedBefore: Int,
         send: suspend (LocalDate) -> ExportResult,
     ): Pair<List<AutomationRun.Artifact>, List<ExportResult>> {
         val record = connections.records.value[profileId] ?: return emptyList<AutomationRun.Artifact>() to emptyList()
@@ -178,14 +188,18 @@ class MyselfMdExportRunner @Inject constructor(
         val days = MyselfMdHistory.days(next, from, limit)
         val artifacts = mutableListOf<AutomationRun.Artifact>()
         val results = mutableListOf<ExportResult>()
-        for ((index, day) in days.withIndex()) {
+        // The run's own days were counted already; a history day that is one of them isn't again.
+        val total = countedBefore + days.count { it !in skipping }
+        var counted = countedBefore
+        for (day in days) {
             if (!currentCoroutineContext().isActive) break
             val advanced = MyselfMdHistory.next(day, from)
             if (day in skipping) {
                 connections.update(profileId) { it.advancingHistory(advanced) }
                 continue
             }
-            onProgress?.invoke(index + 1, days.size, day.toString())
+            counted += 1
+            onProgress?.invoke(counted, total, day.toString())
             val result = send(day)
             val dayArtifacts = result.runArtifacts()
             if (dayArtifacts.isEmpty()) {

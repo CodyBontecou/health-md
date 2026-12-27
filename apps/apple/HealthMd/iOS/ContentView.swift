@@ -1651,7 +1651,7 @@ struct ContentView: View {
             // signed out with its Sign in fix, as scheduled runs are.
             guard let profileID = profileCoordinator?.profileStore.activeProfile?.id,
                   MyselfMdConnectionStore.shared.record(profileID: profileID) != nil else {
-                presentExportConfigurationError("Connect to myself.md in this automation’s Output before exporting.")
+                presentExportConfigurationError("Connect to Health.md Cloud in this automation’s Output before exporting.")
                 return
             }
         }
@@ -2404,7 +2404,7 @@ struct ContentView: View {
 
         isExporting = true
         exportProgress = 0.0
-        exportStatusMessage = "Preparing records for myself.md…"
+        exportStatusMessage = "Preparing records for Health.md Cloud…"
         statusDismissTimer?.invalidate()
 
         exportTask = Task {
@@ -2419,6 +2419,7 @@ struct ContentView: View {
             calendar.timeZone = frozenTimeZone
             let dates = ExportOrchestrator.dateRange(from: dateRange.startDate, to: dateRange.endDate, calendar: calendar)
             let externalIntegrations: ExternalIntegrationDailyRecordProviding? = ConnectedAppsFeature.isEnabled ? externalIntegrationManager : nil
+            var myselfMdProgressDay: String?
 
             let outcome = await MyselfMdExportRunner.export(
                 dates: dates,
@@ -2428,13 +2429,18 @@ struct ContentView: View {
                 settings: advancedSettings,
                 externalIntegrations: externalIntegrations,
                 onProgress: { phase in
+                    // The export moment reads "Exporting <day>... (done/total)" for its
+                    // day and count; history days count on after the run's own days.
                     switch phase {
-                    case .materializing(_, let processed, let total):
-                        exportProgress = Double(processed) / Double(max(total, 1)) * 0.7
-                        exportStatusMessage = "Preparing records for myself.md…"
+                    case .materializing(let day, let processed, let total):
+                        myselfMdProgressDay = day
+                        exportProgress = Double(processed) / Double(max(total, 1))
+                        exportStatusMessage = MyselfMdProgressMessage.text(day: day, processed: processed, total: total)
                     case .uploading(let processed, let total):
-                        exportProgress = 0.7 + Double(processed) / Double(max(total, 1)) * 0.3
-                        exportStatusMessage = "Sending records to myself.md… (\(processed)/\(max(total, 1)))"
+                        exportProgress = Double(processed) / Double(max(total, 1))
+                        exportStatusMessage = MyselfMdProgressMessage.text(
+                            day: myselfMdProgressDay, processed: processed, total: total
+                        )
                     }
                 }
             )
@@ -2451,22 +2457,22 @@ struct ContentView: View {
                 purchaseManager.recordExportUse(offerGuidance: result.isFullSuccess)
             }
             if result.wasCancelled {
-                exportStatusMessage = "myself.md send stopped — \(outcome.uploads.localizedDescription)"
+                exportStatusMessage = "Health.md Cloud send stopped — \(outcome.uploads.localizedDescription)"
                 vaultManager.lastExportStatus = exportStatusMessage
                 startStatusDismissTimer()
             } else if result.isFullSuccess {
                 exportStatusMessage = outcome.uploads.localizedDescription
-                vaultManager.recordSuccessfulExportStatus("Sent to myself.md")
+                vaultManager.recordSuccessfulExportStatus("Sent to Health.md Cloud")
                 startStatusDismissTimer()
                 markReviewMomentAfterVisibleSuccess()
             } else if result.isPartialSuccess {
                 partialExportNotice = PartialExportNotice(result: result)
                 exportStatusMessage = outcome.uploads.localizedDescription
-                vaultManager.lastExportStatus = "myself.md partial send"
+                vaultManager.lastExportStatus = "Health.md Cloud partial send"
             } else {
                 let primaryReason = result.primaryFailureReason ?? .unknown
-                exportStatusMessage = "myself.md send failed: \(primaryReason.shortDescription)"
-                vaultManager.lastExportStatus = Self.failureToastStatus("myself.md send failed", reason: primaryReason)
+                exportStatusMessage = "Health.md Cloud send failed: \(primaryReason.shortDescription)"
+                vaultManager.lastExportStatus = Self.failureToastStatus("Health.md Cloud send failed", reason: primaryReason)
                 presentExportFailure(primaryReason, detail: result.failedDateDetails.first)
             }
         }

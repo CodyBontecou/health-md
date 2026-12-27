@@ -33,6 +33,20 @@ val myselfMdStagingBaseUrl: String? = providers.gradleProperty("MYSELFMD_BASE_UR
     ?.trim()?.trimEnd('/')
     ?.takeIf { it.startsWith("https://") && it.none { c -> c == '"' || c == '\\' || c.isWhitespace() } }
 
+// Release builds (Play and F-Droid) always talk to production myself.md: a staging URL on a
+// release build is a build error, not a silently ignored property (family beta, 2026-12-24).
+// The release variants also get MYSELFMD_BASE_URL forced in androidComponents below, and
+// MyselfMdService.resolveBaseUrl() ignores anything else at run time.
+val myselfMdProductionBaseUrl = "https://myself.md"
+if (providers.gradleProperty("MYSELFMD_BASE_URL").isPresent &&
+    gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+) {
+    throw GradleException(
+        "MYSELFMD_BASE_URL is for debug and e2e builds only; release builds always use $myselfMdProductionBaseUrl. " +
+            "Remove -PMYSELFMD_BASE_URL to build a release.",
+    )
+}
+
 fun configuredEngineMode(name: String): String =
     configuredValue(name).takeIf { it == "legacy" || it == "shadow" || it == "rust" }
         ?: "legacy"
@@ -123,7 +137,7 @@ android {
         buildConfigField("boolean", "MYSELF_CLAIM_ENABLED", "false")
         // myself.md Cloud (destination). Release builds always use production; debug and e2e
         // builds may point at a staging Worker with -PMYSELFMD_BASE_URL set to an https URL (synthetic data only).
-        buildConfigField("String", "MYSELFMD_BASE_URL", "\"https://myself.md\"")
+        buildConfigField("String", "MYSELFMD_BASE_URL", "\"$myselfMdProductionBaseUrl\"")
         // Launch-scoped UI test mode (com.healthmd.testing.TestMode); only the isolated e2e app honors it.
         buildConfigField("boolean", "TEST_MODE_AVAILABLE", "false")
         // Clinic access stays hidden until it launches; existing sponsorships keep working.
@@ -265,6 +279,16 @@ android {
 // Public Android OAuth client identifier only. No client secret is shipped.
 androidComponents {
     onVariants { variant ->
+        if (variant.buildType == "release") {
+            variant.buildConfigFields!!.put(
+                "MYSELFMD_BASE_URL",
+                com.android.build.api.variant.BuildConfigField(
+                    "String",
+                    "\"$myselfMdProductionBaseUrl\"",
+                    "Release builds: production myself.md only.",
+                ),
+            )
+        }
         variant.buildConfigFields!!.put(
             "GOOGLE_DRIVE_ANDROID_CLIENT_ID",
             com.android.build.api.variant.BuildConfigField(

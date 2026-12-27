@@ -1,4 +1,4 @@
-# ios-myselfmd-staging-connect-and-send: "Connect to myself.md" and one upload against the myself.md
+# ios-myselfmd-staging-connect-and-send: "Connect to Health.md Cloud" and one upload against the myself.md
 # STAGING Worker (myself.md docs/cloud/staging.md), end to end: real OAuth + PKCE sign-in in the web sheet,
 # a test purchase in POST /v1/connections, an upload credential, POST /v1/ingest, Recent runs "Sent 1 day".
 #
@@ -13,6 +13,9 @@
 # (yesterday) is stored for health_md. Cleanup stops sending, which revokes this connection; the stored
 # day stays, as on production.
 # Coordinate exceptions: none. Web-sheet controls have no identifiers and are matched by exact text.
+#
+# PENDING (2026-12-26): release builds now use https://cloud.healthmd.app. This test waits for the
+# second staging host (cloud.healthmd.app plan, B6); until then it still targets the old staging Worker.
 version: 3
 requires:
   platform: ios
@@ -61,11 +64,11 @@ steps:
       id: glass.output.destination
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         role: AXButton
       timeout: 5000
   - tap:
-      text: myself.md
+      text: Health.md Cloud
       role: AXButton
   - await:
       visible:
@@ -125,7 +128,7 @@ steps:
       id: BackButton
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         id: glass.automation.output
       timeout: 5000
   - echo: "Run now: yesterday's header-only synthetic day goes to staging. Expect
@@ -155,7 +158,7 @@ steps:
       id: glass.automation.output
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         id: glass.output.destination
       timeout: 8000
 shutdown:
@@ -163,7 +166,7 @@ shutdown:
       staging (sent days stay, as on production)"
   - when:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         id: glass.output.destination
     steps:
       - scroll-to:

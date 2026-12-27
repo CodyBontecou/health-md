@@ -9,6 +9,9 @@ struct GlassScheduleSheet: View {
     let profile: ExportProfile
     let entryStore: ScheduledExportEntryStore
     let onSave: (ScheduledExportEntry) -> Void
+    /// Opened by "Set a schedule": turn "Run on a schedule" on once, as a real
+    /// (autosaved) change, so the times shown are the schedule that gets saved.
+    let turnsOnWhenOpened: Bool
 
     /// The scheduling guide's section on what iOS does and does not guarantee.
     static let backgroundTimingURL = URL(
@@ -27,15 +30,18 @@ struct GlassScheduleSheet: View {
     @State private var showDiscardConfirmation = false
     @State private var isDiscardingRecovery = false
     @State private var showRecoveryError = false
+    @State private var didTurnOn = false
 
     init(
         profile: ExportProfile,
         entry: ScheduledExportEntry?,
         entryStore: ScheduledExportEntryStore,
+        turnsOnWhenOpened: Bool = false,
         onSave: @escaping (ScheduledExportEntry) -> Void
     ) {
         self.profile = profile
         self.entryStore = entryStore
+        self.turnsOnWhenOpened = turnsOnWhenOpened
         self.onSave = onSave
         // No entry means no schedule: start the draft off so the toggle tells the truth.
         // Autosave takes the first value as its baseline, so an "on" draft here was
@@ -111,6 +117,14 @@ struct GlassScheduleSheet: View {
         .navigationTitle(String(localized: "Schedule"))
         .navigationBarTitleDisplayMode(.inline)
         .glassAutosave(draft, revert: { draft = $0 }, save: onSave)
+        .task {
+            // After autosave has taken the "off" draft as its baseline, so turning
+            // the schedule on is saved like a tap on the switch.
+            guard turnsOnWhenOpened, !didTurnOn, !draft.isEnabled else { return }
+            didTurnOn = true
+            await Task.yield()
+            setEnabled(true)
+        }
         .task(id: schedulingManager.pendingRecoveryProfileIDs) { refreshPendingRecoveryRange() }
         .confirmationDialog(
             "Discard Pending Recovery?",

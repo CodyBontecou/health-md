@@ -32,7 +32,16 @@ import okhttp3.RequestBody.Companion.toRequestBody
 // calls: uploads use the Agent Data v1 wire format unchanged.
 
 object MyselfMdService {
-    val baseUrl: HttpUrl get() = BuildConfig.MYSELFMD_BASE_URL.toHttpUrl()
+    const val PRODUCTION_BASE_URL = "https://myself.md"
+    val baseUrl: HttpUrl get() = resolveBaseUrl(BuildConfig.BUILD_TYPE, BuildConfig.MYSELFMD_BASE_URL)
+
+    /**
+     * The server a build talks to. A release build is production whatever it was built with (the
+     * Gradle build already refuses a staging URL on a release); only debug and e2e builds may use
+     * the configured staging server.
+     */
+    internal fun resolveBaseUrl(buildType: String, configured: String): HttpUrl =
+        (if (buildType == "release") PRODUCTION_BASE_URL else configured).toHttpUrl()
     const val ISSUER_PATH = "auth/realms/myselfmd"
     const val CLIENT_ID = "healthmd-phone"
     const val REDIRECT_URI = "healthmd://myself-md/oauth"

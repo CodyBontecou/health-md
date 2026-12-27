@@ -66,7 +66,18 @@ enum MyselfMdExportRunner {
             )
         }
 
-        let outcome = await send(dates, purpose: trigger == .scheduled ? .scheduled : .manual, progress: onProgress)
+        // When history follows, progress counts the run's days and its history
+        // days together, so the run's own upload doesn't read as a finished run.
+        let historyMayFollow = connections.record(profileID: profileID).map {
+            $0.historyRange != .none && ($0.historyQueuedAt == nil || $0.historyNext != nil)
+        } ?? false
+        let ownProgress: AgentDataGatewayExportRunner.ProgressHandler? = onProgress.map { handler in
+            { phase in
+                if historyMayFollow, case .uploading = phase { return }
+                handler(phase)
+            }
+        }
+        let outcome = await send(dates, purpose: trigger == .scheduled ? .scheduled : .manual, progress: ownProgress)
         var artifacts = outcome.uploads.automationRunArtifacts
         if artifacts.isEmpty { artifacts = failedArtifacts(outcome.export, ownerDates: ownerDates) }
         var results = [outcome]
@@ -107,7 +118,7 @@ enum MyselfMdExportRunner {
             }
             let history = await sendHistory(
                 profileID: profileID, skipping: Set(ownerDates), limit: MyselfMdHistory.daysPerRun(for: trigger),
-                connections: connections, calendar: calendar, onProgress: onProgress,
+                connections: connections, calendar: calendar, runDayCount: ownerDates.count, onProgress: onProgress,
                 send: { day in await send([day], purpose: .backfill, progress: nil) }
             )
             artifacts += history.artifacts
@@ -126,12 +137,15 @@ enum MyselfMdExportRunner {
     /// connection's cursor after each day. Stops at the first day that isn't
     /// fully accepted; that day stays queued for the next run, except past the
     /// history limit, where every older day is refused too and history ends.
+    /// Progress counts on from the run's own days: day `n` of history reports
+    /// `runDayCount + n` of `runDayCount + history days`.
     private static func sendHistory(
         profileID: UUID,
         skipping runDays: Set<String>,
         limit: Int,
         connections: MyselfMdConnectionStore,
         calendar: Calendar,
+        runDayCount: Int,
         onProgress: AgentDataGatewayExportRunner.ProgressHandler?,
         send: (Date) async -> AgentDataGatewayExportResult
     ) async -> (artifacts: [AutomationRunArtifact], results: [AgentDataGatewayExportResult]) {
@@ -140,7 +154,10 @@ enum MyselfMdExportRunner {
         let days = MyselfMdHistory.days(next: next, from: from, limit: limit, calendar: calendar)
         var artifacts: [AutomationRunArtifact] = []
         var results: [AgentDataGatewayExportResult] = []
-        for (index, day) in days.enumerated() {
+        // The run's own days were already counted.
+        let total = runDayCount + days.filter { !runDays.contains($0) }.count
+        var processed = runDayCount
+        for day in days {
             if Task.isCancelled { break }
             let advanced = MyselfMdHistory.next(after: day, from: from, calendar: calendar)
             // This run already sent its own days.
@@ -149,7 +166,8 @@ enum MyselfMdExportRunner {
                 continue
             }
             guard let date = MyselfMdHistory.date(day, calendar: calendar) else { break }
-            onProgress?(.materializing(dateString: day, processed: index, total: days.count))
+            onProgress?(.materializing(dateString: day, processed: processed, total: total))
+            processed += 1
             let result = await send(date)
             let dayArtifacts = result.uploads.automationRunArtifacts
             if dayArtifacts.isEmpty {
@@ -174,7 +192,7 @@ enum MyselfMdExportRunner {
             guard dayArtifacts.allSatisfy({ $0.result == .accepted }) else { break }
             connections.advanceHistory(to: advanced, profileID: profileID)
         }
-        if !days.isEmpty { onProgress?(.uploading(processed: days.count, total: days.count)) }
+        if total > runDayCount { onProgress?(.uploading(processed: processed, total: total)) }
         return (artifacts, results)
     }
 

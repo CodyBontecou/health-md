@@ -66,7 +66,7 @@ struct AutomationRecentRunsSection: View {
         case .signIn:
             fix(String(localized: "Sign in"), index: index, action: onSignIn)
         case .manageStorage:
-            fix(String(localized: "Manage storage on myself.md"), index: index) {
+            fix(String(localized: "Manage storage on Health.md Cloud"), index: index) {
                 openURL(MyselfMdService.appsAndStorageURL)
             }
         case .askGuardian:
@@ -108,7 +108,7 @@ struct AutomationRecentRunsSection: View {
         case .consentRequired:
             return String(localized: "\(when). These days send on the next run after a parent or guardian approves.")
         case .historyLimit:
-            return String(localized: "\(when). Not sent: older than the history your myself.md plan keeps.")
+            return String(localized: "\(when). Not sent: older than the history your Health.md Cloud plan keeps.")
         case .partial, .failed:
             return String(localized: "\(when). The days that didn’t send go first on the next run.")
         case .sent, .nothingToSend:
@@ -127,7 +127,7 @@ struct AutomationRecentRunsSection: View {
         case .storageFull:
             return String(localized: "Storage full")
         case .signedOut:
-            return String(localized: "Signed out of myself.md")
+            return String(localized: "Signed out of Health.md Cloud")
         case .consentRequired:
             return String(localized: "Waiting for a parent or guardian")
         case .historyLimit:

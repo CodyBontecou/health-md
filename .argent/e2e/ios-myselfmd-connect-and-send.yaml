@@ -1,7 +1,7 @@
-# ios-myselfmd-connect-and-send: myself.md as an automation destination (Health.md canvas boards 1-6).
-# Choosing myself.md (the sixth destination) opens "Connect to myself.md"; Continue with Apple signs in
+# ios-myselfmd-connect-and-send: Health.md Cloud as an automation destination (Health.md canvas boards 1-6).
+# Choosing Health.md Cloud (the sixth destination) opens "Connect to Health.md Cloud"; Continue with Apple signs in
 # against the in-app synthetic myself.md and saves the connection; Output shows the masked account,
-# the fixed Records format, history None and no file settings; the sentence reads "send ... to myself.md
+# the fixed Records format, history None and no file settings; the sentence reads "send ... to Health.md Cloud
 # as records"; Run now uploads through the real ingest client and Recent runs shows "Sent 1 day"; Stop
 # sending returns the automation to Vault on this iPhone and keeps the run row.
 #
@@ -58,17 +58,17 @@ steps:
       visible:
         id: glass.output.destination
       timeout: 5000
-  - echo: Choose myself.md, the sixth destination. Expect the Connect to myself.md
+  - echo: Choose Health.md Cloud, the sixth destination. Expect the Connect to Health.md Cloud
       sheet
   - tap:
       id: glass.output.destination
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         role: AXButton
       timeout: 5000
   - tap:
-      text: myself.md
+      text: Health.md Cloud
       role: AXButton
   - await:
       visible:
@@ -76,6 +76,12 @@ steps:
       timeout: 5000
   - await:
       idle: true
+  - assert:
+      hidden:
+        text: myself.md
+  - assert:
+      visible:
+        text: See your health history on the web at cloud.healthmd.app.
   - echo: Continue with Apple (synthetic sign-in). Expect the sheet to close and
       Account to show the masked email, Connected
   - tap:
@@ -96,13 +102,19 @@ steps:
   - assert:
       hidden:
         id: glass.output.filename
-  - echo: Back to the automation. Expect the sentence to send to myself.md as records
+  - assert:
+      hidden:
+        text: myself.md
+  - echo: Back to the automation. Expect the sentence to send to Health.md Cloud as records
   - tap:
       id: BackButton
   - await:
       visible:
-        text: to myself.md as records.
+        text: to Health.md Cloud as records.
       timeout: 5000
+  - assert:
+      hidden:
+        text: myself.md
   - echo: "Run now. The synthetic server accepts yesterday's header-only record.
       Expect a Recent runs row: Sent 1 day"
   - tap:
@@ -111,7 +123,7 @@ steps:
         equals: Run now
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         id: glass.exportNow.destination
       timeout: 5000
   - tap:
@@ -139,7 +151,10 @@ steps:
       id: glass.output.myselfmd.stop
   - assert:
       visible:
-        text: Data already in myself.md stays there
+        text: Data already in Health.md Cloud stays there
+  - assert:
+      hidden:
+        text: myself.md
   - tap:
       id: glass.output.myselfmd.stop.confirm
   - await:

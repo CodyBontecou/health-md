@@ -155,6 +155,39 @@ class MyselfMdExportRunnerTest {
     }
 
     @Test
+    fun progressIsOneBarForTheRunsOwnDayAndItsHistory() = runTest {
+        connectWithHistory(MyselfMdHistoryRange.MONTH)
+        serve()
+        val progress = mutableListOf<Pair<Int, Int>>()
+
+        runner().exportDates(
+            listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.MANUAL,
+            onProgress = { current, total, _ -> progress += current to total }, now = { now },
+        )
+
+        // The run's own day doesn't fill the bar while history may follow; history counts on after
+        // it, and the own day heading the plan is counted once (1 + 29 days).
+        assertThat(progress.first()).isEqualTo(1 to 2)
+        assertThat(progress.drop(1).first()).isEqualTo(2 to 30)
+        assertThat(progress.last()).isEqualTo(30 to 30)
+        assertThat(progress.map { it.first }).isInOrder()
+    }
+
+    @Test
+    fun withoutHistoryTheRunsOwnDaysFillTheBar() = runTest {
+        connect()
+        serve()
+        val progress = mutableListOf<Pair<Int, Int>>()
+
+        runner().exportDates(
+            listOf(LocalDate.of(2026, 3, 17)), settings, profileId, AutomationRun.Trigger.MANUAL,
+            onProgress = { current, total, _ -> progress += current to total }, now = { now },
+        )
+
+        assertThat(progress).containsExactly(1 to 1)
+    }
+
+    @Test
     fun backgroundRunsSendAtMostAMonthOfHistory() = runTest {
         connectWithHistory(MyselfMdHistoryRange.YEAR)
         serve()

@@ -2074,7 +2074,7 @@ class SchedulingManager: ObservableObject {
         let externalIntegrations: ExternalIntegrationDailyRecordProviding? = ConnectedAppsFeature.isEnabled
             ? scheduledExternalIntegrations
             : nil
-        logger.info("Starting scheduled myself.md export")
+        logger.info("Starting scheduled Health.md Cloud export")
         let outcome = await MyselfMdExportRunner.export(
             dates: dates,
             profileID: profileID,
@@ -2090,7 +2090,7 @@ class SchedulingManager: ObservableObject {
                         phase: .capturing,
                         processedDays: processed,
                         totalDays: total,
-                        message: "Preparing records for myself.md…"
+                        message: "Preparing records for Health.md Cloud…"
                     )
                 case .uploading(let processed, let total):
                     self?.updateNotificationExportActivity(
@@ -2098,7 +2098,7 @@ class SchedulingManager: ObservableObject {
                         phase: .transferring,
                         processedDays: processed,
                         totalDays: total,
-                        message: "Sending records to myself.md…"
+                        message: "Sending records to Health.md Cloud…"
                     )
                 }
             }
