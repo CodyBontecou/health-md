@@ -181,7 +181,7 @@ class SyntheticClinicEnvironment @Inject constructor(
     /** Pretends to deliver yesterday and today; records history so "Last sent" updates. No health data leaves. */
     override val exporter = object : ClinicSyncExportLauncher {
         override suspend fun exportClinicProfile(endpoint: String, profileId: String?): ClinicSyncExportResult {
-            delay(1_500)
+            delay(4_000) // Long enough for a test to see the Sending screen once the notification shade has closed.
             if (offline || exportFails) return ClinicSyncExportResult.FAILED
             // The same profile choice as the real launcher: only the managed profile with a policy (S3).
             val profile = com.healthmd.data.clinicsync.clinicSyncProfile(profiles.getProfiles(), endpoint, profileId)
