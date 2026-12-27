@@ -8,8 +8,8 @@
 #
 # Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. Each launch
 # forces English, UI-test mode and `-UITEST_CLINIC on` (synthetic licensing, no network). Codes
-# `uitest-ok-changing-…` (preview v1, then v2 adds body mass; redeem 409 unless v2) and
-# `uitest-ok-silent-…` (redeem returns v1 with body mass added).
+# `uitest-ok-changing-…` (preview v1, then v2 moves requests to the clinic's own server; redeem 409 unless v2) and
+# `uitest-ok-silent-…` (redeem returns v1 with that server added).
 # Side effects: none persistent (in-memory clinic session). Nothing is sent.
 version: 3
 requires:
@@ -58,9 +58,9 @@ steps:
         id: clinic.join.review
       timeout: 10000
   - assert:
-      visible:
-        text: Data, Sleep, heart, HRV, steps, workouts
-        id: clinic.join.review.row.0
+      hidden:
+        id: clinic.join.review.row.3
+  - scroll-to: { target: { id: clinic.join.agree } }
   - tap:
       id: clinic.join.agree
   - await:
@@ -68,12 +68,14 @@ steps:
         text: Example Clinic changed what it receives. Review it again before you agree.
         id: clinic.join.policyChanged
       timeout: 10000
+  - scroll-to: { target: { id: clinic.join.review.row.3 } }
   - assert:
       visible:
-        text: Data, Sleep, heart, HRV, steps, workouts, weight
-        id: clinic.join.review.row.0
+        id: clinic.join.review.row.3
+        text: Your choices go to, api.clinic.example
   - echo: Agree to the new policy. Expect the join to finish (it retries with the
       new version)
+  - scroll-to: { target: { id: clinic.join.agree } }
   - tap:
       id: clinic.join.agree
   - await:
@@ -131,19 +133,21 @@ steps:
       bundleId: com.codybontecou.obsidianhealth
   - await:
       visible:
-        text: Data, Sleep, heart, HRV, steps, workouts
-        id: clinic.join.review.row.0
+        id: clinic.join.review
       timeout: 10000
+  - scroll-to: { target: { id: clinic.join.agree } }
   - tap:
       id: clinic.join.agree
   - await:
       visible:
         id: clinic.join.policyChanged
       timeout: 10000
+  - scroll-to: { target: { id: clinic.join.review.row.3 } }
   - assert:
       visible:
-        text: Data, Sleep, heart, HRV, steps, workouts, weight
-        id: clinic.join.review.row.0
+        id: clinic.join.review.row.3
+        text: Your choices go to, api.clinic.example
+  - scroll-to: { target: { id: clinic.join.agree } }
   - tap:
       id: clinic.join.agree
   - await:

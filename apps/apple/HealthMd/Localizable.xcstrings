@@ -1,6 +1,4531 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ and %lld more" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ و%lld غيرها"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ এবং আরও %lldটি"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ und %lld weitere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ y %lld más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ et %lld de plus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ और %lld अन्य"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ e altri %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、ほか%lld件"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ және тағы %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 외 %lld개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ en nog %lld"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਅਤੇ %lld ਹੋਰ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ e mais %lld"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ și încă %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ и ещё %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ і ще %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@等另外 %lld 类"
+          }
+        }
+      }
+    },
+    "There’s a new request for data. Nothing changes until you decide." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هناك طلب جديد للبيانات. لن يتغير شيء حتى تقرر."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ডেটার একটি নতুন অনুরোধ আছে। আপনি সিদ্ধান্ত না নেওয়া পর্যন্ত কিছুই বদলাবে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gibt eine neue Datenanfrage. Nichts ändert sich, bis du entscheidest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hay una nueva petición de datos. Nada cambia hasta que decidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il y a une nouvelle demande de données. Rien ne change avant votre décision."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डेटा का एक नया अनुरोध है। आपके तय करने तक कुछ नहीं बदलेगा।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’è una nuova richiesta di dati. Non cambia nulla finché non decidi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいデータのリクエストがあります。決めるまで何も変わりません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Деректерге жаңа сұрау бар. Сіз шешкенше ештеңе өзгермейді."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 데이터 요청이 있습니다. 결정할 때까지 아무것도 바뀌지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is een nieuw verzoek om gegevens. Er verandert niets tot je beslist."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਡਾਟੇ ਲਈ ਇੱਕ ਨਵੀਂ ਬੇਨਤੀ ਹੈ। ਤੁਹਾਡੇ ਫ਼ੈਸਲੇ ਤੱਕ ਕੁਝ ਨਹੀਂ ਬਦਲੇਗਾ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Há um novo pedido de dados. Nada muda até você decidir."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Există o cerere nouă de date. Nimic nu se schimbă până nu decizi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Есть новый запрос данных. Ничего не изменится, пока вы не решите."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Є новий запит на дані. Нічого не зміниться, доки ви не вирішите."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有新的数据请求。在你决定之前，一切不变。"
+          }
+        }
+      }
+    },
+    "Use Health.md for myself" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدام Health.md لنفسي"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "নিজের জন্য Health.md ব্যবহার করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md für mich nutzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar Health.md para mí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser Health.md pour moi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने लिए Health.md इस्तेमाल करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa Health.md per me"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分用にHealth.mdを使う"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md қолданбасын өзім үшін пайдалану"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나를 위해 Health.md 사용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md voor mezelf gebruiken"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਆਪਣੇ ਲਈ Health.md ਵਰਤੋ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar o Health.md para mim"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folosește Health.md pentru mine"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать Health.md для себя"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Користуватися Health.md для себе"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己使用 Health.md"
+          }
+        }
+      }
+    },
+    "%@ isn’t getting your data" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ لا تتلقى بياناتك"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ আপনার ডেটা পাচ্ছে না"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ erhält deine Daten nicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está recibiendo tus datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne reçoit pas vos données"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ को आपका डेटा नहीं मिल रहा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non riceve i tuoi dati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@にデータが届いていません"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ деректеріңізді алмай жатыр"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 데이터를 받지 못하고 있습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ krijgt je gegevens niet"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਨੂੰ ਤੁਹਾਡਾ ਡਾਟਾ ਨਹੀਂ ਮਿਲ ਰਿਹਾ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não está recebendo seus dados"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nu primește datele tale"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не получает ваши данные"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ не отримує ваші дані"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@没有收到你的数据"
+          }
+        }
+      }
+    },
+    "Health.md has found none of the data you chose since %@. In Settings, open Health, then Data Access, then Health.md, and turn on the types you chose." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعثر Health.md على أي من البيانات التي اخترتها منذ %@. في الإعدادات، افتح «صحتي»، ثم «الوصول إلى البيانات»، ثم Health.md، وفعّل الأنواع التي اخترتها."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ থেকে Health.md আপনার বেছে নেওয়া কোনো ডেটা পায়নি। সেটিংসে হেলথ, তারপর ডেটা অ্যাক্সেস, তারপর Health.md খুলুন এবং আপনার বেছে নেওয়া ধরনগুলো চালু করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md hat seit %@ keine der Daten gefunden, die du ausgewählt hast. Öffne in den Einstellungen „Health“, dann „Datenzugriff“, dann „Health.md“ und aktiviere die ausgewählten Typen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md no ha encontrado ninguno de los datos que elegiste desde el %@. En Ajustes, abre Salud, luego Acceso a los datos, luego Health.md, y activa los tipos que elegiste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md n’a trouvé aucune des données que vous avez choisies depuis le %@. Dans Réglages, ouvrez Santé, puis Accès aux données, puis Health.md, et activez les types que vous avez choisis."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ से Health.md को आपका चुना हुआ कोई डेटा नहीं मिला है। सेटिंग्स में हेल्थ, फिर डेटा एक्सेस, फिर Health.md खोलें और अपने चुने हुए प्रकार चालू करें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md non ha trovato nessuno dei dati che hai scelto da %@. In Impostazioni, apri Salute, poi Accesso ai dati, poi Health.md, e attiva i tipi che hai scelto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@以降、選択したデータが見つかっていません。「設定」で「ヘルスケア」、「データアクセス」、「Health.md」の順に開き、選択した種類をオンにしてください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md сіз таңдаған деректердің ешқайсысын таппай жүр, басталған күні: %@. Параметрлерден «Денсаулық», «Деректерге қол жеткізу», Health.md бөлімін ашып, таңдаған түрлерді қосыңыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 이후 선택한 데이터를 찾지 못했습니다. 설정에서 건강, 데이터 접근, Health.md를 차례로 열고 선택한 유형을 켜세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md heeft sinds %@ geen van de gegevens gevonden die je hebt gekozen. Open in Instellingen Gezondheid, dan Gegevenstoegang, dan Health.md en zet de gekozen typen aan."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਤੋਂ Health.md ਨੂੰ ਤੁਹਾਡਾ ਚੁਣਿਆ ਕੋਈ ਡਾਟਾ ਨਹੀਂ ਮਿਲਿਆ। ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਹੈਲਥ, ਫਿਰ ਡਾਟਾ ਪਹੁੰਚ, ਫਿਰ Health.md ਖੋਲ੍ਹੋ ਅਤੇ ਆਪਣੀਆਂ ਚੁਣੀਆਂ ਕਿਸਮਾਂ ਚਾਲੂ ਕਰੋ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Health.md não encontrou nenhum dos dados que você escolheu desde %@. Em Ajustes, abra Saúde, depois Acesso aos Dados, depois Health.md, e ative os tipos que você escolheu."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md nu a găsit niciuna dintre datele alese de tine începând cu %@. În Configurări, deschide Sănătate, apoi Acces la date, apoi Health.md și activează tipurile alese."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md не находит выбранные вами данные с %@. В Настройках откройте «Здоровье», затем «Доступ к данным», затем Health.md и включите выбранные типы."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md не знаходить вибраних вами даних з %@. У Параметрах відкрийте «Здоровʼя», потім «Доступ до даних», потім Health.md і ввімкніть вибрані типи."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自%@起，Health.md 没有找到你选择的任何数据。请在“设置”中依次打开“健康”、“数据访问”、“Health.md”，然后打开你选择的类型。"
+          }
+        }
+      }
+    },
+    "New request from %@" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "طلب جديد من %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-এর নতুন অনুরোধ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Anfrage von %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva petición de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle demande de %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ का नया अनुरोध"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova richiesta da %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@からの新しいリクエスト"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жаңа сұрау: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 새 요청"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuw verzoek van %@"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਵੱਲੋਂ ਨਵੀਂ ਬੇਨਤੀ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novo pedido de %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerere nouă de la %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый запрос: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новий запит: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自%@的新请求"
+          }
+        }
+      }
+    },
+    "Another time. Nothing changes until you decide." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وقت آخر. لن يتغير شيء حتى تقرر."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অন্য সময়। আপনি সিদ্ধান্ত না নেওয়া পর্যন্ত কিছুই বদলাবে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere Uhrzeit. Nichts ändert sich, bis du entscheidest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra hora. Nada cambia hasta que decidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre heure. Rien ne change avant votre décision."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरा समय। आपके तय करने तक कुछ नहीं बदलेगा।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un altro orario. Non cambia nulla finché non decidi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の時刻です。決めるまで何も変わりません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Басқа уақыт. Сіз шешкенше ештеңе өзгермейді."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 시간입니다. 결정할 때까지 아무것도 바뀌지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een andere tijd. Er verandert niets tot je beslist."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਹੋਰ ਸਮਾਂ। ਤੁਹਾਡੇ ਫ਼ੈਸਲੇ ਤੱਕ ਕੁਝ ਨਹੀਂ ਬਦਲੇਗਾ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outro horário. Nada muda até você decidir."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altă oră. Nimic nu se schimbă până nu decizi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другое время. Ничего не изменится, пока вы не решите."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інший час. Нічого не зміниться, доки ви не вирішите."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改时间。在你决定之前，一切不变。"
+          }
+        }
+      }
+    },
+    "%lld more types. Nothing changes until you decide." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع الإضافية: %lld. لن يتغير شيء حتى تقرر."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অতিরিক্ত ধরন: %lld। আপনি সিদ্ধান্ত না নেওয়া পর্যন্ত কিছুই বদলাবে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Typen: %lld. Nichts ändert sich, bis du entscheidest."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more type. Nothing changes until you decide."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more types. Nothing changes until you decide."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipos nuevos: %lld. Nada cambia hasta que decidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Types supplémentaires : %lld. Rien ne change avant votre décision."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अतिरिक्त प्रकार: %lld। आपके तय करने तक कुछ नहीं बदलेगा।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altri tipi: %lld. Non cambia nulla finché non decidi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加の種類：%lld。決めるまで何も変わりません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қосымша түрлер: %lld. Сіз шешкенше ештеңе өзгермейді."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가 유형: %lld. 결정할 때까지 아무것도 바뀌지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra typen: %lld. Er verandert niets tot je beslist."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਹੋਰ ਕਿਸਮਾਂ: %lld। ਤੁਹਾਡੇ ਫ਼ੈਸਲੇ ਤੱਕ ਕੁਝ ਨਹੀਂ ਬਦਲੇਗਾ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais tipos pedidos: %lld. Nada muda até você decidir."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipuri în plus: %lld. Nimic nu se schimbă până nu decizi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ещё типов: %lld. Ничего не изменится, пока вы не решите."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ще типів: %lld. Нічого не зміниться, доки ви не вирішите."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增类型：%lld。在你决定之前，一切不变。"
+          }
+        }
+      }
+    },
+    "Opens the full app, which saves your health data to your own files." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يفتح التطبيق الكامل الذي يحفظ بياناتك الصحية في ملفاتك الخاصة."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সম্পূর্ণ অ্যাপ খোলে, যা আপনার স্বাস্থ্য ডেটা আপনার নিজের ফাইলে সেভ করে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die vollständige App, die deine Gesundheitsdaten in deinen eigenen Dateien speichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la app completa, que guarda tus datos de salud en tus propios archivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre l’app complète, qui enregistre vos données de santé dans vos propres fichiers."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूरा ऐप खोलता है, जो आपका हेल्थ डेटा आपकी अपनी फ़ाइलों में सहेजता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre l’app completa, che salva i tuoi dati sanitari nei tuoi file."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康データを自分のファイルに保存する、すべての機能が使えるアプリを開きます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Денсаулық деректерін өз файлдарыңызға сақтайтын толық қолданбаны ашады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건강 데이터를 내 파일에 저장하는 전체 앱을 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opent de volledige app, die je gezondheidsgegevens in je eigen bestanden bewaart."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਪੂਰੀ ਐਪ ਖੋਲ੍ਹਦਾ ਹੈ, ਜੋ ਤੁਹਾਡਾ ਸਿਹਤ ਡਾਟਾ ਤੁਹਾਡੀਆਂ ਆਪਣੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਸੰਭਾਲਦੀ ਹੈ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o app completo, que salva seus dados de saúde nos seus próprios arquivos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deschide aplicația completă, care salvează datele tale de sănătate în propriile tale fișiere."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает полное приложение, которое сохраняет данные о здоровье в ваши собственные файлы."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкриває повний застосунок, який зберігає дані про здоров’я у ваші власні файли."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开完整的 App，将健康数据保存到你自己的文件中。"
+          }
+        }
+      }
+    },
+    "Your clinic pays for sending the data you choose to its own server. You see what it asks for before you agree. Other export destinations require your own Health.md access." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تدفع عيادتك تكلفة إرسال البيانات التي تختارها إلى خادمها الخاص. ترى ما تطلبه قبل أن توافق. وجهات التصدير الأخرى تتطلب وصولك الخاص إلى Health.md."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার বেছে নেওয়া ডেটা ক্লিনিকের নিজস্ব সার্ভারে পাঠানোর খরচ আপনার ক্লিনিক দেয়। সম্মত হওয়ার আগে আপনি দেখতে পান ক্লিনিক কী চায়। অন্য এক্সপোর্ট গন্তব্যের জন্য আপনার নিজের Health.md অ্যাক্সেস প্রয়োজন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Klinik bezahlt das Senden der von dir gewählten Daten an ihren eigenen Server. Du siehst vor der Zustimmung, worum sie bittet. Andere Exportziele erfordern deinen eigenen Health.md-Zugang."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu clínica paga el envío de los datos que eliges a su propio servidor. Ves lo que pide antes de aceptar. Otros destinos de exportación requieren tu propio acceso a Health.md."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre clinique paie l’envoi des données que vous choisissez vers son propre serveur. Vous voyez ce qu’elle demande avant d’accepter. Les autres destinations d’export nécessitent votre propre accès à Health.md."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका चुना हुआ डेटा क्लिनिक के अपने सर्वर पर भेजने का खर्च आपका क्लिनिक उठाता है। सहमत होने से पहले आप देखते हैं कि वह क्या माँगता है। अन्य एक्सपोर्ट गंतव्यों के लिए आपका अपना Health.md एक्सेस ज़रूरी है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua clinica paga l’invio dei dati che scegli al proprio server. Vedi che cosa chiede prima di accettare. Altre destinazioni di esportazione richiedono il tuo accesso personale a Health.md."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したデータをクリニックのサーバーへ送信する費用は、クリニックが負担します。同意する前にリクエストの内容を確認できます。ほかの書き出し先には、ご自身のHealth.mdアクセスが必要です。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клиника сіз таңдаған деректерді өз серверіне жіберу үшін төлейді. Келіспес бұрын не сұралатынын көресіз. Басқа экспорт орындары үшін Health.md қолданбасына жеке қолжетімділік қажет."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 데이터를 병원 자체 서버로 보내는 비용은 병원이 부담합니다. 동의하기 전에 병원이 요청하는 내용을 볼 수 있습니다. 다른 내보내기 대상에는 본인의 Health.md 이용 권한이 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je kliniek betaalt voor het versturen van de gegevens die je kiest naar haar eigen server. Je ziet waar ze om vraagt voordat je akkoord gaat. Voor andere exportbestemmingen heb je je eigen Health.md-toegang nodig."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਤੁਹਾਡਾ ਚੁਣਿਆ ਡਾਟਾ ਕਲੀਨਿਕ ਦੇ ਆਪਣੇ ਸਰਵਰ ’ਤੇ ਭੇਜਣ ਦਾ ਖ਼ਰਚਾ ਤੁਹਾਡਾ ਕਲੀਨਿਕ ਦਿੰਦਾ ਹੈ। ਸਹਿਮਤ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਤੁਸੀਂ ਦੇਖਦੇ ਹੋ ਕਿ ਉਹ ਕੀ ਮੰਗਦਾ ਹੈ। ਹੋਰ ਐਕਸਪੋਰਟ ਥਾਵਾਂ ਲਈ ਤੁਹਾਡੀ ਆਪਣੀ Health.md ਪਹੁੰਚ ਲੋੜੀਂਦੀ ਹੈ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua clínica paga pelo envio dos dados que você escolhe para o próprio servidor dela. Você vê o que ela pede antes de concordar. Outros destinos de exportação exigem seu próprio acesso ao Health.md."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clinica ta plătește trimiterea datelor alese de tine către propriul ei server. Vezi ce cere înainte să fii de acord. Alte destinații de export necesită propriul tău acces Health.md."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клиника оплачивает отправку выбранных вами данных на её собственный сервер. Вы видите, что она запрашивает, до согласия. Для других мест экспорта нужен собственный доступ к Health.md."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клініка оплачує надсилання вибраних вами даних на її власний сервер. Ви бачите, що вона запитує, перш ніж погодитися. Для інших місць експорту потрібен власний доступ до Health.md."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊所承担将你选择的数据发送到其自有服务器的费用。同意之前，你可以看到诊所请求的内容。其他导出目的地需要你自己的 Health.md 访问权限。"
+          }
+        }
+      }
+    },
+    "%lld types on" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع المفعّلة: %lld"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চালু ধরন: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivierte Typen: %lld"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld type on"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld types on"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipos activados: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Types activés : %lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चालू प्रकार: %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipi attivi: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンの種類：%lld"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қосулы түрлер: %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜진 유형: %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typen aan: %lld"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਚਾਲੂ ਕਿਸਮਾਂ: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipos ativados: %lld"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipuri activate: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включено типов: %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкнено типів: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开的类型：%lld"
+          }
+        }
+      }
+    },
+    "No type matches that search." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد نوع يطابق هذا البحث."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই অনুসন্ধানের সাথে কোনো ধরন মেলে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Typ passt zu dieser Suche."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún tipo coincide con esa búsqueda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun type ne correspond à cette recherche."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस खोज से कोई प्रकार मेल नहीं खाता।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun tipo corrisponde alla ricerca."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索に一致する種類はありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бұл іздеуге сәйкес түр жоқ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색과 일치하는 유형이 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen type komt overeen met die zoekopdracht."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇਸ ਖੋਜ ਨਾਲ ਕੋਈ ਕਿਸਮ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum tipo corresponde a essa busca."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niciun tip nu corespunde căutării."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет типов, подходящих под запрос."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає типів, що відповідають пошуку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有与搜索匹配的类型。"
+          }
+        }
+      }
+    },
+    "Only what was asked" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المطلوب فقط"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুধু যা চাওয়া হয়েছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur das Angefragte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo lo que se pidió"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement ce qui est demandé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल जो माँगा गया"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo quanto richiesto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストされたものだけ"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тек сұралғандар"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청된 것만"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alleen wat is gevraagd"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਸਿਰਫ਼ ਜੋ ਮੰਗਿਆ ਗਿਆ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só o que foi pedido"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doar ce s-a cerut"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только запрошенное"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лише запитане"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅所请求的"
+          }
+        }
+      }
+    },
+    "Everything except private" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كل شيء ما عدا الخاص"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ব্যক্তিগত ছাড়া সবকিছু"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles außer Privatem"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo excepto lo privado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout sauf le privé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "निजी को छोड़कर सब"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto tranne i privati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライベート以外すべて"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жекелерден басқа бәрі"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비공개 제외 모두"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles behalve privé"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਨਿੱਜੀ ਤੋਂ ਬਿਨਾਂ ਸਭ ਕੁਝ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo, menos os privados"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tot, în afară de cele private"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, кроме личного"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усе, крім особистого"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除私密外全部"
+          }
+        }
+      }
+    },
+    "More private" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أكثر خصوصية"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বেশি ব্যক্তিগত"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privater"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más privado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus privé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ज़्यादा निजी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più privati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よりプライベートなデータ"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жекелеу деректер"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 민감한 정보"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meer privé"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਵਧੇਰੇ ਨਿੱਜੀ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mais privados"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai private"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Более личное"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Більш особисте"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更私密"
+          }
+        }
+      }
+    },
+    "Asked for" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مطلوب"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চাওয়া হয়েছে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefragt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माँगा गया"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiesto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエスト済み"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сұралған"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gevraagd"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਮੰਗਿਆ ਗਿਆ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedido"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerut"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрошено"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запитано"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已请求"
+          }
+        }
+      }
+    },
+    "Choose what to send" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر ما تريد إرساله"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কী পাঠাবেন বেছে নিন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen, was gesendet wird"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige qué enviar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir ce qui est envoyé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चुनें कि क्या भेजना है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli che cosa inviare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信する内容を選ぶ"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не жіберілетінін таңдаңыз"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보낼 내용 선택"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies wat je verstuurt"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਚੁਣੋ ਕਿ ਕੀ ਭੇਜਣਾ ਹੈ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher o que enviar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alege ce se trimite"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите, что отправлять"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виберіть, що надсилати"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择发送的内容"
+          }
+        }
+      }
+    },
+    "Changes apply from the next send. %@ sees which types you send and which you turned off." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تسري التغييرات من الإرسال التالي. ترى %@ الأنواع التي ترسلها والتي أوقفتها."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরিবর্তন পরের বার পাঠানো থেকে কার্যকর হয়। %@ দেখতে পায় আপনি কোন ধরন পাঠান এবং কোনটি বন্ধ করেছেন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen gelten ab dem nächsten Senden. %@ sieht, welche Typen du sendest und welche du ausgeschaltet hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los cambios se aplican desde el próximo envío. %@ ve qué tipos envías y cuáles desactivaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les changements s’appliquent dès le prochain envoi. %@ voit quels types vous envoyez et lesquels vous avez désactivés."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बदलाव अगली बार भेजने से लागू होते हैं। %@ देख सकता है कि आप कौन से प्रकार भेजते हैं और कौन से बंद किए हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modifiche valgono dal prossimo invio. %@ vede quali tipi invii e quali hai disattivato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更は次回の送信から適用されます。%@には、送信している種類とオフにした種類が表示されます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Өзгерістер келесі жіберуден бастап қолданылады. %@ қай түрлерді жіберетініңізді және қайсысын өшіргеніңізді көреді."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "변경 사항은 다음 전송부터 적용됩니다. %@에서는 보내는 유형과 끈 유형을 볼 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wijzigingen gelten vanaf de volgende keer versturen. %@ ziet welke typen je verstuurt en welke je hebt uitgezet."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਤਬਦੀਲੀਆਂ ਅਗਲੀ ਵਾਰ ਭੇਜਣ ਤੋਂ ਲਾਗੂ ਹੁੰਦੀਆਂ ਹਨ। %@ ਦੇਖ ਸਕਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿਹੜੀਆਂ ਕਿਸਮਾਂ ਭੇਜਦੇ ਹੋ ਅਤੇ ਕਿਹੜੀਆਂ ਬੰਦ ਕੀਤੀਆਂ ਹਨ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As mudanças valem a partir do próximo envio. %@ vê quais tipos você envia e quais desativou."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modificările se aplică de la următoarea trimitere. %@ vede ce tipuri trimiți și pe care le-ai dezactivat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменения действуют со следующей отправки. %@ видит, какие типы вы отправляете и какие отключили."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зміни діють із наступного надсилання. %@ бачить, які типи ви надсилаєте і які вимкнули."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改从下次发送起生效。%@可以看到你发送的类型和关闭的类型。"
+          }
+        }
+      }
+    },
+    "Nothing is on, so nothing is sent to %@." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا شيء مفعّل، لذلك لا يُرسل شيء إلى %@."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কিছুই চালু নেই, তাই %@-কে কিছুই পাঠানো হয় না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts ist aktiviert, daher wird nichts an %@ gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay nada activado, así que no se envía nada a %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’est activé, donc rien n’est envoyé à %@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुछ भी चालू नहीं है, इसलिए %@ को कुछ नहीं भेजा जाता।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non c’è nulla di attivo, quindi non viene inviato nulla a %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何もオンになっていないため、%@には何も送信されません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ештеңе қосулы емес, сондықтан ештеңе жіберілмейді: %@."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜진 항목이 없어 %@에 아무것도 보내지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er staat niets aan, dus er wordt niets naar %@ gestuurd."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਕੁਝ ਵੀ ਚਾਲੂ ਨਹੀਂ, ਇਸ ਲਈ %@ ਨੂੰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada está ativado, então nada é enviado para %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimic nu este activat, așa că nu se trimite nimic către %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не включено, поэтому %@ ничего не получает."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не ввімкнено, тому %@ нічого не отримує."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有打开任何内容，因此不会向%@发送任何数据。"
+          }
+        }
+      }
+    },
+    "%@ asks for another time" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تطلب %@ وقتًا آخر"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ অন্য সময় চায়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bittet um eine andere Uhrzeit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pide otra hora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ demande une autre heure"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ दूसरा समय चाहता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ chiede un altro orario"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が別の時刻を希望しています"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ басқа уақытты сұрайды"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 다른 시간을 요청합니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vraagt om een andere tijd"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਹੋਰ ਸਮਾਂ ਮੰਗਦਾ ਹੈ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pede outro horário"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cere altă oră"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ просит другое время"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ просить інший час"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@请求更改时间"
+          }
+        }
+      }
+    },
+    "%@ asks for %lld more types" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تطلب %@ أنواعًا إضافية: %lld"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ অতিরিক্ত ধরন চায়: %lld"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bittet um weitere Typen: %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ asks for %#@types@"
+          },
+          "substitutions" : {
+            "types" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg more type"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg more types"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pide más tipos: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ demande des types supplémentaires : %lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ने अतिरिक्त प्रकार माँगे हैं: %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ chiede altri tipi: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が追加の種類をリクエストしています：%lld"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ қосымша түрлерді сұрайды: %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 추가 유형을 요청합니다: %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vraagt om extra typen: %lld"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਹੋਰ ਕਿਸਮਾਂ ਮੰਗਦਾ ਹੈ: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pede mais tipos: %lld"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ cere tipuri în plus: %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ запрашивает ещё типов: %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ запитує ще типів: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@请求更多类型：%lld"
+          }
+        }
+      }
+    },
+    "Nothing changes until you approve. Turn off any you don’t want to send." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لن يتغير شيء حتى توافق. أوقف ما لا تريد إرساله."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি অনুমোদন না করা পর্যন্ত কিছুই বদলাবে না। যা পাঠাতে চান না তা বন্ধ করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts ändert sich, bis du zustimmst. Schalte aus, was du nicht senden möchtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada cambia hasta que lo apruebes. Desactiva los que no quieras enviar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien ne change avant votre accord. Désactivez ce que vous ne voulez pas envoyer."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी मंज़ूरी तक कुछ नहीं बदलेगा। जो नहीं भेजना चाहते, उसे बंद करें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non cambia nulla finché non approvi. Disattiva quelli che non vuoi inviare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "承認するまで何も変わりません。送信したくないものはオフにしてください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сіз мақұлдағанша ештеңе өзгермейді. Жібергіңіз келмейтінін өшіріңіз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인할 때까지 아무것도 바뀌지 않습니다. 보내고 싶지 않은 항목은 끄세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er verandert niets tot je akkoord gaat. Zet uit wat je niet wilt versturen."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਤੁਹਾਡੀ ਮਨਜ਼ੂਰੀ ਤੱਕ ਕੁਝ ਨਹੀਂ ਬਦਲੇਗਾ। ਜੋ ਨਹੀਂ ਭੇਜਣਾ ਚਾਹੁੰਦੇ, ਉਸਨੂੰ ਬੰਦ ਕਰੋ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada muda até você aprovar. Desative o que não quiser enviar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimic nu se schimbă până nu aprobi. Dezactivează ce nu vrei să trimiți."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не изменится, пока вы не одобрите. Отключите то, что не хотите отправлять."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не зміниться, доки ви не схвалите. Вимкніть те, що не хочете надсилати."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你批准之前，一切不变。关闭你不想发送的内容。"
+          }
+        }
+      }
+    },
+    "You already send %lld types. %@ sees which types you send and which you turned off. You can change this at any time." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع التي ترسلها حاليًا: %lld. ترى %@ الأنواع التي ترسلها والتي أوقفتها. يمكنك تغيير ذلك في أي وقت."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি ইতিমধ্যে যতগুলো ধরন পাঠান: %lld। %@ দেখতে পায় আপনি কোন ধরন পাঠান এবং কোনটি বন্ধ করেছেন। আপনি যেকোনো সময় এটি বদলাতে পারেন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typen, die du bereits sendest: %lld. %@ sieht, welche Typen du sendest und welche du ausgeschaltet hast. Du kannst das jederzeit ändern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already send %#@types@. %2$@ sees which types you send and which you turned off. You can change this at any time."
+          },
+          "substitutions" : {
+            "types" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg type"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg types"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipos que ya envías: %lld. %@ ve qué tipos envías y cuáles desactivaste. Puedes cambiarlo en cualquier momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Types que vous envoyez déjà : %lld. %@ voit quels types vous envoyez et lesquels vous avez désactivés. Vous pouvez changer cela à tout moment."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप पहले से जो प्रकार भेज रहे हैं: %lld। %@ देख सकता है कि आप कौन से प्रकार भेजते हैं और कौन से बंद किए हैं। आप इसे कभी भी बदल सकते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipi che invii già: %lld. %@ vede quali tipi invii e quali hai disattivato. Puoi cambiarlo in qualsiasi momento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すでに送信している種類：%lld。%@には、送信している種類とオフにした種類が表示されます。いつでも変更できます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қазір жіберетін түрлеріңіз: %lld. %@ қай түрлерді жіберетініңізді және қайсысын өшіргеніңізді көреді. Мұны кез келген уақытта өзгерте аласыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 보내는 유형: %lld. %@에서는 보내는 유형과 끈 유형을 볼 수 있습니다. 언제든지 변경할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typen die je al verstuurt: %lld. %@ ziet welke typen je verstuurt en welke je hebt uitgezet. Je kunt dit altijd wijzigen."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਜੋ ਕਿਸਮਾਂ ਤੁਸੀਂ ਪਹਿਲਾਂ ਹੀ ਭੇਜਦੇ ਹੋ: %lld। %@ ਦੇਖ ਸਕਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿਹੜੀਆਂ ਕਿਸਮਾਂ ਭੇਜਦੇ ਹੋ ਅਤੇ ਕਿਹੜੀਆਂ ਬੰਦ ਕੀਤੀਆਂ ਹਨ। ਤੁਸੀਂ ਇਸਨੂੰ ਕਦੇ ਵੀ ਬਦਲ ਸਕਦੇ ਹੋ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipos que você já envia: %lld. %@ vê quais tipos você envia e quais desativou. Você pode mudar isso a qualquer momento."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipuri pe care le trimiți deja: %lld. %@ vede ce tipuri trimiți și pe care le-ai dezactivat. Poți schimba asta oricând."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы уже отправляете типов: %lld. %@ видит, какие типы вы отправляете и какие отключили. Это можно изменить в любое время."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви вже надсилаєте типів: %lld. %@ бачить, які типи ви надсилаєте і які вимкнули. Це можна змінити будь-коли."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已在发送的类型：%lld。%@可以看到你发送的类型和关闭的类型。你可以随时更改。"
+          }
+        }
+      }
+    },
+    "These stay off unless you turn them on." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبقى هذه متوقفة ما لم تفعّلها."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি চালু না করলে এগুলো বন্ধ থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese bleiben aus, bis du sie einschaltest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguen desactivados hasta que tú los actives."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils restent désactivés tant que vous ne les activez pas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब तक आप चालू न करें, ये बंद रहते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restano disattivati finché non li attivi tu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分でオンにしない限り、オフのままです。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бұлар өзіңіз қосқанша өшірулі тұрады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 켜지 않는 한 꺼진 상태로 유지됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze blijven uit tot je ze aanzet."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਜਦ ਤੱਕ ਤੁਸੀਂ ਚਾਲੂ ਨਹੀਂ ਕਰਦੇ, ਇਹ ਬੰਦ ਰਹਿੰਦੀਆਂ ਹਨ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estes ficam desativados até você ativá-los."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rămân dezactivate până le activezi tu."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Они остаются выключенными, пока вы их не включите."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вони залишаються вимкненими, доки ви їх не ввімкнете."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "除非你打开，否则这些保持关闭。"
+          }
+        }
+      }
+    },
+    "Send at %@" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإرسال عند %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-এ পাঠান"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um %@ senden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar a las %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer à %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ बजे भेजें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia alle %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に送信"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жіберу уақыты: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 보내기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versturen om %@"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ’ਤੇ ਭੇਜੋ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar às %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimite la %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправлять в %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилати о %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 发送"
+          }
+        }
+      }
+    },
+    "Now at %@" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حاليًا عند %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখন %@-এ"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derzeit um %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora a las %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actuellement à %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी %@ बजे"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora alle %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在は%@"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қазіргі уақыт: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu om %@"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਹੁਣ %@ ’ਤੇ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora às %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acum la %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас в %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зараз о %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前为 %@"
+          }
+        }
+      }
+    },
+    "Keep what I send now" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإبقاء على ما أرسله الآن"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এখন যা পাঠাই তা-ই রাখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beibehalten, was ich jetzt sende"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener lo que envío ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder ce que j’envoie maintenant"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी जो भेजता/भेजती हूँ वही रखें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni ciò che invio ora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今の送信内容のままにする"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қазір жіберетінімді қалдыру"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 보내는 대로 유지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houden wat ik nu verstuur"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਜੋ ਹੁਣ ਭੇਜਦਾ/ਭੇਜਦੀ ਹਾਂ ਉਹੀ ਰੱਖੋ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manter o que envio agora"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Păstrează ce trimit acum"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить как сейчас"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишити як зараз"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持现在的发送内容"
+          }
+        }
+      }
+    },
+    "Approve" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موافقة"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অনুমোদন করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zustimmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprobar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approuver"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मंज़ूर करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approva"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "承認"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мақұлдау"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goedkeuren"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਮਨਜ਼ੂਰ ਕਰੋ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprovar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprobă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Схвалити"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准"
+          }
+        }
+      }
+    },
+    "Decide later" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "القرار لاحقًا"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরে সিদ্ধান্ত নিন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später entscheiden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decidir más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Décider plus tard"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाद में तय करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decidi più tardi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとで決める"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кейінірек шешу"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에 결정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later beslissen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਬਾਅਦ ਵਿੱਚ ਫ਼ੈਸਲਾ ਕਰੋ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decidir depois"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decid mai târziu"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Решить позже"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вирішити пізніше"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稍后决定"
+          }
+        }
+      }
+    },
+    "%lld types: %@" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع: %lld (%@)"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldটি ধরন: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Typen: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@types@: %2$@"
+          },
+          "substitutions" : {
+            "types" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg type"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg types"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tipos: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld types : %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld प्रकार: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tipi: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld種類：%@"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld түр: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld가지 유형: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld typen: %@"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ਕਿਸਮਾਂ: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld tipos: %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipuri: %lld (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Типов: %lld (%@)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Типів: %lld (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 种类型：%@"
+          }
+        }
+      }
+    },
+    "This address comes from %@. Choose what is sent in Clinic access." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا العنوان مقدم من %@. اختر ما يُرسل في «وصول العيادة»."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই ঠিকানা %@ থেকে এসেছে। কী পাঠানো হবে তা ক্লিনিক অ্যাক্সেসে বেছে নিন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Adresse kommt von %@. Wähle unter „Klinikzugang“, was gesendet wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta dirección viene de %@. Elige qué se envía en Acceso de la clínica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse vient de %@. Choisissez ce qui est envoyé dans Accès clinique."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह पता %@ से आया है। क्या भेजना है, यह क्लिनिक एक्सेस में चुनें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo indirizzo viene da %@. Scegli che cosa viene inviato in Accesso clinica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアドレスは%@が提供しています。送信する内容は「クリニックアクセス」で選べます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бұл мекенжайды ұсынған: %@. Не жіберілетінін «Клиника арқылы қолжетімділік» бөлімінде таңдаңыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 주소는 %@에서 제공합니다. 보낼 내용은 병원 접근에서 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit adres komt van %@. Kies wat er wordt verstuurd in Toegang kliniek."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇਹ ਪਤਾ %@ ਤੋਂ ਆਇਆ ਹੈ। ਕੀ ਭੇਜਣਾ ਹੈ, ਇਹ ਕਲੀਨਿਕ ਪਹੁੰਚ ਵਿੱਚ ਚੁਣੋ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este endereço vem de %@. Escolha o que é enviado em Acesso da clínica."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Această adresă vine de la %@. Alege ce se trimite în Acces clinică."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот адрес предоставляет %@. Выберите, что отправлять, в разделе «Доступ клиники»."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цю адресу надає %@. Виберіть, що надсилати, у розділі «Доступ клініки»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此地址由%@提供。请在“诊所访问”中选择发送的内容。"
+          }
+        }
+      }
+    },
+    "Can’t read what %@ asks for right now" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتعذر قراءة ما تطلبه %@ الآن"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ কী চাইছে তা এখন পড়া যাচ্ছে না"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anfrage von %@ kann gerade nicht gelesen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no se puede leer lo que pide %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire ce que %@ demande pour le moment"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ क्या माँग रहा है, यह अभी पढ़ा नहीं जा सकता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile leggere ora che cosa chiede %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在、%@のリクエストを読み込めません"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қазір сұрауды оқу мүмкін емес: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 %@의 요청을 읽을 수 없습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan nu niet lezen waar %@ om vraagt"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਕੀ ਮੰਗਦਾ ਹੈ, ਇਹ ਹੁਣੇ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler o que %@ pede agora"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu se poate citi acum ce cere %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас не удаётся прочитать, что запрашивает %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зараз не вдається прочитати, що запитує %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前无法读取%@请求的内容"
+          }
+        }
+      }
+    },
+    "You choose what to send. %@ asked for these to start with." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنت تختار ما يُرسل. طلبت %@ هذه الأنواع كبداية."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কী পাঠাবেন তা আপনি বেছে নেন। শুরুতে %@ এগুলো চেয়েছে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du wählst, was gesendet wird. %@ bittet für den Anfang um diese."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tú eliges qué enviar. %@ pidió estos para empezar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous choisissez ce qui est envoyé. %@ a demandé ceux-ci pour commencer."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या भेजना है, यह आप चुनते हैं। शुरुआत के लिए %@ ने ये माँगे हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli tu che cosa inviare. Per iniziare %@ ha chiesto questi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信する内容は自分で選べます。最初に%@がリクエストしたのは次の項目です。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не жіберілетінін сіз таңдайсыз. Бастау үшін %@ осыларды сұрады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보낼 내용은 직접 선택합니다. %@에서 처음에 요청한 항목입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jij kiest wat je verstuurt. %@ vroeg om deze om mee te beginnen."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਕੀ ਭੇਜਣਾ ਹੈ, ਇਹ ਤੁਸੀਂ ਚੁਣਦੇ ਹੋ। ਸ਼ੁਰੂਆਤ ਲਈ %@ ਨੇ ਇਹ ਮੰਗੀਆਂ ਹਨ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você escolhe o que enviar. %@ pediu estes para começar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu alegi ce se trimite. %@ a cerut acestea pentru început."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы выбираете, что отправлять. Для начала %@ запрашивает эти данные."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви вибираєте, що надсилати. Для початку %@ запитує ці дані."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由你选择发送的内容。%@最初请求了以下内容。"
+          }
+        }
+      }
+    },
+    "%lld types it asked for aren’t available on this iPhone." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع المطلوبة غير المتوفرة على هذا iPhone: %lld."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চাওয়া ধরনের মধ্যে এই iPhone-এ নেই: %lldটি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefragte Typen, die auf diesem iPhone nicht verfügbar sind: %lld."
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld type it asked for isn’t available on this iPhone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld types it asked for aren’t available on this iPhone."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipos pedidos que no están disponibles en este iPhone: %lld."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Types demandés non disponibles sur cet iPhone : %lld."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माँगे गए वे प्रकार जो इस iPhone पर उपलब्ध नहीं हैं: %lld।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipi richiesti non disponibili su questo iPhone: %lld."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストされた種類のうち、このiPhoneで利用できないもの：%lld。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осы iPhone құрылғысында қолжетімсіз сұралған түрлер: %lld."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청된 유형 중 이 iPhone에서 사용할 수 없는 유형: %lld."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gevraagde typen die niet beschikbaar zijn op deze iPhone: %lld."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਮੰਗੀਆਂ ਕਿਸਮਾਂ ਜੋ ਇਸ iPhone ’ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹਨ: %lld।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipos pedidos que não estão disponíveis neste iPhone: %lld."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipuri cerute care nu sunt disponibile pe acest iPhone: %lld."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрошенных типов, недоступных на этом iPhone: %lld."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запитаних типів, недоступних на цьому iPhone: %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求的类型中，此 iPhone 不支持的数量：%lld。"
+          }
+        }
+      }
+    },
+    "%@ sees which types you send and which you turned off, and whether your phone is connected. Health.md never learns your name." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترى %@ الأنواع التي ترسلها والتي أوقفتها، وما إذا كان هاتفك متصلًا. لا يعرف Health.md اسمك أبدًا."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ দেখতে পায় আপনি কোন ধরন পাঠান, কোনটি বন্ধ করেছেন এবং আপনার ফোন সংযুক্ত কি না। Health.md কখনো আপনার নাম জানতে পারে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sieht, welche Typen du sendest, welche du ausgeschaltet hast und ob dein Telefon verbunden ist. Health.md erfährt nie deinen Namen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ve qué tipos envías, cuáles desactivaste y si tu teléfono está conectado. Health.md nunca sabe tu nombre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ voit quels types vous envoyez, lesquels vous avez désactivés et si votre téléphone est connecté. Health.md ne connaît jamais votre nom."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ देख सकता है कि आप कौन से प्रकार भेजते हैं, कौन से बंद किए हैं और आपका फ़ोन कनेक्ट है या नहीं। Health.md को आपका नाम कभी पता नहीं चलता।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vede quali tipi invii, quali hai disattivato e se il tuo telefono è collegato. Health.md non conosce mai il tuo nome."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@には、送信している種類、オフにした種類、iPhoneが接続されているかどうかが表示されます。Health.mdがあなたの名前を知ることはありません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ қай түрлерді жіберетініңізді, қайсысын өшіргеніңізді және телефоныңыздың қосулы екенін көреді. Health.md атыңызды ешқашан білмейді."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서는 보내는 유형, 끈 유형, 휴대폰 연결 여부를 볼 수 있습니다. Health.md는 이름을 알지 못합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ziet welke typen je verstuurt, welke je hebt uitgezet en of je telefoon verbonden is. Health.md komt je naam nooit te weten."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਦੇਖ ਸਕਦਾ ਹੈ ਕਿ ਤੁਸੀਂ ਕਿਹੜੀਆਂ ਕਿਸਮਾਂ ਭੇਜਦੇ ਹੋ, ਕਿਹੜੀਆਂ ਬੰਦ ਕੀਤੀਆਂ ਹਨ ਅਤੇ ਤੁਹਾਡਾ ਫ਼ੋਨ ਜੁੜਿਆ ਹੈ ਜਾਂ ਨਹੀਂ। Health.md ਨੂੰ ਤੁਹਾਡਾ ਨਾਮ ਕਦੇ ਪਤਾ ਨਹੀਂ ਲੱਗਦਾ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vê quais tipos você envia e quais desativou, e se seu celular está conectado. O Health.md nunca sabe seu nome."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ vede ce tipuri trimiți, pe care le-ai dezactivat și dacă telefonul tău este conectat. Health.md nu îți află niciodată numele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ видит, какие типы вы отправляете, какие отключили и подключён ли ваш телефон. Health.md никогда не узнаёт ваше имя."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ бачить, які типи ви надсилаєте, які вимкнули і чи підключений ваш телефон. Health.md ніколи не дізнається ваше ім’я."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@可以看到你发送的类型、关闭的类型，以及你的手机是否已连接。Health.md 永远不会知道你的姓名。"
+          }
+        }
+      }
+    },
+    "By agreeing, you consent to %@ receiving this health data. You can change it or stop any time in Clinic access. What was already sent stays with %@." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بموافقتك، فإنك توافق على تلقي %@ هذه البيانات الصحية. يمكنك تغيير ذلك أو إيقافه في أي وقت من «وصول العيادة». ما أُرسل بالفعل يبقى لدى %@."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সম্মত হয়ে আপনি %@-কে এই স্বাস্থ্য ডেটা পাওয়ার অনুমতি দিচ্ছেন। আপনি যেকোনো সময় ক্লিনিক অ্যাক্সেসে এটি বদলাতে বা বন্ধ করতে পারেন। যা ইতিমধ্যে পাঠানো হয়েছে তা %@-এর কাছে থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit deiner Zustimmung willigst du ein, dass %@ diese Gesundheitsdaten erhält. Du kannst das jederzeit unter „Klinikzugang“ ändern oder beenden. Bereits Gesendetes bleibt bei %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al aceptar, das tu consentimiento para que %@ reciba estos datos de salud. Puedes cambiarlo o parar en cualquier momento en Acceso de la clínica. Lo que ya se envió se queda en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En acceptant, vous consentez à ce que %@ reçoive ces données de santé. Vous pouvez changer ou arrêter à tout moment dans Accès clinique. Ce qui a déjà été envoyé reste chez %@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सहमत होकर आप %@ को यह हेल्थ डेटा पाने की सहमति देते हैं। आप क्लिनिक एक्सेस में इसे कभी भी बदल या रोक सकते हैं। जो पहले भेजा जा चुका है, वह %@ के पास रहता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accettando, acconsenti che %@ riceva questi dati sanitari. Puoi cambiare o interrompere in qualsiasi momento in Accesso clinica. Ciò che è già stato inviato resta a %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意すると、%@がこの健康データを受け取ることに同意したことになります。「クリニックアクセス」でいつでも変更または停止できます。送信済みのデータは%@に残ります。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Келісу арқылы сіз %@ осы денсаулық деректерін алуына келісім бересіз. Мұны «Клиника арқылы қолжетімділік» бөлімінде кез келген уақытта өзгертуге немесе тоқтатуға болады. Жіберіліп қойған деректер алушыда қалады (%@)."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동의하면 %@에서 이 건강 데이터를 받는 데 동의하게 됩니다. 병원 접근에서 언제든지 변경하거나 중지할 수 있습니다. 이미 보낸 데이터는 %@에 남습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Door akkoord te gaan, geef je toestemming dat %@ deze gezondheidsgegevens ontvangt. Je kunt dit altijd wijzigen of stoppen in Toegang kliniek. Wat al is verstuurd, blijft bij %@."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਸਹਿਮਤ ਹੋ ਕੇ ਤੁਸੀਂ %@ ਨੂੰ ਇਹ ਸਿਹਤ ਡਾਟਾ ਪ੍ਰਾਪਤ ਕਰਨ ਦੀ ਸਹਿਮਤੀ ਦਿੰਦੇ ਹੋ। ਤੁਸੀਂ ਕਲੀਨਿਕ ਪਹੁੰਚ ਵਿੱਚ ਇਸਨੂੰ ਕਦੇ ਵੀ ਬਦਲ ਜਾਂ ਰੋਕ ਸਕਦੇ ਹੋ। ਜੋ ਪਹਿਲਾਂ ਭੇਜਿਆ ਜਾ ਚੁੱਕਾ ਹੈ, ਉਹ %@ ਕੋਲ ਰਹਿੰਦਾ ਹੈ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao concordar, você consente que %@ receba estes dados de saúde. Você pode mudar ou parar a qualquer momento em Acesso da clínica. O que já foi enviado fica com %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prin acceptare, consimți ca %@ să primească aceste date de sănătate. Poți schimba sau opri oricând în Acces clinică. Ce s-a trimis deja rămâne la %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Соглашаясь, вы разрешаете, чтобы %@ получала эти данные о здоровье. Изменить или прекратить это можно в любое время в разделе «Доступ клиники». Уже отправленное остаётся у получателя (%@)."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Погоджуючись, ви дозволяєте, щоб %@ отримувала ці дані про здоров’я. Змінити або припинити це можна будь-коли в розділі «Доступ клініки». Уже надіслане залишається в отримувача (%@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意即表示你同意%@接收这些健康数据。你可以随时在“诊所访问”中更改或停止。已发送的内容会保留在%@。"
+          }
+        }
+      }
+    },
+    "Let Health.md read what you chose" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسمح لـ Health.md بقراءة ما اخترته"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি যা বেছে নিয়েছেন তা Health.md-কে পড়তে দিন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass Health.md lesen, was du ausgewählt hast"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que Health.md lea lo que elegiste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Health.md à lire ce que vous avez choisi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md को आपका चुना हुआ डेटा पढ़ने दें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti a Health.md di leggere ciò che hai scelto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択した内容の読み取りをHealth.mdに許可"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md қолданбасына таңдағаныңызды оқуға рұқсат беріңіз"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 항목을 Health.md가 읽도록 허용"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat Health.md lezen wat je hebt gekozen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md ਨੂੰ ਤੁਹਾਡੀ ਚੋਣ ਪੜ੍ਹਨ ਦਿਓ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita que o Health.md leia o que você escolheu"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite Health.md să citească ce ai ales"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите Health.md читать то, что вы выбрали"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозвольте Health.md читати те, що ви вибрали"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 Health.md 读取你选择的内容"
+          }
+        }
+      }
+    },
+    "You can send more or less than %@ asked for." : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكنك إرسال أكثر أو أقل مما طلبته %@."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ যা চেয়েছে তার চেয়ে বেশি বা কম পাঠাতে পারেন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst mehr oder weniger senden, als %@ angefragt hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes enviar más o menos de lo que pidió %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez envoyer plus ou moins que ce que %@ a demandé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ने जितना माँगा है, आप उससे ज़्यादा या कम भेज सकते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi inviare più o meno di quanto ha chiesto %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のリクエストより多くも少なくも送信できます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ сұрағаннан көп немесе аз жібере аласыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 요청한 것보다 많이 또는 적게 보낼 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je kunt meer of minder versturen dan %@ heeft gevraagd."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਨੇ ਜਿੰਨਾ ਮੰਗਿਆ ਹੈ, ਤੁਸੀਂ ਉਸ ਤੋਂ ਵੱਧ ਜਾਂ ਘੱਟ ਭੇਜ ਸਕਦੇ ਹੋ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode enviar mais ou menos do que %@ pediu."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poți trimite mai mult sau mai puțin decât a cerut %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можно отправлять больше или меньше, чем запрашивает %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Можна надсилати більше або менше, ніж запитує %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你发送的内容可以多于或少于%@请求的内容。"
+          }
+        }
+      }
+    },
+    "Nothing is on" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا شيء مفعّل"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কিছুই চালু নেই"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts ist aktiviert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay nada activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien n’est activé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कुछ भी चालू नहीं है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nulla di attivo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何もオンになっていません"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ештеңе қосулы емес"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜진 항목 없음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er staat niets aan"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਕੁਝ ਵੀ ਚਾਲੂ ਨਹੀਂ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada ativado"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimic activat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не включено"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічого не ввімкнено"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有打开任何内容"
+          }
+        }
+      }
+    },
+    "Your choices go to" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُرسل اختياراتك إلى"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার পছন্দ যেখানে যায়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Auswahl geht an"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus elecciones van a"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos choix vont à"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके चुनाव यहाँ जाते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue scelte vanno a"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択内容の送信先"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Таңдауыңыз жіберілетін жер"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 내용을 보내는 곳"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je keuzes gaan naar"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਤੁਹਾਡੀਆਂ ਚੋਣਾਂ ਇੱਥੇ ਜਾਂਦੀਆਂ ਹਨ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas escolhas vão para"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alegerile tale merg la"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш выбор передаётся на"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш вибір передається на"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的选择发送至"
+          }
+        }
+      }
+    },
+    "Agree and send these" : {
+      "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الموافقة وإرسال هذه"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সম্মত হন এবং এগুলো পাঠান"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zustimmen und diese senden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar y enviar estos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepter et envoyer ceux-ci"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सहमत हों और ये भेजें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accetta e invia questi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意してこれらを送信"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Келісіп, осыларды жіберу"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동의하고 이 항목 보내기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkoord en deze versturen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਸਹਿਮਤ ਹੋਵੋ ਅਤੇ ਇਹ ਭੇਜੋ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concordar e enviar estes"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceptă și trimite acestea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Согласиться и отправлять это"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Погодитися й надсилати це"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意并发送这些"
+          }
+        }
+      }
+    },
     "Anonymous setup counts help improve Health.md. Turn off in Settings." : {
       "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
       "localizations" : {
@@ -444045,27 +448570,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"%@需要更新设置。每日发送已暂停。"}}
       }
     },
-    "%@ sets these. To change what is sent, ask the clinic." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"هذه الإعدادات محددة من %@. لتغيير ما يُرسل، تواصل مع العيادة."}},
-        "bn": {"stringUnit":{"state":"translated","value":"%@ এগুলো ঠিক করে। কী পাঠানো হবে তা বদলাতে ক্লিনিককে বলুন।"}},
-        "de": {"stringUnit":{"state":"translated","value":"%@ legt diese fest. Wenn du ändern möchtest, was gesendet wird, frag die Klinik."}},
-        "es": {"stringUnit":{"state":"translated","value":"%@ define estos ajustes. Para cambiar lo que se envía, pregunta a la clínica."}},
-        "fr": {"stringUnit":{"state":"translated","value":"%@ définit ces réglages. Pour modifier ce qui est envoyé, contactez la clinique."}},
-        "hi": {"stringUnit":{"state":"translated","value":"ये सेटिंग %@ तय करता है। क्या भेजा जाता है, इसे बदलने के लिए क्लिनिक से कहें।"}},
-        "it": {"stringUnit":{"state":"translated","value":"%@ definisce queste impostazioni. Per cambiare cosa viene inviato, chiedi alla clinica."}},
-        "ja": {"stringUnit":{"state":"translated","value":"これらは%@が設定しています。送信内容を変更するには、クリニックに依頼してください。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Бұларды %@ орнатады. Жіберілетін деректерді өзгерту үшін клиникаға жүгініңіз."}},
-        "ko": {"stringUnit":{"state":"translated","value":"%@에서 설정한 항목입니다. 전송 항목을 변경하려면 병원에 문의하세요."}},
-        "nl": {"stringUnit":{"state":"translated","value":"%@ stelt deze in. Vraag de kliniek als je wilt wijzigen wat er wordt verstuurd."}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਇਹ ਸੈਟਿੰਗਾਂ %@ ਤੈਅ ਕਰਦਾ ਹੈ। ਕੀ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ ਇਹ ਬਦਲਣ ਲਈ, ਕਲੀਨਿਕ ਨੂੰ ਕਹੋ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ define estes ajustes. Para mudar o que é enviado, fale com a clínica."}},
-        "ro": {"stringUnit":{"state":"translated","value":"%@ stabilește aceste setări. Pentru a schimba ce se trimite, întreabă clinica."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Эти настройки задаёт %@. Чтобы изменить состав отправляемых данных, обратитесь в клинику."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Ці налаштування задає %@. Щоб змінити набір даних, які надсилаються, зверніться до клініки."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"这些由%@设置。如需更改发送内容，请联系诊所。"}}
-      }
-    },
     "%@ still has to finish its setup. Nothing is sent until it does." : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"لم يكتمل إعداد %@ بعد. لن يُرسل أي شيء حتى يكتمل."}},
@@ -444108,27 +448612,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"%1$@已于%2$@停止赞助 Health.md。不会再向其发送任何内容。"}}
       }
     },
-    "%@ suggested these. You can change them." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"هذه الإعدادات مقترحة من %@. يمكنك تغييرها."}},
-        "bn": {"stringUnit":{"state":"translated","value":"%@ এগুলো পরামর্শ দিয়েছে। আপনি এগুলো পরিবর্তন করতে পারেন।"}},
-        "de": {"stringUnit":{"state":"translated","value":"%@ hat diese vorgeschlagen. Du kannst sie ändern."}},
-        "es": {"stringUnit":{"state":"translated","value":"%@ sugirió estos ajustes. Puedes cambiarlos."}},
-        "fr": {"stringUnit":{"state":"translated","value":"%@ a suggéré ces réglages. Vous pouvez les modifier."}},
-        "hi": {"stringUnit":{"state":"translated","value":"ये सेटिंग %@ ने सुझाई हैं। आप इन्हें बदल सकते हैं।"}},
-        "it": {"stringUnit":{"state":"translated","value":"%@ ha suggerito queste impostazioni. Puoi modificarle."}},
-        "ja": {"stringUnit":{"state":"translated","value":"%@が提案した設定です。変更できます。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Бұларды %@ ұсынды. Оларды өзгерте аласыз."}},
-        "ko": {"stringUnit":{"state":"translated","value":"%@에서 추천한 설정입니다. 변경할 수 있습니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"%@ heeft deze voorgesteld. Je kunt ze wijzigen."}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਇਹ ਸੈਟਿੰਗਾਂ %@ ਨੇ ਸੁਝਾਈਆਂ ਹਨ। ਤੁਸੀਂ ਇਹਨਾਂ ਨੂੰ ਬਦਲ ਸਕਦੇ ਹੋ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"%@ sugeriu estes ajustes. Você pode alterá-los."}},
-        "ro": {"stringUnit":{"state":"translated","value":"%@ a sugerat aceste setări. Le poți modifica."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Предложено: %@. Эти настройки можно изменить."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Запропоновано: %@. Ці налаштування можна змінити."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"这些是%@建议的设置。你可以更改。"}}
-      }
-    },
     "%@’s own server" : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"الخادم الخاص بـ %@"}},
@@ -444152,6 +448635,24 @@
     },
     "%lld types" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld type"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld types"
+                }
+              }
+            }
+          }
+        },
         "ar": {"stringUnit":{"state":"translated","value":"الأنواع: %lld"}},
         "bn": {"stringUnit":{"state":"translated","value":"%lldটি ধরন"}},
         "de": {"stringUnit":{"state":"translated","value":"%lld Typen"}},
@@ -444232,27 +448733,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Согласиться"}},
         "uk": {"stringUnit":{"state":"translated","value":"Погодитися"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"同意"}}
-      }
-    },
-    "Agree and continue" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"موافقة ومتابعة"}},
-        "bn": {"stringUnit":{"state":"translated","value":"সম্মত হয়ে চালিয়ে যান"}},
-        "de": {"stringUnit":{"state":"translated","value":"Zustimmen und fortfahren"}},
-        "es": {"stringUnit":{"state":"translated","value":"Aceptar y continuar"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Accepter et continuer"}},
-        "hi": {"stringUnit":{"state":"translated","value":"सहमत हों और जारी रखें"}},
-        "it": {"stringUnit":{"state":"translated","value":"Accetta e continua"}},
-        "ja": {"stringUnit":{"state":"translated","value":"同意して続ける"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Келісу және жалғастыру"}},
-        "ko": {"stringUnit":{"state":"translated","value":"동의하고 계속"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Akkoord en doorgaan"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਸਹਿਮਤ ਹੋਵੋ ਅਤੇ ਜਾਰੀ ਰੱਖੋ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Concordar e continuar"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Acceptă și continuă"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Согласиться и продолжить"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Погодитися й продовжити"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"同意并继续"}}
       }
     },
     "Allow refresh requests" : {
@@ -444379,48 +448859,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Запрошено"}},
         "uk": {"stringUnit":{"state":"translated","value":"Запитано"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"请求"}}
-      }
-    },
-    "Body mass" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"كتلة الجسم"}},
-        "bn": {"stringUnit":{"state":"translated","value":"শরীরের ভর"}},
-        "de": {"stringUnit":{"state":"translated","value":"Körpergewicht"}},
-        "es": {"stringUnit":{"state":"translated","value":"Masa corporal"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Masse corporelle"}},
-        "hi": {"stringUnit":{"state":"translated","value":"शरीर का वज़न"}},
-        "it": {"stringUnit":{"state":"translated","value":"Massa corporea"}},
-        "ja": {"stringUnit":{"state":"translated","value":"体重"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Дене салмағы"}},
-        "ko": {"stringUnit":{"state":"translated","value":"체중"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Gewicht"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਸਰੀਰ ਦਾ ਪੁੰਜ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Massa corporal"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Masă corporală"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Вес"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Вага"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"体重"}}
-      }
-    },
-    "By agreeing, you consent to %@ receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with %@." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"بموافقتك، فإنك توافق على تلقي %1$@ لهذه البيانات الصحية. يمكنك سحب موافقتك في أي وقت من وصول العيادة. ما تم إرساله بالفعل يبقى لدى %2$@."}},
-        "bn": {"stringUnit":{"state":"translated","value":"সম্মত হয়ে, আপনি %1$@-কে এই স্বাস্থ্য ডেটা পাওয়ার অনুমতি দিচ্ছেন। ক্লিনিক অ্যাক্সেস থেকে যেকোনো সময় সম্মতি তুলে নিতে পারবেন। যা আগেই পাঠানো হয়েছে, তা %2$@-এর কাছেই থাকবে।"}},
-        "de": {"stringUnit":{"state":"translated","value":"Mit deiner Zustimmung willigst du ein, dass %1$@ diese Gesundheitsdaten erhält. Du kannst die Einwilligung jederzeit unter „Klinikzugang“ widerrufen. Bereits Gesendetes behält %2$@."}},
-        "es": {"stringUnit":{"state":"translated","value":"Al aceptar, autorizas a %1$@ a recibir estos datos de salud. Puedes retirar el consentimiento en cualquier momento en Acceso de la clínica. Lo que ya se envió lo conserva %2$@."}},
-        "fr": {"stringUnit":{"state":"translated","value":"En acceptant, vous autorisez %1$@ à recevoir ces données de santé. Vous pouvez retirer votre consentement à tout moment dans Accès clinique. Les données déjà envoyées restent chez %2$@."}},
-        "hi": {"stringUnit":{"state":"translated","value":"सहमति देकर, आप %1$@ को यह हेल्थ डेटा पाने की अनुमति देते हैं। आप क्लिनिक एक्सेस में कभी भी सहमति वापस ले सकते हैं। जो पहले ही भेजा जा चुका है, वह %2$@ के पास रहता है।"}},
-        "it": {"stringUnit":{"state":"translated","value":"Accettando, acconsenti che %1$@ riceva questi dati sanitari. Puoi revocare il consenso in qualsiasi momento in Accesso clinica. Ciò che è già stato inviato lo conserva %2$@."}},
-        "ja": {"stringUnit":{"state":"translated","value":"同意すると、%1$@がこの健康データを受け取ることに同意したことになります。同意は「クリニックアクセス」でいつでも撤回できます。送信済みのデータは%2$@に残ります。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Келісу арқылы сіз %1$@ осы денсаулық деректерін алуына келісім бересіз. Келісімді «Клиника арқылы қолжетімділік» бөлімінде кез келген уақытта қайтарып ала аласыз. Бұрын жіберілген деректер %2$@ иелігінде қалады."}},
-        "ko": {"stringUnit":{"state":"translated","value":"동의하면 %1$@에서 이 건강 데이터를 받는 데 동의하게 됩니다. 병원 접근에서 언제든지 동의를 철회할 수 있습니다. 이미 전송된 데이터는 %2$@에 남습니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Door akkoord te gaan, geef je %1$@ toestemming om deze gezondheidsgegevens te ontvangen. Je kunt je toestemming altijd intrekken in Toegang kliniek. Wat al is verstuurd, blijft bij %2$@."}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਸਹਿਮਤ ਹੋ ਕੇ, ਤੁਸੀਂ %1$@ ਨੂੰ ਇਹ ਸਿਹਤ ਡਾਟਾ ਪ੍ਰਾਪਤ ਕਰਨ ਦੀ ਇਜਾਜ਼ਤ ਦਿੰਦੇ ਹੋ। ਤੁਸੀਂ ਕਲੀਨਿਕ ਪਹੁੰਚ ਵਿੱਚ ਕਦੇ ਵੀ ਸਹਿਮਤੀ ਵਾਪਸ ਲੈ ਸਕਦੇ ਹੋ। ਜੋ ਪਹਿਲਾਂ ਭੇਜਿਆ ਜਾ ਚੁੱਕਾ ਹੈ, ਉਹ %2$@ ਕੋਲ ਰਹਿੰਦਾ ਹੈ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Ao concordar, você consente que %1$@ receba estes dados de saúde (LGPD). Você pode retirar o consentimento a qualquer momento em Acesso da clínica. O que já foi enviado fica com %2$@."}},
-        "ro": {"stringUnit":{"state":"translated","value":"Dacă accepți, îți dai consimțământul ca %1$@ să primească aceste date de sănătate. Îl poți retrage oricând din Acces clinică. Ce a fost deja trimis rămâne la %2$@."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Соглашаясь, вы даёте согласие на получение этих данных о здоровье. Получатель: %1$@. Отозвать согласие можно в любой момент в разделе «Доступ клиники». Уже отправленные данные остаются у получателя (%2$@)."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Погоджуючись, ви даєте згоду на отримання цих даних про здоров’я. Отримувач: %1$@. Відкликати згоду можна будь-коли в розділі «Доступ клініки». Уже надіслані дані залишаються в отримувача (%2$@)."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"同意即表示你同意%1$@接收这些健康数据。你可以随时在“诊所访问”中撤回同意。已发送的数据仍由%2$@保留。"}}
       }
     },
     "Cancel joining" : {
@@ -444631,27 +449069,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Период"}},
         "uk": {"stringUnit":{"state":"translated","value":"Період"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"涵盖范围"}}
-      }
-    },
-    "Daily export to %@" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"تصدير يومي إلى %@"}},
-        "bn": {"stringUnit":{"state":"translated","value":"%@-কে প্রতিদিনের এক্সপোর্ট"}},
-        "de": {"stringUnit":{"state":"translated","value":"Täglicher Export an %@"}},
-        "es": {"stringUnit":{"state":"translated","value":"Exportación diaria a %@"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Export quotidien vers %@"}},
-        "hi": {"stringUnit":{"state":"translated","value":"%@ को रोज़ाना एक्सपोर्ट"}},
-        "it": {"stringUnit":{"state":"translated","value":"Esportazione giornaliera: %@"}},
-        "ja": {"stringUnit":{"state":"translated","value":"%@への毎日のエクスポート"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Күнделікті экспорт: %@"}},
-        "ko": {"stringUnit":{"state":"translated","value":"%@에 매일 내보내기"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Dagelijkse export naar %@"}},
-        "pa": {"stringUnit":{"state":"translated","value":"%@ ਨੂੰ ਰੋਜ਼ਾਨਾ ਐਕਸਪੋਰਟ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Exportação diária para %@"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Export zilnic către %@"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Ежедневный экспорт: %@"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Щоденний експорт: %@"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"每日导出到%@"}}
       }
     },
     "Delivery" : {
@@ -444927,48 +449344,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"Health.md 会自动重试。打开 App 查看。"}}
       }
     },
-    "Heart rate variability" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"تقلب معدل ضربات القلب"}},
-        "bn": {"stringUnit":{"state":"translated","value":"হৃদ্‌স্পন্দনের পরিবর্তনশীলতা"}},
-        "de": {"stringUnit":{"state":"translated","value":"Herzfrequenzvariabilität"}},
-        "es": {"stringUnit":{"state":"translated","value":"Variabilidad de la frecuencia cardíaca"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Variabilité de la fréquence cardiaque"}},
-        "hi": {"stringUnit":{"state":"translated","value":"हृदय गति परिवर्तनशीलता"}},
-        "it": {"stringUnit":{"state":"translated","value":"Variabilità della frequenza cardiaca"}},
-        "ja": {"stringUnit":{"state":"translated","value":"心拍変動"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Жүрек соғу жиілігінің өзгергіштігі"}},
-        "ko": {"stringUnit":{"state":"translated","value":"심박변이(HRV)"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Hartslagvariabiliteit"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਦਿਲ ਦੀ ਧੜਕਣ ਵਿੱਚ ਪਰਿਵਰਤਨਸ਼ੀਲਤਾ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Variabilidade da frequência cardíaca"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Variabilitatea ritmului cardiac"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Вариабельность сердечного ритма"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Варіабельність серцевого ритму"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"心率变异性"}}
-      }
-    },
-    "Hide details" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"إخفاء التفاصيل"}},
-        "bn": {"stringUnit":{"state":"translated","value":"বিস্তারিত লুকান"}},
-        "de": {"stringUnit":{"state":"translated","value":"Details ausblenden"}},
-        "es": {"stringUnit":{"state":"translated","value":"Ocultar detalles"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Masquer les détails"}},
-        "hi": {"stringUnit":{"state":"translated","value":"विवरण छिपाएँ"}},
-        "it": {"stringUnit":{"state":"translated","value":"Nascondi dettagli"}},
-        "ja": {"stringUnit":{"state":"translated","value":"詳細を隠す"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Мәліметтерді жасыру"}},
-        "ko": {"stringUnit":{"state":"translated","value":"세부 사항 숨기기"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Verberg details"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਵੇਰਵੇ ਲੁਕਾਓ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Ocultar detalhes"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Ascunde detaliile"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Скрыть подробности"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Сховати подробиці"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"隐藏详细信息"}}
-      }
-    },
     "It was accepted on another phone. If that wasn’t you, ask your clinic to cancel it and send a new one." : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"تم قبولها على هاتف آخر. إذا لم تكن أنت، فاطلب من عيادتك إلغاءها وإرسال دعوة جديدة."}},
@@ -445053,27 +449428,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"上次发送"}}
       }
     },
-    "Let Health.md read these %lld types" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"اسمح لـ Health.md بقراءة هذه الأنواع (%lld)"}},
-        "bn": {"stringUnit":{"state":"translated","value":"Health.md-কে এই %lldটি ধরন পড়তে দিন"}},
-        "de": {"stringUnit":{"state":"translated","value":"Erlaube Health.md, diese %lld Typen zu lesen"}},
-        "es": {"stringUnit":{"state":"translated","value":"Permite que Health.md lea estos %lld tipos"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Autorisez Health.md à lire ces %lld types"}},
-        "hi": {"stringUnit":{"state":"translated","value":"Health.md को ये %lld प्रकार पढ़ने दें"}},
-        "it": {"stringUnit":{"state":"translated","value":"Consenti a Health.md di leggere questi %lld tipi"}},
-        "ja": {"stringUnit":{"state":"translated","value":"Health.mdにこれら%lld種類の読み取りを許可"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Health.md қолданбасына осы %lld түрді оқуға рұқсат етіңіз"}},
-        "ko": {"stringUnit":{"state":"translated","value":"Health.md가 다음 %lld가지 유형을 읽도록 허용"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Laat Health.md deze %lld typen lezen"}},
-        "pa": {"stringUnit":{"state":"translated","value":"Health.md ਨੂੰ ਇਹ %lld ਕਿਸਮਾਂ ਪੜ੍ਹਨ ਦਿਓ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Permita que o Health.md leia estes %lld tipos"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Permite Health.md să citească aceste tipuri (%lld)"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Разрешите Health.md читать эти типы данных (%lld)"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Дозвольте Health.md читати ці типи даних (%lld)"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"允许 Health.md 读取这 %lld 种类型"}}
-      }
-    },
     "Managed by %@" : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"بإدارة %@"}},
@@ -445114,27 +449468,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Не сейчас"}},
         "uk": {"stringUnit":{"state":"translated","value":"Не зараз"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未"}}
-      }
-    },
-    "Nothing else from Apple Health is sent: no other data, notes or location." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"لا يُرسل أي شيء آخر من Apple Health: لا بيانات أخرى ولا ملاحظات ولا موقع."}},
-        "bn": {"stringUnit":{"state":"translated","value":"Apple Health থেকে আর কিছুই পাঠানো হয় না: অন্য কোনো ডেটা, নোট বা লোকেশন নয়।"}},
-        "de": {"stringUnit":{"state":"translated","value":"Sonst wird nichts aus Apple Health gesendet: keine anderen Daten, Notizen oder Standorte."}},
-        "es": {"stringUnit":{"state":"translated","value":"No se envía nada más de Apple Health: ni otros datos, ni notas ni ubicación."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Rien d’autre n’est envoyé depuis Apple Health : aucune autre donnée, note ou position."}},
-        "hi": {"stringUnit":{"state":"translated","value":"Apple Health से और कुछ नहीं भेजा जाता: कोई दूसरा डेटा, नोट या लोकेशन नहीं।"}},
-        "it": {"stringUnit":{"state":"translated","value":"Nient’altro viene inviato da Apple Health: nessun altro dato, nota o posizione."}},
-        "ja": {"stringUnit":{"state":"translated","value":"Apple Healthからそれ以外のもの（他のデータ、メモ、位置情報）は送信されません。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Apple Health қолданбасынан басқа ештеңе жіберілмейді: басқа деректер, жазбалар және орналасу жіберілмейді."}},
-        "ko": {"stringUnit":{"state":"translated","value":"그 외 Apple Health의 데이터, 메모, 위치는 전송되지 않습니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Verder wordt niets uit Apple Health verstuurd: geen andere gegevens, notities of locatie."}},
-        "pa": {"stringUnit":{"state":"translated","value":"Apple Health ਤੋਂ ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ: ਕੋਈ ਹੋਰ ਡਾਟਾ, ਨੋਟ ਜਾਂ ਟਿਕਾਣਾ ਨਹੀਂ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais do Apple Health é enviado: nenhum outro dado, nota ou localização."}},
-        "ro": {"stringUnit":{"state":"translated","value":"Nimic altceva din Apple Health nu este trimis: nicio altă dată, notiță sau locație."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Больше ничего из Apple Health не отправляется: ни другие данные, ни заметки, ни геопозиция."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Більше нічого з Apple Health не надсилається: ні інші дані, ні нотатки, ні геопозиція."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会发送 Apple Health 中的其他任何内容：没有其他数据、备忘或位置。"}}
       }
     },
     "Nothing more is sent, and the free access from %@ ends. What %@ already has stays with them." : {
@@ -445261,27 +449594,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Надёжно сохраняем ваш выбор…"}},
         "uk": {"stringUnit":{"state":"translated","value":"Безпечно зберігаємо ваш вибір…"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"正在安全保存你的选择…"}}
-      }
-    },
-    "See exactly what is sent" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"شاهد بالضبط ما يُرسل"}},
-        "bn": {"stringUnit":{"state":"translated","value":"ঠিক কী পাঠানো হয় তা দেখুন"}},
-        "de": {"stringUnit":{"state":"translated","value":"Genau ansehen, was gesendet wird"}},
-        "es": {"stringUnit":{"state":"translated","value":"Ver exactamente qué se envía"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Voir exactement ce qui est envoyé"}},
-        "hi": {"stringUnit":{"state":"translated","value":"देखें कि ठीक-ठीक क्या भेजा जाता है"}},
-        "it": {"stringUnit":{"state":"translated","value":"Vedi esattamente cosa viene inviato"}},
-        "ja": {"stringUnit":{"state":"translated","value":"送信される内容を詳しく見る"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Не жіберілетінін нақты көру"}},
-        "ko": {"stringUnit":{"state":"translated","value":"전송되는 항목 정확히 보기"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Bekijk precies wat er wordt verstuurd"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਦੇਖੋ ਕਿ ਬਿਲਕੁਲ ਕੀ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Ver exatamente o que é enviado"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Vezi exact ce se trimite"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Что именно отправляется"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Що саме надсилається"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"查看具体发送内容"}}
       }
     },
     "See plans" : {
@@ -445599,27 +449911,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"已停止"}}
       }
     },
-    "Suggested by %@" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"مقترح من %@"}},
-        "bn": {"stringUnit":{"state":"translated","value":"%@-এর পরামর্শ"}},
-        "de": {"stringUnit":{"state":"translated","value":"Vorgeschlagen durch %@"}},
-        "es": {"stringUnit":{"state":"translated","value":"Sugerido por %@"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Suggéré par %@"}},
-        "hi": {"stringUnit":{"state":"translated","value":"%@ का सुझाव"}},
-        "it": {"stringUnit":{"state":"translated","value":"%@ suggerisce"}},
-        "ja": {"stringUnit":{"state":"translated","value":"%@からの提案"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Ұсынған: %@"}},
-        "ko": {"stringUnit":{"state":"translated","value":"%@ 추천"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Voorgesteld door %@"}},
-        "pa": {"stringUnit":{"state":"translated","value":"%@ ਦਾ ਸੁਝਾਅ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Sugerido por %@"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Sugerat de %@"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Предложено: %@"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Запропоновано: %@"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@建议"}}
-      }
-    },
     "This invitation has expired" : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"انتهت صلاحية هذه الدعوة"}},
@@ -445725,27 +450016,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"重试"}}
       }
     },
-    "Turning a type off means %@ won’t see it." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"إيقاف نوع ما يعني أنه لن يظهر لدى %@."}},
-        "bn": {"stringUnit":{"state":"translated","value":"কোনো ধরন বন্ধ করলে %@ সেটি দেখতে পাবে না।"}},
-        "de": {"stringUnit":{"state":"translated","value":"Schaltest du einen Typ aus, sieht %@ ihn nicht."}},
-        "es": {"stringUnit":{"state":"translated","value":"Si desactivas un tipo, %@ no lo verá."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Si vous désactivez un type, %@ ne le verra pas."}},
-        "hi": {"stringUnit":{"state":"translated","value":"किसी प्रकार को बंद करने का मतलब है कि %@ उसे नहीं देख पाएगा।"}},
-        "it": {"stringUnit":{"state":"translated","value":"Se disattivi un tipo, %@ non lo vedrà."}},
-        "ja": {"stringUnit":{"state":"translated","value":"種類をオフにすると、%@はそのデータを見られなくなります。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Түрді өшірсеңіз, %@ оны көрмейді."}},
-        "ko": {"stringUnit":{"state":"translated","value":"유형을 끄면 %@에서 해당 데이터를 볼 수 없습니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Als je een type uitzet, ziet %@ het niet."}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਕਿਸੇ ਕਿਸਮ ਨੂੰ ਬੰਦ ਕਰਨ ਦਾ ਮਤਲਬ ਹੈ ਕਿ %@ ਉਸਨੂੰ ਨਹੀਂ ਦੇਖ ਸਕੇਗਾ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Desativar um tipo significa que %@ não o verá."}},
-        "ro": {"stringUnit":{"state":"translated","value":"Dacă dezactivezi un tip, %@ nu îl va vedea."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Если выключить тип данных, %@ его не увидит."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Якщо вимкнути тип даних, %@ його не бачитиме."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"关闭某个类型后，%@将看不到该数据。"}}
-      }
-    },
     "What %@ gets" : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"ما الذي يصل إلى %@"}},
@@ -445849,27 +450119,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Ваш выбор"}},
         "uk": {"stringUnit":{"state":"translated","value":"Ваш вибір"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"你的选择"}}
-      }
-    },
-    "Your clinic pays for sending a fixed set of data to its own server. You see exactly what before you agree. Other export destinations require your own Health.md access." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"تدفع عيادتك مقابل إرسال مجموعة ثابتة من البيانات إلى خادمها الخاص. سترى بالضبط ما يُرسل قبل أن توافق. وجهات التصدير الأخرى تتطلب وصولك الخاص إلى Health.md."}},
-        "bn": {"stringUnit":{"state":"translated","value":"আপনার ক্লিনিক তাদের নিজস্ব সার্ভারে নির্দিষ্ট কিছু ডেটা পাঠানোর খরচ দেয়। সম্মত হওয়ার আগে আপনি ঠিক কী পাঠানো হবে তা দেখতে পাবেন। অন্য এক্সপোর্ট গন্তব্যের জন্য আপনার নিজস্ব Health.md অ্যাক্সেস প্রয়োজন।"}},
-        "de": {"stringUnit":{"state":"translated","value":"Deine Klinik bezahlt dafür, dass ein fester Satz von Daten an ihren eigenen Server gesendet wird. Du siehst genau, welche, bevor du zustimmst. Andere Exportziele erfordern deinen eigenen Health.md-Zugang."}},
-        "es": {"stringUnit":{"state":"translated","value":"Tu clínica paga el envío de un conjunto fijo de datos a su propio servidor. Ves exactamente qué antes de aceptar. Otros destinos de exportación requieren tu propio acceso a Health.md."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Votre clinique paie l’envoi d’un ensemble fixe de données vers son propre serveur. Vous voyez exactement lesquelles avant d’accepter. Les autres destinations d’exportation nécessitent votre propre accès à Health.md."}},
-        "hi": {"stringUnit":{"state":"translated","value":"आपका क्लिनिक अपने सर्वर पर डेटा का एक तय सेट भेजने का खर्च उठाता है। सहमति देने से पहले आप ठीक-ठीक देखते हैं कि क्या भेजा जाएगा। एक्सपोर्ट की दूसरी जगहों के लिए आपके पास अपना Health.md एक्सेस होना ज़रूरी है।"}},
-        "it": {"stringUnit":{"state":"translated","value":"La tua clinica paga l’invio di un insieme fisso di dati al proprio server. Vedi esattamente quali prima di accettare. Altre destinazioni di esportazione richiedono un tuo accesso a Health.md."}},
-        "ja": {"stringUnit":{"state":"translated","value":"クリニックは、決まったデータをクリニック自身のサーバーに送信する費用を負担します。同意する前に、送信される内容を正確に確認できます。その他のエクスポート先を使うには、ご自身のHealth.mdアクセスが必要です。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Клиникаңыз белгілі бір деректер жиынын өз серверіне жіберу үшін төлейді. Келіспес бұрын не жіберілетінін нақты көресіз. Басқа экспорттау орындары үшін Health.md қолданбасына өз қолжетімділігіңіз қажет."}},
-        "ko": {"stringUnit":{"state":"translated","value":"병원은 정해진 데이터를 병원 자체 서버로 보내는 비용을 부담합니다. 동의하기 전에 정확히 무엇이 전송되는지 확인할 수 있습니다. 다른 내보내기 대상을 사용하려면 본인의 Health.md 이용 권한이 필요합니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Je kliniek betaalt voor het versturen van een vaste set gegevens naar de eigen server. Voordat je akkoord gaat, zie je precies wat. Voor andere exportbestemmingen heb je je eigen Health.md-toegang nodig."}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਕਲੀਨਿਕ ਆਪਣੇ ਸਰਵਰ 'ਤੇ ਡਾਟੇ ਦਾ ਇੱਕ ਤੈਅ ਸੈੱਟ ਭੇਜਣ ਦਾ ਖ਼ਰਚਾ ਦਿੰਦਾ ਹੈ। ਸਹਿਮਤ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਤੁਸੀਂ ਬਿਲਕੁਲ ਦੇਖਦੇ ਹੋ ਕਿ ਕੀ ਭੇਜਿਆ ਜਾਵੇਗਾ। ਹੋਰ ਐਕਸਪੋਰਟ ਟਿਕਾਣਿਆਂ ਲਈ ਤੁਹਾਡੀ ਆਪਣੀ Health.md ਪਹੁੰਚ ਲੋੜੀਂਦੀ ਹੈ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Sua clínica paga pelo envio de um conjunto fixo de dados ao próprio servidor. Você vê exatamente o quê antes de concordar. Outros destinos de exportação exigem seu próprio acesso ao Health.md."}},
-        "ro": {"stringUnit":{"state":"translated","value":"Clinica ta plătește pentru trimiterea unui set fix de date către propriul server. Vezi exact ce se trimite înainte să accepți. Alte destinații de export necesită propriul tău acces Health.md."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Клиника оплачивает отправку фиксированного набора данных на свой сервер. Перед согласием вы видите, что именно отправляется. Для других мест экспорта нужен ваш собственный доступ к Health.md."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Клініка оплачує надсилання фіксованого набору даних на свій сервер. Перед згодою ви бачите, що саме надсилається. Для інших місць експорту потрібен ваш власний доступ до Health.md."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"诊所付费将一组固定数据发送到其自己的服务器。同意前，你会看到具体发送哪些内容。其他导出目标位置需要你自己的 Health.md 访问权限。"}}
       }
     },
     "Your clinic shares a link or QR code. Open it on this iPhone, or type the code here." : {
@@ -446038,168 +450287,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Нет подключения к интернету. Health.md повторит попытку автоматически, когда вы снова будете онлайн."}},
         "uk": {"stringUnit":{"state":"translated","value":"Немає з’єднання з інтернетом. Health.md повторить спробу автоматично, коли ви знову будете онлайн."}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"你已离线。恢复联网后，Health.md 会自动重试。"}}
-      }
-    },
-    "clinic.data.short.heart" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "heart"
-          }
-        },
-        "ar": {"stringUnit":{"state":"translated","value":"القلب"}},
-        "bn": {"stringUnit":{"state":"translated","value":"হৃদ্‌স্পন্দন"}},
-        "de": {"stringUnit":{"state":"translated","value":"Herz"}},
-        "es": {"stringUnit":{"state":"translated","value":"corazón"}},
-        "fr": {"stringUnit":{"state":"translated","value":"cœur"}},
-        "hi": {"stringUnit":{"state":"translated","value":"हृदय"}},
-        "it": {"stringUnit":{"state":"translated","value":"cuore"}},
-        "ja": {"stringUnit":{"state":"translated","value":"心拍"}},
-        "kk": {"stringUnit":{"state":"translated","value":"жүрек"}},
-        "ko": {"stringUnit":{"state":"translated","value":"심박"}},
-        "nl": {"stringUnit":{"state":"translated","value":"hart"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਦਿਲ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"coração"}},
-        "ro": {"stringUnit":{"state":"translated","value":"inimă"}},
-        "ru": {"stringUnit":{"state":"translated","value":"пульс"}},
-        "uk": {"stringUnit":{"state":"translated","value":"пульс"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"心率"}}
-      }
-    },
-    "clinic.data.short.hrv" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV"
-          }
-        },
-        "ar": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "bn": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "de": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "es": {"stringUnit":{"state":"translated","value":"VFC"}},
-        "fr": {"stringUnit":{"state":"translated","value":"VFC"}},
-        "hi": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "it": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "ja": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "kk": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "ko": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "nl": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "pa": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"VFC"}},
-        "ro": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "ru": {"stringUnit":{"state":"translated","value":"ВСР"}},
-        "uk": {"stringUnit":{"state":"translated","value":"HRV"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"HRV"}}
-      }
-    },
-    "clinic.data.short.sleep" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sleep"
-          }
-        },
-        "ar": {"stringUnit":{"state":"translated","value":"النوم"}},
-        "bn": {"stringUnit":{"state":"translated","value":"ঘুম"}},
-        "de": {"stringUnit":{"state":"translated","value":"Schlaf"}},
-        "es": {"stringUnit":{"state":"translated","value":"sueño"}},
-        "fr": {"stringUnit":{"state":"translated","value":"sommeil"}},
-        "hi": {"stringUnit":{"state":"translated","value":"नींद"}},
-        "it": {"stringUnit":{"state":"translated","value":"sonno"}},
-        "ja": {"stringUnit":{"state":"translated","value":"睡眠"}},
-        "kk": {"stringUnit":{"state":"translated","value":"ұйқы"}},
-        "ko": {"stringUnit":{"state":"translated","value":"수면"}},
-        "nl": {"stringUnit":{"state":"translated","value":"slaap"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਨੀਂਦ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"sono"}},
-        "ro": {"stringUnit":{"state":"translated","value":"somn"}},
-        "ru": {"stringUnit":{"state":"translated","value":"сон"}},
-        "uk": {"stringUnit":{"state":"translated","value":"сон"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"睡眠"}}
-      }
-    },
-    "clinic.data.short.steps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "steps"
-          }
-        },
-        "ar": {"stringUnit":{"state":"translated","value":"الخطوات"}},
-        "bn": {"stringUnit":{"state":"translated","value":"পদক্ষেপ"}},
-        "de": {"stringUnit":{"state":"translated","value":"Schritte"}},
-        "es": {"stringUnit":{"state":"translated","value":"pasos"}},
-        "fr": {"stringUnit":{"state":"translated","value":"pas"}},
-        "hi": {"stringUnit":{"state":"translated","value":"कदम"}},
-        "it": {"stringUnit":{"state":"translated","value":"passi"}},
-        "ja": {"stringUnit":{"state":"translated","value":"歩数"}},
-        "kk": {"stringUnit":{"state":"translated","value":"қадамдар"}},
-        "ko": {"stringUnit":{"state":"translated","value":"걸음 수"}},
-        "nl": {"stringUnit":{"state":"translated","value":"stappen"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਕਦਮ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"passos"}},
-        "ro": {"stringUnit":{"state":"translated","value":"pași"}},
-        "ru": {"stringUnit":{"state":"translated","value":"шаги"}},
-        "uk": {"stringUnit":{"state":"translated","value":"кроки"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"步数"}}
-      }
-    },
-    "clinic.data.short.weight" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "weight"
-          }
-        },
-        "ar": {"stringUnit":{"state":"translated","value":"الوزن"}},
-        "bn": {"stringUnit":{"state":"translated","value":"ওজন"}},
-        "de": {"stringUnit":{"state":"translated","value":"Gewicht"}},
-        "es": {"stringUnit":{"state":"translated","value":"peso"}},
-        "fr": {"stringUnit":{"state":"translated","value":"poids"}},
-        "hi": {"stringUnit":{"state":"translated","value":"वज़न"}},
-        "it": {"stringUnit":{"state":"translated","value":"peso"}},
-        "ja": {"stringUnit":{"state":"translated","value":"体重"}},
-        "kk": {"stringUnit":{"state":"translated","value":"салмақ"}},
-        "ko": {"stringUnit":{"state":"translated","value":"체중"}},
-        "nl": {"stringUnit":{"state":"translated","value":"gewicht"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਭਾਰ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"peso"}},
-        "ro": {"stringUnit":{"state":"translated","value":"greutate"}},
-        "ru": {"stringUnit":{"state":"translated","value":"вес"}},
-        "uk": {"stringUnit":{"state":"translated","value":"вага"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"体重"}}
-      }
-    },
-    "clinic.data.short.workouts" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "workouts"
-          }
-        },
-        "ar": {"stringUnit":{"state":"translated","value":"التمارين"}},
-        "bn": {"stringUnit":{"state":"translated","value":"ওয়ার্কআউট"}},
-        "de": {"stringUnit":{"state":"translated","value":"Trainings"}},
-        "es": {"stringUnit":{"state":"translated","value":"entrenamientos"}},
-        "fr": {"stringUnit":{"state":"translated","value":"entraînements"}},
-        "hi": {"stringUnit":{"state":"translated","value":"वर्कआउट"}},
-        "it": {"stringUnit":{"state":"translated","value":"allenamenti"}},
-        "ja": {"stringUnit":{"state":"translated","value":"ワークアウト"}},
-        "kk": {"stringUnit":{"state":"translated","value":"жаттығулар"}},
-        "ko": {"stringUnit":{"state":"translated","value":"운동"}},
-        "nl": {"stringUnit":{"state":"translated","value":"trainingen"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਕਸਰਤਾਂ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"treinos"}},
-        "ro": {"stringUnit":{"state":"translated","value":"antrenamente"}},
-        "ru": {"stringUnit":{"state":"translated","value":"тренировки"}},
-        "uk": {"stringUnit":{"state":"translated","value":"тренування"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"体能训练"}}
       }
     },
     "your clinic" : {

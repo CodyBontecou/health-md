@@ -261,6 +261,11 @@ struct GlassClinicJoinFlow: View {
                         systemImage: "exclamationmark.triangle", tone: .warning)
                 .accessibilityIdentifier("clinic.join.review.noPolicy")
         }
+        // Last on the page, after the consent sentence, so nobody agrees without passing it.
+        Button(String(localized: "Agree and send these")) { agree(preview) }
+            .buttonStyle(GlassPrimaryButtonStyle())
+            .disabled(preview.policy == nil || types.isEmpty)
+            .accessibilityIdentifier("clinic.join.agree")
     }
 
     @ViewBuilder private func permission(_ choice: ClinicDataChoice) -> some View {
@@ -296,11 +301,6 @@ struct GlassClinicJoinFlow: View {
     @ViewBuilder private var actions: some View {
         VStack(spacing: 10) {
             switch phase {
-            case .review(let preview), .reviewAgain(let preview):
-                Button(String(localized: "Agree and send these")) { agree(preview) }
-                    .buttonStyle(GlassPrimaryButtonStyle())
-                    .disabled(preview.policy == nil || types.isEmpty)
-                    .accessibilityIdentifier("clinic.join.agree")
             case .permission(let policy, let choice, let name):
                 Button(String(localized: "Continue to Apple Health")) { requestHealth(policy, choice, name: name) }
                     .buttonStyle(GlassPrimaryButtonStyle())
@@ -330,7 +330,7 @@ struct GlassClinicJoinFlow: View {
                 }
             case .expired, .used, .alreadyConnected:
                 doneButton(secondary: false)
-            case .opening, .connecting:
+            case .opening, .connecting, .review, .reviewAgain:
                 EmptyView()
             }
         }

@@ -111,14 +111,14 @@ struct GlassClinicAccessScreen: View {
             GlassBanner(title: String(localized: "\(name) must update its setup. Daily sending is paused."),
                         systemImage: "exclamationmark.triangle", tone: .warning)
                 .accessibilityIdentifier("clinic.access.noPolicy")
-        } else if !status.sharingAuthorized {
-            GlassBanner(title: String(localized: "Sharing is off. \(name) gets nothing until you turn it back on."),
-                        systemImage: "pause.circle", tone: .warning)
-                .accessibilityIdentifier("clinic.access.sharingOff")
         } else if status.choice?.types.isEmpty != false {
             GlassBanner(title: String(localized: "Nothing is on, so nothing is sent to \(name)."),
                         systemImage: "pause.circle", tone: .warning)
                 .accessibilityIdentifier("clinic.access.nothingChosen")
+        } else if !status.sharingAuthorized {
+            GlassBanner(title: String(localized: "Sharing is off. \(name) gets nothing until you turn it back on."),
+                        systemImage: "pause.circle", tone: .warning)
+                .accessibilityIdentifier("clinic.access.sharingOff")
         } else if let since = status.noDataSince {
             noDataNotice(name, since: since)
         }

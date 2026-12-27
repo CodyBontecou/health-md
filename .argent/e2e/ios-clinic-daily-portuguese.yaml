@@ -20,14 +20,16 @@ steps:
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=uitest-ok-editable-000000000000000000", bundleId: com.codybontecou.obsidianhealth }
   - await: { visible: { id: clinic.join.review, text: Enviar seus dados de saúde para Example Clinic todos os dias }, timeout: 10000 }
-  - assert: { visible: { text: O que Example Clinic recebe } }
-  - assert: { visible: { id: clinic.join.review.row.2, text: 'Para, intake.clinic.example' } }
-  - assert: { visible: { id: clinic.join.review.row.3, text: { matches: 'Grátis, pago por Example Clinic' } } }
+  - assert: { visible: { text: Você escolhe o que enviar. Example Clinic pediu estes para começar. } }
+  - scroll-to: { target: { id: clinic.join.review.consent } }
+  - assert: { visible: { id: clinic.join.review.row.1, text: 'Para, intake.clinic.example' } }
+  - assert: { visible: { id: clinic.join.review.row.2, text: { matches: 'Grátis, pago por Example Clinic' } } }
   - assert: { visible: { id: clinic.join.review.consent, text: { matches: '^Ao concordar, você consente' } } }
 
   - echo: Agree, Apple Health, joined. Expect pt-BR on every step
-  - tap: { id: clinic.join.agree, text: Concordar e continuar }
-  - await: { visible: { id: clinic.join.permission, text: Permita que o Health.md leia estes 5 tipos }, timeout: 10000 }
+  - scroll-to: { target: { id: clinic.join.agree } }
+  - tap: { id: clinic.join.agree, text: Concordar e enviar estes }
+  - await: { visible: { id: clinic.join.permission, text: Permita que o Health.md leia o que você escolheu }, timeout: 10000 }
   - tap: { id: clinic.join.continueHealth }
   - await: { visible: { id: clinic.join.joined, text: Você está conectado a Example Clinic }, timeout: 10000 }
   - assert: { visible: { id: clinic.join.joined.subtitle, text: { matches: '^Primeiro envio: ' } } }

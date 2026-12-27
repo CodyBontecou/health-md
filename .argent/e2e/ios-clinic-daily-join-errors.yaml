@@ -51,7 +51,19 @@ steps:
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=uitest-nopolicy-00000000000000000000", bundleId: com.codybontecou.obsidianhealth }
   - await: { visible: { id: clinic.join.review.noPolicy }, timeout: 10000 }
+  - scroll-to: { target: { id: clinic.join.agree } }
   - assert: { visible: { id: clinic.join.agree, disabled: true } }
+  - tap: { id: clinic.join.notNow }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+
+  - echo: The clinic's own server keeps the request and does not answer. Expect Can't read what it asks for; Try again reads it
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-ok-serverdown-0000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.requestUnavailable }, timeout: 10000 }
+  - tap: { id: clinic.join.retry }
+  - await: { visible: { id: clinic.join.review }, timeout: 10000 }
+  - scroll-to: { target: { id: clinic.join.review.row.3 } }
+  - assert: { visible: { id: clinic.join.review.row.3, text: 'Your choices go to, api.clinic.example' } }
   - tap: { id: clinic.join.notNow }
   - await: { hidden: { id: clinic.join }, timeout: 8000 }
 
@@ -70,6 +82,7 @@ steps:
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=uitest-pending-000000000000000000000", bundleId: com.codybontecou.obsidianhealth }
   - await: { visible: { id: clinic.join.review }, timeout: 10000 }
+  - scroll-to: { target: { id: clinic.join.agree } }
   - tap: { id: clinic.join.agree }
   - await: { visible: { id: clinic.join.pending, text: Almost connected }, timeout: 10000 }
   - tap: { id: clinic.join.retry }
