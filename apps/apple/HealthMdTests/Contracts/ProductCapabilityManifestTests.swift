@@ -32,6 +32,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
             Self.ids(with: .planned, in: states),
             [
                 "account.clinic-sync-requests",
+                "account.clinic-invitation-links", "account.clinic-signed-policy", "account.clinic-daily-connection",
                 "export.scheduled-receiver-coverage",
                 "core.shared-rust-profile-engine",
                 "setup.share-portable-configuration", "destination.google-drive",
@@ -173,7 +174,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         sharedCapabilities
             .union(appleCapabilities)
             .union(androidCapabilities)
-            .union(["source.private-platform-database", "apple.ads-purchase-attribution", "core.shared-rust-profile-engine", "setup.share-portable-configuration", "destination.google-drive", "account.clinic-sync-requests", "account.clinic-background-refresh", "export.scheduled-receiver-coverage", "automation.watch-direct-api-sync"])
+            .union(["source.private-platform-database", "apple.ads-purchase-attribution", "core.shared-rust-profile-engine", "setup.share-portable-configuration", "destination.google-drive", "account.clinic-sync-requests", "export.scheduled-receiver-coverage", "automation.watch-direct-api-sync", "account.clinic-invitation-links", "account.clinic-signed-policy", "account.clinic-daily-connection", "account.clinic-background-refresh"])
     }
 
     private enum ManifestError: Error {

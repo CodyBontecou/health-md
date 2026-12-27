@@ -11,6 +11,7 @@ function setup() {
   const privateKey = keys.privateKey.export({ type:'pkcs8', format:'pem' });
   const service = new LicensingService({databasePath:':memory:',privateKey,keyID:'test',issuer:'https://licensing.healthmd.example',now:()=>1000000});
   const clinic = service.provisionClinic({name:'Fictional clinic',endpoint:'https://intake.clinic.example/upload',paidThroughMilliseconds:2000000});
+  service.setPolicy(clinic.adminToken,{data:['steps'],sendAt:'07:00',patientMayChange:false,refreshRequests:false,locale:'en'});
   return {service,clinic,privateKey};
 }
 
@@ -87,6 +88,7 @@ test('redemption and revocation survive restart without resurrecting access',()=
   let service=new LicensingService(options);
   try {
     const clinic=service.provisionClinic({name:'Fictional clinic',endpoint:'https://clinic.example/upload',paidThroughMilliseconds:2000000});
+    service.setPolicy(clinic.adminToken,{data:['steps'],sendAt:'07:00',patientMayChange:false,refreshRequests:false,locale:'en'});
     const {invitationCode}=service.createInvitation(clinic.adminToken);
     const result=service.redeem({invitationCode,installationID:'fictional-installation',enrollmentSecret:'s'.repeat(43)});
     service.close();service=new LicensingService(options);

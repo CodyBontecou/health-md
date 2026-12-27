@@ -6,12 +6,34 @@ import kotlinx.coroutines.flow.StateFlow
 interface EntitlementRepository {
     val isUnlocked: StateFlow<Boolean>
 
+    /** The person's own purchase or included access only; never clinic-paid (plan cards, purchase UI). */
+    val personalUnlocked: StateFlow<Boolean> get() = isUnlocked
+
     /** App navigation can be sponsored without granting arbitrary export access. */
     val canEnterApp: StateFlow<Boolean> get() = isUnlocked
     val sponsoredEndpoint: StateFlow<String?> get() = NO_CLINIC_ENDPOINT
     suspend fun clinicUploadAuthorization(endpoint: String): String? = null
 
-    /** Call with the frozen destination. Generic verifyAccess remains personal-only. */
+    /**
+     * Whether a send is clinic-bound (fix spec S1): the clinic-managed profile, or an endpoint that
+     * matches the clinic grant's endpoint (normalized scheme, host, port and path), also while the
+     * grant has expired. Such a send never falls back to personal access.
+     */
+    fun isClinicBound(profileId: String?, endpoint: String?): Boolean = false
+
+    /**
+     * A clinic-bound send needs an active verified grant, recorded consent and sharing on,
+     * whatever the person has purchased. Renews the grant first unless [refresh] is false.
+     */
+    suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean = true): Boolean = false
+
+    /**
+     * The policy's data types for a clinic-bound send to [endpoint] (S4), or null when there is no
+     * revision-2 policy to limit it to.
+     */
+    fun clinicPolicyTypes(endpoint: String?): Set<com.healthmd.domain.billing.ClinicDataType>? = null
+
+    /** Call with the frozen destination. Clinic-bound endpoints never use personal access. */
     suspend fun verifyExportAccess(target: com.healthmd.domain.model.ExportTarget, endpoint: String?): Boolean = verifyAccess()
 
     /** Only permanent access may be persisted as the legacy isPurchased flag. */

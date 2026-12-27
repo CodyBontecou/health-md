@@ -284,6 +284,26 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             ?.let { slot -> Instant.ofEpochMilli(slot).atZone(refreshZone).toLocalDate() }
         val hasCompletedDayWork = refreshDate == null || dates.any { it != refreshDate }
         entitlementRepository.refresh()
+        // A clinic-bound profile runs only with the clinic's grant, consent and sharing (S1/S8);
+        // otherwise it is paused here, before any capture or network request.
+        val clinicEndpoint = settings.apiEndpointUrl.takeIf { profile.target == ExportTarget.API_ENDPOINT }
+        if (entitlementRepository.isClinicBound(profile.id, clinicEndpoint) &&
+            !entitlementRepository.verifyClinicBoundSend(clinicEndpoint)) {
+            recordHistory(
+                profile = profile,
+                dates = dates,
+                result = ExportResult(
+                    successCount = 0,
+                    totalCount = dates.size,
+                    failedDateDetails = dates.map { FailedDateDetail(it, ExportFailureReason.ACCESS_DENIED) },
+                ),
+                failureReason = ExportFailureReason.ACCESS_DENIED,
+                warning = "clinic_sharing_required",
+                operationId = operationId(profileId, due),
+            )
+            entryStore.updateForGeneration(profileId, entry.recoveryGeneration) { it.copy(isEnabled = false) }
+            return Result.failure()
+        }
         val isPurchased = distributionPolicy.fullAccessIncluded ||
             entitlementRepository.verifyExportAccess(profile.target, settings.apiEndpointUrl.takeIf { settings.exportMode == com.healthmd.rawexport.ExportMode.COMPATIBILITY })
         if (!isPurchased) {

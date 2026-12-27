@@ -117,4 +117,11 @@
     <string name="clinic_connection_notify_failed_body">Open Health.md to try again.</string>
     <string name="clinic_connection_notify_ended_title">%1$s ended your access</string>
     <string name="clinic_connection_notify_ended_body">Nothing more is sent. Open Health.md to see your plan.</string>
+    <!-- Review fixes 2026-12-27: one clinic at a time (S9), a policy changed before agreeing (S5),
+         refresh requests the policy doesn't allow (S6), generic lock-screen text (S11). -->
+    <string name="clinic_connection_leave_first_title">Leave %1$s first</string>
+    <string name="clinic_connection_leave_first_body">You\'re connected to %1$s. To join another clinic, disconnect from %1$s in Clinic access first. Nothing was shared.</string>
+    <string name="clinic_connection_policy_changed">%1$s changed what it asks for. Review it again before agreeing.</string>
+    <string name="clinic_connection_refresh_not_allowed">This clinic doesn\'t use refresh requests.</string>
+    <string name="clinic_connection_notify_public_body">Open Health.md for details.</string>
 </resources>

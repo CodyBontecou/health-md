@@ -39,4 +39,17 @@ class ClinicGrantVerifier(
             ClinicExportDecision.ALLOWED_CLINIC_DESTINATION)
         grant
     }.getOrNull()
+
+    /**
+     * The signed grant's claims without the validity window: a grant that has expired (or whose
+     * clock check fails) still names the clinic endpoint it was issued for. Used only to recognise
+     * clinic-bound sends so they are refused, never to authorize one (fix spec S1).
+     */
+    fun signedEndpoint(token: String, installationID: String): String? = runCatching {
+        require(installationID.isNotEmpty())
+        val payload = ClinicSignedEnvelope.payload(token, "v1", keys)
+        val c = json.decodeFromString<Claims>(payload.toString(Charsets.UTF_8))
+        require(c.issuer == issuer && c.audience == audience && c.installationID == installationID)
+        requireNotNull(ClinicExportAuthorization.canonicalClinicEndpoint(c.endpoint))
+    }.getOrNull()
 }

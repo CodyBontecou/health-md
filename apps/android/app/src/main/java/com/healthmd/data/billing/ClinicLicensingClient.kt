@@ -13,6 +13,10 @@ import java.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -60,15 +64,23 @@ data class ClinicPreviewReply(
 /**
  * [inactive] marks a definitive licensing denial (clears recovery proof); [denial] names it:
  * `invitation_used`, `invitation_unavailable`, `sponsorship_inactive` or `unauthorized`.
+ * `policy_changed` (409) is not inactive: nothing was created, and [policy] is the clinic's current
+ * signed policy, display-only like a preview's.
  */
-class ClinicLicensingException(val inactive: Boolean, val denial: String? = null) : Exception(
+class ClinicLicensingException(
+    val inactive: Boolean,
+    val denial: String? = null,
+    val policy: String? = null,
+) : Exception(
     denial ?: if (inactive) "sponsorship_inactive" else "licensing_unavailable",
 )
 
 interface ClinicLicensingAPI {
     /** Display-only invitation preview; never redeems. */
     suspend fun preview(code: String): ClinicPreviewReply = throw ClinicLicensingException(false)
-    suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply
+    /** [expectedPolicyVersion]: the policy the patient reviewed (revision 2); a change answers `policy_changed`. */
+    suspend fun redeem(code: String, installationID: String, enrollmentSecret: String,
+        expectedPolicyVersion: Int? = null): ClinicLicensingReply
     suspend fun refresh(token: String, installationID: String): ClinicLicensingReply
     suspend fun disconnect(token: String, installationID: String)
 }
@@ -88,8 +100,15 @@ class ClinicLicensingClient internal constructor(
         return json.decodeFromString(post("v2/invitations/preview", mapOf("invitationCode" to code)))
     }
 
-    override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply =
-        json.decodeFromString(post("v2/invitations/redeem", mapOf("invitationCode" to code, "installationID" to installationID, "enrollmentSecret" to enrollmentSecret)))
+    override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String,
+        expectedPolicyVersion: Int?): ClinicLicensingReply {
+        require(expectedPolicyVersion == null || expectedPolicyVersion >= 1)
+        val body = buildJsonObject {
+            put("invitationCode", code); put("installationID", installationID); put("enrollmentSecret", enrollmentSecret)
+            expectedPolicyVersion?.let { put("expectedPolicyVersion", it) }
+        }
+        return json.decodeFromString(post("v2/invitations/redeem", body))
+    }
 
     override suspend fun refresh(token: String, installationID: String): ClinicLicensingReply =
         json.decodeFromString(post("v1/sponsorship/refresh", mapOf("refreshToken" to token, "installationID" to installationID)))
@@ -98,10 +117,13 @@ class ClinicLicensingClient internal constructor(
         post("v1/sponsorship/disconnect", mapOf("refreshToken" to token, "installationID" to installationID))
     }
 
-    private suspend fun post(path: String, body: Map<String, String>): String {
+    private suspend fun post(path: String, body: Map<String, String>): String =
+        post(path, JsonObject(body.mapValues { JsonPrimitive(it.value) }))
+
+    private suspend fun post(path: String, body: JsonObject): String {
         val request = Request.Builder().url(configuration.baseURL + path)
             .header("Accept", "application/json").header("Cache-Control", "no-store")
-            .post(json.encodeToString(body).toRequestBody("application/json".toMediaType())).build()
+            .post(body.toString().toRequestBody("application/json".toMediaType())).build()
         try {
             // Async cancellation bounds UI wait even if system DNS cannot be interrupted.
             return withTimeout(requestTimeoutMilliseconds) {
@@ -128,6 +150,9 @@ class ClinicLicensingClient internal constructor(
                                     }
                                     val text = output.toByteArray().toString(Charsets.UTF_8)
                                     val denial = runCatching { json.decodeFromString<Map<String, String>>(text) }.getOrNull()
+                                    // 409 policy_changed carries the current policy (exactly two fields).
+                                    if (it.code == 409 && denial?.get("error") == "policy_changed" && denial.keys == setOf("error", "policy"))
+                                        throw ClinicLicensingException(false, "policy_changed", denial.getValue("policy"))
                                     val code = denial?.takeIf { value -> value.size == 1 }?.get("error")
                                     if ((it.code == 401 && code == "unauthorized") ||
                                         (it.code == 403 && code in setOf("invitation_used", "invitation_unavailable", "sponsorship_inactive")))

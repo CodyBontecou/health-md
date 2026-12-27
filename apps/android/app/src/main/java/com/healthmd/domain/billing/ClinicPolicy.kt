@@ -39,6 +39,9 @@ data class ClinicPolicy(
     /** Optional https link back to the clinic, for "Back to <clinic>" after joining. */
     val returnURL: String? = null,
 ) {
+    /** The consent digest of this policy's content ([ClinicPolicyDigest]). */
+    val digest: String get() = ClinicPolicyDigest.of(this)
+
     val sendAtHour: Int get() = sendAt.substring(0, 2).toInt()
     val sendAtMinute: Int get() = sendAt.substring(3, 5).toInt()
 
@@ -129,6 +132,26 @@ data class ClinicManagedChoices(
 
     fun effectiveSendAt(policy: ClinicPolicy): String =
         sendAt?.takeIf { policy.patientMayChange && ClinicPolicy.SEND_AT.matches(it) } ?: policy.sendAt
+}
+
+/**
+ * Consent digest of a policy's content (daily-connection contract, "Redeem";
+ * packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json): SHA-256 hex of the UTF-8
+ * canonical JSON `{"data":[ids sorted],"patientMayChange":bool,"refreshRequests":bool,"sendAt":"HH:MM"}`,
+ * keys sorted, no whitespace. `locale` and `returnURL` are not part of it.
+ */
+object ClinicPolicyDigest {
+    fun canonical(data: Collection<String>, patientMayChange: Boolean, refreshRequests: Boolean, sendAt: String): String {
+        val ids = data.sorted().joinToString(",") { JsonPrimitive(it).toString() }
+        return "{\"data\":[$ids],\"patientMayChange\":$patientMayChange,\"refreshRequests\":$refreshRequests," +
+            "\"sendAt\":${JsonPrimitive(sendAt)}}"
+    }
+
+    fun of(policy: ClinicPolicy): String = sha256Hex(canonical(policy.data.map { it.wireValue }, policy.patientMayChange,
+        policy.refreshRequests, policy.sendAt))
+
+    fun sha256Hex(text: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(text.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 }
 
 /** Contract table "Data types", Android column: the export metric ids each type selects. */

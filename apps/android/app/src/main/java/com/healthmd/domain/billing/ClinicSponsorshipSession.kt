@@ -36,6 +36,11 @@ data class ClinicSponsorshipRecord(
     val ended: ClinicEndedNotice? = null,
     /** Clinic-paid app access after the clinic ended it; never set when the patient disconnects. */
     val grace: ClinicGrace? = null,
+    /**
+     * The service sent a signed policy for this membership (a revision-2 clinic), even if it did
+     * not verify. Such a clinic never gets the v1 "Use clinic destination" profile (fix spec S3).
+     */
+    val policyIssued: Boolean = false,
 )
 
 @Serializable
@@ -60,7 +65,18 @@ data class ClinicGrace(val clinicName: String, val learnedAtMilliseconds: Long, 
 }
 
 @Serializable
-data class ClinicPendingEnrollment(val invitationCode: String, val enrollmentSecret: String)
+data class ClinicPendingEnrollment(
+    val invitationCode: String,
+    val enrollmentSecret: String,
+    /** The `policyVersion` the patient reviewed; sent with every redeem of this enrollment (S5). */
+    val expectedPolicyVersion: Int? = null,
+)
+
+/** Joining a second clinic while a member of one (fix spec S9): "Leave <clinic> first". */
+class ClinicAlreadyConnectedException(val clinicName: String?) : IllegalStateException("already_connected")
+
+/** The policy changed between what the patient reviewed and what applies now (fix spec S5). */
+class ClinicPolicyChangedException : IllegalStateException("policy_changed")
 
 interface ClinicSponsorshipStorage {
     /** Failure must throw; corrupt/unavailable storage must never silently create a new identity. */
@@ -118,11 +134,23 @@ class ClinicSponsorshipSession(
         if (record.ended != null) replace(record.copy(ended = null))
     }
 
-    fun beginEnrollment(code: String): ClinicPendingEnrollment {
+    /** The endpoint the stored grant names, even once expired; recognises clinic-bound sends (S1). */
+    fun clinicEndpoint(): String? = record.grantToken?.let { verifier.signedEndpoint(it, installationID) }
+
+    val policyIssued: Boolean get() = record.policyIssued
+
+    fun beginEnrollment(code: String, expectedPolicyVersion: Int? = null): ClinicPendingEnrollment {
         require(code.matches(Regex("[A-Za-z0-9_-]{32,128}")))
-        record.pendingEnrollment?.let { require(it.invitationCode == code); return it }
+        // One clinic at a time: never redeem a second invitation over a membership (S9).
+        if (record.refreshToken != null) throw ClinicAlreadyConnectedException(record.clinicName)
+        record.pendingEnrollment?.let {
+            require(it.invitationCode == code)
+            if (expectedPolicyVersion == null || it.expectedPolicyVersion == expectedPolicyVersion) return it
+            return it.copy(expectedPolicyVersion = expectedPolicyVersion).also { updated -> replace(record.copy(pendingEnrollment = updated)) }
+        }
         val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val pending = ClinicPendingEnrollment(code, Base64.getUrlEncoder().withoutPadding().encodeToString(bytes))
+        val pending = ClinicPendingEnrollment(code, Base64.getUrlEncoder().withoutPadding().encodeToString(bytes),
+            expectedPolicyVersion)
         replace(record.copy(pendingEnrollment = pending))
         return pending
     }
@@ -164,25 +192,34 @@ class ClinicSponsorshipSession(
         val credential = refreshToken ?: record.refreshToken
         require(credential != null && credential.matches(Regex("[A-Za-z0-9_-]{32,128}")))
         val old = grant()
-        val sameBinding = old != null && binding(old) == binding(verified)
-        val retainedConsent = record.consentBinding.takeIf { sameBinding }
         // A new policy applies only once it verifies against the new grant; otherwise the last
         // applied one stays while it still matches. Anything else means "no policy".
         val policy = listOfNotNull(policyToken, record.policyToken)
             .firstOrNull { token -> policyVerifier?.verify(token, verified) != null }
-        // Same clinic, destination, policy version and endpoint: the same policy content.
+        // Same clinic, destination, policy version, endpoint and policy content (digest, S5).
+        val sameBinding = old != null && binding(old) == binding(verified, policy)
+        val retainedConsent = record.consentBinding.takeIf { sameBinding }
         val retainedChoices = sameBinding
         replace(record.copy(grantToken = grantToken, refreshToken = credential,
             clinicName = clinicName, consentBinding = retainedConsent, policyToken = policy,
             patientDisabledTypes = if (retainedChoices) record.patientDisabledTypes else emptyList(),
             patientSendAt = if (retainedChoices) record.patientSendAt else null,
             backgroundRefresh = false, ended = null, grace = null,
+            policyIssued = record.policyIssued || policyToken != null,
             pendingEnrollment = if (completingEnrollmentSecret != null) null else record.pendingEnrollment,
             uploadAuthorization = record.uploadAuthorization.takeIf { old != null && binding(old) == binding(verified) }))
     }
 
-    fun setSharingAuthorized(authorized: Boolean) {
-        val binding = if (authorized) binding(requireNotNull(grant()) { "sponsorship_inactive" }) else null
+    /**
+     * Records (or withdraws) consent. [expectedPolicyDigest] is the digest of the policy the
+     * patient was shown: consent is refused when the applied policy differs (S5).
+     */
+    fun setSharingAuthorized(authorized: Boolean, expectedPolicyDigest: String? = null) {
+        val binding = if (authorized) {
+            val grant = requireNotNull(grant()) { "sponsorship_inactive" }
+            if (expectedPolicyDigest != null && policy(grant)?.digest != expectedPolicyDigest) throw ClinicPolicyChangedException()
+            binding(grant)
+        } else null
         replace(record.copy(consentBinding = binding))
     }
 
@@ -210,7 +247,15 @@ class ClinicSponsorshipSession(
         highestObservedMilliseconds = record.highestObservedMilliseconds,
         managedProfileId = record.managedProfileId, ended = ended, grace = grace))
 
-    private fun binding(grant: ClinicExportGrant): String = json.encodeToString(listOf(
-        grant.clinicID, grant.destinationID, grant.policyVersion.toString(),
-        requireNotNull(ClinicExportAuthorization.canonicalClinicEndpoint(grant.endpoint))))
+    /**
+     * Consent binding: clinic, destination, policy version and endpoint (v1), plus the policy
+     * content digest when a revision-2 policy applies, so a same-version content change needs a
+     * new consent (S5). Without a policy the v1 form is unchanged, so v1 consents stay valid.
+     */
+    private fun binding(grant: ClinicExportGrant, policyToken: String? = record.policyToken): String {
+        val v1 = listOf(grant.clinicID, grant.destinationID, grant.policyVersion.toString(),
+            requireNotNull(ClinicExportAuthorization.canonicalClinicEndpoint(grant.endpoint)))
+        val digest = policyToken?.let { policyVerifier?.verify(it, grant) }?.digest
+        return json.encodeToString(if (digest == null) v1 else v1 + digest)
+    }
 }

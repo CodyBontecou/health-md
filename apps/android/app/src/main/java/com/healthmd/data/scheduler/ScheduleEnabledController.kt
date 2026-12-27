@@ -75,6 +75,17 @@ class ScheduleEnabledController @Inject constructor(
         if (enabled && profileRepository.isSharedSetupV2Blocked(profileId)) {
             return ScheduleEnabledResult.Rejected(REASON_PROFILE_REBIND_REQUIRED)
         }
+        // The clinic lock holds below the UI (fix spec S8): the managed clinic profile, or any
+        // profile aimed at the clinic endpoint, turns on only with the clinic's grant, consent
+        // and sharing. Turning it off is always allowed.
+        if (enabled) {
+            val endpoint = profileRepository.getProfiles().firstOrNull { it.id == profileId }
+                ?.takeIf { it.target == ExportTarget.API_ENDPOINT }?.apiEndpointUrl
+            if (entitlementRepository.isClinicBound(profileId, endpoint) &&
+                !entitlementRepository.verifyClinicBoundSend(endpoint, refresh = false)) {
+                return ScheduleEnabledResult.Rejected(REASON_CLINIC_SHARING_REQUIRED)
+            }
+        }
         // Same calls as ProfileSchedulesViewModel.setEnabled; reconcile arms or cancels runtime.
         if (!entryStore.update(profileId) { it.copy(isEnabled = enabled) }) {
             return ScheduleEnabledResult.Rejected(REASON_NOT_CONFIGURED)
@@ -94,6 +105,12 @@ class ScheduleEnabledController @Inject constructor(
             sponsoredEndpoint != null &&
             ClinicExportAuthorization.canonicalClinicEndpoint(settings.apiEndpointUrl) ==
             ClinicExportAuthorization.canonicalClinicEndpoint(sponsoredEndpoint)
+        // A legacy schedule aimed at the clinic endpoint follows the clinic only (S1/S8).
+        val clinicBound = settings.scheduledExportTarget == ExportTarget.API_ENDPOINT &&
+            entitlementRepository.isClinicBound(null, settings.apiEndpointUrl)
+        if (enabled && clinicBound && !entitlementRepository.verifyClinicBoundSend(settings.apiEndpointUrl, refresh = false)) {
+            return ScheduleEnabledResult.Rejected(REASON_CLINIC_SHARING_REQUIRED)
+        }
         // The UI shows the switch off unless access is held, whatever the stored flag says.
         val effectivelyEnabled = settings.scheduleEnabled && (purchased || clinicAllowed)
         if (enabled) {
@@ -141,5 +158,6 @@ class ScheduleEnabledController @Inject constructor(
         const val REASON_NOT_CONFIGURED = "schedule_not_configured"
         const val REASON_UPGRADE_REQUIRED = "upgrade_required"
         const val REASON_DESTINATION_NOT_CONFIGURED = "destination_not_configured"
+        const val REASON_CLINIC_SHARING_REQUIRED = "clinic_sharing_required"
     }
 }

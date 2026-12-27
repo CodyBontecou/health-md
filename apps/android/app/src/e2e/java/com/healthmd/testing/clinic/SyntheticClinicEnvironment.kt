@@ -63,12 +63,19 @@ class SyntheticClinicEnvironment @Inject constructor(
     var exportFails: Boolean
         get() = preferences.getBoolean("exportFails", false)
         set(value) { preferences.edit().putBoolean("exportFails", value).commit() }
+    /**
+     * How many times the clinic changed its policy (QA op `policy`): each change raises
+     * `policyVersion` and adds Weight, as a clinic admin saving a new policy would.
+     */
+    var policyRevision: Int
+        get() = preferences.getInt("policyRevision", 0)
+        set(value) { preferences.edit().putInt("policyRevision", value).commit() }
     private var scenario: String
         get() = preferences.getString("scenario", SyntheticClinicCodes.EDITABLE).orEmpty()
         set(value) { preferences.edit().putString("scenario", value).commit() }
 
     fun resetFlags() {
-        offline = false; denyRefresh = false; exportFails = false
+        offline = false; denyRefresh = false; exportFails = false; policyRevision = 0
         preferences.edit().remove("offlineCodeFailed").commit()
     }
 
@@ -87,7 +94,8 @@ class SyntheticClinicEnvironment @Inject constructor(
             }
         }
 
-        override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply {
+        override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String,
+            expectedPolicyVersion: Int?): ClinicLicensingReply {
             delay(400)
             val kind = SyntheticClinicCodes.kind(code)
             // An e2eoffline code loses its first redeem (licensing unreachable); the retry works.
@@ -101,7 +109,11 @@ class SyntheticClinicEnvironment @Inject constructor(
                     throw ClinicLicensingException(true, "invitation_unavailable")
                 else -> Unit
             }
-            scenario = if (kind == SyntheticClinicCodes.OFFLINE) SyntheticClinicCodes.EDITABLE else kind
+            val redeemed = if (kind == SyntheticClinicCodes.OFFLINE) SyntheticClinicCodes.EDITABLE else kind
+            // The licensing service's 409: the policy changed since the patient's preview; nothing is created.
+            if (expectedPolicyVersion != null && kind != SyntheticClinicCodes.NO_POLICY && expectedPolicyVersion != version(redeemed))
+                throw ClinicLicensingException(false, "policy_changed", policy(redeemed))
+            scenario = redeemed
             return reply(installationID, scenario)
         }
 
@@ -133,11 +145,12 @@ class SyntheticClinicEnvironment @Inject constructor(
 
     /** Pretends to deliver yesterday and today; records history so "Last sent" updates. No health data leaves. */
     override val exporter = object : ClinicSyncExportLauncher {
-        override suspend fun exportClinicProfile(endpoint: String): ClinicSyncExportResult {
+        override suspend fun exportClinicProfile(endpoint: String, profileId: String?): ClinicSyncExportResult {
             delay(1_500)
             if (offline || exportFails) return ClinicSyncExportResult.FAILED
-            // A v1 clinic (no policy) has no managed profile; the send is recorded without one.
-            val profile = profiles.getProfiles().firstOrNull { it.target == ExportTarget.API_ENDPOINT && it.apiEndpointUrl == endpoint }
+            // The same profile choice as the real launcher: only the managed profile with a policy (S3).
+            val profile = com.healthmd.data.clinicsync.clinicSyncProfile(profiles.getProfiles(), endpoint, profileId)
+            if (profileId != null && profile == null) return ClinicSyncExportResult.PROFILE_MISSING
             val today = LocalDate.now()
             history.insertEntry(ExportHistoryEntry(timestamp = System.currentTimeMillis(), source = ExportSource.REMOTE,
                 dateRangeStart = today.minusDays(1), dateRangeEnd = today, successCount = 2, totalCount = 2,
@@ -159,7 +172,7 @@ class SyntheticClinicEnvironment @Inject constructor(
             policy = if (kind == SyntheticClinicCodes.NO_POLICY) null else policy(kind))
     }
 
-    private fun version(kind: String) = if (kind == SyntheticClinicCodes.LOCKED) 2 else 1
+    private fun version(kind: String) = (if (kind == SyntheticClinicCodes.LOCKED) 2 else 1) + policyRevision
 
     private fun policy(kind: String): String {
         val locked = kind == SyntheticClinicCodes.LOCKED
@@ -167,7 +180,8 @@ class SyntheticClinicEnvironment @Inject constructor(
             put("issuer", ISSUER); put("audience", "healthmd-clinic-policy")
             put("clinicID", CLINIC_ID); put("destinationID", "primary"); put("policyVersion", version(kind))
             put("data", buildJsonArray {
-                listOf("sleep", "heart_rate", "heart_rate_variability", "steps", "workouts").forEach { add(JsonPrimitive(it)) }
+                (listOf("sleep", "heart_rate", "heart_rate_variability", "steps", "workouts") +
+                    if (policyRevision > 0) listOf("body_mass") else emptyList()).forEach { add(JsonPrimitive(it)) }
             })
             put("sendAt", "07:00"); put("patientMayChange", !locked); put("refreshRequests", !locked); put("locale", "en")
             if (kind == SyntheticClinicCodes.RETURN_LINK) put("returnURL", RETURN_URL)
