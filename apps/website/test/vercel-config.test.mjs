@@ -147,3 +147,21 @@ test("Vercel redirects the retired guides index to each locale's docs home", () 
     assert.ok(config.redirects.some((entry) => entry.source === `/${code}/docs/guides/`), code);
   }
 });
+
+test("Vercel serves app-link association files without any redirect", () => {
+  // trailingSlash: true would redirect extensionless paths, but Vercel's routing exempts
+  // ^/\.well-known(?:/.*)?$ from that redirect (@vercel/routing-utils convertTrailingSlash).
+  // Apple and Android refuse association files behind a redirect, so no configured redirect may
+  // match them either: every catch-all redirect must be limited to another host.
+  for (const entry of config.redirects) {
+    assert.ok(!entry.source.startsWith("/.well-known"), `redirect on ${entry.source}`);
+    if (["/:path*", "/(.*)", "/:path(.*)"].includes(entry.source)) {
+      assert.ok(entry.has?.some((c) => c.type === "host" && c.value !== "healthmd.app"),
+        `catch-all redirect ${entry.source} must be limited to another host`);
+    }
+  }
+  for (const file of ["apple-app-site-association", "assetlinks.json"]) {
+    const rule = config.headers.find((entry) => entry.source === `/.well-known/${file}`);
+    assert.equal(rule?.headers.find((h) => h.key === "Content-Type")?.value, "application/json", file);
+  }
+});

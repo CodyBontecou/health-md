@@ -850,7 +850,9 @@
         "apps/android/app/src/main/java/com/healthmd/domain/billing/ClinicGrantVerifier.kt",
         "apps/wake/src/state.ts",
         "apps/apple/HealthMd/iOS/ClinicSyncDoorbellManager.swift",
-        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbell.kt"
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbell.kt",
+        "apps/website/c/join.js",
+        "apps/licensing/clinic-web/app.js"
       ],
       "consumers": [
         "scripts/tests/test_clinic_export_authorization.py",
@@ -861,7 +863,8 @@
         "apps/android/app/src/test/java/com/healthmd/data/clinicsync/ClinicSyncDoorbellManagerTest.kt",
         "apps/apple/HealthMdTests/Wake/ClinicSyncDoorbellManagerTests.swift",
         "apps/wake/src/delegated-sync.test.ts",
-        "apps/licensing/test/daily-connection.test.mjs"
+        "apps/licensing/test/daily-connection.test.mjs",
+        "apps/website/test/clinic-join-page.test.mjs"
       ],
       "documentation": [
         "apps/licensing/README.md"
