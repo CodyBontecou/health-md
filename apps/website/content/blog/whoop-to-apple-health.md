@@ -100,7 +100,7 @@ Limits: Health.md doesn't read WHOOP's CSV files and doesn't call the WHOOP API.
 
 ## Where does the data go?
 
-The local folder export needs no Health.md account and creates no Health.md server copy by default. WHOOP, Apple and any synced-folder service keep their own data handling. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; the folder workflow doesn't upload to it.
+The local folder export needs no Health.md account and creates no Health.md server copy by default. WHOOP, Apple and any synced-folder service keep their own data handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 

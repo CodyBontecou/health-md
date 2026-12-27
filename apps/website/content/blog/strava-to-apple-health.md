@@ -79,7 +79,7 @@ Want your Strava workouts saved as daily CSV, JSON or Markdown files next to the
 
 ## Is exporting activity data private?
 
-Activity files can contain exact times and locations, so treat them like any personal record. The local folder export needs no Health.md account and creates no Health.md server copy by default; files go to the folder you choose, and any synced-folder service you use keeps its own handling. The Health.md Cloud pilot is separate, opt-in and single-owner, has no public signup and is not generally available; the folder workflow doesn't use it. See [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/) and [troubleshooting](/docs/troubleshooting/).
+Activity files can contain exact times and locations, so treat them like any personal record. The local folder export needs no Health.md account and creates no Health.md server copy by default; files go to the folder you choose, and any synced-folder service you use keeps its own handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/) and [troubleshooting](/docs/troubleshooting/).
 
 ## FAQ
 

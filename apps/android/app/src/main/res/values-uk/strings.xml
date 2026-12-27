@@ -550,6 +550,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Додавати детальні часові ряди</string>
+    <string name="automation_summary_access_group">Доступ для автоматизацій</string>
+    <string name="automation_summary_access_title">Дозволити автоматизаціям читати зведення про здоров’я</string>
+    <string name="automation_summary_access_description">Дає змогу Tasker, adb або будь-якій програмі, що може надсилати повідомлення Health.md, читати кроки, сон і пульс за день. За замовчуванням вимкнено; у файл нічого не записується.</string>
     <string name="granular_data_description">Додає зразки з часовими мітками, як-от пульс і фази сну, до експорту в режимі сумісності. Для повної копії даних API використовуйте «Необроблений знімок API».</string>
     <string name="detail_overrides_title">Деталізація за категоріями</string>
     <string name="detail_overrides_description">Перевизначте типове значення для окремих категорій. «Підсумок» зберігає лише денні підсумки; денні зведення ніколи не змінюються.</string>

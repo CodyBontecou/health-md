@@ -91,7 +91,7 @@ These are verification steps, not a demonstrated agent answer. No model output o
 
 Health.md returns structured results for bounded queries and can render approved charts. Large raw exports belong in validated private files, not automatically in model context. Ask the agent to summarize from the narrowest sufficient evidence and never expose pairing codes, credentials, private paths, routes, or clinical attachments.
 
-A local MCP connection does not keep a remotely hosted model's processing on your computer. Review your host and model provider's handling before returning health values to that conversation. This direct-phone path does not use the separate opt-in Health.md Cloud pilot; its distinct retention terms are in the [privacy policy](/privacy-policy.html#retention).
+A local MCP connection does not keep a remotely hosted model's processing on your computer. Review your host and model provider's handling before returning health values to that conversation. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#cloud).
 
 The tools provide factual data access, not diagnosis or treatment advice. A responsible response says what was measured, in which unit and period, what coverage was available, and what remains unknown.
 

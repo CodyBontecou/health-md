@@ -42,7 +42,8 @@ test("landing page makes local-first health data movement the primary message", 
   assert.match(index, /Export your<br>health data\./);
   assert.match(index, /A private bridge for your health data<br>to your files, scripts, and agents\./);
   assert.match(index, /Your data\. Your rules\./);
-  assert.match(index, /Local-first by default\.[\s\S]*optional single-owner Health\.md Cloud pilot[\s\S]*no public signup/);
+  assert.match(index, /Local-first by default\.[\s\S]*Optional Health\.md Cloud, in beta, stores only what the apps you connect to it upload/);
+  assert.doesNotMatch(index, /single-owner|no public signup/i);
   assert.match(index, /class="flow-map reveal"/);
   assert.equal((index.match(/<main>/g) ?? []).length, 1);
   assert.equal((index.match(/<section/g) ?? []).length, 6);
@@ -186,7 +187,7 @@ test("scheduling showcase explains recurring on-device exports", async () => {
 test("agent showcase connects scoped questions to contextual answers", async () => {
   assert.match(index, /<section class="agent-showcase" id="agents"/);
   assert.match(index, /Your health data,<br>ready for questions\./);
-  assert.match(index, /from a paired device\. The separate single-owner cloud pilot can query only exports intentionally uploaded to it/);
+  assert.match(index, /from a paired device\. Optional Health\.md Cloud, in beta, can also answer from what your connected apps upload to it/);
   assert.match(index, /href="docs\/guides\/connect-agent\/"[\s\S]*?Connect an agent/);
   assert.match(index, /href="docs\/cli\/"[\s\S]*?Explore CLI &amp; MCP/);
   assert.ok(index.indexOf("Connect an agent") < index.indexOf("Explore CLI &amp; MCP"));
@@ -223,6 +224,7 @@ test("product and legal copy disclose optional Health.md Cloud without implying 
   assert.match(privacyPolicy, /file provider/i);
   assert.match(terms, /Optional Health\.md Cloud stores what the app uploads after you sign in and connect it/);
   assert.match(terms, /Health\.md Cloud is currently a limited beta/);
+  assert.doesNotMatch(publicCopy, /single-owner|no public signup|unbacked/i);
   assert.doesNotMatch(publicCopy, /Health\.md does not (?:collect or )?store (?:your )?health data/i);
   assert.doesNotMatch(publicCopy, /Hosted Account|hosted-data|serve-hosted|\/data\/v1\//i);
 });

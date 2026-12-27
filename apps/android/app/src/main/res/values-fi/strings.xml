@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Ei käytössä</string>
     <string name="section_individual_tracking">Yksittäisten merkintöjen seuranta</string>
     <string name="granular_data_title">Sisällytä yksityiskohtaiset aikasarjat</string>
+    <string name="automation_summary_access_group">Automaatioiden käyttöoikeus</string>
+    <string name="automation_summary_access_title">Salli automaatioiden lukea terveysyhteenvetoja</string>
+    <string name="automation_summary_access_description">Taskerin, adb:n tai minkä tahansa sovelluksen, joka voi lähettää viestejä Health.md:lle, sallitaan lukea päivän askeleet, uni ja syke. Oletuksena pois päältä; mitään ei kirjoiteta tiedostoon.</string>
     <string name="granular_data_description">Lisää aikaleimatut näytteet, kuten syke ja unen vaiheet, yhteensopivuusvienteihin. Täydellistä API-kopiota varten käytä Raw API Snapshotia.</string>
     <string name="detail_overrides_title">Tarkkuus kategorioittain</string>
     <string name="detail_overrides_description">Ohita oletus yksittäisille kategorioille. Yhteenveto säilyttää vain päiväsummat; päiväyhteenvedot eivät koskaan muutu.</string>

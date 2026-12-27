@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy Policy — Health.md</title>
-  <meta name="description" content="Health.md is local-first by default. Optional Health.md Cloud stores only what you choose to upload from the app, for you and the people you share with; analytics remains health-free.">
+  <meta name="description" content="Health.md is local-first by default. Optional Health.md Cloud, in beta, stores only what the apps you connect to it upload, for you and the people you share with; analytics remains health-free.">
   <link rel="canonical" href="https://healthmd.app/privacy-policy.html">
   <link rel="alternate" hreflang="en" href="https://healthmd.app/privacy-policy.html">
   <link rel="alternate" hreflang="es" href="https://healthmd.app/es/privacy-policy.html">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Health.md">
   <meta property="og:title" content="Privacy Policy — Health.md">
-  <meta property="og:description" content="Health.md is local-first. Optional Health.md Cloud stores only what you choose to upload from the app; website analytics remains health-free.">
+  <meta property="og:description" content="Health.md is local-first. Optional Health.md Cloud, in beta, stores only what the apps you connect to it upload; website analytics remains health-free.">
   <meta property="og:url" content="https://healthmd.app/privacy-policy.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="es_ES">
@@ -142,7 +142,7 @@
           <h2>Health.md Cloud</h2>
           <p>Health.md Cloud is an optional service at <code>cloud.healthmd.app</code>. It is currently offered as a limited beta. It is never the default destination: nothing is uploaded until you sign in, connect the app, and choose what it sends.</p>
           <h3 id="cloud-account">Your account</h3>
-          <p>You sign in with Apple, Google, or GitHub; there is no Health.md password. We keep your name, email address, and picture as the sign-in provider shares them, which providers you linked and their account IDs, the tokens those providers issue (stored encrypted), and your sign-ins (when they started and expire, IP address, and browser). Sign-in rate limits store a keyed hash of the IP address, not the address. One account serves both <code>cloud.healthmd.app</code> and <code>myself.md</code>, the related service run on the same system, so the same person signing in on either reaches the same account and data.</p>
+          <p>On <code>cloud.healthmd.app</code> you sign in with Apple or Google (GitHub sign-in is offered on myself.md); there is no Health.md password. We keep your name, email address, and picture as the sign-in provider shares them, which providers you linked and their account IDs, the tokens those providers issue (stored encrypted), and your sign-ins (when they started and expire, IP address, and browser). Sign-in rate limits store a keyed hash of the IP address, not the address. One account serves both <code>cloud.healthmd.app</code> and <code>myself.md</code>, the related service run on the same system, so the same person signing in on either reaches the same account and data.</p>
           <p>Signing in to the web app sets a sign-in session cookie on our sign-in service, which is needed for the service to work and is not used for analytics. The session ends after 30 days without use. During sign-in, the web app also keeps a short-lived sign-in state in your browser’s session storage for that tab.</p>
           <p>When you connect the app, it receives an upload credential that can only upload to your account and report its status. We keep only a hash of that credential, and the connected device, platform, export schedule, and the time of the last upload or failure. To check that your plan includes the cloud, we keep the store, product, expiry, and purchase reference of the Health.md purchase that gives you access; Apple and Google process the payment, and we never receive card numbers. To check it, the service asks Apple’s App Store Server API or Google Play’s Developer API about that purchase, including again later to see whether it is still active. Beta testers may be given access without a purchase; the current beta runs until January 31, 2027. If your purchase lapses or is refunded, or the beta ends for you, the cloud stops accepting new uploads from your apps, and you can still view and download your cloud data, and your shares keep working, for at least 90 days. We email you a reminder before we delete it, and we delete it no sooner than 90 days after your access ended.</p>
           <h3 id="cloud-data">What the cloud stores</h3>
@@ -154,7 +154,12 @@
           </ul>
           <p>Uploaded files are encrypted with a key for your account. The service decrypts them to show them to you, to the people you share with, and to assistants you connect, so this is not end-to-end encryption.</p>
           <h3 id="cloud-region">Where it is stored</h3>
-          <p>Health.md Cloud runs on Cloudflare. Your uploads, downloads, and per-account storage are kept in one region, chosen when the account is created from the country you connect from: the EU for accounts created in an EU or EEA country (including Iceland, Liechtenstein, and Norway); for every other account, including the United Kingdom and Switzerland, outside the EU, wherever Cloudflare places it. You don’t choose the region and it doesn’t move. Family and sharing details (family membership, guardians, shares and invites, the names you share under, the access log, and a child’s birth month and country) are currently stored in the US for every account, including EU accounts. Sign-in records and routing records that link an account to its region are held by Cloudflare and may be processed in the US.</p>
+          <p>Health.md Cloud runs on Cloudflare.</p>
+          <ul>
+            <li><strong>Sign-in details:</strong> your name, email address, linked sign-in accounts, and sign-in sessions are kept in a database held in the EU, for every account.</li>
+            <li><strong>Your uploads:</strong> the region is chosen when the account is created, from the country you connect from, and doesn’t move. For an account created in an EU or EEA country (including Iceland, Liechtenstein, and Norway), uploaded data and its index are kept in the EU. For every other account, including the United Kingdom and Switzerland, uploaded files are kept in Eastern North America, and the account’s index is not pinned to a region: it is kept wherever Cloudflare places it, outside the EU.</li>
+            <li><strong>Family, sharing, and the account directory:</strong> family membership, guardians, shares and invites, the names you share under, the access log, a child’s birth month and country, which account is whose and its region, purchases, and the sign-in approvals of apps and assistants are not pinned to a region, for every account including EU accounts. Cloudflare currently keeps them in Western Europe, but may place them elsewhere, including outside the EU.</li>
+          </ul>
           <p>Cloudflare also keeps the service’s request logs for a limited time, and its databases keep point-in-time recovery copies for about 30 days. Records you delete can remain in those copies until they expire.</p>
           <h3 id="cloud-assistants">AI assistants (MCP)</h3>
           <p>You can connect your own AI assistant, such as Claude or ChatGPT, at <code>cloud.healthmd.app/mcp</code>. Nothing is read until you sign in and approve it on a consent page. A connected assistant acts for you. On <code>cloud.healthmd.app</code> it is read-only on health data: it reads your own data and what other people share with you. It can stop or narrow your shares and suggest export settings for you to review in the app, but it cannot share more, change where your exports go, delete data or your account, connect or disconnect a phone or watch, change your analytics choice, or start a download of everything you’ve stored. Each read of someone else’s shared data appears in their access log. You can disconnect an assistant at any time in the web app.</p>
@@ -286,7 +291,7 @@
             <li>Google Play Install Referrer for sanitized Android campaign attribution</li>
             <li>Apple Push Notification service for scheduled-export wakeups</li>
             <li>Cloudflare for first-party analytics, campaign services, D1 storage, abuse throttling, website delivery, and website analytics, and for hosting, storage, and email delivery of Health.md Cloud</li>
-            <li>Sign in with Apple, Google, and GitHub for Health.md Cloud accounts</li>
+            <li>Sign in with Apple and Google for Health.md Cloud accounts (and GitHub on myself.md)</li>
             <li>Apple’s App Store Server API and Google Play’s Developer API to check the Health.md purchase that gives cloud access</li>
             <li>Google Gmail for email sent to <!--email_off-->support@healthmd.app<!--/email_off--></li>
             <li>Stripe for the refunded card check that verifies a guardian’s consent for a child’s account (in test mode; not live yet)</li>

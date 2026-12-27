@@ -75,7 +75,7 @@ Health.md offers weekly or yearly subscriptions, with a **7-day free trial** for
 
 Health Auto Export lists a seven-day Premium trial, a free tier, a Basic one-time purchase, and Premium subscription or lifetime options. Basic covers manual exports; Premium adds automated integrations and Mac sync. Check its [purchase description](https://github.com/Lybron/health-auto-export#pricing) and each app's purchase sheet for current local prices and feature access. A subscription is not the only purchase option for either app.
 
-Health.md's folder workflow creates no Health.md server copy. A sync provider or endpoint you choose has its own data handling terms. The separate optional Health.md Cloud pilot has different retention rules; see our [privacy policy](/privacy-policy.html#retention).
+Health.md's folder workflow creates no Health.md server copy. A sync provider or endpoint you choose has its own data handling terms. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#cloud).
 
 Health Auto Export's [privacy policy](https://www.healthyapps.dev/health-auto-export/privacy-policy/) says processing happens on the device and exports go directly to destinations the user chooses. We do not claim Health.md is the only option for keeping control of exported files.
 
