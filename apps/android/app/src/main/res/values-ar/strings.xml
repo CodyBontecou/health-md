@@ -570,6 +570,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">تضمين «السلاسل الزمنية المفصّلة»</string>
+    <string name="automation_summary_access_group">وصول الأتمتة</string>
+    <string name="automation_summary_access_title">السماح لعمليات الأتمتة بقراءة الملخصات الصحية</string>
+    <string name="automation_summary_access_description">يتيح لـ Tasker أو adb أو أي تطبيق يمكنه مراسلة Health.md قراءة خطوات يوم معيّن ونومه ومعدل ضربات القلب فيه. متوقف افتراضيًا؛ ولا يُكتب أي شيء في ملف.</string>
     <string name="granular_data_description">أضف عيّنات ذات طوابع زمنية، مثل معدل ضربات القلب ومراحل النوم، إلى عمليات تصدير التوافق. وللحصول على نسخة مكتملة عبر API، استخدم «لقطة API خام».</string>
     <string name="detail_overrides_title">التفاصيل حسب الفئة</string>
     <string name="detail_overrides_description">تجاوز الإعداد الافتراضي لفئات محددة. يحتفظ الملخص بالمجاميع اليومية فقط؛ ولا تتغير الملخصات اليومية أبدًا.</string>

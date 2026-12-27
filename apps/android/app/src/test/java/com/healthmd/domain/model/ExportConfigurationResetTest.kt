@@ -52,6 +52,7 @@ class ExportConfigurationResetTest {
         "groupByCategory",
         "filenameFormat",
         "folderStructure",
+        "organizeFormatsIntoFolders",
         "writeMode",
         "formatCustomization",
         "metricSelection",
@@ -77,6 +78,7 @@ class ExportConfigurationResetTest {
         groupByCategory = false,
         filenameFormat = "{year}-{month}-{day} health",
         folderStructure = "{weekYear}/Week {week}",
+        organizeFormatsIntoFolders = true,
         writeMode = WriteMode.UPDATE,
         formatCustomization = FormatCustomization(
             dateFormat = DateFormatPreference.US_SHORT,

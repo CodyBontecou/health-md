@@ -42,7 +42,8 @@ test("landing page makes local-first health data movement the primary message", 
   assert.match(index, /Export your<br>health data\./);
   assert.match(index, /A private bridge for your health data<br>to your files, scripts, and agents\./);
   assert.match(index, /Your data\. Your rules\./);
-  assert.match(index, /Local-first by default\.[\s\S]*optional single-owner Health\.md Cloud pilot[\s\S]*no public signup/);
+  assert.match(index, /Local-first by default\.[\s\S]*Optional Health\.md Cloud, in beta, stores only what the apps you connect to it upload/);
+  assert.doesNotMatch(index, /single-owner|no public signup/i);
   assert.match(index, /class="flow-map reveal"/);
   assert.equal((index.match(/<main>/g) ?? []).length, 1);
   assert.equal((index.match(/<section/g) ?? []).length, 6);
@@ -186,7 +187,7 @@ test("scheduling showcase explains recurring on-device exports", async () => {
 test("agent showcase connects scoped questions to contextual answers", async () => {
   assert.match(index, /<section class="agent-showcase" id="agents"/);
   assert.match(index, /Your health data,<br>ready for questions\./);
-  assert.match(index, /from a paired device\. The separate single-owner cloud pilot can query only exports intentionally uploaded to it/);
+  assert.match(index, /from a paired device\. Optional Health\.md Cloud, in beta, can also answer from what your connected apps upload to it/);
   assert.match(index, /href="docs\/guides\/connect-agent\/"[\s\S]*?Connect an agent/);
   assert.match(index, /href="docs\/cli\/"[\s\S]*?Explore CLI &amp; MCP/);
   assert.ok(index.indexOf("Connect an agent") < index.indexOf("Explore CLI &amp; MCP"));
@@ -215,13 +216,14 @@ test("agent showcase connects scoped questions to contextual answers", async () 
   await access(path.join(ROOT, "assets/app-icon/healthmd-mark.png"));
 });
 
-test("product and legal copy disclose the opt-in, unbacked cloud pilot without implying automatic collection", () => {
+test("product and legal copy disclose optional Health.md Cloud without implying automatic collection", () => {
   const publicCopy = `${index}\n${privacyPolicy}\n${terms}`;
-  assert.match(privacyPolicy, /optional, unbacked single-owner Health\.md Cloud pilot stores API exports/);
-  assert.match(privacyPolicy, /no off-host backup or account recovery/);
+  assert.match(privacyPolicy, /Optional <a href="#cloud">Health\.md Cloud<\/a>, in beta, stores only what the apps you connect to it upload/);
+  assert.match(privacyPolicy, /not an independently audited service/);
   assert.match(privacyPolicy, /user-configured API endpoint/i);
   assert.match(privacyPolicy, /file provider/i);
-  assert.match(terms, /optional, unbacked single-owner Health\.md Cloud pilot stores API exports/);
+  assert.match(terms, /Optional Health\.md Cloud, currently a beta, stores what the apps you connect to it upload/);
+  assert.doesNotMatch(publicCopy, /single-owner|no public signup|unbacked/i);
   assert.doesNotMatch(publicCopy, /Health\.md does not (?:collect or )?store (?:your )?health data/i);
   assert.doesNotMatch(publicCopy, /Hosted Account|hosted-data|serve-hosted|\/data\/v1\//i);
 });
@@ -233,7 +235,7 @@ test("privacy policy uses the landing design and describes the current app surfa
   assert.match(privacyPolicy, /<header class="site-header">/);
   assert.match(privacyPolicy, /<footer class="site-footer">/);
   assert.match(privacyPolicy, /Privacy,<br>in plain language\./);
-  assert.match(privacyPolicy, /Last updated: 2026-12-12/);
+  assert.match(privacyPolicy, /Last updated: 2026-12-27/);
   assert.match(privacyPolicy, /Direct Google Drive export:[\s\S]*?<code>drive\.file<\/code>/);
   assert.match(privacyPolicy, /Scheduled Apple exports:[\s\S]*?APNs token/);
   assert.match(privacyPolicy, /Lossless files and direct results may preserve exact timestamps/);
@@ -252,7 +254,7 @@ test("terms of service uses the legal design and covers the current product mode
   assert.match(terms, /<header class="site-header">/);
   assert.match(terms, /<footer class="site-footer">/);
   assert.match(terms, /Terms,<br>made readable\./);
-  assert.match(terms, /Last updated: December 4, 2026/);
+  assert.match(terms, /Last updated: December 27, 2026/);
   assert.match(terms, /consumer apps for iPhone, iPad, Mac, and Android/);
   assert.match(terms, /command-line and MCP tools where made available/);
   assert.match(terms, /preview, source-build, beta, or compatibility path/);

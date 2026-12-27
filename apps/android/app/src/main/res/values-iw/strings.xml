@@ -100,6 +100,9 @@
     <string name="daily_note_disabled">מושבת</string>
     <string name="section_individual_tracking">מעקב אחר רשומות בודדות</string>
     <string name="granular_data_title">הכללת סדרות זמן מפורטות</string>
+    <string name="automation_summary_access_group">גישה לאוטומציות</string>
+    <string name="automation_summary_access_title">לאפשר לאוטומציות לקרוא סיכומי בריאות</string>
+    <string name="automation_summary_access_description">מאפשר ל-Tasker, ל-adb או לכל אפליקציה שיכולה לשלוח הודעות אל Health.md לקרוא את הצעדים, השינה והדופק של יום מסוים. כבוי כברירת מחדל; שום דבר לא נכתב לקובץ.</string>
     <string name="granular_data_description">הוספת דגימות עם חותמות זמן, כמו דופק ושלבי שינה, לייצואים תואמים. לעותק מלא של ה-API, השתמשו ב-Raw API Snapshot.</string>
     <string name="detail_overrides_title">פירוט לפי קטגוריה</string>
     <string name="detail_overrides_description">עקיפת ברירת המחדל עבור קטגוריות בודדות. \"סיכום\" שומר סכומים יומיים בלבד; הסיכומים היומיים לא משתנים.</string>

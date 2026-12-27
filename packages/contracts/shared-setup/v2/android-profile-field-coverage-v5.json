@@ -186,6 +186,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "organizeFormatsIntoFolders",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Per-format folders (#978) have no Android extension field in Shared Setup v2, so Android does not export this preference; import reads it only from Apple's own extension when present."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "providerCaptureAuthority",
       "coverage_kind": "descriptor",
       "disposition": "prohibited",
@@ -839,6 +847,14 @@
       "disposition": "portable",
       "contract_path": "profiles[].metrics",
       "evidence": "The nested semantic metric selection is the common selection authority."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "organizeFormatsIntoFolders",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Per-format folders (#978) have no Android extension field in Shared Setup v2, so Android does not export this preference; import reads it only from Apple's own extension when present."
     },
     {
       "source_type": "ExportSettings",

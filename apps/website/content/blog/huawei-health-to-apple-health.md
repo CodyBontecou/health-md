@@ -102,7 +102,7 @@ Export one completed day first and check the file.
 
 ## Is this private?
 
-The local folder export workflow needs no Health.md account, and files go only to the folder you choose. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available. Huawei's own cloud sync follows Huawei's policy.
+The local folder export workflow needs no Health.md account, and files go only to the folder you choose. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. Huawei's own cloud sync follows Huawei's policy.
 
 ## FAQ
 
