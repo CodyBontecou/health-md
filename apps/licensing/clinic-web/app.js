@@ -48,6 +48,7 @@ async function api(path, body = {}, token = sessionStorage.getItem(TOKEN_KEY)) {
   if (res.status === 401) { sessionStorage.removeItem(TOKEN_KEY); signInProblem = 'rejected'; throw new SignedOut(); }
   const json = await res.json().catch(() => ({}));
   if (res.status === 429 && json.error === 'sign_in_locked') { sessionStorage.removeItem(TOKEN_KEY); signInProblem = 'locked'; throw new SignedOut(); }
+  if (res.status === 403 && json.error === 'clinic_suspended') { sessionStorage.removeItem(TOKEN_KEY); signInProblem = 'suspended'; throw new SignedOut(); }
   if (!res.ok) throw new Error(json.error || 'request_failed');
   return json;
 }
@@ -226,10 +227,14 @@ const SIGN_IN_PROBLEMS = {
   rejected: 'That clinic key did not work. Check it and try again.',
   locked: 'Too many tries from this network. Wait 15 minutes, then sign in again.',
   offline: 'Could not reach Health.md. Check your connection and try again.',
+  suspended: 'This clinic\'s Health.md access is suspended. Contact Health.md to restore it; patients can\'t join until then.',
 };
 function signInPage() {
   const problem = signInProblem; signInProblem = null;
-  const input = h('input', { type: 'password', id: 'tok', autocomplete: 'off', required: true });
+  // Not type=password: password managers would offer to save a key the clinic shares between staff. Masked with
+  // CSS instead, and marked as a one-time code so browsers neither save nor autofill it.
+  const input = h('input', { type: 'text', id: 'tok', className: 'masked', autocomplete: 'one-time-code', autocapitalize: 'off',
+    spellcheck: false, required: true, 'data-1p-ignore': true, 'data-lpignore': 'true', 'data-bwignore': true });
   const button = h('button', { className: 'btn', type: 'submit', 'data-testid': 'sign-in' }, 'Sign in');
   // One check with the typed key before it is kept, so a wrong key counts as one failed try, not one per page call.
   const submit = async e => {

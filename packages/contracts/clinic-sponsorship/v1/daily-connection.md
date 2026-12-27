@@ -233,11 +233,17 @@ Operator routes are never public. Responses on the clinic host carry HSTS, `no-s
 Threat notes:
 
 - The clinic key is a 256-bit random bearer, compared by hash; guessing is not practical.
-  Repeated failures from one client address (10 in 15 minutes) lock that address out with
-  `429 sign_in_locked` for the rest of the window, on top of the per-minute request limits.
-  A lockout is audited without the key, clinic or address. Addresses behind one NAT share it.
+  Repeated failures from one client network (an IPv4 address or an IPv6 /64; 10 in 15
+  minutes) lock that network out with `429 sign_in_locked` for the rest of the window, on top
+  of the per-minute request limits. A flood of new addresses cannot evict a lockout: when the
+  bounded table is full of locked networks, new ones wait too. A lockout is audited without
+  the key, clinic or address. Addresses behind one NAT share it.
+- A suspended clinic's valid key gets `403 {"error":"clinic_suspended"}`; it is not counted as a
+  failed sign-in, and the page says the access is suspended.
 - The key stays in the tab's `sessionStorage` and is never put in a URL on the public host
-  (a `#token=` link is honoured only on loopback, for local QA). Anyone holding the key can
+  (a `#token=` link is honoured only on loopback, for local QA; elsewhere it is removed unread).
+  The key field is masked text with `autocomplete="one-time-code"`, not a password field, so
+  password managers don't save a key that staff share. Anyone holding the key can
   act as the clinic until the operator rotates it (`rotate-admin`).
 - No cookies, so no CSRF; scripts come only from the host itself under a strict CSP, which
   limits what an injected script could reach.

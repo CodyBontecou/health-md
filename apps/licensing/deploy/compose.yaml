@@ -19,7 +19,8 @@ services:
       LICENSING_HOST: 0.0.0.0
       LICENSING_DATABASE: /data/licensing.sqlite
       LICENSING_ISSUER: https://${LICENSING_DOMAIN:?Set the public licensing hostname}/
-      LICENSING_CLINIC_HOST: ${LICENSING_CLINIC_DOMAIN:?Set the public clinic pages hostname}
+      # Optional, like server.mjs: unset or empty runs no clinic listener (and Caddy serves no clinic site).
+      LICENSING_CLINIC_HOST: ${LICENSING_CLINIC_DOMAIN:-}
       LICENSING_KEY_ID: ${LICENSING_KEY_ID:?Set the reviewed signing key ID}
       LICENSING_PRIVATE_KEY_FILE: /run/secrets/signing_key
       LICENSING_OPERATOR_TOKENS_FILE: /run/secrets/operator_tokens
@@ -78,7 +79,7 @@ services:
     ports: ["80:80", "443:443"]
     environment:
       LICENSING_DOMAIN: ${LICENSING_DOMAIN}
-      LICENSING_CLINIC_DOMAIN: ${LICENSING_CLINIC_DOMAIN}
+      LICENSING_CLINIC_DOMAIN: ${LICENSING_CLINIC_DOMAIN:-http://clinic-host-disabled.invalid}
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_data:/data", "caddy_config:/config"]
     secrets: [ingress_key]
     depends_on:

@@ -5,8 +5,8 @@ import {isIP} from 'node:net';
 export const PATIENT_ROUTES=Object.freeze(['/v2/invitations/preview','/v2/invitations/redeem','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
 export const HEALTH_ROUTES=Object.freeze(['/healthz','/readyz']);
 const PATIENTS=new Set(PATIENT_ROUTES);
-const CLINIC_PAGES=new Set(['/','/clinic/','/clinic/index.html','/clinic/app.js','/clinic/styles.css','/clinic/vendor/toqr.mjs']);
-const CLINIC_ROUTES=new Set(['/v1/admin/clinic','/v1/admin/policy','/v1/admin/invitations','/v1/admin/invitations/list','/v1/admin/memberships','/v1/admin/revoke']);
+export const CLINIC_PAGES=new Set(['/','/clinic/','/clinic/index.html','/clinic/app.js','/clinic/styles.css','/clinic/vendor/toqr.mjs']);
+export const CLINIC_ROUTES=new Set(['/v1/admin/clinic','/v1/admin/policy','/v1/admin/invitations','/v1/admin/invitations/list','/v1/admin/memberships','/v1/admin/revoke']);
 const HEALTH=new Set(HEALTH_ROUTES);
 
 /**

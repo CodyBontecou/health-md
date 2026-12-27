@@ -166,3 +166,49 @@ test('runtime: the clinic listener runs only with a clinic host and accepts only
     assert.equal(JSON.stringify(summaries).includes('203.0.113.20'), false, 'no address in summaries');
   } finally { await runtime.close(); service.close(); }
 });
+
+test('sign-in failures count per IPv6 /64, so rotating addresses inside one network buys no tries', () => {
+  const throttle = new SignInThrottle({ maximumFailures: 3 });
+  for (const address of ['2001:db8:5:6::1', '2001:db8:5:6:aaaa::2', '2001:DB8:5:6:ffff:ffff:ffff:ffff']) throttle.fail(address);
+  assert.ok(throttle.lockedFor('2001:db8:5:6::99') > 0, 'same /64 is locked');
+  assert.equal(throttle.lockedFor('2001:db8:5:7::1'), 0, 'the next /64 is not');
+  throttle.fail('::ffff:192.0.2.40'); throttle.fail('192.0.2.40'); throttle.fail('::ffff:192.0.2.40');
+  assert.ok(throttle.lockedFor('192.0.2.40') > 0, 'IPv4-mapped IPv6 counts as the IPv4 address');
+});
+
+test('a flood of new networks cannot evict a lockout; when every slot is locked, newcomers wait', () => {
+  let clock = 0;
+  const throttle = new SignInThrottle({ now: () => clock, maximumFailures: 2, windowMilliseconds: 60_000, maximumClients: 3 });
+  throttle.fail('192.0.2.1'); throttle.fail('192.0.2.1');
+  assert.ok(throttle.lockedFor('192.0.2.1') > 0);
+  for (let i = 0; i < 50; i++) throttle.fail(`2001:db8:${i.toString(16)}::1`); // one failure each: never locked
+  assert.ok(throttle.lockedFor('192.0.2.1') > 0, 'the locked network survives the flood');
+  assert.equal(throttle.clients.size, 3);
+  // Fill every slot with locked networks: a new network is refused rather than tracked from zero.
+  for (const n of ['198.51.100.1', '198.51.100.2']) { throttle.fail(n); throttle.fail(n); }
+  assert.equal(throttle.lockedFor('203.0.113.77'), 60, 'refused until the oldest lockout ends');
+  assert.equal(throttle.fail('203.0.113.77'), false);
+  clock = 60_000;
+  assert.equal(throttle.lockedFor('203.0.113.77'), 0, 'room again once lockouts expire');
+  assert.equal(throttle.lockedFor('192.0.2.1'), 0);
+});
+
+test('a suspended clinic\'s valid key is not a failed sign-in and says suspended', async () => {
+  const { service, clinic } = setup();
+  const events = [];
+  const throttle = new SignInThrottle({ maximumFailures: 2 });
+  try {
+    const handler = createHandler(service, { operatorTokens, surface: 'clinic', clinicWeb: loadClinicWeb(), clinicWebOrigin: ORIGIN,
+      signInThrottle: throttle, onSignIn: e => events.push(e) });
+    service.suspendClinic(clinic.clinicID);
+    for (let i = 0; i < 3; i++) {
+      const reply = await admin(handler, { token: clinic.adminToken, origin: ORIGIN });
+      assert.equal(reply.status, 403);
+      assert.equal((await reply.json()).error, 'clinic_suspended');
+    }
+    assert.deepEqual(events, []);
+    assert.equal(throttle.lockedFor('198.51.100.7'), 0);
+    service.activate(clinic.clinicID, 200 * DAY);
+    assert.equal((await admin(handler, { token: clinic.adminToken, origin: ORIGIN })).status, 200);
+  } finally { service.close(); }
+});

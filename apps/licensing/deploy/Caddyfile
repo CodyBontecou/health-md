@@ -55,7 +55,9 @@
     }
 }
 # Clinic pages and clinic-admin routes only (sign-in with a clinic key). Operator and patient routes stay absent.
-{$LICENSING_CLINIC_DOMAIN} {
+# LICENSING_CLINIC_DOMAIN is optional: unset, this site is a plain-HTTP placeholder host that nothing resolves to
+# (no certificate is requested) and licensing runs no clinic listener.
+{$LICENSING_CLINIC_DOMAIN:http://clinic-host-disabled.invalid} {
     request_body {
         max_size 16384
     }

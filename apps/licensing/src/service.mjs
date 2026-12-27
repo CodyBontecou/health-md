@@ -162,7 +162,10 @@ export class LicensingService {
   clinicAdmin(adminToken) {
     requireThat(typeof adminToken === 'string' && adminToken.length <= 128, 401, 'unauthorized');
     const clinic = this.db.prepare('SELECT * FROM clinics WHERE admin_hash=?').get(hash(adminToken));
-    requireThat(clinic && !clinic.revoked, 401, 'unauthorized');
+    requireThat(clinic, 401, 'unauthorized');
+    // A valid key of a suspended clinic is not a failed sign-in (it must not feed the sign-in lockout);
+    // the clinic is told it is suspended instead of "wrong key".
+    requireThat(!clinic.revoked, 403, 'clinic_suspended');
     return clinic;
   }
 

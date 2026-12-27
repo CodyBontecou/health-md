@@ -71,7 +71,7 @@ test('control plane is absent on public handler and operator/admin rotation pres
     assert.throws(()=>service.createInvitation(clinic.adminToken),/unauthorized/);
     assert.ok(service.createInvitation(rotated.adminToken).invitationCode);
     assert.equal((await post(control,'/v1/operator/suspend',{clinicID:clinic.clinicID},operator)).status,200);
-    assert.throws(()=>service.createInvitation(rotated.adminToken),/unauthorized/);
+    assert.throws(()=>service.createInvitation(rotated.adminToken),/clinic_suspended/);
     assert.equal((await post(control,'/v1/operator/erase',{clinicID:clinic.clinicID},operator)).status,200);
     assert.equal(service.db.prepare('SELECT count(*) AS n FROM clinics').get().n,0);
   } finally{service.close();}

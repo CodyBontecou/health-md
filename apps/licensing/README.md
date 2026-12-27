@@ -121,12 +121,27 @@ header equals the clinic host, with the same body/header/time limits, the ingres
 without `Origin` (a clinic's own app) are accepted with the bearer key. Responses add HSTS,
 `no-store`, `X-Frame-Options: DENY` and `frame-ancestors 'none'`.
 
-Failed clinic-key sign-ins are limited per client address: 10 failures within 15 minutes
-lock that address out (`429 sign_in_locked`, even for a correct key) until the window
-ends, on top of the per-minute request limits. The minute summary counts `signInFailed`
-and `signInLocked`; each lockout adds an audit row `clinic_sign_in_lockout` with no
-clinic, key or address. Shared NATs share the lockout. The pages never accept a key in the
-link on this host (`#token=` works only on loopback addresses, for local QA).
+Failed clinic-key sign-ins are limited per client network (an IPv4 address, or an IPv6
+/64, since one subscriber usually holds a whole /64; IPv4-mapped IPv6 counts as IPv4): 10
+failures within 15 minutes lock that network out (`429 sign_in_locked`, even for a correct
+key) until the window ends, on top of the per-minute request limits, which use the same
+networks. The table holds 4096 networks; a flood of new addresses never evicts a locked
+network (expired, then the least-failed unlocked entries go first), and when every slot is
+locked a new network waits as if locked. The minute summary counts `signInFailed` and
+`signInLocked`; each lockout adds an audit row `clinic_sign_in_lockout` with no clinic, key
+or address. Shared NATs share the lockout. The valid key of a suspended clinic is not a
+failed sign-in: it gets `403 clinic_suspended`, and the page says the clinic's access is
+suspended. The pages never accept a key in the link on this host (`#token=` works only on
+loopback addresses, for local QA; elsewhere it is removed from the address bar unread).
+
+The key field is a masked text field with `autocomplete="one-time-code"` (and the common
+password-manager opt-outs), not a password field: the key is shared between a clinic's
+staff, so browsers and password managers must not offer to save or autofill it. It stays
+only in that tab's `sessionStorage`.
+
+`LICENSING_CLINIC_HOST` (Fly) / `LICENSING_CLINIC_DOMAIN` (compose) is optional: unset,
+licensing runs no clinic listener and Caddy's clinic site is an unreachable plain-HTTP
+placeholder (`clinic-host-disabled.invalid`), so the licensing host deploys alone.
 
 Owner steps before the first deploy that carries it (nothing here deploys it):
 
