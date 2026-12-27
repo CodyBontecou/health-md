@@ -141,6 +141,9 @@ jobs:
     outputs:
       aab_sha256: ${{ steps.artifact.outputs.aab_sha256 }}
       upload_certificate_sha1: ${{ steps.artifact.outputs.upload_certificate_sha1 }}
+      # The bundle artifact is named for the attempt that built it. A rerun of only the
+      # failed publish job keeps this job's outputs, so it downloads the original bundle.
+      bundle_artifact: ${{ steps.bundle-name.outputs.name }}
     defaults:
       run:
         working-directory: apps/android
@@ -293,10 +296,17 @@ jobs:
         shell: bash
         run: rm -f local.properties "$RUNNER_TEMP/health-md-release.jks" "$RUNNER_TEMP/phone-aab-signer.der"
 
+      - name: Name the signed bundle artifact
+        id: bundle-name
+        shell: bash
+        env:
+          BUNDLE_ARTIFACT: healthmd-android-family-beta-${{ needs.resolve.outputs.version }}-attempt-${{ github.run_attempt }}
+        run: echo "name=$BUNDLE_ARTIFACT" >> "$GITHUB_OUTPUT"
+
       - name: Retain signed family beta bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: healthmd-android-family-beta-${{ needs.resolve.outputs.version }}-attempt-${{ github.run_attempt }}
+          name: ${{ steps.bundle-name.outputs.name }}
           retention-days: 90
           if-no-files-found: error
           path: apps/android/app/build/outputs/bundle/playRelease/app-play-release.aab
@@ -330,7 +340,7 @@ jobs:
       - name: Download exact signed family beta bundle
         uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
         with:
-          name: healthmd-android-family-beta-${{ needs.resolve.outputs.version }}-attempt-${{ github.run_attempt }}
+          name: ${{ needs.build-signed-phone.outputs.bundle_artifact }}
           path: ${{ runner.temp }}/family-beta
 
       - name: Verify transferred artifact and signer
