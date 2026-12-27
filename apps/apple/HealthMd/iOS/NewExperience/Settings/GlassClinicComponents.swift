@@ -150,11 +150,13 @@ enum ClinicCopy {
         return today > now ? today : (calendar.date(byAdding: .day, value: 1, to: today) ?? today)
     }
 
-    static func paidBy(_ clinic: String) -> String { String(localized: "Free, paid by \(clinic)") }
+    /// "Cost to you": the clinic pays for sending to it, never for the patient's own exports.
+    static func paidBy(_ clinic: String) -> String { String(localized: "Free for sending to \(clinic)") }
 
-    /// "Free access from <clinic> ends <date>": the 14-day grace after the clinic ended it.
+    /// "Your connection with <clinic> ends on <date>": the 14-day notice after the clinic ended it.
+    /// Wording only; the patient's own plan applies throughout (owner decision 2026-12-27).
     static func graceEnds(clinic: String, end: Date) -> String {
-        String(localized: "Free access from \(clinic) ends \(end.formatted(date: .abbreviated, time: .omitted))")
+        String(localized: "Your connection with \(clinic) ends on \(end.formatted(date: .abbreviated, time: .omitted))")
     }
 }
 /// Read-only endpoint page for the clinic-managed export: Settings' API endpoint and the

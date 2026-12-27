@@ -24,8 +24,9 @@ struct ClinicSponsorshipStatus: Equatable {
     /// The clinic ended access (refresh denied); kept until the patient dismisses it.
     var endedClinicName: String?
     var endedAt: Date?
-    /// The clinic ended it with `sponsorship_inactive`: clinic-paid access continues until this
-    /// date (14 days from when the phone learned it). Nil when there is no grace or it is over.
+    /// The clinic ended it with `sponsorship_inactive`: Clinic access says the connection ends on
+    /// this date (14 days from when the phone learned it). Wording only: it unlocks nothing, since
+    /// a sponsorship never pays for the patient's own exports. Nil when there is none or it is over.
     var graceClinicName: String?
     var graceEndsAt: Date?
 
@@ -35,9 +36,6 @@ struct ClinicSponsorshipStatus: Equatable {
     /// The clinic sends a policy (revision 2), even one that failed to verify. Revision-2
     /// clinics are reached only through the managed profile; "Use clinic destination" is v1 only.
     var revision2 = false
-
-    /// Clinic-paid access: an active sponsorship or the grace period after the clinic ended it.
-    var hasClinicPaidAccess: Bool { active || graceEndsAt != nil }
 
     /// The managed profile may send: an active grant, consent to the applied policy, sharing on, and
     /// at least one type the patient chose.
@@ -551,7 +549,7 @@ final class ClinicSponsorshipManager: ObservableObject {
             let ended = error as? ClinicLicensingError
             if ended == .inactive || ended == .sponsorshipEnded {
                 // The clinic ended access: stop sending at once and keep local data. Only
-                // `sponsorship_inactive` keeps the clinic-paid access for the 14-day grace period.
+                // `sponsorship_inactive` starts the 14-day "connection ends" notice (wording only).
                 revision &+= 1
                 let name = session.clinicName
                 let grace = ended == .sponsorshipEnded
@@ -559,15 +557,8 @@ final class ClinicSponsorshipManager: ObservableObject {
                 catch { disconnectPending = true }
                 // Lock-screen safe (S11): no clinic name; Clinic access explains who ended it.
                 if name != nil {
-                    if grace, let end = session.graceEndsAtMilliseconds() {
-                        let date = Date(timeIntervalSince1970: Double(end) / 1_000)
-                            .formatted(date: .abbreviated, time: .omitted)
-                        await postNotification(Self.notificationTitle,
-                            String(localized: "Nothing more is sent. Your free access ends \(date)."), "clinic-ended")
-                    } else {
-                        await postNotification(Self.notificationTitle,
-                            String(localized: "Nothing more is sent. Open Health.md to see your plan."), "clinic-ended")
-                    }
+                    await postNotification(Self.notificationTitle,
+                        String(localized: "Nothing more is sent. Open Health.md to see your plan."), "clinic-ended")
                 }
             }
             publish()
@@ -659,7 +650,4 @@ final class ClinicSponsorshipManager: ObservableObject {
                 == ClinicExportAuthorization.canonicalClinicEndpoint(endpoint) else { return nil }
         return status.choice
     }
-
-    /// The 14-day clinic-paid grace after a clinic ended it (S7). Live, not the 30-second status.
-    var isInClinicGrace: Bool { !disconnectPending && session?.graceEndsAtMilliseconds() != nil }
 }

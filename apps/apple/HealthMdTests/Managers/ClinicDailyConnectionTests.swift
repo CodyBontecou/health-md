@@ -520,7 +520,9 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertNil(manager.status.endedClinicName)
     }
 
-    func testSponsorshipInactiveKeepsClinicPaidAccessForFourteenDays() async throws {
+    /// Owner decision 2026-12-27: the 14 days after `sponsorship_inactive` are a wording-only
+    /// "connection ends" notice; they never unlock the patient's own exports.
+    func testSponsorshipInactiveShowsTheConnectionEndsNoticeForFourteenDays() async throws {
         let service = Service()
         let manager = try make(service)
         _ = await join(manager, code)
@@ -531,9 +533,10 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertNil(manager.status.policy)
         let end = try XCTUnwrap(manager.status.graceEndsAt)
         XCTAssertEqual(Int64(end.timeIntervalSince1970 * 1_000), learned + 14 * 86_400_000)
-        XCTAssertTrue(manager.status.hasClinicPaidAccess)
         XCTAssertEqual(manager.status.graceClinicName, "Example Clinic")
         XCTAssertEqual(notifications.last, "Health.md")
+        XCTAssertEqual(bodies.last, "Nothing more is sent. Open Health.md to see your plan.")
+        XCTAssertFalse(bodies.contains { $0.localizedCaseInsensitiveContains("free") }, "no free access is promised")
         XCTAssertFalse((notifications + bodies).contains { $0.contains("Example Clinic") }, "S11")
 
         // Closing the notice keeps the grace.
@@ -552,8 +555,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         now = learned - 1
         manager.dismissEnded()
         XCTAssertNil(manager.status.graceEndsAt)
-        XCTAssertFalse(manager.status.hasClinicPaidAccess)
-        // After 14 days: free plan.
+        // After 14 days: no notice.
         now = learned + 14 * 86_400_000
         manager.dismissEnded()
         XCTAssertNil(manager.status.graceEndsAt)
@@ -586,7 +588,6 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         _ = await join(other, code)
         try await other.disconnect()
         XCTAssertNil(other.status.graceEndsAt)
-        XCTAssertFalse(other.status.hasClinicPaidAccess)
     }
 
     func testRejoiningAfterTheClinicEndedItClearsTheGrace() async throws {
@@ -924,17 +925,24 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertThrowsError(try manager.requestClinicDestination())
     }
 
-    /// S7: the grace is live clinic-paid access for the person's own destinations.
-    func testTheGraceIsLiveAccess() async throws {
+    /// Owner decision 2026-12-27 (reverses S7): neither an active sponsorship nor the 14-day
+    /// notice after it is paid access for the patient's own exports. With the free export used,
+    /// a person without a purchase cannot export, whatever the clinic state.
+    func testASponsorshipNeverGivesPersonalExportAccess() async throws {
+        let purchases = PurchaseManager(keychain: FakeKeychainStore(), defaults: FakeUserDefaults())
+        LifecycleHarness.retain(purchases)
+        purchases.setFreeExportsUsed(PurchaseManager.freeExportLimit)
         let service = Service()
         let manager = try make(service)
         await join(manager, code)
-        XCTAssertFalse(manager.isInClinicGrace, "an active sponsorship covers the clinic only")
+        XCTAssertTrue(manager.status.active)
+        XCTAssertFalse(purchases.isUnlocked)
+        XCTAssertFalse(purchases.canExport, "an active sponsorship covers sending to the clinic only")
         service.refreshError = .sponsorshipEnded
         await manager.refresh()
-        XCTAssertTrue(manager.isInClinicGrace)
-        now += 15 * 86_400_000
-        XCTAssertFalse(manager.isInClinicGrace)
+        XCTAssertNotNil(manager.status.graceEndsAt, "the notice is shown")
+        XCTAssertFalse(purchases.isUnlocked)
+        XCTAssertFalse(purchases.canExport, "the notice unlocks nothing")
     }
 }
 

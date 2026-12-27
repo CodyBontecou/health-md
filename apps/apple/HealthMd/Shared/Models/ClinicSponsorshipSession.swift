@@ -121,7 +121,7 @@ final class ClinicSponsorshipSession {
 
     static let graceMilliseconds: Int64 = 14 * 86_400_000
 
-    /// The end of the clinic-paid grace, or nil when there is none or it is over. A clock set
+    /// The end of the 14-day "connection ends" notice (wording only, no access), or nil when there is none or it is over. A clock set
     /// back never extends it: the end is capped at learned + 14 days, time is the highest seen,
     /// and a clock earlier than when the phone learned it counts as over.
     func graceEndsAtMilliseconds() -> Int64? {
@@ -374,7 +374,7 @@ final class ClinicSponsorshipSession {
 
     /// Clears sponsorship, consent, policy and credentials. `endedByClinic` keeps only the clinic
     /// name and the date, so Clinic access can explain why sending stopped; `grace` (the clinic
-    /// ended it with `sponsorship_inactive`) also keeps 14 days of clinic-paid access. A patient
+    /// ended it with `sponsorship_inactive`) also starts the 14-day "connection ends" notice. A patient
     /// disconnect ends everything at once.
     func disconnect(endedByClinic: Bool = false, grace: Bool = false) throws {
         let learned = max(clock(), record.highestObservedMilliseconds)
