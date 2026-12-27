@@ -287,9 +287,9 @@ data class AutomationRun(
         Outcome.SENT -> if (sentDayCount == 1) "Sent 1 day" else "Sent $sentDayCount days"
         Outcome.PARTIAL -> "Sent $sentDayCount of ${sentDayCount + unsentDayCount} days"
         Outcome.STORAGE_FULL -> "Storage full"
-        // Contract vector (automation-runs-v1 "Row copy"); renamed with the contracts in plan H4.
-        // The UI shows R.string.automation_run_signed_out ("Signed out of Health.md Cloud").
-        Outcome.SIGNED_OUT -> "Signed out of myself.md"
+        // Contract vector (automation-runs-v1 "Row copy"), the same text as
+        // R.string.automation_run_signed_out, which the UI shows.
+        Outcome.SIGNED_OUT -> "Signed out of Health.md Cloud"
         Outcome.CONSENT_REQUIRED -> "Waiting for a parent or guardian"
         Outcome.HISTORY_LIMIT -> "Older than your history limit"
         Outcome.FAILED -> "Didn't send"
