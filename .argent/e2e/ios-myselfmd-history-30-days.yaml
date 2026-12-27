@@ -6,7 +6,7 @@
 # Prerequisites: an iPhone simulator with a Debug build of Health.md installed. `-UITEST_MYSELFMD_SCENARIO
 # connected` answers every myself.md route in-process (MyselfMdTestServer): no network, synthetic account,
 # a synthetic first Health record 45 days back, header-only day documents, no Health values read or sent.
-# Side effects: none kept beyond the UI-test sandbox. Cleanup stops sending to myself.md so the automation
+# Side effects: none kept beyond the UI-test sandbox. Cleanup stops sending to Health.md Cloud so the automation
 # returns to Vault on this iPhone; the run row stays (automation-runs-v1).
 # Known flake (Argent runner, not the app): about 1 replay in 6 fails when Output opens with "not the
 # foreground app (no app is)", while the failure screenshot shows the app on Output and the simulator log
@@ -58,11 +58,11 @@ steps:
       id: glass.output.destination
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         role: AXButton
       timeout: 5000
   - tap:
-      text: myself.md
+      text: Health.md Cloud
       role: AXButton
   - await:
       visible:
@@ -89,7 +89,7 @@ steps:
       id: BackButton
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         id: glass.automation.output
       timeout: 5000
   - echo: "Run now: yesterday plus 29 history days. Expect Recent runs: Sent 30 days"
@@ -126,11 +126,11 @@ steps:
       hidden:
         id: glass.output.myselfmd.history.1
 shutdown:
-  - echo: "Cleanup: stop sending to myself.md so the automation goes back to the
+  - echo: "Cleanup: stop sending to Health.md Cloud so the automation goes back to the
       vault"
   - when:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         id: glass.output.destination
     steps:
       - scroll-to:

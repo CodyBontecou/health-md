@@ -708,7 +708,7 @@ class ScheduledExportRecoveryManager @Inject constructor(
         ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(settings.apiEndpointUrl)
         ExportTarget.GOOGLE_DRIVE -> "Google Drive"
         ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.redactedDescription(settings.agentDataGatewayUrl)
-        ExportTarget.MYSELF_MD -> "myself.md"
+        ExportTarget.MYSELF_MD -> "Health.md Cloud"
         ExportTarget.DEVICE_FOLDER -> buildString {
             val subfolder = settings.subfolder.trim('/').takeIf { it.isNotBlank() }
             append(subfolder ?: EXPORT_FOLDER_ROOT_TARGET_LABEL)

@@ -1,6 +1,6 @@
 # ios-myselfmd-consent-required-connect: connecting a child account whose parent or guardian hasn't approved
-# myself.md (POST /v1/connections answers 403 consent_required, myself.md #40). The Connect sheet stays
-# open with the guardian message and a "How a parent approves" link to myself.md's Family page; nothing is
+# Health.md Cloud (POST /v1/connections answers 403 consent_required, myself.md #40). The Connect sheet stays
+# open with the guardian message and a "How a parent approves" link to Health.md Cloud's Family page; nothing is
 # connected. The link opens the browser, so the test checks it and does not tap it.
 #
 # Prerequisites: an iPhone simulator with a Debug build of Health.md installed. `-UITEST_MYSELFMD_SCENARIO
@@ -56,11 +56,11 @@ steps:
       id: glass.output.destination
   - await:
       visible:
-        text: myself.md
+        text: Health.md Cloud
         role: AXButton
       timeout: 5000
   - tap:
-      text: myself.md
+      text: Health.md Cloud
       role: AXButton
   - await:
       visible:
@@ -69,12 +69,12 @@ steps:
   - await:
       idle: true
   - echo: Connect is refused with 403 consent_required. Expect the guardian message
-      and the link to myself.md's Family page, and no connection
+      and the link to Health.md Cloud's Family page, and no connection
   - tap:
       id: myselfmd.connect.apple
   - await:
       visible:
-        text: A parent or guardian needs to approve myself.md first.
+        text: A parent or guardian needs to approve Health.md Cloud first.
         id: myselfmd.connect.error
       timeout: 8000
   - assert:

@@ -34,7 +34,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 // calls: uploads use the Agent Data v1 wire format unchanged.
 
 object MyselfMdService {
-    const val PRODUCTION_BASE_URL = "https://myself.md"
+    const val PRODUCTION_BASE_URL = "https://cloud.healthmd.app"
     val baseUrl: HttpUrl get() = resolveBaseUrl(BuildConfig.BUILD_TYPE, BuildConfig.MYSELFMD_BASE_URL)
 
     /**
@@ -54,7 +54,7 @@ object MyselfMdService {
     const val PLATFORM = "android"
     /** Google first on Android: skips myself.md's provider chooser (unknown hints are ignored). */
     const val GOOGLE_PROVIDER_HINT = "google"
-    const val PRODUCTION_HOST = "myself.md"
+    const val PRODUCTION_HOST = "cloud.healthmd.app"
 
     /** False only in debug and e2e builds pointed at a staging server (`-PMYSELFMD_BASE_URL`). */
     val usesProductionServer: Boolean get() = baseUrl.host == PRODUCTION_HOST

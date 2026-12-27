@@ -71,13 +71,13 @@ struct AgentDataGatewayUploadSummary: Equatable {
             case .uploadFailed(let description):
                 return description
             case .stopped(.unauthorized):
-                return "myself.md needs you to sign in again before \(ownerDate) can be sent."
+                return "Health.md Cloud needs you to sign in again before \(ownerDate) can be sent."
             case .stopped(.quotaExceeded):
-                return "myself.md storage is full, so \(ownerDate) wasn't sent."
+                return "Health.md Cloud storage is full, so \(ownerDate) wasn't sent."
             case .stopped(.consentRequired):
-                return "A parent or guardian needs to approve myself.md before \(ownerDate) can be sent."
+                return "A parent or guardian needs to approve Health.md Cloud before \(ownerDate) can be sent."
             case .stopped(.historyLimit):
-                return "\(ownerDate) is older than the history the myself.md plan keeps, so it wasn't sent."
+                return "\(ownerDate) is older than the history your Health.md Cloud plan keeps, so it wasn't sent."
             case .notAttempted:
                 return "\(ownerDate) wasn't sent because the run stopped early."
             }

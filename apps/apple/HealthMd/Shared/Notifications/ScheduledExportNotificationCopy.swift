@@ -29,23 +29,23 @@ nonisolated enum ScheduledExportNotificationCopy {
             )
         case .myselfMdSignedOut:
             return String(
-                localized: "\(profile) couldn’t send — sign in to myself.md again.",
-                comment: "Scheduled export failure: myself.md signed out"
+                localized: "\(profile) couldn’t send — sign in to Health.md Cloud again.",
+                comment: "Scheduled export failure: Health.md Cloud signed out"
             )
         case .myselfMdStorageFull:
             return String(
-                localized: "\(profile) couldn’t send — myself.md storage is full.",
-                comment: "Scheduled export failure: myself.md storage full"
+                localized: "\(profile) couldn’t send — Health.md Cloud storage is full.",
+                comment: "Scheduled export failure: Health.md Cloud storage full"
             )
         case .myselfMdConsentRequired:
             return String(
-                localized: "\(profile) couldn’t send — a parent or guardian needs to approve myself.md.",
-                comment: "Scheduled export failure: myself.md needs a parent's or guardian's approval"
+                localized: "\(profile) couldn’t send — a parent or guardian needs to approve Health.md Cloud.",
+                comment: "Scheduled export failure: Health.md Cloud needs a parent's or guardian's approval"
             )
         case .myselfMdHistoryLimit:
             return String(
-                localized: "\(profile) couldn’t send — some days are older than your myself.md history limit.",
-                comment: "Scheduled export failure: the day is older than the history the myself.md plan keeps"
+                localized: "\(profile) couldn’t send — some days are older than your Health.md Cloud history limit.",
+                comment: "Scheduled export failure: the day is older than the history your Health.md Cloud plan keeps"
             )
         case .healthKitError:
             return String(
