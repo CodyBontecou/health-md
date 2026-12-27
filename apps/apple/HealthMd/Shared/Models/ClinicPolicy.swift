@@ -49,17 +49,6 @@ enum ClinicPolicyDataType: String, CaseIterable, Codable, Hashable {
         }
     }
 
-    /// The metric category the managed profile enables for this type.
-    var appleCategoryID: String {
-        switch self {
-        case .sleep: return HealthMetricCategory.sleep.rawValue
-        case .heartRate, .heartRateVariability: return HealthMetricCategory.heart.rawValue
-        case .steps: return HealthMetricCategory.activity.rawValue
-        case .workouts: return HealthMetricCategory.workouts.rawValue
-        case .bodyMass: return HealthMetricCategory.bodyMeasurements.rawValue
-        }
-    }
-
     static func appleMetricIDs(for types: some Sequence<ClinicPolicyDataType>) -> Set<String> {
         types.reduce(into: Set<String>()) { $0.formUnion($1.appleMetricIDs) }
     }
@@ -108,31 +97,6 @@ struct ClinicPolicy: Equatable, Codable {
 
     /// The Apple metric IDs a clinic send may carry.
     var allowedAppleMetricIDs: Set<String> { ClinicPolicyDataType.appleMetricIDs(for: data) }
-
-    /// Limits a clinic send to this policy (daily-connection.md, "Data types"): only the policy's
-    /// metrics that the profile also selects, summary detail, JSON, and none of the patient's own
-    /// extras (metadata, individual tracking, daily notes, range summaries, connected apps).
-    /// Returns nil when nothing the policy allows is left to send.
-    func restrict(_ snapshot: ExportSettingsSnapshot) -> ExportSettingsSnapshot? {
-        var restricted = snapshot
-        var selection = snapshot.metricSelection
-        selection.enabledMetricIDs = selection.enabledMetricIDs.intersection(allowedAppleMetricIDs)
-        guard !selection.enabledMetricIDs.isEmpty else { return nil }
-        selection.enabledCategoryIDs = Set(data.filter {
-            !$0.appleMetricIDs.isDisjoint(with: selection.enabledMetricIDs)
-        }.map(\.appleCategoryID))
-        selection.nativeDetailMetricIDs = []
-        restricted.metricSelection = selection
-        restricted.detailPolicy = .summary
-        restricted.exportFormats = [.json]
-        restricted.includeMetadata = false
-        restricted.individualTracking.globalEnabled = false
-        restricted.individualTracking.metricConfigs = [:]
-        restricted.dailyNoteInjection.enabled = false
-        restricted.generateRangeSummary = false
-        restricted.externalProviderCaptureAuthority = ExternalProviderCaptureAuthority(connections: [:])
-        return restricted
-    }
 }
 
 /// The grant values a policy must match before the phone applies it.

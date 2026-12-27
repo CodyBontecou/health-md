@@ -70,7 +70,7 @@ steps:
         id: clinic.join.review.row.2
   - assert:
       visible:
-        text: Cost to you, Free, paid by Example Clinic
+        text: Cost to you, Free for sending to Example Clinic
         id: clinic.join.review.row.3
   - assert:
       visible:
@@ -132,21 +132,21 @@ steps:
         id: clinic.managed.row.0
   - tap:
       id: BackButton
-  - echo: "Settings shows the clinic: plan row says Access from Example Clinic, and
-      Clinic access shows the connection"
+  - echo: "Settings: the plan row shows the patient's own plan (a sponsorship is not a plan),
+      and Clinic access shows the connection"
   - tap:
       id: glass.tab.settings
   - await:
       visible:
         text:
-          matches: Access from Example Clinic · free for you
+          matches: Unlock Health.md
         id: glass.settings.plan
       timeout: 8000
   - tap:
       id: glass.settings.clinic
   - await:
       visible:
-        text: Access, Paid by Example Clinic
+        text: Cost to you, Free for sending to Example Clinic
         id: clinic.access.status.2
       timeout: 8000
   - assert:

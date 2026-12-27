@@ -84,7 +84,7 @@ struct GlassClinicAccessScreen: View {
             Button(String(localized: "Keep"), role: .cancel) {}
         } message: {
             let name = status.clinicName ?? String(localized: "your clinic")
-            Text("Nothing more is sent, and the free access from \(name) ends. What \(name) already has stays with them.")
+            Text("Nothing more is sent to \(name). What \(name) already has stays with them.")
         }
         .alert(String(localized: "Share with \(status.clinicName ?? String(localized: "your clinic")) again?"),
                isPresented: $confirmingSharing) {
@@ -215,7 +215,7 @@ struct GlassClinicAccessScreen: View {
             }
             rows.append(ClinicKeyValue(key: String(localized: "Next"), value: next))
         }
-        rows.append(ClinicKeyValue(key: String(localized: "Access"), value: String(localized: "Paid by \(name)")))
+        rows.append(ClinicKeyValue(key: String(localized: "Cost to you"), value: ClinicCopy.paidBy(name)))
         return rows
     }
 
@@ -325,8 +325,7 @@ struct GlassClinicAccessScreen: View {
         ClinicKeyValueGroup(rows: [
             ClinicKeyValue(key: String(localized: "Sending to \(name)"), value: String(localized: "Stopped")),
             ClinicKeyValue(key: String(localized: "Your plan"),
-                           value: purchaseManager.isUnlocked ? purchaseManager.activePlanTitle
-                               : status.graceEndsAt != nil ? String(localized: "Paid by \(name)") : String(localized: "Free")),
+                           value: purchaseManager.isUnlocked ? purchaseManager.activePlanTitle : String(localized: "Free")),
             ClinicKeyValue(key: String(localized: "Your data"), value: String(localized: "Still on this phone")),
         ], id: "clinic.access.ended.row")
         Button(String(localized: "Done")) { manager.dismissEnded() }
