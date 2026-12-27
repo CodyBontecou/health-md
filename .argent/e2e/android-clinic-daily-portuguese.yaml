@@ -9,6 +9,8 @@ requires:
 # Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e on an
 # Android 13+ emulator (per-app language through healthmd-qa://clinic?op=locale). Synthetic
 # licensing only (fictional "Example Clinic").
+# Notifications must already be allowed (a fresh install has not asked yet):
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
 # Side effects: ends with no clinic (reset before the expired invitation); the app language is set back
 # to the system language in cleanup.
 steps:

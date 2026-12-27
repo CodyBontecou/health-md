@@ -15,6 +15,10 @@ requires:
 #
 # Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
 # licensing only (fictional "Example Clinic"); healthmd-qa://clinic seeds the states.
+# Notifications must already be allowed (a fresh install has not asked yet):
+#   adb shell pm grant com.healthmd.android.e2e android.permission.POST_NOTIFICATIONS
+# A successful export or clinic send must exist for today, or the Archive check at the end fails: on a
+# fresh install run android-clinic-daily-refresh first.
 # Side effects: ends with no clinic but a running "connection ends" notice; the personal plan is unlocked; the Default automation and archive are untouched.
 steps:
   - launch: com.healthmd.android.e2e
