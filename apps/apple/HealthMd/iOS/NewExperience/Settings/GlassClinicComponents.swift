@@ -124,11 +124,17 @@ enum ClinicCopy {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
-    /// "Every morning" for a morning send, otherwise "Every day at 7:00 PM".
-    static func cadence(hour: Int, minute: Int) -> String {
-        hour < 12 ? String(localized: "Every morning")
-            : String(localized: "Every day at \(time(hour: hour, minute: minute))")
+    /// A stored `HH:MM` in the phone's own format.
+    static func time(_ value: String) -> String {
+        time(hour: Int(value.prefix(2)) ?? 0, minute: Int(value.suffix(2)) ?? 0)
     }
+
+    /// "15 types: Sleep, Heart, Activity".
+    static func types(_ ids: some Collection<String>) -> String {
+        String(localized: "\(ids.count) types: \(ClinicDataCatalog.groupSummary(ids))")
+    }
+
+    static func cadence(_ value: String) -> String { String(localized: "Every day at \(time(value))") }
 
     /// "Today, 7:05 AM", "Yesterday, …", "Tomorrow, …", otherwise date and time.
     static func dayAndTime(_ date: Date, calendar: Calendar = .current) -> String {
@@ -173,7 +179,7 @@ struct ClinicManagedEndpointView: View {
             VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
                 ClinicHeader(eyebrow: String(localized: "Managed by \(clinicName)"),
                              title: String(localized: "API endpoint"), id: "clinic.managedEndpoint")
-                GlassBanner(title: String(localized: "\(clinicName) sets these. To change what is sent, ask the clinic."),
+                GlassBanner(title: String(localized: "This address comes from \(clinicName). Choose what is sent in Clinic access."),
                             systemImage: "lock", tone: .info)
                 ClinicKeyValueGroup(label: String(localized: "Set by \(clinicName)"), rows: [
                     ClinicKeyValue(key: String(localized: "Sent to"),

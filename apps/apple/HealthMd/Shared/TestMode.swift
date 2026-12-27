@@ -48,8 +48,8 @@ enum TestMode {
 
     /// Debug UI tests only: synthetic clinic daily connection (`-UITEST_CLINIC <scenario>`), with a
     /// fake licensing service and a launch-generated signing key (`ClinicTestLicensing`). Turns
-    /// clinic access on for this launch. Scenarios: `on`, `joined`, `locked`, `sharing-off`,
-    /// `pending`, `ended`, `no-policy`. Release builds never read it.
+    /// clinic access on for this launch. Scenarios: `on`, `joined`, `sharing-off`, `pending`,
+    /// `ended`, `left`, `no-policy`, `new-request` (the clinic asks for more), `no-data`. Release builds never read it.
     static var clinicScenario: String? {
         #if DEBUG
         guard isUITesting, let value = env("UITEST_CLINIC"), !value.isEmpty else { return nil }

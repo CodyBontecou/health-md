@@ -6,12 +6,12 @@ import SwiftUI
 /// starts from the preview only; sharing and refresh requests stay explicit patient choices.
 struct GlassClinicAccessScreen: View {
     let coordinator: ExportProfileCoordinator?
+    /// The whole app for someone who set it up from a clinic link (`ClinicFocusedMode`).
+    var focused = false
 
     @ObservedObject private var manager = ClinicSponsorshipManager.shared
     @ObservedObject private var syncRequests = ClinicSyncDoorbellManager.shared
     @ObservedObject private var purchaseManager = PurchaseManager.shared
-    /// Re-reads the managed profile when returning from its page (types or time changed there).
-    @State private var profileRevision = 0
     @Environment(\.glassPalette) private var palette
     @EnvironmentObject private var configurationProtection: ConfigurationProtectionManager
     @State private var invitation = ""
@@ -51,6 +51,7 @@ struct GlassClinicAccessScreen: View {
                         graceBanner(clinic: clinic, end: end)
                     }
                     invitationSection
+                    if focused { fullAppButton }
                 }
 
                 if busy {
@@ -69,10 +70,9 @@ struct GlassClinicAccessScreen: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(palette.bg.ignoresSafeArea())
-        .navigationTitle(String(localized: "Clinic access"))
+        .navigationTitle(focused ? "Health.md" : String(localized: "Clinic access"))
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("glass.clinicAccess")
-        .onAppear { profileRevision &+= 1 }
         .task { await manager.refresh() }
         .confirmationDialog(
             String(localized: "Disconnect \(status.clinicName ?? String(localized: "your clinic"))?"),
@@ -93,8 +93,8 @@ struct GlassClinicAccessScreen: View {
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: {
             let name = status.clinicName ?? String(localized: "your clinic")
-            let data = consentPolicy.map { ClinicPolicyDataType.summary($0.data) } ?? ""
-            Text(verbatim: [data, String(localized: "By agreeing, you consent to \(name) receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with \(name).")]
+            let data = status.choice.map { ClinicCopy.types($0.types) } ?? ""
+            Text(verbatim: [data, String(localized: "By agreeing, you consent to \(name) receiving this health data. You can change it or stop any time in Clinic access. What was already sent stays with \(name).")]
                 .filter { !$0.isEmpty }.joined(separator: "\n\n"))
         }
         .sheet(isPresented: $showPlans) {
@@ -115,6 +115,28 @@ struct GlassClinicAccessScreen: View {
             GlassBanner(title: String(localized: "Sharing is off. \(name) gets nothing until you turn it back on."),
                         systemImage: "pause.circle", tone: .warning)
                 .accessibilityIdentifier("clinic.access.sharingOff")
+        } else if status.choice?.types.isEmpty != false {
+            GlassBanner(title: String(localized: "Nothing is on, so nothing is sent to \(name)."),
+                        systemImage: "pause.circle", tone: .warning)
+                .accessibilityIdentifier("clinic.access.nothingChosen")
+        } else if let since = status.noDataSince {
+            noDataNotice(name, since: since)
+        }
+        if status.policy != nil, let pending = status.pendingRequest {
+            GlassPanel {
+                NavigationLink {
+                    GlassClinicRequestScreen(clinicName: name, pending: pending)
+                } label: {
+                    GlassRow(title: String(localized: "New request from \(name)"),
+                             subtitle: pending.newTypes.isEmpty
+                                ? String(localized: "Another time. Nothing changes until you decide.")
+                                : String(localized: "\(pending.newTypes.count) more types. Nothing changes until you decide.")) {
+                        chevron
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("clinic.access.request")
+            }
         }
 
         ClinicKeyValueGroup(label: String(localized: "Status"), rows: statusRows(name), id: "clinic.access.status")
@@ -131,7 +153,7 @@ struct GlassClinicAccessScreen: View {
                         }
                     })
                 )
-                .disabled(status.policy == nil)
+                .disabled(status.policy == nil || status.choice?.types.isEmpty != false)
                 .accessibilityIdentifier("clinic.sharing.toggle")
                 if status.policy?.refreshRequests == true {
                     Rectangle().fill(palette.line).frame(height: 1).padding(.horizontal, GlassMetrics.panelPadding)
@@ -152,32 +174,20 @@ struct GlassClinicAccessScreen: View {
             }
         }
 
-        if let policy = status.policy {
+        if status.policy != nil {
             VStack(alignment: .leading, spacing: 8) {
                 GlassSectionLabel(title: String(localized: "What is sent"))
                 GlassPanel {
                     NavigationLink {
-                        GlassClinicManagedProfileScreen(coordinator: coordinator, clinicName: name)
+                        GlassClinicChoicesScreen(clinicName: name)
                     } label: {
-                        GlassRow(title: ClinicPolicyDataType.summary(sentTypes(policy)), subtitle: cadence(policy)) {
-                            HStack(spacing: 8) {
-                                if !policy.patientMayChange {
-                                    Image(systemName: "lock.fill")
-                                        .glassScaledFont(12, weight: .semibold, relativeTo: .footnote)
-                                        .foregroundStyle(palette.muted)
-                                        .accessibilityLabel(String(localized: "Locked"))
-                                }
-                                Image(systemName: "chevron.right")
-                                    .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
-                                    .foregroundStyle(palette.muted)
-                                    .accessibilityHidden(true)
-                            }
-                        }
+                        GlassRow(title: status.choice?.types.isEmpty == false ? ClinicCopy.types(status.choice?.types ?? [])
+                                    : String(localized: "Nothing is on"),
+                                 subtitle: status.choice.map { ClinicCopy.cadence($0.sendAt) }) { chevron }
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("clinic.whatIsSent")
                 }
-                .id(profileRevision)
             }
         }
 
@@ -198,38 +208,53 @@ struct GlassClinicAccessScreen: View {
             .disabled(busy)
             .accessibilityIdentifier("clinic-disconnect")
         }
-        note(String(localized: "Your own purchased access and local data stay available."))
+        if focused {
+            fullAppButton
+        } else {
+            note(String(localized: "Your own purchased access and local data stay available."))
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
+            .foregroundStyle(palette.muted)
+            .accessibilityHidden(true)
+    }
+
+    /// Leaves the focused mode. The clinic connection stays as it is.
+    private var fullAppButton: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button(String(localized: "Use Health.md for myself")) { ClinicFocusedMode.shared.leave() }
+                .buttonStyle(GlassSecondaryButtonStyle())
+                .accessibilityIdentifier("clinic.focused.leave")
+            note(String(localized: "Opens the full app, which saves your health data to your own files."))
+        }
+    }
+
+    @ViewBuilder private func noDataNotice(_ name: String, since: Date) -> some View {
+        GlassBanner(title: String(localized: "\(name) isn’t getting your data"),
+            message: String(localized: "Health.md has found none of the data you chose since \(since.formatted(date: .abbreviated, time: .omitted)). In Settings, open Health, then Data Access, then Health.md, and turn on the types you chose."),
+            systemImage: "exclamationmark.triangle", tone: .warning)
+            .accessibilityIdentifier("clinic.access.noData")
+        Button(String(localized: "Open Settings")) {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        }
+        .buttonStyle(GlassSecondaryButtonStyle())
+        .accessibilityIdentifier("clinic.access.openSettings")
     }
 
     private func statusRows(_ name: String) -> [ClinicKeyValue] {
         var rows = [ClinicKeyValue(key: String(localized: "Last sent"),
             value: status.lastSentAt.map { ClinicCopy.dayAndTime($0) } ?? String(localized: "Not yet"))]
-        if let policy = status.policy {
-            let next: String
-            if status.sharingAuthorized {
-                let time = coordinator.flatMap { ClinicManagedProfile.scheduledTime(coordinator: $0) }
-                    ?? (policy.sendHour, policy.sendMinute)
-                next = ClinicCopy.dayAndTime(ClinicCopy.nextSend(hour: time.hour, minute: time.minute))
-            } else {
-                next = String(localized: "Paused")
-            }
-            rows.append(ClinicKeyValue(key: String(localized: "Next"), value: next))
+        if status.policy != nil {
+            let next = status.managedProfileMaySend ? status.choice.map {
+                ClinicCopy.dayAndTime(ClinicCopy.nextSend(hour: $0.sendHour, minute: $0.sendMinute))
+            } : nil
+            rows.append(ClinicKeyValue(key: String(localized: "Next"), value: next ?? String(localized: "Paused")))
         }
         rows.append(ClinicKeyValue(key: String(localized: "Access"), value: String(localized: "Paid by \(name)")))
         return rows
-    }
-
-    private func sentTypes(_ policy: ClinicPolicy) -> [ClinicPolicyDataType] {
-        guard let coordinator, let id = ClinicManagedProfile.profileID(),
-              let profile = coordinator.profileStore.profile(id: id) else { return policy.data }
-        let types = ClinicManagedProfile.enabledTypes(of: profile, policy: policy)
-        return types.isEmpty ? policy.data : types
-    }
-
-    private func cadence(_ policy: ClinicPolicy) -> String {
-        let time = coordinator.flatMap { ClinicManagedProfile.scheduledTime(coordinator: $0) }
-            ?? (policy.sendHour, policy.sendMinute)
-        return ClinicCopy.cadence(hour: time.hour, minute: time.minute)
     }
 
     private var uploadTokenSection: some View {
@@ -277,7 +302,7 @@ struct GlassClinicAccessScreen: View {
                 .padding(GlassMetrics.panelPadding)
                 .accessibilityIdentifier("clinic-accept-invitation")
             }
-            note(String(localized: "Your clinic pays for sending a fixed set of data to its own server. You see exactly what before you agree. Other export destinations require your own Health.md access."))
+            note(String(localized: "Your clinic pays for sending the data you choose to its own server. You see what it asks for before you agree. Other export destinations require your own Health.md access."))
         }
     }
 
@@ -305,7 +330,10 @@ struct GlassClinicAccessScreen: View {
         ClinicHeader(title: String(localized: "Disconnected from \(value.name)"),
             subtitle: String(localized: "Nothing more is sent. \(value.name) sees that you left on \(value.at.formatted(date: .abbreviated, time: .omitted))."),
             id: "clinic.access.disconnected")
-        Button(String(localized: "Done")) { disconnected = nil }
+        Button(focused ? String(localized: "Use Health.md for myself") : String(localized: "Done")) {
+            disconnected = nil
+            ClinicFocusedMode.shared.leave()
+        }
             .buttonStyle(GlassPrimaryButtonStyle())
             .accessibilityIdentifier("clinic.access.done")
     }
@@ -329,7 +357,10 @@ struct GlassClinicAccessScreen: View {
                                : status.graceEndsAt != nil ? String(localized: "Paid by \(name)") : String(localized: "Free")),
             ClinicKeyValue(key: String(localized: "Your data"), value: String(localized: "Still on this phone")),
         ], id: "clinic.access.ended.row")
-        Button(String(localized: "Done")) { manager.dismissEnded() }
+        Button(focused ? String(localized: "Use Health.md for myself") : String(localized: "Done")) {
+            manager.dismissEnded()
+            ClinicFocusedMode.shared.leave()
+        }
             .buttonStyle(GlassPrimaryButtonStyle())
             .accessibilityIdentifier("clinic.access.done")
         if !purchaseManager.isUnlocked {
@@ -354,13 +385,10 @@ struct GlassClinicAccessScreen: View {
             errorMessage = String(localized: "Could not save your sharing choice. Please try again.")
             return
         }
-        // S10: agreeing again (for example after the clinic added a type) asks Apple Health for the
-        // policy's types; the system only prompts for ones not asked before.
-        if on, let policy = status.policy, !TestMode.isUITesting {
-            Task { @MainActor in
-                _ = try? await HealthKitManager.shared.requestAuthorization(
-                    forMetricIDs: ClinicPolicyDataType.appleMetricIDs(for: policy.data))
-            }
+        // S10: agreeing again asks Apple Health for the chosen types; the system only prompts for
+        // ones not asked before.
+        if on, let choice = status.choice {
+            Task { @MainActor in await ClinicHealthAccess.request(choice.typeSet) }
         }
     }
 
@@ -420,147 +448,4 @@ struct GlassClinicAccessScreen: View {
     }
 }
 
-/// The managed clinic export: read-only when the clinic fixes it ("Managed by"), otherwise the
-/// patient may turn types off and move the time ("Suggested by"). Never adds types or changes
-/// the endpoint.
-struct GlassClinicManagedProfileScreen: View {
-    let coordinator: ExportProfileCoordinator?
-    let clinicName: String
-
-    @ObservedObject private var manager = ClinicSponsorshipManager.shared
-    @Environment(\.glassPalette) private var palette
-    @EnvironmentObject private var configurationProtection: ConfigurationProtectionManager
-    @State private var showsDetails = false
-    @State private var revision = 0
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
-                if let policy = manager.status.policy {
-                    if policy.patientMayChange { editable(policy) } else { locked(policy) }
-                } else {
-                    GlassBanner(title: String(localized: "\(clinicName) must update its setup. Daily sending is paused."),
-                                systemImage: "exclamationmark.triangle", tone: .warning)
-                }
-            }
-            .id(revision)
-            .padding(.horizontal, GlassMetrics.screenMargin)
-            .padding(.top, 12)
-            .padding(.bottom, GlassMetrics.scrollBottomInset)
-        }
-        .background(palette.bg.ignoresSafeArea())
-        .navigationTitle(clinicName)
-        .navigationBarTitleDisplayMode(.inline)
-        .glassTheme()
-    }
-
-    private var host: String { manager.status.endpointHost ?? "" }
-
-    private var currentTypes: [ClinicPolicyDataType] {
-        guard let policy = manager.status.policy else { return [] }
-        guard let coordinator, let id = ClinicManagedProfile.profileID(),
-              let profile = coordinator.profileStore.profile(id: id) else { return policy.data }
-        return ClinicManagedProfile.enabledTypes(of: profile, policy: policy)
-    }
-
-    private func time(_ policy: ClinicPolicy) -> (hour: Int, minute: Int) {
-        coordinator.flatMap { ClinicManagedProfile.scheduledTime(coordinator: $0) } ?? (policy.sendHour, policy.sendMinute)
-    }
-
-    @ViewBuilder private func locked(_ policy: ClinicPolicy) -> some View {
-        let when = time(policy)
-        ClinicHeader(eyebrow: String(localized: "Managed by \(clinicName)"),
-                     title: String(localized: "Daily export to \(clinicName)"), id: "clinic.managed.locked")
-        GlassBanner(title: String(localized: "\(clinicName) sets these. To change what is sent, ask the clinic."),
-                    systemImage: "lock", tone: .info)
-        ClinicKeyValueGroup(label: String(localized: "Set by \(clinicName)"), rows: [
-            ClinicKeyValue(key: String(localized: "Sent to"), value: host, locked: true),
-            ClinicKeyValue(key: String(localized: "Data"), value: String(localized: "\(policy.data.count) types"), locked: true),
-            ClinicKeyValue(key: String(localized: "When"), value: ClinicCopy.cadence(hour: when.hour, minute: when.minute), locked: true),
-            ClinicKeyValue(key: String(localized: "Format"), value: "JSON", locked: true),
-        ], foot: String(localized: "Your own exports, like your Obsidian vault, stay separate and yours."),
-           id: "clinic.managed.row")
-        Button(showsDetails ? String(localized: "Hide details") : String(localized: "See exactly what is sent")) {
-            showsDetails.toggle()
-        }
-        .buttonStyle(GlassSecondaryButtonStyle())
-        .accessibilityIdentifier("clinic.managed.details")
-        if showsDetails {
-            ClinicKeyValueGroup(rows: policy.data.map {
-                ClinicKeyValue(key: $0.title, value: String(localized: "Yesterday"), locked: true)
-            }, id: "clinic.managed.detail")
-        }
-    }
-
-    @ViewBuilder private func editable(_ policy: ClinicPolicy) -> some View {
-        let chosen = currentTypes
-        ClinicHeader(eyebrow: String(localized: "Suggested by \(clinicName)"),
-                     title: String(localized: "Daily export to \(clinicName)"), id: "clinic.managed.editable")
-        GlassBanner(title: String(localized: "\(clinicName) suggested these. You can change them."),
-                    systemImage: "slider.horizontal.3", tone: .info)
-        VStack(alignment: .leading, spacing: 8) {
-            GlassSectionLabel(title: String(localized: "Data"))
-            GlassPanel {
-                ForEach(Array(policy.data.enumerated()), id: \.element) { index, type in
-                    if index > 0 {
-                        Rectangle().fill(palette.line).frame(height: 1).padding(.horizontal, GlassMetrics.panelPadding)
-                    }
-                    GlassToggleRow(title: type.title, isOn: Binding(
-                        get: { chosen.contains(type) },
-                        set: { on in setType(type, on: on, policy: policy, chosen: chosen) }))
-                    // The last type stays on: turning everything off is "Share" off in Clinic access.
-                    .disabled(chosen == [type])
-                    .accessibilityIdentifier("clinic.managed.type.\(type.rawValue)")
-                }
-            }
-            ClinicFootnote(text: String(localized: "Turning a type off means \(clinicName) won’t see it."))
-        }
-        VStack(alignment: .leading, spacing: 8) {
-            GlassSectionLabel(title: String(localized: "Delivery"))
-            GlassPanel {
-                DatePicker(selection: Binding(get: { timeDate(policy) }, set: { setTime($0, policy: policy) }),
-                           displayedComponents: .hourAndMinute) {
-                    Text("When").glassFont(.body).foregroundStyle(palette.text)
-                }
-                .padding(.horizontal, GlassMetrics.panelPadding)
-                .frame(minHeight: GlassMetrics.rowMinHeight)
-                .accessibilityIdentifier("clinic.managed.time")
-                Rectangle().fill(palette.line).frame(height: 1).padding(.horizontal, GlassMetrics.panelPadding)
-                GlassRow(title: String(localized: "Sent to")) {
-                    HStack(spacing: 6) {
-                        Text(host).glassFont(.body).foregroundStyle(palette.muted)
-                        Image(systemName: "lock.fill").glassScaledFont(12, weight: .semibold, relativeTo: .footnote)
-                            .foregroundStyle(palette.muted).accessibilityLabel(String(localized: "Locked"))
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-
-    private func setType(_ type: ClinicPolicyDataType, on: Bool, policy: ClinicPolicy, chosen: [ClinicPolicyDataType]) {
-        guard let coordinator else { return }
-        configurationProtection.performConfigurationChange {
-            let next = on ? policy.data.filter { chosen.contains($0) || $0 == type } : chosen.filter { $0 != type }
-            ClinicManagedProfile.setTypes(next, policy: policy, coordinator: coordinator)
-            revision += 1
-        }
-    }
-
-    private func timeDate(_ policy: ClinicPolicy) -> Date {
-        let when = time(policy)
-        return Calendar.current.date(bySettingHour: when.hour, minute: when.minute, second: 0, of: Date()) ?? Date()
-    }
-
-    private func setTime(_ date: Date, policy: ClinicPolicy) {
-        guard let coordinator else { return }
-        configurationProtection.performConfigurationChange {
-            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-            ClinicManagedProfile.setTime(hour: parts.hour ?? policy.sendHour, minute: parts.minute ?? policy.sendMinute,
-                                         policy: policy, coordinator: coordinator)
-            if !TestMode.suppressesRuntimeServices { SchedulingManager.shared.refreshScheduledAutomation() }
-            revision += 1
-        }
-    }
-}
 #endif

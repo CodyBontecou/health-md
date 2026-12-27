@@ -11,8 +11,15 @@ struct ClinicSponsorshipStatus: Equatable {
     var sharingAuthorized = false
     var storageUnavailable = false
     var enrollmentPending = false
-    /// Revision 2: the verified policy bound to the current grant; nil pauses daily sending.
+    /// The verified policy bound to the current grant; nil pauses daily sending.
     var policy: ClinicPolicy?
+    /// What the patient chose to send, and what the clinic asks for now.
+    var choice: ClinicDataChoice?
+    var request: ClinicDataRequest?
+    /// A request that waits for the patient; nothing new is sent until they decide.
+    var pendingRequest: ClinicPendingRequest?
+    /// Sends have found none of the chosen data since then.
+    var noDataSince: Date?
     var lastSentAt: Date?
     /// The clinic ended access (refresh denied); kept until the patient dismisses it.
     var endedClinicName: String?
@@ -32,8 +39,11 @@ struct ClinicSponsorshipStatus: Equatable {
     /// Clinic-paid access: an active sponsorship or the grace period after the clinic ended it.
     var hasClinicPaidAccess: Bool { active || graceEndsAt != nil }
 
-    /// The managed profile may send: an active grant, consent to the applied policy, sharing on.
-    var managedProfileMaySend: Bool { active && policy != nil && sharingAuthorized }
+    /// The managed profile may send: an active grant, consent to the applied policy, sharing on, and
+    /// at least one type the patient chose.
+    var managedProfileMaySend: Bool {
+        active && policy != nil && sharingAuthorized && choice?.types.isEmpty == false
+    }
 
     /// Host of the approved clinic endpoint, shown as "Sent to".
     var endpointHost: String? { endpoint.flatMap { URL(string: $0)?.host } }
@@ -45,6 +55,9 @@ enum ClinicPreviewResult: Equatable {
     case used
     case expired
     case offline
+    /// The invitation is fine, but what the clinic asks for could not be read (its own server is
+    /// down, say). Joining waits.
+    case requestUnavailable(clinicName: String)
 }
 
 struct ClinicJoinPreview: Equatable {
@@ -55,6 +68,13 @@ struct ClinicJoinPreview: Equatable {
     let expiresAt: Date
     /// Display-only: signature and claims verified, not yet bound to a grant.
     let policy: ClinicPolicy?
+    var request: ClinicDataRequest? = nil
+
+    /// Host of the clinic's own server, only when it differs from where the data goes.
+    var requestHost: String? {
+        guard let host = policy?.api.flatMap(URL.init(string:))?.host, host != endpointHost else { return nil }
+        return host
+    }
 }
 
 enum ClinicJoinResult: Equatable {
@@ -93,6 +113,8 @@ final class ClinicSponsorshipManager: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private var expiryTask: Task<Void, Never>?
     private var disconnectPending = false
+    private var isReporting = false
+    private var reportTask: Task<Void, Never>?
     private var policyVerifier: ClinicPolicyVerifier?
     private let postNotification: @MainActor (_ title: String, _ body: String, _ id: String) async -> Void
     /// Applies a status change outside any view (S2): pauses the managed profile, clears its clinic
@@ -187,6 +209,8 @@ final class ClinicSponsorshipManager: ObservableObject {
                 storageUnavailable: client != nil && session == nil,
                 enrollmentPending: session?.pendingEnrollment != nil,
                 policy: grant == nil ? nil : try session?.policy(),
+                choice: session?.choice, request: session?.request, pendingRequest: session?.pendingRequest,
+                noDataSince: session?.noDataSinceMilliseconds.map { Date(timeIntervalSince1970: Double($0) / 1_000) },
                 lastSentAt: session?.lastSentMilliseconds.map { Date(timeIntervalSince1970: Double($0) / 1_000) },
                 endedClinicName: ended?.noticeDismissed == false ? ended?.clinicName : nil,
                 endedAt: ended?.noticeDismissed == false
@@ -209,13 +233,15 @@ final class ClinicSponsorshipManager: ObservableObject {
         applyStatus(key)
     }
 
-    func enroll(code: String, expectedPolicy: ClinicPolicy? = nil, expectedEndpointHost: String? = nil) async throws {
+    func enroll(code: String, expectedPolicy: ClinicPolicy? = nil, expectedEndpointHost: String? = nil,
+                agreedRequest: ClinicDataRequest? = nil, agreedChoice: ClinicDataChoice? = nil) async throws {
         recoverStorage()
         guard !disconnectPending, let session else { throw ClinicSponsorshipError.inactive }
         // One clinic at a time (S9): never retarget the managed profile or redeem a second membership.
         if session.refreshToken != nil { throw ClinicSponsorshipError.alreadyMember }
         _ = try session.beginEnrollment(code: code, expectedPolicy: expectedPolicy,
-                                        expectedEndpointHost: expectedEndpointHost)
+                                        expectedEndpointHost: expectedEndpointHost,
+                                        agreedRequest: agreedRequest, agreedChoice: agreedChoice)
         revision &+= 1
         publish()
         try await resumeEnrollment()
@@ -230,7 +256,7 @@ final class ClinicSponsorshipManager: ObservableObject {
                 expectedPolicyVersion: pending.expectedPolicyVersion)
             guard operation == revision else { throw CancellationError() }
             try session.accept(grantToken: reply.grant, refreshToken: pending.enrollmentSecret,
-                clinicName: reply.clinicName, policyToken: reply.policy,
+                clinicName: reply.clinicName, policyToken: reply.policy, request: reply.request,
                 completingEnrollmentSecret: pending.enrollmentSecret)
             // The patient agreed on the preview before any redeem started, so finishing the
             // enrollment records that consent, bound to this grant and the policy's content, but only
@@ -239,6 +265,7 @@ final class ClinicSponsorshipManager: ObservableObject {
                 try session.setSharingAuthorized(true, agreedPolicyDigest: pending.expectedPolicyDigest)
             }
             publish()
+            Task { await self.reportSelection() } // joining never waits for it; retried with every refresh
         } catch {
             if operation == revision, let denial = error as? ClinicLicensingError, denial != .unavailable {
                 try session.cancelEnrollment(secret: pending.enrollmentSecret)
@@ -280,10 +307,19 @@ final class ClinicSponsorshipManager: ObservableObject {
             let reply = try await client.preview(code: code)
             guard !reply.clinicName.isEmpty, reply.clinicName.count <= 120,
                   !reply.clinicName.unicodeScalars.contains(where: { $0.value < 32 }) else { return .offline }
+            let policy = reply.policy.flatMap { policyVerifier?.verifyForPreview($0) }
+            // A request in the licensing reply wins; otherwise it is on the clinic's own server.
+            var request = reply.request
+            if request == nil, let policy {
+                if let api = policy.api {
+                    request = try? await client.clinicRequest(api: api, key: ClinicRequestKey.derive(invitationCode: code))
+                }
+                guard request != nil else { return .requestUnavailable(clinicName: reply.clinicName) }
+            }
             return .ready(ClinicJoinPreview(code: code, clinicName: reply.clinicName,
                 endpointHost: Self.displayHost(reply.endpointHost),
                 expiresAt: Date(timeIntervalSince1970: Double(reply.expiresAtMilliseconds) / 1_000),
-                policy: reply.policy.flatMap { policyVerifier?.verifyForPreview($0) }))
+                policy: policy, request: request))
         } catch ClinicLicensingError.invitationUsed {
             return .used
         } catch ClinicLicensingError.inactive, ClinicLicensingError.sponsorshipEnded {
@@ -293,18 +329,19 @@ final class ClinicSponsorshipManager: ObservableObject {
         }
     }
 
-    /// "Agree and continue" on the previewed policy: redeem with its version, verify the grant and
-    /// policy, and record consent only if the redeemed policy is the one shown (S5).
-    /// The managed clinic profile follows from the published status.
-    func join(_ preview: ClinicJoinPreview) async -> ClinicJoinResult {
+    /// "Agree and send these" on the previewed policy, with the types and time the patient chose:
+    /// redeem with the policy's version, verify the grant and policy, and record consent only if the
+    /// redeemed policy is the one shown (S5). The managed clinic profile follows from the published status.
+    func join(_ preview: ClinicJoinPreview, choosing choice: ClinicDataChoice) async -> ClinicJoinResult {
         recoverStorage()
         publish()
         if status.hasMembership {
             return .alreadyMember(clinicName: status.clinicName ?? preview.clinicName)
         }
-        guard let policy = preview.policy else { return .failed }
+        guard let policy = preview.policy, let request = preview.request, !choice.types.isEmpty else { return .failed }
         do {
-            try await enroll(code: preview.code, expectedPolicy: policy, expectedEndpointHost: preview.endpointHost)
+            try await enroll(code: preview.code, expectedPolicy: policy, expectedEndpointHost: preview.endpointHost,
+                             agreedRequest: request, agreedChoice: choice)
         } catch ClinicLicensingError.policyChanged {
             return await reviewAgain(code: preview.code)
         } catch ClinicLicensingError.invitationUsed {
@@ -321,9 +358,10 @@ final class ClinicSponsorshipManager: ObservableObject {
 
     /// The patient agreed again to a policy that changed after they joined (S5). Records consent
     /// bound to exactly that policy's content; a newer change asks again.
-    func agreeAgain(_ preview: ClinicJoinPreview) -> ClinicJoinResult {
-        guard status.hasMembership, let policy = preview.policy else { return .failed }
+    func agreeAgain(_ preview: ClinicJoinPreview, choosing choice: ClinicDataChoice) -> ClinicJoinResult {
+        guard status.hasMembership, let policy = preview.policy, !choice.types.isEmpty else { return .failed }
         do {
+            try session?.choose(types: choice.typeSet, sendAt: choice.sendAt, answering: preview.request)
             try session?.setSharingAuthorized(true, agreedPolicyDigest: policy.contentDigest)
         } catch {
             publish()
@@ -339,7 +377,7 @@ final class ClinicSponsorshipManager: ObservableObject {
         case .ready(let fresh): return .policyChanged(fresh)
         case .used: return .used
         case .expired: return .expired
-        case .offline: return .failed
+        case .offline, .requestUnavailable: return .failed
         }
     }
 
@@ -348,7 +386,7 @@ final class ClinicSponsorshipManager: ObservableObject {
         guard let name = status.clinicName, let policy = status.policy else { return nil }
         return ClinicJoinPreview(code: code, clinicName: name,
             endpointHost: status.endpoint.flatMap { URL(string: $0) }.flatMap { Self.displayHost(Self.hostAndPort($0)) },
-            expiresAt: Date(), policy: policy)
+            expiresAt: Date(), policy: policy, request: status.request)
     }
 
     /// "Try again" on Almost connected: the saved invitation and proof, no new code.
@@ -384,13 +422,78 @@ final class ClinicSponsorshipManager: ObservableObject {
         publish()
     }
 
+    // MARK: - Requests and the patient's choice
+
+    /// The patient changed what is sent, or decided on `answering`. Applies at once; the clinic
+    /// hears about it now or with the next refresh.
+    func choose(types: Set<String>, sendAt: String, answering request: ClinicDataRequest? = nil) throws {
+        guard let session else { throw ClinicSponsorshipError.inactive }
+        defer { publish() }
+        try session.choose(types: types, sendAt: sendAt, answering: request)
+        // One report for a run of switches; anything missed goes with the next refresh.
+        reportTask?.cancel()
+        reportTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            await self?.reportSelection()
+        }
+    }
+
+    /// Reads the request from the clinic's own server when licensing does not hold it. A failure
+    /// changes nothing: approved types keep sending. Returns false when the server did not answer, so
+    /// a background send does not wait for it twice.
+    private func receiveClinicServerRequest() async -> Bool {
+        guard let session, let client, !session.requestHeldByLicensing, let api = status.policy?.api,
+              let key = session.requestKey else { return true }
+        let operation = revision
+        guard let request = try? await client.clinicRequest(api: api, key: key), operation == revision else { return false }
+        let waits = (try? session.receive(request)) == true
+        publish()
+        if waits { await announceRequest() }
+        return true
+    }
+
+    private func announceRequest() async {
+        // Lock-screen safe (S11): no clinic name and no data types.
+        await postNotification(Self.notificationTitle,
+            String(localized: "There’s a new request for data. Nothing changes until you decide."), "clinic-request")
+    }
+
+    /// Tells the clinic which types the patient sends and turned off. Carries no health data and
+    /// never blocks or changes sending.
+    func reportSelection() async {
+        guard !isReporting else { return }
+        isReporting = true
+        defer { isReporting = false }
+        // At most twice: once more when the patient changed something while the first was on its way.
+        for _ in 0..<2 {
+            guard !disconnectPending, let session, let client, let report = session.unreportedSelection else { return }
+            let operation = revision
+            do {
+                if session.requestHeldByLicensing {
+                    guard let token = session.refreshToken else { return }
+                    try await client.select(token: token, installationID: session.installationID, selection: report)
+                } else {
+                    guard let api = status.policy?.api, let key = session.requestKey else { return }
+                    try await client.report(report, api: api, key: key)
+                }
+            } catch { return }
+            guard operation == revision else { return }
+            try? session.markReported(report)
+        }
+    }
+
     /// Records a delivery to the approved endpoint and tells the patient (fixed, localized copy).
-    func recordClinicDelivery(endpoint: String, succeeded: Bool, notify: Bool) async {
+    /// `foundNoData`: nothing was sent because none of the chosen data could be read.
+    func recordClinicDelivery(endpoint: String, succeeded: Bool, foundNoData: Bool = false, notify: Bool) async {
         guard status.clinicName != nil, let approved = status.endpoint,
               ClinicExportAuthorization.canonicalClinicEndpoint(approved)
                 == ClinicExportAuthorization.canonicalClinicEndpoint(endpoint) else { return }
         if succeeded {
             try? session?.recordDelivery(atMilliseconds: Int64(Date().timeIntervalSince1970 * 1_000))
+            publish()
+        } else if foundNoData {
+            try? session?.recordNoData(atMilliseconds: Int64(Date().timeIntervalSince1970 * 1_000))
             publish()
         }
         guard notify else { return }
@@ -437,9 +540,12 @@ final class ClinicSponsorshipManager: ObservableObject {
         do {
             let reply = try await client.refresh(token: token, installationID: session.installationID)
             guard operation == revision else { return }
+            let known = session.pendingRequest
             try session.accept(grantToken: reply.grant, refreshToken: nil, clinicName: reply.clinicName,
-                policyToken: reply.policy)
+                policyToken: reply.policy, request: reply.request)
             publish()
+            if let waiting = session.pendingRequest, waiting != known { await announceRequest() }
+            if await receiveClinicServerRequest() { await reportSelection() }
         } catch {
             guard operation == revision else { return }
             let ended = error as? ClinicLicensingError
@@ -545,13 +651,13 @@ final class ClinicSponsorshipManager: ObservableObject {
         return authorizeCached(endpoint: endpoint)
     }
 
-    /// The policy a clinic send to `endpoint` is limited to, or nil for none (v1 clinic, or no
-    /// match). Callers refuse a revision-2 send without one.
-    func sendPolicy(endpoint: String) -> ClinicPolicy? {
-        guard let approved = status.endpoint,
+    /// The patient's choice a clinic send to `endpoint` is limited to, or nil for none (v1 clinic, no
+    /// policy, no choice, or no match). Callers refuse a revision-2 send without one.
+    func sendChoice(endpoint: String) -> ClinicDataChoice? {
+        guard let approved = status.endpoint, status.managedProfileMaySend,
               ClinicExportAuthorization.canonicalClinicEndpoint(approved)
                 == ClinicExportAuthorization.canonicalClinicEndpoint(endpoint) else { return nil }
-        return status.policy
+        return status.choice
     }
 
     /// The 14-day clinic-paid grace after a clinic ended it (S7). Live, not the 30-second status.

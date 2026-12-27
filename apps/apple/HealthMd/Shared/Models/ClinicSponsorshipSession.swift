@@ -30,6 +30,20 @@ struct ClinicSponsorshipRecord: Codable, Equatable {
     /// Canonical endpoints of every clinic grant this phone accepted. Kept after access ends or
     /// the patient leaves, so a send to one never falls back to personal access.
     var clinicEndpoints: [String]?
+    /// Revision 3: what the clinic asks for now, and the request the patient last answered.
+    var request: ClinicDataRequest?
+    var answeredRequest: ClinicDataRequest?
+    /// What the patient chose to send. Cleared with the clinic, destination or endpoint it was for.
+    var choice: ClinicDataChoice?
+    var choiceTarget: [String]?
+    /// Reads the request from the clinic's own server (never sent to Health.md).
+    var requestKey: String?
+    /// Licensing holds this patient's request, so the selection is reported there.
+    var requestHeldByLicensing: Bool?
+    /// The clinic has not received the current selection yet; reported again with the next refresh.
+    var selectionReportPending: Bool?
+    /// The first send in a row that found none of the chosen data (Health access is likely off).
+    var noDataSinceMilliseconds: Int64?
 }
 
 struct ClinicPendingEnrollment: Codable, Equatable {
@@ -40,6 +54,9 @@ struct ClinicPendingEnrollment: Codable, Equatable {
     var expectedPolicyVersion: Int? = nil
     var expectedPolicyDigest: String? = nil
     var expectedEndpointHost: String? = nil
+    /// What the patient chose on the review, and the request it answers.
+    var agreedRequest: ClinicDataRequest? = nil
+    var agreedChoice: ClinicDataChoice? = nil
 }
 
 enum ClinicSponsorshipError: Error {
@@ -83,6 +100,20 @@ final class ClinicSponsorshipSession {
     var lastSentMilliseconds: Int64? { record.lastSentMilliseconds }
     var policyOffered: Bool { record.policyOffered == true }
     var clinicEndpoints: [String] { record.clinicEndpoints ?? [] }
+    var choice: ClinicDataChoice? { record.choice }
+    var request: ClinicDataRequest? { record.request }
+    var pendingRequest: ClinicPendingRequest? {
+        ClinicPendingRequest(request: record.request, answered: record.answeredRequest, choice: record.choice)
+    }
+    var requestKey: String? { record.requestKey }
+    var requestHeldByLicensing: Bool { record.requestHeldByLicensing == true }
+    var noDataSinceMilliseconds: Int64? { record.noDataSinceMilliseconds }
+    /// The selection the clinic still has to hear about, if any.
+    var unreportedSelection: ClinicSelectionReport? {
+        guard record.selectionReportPending == true, let choice = record.choice, let answered = record.answeredRequest
+        else { return nil }
+        return ClinicSelectionReport(choice: choice, answered: answered)
+    }
     var ended: (clinicName: String, atMilliseconds: Int64, noticeDismissed: Bool)? {
         guard let name = record.endedClinicName, let at = record.endedAtMilliseconds else { return nil }
         return (name, at, record.endedNoticeDismissed == true)
@@ -106,33 +137,33 @@ final class ClinicSponsorshipSession {
         return effective < end ? end : nil
     }
 
-    func beginEnrollment(code: String, expectedPolicy: ClinicPolicy? = nil,
-                         expectedEndpointHost: String? = nil) throws -> ClinicPendingEnrollment {
+    func beginEnrollment(code: String, expectedPolicy: ClinicPolicy? = nil, expectedEndpointHost: String? = nil,
+                         agreedRequest: ClinicDataRequest? = nil,
+                         agreedChoice: ClinicDataChoice? = nil) throws -> ClinicPendingEnrollment {
         guard code.range(of: #"^[A-Za-z0-9_-]{32,128}$"#, options: .regularExpression) != nil else {
             throw ClinicSponsorshipError.invalidCredential
         }
-        if let pending = record.pendingEnrollment {
-            guard pending.invitationCode == code else { throw ClinicSponsorshipError.invalidCredential }
-            // A new agreement (a policy reviewed again) replaces what the saved enrollment expects.
-            guard let expectedPolicy, pending.expectedPolicyDigest != expectedPolicy.contentDigest
-                    || pending.expectedPolicyVersion != expectedPolicy.policyVersion else { return pending }
-            var changed = pending
-            changed.expectedPolicyVersion = expectedPolicy.policyVersion
-            changed.expectedPolicyDigest = expectedPolicy.contentDigest
-            changed.expectedEndpointHost = expectedEndpointHost
-            var updated = record; updated.pendingEnrollment = changed
-            try replace(updated)
-            return changed
+        var pending: ClinicPendingEnrollment
+        if let saved = record.pendingEnrollment {
+            guard saved.invitationCode == code else { throw ClinicSponsorshipError.invalidCredential }
+            guard expectedPolicy != nil else { return saved }
+            pending = saved
+        } else {
+            var bytes = [UInt8](repeating: 0, count: 32)
+            guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
+                throw ClinicSponsorshipError.invalidCredential
+            }
+            pending = ClinicPendingEnrollment(invitationCode: code,
+                enrollmentSecret: Data(bytes).base64EncodedString().replacingOccurrences(of: "+", with: "-")
+                    .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: ""))
         }
-        var bytes = [UInt8](repeating: 0, count: 32)
-        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
-            throw ClinicSponsorshipError.invalidCredential
-        }
-        let secret = Data(bytes).base64EncodedString().replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        let pending = ClinicPendingEnrollment(invitationCode: code, enrollmentSecret: secret,
-            expectedPolicyVersion: expectedPolicy?.policyVersion, expectedPolicyDigest: expectedPolicy?.contentDigest,
-            expectedEndpointHost: expectedEndpointHost)
+        // A new agreement (a policy or choice reviewed again) replaces what the saved enrollment expects.
+        pending.expectedPolicyVersion = expectedPolicy?.policyVersion
+        pending.expectedPolicyDigest = expectedPolicy?.contentDigest
+        pending.expectedEndpointHost = expectedEndpointHost
+        pending.agreedRequest = agreedRequest
+        pending.agreedChoice = agreedChoice
+        guard pending != record.pendingEnrollment else { return pending }
         var updated = record; updated.pendingEnrollment = pending
         try replace(updated) // Must succeed before the manager starts any network request.
         return pending
@@ -172,7 +203,8 @@ final class ClinicSponsorshipSession {
     }
 
     func accept(grantToken: String, refreshToken: String?, clinicName: String,
-                policyToken: String? = nil, completingEnrollmentSecret: String? = nil) throws {
+                policyToken: String? = nil, request: ClinicDataRequest? = nil,
+                completingEnrollmentSecret: String? = nil) throws {
         if let secret = completingEnrollmentSecret, record.pendingEnrollment?.enrollmentSecret != secret {
             throw ClinicSponsorshipError.invalidCredential
         }
@@ -186,7 +218,21 @@ final class ClinicSponsorshipSession {
         let old = try grant()
         var updated = record
         updated.grantToken = grantToken; updated.refreshToken = credential; updated.clinicName = clinicName
-        if completingEnrollmentSecret != nil { updated.pendingEnrollment = nil }
+        // The choice belongs to one clinic, destination and endpoint: another starts from nothing.
+        if record.choiceTarget != target(verified) || completingEnrollmentSecret != nil {
+            updated.choice = nil; updated.answeredRequest = nil; updated.selectionReportPending = nil
+            updated.noDataSinceMilliseconds = nil
+        }
+        updated.choiceTarget = target(verified)
+        if completingEnrollmentSecret != nil, let pending = record.pendingEnrollment {
+            updated.pendingEnrollment = nil
+            updated.requestKey = ClinicRequestKey.derive(invitationCode: pending.invitationCode)
+            updated.request = pending.agreedRequest
+            updated.answeredRequest = pending.agreedRequest
+            updated.choice = pending.agreedChoice
+            updated.selectionReportPending = pending.agreedChoice != nil
+            updated.requestHeldByLicensing = nil
+        }
         // A new policy is kept only when it binds to this grant; otherwise the last applied one
         // stays and applies only while it still matches (checked again on every read).
         if let policyToken, let policyVerifier,
@@ -194,6 +240,12 @@ final class ClinicSponsorshipSession {
             updated.policyToken = policyToken
         }
         if policyToken != nil { updated.policyOffered = true }
+        if let request {
+            updated.requestHeldByLicensing = true
+            Self.follow(request, in: &updated)
+        } else if policyToken != nil {
+            updated.requestHeldByLicensing = nil
+        }
         if let endpoint = ClinicExportAuthorization.canonicalClinicEndpoint(verified.endpoint),
            !(updated.clinicEndpoints ?? []).contains(endpoint) {
             updated.clinicEndpoints = Array(((updated.clinicEndpoints ?? []) + [endpoint]).suffix(16))
@@ -204,6 +256,56 @@ final class ClinicSponsorshipSession {
             updated.consentBinding = nil
             updated.uploadAuthorization = nil
         }
+        try replace(updated)
+    }
+
+    // MARK: - Requests and the patient's choice
+
+    /// The clinic's current request, read from its own server. Returns true when it needs the patient.
+    @discardableResult
+    func receive(_ request: ClinicDataRequest) throws -> Bool {
+        guard record.refreshToken != nil, request != record.request else { return false }
+        var updated = record
+        Self.follow(request, in: &updated)
+        try replace(updated)
+        return pendingRequest != nil
+    }
+
+    /// Everything already approved keeps sending. Types the clinic stopped asking for stop now; new
+    /// ones and a new time wait for the patient. A request that leaves nothing to decide is answered.
+    private static func follow(_ request: ClinicDataRequest, in record: inout ClinicSponsorshipRecord) {
+        record.request = request
+        guard let choice = record.choice else { return }
+        let next = choice.following(request)
+        let waiting = ClinicPendingRequest(request: request, answered: record.answeredRequest, choice: next) != nil
+        if next != choice { record.choice = next; record.selectionReportPending = true }
+        if !waiting, record.answeredRequest != request {
+            record.answeredRequest = request
+            record.selectionReportPending = true
+        }
+    }
+
+    /// The patient's choice of types and time. `answering`: the request they just decided on; every
+    /// type in it that is off is turned off. Without it (an edit), types still waiting stay waiting.
+    func choose(types: Set<String>, sendAt: String, answering answered: ClinicDataRequest? = nil) throws {
+        guard record.refreshToken != nil else { throw ClinicSponsorshipError.inactive }
+        var updated = record
+        let waiting = answered == nil ? Set(pendingRequest?.newTypes ?? []) : []
+        let basis = answered ?? record.request
+        updated.choice = ClinicDataChoice(types: types, sendAt: sendAt, request: basis, waiting: waiting,
+                                          previous: record.choice)
+        updated.selectionReportPending = true
+        updated.noDataSinceMilliseconds = nil
+        if let answered { updated.answeredRequest = answered }
+        // Settles an answered request, and applies a newer one that arrived meanwhile.
+        if let current = record.request { Self.follow(current, in: &updated) }
+        try replace(updated)
+    }
+
+    /// The clinic has `report`. A choice changed meanwhile stays unreported.
+    func markReported(_ report: ClinicSelectionReport) throws {
+        guard unreportedSelection == report else { return }
+        var updated = record; updated.selectionReportPending = nil
         try replace(updated)
     }
 
@@ -238,7 +340,8 @@ final class ClinicSponsorshipSession {
         return ClinicExportAuthorization.decide(independentAccess: false, grant: grant,
             request: ClinicExportRequest(isDirectClinicDelivery: true, clinicID: grant?.clinicID,
                 destinationID: grant?.destinationID, policyVersion: grant?.policyVersion, endpoint: endpoint,
-                sharingAuthorized: consented && (record.policyOffered != true || applied != nil)),
+                sharingAuthorized: consented && (record.policyOffered != true
+                    || (applied != nil && record.choice?.types.isEmpty == false))),
             nowMilliseconds: try now())
     }
 
@@ -258,6 +361,14 @@ final class ClinicSponsorshipSession {
     func recordDelivery(atMilliseconds: Int64) throws {
         guard try grant() != nil else { return }
         var updated = record; updated.lastSentMilliseconds = atMilliseconds
+        updated.noDataSinceMilliseconds = nil
+        try replace(updated)
+    }
+
+    /// A send found none of the chosen data. Keeps the first of a run of them.
+    func recordNoData(atMilliseconds: Int64) throws {
+        guard try grant() != nil, record.noDataSinceMilliseconds == nil else { return }
+        var updated = record; updated.noDataSinceMilliseconds = atMilliseconds
         try replace(updated)
     }
 
@@ -295,6 +406,10 @@ final class ClinicSponsorshipSession {
 
     private func consentBinding(_ grant: ClinicExportGrant, policy: ClinicPolicy?) -> String {
         binding(grant) + (policy.map { "p\($0.contentDigest)" } ?? "")
+    }
+
+    private func target(_ grant: ClinicExportGrant) -> [String] {
+        [grant.clinicID, grant.destinationID, ClinicExportAuthorization.canonicalClinicEndpoint(grant.endpoint) ?? ""]
     }
 
     private func binding(_ grant: ClinicExportGrant) -> String {

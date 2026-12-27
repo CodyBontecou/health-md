@@ -405,7 +405,7 @@ struct HealthMdApp: App {
             forKey: SharedSetupV2ProfileTransaction.undoKey
         )
         UserDefaults.standard.removeObject(forKey: ClinicManagedProfile.profileIDKey)
-        UserDefaults.standard.removeObject(forKey: ClinicManagedProfile.policyFingerprintKey)
+        UserDefaults.standard.removeObject(forKey: ClinicFocusedMode.key)
 
         // A folder chosen through Files in an earlier journey must not reach onboarding,
         // which renders before ContentView applies UITEST_VAULT_SELECTED.

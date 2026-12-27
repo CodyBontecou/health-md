@@ -390,8 +390,7 @@ struct AutomationsScreen: View {
                     // iPadAutomationsG: the selected automation opens as the composer.
                     NavigationStack {
                         if let id = paneProfileID, let profile = profileStore.profile(id: id), isClinicManaged(profile) {
-                            GlassClinicManagedProfileScreen(coordinator: coordinator,
-                                clinicName: ClinicSponsorshipManager.shared.status.clinicName ?? profile.name)
+                            GlassClinicChoicesScreen(clinicName: ClinicSponsorshipManager.shared.status.clinicName ?? profile.name)
                         } else if let id = paneProfileID {
                             AutomationComposerPane(
                                 coordinator: coordinator,
@@ -515,11 +514,10 @@ struct AutomationsScreen: View {
                                 .buttonStyle(.plain)
                         } else {
                             if isClinicManaged(profile) {
-                                // The clinic's managed profile: its own read-only or limited page;
+                                // The clinic's managed profile: what is sent and when;
                                 // sharing in Clinic access, not this switch, pauses it.
                                 NavigationLink {
-                                    GlassClinicManagedProfileScreen(coordinator: coordinator,
-                                        clinicName: ClinicSponsorshipManager.shared.status.clinicName ?? profile.name)
+                                    GlassClinicChoicesScreen(clinicName: ClinicSponsorshipManager.shared.status.clinicName ?? profile.name)
                                 } label: { card(profile) }
                                     .accessibilityIdentifier("glass.automation.clinicCard")
                                     .buttonStyle(.plain)

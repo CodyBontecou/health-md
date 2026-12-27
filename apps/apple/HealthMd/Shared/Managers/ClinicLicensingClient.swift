@@ -30,15 +30,32 @@ struct ClinicLicensingReply: Decodable {
     let clinicName: String
     let sponsorshipID: String
     let refreshToken: String?
-    /// Revision 2: optional signed `p1` policy. Old services omit it.
+    /// Optional signed `p2` policy. Old services omit it.
     let policy: String?
+    /// What the clinic asks this patient for, when licensing holds it.
+    let request: ClinicDataRequest?
 
-    init(grant: String, clinicName: String, sponsorshipID: String, refreshToken: String?, policy: String? = nil) {
+    private enum CodingKeys: String, CodingKey { case grant, clinicName, sponsorshipID, refreshToken, policy, request }
+
+    /// A malformed request never costs the patient their grant: it reads as "no request here".
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(grant: try values.decode(String.self, forKey: .grant),
+            clinicName: try values.decode(String.self, forKey: .clinicName),
+            sponsorshipID: try values.decode(String.self, forKey: .sponsorshipID),
+            refreshToken: try values.decodeIfPresent(String.self, forKey: .refreshToken),
+            policy: try values.decodeIfPresent(String.self, forKey: .policy),
+            request: try? values.decodeIfPresent(ClinicDataRequest.self, forKey: .request))
+    }
+
+    init(grant: String, clinicName: String, sponsorshipID: String, refreshToken: String?, policy: String? = nil,
+         request: ClinicDataRequest? = nil) {
         self.grant = grant
         self.clinicName = clinicName
         self.sponsorshipID = sponsorshipID
         self.refreshToken = refreshToken
         self.policy = policy
+        self.request = request
     }
 }
 
@@ -49,12 +66,27 @@ struct ClinicInvitationPreview: Decodable, Equatable {
     let endpointHost: String?
     let expiresAtMilliseconds: Int64
     let policy: String?
+    /// What the clinic asks for, when licensing holds it; otherwise it is on the clinic's own server.
+    let request: ClinicDataRequest?
 
-    init(clinicName: String, endpointHost: String? = nil, expiresAtMilliseconds: Int64, policy: String?) {
+    private enum CodingKeys: String, CodingKey { case clinicName, endpointHost, expiresAtMilliseconds, policy, request }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(clinicName: try values.decode(String.self, forKey: .clinicName),
+            endpointHost: try values.decodeIfPresent(String.self, forKey: .endpointHost),
+            expiresAtMilliseconds: try values.decode(Int64.self, forKey: .expiresAtMilliseconds),
+            policy: try values.decodeIfPresent(String.self, forKey: .policy),
+            request: try? values.decodeIfPresent(ClinicDataRequest.self, forKey: .request))
+    }
+
+    init(clinicName: String, endpointHost: String? = nil, expiresAtMilliseconds: Int64, policy: String?,
+         request: ClinicDataRequest? = nil) {
         self.clinicName = clinicName
         self.endpointHost = endpointHost
         self.expiresAtMilliseconds = expiresAtMilliseconds
         self.policy = policy
+        self.request = request
     }
 }
 
@@ -89,9 +121,21 @@ protocol ClinicLicensingServing {
                 expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply
     func refresh(token: String, installationID: String) async throws -> ClinicLicensingReply
     func disconnect(token: String, installationID: String) async throws
+    /// Reports the patient's selection when licensing holds their request.
+    func select(token: String, installationID: String, selection: ClinicSelectionReport) async throws
+    /// The clinic's own server (`api` in the signed policy), with this phone's request key.
+    func clinicRequest(api: String, key: String) async throws -> ClinicDataRequest
+    func report(_ selection: ClinicSelectionReport, api: String, key: String) async throws
 }
 
 extension ClinicLicensingServing {
+    func select(token: String, installationID: String, selection: ClinicSelectionReport) async throws {
+        throw ClinicLicensingError.unavailable
+    }
+    func clinicRequest(api: String, key: String) async throws -> ClinicDataRequest { throw ClinicLicensingError.unavailable }
+    func report(_ selection: ClinicSelectionReport, api: String, key: String) async throws {
+        throw ClinicLicensingError.unavailable
+    }
     /// Services without the preview endpoint can't show an invitation: fail closed as offline.
     func preview(code: String) async throws -> ClinicInvitationPreview { throw ClinicLicensingError.unavailable }
 }
@@ -135,6 +179,40 @@ final class ClinicLicensingClient: ClinicLicensingServing {
         _ = try await post("v1/sponsorship/disconnect", ["refreshToken": token, "installationID": installationID])
     }
 
+    func select(token: String, installationID: String, selection: ClinicSelectionReport) async throws {
+        struct Body: Encodable { let refreshToken, installationID: String; let selection: ClinicSelectionReport }
+        _ = try await post("v1/sponsorship/selection",
+            body: try JSONEncoder().encode(Body(refreshToken: token, installationID: installationID, selection: selection)))
+    }
+
+    // MARK: The clinic's own server
+
+    func clinicRequest(api: String, key: String) async throws -> ClinicDataRequest {
+        struct Reply: Decodable { let request: ClinicDataRequest }
+        let data = try await clinicServer(api: api, "request", key: key)
+        guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else { throw ClinicLicensingError.unavailable }
+        return reply.request
+    }
+
+    func report(_ selection: ClinicSelectionReport, api: String, key: String) async throws {
+        _ = try await clinicServer(api: api, "selection", key: key, put: try JSONEncoder().encode(selection))
+    }
+
+    /// `api` comes from the verified signed policy. A clinic server never ends a sponsorship: every
+    /// failure is "unavailable", and a send that is waiting for it goes on with what was approved.
+    private func clinicServer(api: String, _ path: String, key: String, put body: Data? = nil) async throws -> Data {
+        guard api.hasSuffix("/"), ClinicExportAuthorization.canonicalClinicEndpoint(api) == api,
+              let url = URL(string: api + path) else { throw ClinicLicensingError.unavailable }
+        var request = URLRequest(url: url, timeoutInterval: 6)
+        request.httpMethod = body == nil ? "GET" : "PUT"
+        request.httpBody = body
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let (status, data) = try await fetch(request, url: url)
+        guard (200..<300).contains(status) else { throw ClinicLicensingError.unavailable }
+        return data
+    }
+
     private func reply(_ path: String, _ body: [String: String]) async throws -> ClinicLicensingReply {
         try JSONDecoder().decode(ClinicLicensingReply.self, from: await post(path, body))
     }
@@ -172,6 +250,15 @@ final class ClinicLicensingClient: ClinicLicensingServing {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"; request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let (status, data) = try await fetch(request, url: url)
+        if let denial = Self.denial(statusCode: status, data: data) { throw denial }
+        guard (200..<300).contains(status) else { throw ClinicLicensingError.unavailable }
+        return data
+    }
+
+    /// Bounded, uncached, cookie-less, and never redirected.
+    private func fetch(_ original: URLRequest, url: URL) async throws -> (Int, Data) {
+        var request = original
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
         let (bytes, response) = try await session.bytes(for: request)
@@ -182,8 +269,6 @@ final class ClinicLicensingClient: ClinicLicensingServing {
             guard data.count < 16_384 else { throw ClinicLicensingError.unavailable }
             data.append(byte)
         }
-        if let denial = Self.denial(statusCode: http.statusCode, data: data) { throw denial }
-        guard (200..<300).contains(http.statusCode) else { throw ClinicLicensingError.unavailable }
-        return data
+        return (http.statusCode, data)
     }
 }

@@ -1944,7 +1944,10 @@ class SchedulingManager: ObservableObject {
         if clinicAllowed, let endpoint = resolvedAPIDestination?.endpointURL.absoluteString {
             // Daily connection: "Last sent" and the fixed "Sent to" / "Couldn't reach" notices.
             await ClinicSponsorshipManager.shared.recordClinicDelivery(
-                endpoint: endpoint, succeeded: result.successCount > 0, notify: true)
+                endpoint: endpoint, succeeded: result.successCount > 0,
+                foundNoData: result.successCount == 0 && !result.failedDateDetails.isEmpty
+                    && result.failedDateDetails.allSatisfy { $0.reason == .noHealthData },
+                notify: true)
         }
         recordScheduledExportQuotaUseIfNeeded(for: result, jobID: quotaJobID)
         return result

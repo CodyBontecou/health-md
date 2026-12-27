@@ -98,6 +98,7 @@ struct ContentView: View {
     @State private var reviewPromptPending = false
     @ObservedObject private var purchaseManager = PurchaseManager.shared
     @ObservedObject private var clinicSponsorship = ClinicSponsorshipManager.shared
+    @ObservedObject private var clinicFocus = ClinicFocusedMode.shared
 
     init() {
         let savedDateRange = Self.initialDateRangeSelection()
@@ -124,7 +125,13 @@ struct ContentView: View {
     }
 
     var body: some View {
-        if !hasCompletedOnboarding && (!TestMode.isUITesting || TestMode.showsOnboarding) {
+        if clinicFocus.isOn && ClinicAccessFeature.isEnabled {
+            // Set up from a clinic link: the same app, showing only the clinic. Leaving this mode
+            // opens the normal setup.
+            GlassClinicFocusedRoot(coordinator: profileCoordinator)
+                .onChange(of: clinicSponsorship.status) { _, status in reconcileClinicManagedProfile(status) }
+                .task { reconcileClinicManagedProfile(clinicSponsorship.status) }
+        } else if !hasCompletedOnboarding && (!TestMode.isUITesting || TestMode.showsOnboarding) {
             OnboardingView(
                 showFolderPicker: $showFolderPicker,
                 vaultManager: vaultManager,

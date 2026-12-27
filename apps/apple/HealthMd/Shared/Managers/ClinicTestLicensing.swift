@@ -21,7 +21,12 @@ final class ClinicTestLicensing: ClinicLicensingServing {
     /// Synthetic invitation codes (v1 grammar). Open with `healthmd://clinic/join?code=<code>`.
     enum Code {
         static let editable = "uitest-ok-editable-000000000000000000"
-        static let locked = "uitest-ok-locked-00000000000000000000"
+        /// The clinic asks for private types (symptoms) and one no iPhone has.
+        static let privateTypes = "uitest-ok-private-0000000000000000000"
+        /// The request is on the clinic's own server, not in the licensing replies.
+        static let clinicServer = "uitest-ok-server-00000000000000000000"
+        /// Same, and that server does not answer the first time.
+        static let serverDown = "uitest-ok-serverdown-0000000000000000"
         static let used = "uitest-used-000000000000000000000000"
         static let expired = "uitest-expired-000000000000000000000"
         static let offline = "uitest-offline-000000000000000000000"
@@ -30,14 +35,15 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         /// Editable policy with a return link ("Back to Example Clinic").
         static let returnLink = "uitest-ok-return-00000000000000000000"
         /// The clinic changes its policy after the preview: the preview shows version 1, the
-        /// service now has version 2 (steps added) and answers redeem with `409 policy_changed`
+        /// service now has version 2 (its own server, api.clinic.example) and answers redeem with `409 policy_changed`
         /// unless the phone agreed to version 2.
         static let changing = "uitest-ok-changing-000000000000000000"
         /// An older service that ignores `expectedPolicyVersion`: redeem succeeds with version-1
-        /// content that differs from the preview (steps added, same version).
+        /// content that differs from the preview (its own server added, same version).
         static let silentChange = "uitest-ok-silent-0000000000000000000"
     }
 
+    static let api = "https://api.clinic.example/healthmd/"
     static let returnURL = "https://portal.clinic.example/patients"
 
     let configuration: ClinicLicensingConfiguration
@@ -50,6 +56,10 @@ final class ClinicTestLicensing: ClinicLicensingServing {
     private var changingPreviews = 0
     /// `ended` scenario: the next refresh is denied, as when the clinic stops sponsoring.
     var deniesNextRefresh = false
+    /// `new-request` scenario: the clinic asks for more, stops asking for workouts, and suggests 08:00.
+    var asksForMore = false
+    private var clinicServerReads = 0
+    private(set) var lastSelection: ClinicSelectionReport?
 
     private init() {
         // Swift's force-try is acceptable here: these are fixed, valid synthetic inputs.
@@ -75,7 +85,8 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         return ClinicInvitationPreview(clinicName: Self.clinicName,
             endpointHost: URL(string: Self.endpoint)?.host,
             expiresAtMilliseconds: Self.nowMilliseconds() + 20 * 3_600_000,
-            policy: code.hasPrefix("uitest-nopolicy") ? nil : policy(for: code, version: version, changed: version == 2))
+            policy: code.hasPrefix("uitest-nopolicy") ? nil : policy(for: code, version: version, changed: version == 2),
+            request: Self.usesClinicServer(code) || code.hasPrefix("uitest-nopolicy") ? nil : request(for: code))
     }
 
     func redeem(code: String, installationID: String, enrollmentSecret: String,
@@ -103,6 +114,33 @@ final class ClinicTestLicensing: ClinicLicensingServing {
 
     func disconnect(token: String, installationID: String) async throws {}
 
+    func select(token: String, installationID: String, selection: ClinicSelectionReport) async throws {
+        lastSelection = selection
+    }
+
+    func clinicRequest(api: String, key: String) async throws -> ClinicDataRequest {
+        clinicServerReads += 1
+        let down = key == ClinicRequestKey.derive(invitationCode: Code.serverDown)
+        guard api == Self.api, !(down && clinicServerReads == 1) else { throw ClinicLicensingError.unavailable }
+        return request(for: Code.clinicServer)
+    }
+
+    func report(_ selection: ClinicSelectionReport, api: String, key: String) async throws { lastSelection = selection }
+
+    private static func usesClinicServer(_ code: String) -> Bool { code == Code.clinicServer || code == Code.serverDown }
+
+    private func request(for code: String) -> ClinicDataRequest {
+        if code == Code.privateTypes {
+            return ClinicDataRequest(revision: 1, types: ["steps", "symptom_headache", "symptom_fatigue", "android.hrv_rmssd"],
+                                     sendAt: "07:00")!
+        }
+        let sleepAndHeart = ["sleep_total", "heart_rate_avg", "hrv", "steps"]
+        return asksForMore
+            ? ClinicDataRequest(revision: 2, types: sleepAndHeart + ["blood_pressure_systolic", "blood_pressure_diastolic",
+                                                                    "walking_heart_rate"], sendAt: "08:00")!
+            : ClinicDataRequest(revision: 1, types: sleepAndHeart + ["workouts"], sendAt: "07:00")!
+    }
+
     // MARK: Signing
 
     private func reply(installationID: String, refreshToken: String?) -> ClinicLicensingReply {
@@ -111,7 +149,8 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         return ClinicLicensingReply(grant: grant(installationID: installationID, policyVersion: version),
             clinicName: Self.clinicName, sponsorshipID: "uitest-sponsorship", refreshToken: refreshToken,
             policy: code.hasPrefix("uitest-nopolicy") ? nil
-                : policy(for: code, version: version, changed: code == Code.changing || code == Code.silentChange))
+                : policy(for: code, version: version, changed: code == Code.changing || code == Code.silentChange),
+            request: Self.usesClinicServer(code) || code.hasPrefix("uitest-nopolicy") ? nil : request(for: code))
     }
 
     private func grant(installationID: String, policyVersion: Int) -> String {
@@ -124,19 +163,16 @@ final class ClinicTestLicensing: ClinicLicensingServing {
         ])
     }
 
-    /// `changed`: the clinic's later setup, which adds body mass to what is sent.
+    /// `changed`: the clinic's later setup, which moves its requests to its own server.
     private func policy(for code: String, version: Int = 1, changed: Bool = false) -> String {
-        let locked = code.hasPrefix("uitest-ok-locked")
-        var data = ["sleep", "heart_rate", "heart_rate_variability", "steps", "workouts"]
-        if changed { data.append("body_mass") }
         var claims: [String: Any] = [
             "issuer": Self.issuer, "audience": ClinicPolicyVerifier.audience,
             "clinicID": "example-clinic", "destinationID": "primary", "policyVersion": version,
-            "data": data,
-            "sendAt": "07:00", "patientMayChange": !locked, "refreshRequests": true, "locale": "en",
+            "refreshRequests": true,
         ]
+        if changed || Self.usesClinicServer(code) { claims["api"] = Self.api }
         if code.hasPrefix("uitest-ok-return") { claims["returnURL"] = Self.returnURL }
-        return sign("p1", claims)
+        return sign("p2", claims)
     }
 
     private func sign(_ version: String, _ claims: [String: Any]) -> String {
@@ -159,24 +195,31 @@ final class ClinicTestLicensing: ClinicLicensingServing {
     func seed(_ manager: ClinicSponsorshipManager) async {
         let code: String
         switch TestMode.clinicScenario {
-        case "joined", "editable", "sharing-off", "ended", "left": code = Code.editable
-        case "locked": code = Code.locked
+        case "joined", "sharing-off", "ended", "left", "new-request", "no-data": code = Code.editable
         case "no-policy": code = Code.noPolicy
         case "pending": code = Code.pending // first redeem fails: Almost connected
         default: return
         }
         // The real path: preview, then agree to exactly the previewed policy.
         if case .ready(let preview) = await manager.preview(code: code) {
-            if preview.policy == nil {
-                try? await manager.enroll(code: code)
+            if let request = preview.request, preview.policy != nil {
+                _ = await manager.join(preview, choosing: ClinicDataChoice(
+                    types: ClinicDataChoice.suggestedTypes(for: request), sendAt: request.sendAt, request: request))
             } else {
-                _ = await manager.join(preview)
+                try? await manager.enroll(code: code)
             }
         }
         if TestMode.clinicScenario == "sharing-off" { try? manager.setSharingAuthorized(false) }
-        if ["joined", "editable", "locked", "sharing-off", "ended", "left"].contains(TestMode.clinicScenario ?? ""),
+        if ["joined", "sharing-off", "ended", "left", "new-request", "no-data"].contains(TestMode.clinicScenario ?? ""),
            let endpoint = manager.status.endpoint {
             await manager.recordClinicDelivery(endpoint: endpoint, succeeded: true, notify: false)
+        }
+        if TestMode.clinicScenario == "no-data", let endpoint = manager.status.endpoint {
+            await manager.recordClinicDelivery(endpoint: endpoint, succeeded: false, foundNoData: true, notify: false)
+        }
+        if TestMode.clinicScenario == "new-request" {
+            asksForMore = true
+            await manager.refresh()
         }
         if TestMode.clinicScenario == "ended" { deniesNextRefresh = true }
     }

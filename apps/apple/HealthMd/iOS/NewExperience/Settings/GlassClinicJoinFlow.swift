@@ -49,7 +49,7 @@ final class ClinicJoinRouter: ObservableObject {
     }
 }
 
-/// Join a clinic: opening → preview ("What <clinic> gets") → agree → Health permission → joined,
+/// Join a clinic: opening → review (what the clinic asks for; the patient chooses) → agree → Health permission → joined,
 /// plus link expired, link already used, offline and almost connected (pending enrollment).
 struct GlassClinicJoinFlow: View {
     let code: String
@@ -60,18 +60,24 @@ struct GlassClinicJoinFlow: View {
         /// The clinic changed its policy after the patient saw it (S5): review the new one.
         case reviewAgain(ClinicJoinPreview)
         case connecting(ClinicJoinPreview)
-        case permission(ClinicPolicy, clinicName: String)
-        case joined(ClinicPolicy?, clinicName: String)
+        case permission(ClinicPolicy, ClinicDataChoice, clinicName: String)
+        case joined(ClinicPolicy?, ClinicDataChoice?, clinicName: String)
+        case requestUnavailable(String)
         case expired, used, offline, pending
         case alreadyConnected(String)
     }
 
     @ObservedObject private var manager = ClinicSponsorshipManager.shared
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.glassPalette) private var palette
     @State private var phase: Phase = .opening
     @State private var busy = false
+    /// What the patient chose on the review. Starts with what was asked for, private types off.
+    @State private var types: Set<String> = []
+    @State private var sendAt = "07:00"
+    @State private var chosenFor: ClinicDataRequest?
 
     var body: some View {
         NavigationStack {
@@ -127,10 +133,15 @@ struct GlassClinicJoinFlow: View {
         case .connecting(let preview):
             spinner(title: String(localized: "Connecting to \(preview.clinicName)"),
                     status: String(localized: "Saving your choice securely…"), id: "clinic.join.connecting")
-        case .permission(let policy, _):
-            permission(policy)
-        case .joined(let policy, let name):
-            joined(policy, name: name)
+        case .permission(_, let choice, _):
+            permission(choice)
+        case .joined(_, let choice, let name):
+            joined(choice, name: name)
+        case .requestUnavailable(let name):
+            ClinicStateIcon(systemImage: "wifi.slash", tone: .warn)
+            ClinicHeader(title: String(localized: "Can’t read what \(name) asks for right now"),
+                subtitle: String(localized: "Check your connection and try again. Nothing was shared."),
+                id: "clinic.join.requestUnavailable")
         case .expired:
             ClinicStateIcon(systemImage: "clock", tone: .warn)
             ClinicHeader(title: String(localized: "This invitation has expired"),
@@ -172,19 +183,77 @@ struct GlassClinicJoinFlow: View {
         }
     }
 
+    /// Types listed by name on the review; the rest are one tap away in the picker.
+    private static let listed = 8
+
     @ViewBuilder private func review(_ preview: ClinicJoinPreview) -> some View {
         let name = preview.clinicName
         ClinicHeader(eyebrow: name, title: String(localized: "Send your health data to \(name) every day"),
                      id: "clinic.join.review")
-        if let policy = preview.policy {
-            ClinicKeyValueGroup(label: String(localized: "What \(name) gets"), rows: [
-                ClinicKeyValue(key: String(localized: "Data"), value: ClinicPolicyDataType.summary(policy.data)),
-                ClinicKeyValue(key: String(localized: "When"), value: ClinicCopy.cadence(hour: policy.sendHour, minute: policy.sendMinute)),
+        if preview.policy != nil, let request = preview.request {
+            let asked = ClinicDataCatalog.available(request.types)
+            let personal = asked.filter(ClinicDataCatalog.isPrivate)
+            Text("You choose what to send. \(name) asked for these to start with.")
+                .glassFont(.body).foregroundStyle(palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            GlassPanel {
+                let on = ClinicDataCatalog.metrics.map(\.id).filter { types.contains($0) && !personal.contains($0) }
+                ForEach(on.prefix(Self.listed), id: \.self) { id in
+                    GlassRow(title: ClinicDataCatalog.metric(id)?.localizedDisplayName ?? id) {
+                        Image(systemName: "checkmark").foregroundStyle(palette.ok).accessibilityHidden(true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("clinic.join.type.\(id)")
+                }
+                NavigationLink {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: GlassMetrics.sectionGap) {
+                            ClinicHeader(title: String(localized: "Choose what to send"),
+                                subtitle: String(localized: "You can send more or less than \(name) asked for."),
+                                id: "clinic.join.choose")
+                            ClinicTypePicker(types: $types, requested: Set(request.types))
+                            ClinicDeliveryPanel(sendAt: $sendAt, host: preview.endpointHost)
+                        }
+                        .padding(GlassMetrics.screenMargin)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .background(palette.bg.ignoresSafeArea())
+                    .navigationBarTitleDisplayMode(.inline)
+                    .glassTheme()
+                } label: {
+                    GlassRow(title: String(localized: "Choose what to send"),
+                             subtitle: types.isEmpty ? String(localized: "Nothing is on") : ClinicCopy.types(types)) {
+                        Image(systemName: "chevron.right")
+                            .glassScaledFont(13, weight: .semibold, relativeTo: .footnote)
+                            .foregroundStyle(palette.muted).accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("clinic.join.chooseTypes")
+            }
+            if asked.count < request.types.count {
+                ClinicFootnote(text: String(localized: "\(request.types.count - asked.count) types it asked for aren’t available on this iPhone."))
+                    .accessibilityIdentifier("clinic.join.unavailable")
+            }
+            if !personal.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    GlassSectionLabel(title: String(localized: "More private"))
+                    GlassPanel {
+                        ForEach(personal, id: \.self) {
+                            ClinicTypeToggle(id: $0, note: String(localized: "Asked for"), types: $types)
+                        }
+                    }
+                    ClinicFootnote(text: String(localized: "These stay off unless you turn them on."))
+                }
+            }
+            ClinicKeyValueGroup(rows: [
+                ClinicKeyValue(key: String(localized: "When"), value: ClinicCopy.cadence(sendAt)),
                 ClinicKeyValue(key: String(localized: "Sent to"), value: preview.endpointHost ?? String(localized: "\(name)’s own server")),
                 ClinicKeyValue(key: String(localized: "Cost to you"), value: ClinicCopy.paidBy(name)),
-            ], foot: String(localized: "Nothing else from Apple Health is sent: no other data, notes or location."),
+            ] + (preview.requestHost.map { [ClinicKeyValue(key: String(localized: "Your choices go to"), value: $0)] } ?? []),
                id: "clinic.join.review.row")
-            ClinicFootnote(text: String(localized: "By agreeing, you consent to \(name) receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with \(name)."))
+            ClinicFootnote(text: String(localized: "\(name) sees which types you send and which you turned off, and whether your phone is connected. Health.md never learns your name."))
+            ClinicFootnote(text: String(localized: "By agreeing, you consent to \(name) receiving this health data. You can change it or stop any time in Clinic access. What was already sent stays with \(name)."))
                 .accessibilityIdentifier("clinic.join.review.consent")
         } else {
             GlassBanner(title: String(localized: "\(name) hasn’t finished setting up what it receives."),
@@ -194,35 +263,26 @@ struct GlassClinicJoinFlow: View {
         }
     }
 
-    @ViewBuilder private func permission(_ policy: ClinicPolicy) -> some View {
-        ClinicHeader(title: String(localized: "Let Health.md read these \(policy.data.count) types"),
+    @ViewBuilder private func permission(_ choice: ClinicDataChoice) -> some View {
+        ClinicHeader(title: String(localized: "Let Health.md read what you chose"),
             subtitle: String(localized: "Apple Health asks you next. Turn these on, and leave the rest off."),
             id: "clinic.join.permission")
-        GlassPanel {
-            ForEach(Array(policy.data.enumerated()), id: \.element) { index, type in
-                GlassRow(title: type.title) {
-                    GlassSettingsBadge(title: String(localized: "Asked"), tone: .ok)
-                }
-                .accessibilityElement(children: .combine)
-                .overlay(alignment: .top) {
-                    if index > 0 {
-                        Rectangle().fill(palette.line).frame(height: 1).padding(.horizontal, GlassMetrics.panelPadding)
-                    }
-                }
-            }
-        }
+        ClinicKeyValueGroup(rows: ClinicDataCatalog.categories.compactMap { category in
+            let count = choice.types.count { ClinicDataCatalog.metric($0)?.category == category }
+            return count == 0 ? nil : ClinicKeyValue(key: category.displayName, value: String(localized: "\(count) types"))
+        }, id: "clinic.join.permission.row")
         ClinicFootnote(text: String(localized: "Health.md only reads these. It never writes to Apple Health."))
     }
 
-    @ViewBuilder private func joined(_ policy: ClinicPolicy?, name: String) -> some View {
+    @ViewBuilder private func joined(_ choice: ClinicDataChoice?, name: String) -> some View {
         ClinicStateIcon(systemImage: "checkmark", tone: .good)
-        if let policy {
+        if let choice {
             ClinicHeader(title: String(localized: "You’re connected to \(name)"),
-                subtitle: String(localized: "First send: \(ClinicCopy.dayAndTime(ClinicCopy.nextSend(hour: policy.sendHour, minute: policy.sendMinute)))"),
+                subtitle: String(localized: "First send: \(ClinicCopy.dayAndTime(ClinicCopy.nextSend(hour: choice.sendHour, minute: choice.sendMinute)))"),
                 id: "clinic.join.joined")
             ClinicKeyValueGroup(rows: [
                 ClinicKeyValue(key: String(localized: "Cost to you"), value: ClinicCopy.paidBy(name)),
-                ClinicKeyValue(key: String(localized: "Sends"), value: ClinicCopy.cadence(hour: policy.sendHour, minute: policy.sendMinute)),
+                ClinicKeyValue(key: String(localized: "Sends"), value: ClinicCopy.cadence(choice.sendAt)),
             ])
         } else {
             ClinicHeader(title: String(localized: "You’re connected to \(name)"),
@@ -237,12 +297,12 @@ struct GlassClinicJoinFlow: View {
         VStack(spacing: 10) {
             switch phase {
             case .review(let preview), .reviewAgain(let preview):
-                Button(String(localized: "Agree and continue")) { agree(preview) }
+                Button(String(localized: "Agree and send these")) { agree(preview) }
                     .buttonStyle(GlassPrimaryButtonStyle())
-                    .disabled(preview.policy == nil)
+                    .disabled(preview.policy == nil || types.isEmpty)
                     .accessibilityIdentifier("clinic.join.agree")
-            case .permission(let policy, let name):
-                Button(String(localized: "Continue to Apple Health")) { requestHealth(policy, name: name) }
+            case .permission(let policy, let choice, let name):
+                Button(String(localized: "Continue to Apple Health")) { requestHealth(policy, choice, name: name) }
                     .buttonStyle(GlassPrimaryButtonStyle())
                     .disabled(busy)
                     .accessibilityIdentifier("clinic.join.continueHealth")
@@ -251,12 +311,12 @@ struct GlassClinicJoinFlow: View {
                     .buttonStyle(GlassPrimaryButtonStyle()).disabled(busy)
                     .accessibilityIdentifier("clinic.join.retry")
                 doneButton(secondary: true)
-            case .offline:
+            case .offline, .requestUnavailable:
                 Button(String(localized: "Try again")) { phase = .opening; Task { await load() } }
                     .buttonStyle(GlassPrimaryButtonStyle())
                     .accessibilityIdentifier("clinic.join.retry")
                 doneButton(secondary: true)
-            case .joined(let policy, let name):
+            case .joined(let policy, _, let name):
                 // The signed policy's verified https link back to the clinic, opened in the browser.
                 if let link = policy?.returnURL, let url = URL(string: link) {
                     Button(String(localized: "Back to \(name)")) {
@@ -302,22 +362,35 @@ struct GlassClinicJoinFlow: View {
             return
         }
         switch await manager.preview(code: code) {
-        case .ready(let preview): phase = .review(preview)
+        case .ready(let preview):
+            startChoice(preview)
+            phase = .review(preview)
+        case .requestUnavailable(let name): phase = .requestUnavailable(name)
         case .used: phase = .used
         case .expired: phase = .expired
         case .offline: phase = .offline
         }
     }
 
+    /// Fills in the clinic's request once. Reviewing a changed policy keeps what the patient chose
+    /// unless the request itself changed.
+    private func startChoice(_ preview: ClinicJoinPreview) {
+        guard let request = preview.request, request != chosenFor else { return }
+        types = ClinicDataChoice.suggestedTypes(for: request)
+        sendAt = request.sendAt
+        chosenFor = request
+    }
+
     /// Agree binds to exactly the policy shown. After a redeem whose policy changed, the
     /// membership exists already, so agreeing records consent for the new policy only.
     private func agree(_ preview: ClinicJoinPreview) {
+        let choice = ClinicDataChoice(types: types, sendAt: sendAt, request: preview.request)
         if case .reviewAgain = phase, manager.status.hasMembership {
-            apply(manager.agreeAgain(preview), name: preview.clinicName)
+            apply(manager.agreeAgain(preview, choosing: choice), name: preview.clinicName)
             return
         }
         phase = .connecting(preview)
-        Task { @MainActor in apply(await manager.join(preview), name: preview.clinicName) }
+        Task { @MainActor in apply(await manager.join(preview, choosing: choice), name: preview.clinicName) }
     }
 
     private func retry() {
@@ -332,27 +405,35 @@ struct GlassClinicJoinFlow: View {
         let clinic = manager.status.clinicName ?? name
         switch result {
         case .joined:
-            if let policy = manager.status.policy { phase = .permission(policy, clinicName: clinic) }
-            else { phase = .joined(nil, clinicName: clinic) }
-        case .joinedWithoutPolicy: phase = .joined(nil, clinicName: clinic)
+            focusIfNew()
+            if let policy = manager.status.policy, let choice = manager.status.choice {
+                phase = .permission(policy, choice, clinicName: clinic)
+            } else { phase = .joined(nil, nil, clinicName: clinic) }
+        case .joinedWithoutPolicy:
+            focusIfNew()
+            phase = .joined(nil, nil, clinicName: clinic)
         case .pending, .failed: phase = .pending
         case .used: phase = .used
         case .expired: phase = .expired
         case .alreadyMember(let member): phase = .alreadyConnected(member)
-        case .policyChanged(let preview): phase = .reviewAgain(preview)
+        case .policyChanged(let preview):
+            startChoice(preview)
+            phase = .reviewAgain(preview)
         }
     }
 
-    /// Asks Apple Health only for the policy's types. UI-test launches skip the system sheet.
-    private func requestHealth(_ policy: ClinicPolicy, name: String) {
+    private func focusIfNew() {
+        ClinicFocusedMode.shared.joined(hasCompletedOnboarding: hasCompletedOnboarding,
+                                        hasOwnAccess: PurchaseManager.shared.isUnlocked)
+    }
+
+    /// Asks Apple Health only for the types the patient chose. UI-test launches skip the system sheet.
+    private func requestHealth(_ policy: ClinicPolicy, _ choice: ClinicDataChoice, name: String) {
         busy = true
         Task { @MainActor in
             defer { busy = false }
-            if !TestMode.isUITesting {
-                _ = try? await HealthKitManager.shared.requestAuthorization(
-                    forMetricIDs: ClinicPolicyDataType.appleMetricIDs(for: policy.data))
-            }
-            phase = .joined(policy, clinicName: name)
+            await ClinicHealthAccess.request(choice.typeSet)
+            phase = .joined(policy, choice, clinicName: name)
         }
     }
 }

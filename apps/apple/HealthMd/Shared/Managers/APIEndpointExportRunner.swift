@@ -252,9 +252,9 @@ struct APIEndpointExportRunner {
     enum ClinicSendScope: Equatable {
         /// Not a clinic endpoint: the person's own settings.
         case personal
-        /// A clinic endpoint: limited to the policy (nil for a v1 clinic without one), never
-        /// connected-app records.
-        case clinic(ClinicPolicy?)
+        /// A clinic endpoint: limited to what the patient chose (nil for a v1 clinic, which has no
+        /// requests), never connected-app records.
+        case clinic(ClinicDataChoice?)
         /// A clinic endpoint that may not be sent to now: refused before any capture or request.
         case refused
     }
@@ -263,7 +263,7 @@ struct APIEndpointExportRunner {
         let clinic = ClinicSponsorshipManager.shared
         let endpoint = destination.endpointURL.absoluteString
         guard clinic.isClinicEndpoint(endpoint) else { return .personal }
-        if let policy = clinic.sendPolicy(endpoint: endpoint) { return .clinic(policy) }
+        if let choice = clinic.sendChoice(endpoint: endpoint) { return .clinic(choice) }
         return clinic.status.revision2 || !clinic.status.active ? .refused : .clinic(nil)
     }
 
@@ -297,7 +297,7 @@ struct APIEndpointExportRunner {
         var snapshot = ExportSettingsSnapshot.from(settings, appleExportEngineAuthorityIsFrozen: false,
             calendarTimeZoneIdentifier: captureContext.calendarTimeZoneIdentifier)
         snapshot.sleepCaptureContext = captureContext
-        // S4: a clinic send carries only the policy's data, whatever the profile or the person's
+        // S4: a clinic send carries only the types the patient chose, whatever the profile or the person's
         // own advanced settings say, and never connected-app records.
         let scope = clinicSendScope(destination)
         switch scope {
@@ -306,9 +306,9 @@ struct APIEndpointExportRunner {
         case .refused:
             return failureResult(dates: dates, reason: .unknown,
                 message: APIExportClientError.accessDenied.localizedDescription)
-        case .clinic(let policy):
-            if let policy {
-                guard let restricted = policy.restrict(snapshot) else {
+        case .clinic(let choice):
+            if let choice {
+                guard let restricted = choice.restrict(snapshot) else {
                     return failureResult(dates: dates, reason: .unknown,
                         message: APIExportClientError.accessDenied.localizedDescription)
                 }
