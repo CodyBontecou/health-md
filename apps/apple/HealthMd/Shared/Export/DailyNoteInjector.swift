@@ -494,8 +494,8 @@ struct DailyNoteInjector {
         customization: FormatCustomization,
         metricSelection: MetricSelectionState
     ) throws -> InjectionContent? {
-        // Daily notes keep the apple-v8 grammar; apple-v12 detail samples never enter a note.
-        let healthData = capturedHealthData.withoutDetailExpansion()
+        // Daily notes keep the apple-v8 grammar: no apple-v12 detail samples or apple-v13 effort fields.
+        let healthData = capturedHealthData.appleV8Projection()
         let allMetrics = healthData.allMetricsDictionary(using: customization.unitConverter, timeFormat: customization.timeFormat)
         let fmConfig = customization.frontmatterConfig
         // Metric selection chooses the source; field selection chooses the note properties.

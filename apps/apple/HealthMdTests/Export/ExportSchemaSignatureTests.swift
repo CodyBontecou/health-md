@@ -45,12 +45,47 @@ private enum ExportSchemaSignatureFixtures {
         data.other = OtherHealthData(uvExposure: 4, timeInDaylight: 92)
         return data
     }
+
+    /// One workout with every optional scalar, including the apple-v13 effort fields.
+    static var workoutDay: HealthData {
+        let start = ExportFixtures.referenceDate
+        var data = HealthData(
+            date: start,
+            timeContext: ExportTimeContext(calendarTimeZoneIdentifier: "America/Puerto_Rico")
+        )
+        data.workouts = [WorkoutData(
+            workoutType: .running,
+            healthKitActivityType: "running",
+            healthKitActivityTypeRawValue: 37,
+            startTime: start,
+            isIndoor: false,
+            duration: 1_800,
+            calories: 250,
+            distance: 5_000,
+            avgHeartRate: 154,
+            maxHeartRate: 175,
+            minHeartRate: 95,
+            avgRunningCadence: 168,
+            avgStrideLength: 1.1,
+            avgGroundContactTime: 240,
+            avgVerticalOscillation: 8.5,
+            avgCyclingCadence: 88,
+            avgPower: 238,
+            maxPower: 410,
+            effortScore: 8,
+            estimatedEffortScore: 6.5,
+            elevationGainMeters: 152,
+            elevationLossMeters: 48
+        )]
+        return data
+    }
 }
 
 final class ExportSchemaSignatureTests: XCTestCase {
     func testSchemaMetadataConstantsRemainStableForCurrentProductionRollout() {
         XCTAssertEqual(HealthMdExportSchema.identifier, "healthmd.health_data")
-        XCTAssertEqual(HealthMdExportSchema.version, 8)
+        XCTAssertEqual(HealthMdExportSchema.version, 13)
+        XCTAssertEqual(HealthMdExportSchema.appleV8Version, 8)
         XCTAssertEqual(HealthMdExportSchema.dataDictionaryFilename, "_healthmd_data_dictionary.json")
         XCTAssertEqual(HealthRollupExportSchema.identifier, "healthmd.rollup_summary")
         XCTAssertNotEqual(HealthRollupExportSchema.identifier, HealthMdExportSchema.identifier)
@@ -125,6 +160,36 @@ final class ExportSchemaSignatureTests: XCTestCase {
         """)
 
         XCTAssertEqual(existing.payload, current.payload)
+    }
+
+    /// Daily notes, raw CLI results and the Rust renderer still use shipped apple-v8, so its frozen
+    /// fixture must keep matching the projection byte for byte.
+    @MainActor
+    func testAppleV8ProjectionStillMatchesItsShippedFixture() throws {
+        let fixture = try XCTUnwrap(Self.readSnapshotIfPresent(at: Self.fixtureURL(for: 8)))
+        XCTAssertEqual(try ExportSchemaSignaturePayload.appleV8Projection(), fixture.payload)
+    }
+
+    @MainActor
+    func testWorkoutEffortFieldsExistOnlyInTheCurrentDailySchema() throws {
+        let config = ExportSchemaSignatureFixtures.metricCustomization
+        let day = ExportSchemaSignatureFixtures.workoutDay
+        let payload = try ExportSchemaSignaturePayload.current()
+        XCTAssertTrue(payload.jsonWorkoutShapePaths?.contains("$.workouts[].effortScore:number") == true)
+        XCTAssertTrue(payload.jsonWorkoutShapePaths?.contains("$.workouts[].estimatedEffortScore:number") == true)
+        XCTAssertEqual(payload.csvWorkoutRowContracts?.filter { $0.metric.contains("Effort") }.count, 2)
+        XCTAssertTrue(day.toMarkdown(customization: config).contains("Effort Score"))
+
+        var v12 = day
+        v12.compatibilityDetailProfile = .appleV12
+        for older in [day.appleV8Projection(), v12] {
+            XCTAssertFalse(try older.toJSONThrowing(customization: config).lowercased().contains("effort"))
+            XCTAssertFalse(older.toCSV(customization: config).contains("Effort"))
+            XCTAssertFalse(older.toMarkdown(customization: config).contains("Effort"))
+        }
+        let v8 = try day.appleV8Projection().toJSONThrowing(customization: config)
+        XCTAssertTrue(v8.contains("\"schema_version\" : 8"))
+        XCTAssertTrue(v8.contains("\"maxPower\""), "only the effort fields are removed")
     }
 
     /// apple-v12 is a separately versioned successor profile with its own fixture. Its
@@ -255,46 +320,73 @@ private struct ExportSchemaSignaturePayload: Codable, Equatable {
     let csvLosslessRowContracts: [CSVRowContract]
     let dataDictionaryMetric: [DataDictionaryEntrySignature]
     let dataDictionaryImperial: [DataDictionaryEntrySignature]
+    /// Workout detail coverage starts at apple-v13; older fixtures omit these keys.
+    var markdownWorkoutDetailLabels: [String]?
+    var jsonWorkoutShapePaths: [String]?
+    var csvWorkoutRowContracts: [CSVRowContract]?
 
     @MainActor
     static func current() throws -> ExportSchemaSignaturePayload {
+        let metric = ExportSchemaSignatureFixtures.metricCustomization
+        let day = ExportSchemaSignatureFixtures.workoutDay
+        var payload = try make { $0 }
+        payload.markdownWorkoutDetailLabels = day.toMarkdown(customization: metric)
+            .components(separatedBy: "\n")
+            .compactMap { line in
+                guard line.hasPrefix("- **"), let end = line.range(of: ":**") else { return nil }
+                return String(line[line.index(line.startIndex, offsetBy: 4)..<end.lowerBound])
+            }
+        payload.jsonWorkoutShapePaths = try jsonShapePaths(day.toJSON(customization: metric))
+        payload.csvWorkoutRowContracts = csvRowContracts(day.toCSV(customization: metric))
+        return payload
+    }
+
+    @MainActor
+    static func appleV8Projection() throws -> ExportSchemaSignaturePayload {
+        try make { $0.appleV8Projection() }
+    }
+
+    @MainActor
+    private static func make(
+        _ project: (HealthData) -> HealthData
+    ) throws -> ExportSchemaSignaturePayload {
         let metric = ExportSchemaSignatureFixtures.metricCustomization
         let imperial = ExportSchemaSignatureFixtures.imperialCustomization
 
         return ExportSchemaSignaturePayload(
             schema: HealthMdExportSchema.identifier,
             markdownFrontmatterTopLevelKeys: Self.frontmatterTopLevelKeys(
-                ExportFixtures.fullDay.toMarkdown(customization: metric)
+                project(ExportFixtures.fullDay).toMarkdown(customization: metric)
             ),
             obsidianBasesFrontmatterTopLevelKeys: Self.frontmatterTopLevelKeys(
-                ExportFixtures.fullDay.toObsidianBases(customization: metric)
+                project(ExportFixtures.fullDay).toObsidianBases(customization: metric)
             ),
             markdownProviderFrontmatterTopLevelKeys: Self.frontmatterTopLevelKeys(
-                ExportFixtures.whoopDay.toMarkdown(customization: metric)
+                project(ExportFixtures.whoopDay).toMarkdown(customization: metric)
             ),
             obsidianBasesProviderFrontmatterTopLevelKeys: Self.frontmatterTopLevelKeys(
-                ExportFixtures.whoopDay.toObsidianBases(customization: metric)
+                project(ExportFixtures.whoopDay).toObsidianBases(customization: metric)
             ),
             jsonShapePaths: try Self.jsonShapePaths(
-                ExportFixtures.fullDay.toJSON(customization: metric)
+                project(ExportFixtures.fullDay).toJSON(customization: metric)
             ),
             jsonProviderShapePaths: try Self.jsonShapePaths(
-                ExportFixtures.whoopDay.toJSON(customization: metric)
+                project(ExportFixtures.whoopDay).toJSON(customization: metric)
             ),
             jsonGranularShapePaths: try Self.jsonShapePaths(
-                ExportFixtures.fullDayGranular.toJSON(customization: metric)
+                project(ExportFixtures.fullDayGranular).toJSON(customization: metric)
             ),
             jsonLosslessShapePaths: try Self.jsonShapePaths(
-                ExportFixtures.losslessDay.toJSON(customization: metric)
+                project(ExportFixtures.losslessDay).toJSON(customization: metric)
             ),
-            csvHeader: Self.csvHeader(ExportFixtures.fullDay.toCSV(customization: metric)),
-            csvRowContracts: Self.csvRowContracts(ExportFixtures.fullDay.toCSV(customization: metric)),
+            csvHeader: Self.csvHeader(project(ExportFixtures.fullDay).toCSV(customization: metric)),
+            csvRowContracts: Self.csvRowContracts(project(ExportFixtures.fullDay).toCSV(customization: metric)),
             csvExtendedRowContracts: Self.csvRowContracts(
-                ExportSchemaSignatureFixtures.extendedCSVDay.toCSV(customization: metric)
+                project(ExportSchemaSignatureFixtures.extendedCSVDay).toCSV(customization: metric)
             ),
-            csvProviderRowContracts: Self.csvRowContracts(ExportFixtures.whoopDay.toCSV(customization: metric)),
-            csvGranularRowContracts: Self.csvRowContracts(ExportFixtures.fullDayGranular.toCSV(customization: metric)),
-            csvLosslessRowContracts: Self.csvRowContracts(ExportFixtures.losslessDay.toCSV(customization: metric)),
+            csvProviderRowContracts: Self.csvRowContracts(project(ExportFixtures.whoopDay).toCSV(customization: metric)),
+            csvGranularRowContracts: Self.csvRowContracts(project(ExportFixtures.fullDayGranular).toCSV(customization: metric)),
+            csvLosslessRowContracts: Self.csvRowContracts(project(ExportFixtures.losslessDay).toCSV(customization: metric)),
             dataDictionaryMetric: Self.dataDictionaryEntries(using: metric),
             dataDictionaryImperial: Self.dataDictionaryEntries(using: imperial)
         )

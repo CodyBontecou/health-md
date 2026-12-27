@@ -16,17 +16,6 @@ Workout export has two layers:
 
 The canonical graph is authoritative. Markdown and Obsidian Bases intentionally show summaries, structured presentation fields, and diagnostics/counts rather than every route point or associated source object.
 
-## Workout Effort
-
-On iOS 18, macOS 15 and watchOS 11 or later, Health.md reads the Workout Effort samples related to each workout and adds them to that workout's existing `metadata` map (the same entries that carry keys such as the Fitness+ catalog identifier):
-
-| Metadata key | Meaning |
-|---|---|
-| `healthmd.workout_effort_score` | The rating you entered after the workout, 1–10 |
-| `healthmd.estimated_workout_effort_score` | The Apple Watch estimate, 1–10 |
-
-An entry is left out when no sample exists (never `0`). The scores belong to the whole workout, not to each activity of a multisport workout. They are Health.md-namespaced entries, not Apple metadata keys. They appear wherever workout metadata does (JSON `metadata`, Markdown **Metadata** table); CSV does not render workout metadata. Android has no equivalent sample, so the capability is Apple-only. Fitness+ title lookup and backfill of past days are not part of this.
-
 ## Setup
 
 1. Enable **Workouts** under **Export → Health Metrics**.
@@ -66,6 +55,8 @@ Distinct records are never collapsed because they look alike. Repeated views mer
 - **Avg Heart Rate:** 148 bpm
 - **Avg Cadence:** 168 spm
 - **Avg Power:** 238 W
+- **Effort Score:** 8
+- **Estimated Effort:** 6.5
 - **GPS Route:** 1842 points
 
 #### Samples
@@ -77,6 +68,8 @@ Distinct records are never collapsed because they look alike. Repeated views mer
 | Cadence | 1799 |
 | Altitude | 1801 |
 ```
+
+`Effort Score` (the user's Workout Effort rating) and `Estimated Effort` (the Apple Watch estimate) are 1-10 values read from HealthKit effort samples related to the workout (iOS 18/macOS 15/watchOS 11 and later). They are optional per-workout detail fields, like power and elevation: omitted when no sample exists, never `0`. JSON uses `effortScore` and `estimatedEffortScore`; CSV uses `Effort Score` and `Estimated Effort` rows. They are what daily schema v13 adds to v8, and the v13 signature fixture covers them. Outputs that stay on another profile omit them: daily notes and raw CLI results (apple-v8), Morning ends (apple-v11), and per-category compatibility detail (apple-v12). Android marks this capability `unavailable` (`apple.workout-effort-score`).
 
 This is a useful presentation, not the complete graph. JSON `healthkit_record_archive.records` contains the workout, routes, associated samples, payloads, and relationships. CSV carries the same canonical records as JSON rows.
 

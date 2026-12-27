@@ -251,7 +251,7 @@ final class CLIRawControlSafetyTests: XCTestCase {
         )
         let object = try XCTUnwrap(day.controlAPIJSONObject()["health_data"] as? [String: Any])
         XCTAssertEqual(object["schema"] as? String, "healthmd.health_data")
-        XCTAssertEqual(object["schema_version"] as? Int, HealthMdExportSchema.version)
+        XCTAssertEqual(object["schema_version"] as? Int, HealthMdExportSchema.appleV8Version)
         XCTAssertEqual(object["raw_capture_status"] as? String, "not_requested")
         XCTAssertNil(object["healthkit_record_archive"])
     }

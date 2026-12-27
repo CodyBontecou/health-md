@@ -4400,6 +4400,8 @@ final class HealthKitManager: ObservableObject {
                 avgCyclingCadence: workout.avgCyclingCadence,
                 avgPower: workout.avgPower,
                 maxPower: workout.maxPower,
+                effortScore: workout.effortScore,
+                estimatedEffortScore: workout.estimatedEffortScore,
                 elevationGainMeters: workout.elevationGainMeters,
                 elevationLossMeters: workout.elevationLossMeters,
                 laps: workout.laps,
