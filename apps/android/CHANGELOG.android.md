@@ -10,6 +10,23 @@ Notes for the next release go straight under `## [X.Y.Z]` (date optional, no `[U
 section): the app hides entries newer than its own version. CI requires an entry for the current
 `versionName` with at least one note that is not Play only (`scripts/ci/check_changelog_versions.py`).
 
+## [4.90.1] - 2026-12-27
+
+### Added
+- Turn on Format folders to keep your Markdown, Bases, JSON and CSV exports each in their own folder.
+- Get a weekly reminder when your Archive is missing days, then tap it to backfill them (needs notifications allowed).
+- Workout notes with GPS data now come with a route file you can use for route maps.
+- Automation apps can now turn your scheduled exports on or off.
+- Automation apps can now read a day's health summary, once you allow it under Automation access in Settings.
+
+### Changed
+- If setup finds no health data, it now explains how to connect your watch or health app and lets you check again.
+- Saving your first notes during initial setup no longer uses up your free export. <!-- play -->
+
+### Fixed
+- Days with no recorded health data no longer create notes containing only an estimated calorie count.
+- Choosing a folder during setup now starts in Documents instead of a location Android won't let you use.
+
 ## [3.5.11]
 
 ### Changed
