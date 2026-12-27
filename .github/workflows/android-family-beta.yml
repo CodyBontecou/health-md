@@ -1,0 +1,419 @@
+# Manual Health.md Android family beta: build the Play bundle from a branch (default `cloud`) and
+# upload it to the CLOSED testing track "Family beta" only (owner ruling 2026-12-26).
+#
+# The family beta never touches the internal track (isobot's train replaces it), production, the
+# store listing or the tester list. The owner creates the "Family beta" track and its testers in
+# Play Console; this workflow fails at the uploader's preflight if the track does not exist.
+#
+# Signing and upload reuse android-play-release.yml's boundaries: the protected google-play-qa
+# signing job (registered upload certificate) and the google-play Workload Identity upload job with
+# apps/android/scripts/upload-google-play-phone-release.sh, which allowlists "Family beta". The
+# uploader comes from this workflow's own revision (main), not from the beta source. No tag is
+# created and no version-bump commit is needed: Gradle receives -Phealthmd.playVersionCode/Name.
+#
+# Version identity: versionName is the family beta train 4.90.x, which the weekly Play train never
+# uses; versionCode must be above 56, the highest phone code on Play when this was added, and Play
+# rejects any code it has already seen.
+
+name: Android family beta
+run-name: "Android family beta ${{ inputs.version_name }} (${{ inputs.version_code }}) from ${{ inputs.ref }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'cloud, a cloud-* branch, or a full commit SHA on cloud'
+        required: true
+        default: cloud
+        type: string
+      track:
+        description: 'Closed testing track; must be exactly "Family beta"'
+        required: true
+        default: Family beta
+        type: string
+      version_code:
+        description: 'Play versionCode (57 or higher, above every code on Play)'
+        required: true
+        type: string
+      version_name:
+        description: 'versionName in the family beta train, 4.90.x'
+        required: true
+        default: 4.90.0
+        type: string
+      release_notes:
+        description: 'en-US "What''s new" text, at most 500 characters'
+        required: true
+        default: 'Health.md Cloud now lives at cloud.healthmd.app. This family beta connects to Health.md Cloud at its new address.'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-family-beta
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    name: Validate family beta inputs and source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      release_sha: ${{ steps.identity.outputs.release_sha }}
+      version: ${{ steps.identity.outputs.version }}
+      version_code: ${{ steps.identity.outputs.version_code }}
+    steps:
+      # Check out this workflow's own revision and only read the requested source through Git, so
+      # no code from the input ref runs in the default-branch context of this job.
+      - name: Check out workflow revision with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate track, version, notes and production Health.md Cloud
+        id: identity
+        shell: bash
+        env:
+          SOURCE_REF: ${{ inputs.ref }}
+          TRACK: ${{ inputs.track }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          [[ "$TRACK" == 'Family beta' ]] || {
+            echo "::error::track must be exactly \"Family beta\" (internal, production and other tracks are refused)"; exit 1;
+          }
+          if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]{0,5}$ ]] || (( VERSION_CODE < 57 )); then
+            echo '::error::version_code must be an integer from 57 to 999999 (56 and below are already on Play)'; exit 1
+          fi
+          [[ "$VERSION_NAME" =~ ^4\.90\.(0|[1-9][0-9]*)$ ]] || {
+            echo '::error::version_name must be in the family beta train 4.90.x'; exit 1;
+          }
+          notes_length=$(python3 -I -c 'import os; print(len(os.environ["RELEASE_NOTES"].strip()))')
+          (( notes_length > 0 && notes_length <= 500 )) || {
+            echo "::error::release_notes has $notes_length characters; Google Play allows 1 to 500"; exit 1;
+          }
+          # The source is the cloud branch, a cloud-* branch, or a commit on the cloud branch.
+          git fetch --no-tags origin '+refs/heads/cloud:refs/remotes/origin/cloud' '+refs/heads/cloud-*:refs/remotes/origin/cloud-*'
+          if [[ "$SOURCE_REF" =~ ^cloud(-[A-Za-z0-9._-]+)?$ ]]; then
+            release_sha=$(git rev-parse --verify "refs/remotes/origin/$SOURCE_REF^{commit}") || {
+              echo "::error::branch $SOURCE_REF was not found"; exit 1;
+            }
+          elif [[ "$SOURCE_REF" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SOURCE_REF" refs/remotes/origin/cloud; then
+            release_sha=$SOURCE_REF
+          else
+            echo '::error::ref must be cloud, a cloud-* branch, or a full commit SHA on cloud'; exit 1
+          fi
+          gradle=$(git show "$release_sha:apps/android/app/build.gradle.kts")
+          grep -q 'healthmd.playVersionCode' <<<"$gradle" || {
+            echo '::error::this source cannot take the version from -Phealthmd.playVersionCode'; exit 1;
+          }
+          grep -q 'val myselfMdProductionBaseUrl = "https://cloud.healthmd.app"' <<<"$gradle" || {
+            echo '::error::this source does not pin release builds to https://cloud.healthmd.app'; exit 1;
+          }
+          {
+            echo "release_sha=$release_sha"
+            echo "version=$VERSION_NAME"
+            echo "version_code=$VERSION_CODE"
+          } >> "$GITHUB_OUTPUT"
+
+  qualify:
+    name: Qualify exact family beta SHA
+    needs: resolve
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    uses: ./.github/workflows/android-ci.yml
+    with:
+      release_sha: ${{ needs.resolve.outputs.release_sha }}
+
+  build-signed-phone:
+    needs: [resolve, qualify]
+    name: Build registered-signer family beta bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: google-play-qa
+    permissions:
+      contents: read
+    outputs:
+      aab_sha256: ${{ steps.artifact.outputs.aab_sha256 }}
+      upload_certificate_sha1: ${{ steps.artifact.outputs.upload_certificate_sha1 }}
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - name: Checkout family beta commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.release_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+
+      - name: Set up pinned Rust Android toolchain
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.88.0 --profile minimal
+          rustup target add --toolchain 1.88.0 \
+            aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+          rustup run 1.88.0 cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Install pinned Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          android_sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$android_sdk"
+          sdkmanager 'ndk;27.1.12297006'
+          echo "ANDROID_NDK_HOME=$android_sdk/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$android_sdk/ndk/27.1.12297006" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: true
+
+      - name: Validate wrapper
+        uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          min-wrapper-count: 1
+
+      - name: Configure ephemeral signing credentials
+        shell: bash
+        env:
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            test -n "${!name:-}"
+          done
+          signing_key="$RUNNER_TEMP/health-md-release.jks"
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$signing_key"
+          chmod 600 "$signing_key"
+          {
+            printf 'RELEASE_STORE_FILE=%s\n' "$signing_key"
+            printf 'RELEASE_STORE_PASSWORD=%s\n' "$RELEASE_STORE_PASSWORD"
+            printf 'RELEASE_KEY_ALIAS=%s\n' "$RELEASE_KEY_ALIAS"
+            printf 'RELEASE_KEY_PASSWORD=%s\n' "$RELEASE_KEY_PASSWORD"
+          } > local.properties
+          chmod 600 local.properties
+
+      - name: Verify bindings and prepare source-built Rust core
+        run: >-
+          ./gradlew --no-daemon
+          :healthmd-core:checkHealthMdCoreKotlinBindings
+          :healthmd-core:prepareRustRelease
+          --stacktrace
+
+      - name: Build signed phone app bundle
+        env:
+          CAMPAIGN_ATTRIBUTION_ENDPOINT_URL: ${{ secrets.CAMPAIGN_ATTRIBUTION_ENDPOINT_URL }}
+          CAMPAIGN_ATTRIBUTION_INGEST_TOKEN: ${{ secrets.CAMPAIGN_ATTRIBUTION_INGEST_TOKEN }}
+          PLAY_VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+          PLAY_VERSION_NAME: ${{ needs.resolve.outputs.version }}
+        run: >-
+          ./gradlew --no-daemon :app:bundlePlayRelease
+          "-Phealthmd.playVersionCode=$PLAY_VERSION_CODE"
+          "-Phealthmd.playVersionName=$PLAY_VERSION_NAME"
+          --stacktrace
+
+      - name: Inspect phone bundle ABIs, identity, and deferred-Wear boundary
+        env:
+          EXPECTED_PHONE_VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+          EXPECTED_PHONE_VERSION_NAME: ${{ needs.resolve.outputs.version }}
+        run: |
+          ../../packages/healthmd-core-rust/scripts/inspect-android-aab.sh app/build/outputs/bundle/playRelease/app-play-release.aab
+          ./scripts/verify-phone-only-artifact.sh app/build/outputs/bundle/playRelease/app-play-release.aab
+
+      - name: Verify the bundle talks to production Health.md Cloud
+        shell: bash
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/playRelease/app-play-release.aab
+          dex="$RUNNER_TEMP/family-beta-dex"
+          rm -rf "$dex" && mkdir -p "$dex"
+          unzip -q -o "$aab" 'base/dex/*.dex' -d "$dex"
+          grep -rqaF 'https://cloud.healthmd.app' "$dex" || {
+            echo '::error::the bundle does not contain https://cloud.healthmd.app'; exit 1;
+          }
+          if grep -rlaE 'staging-cloud\.healthmd\.app|myself-md-staging' "$dex"; then
+            echo '::error::the bundle contains a staging Health.md Cloud host'; exit 1
+          fi
+          rm -rf "$dex"
+
+      - name: Verify AAB uses the registered Play upload certificate
+        id: artifact
+        shell: bash
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          aab=app/build/outputs/bundle/playRelease/app-play-release.aab
+          keystore="$RUNNER_TEMP/health-md-release.jks"
+          signer_der="$RUNNER_TEMP/phone-aab-signer.der"
+          expected_sha1='805f26eafd9ed5c37fc72a65636cffa4d101812f'
+          keystore_sha1=$(keytool -exportcert -keystore "$keystore" \
+            -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" \
+            -keypass "$RELEASE_KEY_PASSWORD" 2>/dev/null | sha1sum | awk '{print $1}')
+          jarsigner -verify "$aab" >/dev/null 2>&1
+          keytool -printcert -jarfile "$aab" -rfc 2>/dev/null \
+            | awk '/-----BEGIN CERTIFICATE-----/{capture=1} capture{print} /-----END CERTIFICATE-----/{exit}' \
+            | openssl x509 -outform DER 2>/dev/null > "$signer_der"
+          aab_signer_sha1=$(sha1sum "$signer_der" | awk '{print $1}')
+          test "$keystore_sha1" = "$expected_sha1"
+          test "$aab_signer_sha1" = "$expected_sha1"
+          {
+            echo "aab_sha256=$(sha256sum "$aab" | awk '{print $1}')"
+            echo "upload_certificate_sha1=$aab_signer_sha1"
+          } >> "$GITHUB_OUTPUT"
+          rm -f "$signer_der"
+
+      - name: Remove ephemeral signing credentials after inspection
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f local.properties "$RUNNER_TEMP/health-md-release.jks" "$RUNNER_TEMP/phone-aab-signer.der"
+
+      - name: Retain signed family beta bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: healthmd-android-family-beta-${{ needs.resolve.outputs.version }}-attempt-${{ github.run_attempt }}
+          retention-days: 90
+          if-no-files-found: error
+          path: apps/android/app/build/outputs/bundle/playRelease/app-play-release.aab
+
+  publish-family-beta:
+    needs: [resolve, build-signed-phone]
+    name: Publish to closed testing "Family beta"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: google-play
+    # Serialize the Play mutation with the release, promotion and screenshot workflows.
+    concurrency:
+      group: android-google-play-mutation
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout this workflow's release tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Java certificate tools
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Download exact signed family beta bundle
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        with:
+          name: healthmd-android-family-beta-${{ needs.resolve.outputs.version }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/family-beta
+
+      - name: Verify transferred artifact and signer
+        shell: bash
+        env:
+          EXPECTED_AAB_SHA256: ${{ needs.build-signed-phone.outputs.aab_sha256 }}
+          EXPECTED_UPLOAD_CERTIFICATE_SHA1: ${{ needs.build-signed-phone.outputs.upload_certificate_sha1 }}
+        run: |
+          set -euo pipefail
+          aab="$RUNNER_TEMP/family-beta/app-play-release.aab"
+          signer_der="$RUNNER_TEMP/phone-aab-signer.der"
+          registered_sha1='805f26eafd9ed5c37fc72a65636cffa4d101812f'
+          [[ "$EXPECTED_AAB_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test "$(sha256sum "$aab" | awk '{print $1}')" = "$EXPECTED_AAB_SHA256"
+          test "$EXPECTED_UPLOAD_CERTIFICATE_SHA1" = "$registered_sha1"
+          jarsigner -verify "$aab" >/dev/null 2>&1
+          keytool -printcert -jarfile "$aab" -rfc 2>/dev/null \
+            | awk '/-----BEGIN CERTIFICATE-----/{capture=1} capture{print} /-----END CERTIFICATE-----/{exit}' \
+            | openssl x509 -outform DER 2>/dev/null > "$signer_der"
+          test "$(sha1sum "$signer_der" | awk '{print $1}')" = "$registered_sha1"
+          rm -f "$signer_der"
+
+      - name: Write en-US release notes
+        id: notes
+        shell: bash
+        env:
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/family-beta-release-notes-en-US.txt"
+          printf '%s\n' "$RELEASE_NOTES" > "$notes"
+          test -s "$notes"
+          echo "path=$notes" >> "$GITHUB_OUTPUT"
+
+      - name: Authenticate to Google Play with protected Workload Identity
+        id: play-auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+
+      # The uploader's commit sends the change for review (changesNotSentForReview=false).
+      - name: Upload phone bundle to closed testing "Family beta"
+        env:
+          CONFIRM_PLAY_PHONE_UPLOAD: com.healthmd.android:Family beta:${{ needs.resolve.outputs.version_code }}
+          PHONE_VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+          PHONE_PLAY_TRACK: Family beta
+          PHONE_AAB: ${{ runner.temp }}/family-beta/app-play-release.aab
+          PLAY_RELEASE_STATUS: completed
+          PLAY_RELEASE_NOTES: ${{ steps.notes.outputs.path }}
+          PLAY_UPLOAD_RECEIPT_PATH: ${{ runner.temp }}/family-beta-upload-receipt.json
+          PLAY_ACCESS_TOKEN: ${{ steps.play-auth.outputs.access_token }}
+          PLAY_RELEASE_ROOT: ${{ github.workspace }}/apps/android
+        run: >-
+          "$GITHUB_WORKSPACE/apps/android/scripts/upload-google-play-phone-release.sh"
+
+      - name: Retain family beta upload receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: healthmd-android-family-beta-upload-${{ needs.resolve.outputs.version }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/family-beta-upload-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Family beta summary
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+          VERSION_CODE: ${{ needs.resolve.outputs.version_code }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.release_sha }}
+          SOURCE_REF: ${{ inputs.ref }}
+        run: |
+          {
+            echo '## Android family beta'
+            echo
+            echo "- Version: $VERSION ($VERSION_CODE)"
+            echo "- Source: $SOURCE_REF at $RELEASE_SHA"
+            echo '- Track: closed testing "Family beta", status completed, sent for review'
+            echo '- Health.md Cloud: https://cloud.healthmd.app (checked in the bundle)'
+            echo '- No tag, no internal or production change, no testers or listing change'
+          } >> "$GITHUB_STEP_SUMMARY"
