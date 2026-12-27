@@ -47,6 +47,15 @@ npm run demo                                  # http://127.0.0.1:8797
 PRACTICE_DEMO_HOST=0.0.0.0 npm run demo       # also reachable from other devices on the network
 ```
 
+It is public at `practice-demo.healthmd.app` (owner decision, 2026-12-27), as static files on Cloudflare. Search engines are told not to list it. Publish from a clean, pushed checkout, after the checks pass:
+
+```bash
+npx wrangler deploy --config demo-site/wrangler.toml
+npx wrangler delete --config demo-site/wrangler.toml   # takes it offline
+```
+
+This exception covers `demo/` only. The portal still has no deployment, and `check:synthetic` rejects any code, storage, variable or secret in `demo-site/`.
+
 Keep it inside the [pilot protocol](../../docs/product/practice/v1-pilot-protocol.md): blood pressure only, every reading listed, no averages, thresholds, alerts or adherence labels. Every page says it is a demo, and the first page says the product is in development. `check:synthetic` scans `demo/` too. Browser test: `argent e2e run practice-sales-demo --platform chromium` from the repository root.
 
 ## Architecture

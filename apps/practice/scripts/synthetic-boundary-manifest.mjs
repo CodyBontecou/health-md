@@ -2,7 +2,7 @@ import { lstat, readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
 export const componentRecursiveRoots = Object.freeze([
-  "src", "static", "demo", "fixtures", "qualification/v1", "scripts", "test", "e2e", "docs", "dist",
+  "src", "static", "demo", "demo-site", "fixtures", "qualification/v1", "scripts", "test", "e2e", "docs", "dist",
 ]);
 export const componentRootFiles = Object.freeze([
   ".env.example", ".gitignore", "AGENTS.md", "LICENSE", "Makefile", "README.md", "package.json", "package-lock.json",

@@ -41,13 +41,14 @@ function ago(date) {
 }
 
 // Page names only in the address. Which patient is open lives in the history entry, never in the link.
-const pages = { "": welcome, reports, report, patients, patient, ask, phone, activity };
+const pages = new Map(Object.entries({ "": welcome, reports, report, patients, patient, ask, phone, activity }));
 const titles = { "": "Welcome", reports: "Reports", report: "Report", patients: "Patients", patient: "Patient", ask: "Ask for readings", phone: "The patient's phone", activity: "Activity" };
 const here = () => location.hash.replace(/^#\/?/, "");
 function go(page, id = null) { history.pushState({ id }, "", `#/${page}`); show(); }
 function show({ focus = true } = {}) {
-  const page = Object.hasOwn(pages, here()) ? here() : "";
-  const content = pages[page](history.state?.id ?? null);
+  const page = pages.has(here()) ? here() : "";
+  const draw = pages.get(page) ?? welcome;
+  const content = draw(history.state?.id ?? null);
   if (!content) { history.replaceState(null, "", "#/reports"); show(); return; }
   root.replaceChildren(page === "" ? content : shell(page, content));
   document.title = `${titles[page]} · Health.md Practice demo`;
