@@ -1,7 +1,7 @@
 import { readFileSync, chmodSync } from 'node:fs';
 import { resolve, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { LicensingService, canonicalEndpoint } from './service.mjs';
+import { LicensingService, canonicalEndpoint, DEFAULT_INVITATION_BASE_URL } from './service.mjs';
 import { createRuntime } from './runtime.mjs';
 
 export function readConfiguration(env=process.env) {
@@ -24,8 +24,11 @@ export function readConfiguration(env=process.env) {
     throw new Error('Invalid clinic host');
   const host=env.LICENSING_HOST||'127.0.0.1';
   if(!['127.0.0.1','0.0.0.0'].includes(host)||(!production&&host!=='127.0.0.1'))throw new Error('Invalid listener address');
+  // Where invitation links point (the website's /c/ page and universal/app link). Optional.
+  const invitationBaseURL=env.LICENSING_INVITATION_BASE_URL||DEFAULT_INVITATION_BASE_URL;
+  if(canonicalEndpoint(invitationBaseURL)!==invitationBaseURL||!invitationBaseURL.endsWith('/'))throw new Error('Invalid invitation link base');
   return {databasePath,privateKey:readFileSync(env.LICENSING_PRIVATE_KEY_FILE,'utf8'),keyID:env.LICENSING_KEY_ID||'pilot-v1',
-    issuer,operatorTokens,ingressKey,production,publicPort,controlPort,clinicPort,clinicHost,host};
+    issuer,operatorTokens,ingressKey,production,publicPort,controlPort,clinicPort,clinicHost,host,invitationBaseURL};
 }
 
 export async function main(){

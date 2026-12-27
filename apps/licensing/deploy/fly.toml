@@ -18,6 +18,7 @@ kill_timeout = "150s"
   LICENSING_ISSUER = "https://licensing.healthmd.app/"
   # Clinic pages + clinic-admin routes, routed by Host in the ingress (needs DNS + `fly certs add`, see README).
   LICENSING_CLINIC_HOST = "clinics.healthmd.app"
+  LICENSING_INVITATION_BASE_URL = "https://healthmd.app/c/"
   LICENSING_BACKUP_UPLOAD_URL = "https://healthmd-licensing-ops.costream.workers.dev/v1/backup"
 
 [[mounts]]

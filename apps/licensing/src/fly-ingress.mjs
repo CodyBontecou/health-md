@@ -1,10 +1,13 @@
 import {createServer, request as upstreamRequest} from 'node:http';
 import {isIP} from 'node:net';
 
-const PATIENT_ROUTES=new Set(['/v2/invitations/redeem','/v2/invitations/preview','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
+/** Patient routes the public ingress forwards. deploy/Caddyfile `@public` must list the same set (tested). */
+export const PATIENT_ROUTES=Object.freeze(['/v2/invitations/preview','/v2/invitations/redeem','/v1/sponsorship/refresh','/v1/sponsorship/disconnect']);
+export const HEALTH_ROUTES=Object.freeze(['/healthz','/readyz']);
+const PATIENTS=new Set(PATIENT_ROUTES);
 const CLINIC_PAGES=new Set(['/','/clinic/','/clinic/index.html','/clinic/app.js','/clinic/styles.css','/clinic/vendor/toqr.mjs']);
 const CLINIC_ROUTES=new Set(['/v1/admin/clinic','/v1/admin/policy','/v1/admin/invitations','/v1/admin/invitations/list','/v1/admin/memberships','/v1/admin/revoke']);
-const HEALTH=new Set(['/healthz','/readyz']);
+const HEALTH=new Set(HEALTH_ROUTES);
 
 /**
  * Only this port is exposed by Fly Proxy; backend/admin listeners stay on loopback.
@@ -22,7 +25,7 @@ export function createFlyIngress({issuer, ingressKey, backendPort=8792, clinicHo
       if(!clinic&&req.method==='GET'&&req.url==='/ops/health'){finish(await operationalHealth()?200:503);return;}
       const allowed=clinic
         ? (req.method==='GET'&&(CLINIC_PAGES.has(req.url)||HEALTH.has(req.url)))||(req.method==='POST'&&CLINIC_ROUTES.has(req.url))
-        : (req.method==='POST'&&PATIENT_ROUTES.has(req.url))||(req.method==='GET'&&HEALTH.has(req.url));
+        : (req.method==='POST'&&PATIENTS.has(req.url))||(req.method==='GET'&&HEALTH.has(req.url));
       if(!allowed){finish(404);return;}
       const client=clientIP(req);
       if(typeof client!=='string'||!isIP(client)){finish(403);return;}

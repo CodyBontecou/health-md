@@ -24,6 +24,7 @@ services:
       LICENSING_PRIVATE_KEY_FILE: /run/secrets/signing_key
       LICENSING_OPERATOR_TOKENS_FILE: /run/secrets/operator_tokens
       LICENSING_INGRESS_KEY_FILE: /run/secrets/ingress_key
+      LICENSING_INVITATION_BASE_URL: ${LICENSING_INVITATION_BASE_URL:-https://healthmd.app/c/}
     # Only administration is host-published, and only on loopback. Public API and the clinic host (8794) go through Caddy.
     ports: ["127.0.0.1:8793:8793"]
     volumes: ["${LICENSING_DATA_DIR:?Set an owner-1000 mode-0700 directory}:/data"]

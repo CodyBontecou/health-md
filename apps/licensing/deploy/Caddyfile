@@ -37,7 +37,7 @@
         X-Content-Type-Options "nosniff"
         -Server
     }
-    @public path /v2/invitations/redeem /v1/sponsorship/refresh /v1/sponsorship/disconnect /healthz /readyz
+    @public path /v2/invitations/preview /v2/invitations/redeem /v1/sponsorship/refresh /v1/sponsorship/disconnect /healthz /readyz
     handle @public {
         reverse_proxy licensing:8792 {
             header_up Host {$LICENSING_DOMAIN}
