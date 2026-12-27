@@ -23,7 +23,7 @@ steps:
 
   - echo: Open a second clinic's invitation. Expect Leave Example Clinic first, no review
   - tool: open-url
-    args: { url: "healthmd://clinic/join?code=e2elocked_0000000000000000000000000000000" }
+    args: { url: "healthmd://clinic/join?code=e2eprivate_00000000000000000000000000000" }
   - await: { visible: { id: clinic.join.leaveFirst }, timeout: 15000 }
   - assert: { visible: { text: Leave Example Clinic first } }
   - assert: { hidden: { id: clinic.join.review } }

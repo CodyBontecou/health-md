@@ -37,14 +37,16 @@ steps:
   - await: { visible: { id: clinic.join.review }, timeout: 15000 }
   - assert: { visible: { text: Entrar em uma clínica } }
   - assert: { visible: { text: Enviar seus dados de saúde à Example Clinic todos os dias } }
-  - assert: { visible: { text: 'Sono, ' } }
+  - assert: { visible: { text: 'A Example Clinic pediu estes para começar' } }
+  - assert: { visible: { text: Escolher o que enviar } }
+  - scroll-to: { target: { id: clinic.primary } }
   - assert: { visible: { text: 'Grátis, pago pela Example Clinic' } }
   - assert: { visible: { text: intake.clinic.example, within: { id: clinic.row.sentTo } } }
-  - assert: { visible: { text: Concordar e continuar } }
+  - assert: { visible: { text: Concordar e enviar estes } }
   - await: { idle: true }
   - tap: { id: clinic.primary }
   - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
-  - assert: { visible: { text: Permita que o Health.md leia estes 5 tipos } }
+  - assert: { visible: { text: Permita que o Health.md leia o que você escolheu } }
   - assert: { visible: { text: Continuar no Health Connect } }
   - tap: { id: clinic.primary }
   - await: { visible: { id: clinic.join.joined }, timeout: 10000 }

@@ -215,12 +215,20 @@ fun HealthMdNavigation(
     // Set up from a clinic link: the same app, showing only the clinic. Someone who used Health.md
     // before keeps the full app, and the link opens over it (below).
     val clinicFocused by clinicAccessViewModel.focused.collectAsStateWithLifecycle()
-    var dismissedClinicLink by rememberSaveable { mutableStateOf(0L) }
+    // Requests a clinic page already opened, on either side of setup: a link opens once.
+    var handledClinicRequests by rememberSaveable { mutableStateOf(listOf(0L, 0L, 0L)) }
+    var clinicLinkOpen by rememberSaveable { mutableStateOf(false) }
     val setUpDone = shouldSkipOnboarding || hasCompletedOnboarding == true
     if (BuildConfig.CLINIC_ACCESS_ENABLED && !setUpDone &&
-        (clinicFocused || (clinicJoinRequest?.first ?: 0L) > dismissedClinicLink)) {
-        com.healthmd.presentation.clinic.ClinicFocusedRoot(clinicAccessViewModel, clinicFocused, clinicJoinRequest,
-            clinicSyncRequestId, onNotJoined = { dismissedClinicLink = clinicJoinRequest?.first ?: 0L })
+        (clinicFocused || clinicLinkOpen || (clinicJoinRequest?.first ?: 0L) > handledClinicRequests[0])) {
+        com.healthmd.presentation.clinic.ClinicFocusedRoot(clinicAccessViewModel, clinicFocused,
+            joinCode = clinicJoinRequest?.takeIf { it.first > handledClinicRequests[0] }?.second,
+            opensSync = clinicSyncRequestId > handledClinicRequests[1],
+            onOpened = { link ->
+                handledClinicRequests = listOf(clinicJoinRequest?.first ?: 0L, clinicSyncRequestId, clinicAccessRequestId)
+                if (link) clinicLinkOpen = true
+            },
+            onLinkClosed = { clinicLinkOpen = false })
         return
     }
     LaunchedEffect(sharedSetupCoordinator) {
@@ -332,7 +340,6 @@ fun HealthMdNavigation(
     // now; once the gaps are filled it opens the plain sheet (iOS `backfillThisWeek`).
     val gapBackfillViewModel: ArchiveViewModel = hiltViewModel()
     var handledGapBackfillRequestId by rememberSaveable { mutableStateOf(0L) }
-    var handledClinicRequests by rememberSaveable { mutableStateOf(listOf(0L, 0L, 0L)) }
     LaunchedEffect(clinicJoinRequest, clinicSyncRequestId, clinicAccessRequestId, setUpDone) {
         if (!BuildConfig.CLINIC_ACCESS_ENABLED || !setUpDone) return@LaunchedEffect
         val (join, sync, access) = handledClinicRequests

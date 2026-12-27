@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -217,7 +218,7 @@ fun ClinicChoicesScreen(onBack: () -> Unit, viewModel: ClinicAccessViewModel = h
     SubScreen(
         title = name,
         onBack = leave,
-        modifier = Modifier.background(LocalGeistColors.current.background100).statusBarsPadding().navigationBarsPadding().clinicTestTags(),
+        modifier = Modifier.background(LocalGeistColors.current.background100).statusBarsPadding().navigationBarsPadding().imePadding().clinicTestTags(),
     ) {
         if (status.policy == null || !status.active) {
             ClinicPage("clinic.choices.none") {

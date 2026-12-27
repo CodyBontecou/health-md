@@ -2,10 +2,10 @@ version: 3
 requires:
   platform: android
 # android-clinic-daily-policy-changed: the clinic changes its policy between the patient's preview
-# and "Agree and continue" (review fix S5). The redeem carries the previewed policy version; the
+# and "Agree and send these" (review fix S5). The redeem carries the previewed policy version; the
 # (synthetic) licensing service answers 409 policy_changed and creates nothing. The phone shows the
-# review again with the new policy (now also Weight) and a "changed" banner; agreeing to that one
-# joins, and Health Connect is asked for the 6 types.
+# review again with the new policy (now the clinic's own server gets the choices) and a "changed" banner; agreeing to that one
+# joins, and what the patient chose is kept.
 #
 # Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
 # licensing only (fictional "Example Clinic"); healthmd-qa://clinic?op=policy simulates the clinic
@@ -24,11 +24,20 @@ steps:
   - tap: { text: Done }
   - await: { visible: { text: Settings }, timeout: 10000 }
 
-  - echo: Preview the invitation (5 types)
+  - echo: Preview the invitation (5 types) and leave one out
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=e2eeditable_0000000000000000000000000000" }
   - await: { visible: { id: clinic.join.review }, timeout: 15000 }
-  - assert: { visible: { text: 'Sleep, Heart rate, Heart rate variability, Steps, Workouts' } }
+  - assert: { visible: { text: '5 types: Sleep, Activity, Heart, Workouts' } }
+  - assert: { hidden: { id: clinic.row.choicesTo } }
+  - tap: { id: clinic.review.choose }
+  - await: { visible: { id: clinic.join.choose }, timeout: 10000 }
+  - tap: { id: clinic.types.groupToggle.sleep }
+  - await: { visible: { text: 10 types on }, timeout: 10000 }
+  - tap: { id: clinic.types.groupToggle.sleep }
+  - await: { visible: { text: 4 types on }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.join.review }, timeout: 10000 }
   - assert: { hidden: { text: Example Clinic changed what it asks for. Review it again before agreeing. } }
 
   - echo: The clinic saves a new policy while the review is open
@@ -37,19 +46,24 @@ steps:
   - await: { visible: { text: 'policy: revision 1' }, timeout: 15000 }
   - tap: { text: Done }
   - await: { visible: { id: clinic.join.review }, timeout: 10000 }
+  - scroll-to: { target: { id: clinic.primary } }
   - await: { idle: true }
 
   - echo: Agree. Expect the review again with the new policy, and no consent recorded
   - tap: { id: clinic.primary }
   - await: { visible: { text: Example Clinic changed what it asks for. Review it again before agreeing. }, timeout: 15000 }
-  - assert: { visible: { text: 'Sleep, Heart rate, Heart rate variability, Steps, Workouts, Weight' } }
   - assert: { visible: { id: clinic.join.review } }
+  - assert: { visible: { text: '4 types: Activity, Heart, Workouts' } }
+  - scroll-to: { target: { id: clinic.row.choicesTo } }
+  - assert: { visible: { text: api.clinic.example } }
+  - scroll-to: { target: { id: clinic.primary } }
   - await: { idle: true }
 
-  - echo: Agree to the new policy. Expect Health Connect for 6 types, then Joined
+  - echo: Agree to the new policy. Expect Health Connect for the 4 chosen types, then Joined
   - tap: { id: clinic.primary }
   - await: { visible: { id: clinic.join.permission }, timeout: 15000 }
-  - assert: { visible: { text: Let Health.md read these 6 types } }
+  - assert: { hidden: { id: clinic.permission.sleep } }
+  - assert: { visible: { id: clinic.permission.heart } }
   - await: { idle: true }
   - tap: { id: clinic.primary }
   - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
@@ -58,5 +72,5 @@ steps:
   - await: { visible: { text: Settings }, timeout: 10000 }
   - tool: open-url
     args: { url: "healthmd-qa://clinic?op=network&mode=online" }
-  - await: { visible: { text: 'status: active=true sharing=true pending=false policy=2 profile=true ended=false' }, timeout: 15000 }
+  - await: { visible: { text: 'status: active=true sharing=true pending=false policy=2 profile=true ended=false types=4' }, timeout: 15000 }
   - tap: { text: Done }

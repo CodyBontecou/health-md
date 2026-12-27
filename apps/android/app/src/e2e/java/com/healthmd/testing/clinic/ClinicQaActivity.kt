@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
  * - `op=export&result=ok|fail`: the next clinic sends succeed or fail.
  * - `op=request&change=more|reset`: the clinic asks this patient for three more types at 08:00 and no
  *   longer for workouts, or goes back to the original; `op=nodata`: a daily send found no data.
+ * - `op=setup&done=false|true`: a phone before or after Health.md's own setup; restarts the screens.
  * - `op=policy&change=bump|reset`: the clinic saves a new policy (higher version, its own server),
  *   or goes back to the original; a redeem with the old previewed version answers `policy_changed`.
  * - `op=ring`: the doorbell rings, as an FCM data message would (`onSyncRequestReceived`).
@@ -51,6 +52,8 @@ class ClinicQaActivity : ComponentActivity() {
 
     @Inject lateinit var profiles: com.healthmd.data.settings.ExportProfileRepository
     @Inject lateinit var history: com.healthmd.domain.repository.ExportHistoryRepository
+
+    @Inject lateinit var focusedMode: com.healthmd.data.clinic.ClinicFocusedMode
 
     private lateinit var column: LinearLayout
 
@@ -86,6 +89,18 @@ class ClinicQaActivity : ComponentActivity() {
                         settings.setPurchased(unlocked)
                         entitlements.debugSetUnlocked(unlocked)
                         line("purchase: $unlocked")
+                    }
+                    "setup" -> {
+                        // As on a new phone: before Health.md's own setup, without a plan. The app restarts its screens.
+                        val done = data.getQueryParameter("done") == "true"
+                        reset()
+                        settings.setPurchased(done)
+                        entitlements.debugSetUnlocked(done)
+                        settings.setOnboardingCompleted(done)
+                        startActivity(Intent(this@ClinicQaActivity, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                        finish()
+                        return@launch
                     }
                     "policy" -> {
                         synthetic.policyRevision = if (data.getQueryParameter("change") == "bump") synthetic.policyRevision + 1 else 0
@@ -138,6 +153,7 @@ class ClinicQaActivity : ComponentActivity() {
         getSystemService(android.app.NotificationManager::class.java).cancelAll()
         doorbell.disable()
         synthetic.resetFlags()
+        focusedMode.leave()
         if (manager.status.value.hasMembership || manager.status.value.enrollmentPending) manager.disconnect()
         connection.reconcile(manager.status.value)
         manager.clearEnded()

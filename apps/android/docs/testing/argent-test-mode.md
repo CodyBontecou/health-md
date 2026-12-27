@@ -57,8 +57,9 @@ for the fictional "Example Clinic" (`https://intake.clinic.example/healthmd`). R
 F-Droid builds have no binding for it and never trust its key. No network is used.
 
 Invitation codes pick the scenario by prefix, padded with `0` to 40 characters
-(`SyntheticClinicCodes`): `e2eeditable_` (patient may change, refresh requests allowed),
-`e2elocked_` (fixed by the clinic, no refresh requests), `e2eused_`, `e2eexpired_`,
+(`SyntheticClinicCodes`): `e2eeditable_` (asks for five ordinary types at 07:00),
+`e2eprivate_` (asks for private types and one Android lacks), `e2eserver_` (the request is on the
+clinic's own server), `e2eserverdown_` (that server fails the first read), `e2eused_`, `e2eexpired_`,
 `e2eunreachable_` (preview fails: offline), `e2eoffline_` (preview works, redeem fails: almost
 connected), `e2enopolicy_` (a v1 clinic without a policy: refresh requests stay tap-to-send) and
 `e2ereturn_` (editable, with a `returnURL` to `https://portal.clinic.example/patients`). Open them like a real link:
@@ -69,8 +70,12 @@ connected), `e2enopolicy_` (a v1 clinic without a policy: refresh requests stay 
 | op | Effect |
 |----|--------|
 | `reset` | Leaves any clinic as Disconnect does, clears the ended notice and the QA switches. |
-| `seed&state=editable\|locked\|return\|v1\|sharing-off\|pending\|ended` | Reset, then the real join path with a synthetic code. `ended` then has refresh denied, as when a clinic ends access (14-day grace period starts). |
-| `network&mode=offline\|online\|deny` | The licensing service is unreachable, reachable, or denies refresh. |
+| `seed&state=editable\|private\|server\|return\|v1\|sharing-off\|pending\|ended` | Reset, then the real join path with a synthetic code. `ended` then has refresh denied, as when a clinic ends access (14-day grace period starts). |
+| `network&mode=offline\|online\|deny\|clinic-offline` | The licensing service is unreachable, reachable, or denies refresh; or the clinic's own server is unreachable. |
+| `request&change=more\|reset` | The clinic asks this patient for three more types at 08:00 and no longer for workouts, or for the original types. |
+| `nodata` | A daily send found none of the chosen data. |
+| `setup&done=false\|true` | A phone before (no plan) or after Health.md's own setup. The app restarts its screens. |
+| `policy&change=bump\|reset` | The clinic saves a new policy (its own server), as between the preview and Agree. |
 | `export&result=ok\|fail` | The next clinic sends succeed or fail. A send only writes a history entry; no health data leaves. |
 | `ring` | The clinic's refresh request arrives, as an FCM message would. |
 | `tap` | The patient taps the request notification. |

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -14,6 +15,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,7 +62,7 @@ fun ClinicJoinScreen(
     SubScreen(
         title = stringResource(R.string.clinic_connection_join_title),
         onBack = back,
-        modifier = Modifier.background(colors.background100).statusBarsPadding().navigationBarsPadding().clinicTestTags(),
+        modifier = Modifier.background(colors.background100).statusBarsPadding().navigationBarsPadding().imePadding().clinicTestTags(),
     ) {
         when (val current = state) {
             ClinicJoinState.Opening -> Column(Modifier.fillMaxSize().testTag("clinic.join.opening"),
@@ -71,6 +73,7 @@ fun ClinicJoinScreen(
                 Text(stringResource(R.string.clinic_connection_opening_body), style = GeistType.copy14, color = colors.secondary,
                     modifier = Modifier.padding(top = GeistSpacing.space2))
             }
+            // A changed policy starts the review over, so its notice at the top is seen.
             is ClinicJoinState.Review -> if (picking) ClinicPage("clinic.join.choose") {
                 ClinicHeadline(stringResource(R.string.clinic_connection_choose_title), eyebrow = current.preview.clinicName,
                     body = stringResource(R.string.clinic_connection_choose_body, current.preview.clinicName))
@@ -78,8 +81,8 @@ fun ClinicJoinScreen(
                 ClinicDeliveryRows(current.sendAt, current.preview.endpointHost) { viewModel.choose(current.types, it) }
                 PrimaryButton(stringResource(R.string.clinic_connection_done), onClick = { choosing = false },
                     modifier = Modifier.padding(top = GeistSpacing.space8).testTag("clinic.primary"))
-            } else Review(current, onChoose = { choosing = true }, onChange = { viewModel.choose(it, current.sendAt) },
-                onAgree = viewModel::agree, onNotNow = onDone)
+            } else key(current.preview.policy) { Review(current, onChoose = { choosing = true }, onChange = { viewModel.choose(it, current.sendAt) },
+                onAgree = viewModel::agree, onNotNow = onDone) }
             is ClinicJoinState.RequestUnavailable -> ClinicStatusPage("clinic.join.requestUnavailable", ClinicIcon.OFFLINE, ClinicTone.WARN,
                 stringResource(R.string.clinic_connection_request_unavailable_title, current.clinicName),
                 stringResource(R.string.clinic_connection_request_unavailable_body),

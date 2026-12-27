@@ -3,9 +3,9 @@ requires:
   platform: android
 # android-clinic-daily-join: the clinic daily connection happy path on Android (design screens
 # link_opening, link_review, link_permission, joined, then clinic_access and managed_editable).
-# An invitation link opens a preview; nothing is created until "Agree and continue". Agreeing
-# redeems, verifies the grant and the signed policy, records sharing consent, creates one managed
-# clinic automation and asks Health Connect for only the policy's types (skipped in test mode).
+# An invitation link opens a preview; nothing is created until "Agree and send these". Agreeing
+# redeems, verifies the grant and the signed policy, records consent and the patient's choice, creates
+# one managed clinic automation and asks Health Connect for only the chosen types (skipped in test mode).
 # A clinic whose policy has a returnURL ends Joined with "Back to Example Clinic" (opens the
 # verified https link in the browser) and Done; without one, only Done.
 #
@@ -37,19 +37,21 @@ steps:
   - assert: { visible: { text: Opening your invitation } }
   - await: { visible: { id: clinic.join.review }, timeout: 10000 }
   - assert: { visible: { text: Send your health data to Example Clinic every day } }
-  - assert: { visible: { text: 'Sleep, Heart rate, Heart rate variability, Steps, Workouts' } }
-  - assert: { visible: { text: Every morning at 7:00 AM } }
+  - assert: { visible: { id: clinic.review.type.steps } }
+  - assert: { visible: { text: '5 types: Sleep, Activity, Heart, Workouts' } }
+  - scroll-to: { target: { id: clinic.primary } }
+  - assert: { visible: { text: Every day at 7:00 AM } }
   - assert: { visible: { text: intake.clinic.example, within: { id: clinic.row.sentTo } } }
   - assert: { visible: { text: 'Free, paid by Example Clinic' } }
   - assert: { visible: { id: clinic.consent } }
   - await: { idle: true }
 
-  - echo: Agree. Expect the Health Connect step listing only the 5 policy types
+  - echo: Agree. Expect the Health Connect step listing only the groups of the 5 chosen types
   - tap: { id: clinic.primary }
   - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
-  - assert: { visible: { text: Let Health.md read these 5 types } }
-  - assert: { visible: { text: Heart rate variability } }
-  - assert: { hidden: { text: Weight } }
+  - assert: { visible: { text: Let Health.md read what you chose } }
+  - assert: { visible: { text: 2 types, within: { id: clinic.permission.heart } } }
+  - assert: { hidden: { text: Body Measurements } }
   - tap: { id: clinic.primary }
 
   - echo: Expect Joined
@@ -72,11 +74,11 @@ steps:
   - assert: { visible: { id: clinic.sharing, checked: true } }
   - assert: { visible: { id: clinic.refreshRequests, checked: false } }
 
-  - echo: Open what is sent. Expect the editable managed automation, endpoint locked
+  - echo: Open what is sent. Expect the patient's own choice, endpoint locked
   - tap: { id: clinic.row.whatSent }
-  - await: { visible: { id: clinic.managed.editable }, timeout: 10000 }
-  - assert: { visible: { text: Suggested by Example Clinic } }
-  - assert: { visible: { id: clinic.type.steps, checked: true } }
+  - await: { visible: { id: clinic.choices }, timeout: 10000 }
+  - assert: { visible: { id: clinic.types.count, text: 5 types on } }
+  - scroll-to: { target: { id: clinic.row.sentTo } }
   - assert: { visible: { text: intake.clinic.example } }
   - tap: { text: Back }
   - await: { visible: { id: clinic.access }, timeout: 10000 }
@@ -90,7 +92,7 @@ steps:
   # The managed automation has no on/off switch of its own: it says who manages it.
   - assert: { hidden: { text: Example Clinic automation } }
   - tap: { text: 'Every morning at 7:00' }
-  - await: { visible: { id: clinic.managed.editable }, timeout: 10000 }
+  - await: { visible: { id: clinic.choices }, timeout: 10000 }
   - tap: { text: Back }
   - await: { visible: { text: Managed by Example Clinic }, timeout: 10000 }
 
@@ -102,6 +104,7 @@ steps:
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=e2ereturn_000000000000000000000000000000" }
   - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - scroll-to: { target: { id: clinic.primary } }
   - tap: { id: clinic.primary }
   - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
   - tap: { id: clinic.primary }

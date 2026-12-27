@@ -48,10 +48,27 @@ steps:
   - tap: { id: clinic.secondary }
   - await: { visible: { text: Settings }, timeout: 10000 }
 
+  - echo: The clinic's own server keeps the request and does not answer. Expect Can't read what it asks for; Try again reads it
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eserverdown_00000000000000000000000000" }
+  - await: { visible: { id: clinic.join.requestUnavailable }, timeout: 15000 }
+  - assert: { visible: { text: "Can't read what Example Clinic asks for right now" } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - scroll-to: { target: { id: clinic.row.choicesTo } }
+  - assert: { visible: { text: api.clinic.example } }
+  - await: { idle: true }
+  - scroll-to: { target: { id: clinic.notNow } }
+  - tap: { id: clinic.notNow }
+  - await: { hidden: { id: clinic.join.review }, timeout: 10000 }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
   - echo: Decline a valid invitation with Not now. Expect nothing created
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=e2eeditable_0000000000000000000000000000" }
   - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - await: { idle: true }
+  - scroll-to: { target: { id: clinic.notNow } }
   - tap: { id: clinic.notNow }
   - await: { hidden: { id: clinic.join.review }, timeout: 10000 }
   - tool: open-url
@@ -64,6 +81,7 @@ steps:
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=e2eoffline_00000000000000000000000000000" }
   - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - scroll-to: { target: { id: clinic.primary } }
   - await: { idle: true }
   - tap: { id: clinic.primary }
   - await: { visible: { id: clinic.pending }, timeout: 15000 }
