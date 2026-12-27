@@ -487,6 +487,16 @@ final class WorkoutGranularJSONTests: XCTestCase {
         XCTAssertEqual(w["estimatedEffortScore"] as? Double, 6.5)
     }
 
+    func testJSON_unratedWorkout_omitsEffortKeysAndNeverEmitsZero() {
+        let json = WorkoutGranularFixtures.minimalRun.toJSON(
+            customization: WorkoutGranularCustomizations.metric
+        )
+        guard let w = parseWorkout(json) else { XCTFail("Workout missing"); return }
+        XCTAssertNil(w["effortScore"])
+        XCTAssertNil(w["estimatedEffortScore"])
+        XCTAssertFalse(json.contains("ffortScore"), json)
+    }
+
     func testJSON_includesElevationGain() {
         let json = WorkoutGranularFixtures.richRunWithGranular.toJSON(
             customization: WorkoutGranularCustomizations.metric
