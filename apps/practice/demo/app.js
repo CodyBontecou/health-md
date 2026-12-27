@@ -65,14 +65,14 @@ function startOver() { demo = createDemo(); draft = blankDraft(); go("reports");
 function shell(page, content) {
   const section = { report: "reports", patient: "patients", ask: "ask", phone: "patients" }[page] ?? page;
   const fresh = demo.reports.filter(item => !item.openedAt).length;
-  const item = (name, text) => link(text, name, null, { "aria-current": section === name ? "page" : null });
-  return h("div", { class: "shell" },
-    h("header", { class: "demo-note" }, h("b", {}, "Demo."), " Every patient and reading here is made up. Nothing is saved or sent."),
+  const item = (name, text, count = 0) => link(count ? [h("span", {}, text), " ", h("span", { class: "count" }, `${count} new`)] : text, name, null, { "aria-current": section === name ? "page" : null });
+  return h("div", { class: "page" }, h("div", { class: "shell" },
     h("aside", { class: "side", "aria-label": "Clinic" },
       h("div", { class: "brand" }, h("b", {}, "health.md"), h("span", {}, "Practice")),
-      h("nav", { "aria-label": "Practice" }, item("reports", fresh ? `Reports (${fresh} new)` : "Reports"), item("patients", "Patients"), item("ask", "Ask for readings"), item("activity", "Activity")),
+      h("nav", { "aria-label": "Practice" }, item("reports", "Reports", fresh), item("patients", "Patients"), item("ask", "Ask for readings"), item("activity", "Activity")),
       h("div", { class: "who" }, h("span", {}, CLINIC), h("span", {}, YOU), h("span", { id: "demo-date" }, longDay(demo.now)), h("button", { type: "button", class: "linkbtn", id: "start-over", onclick: startOver }, "Start the demo over"))),
-    h("main", {}, content));
+    h("main", {}, content)),
+    h("footer", { class: "demo-note" }, h("b", {}, "Demo."), " Every patient and reading here is made up. Nothing is saved or sent."));
 }
 
 function welcome() {
