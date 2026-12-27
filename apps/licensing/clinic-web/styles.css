@@ -1,4 +1,8 @@
 /* Plain note: a white page, a # in front of headings, a highlighter for what matters. */
+@font-face {font-family: "Atkinson Hyperlegible Next";src: url("/clinic/fonts/atkinson-next-ext.woff2") format("woff2");font-weight: 200 800;font-display: swap;unicode-range: U+20, U+A0, U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137, U+139-13E, U+141-148, U+150-151, U+154-155, U+158-15B, U+15E-165, U+16A-16B, U+16E-17E, U+192, U+218-21B, U+237, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+308, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020, U+20B9, U+2113;
+}
+@font-face {font-family: "Atkinson Hyperlegible Next";src: url("/clinic/fonts/atkinson-next.woff2") format("woff2");font-weight: 200 800;font-display: swap;unicode-range: U+20-7E, U+A0-AC, U+AE-B4, U+B6-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
 :root{--ink:#16141C;--muted:#565264;--line:#D9D6E2;--mark:#E6DBFF;--accent:#5B34D0;--hash:#7A55E0;--link:#4B28B8;--red:#A3261A;
   --font:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",Menlo,ui-monospace,monospace}
 *{box-sizing:border-box}
@@ -36,7 +40,7 @@ a.btn:hover{color:#fff}.btn.sec,a.btn.sec:hover{background:#fff;color:var(--ink)
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .plain{list-style:none;padding:0}.plain li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 0;line-height:1.45}.dash{font-family:var(--mono);color:var(--hash)}
 ol{padding:0 0 0 1.3em;display:flex;flex-direction:column;gap:10px}
-.tablewrap{overflow-x:auto}
+.tablewrap{overflow-x:auto;position:relative}
 table{width:100%;min-width:640px;border-collapse:separate;border-spacing:0}
 th,td{padding:8px 14px 8px 0;border-top:1px solid var(--line);font-size:18px;line-height:1.35;text-align:left;vertical-align:middle}
 thead th{border-top:0;font-size:16px;font-weight:400;color:var(--muted)}
