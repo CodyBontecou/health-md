@@ -550,6 +550,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Включить подробные временные ряды</string>
+    <string name="automation_summary_access_group">Доступ для автоматизаций</string>
+    <string name="automation_summary_access_title">Разрешить автоматизациям читать сводки о здоровье</string>
+    <string name="automation_summary_access_description">Позволяет Tasker, adb и любому приложению, которое может отправлять сообщения Health.md, читать шаги, сон и пульс за день. По умолчанию выключено; в файл ничего не записывается.</string>
     <string name="granular_data_description">Добавляет в экспорт для совместимости замеры с отметками времени, например пульс и фазы сна. Для полной копии данных API используйте «Необработанный снимок API».</string>
     <string name="detail_overrides_title">Детализация по категориям</string>
     <string name="detail_overrides_description">Переопределите значение по умолчанию для отдельных категорий. «Сводка» сохраняет только дневные итоги; дневные сводки не меняются.</string>

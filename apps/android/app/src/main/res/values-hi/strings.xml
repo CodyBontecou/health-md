@@ -285,6 +285,9 @@
         <item quantity="other">सक्षम • %1$d मेट्रिक्स</item>
     </plurals>
     <string name="granular_data_title">विस्तृत टाइम-सीरीज़ शामिल करें</string>
+    <string name="automation_summary_access_group">ऑटोमेशन एक्सेस</string>
+    <string name="automation_summary_access_title">ऑटोमेशन को स्वास्थ्य सारांश पढ़ने दें</string>
+    <string name="automation_summary_access_description">Tasker, adb या Health.md को संदेश भेज सकने वाले किसी भी ऐप को किसी दिन के कदम, नींद और हृदय गति पढ़ने देता है। डिफ़ॉल्ट रूप से बंद; किसी फ़ाइल में कुछ नहीं लिखा जाता।</string>
     <string name="granular_data_description">संगतता निर्यात में हृदय गति और नींद के चरण जैसे टाइमस्टैम्प वाले नमूने जोड़ें। API-पूर्ण प्रतिलिपि के लिए, Raw API Snapshot का उपयोग करें।</string>
     <string name="detail_overrides_title">श्रेणी के अनुसार विवरण</string>
     <string name="detail_overrides_description">अलग-अलग श्रेणियों के लिए डिफ़ॉल्ट बदलें। सारांश केवल दैनिक योग रखता है; दैनिक सारांश कभी नहीं बदलते।</string>
