@@ -97,6 +97,16 @@ enum ClinicCloudReport {
             returnURL: input.returnURL.flatMap(returnHref))
     }
 
+    /// The last active entry while the patient is still a member but the grant has lapsed (for
+    /// example offline for days): nothing is sent, so sharing is paused; the clinic stays listed.
+    static func pausedEntry(_ last: ClinicCloudReportEntry) -> ClinicCloudReportEntry {
+        var entry = last
+        entry.sharing = "paused"
+        entry.freshDataOnRequest = false
+        entry.graceEndsOn = nil
+        return entry
+    }
+
     /// The last active entry while the clinic's grace runs: sending stopped, so sharing is paused.
     static func graceEntry(_ last: ClinicCloudReportEntry, graceEndsAt: Date,
                            timeZone: TimeZone = .current) -> ClinicCloudReportEntry {
@@ -166,12 +176,18 @@ final class ClinicCloudReporter {
         var storedNonEmpty = false
         var refusedDigest: String?
         var wrongApp = false
+        /// The empty list after a leave reached this connection (cleared once all have it).
+        var clearedAfterLeave: Bool?
     }
 
     typealias Send = @MainActor (_ body: Data, _ credential: String) async throws -> MyselfMdAPIClient.ClinicReportAnswer
 
     static let stateKey = "clinicCloudReport.connections.v1"
     static let lastEntryKey = "clinicCloudReport.lastActiveEntry"
+    /// Set when the patient leaves (or the clinic ends it): the empty list goes out once to
+    /// every connection, even one this phone has no record of reporting to.
+    static let clearPendingKey = "clinicCloudReport.clearPending"
+    static let hadMembershipKey = "clinicCloudReport.hadMembership"
     private static let emptyBody = ClinicCloudReport.body([])!
 
     private let store: MyselfMdConnectionStore
@@ -185,7 +201,7 @@ final class ClinicCloudReporter {
     private let sleep: @Sendable (Duration) async throws -> Void
     private var managedProfile: (@MainActor () -> (data: [ClinicPolicyDataType], hour: Int, minute: Int)?)?
     private var observations: Set<AnyCancellable> = []
-    private var pending: Task<Void, Never>?
+    private var debounce: Task<Void, Never>?
     private var running = false
     private var rerun = false
     private let logger = Logger(subsystem: "com.codybontecou.healthmd", category: "ClinicCloudReport")
@@ -228,14 +244,16 @@ final class ClinicCloudReporter {
         setNeedsReport()
     }
 
-    /// Coalesces bursts of changes into one report a moment later.
+    /// Coalesces bursts of changes into one report a moment later. Only the wait is cancelled: a
+    /// report already running finishes (its retries included) and runs once more if needed.
     func setNeedsReport() {
         guard isEnabled() else { return }
-        pending?.cancel()
-        pending = Task { [weak self] in
+        debounce?.cancel()
+        debounce = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
-            await self?.report()
+            // Unstructured, so a later debounce cancel never reaches the running report.
+            Task { [weak self] in await self?.report() }
         }
     }
 
@@ -243,6 +261,11 @@ final class ClinicCloudReporter {
     func currentEntries(timeZone: TimeZone = .current) -> [ClinicCloudReportEntry]? {
         let status = clinicStatus()
         guard !status.storageUnavailable else { return nil }
+        let member = status.active || status.hasMembership
+        if defaults.bool(forKey: Self.hadMembershipKey) != member {
+            defaults.set(member, forKey: Self.hadMembershipKey)
+            if !member { defaults.set(true, forKey: Self.clearPendingKey) } // left or ended
+        }
         if status.active, let policy = status.policy, let name = status.clinicName,
            let host = status.endpointHost, let joined = status.joinedAt {
             let profile = managedProfile?()
@@ -261,6 +284,10 @@ final class ClinicCloudReporter {
             String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)).trimmingCharacters(in: .whitespacesAndNewlines)
         }) {
             return [ClinicCloudReport.graceEntry(last, graceEndsAt: end, timeZone: timeZone)]
+        }
+        // Still a member with a lapsed grant: keep the clinic listed as paused, not an empty list.
+        if !status.active, status.hasMembership {
+            return lastEntry().map { [ClinicCloudReport.pausedEntry($0)] } ?? []
         }
         if !status.active { keychain.remove(key: Self.lastEntryKey) }
         return []
@@ -283,29 +310,47 @@ final class ClinicCloudReporter {
         let connections = readyConnections()
         guard !connections.isEmpty, let entries = currentEntries(), let body = ClinicCloudReport.body(entries) else { return }
         var states = loadStates()
+        // After a leave the empty list goes out once everywhere, whatever this phone remembers.
+        let clearing = entries.isEmpty && defaults.bool(forKey: Self.clearPendingKey)
+        var cleared = true
         for (index, connection) in connections.enumerated() {
             let carries = index == 0
             let desired = carries ? body : Self.emptyBody
             var state = states[connection.key] ?? ConnectionState()
             let digest = Self.digest(desired)
-            // Nothing to clear where nothing was reported.
-            if (!carries || entries.isEmpty) && !state.storedNonEmpty && state.storedDigest == nil { continue }
-            if state.wrongApp || state.storedDigest == digest || state.refusedDigest == digest { continue }
-            guard let answer = await sendWithRetry(desired, credential: connection.credential) else { continue }
+            let forced = clearing && !state.wrongApp && state.clearedAfterLeave != true
+            if !forced {
+                // Nothing to clear where nothing was reported.
+                if (!carries || entries.isEmpty) && !state.storedNonEmpty && state.storedDigest == nil { continue }
+                if state.wrongApp || state.storedDigest == digest || state.refusedDigest == digest { continue }
+            }
+            guard let answer = await sendWithRetry(desired, credential: connection.credential) else {
+                if forced { cleared = false }
+                continue
+            }
             switch answer {
             case .stored:
                 state.storedDigest = digest
                 state.storedNonEmpty = carries && !entries.isEmpty
                 state.refusedDigest = nil
+                if forced { state.clearedAfterLeave = true }
             case .refused(let status, let message):
                 state.refusedDigest = digest
+                if forced { state.clearedAfterLeave = true }
                 logger.error("Clinic report refused (\(status)): \(message ?? "", privacy: .private)")
             case .signedOut:
+                // A reconnect starts fresh on the server; forget what this connection stored.
                 store.markSignedOut(profileID: connection.profileID)
+                state = ConnectionState()
             case .wrongApp:
                 state.wrongApp = true
             }
             states[connection.key] = state
+            saveStates(states)
+        }
+        if clearing, cleared {
+            defaults.removeObject(forKey: Self.clearPendingKey)
+            for key in states.keys { states[key]?.clearedAfterLeave = nil }
             saveStates(states)
         }
     }
@@ -349,8 +394,9 @@ final class ClinicCloudReporter {
     }
 
     private func saveStates(_ states: [String: ConnectionState]) {
-        // Only connections this phone still has.
-        let live = Set(readyConnections().map(\.key))
+        // Only connections this phone still has. A connection that is not ready right now (signed
+        // out, history still loading) keeps its state until its record is actually removed.
+        let live = Set(store.records.map { "\($0.value.connectionID)@\(Int64($0.value.connectedAt.timeIntervalSince1970 * 1_000))" })
         let kept = states.filter { live.contains($0.key) }
         if let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: Self.stateKey) }
     }

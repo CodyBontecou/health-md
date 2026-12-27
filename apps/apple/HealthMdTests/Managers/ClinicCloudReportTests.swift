@@ -117,20 +117,22 @@ final class ClinicCloudReportTests: XCTestCase {
     private var suite = ""
     private var defaults: UserDefaults!
     private var store: MyselfMdConnectionStore!
+    private var storeKeychain: FakeKeychainStore!
 
     override func setUp() async throws {
         suite = "ClinicCloudReportTests-\(UUID().uuidString)"
         defaults = UserDefaults(suiteName: suite)
-        store = MyselfMdConnectionStore(userDefaults: defaults, keychain: FakeKeychainStore())
+        storeKeychain = FakeKeychainStore()
+        store = MyselfMdConnectionStore(userDefaults: defaults, keychain: storeKeychain)
     }
 
     override func tearDown() async throws {
         defaults.removePersistentDomain(forName: suite)
     }
 
-    private func reporter(_ harness: Harness) -> ClinicCloudReporter {
+    private func reporter(_ harness: Harness, keychain: FakeKeychainStore = FakeKeychainStore()) -> ClinicCloudReporter {
         ClinicCloudReporter(
-            store: store, defaults: defaults, keychain: FakeKeychainStore(),
+            store: store, defaults: defaults, keychain: keychain,
             send: { body, credential in
                 harness.sent.append((String(decoding: body, as: UTF8.self), credential))
                 let answer = harness.answers.isEmpty ? .success(.stored) : harness.answers.removeFirst()
@@ -280,6 +282,114 @@ final class ClinicCloudReportTests: XCTestCase {
         XCTAssertTrue(harness.sent.last?.body.contains("clinic_example") == true)
     }
 
+    // MARK: Review fixes (S13)
+
+    /// A connection that is only not ready (credential unreadable before first unlock) keeps what
+    /// it stored; only a removed connection is forgotten.
+    func testANotReadyConnectionKeepsItsStoredState() async throws {
+        let first = try connect("con_a")
+        try connect("con_b")
+        let harness = Harness(status: activeStatus())
+        let reporter = reporter(harness)
+        await reporter.report()
+        XCTAssertEqual(harness.sent.map(\.credential), ["mup_synthetic_con_a_0123456789"])
+
+        let key = "credential.\(first.uuidString.lowercased())"
+        let credential = try XCTUnwrap(storeKeychain.stringStorage[key])
+        storeKeychain.stringStorage[key] = nil // not ready for a while
+        await reporter.report()
+        XCTAssertEqual(harness.sent.last?.credential, "mup_synthetic_con_b_0123456789", "the next one carries it")
+
+        storeKeychain.stringStorage[key] = credential // ready again
+        await reporter.report()
+        XCTAssertEqual(harness.sent.count, 3)
+        XCTAssertEqual(harness.sent.last?.credential, "mup_synthetic_con_b_0123456789")
+        XCTAssertEqual(harness.sent.last?.body, #"{"clinics":[]}"#, "con_b is cleared; con_a still has it stored")
+    }
+
+    /// After leaving, the empty list goes out once even where this phone has no record of a
+    /// report (the state was lost), and not again after that.
+    func testLeavingAlwaysSendsTheEmptyListOnce() async throws {
+        try connect("con_1")
+        let harness = Harness(status: activeStatus())
+        let reporter = reporter(harness)
+        await reporter.report()
+        defaults.removeObject(forKey: ClinicCloudReporter.stateKey) // e.g. lost with a restore
+        harness.status = ClinicSponsorshipStatus(configured: true) // left
+        await reporter.report()
+        XCTAssertEqual(harness.sent.count, 2)
+        XCTAssertEqual(harness.sent.last?.body, #"{"clinics":[]}"#)
+        await reporter.report()
+        XCTAssertEqual(harness.sent.count, 2, "once")
+    }
+
+    /// A failed clear is tried again at the next trigger.
+    func testAFailedClearAfterLeavingIsRetried() async throws {
+        try connect("con_1")
+        let harness = Harness(status: activeStatus())
+        let reporter = reporter(harness)
+        await reporter.report()
+        defaults.removeObject(forKey: ClinicCloudReporter.stateKey)
+        harness.status = ClinicSponsorshipStatus(configured: true)
+        harness.answers = Array(repeating: .failure(MyselfMdAPIError.network("offline")), count: 3)
+        await reporter.report()
+        XCTAssertEqual(harness.sent.count, 4)
+        await reporter.report()
+        XCTAssertEqual(harness.sent.count, 5)
+        XCTAssertEqual(harness.sent.last?.body, #"{"clinics":[]}"#)
+        await reporter.report()
+        XCTAssertEqual(harness.sent.count, 5)
+    }
+
+    /// Still a member but the grant lapsed: the clinic stays listed, paused, not removed.
+    func testAnExpiredGrantWithAMembershipReportsPaused() async throws {
+        try connect("con_1")
+        let keychain = FakeKeychainStore()
+        let harness = Harness(status: activeStatus(lastSent: sent))
+        let reporter = reporter(harness, keychain: keychain)
+        await reporter.report()
+        var lapsed = ClinicSponsorshipStatus(configured: true, active: false, clinicName: "Example Clinic")
+        lapsed.hasMembership = true
+        harness.status = lapsed
+        await reporter.report()
+        XCTAssertEqual(harness.sent.count, 2)
+        let body = try XCTUnwrap(harness.sent.last?.body)
+        XCTAssertTrue(body.contains(#""clinic_id":"clinic_example""#))
+        XCTAssertTrue(body.contains(#""sharing":"paused""#))
+        XCTAssertTrue(body.contains(#""fresh_data_on_request":false"#))
+        XCTAssertTrue(body.contains(#""grace_ends_on":null"#))
+
+        harness.status = activeStatus(lastSent: sent) // renewed
+        await reporter.report()
+        XCTAssertTrue(harness.sent.last?.body.contains(#""sharing":"on""#) == true)
+    }
+
+    /// A change during a running report never cancels it: it finishes (retries included) and
+    /// the change is reported after.
+    func testANewChangeDoesNotCancelARunningReport() async throws {
+        try connect("con_1")
+        let harness = Harness(status: activeStatus())
+        let gate = AsyncGate()
+        let reporter = ClinicCloudReporter(
+            store: store, defaults: defaults, keychain: FakeKeychainStore(),
+            send: { body, credential in
+                harness.sent.append((String(decoding: body, as: UTF8.self), credential))
+                if harness.sent.count == 1 { await gate.wait() }
+                return .stored
+            },
+            isEnabled: { harness.enabled }, clinicStatus: { harness.status }, freshDataOnRequest: { true },
+            retryDelays: [.zero], sleep: { _ in })
+        reporter.setNeedsReport()
+        for _ in 0..<200 where harness.sent.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(harness.sent.count, 1, "the first report is running")
+        harness.status = activeStatus(lastSent: sent)
+        reporter.setNeedsReport() // used to cancel the running report
+        await gate.open()
+        for _ in 0..<200 where harness.sent.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(harness.sent.count, 2)
+        XCTAssertTrue(harness.sent[1].body.contains("2026-12-24T07:00:00Z"))
+    }
+
     // MARK: Client over a local stub
 
     func testClientSendsAPutWithTheUploadCredentialAndMapsAnswers() async throws {
@@ -314,3 +424,17 @@ final class ClinicCloudReportTests: XCTestCase {
     }
 }
 #endif
+
+private actor AsyncGate {
+    private var opened = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    func wait() async {
+        if opened { return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+    func open() {
+        opened = true
+        waiters.forEach { $0.resume() }
+        waiters = []
+    }
+}

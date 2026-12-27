@@ -1806,8 +1806,7 @@ class SchedulingManager: ObservableObject {
                 originalCalendarTimeZoneIdentifier: originalCalendarTimeZoneIdentifier,
                 quotaJobID: quotaJobID, notificationOperationID: notificationOperationID,
                 resolvedAPIDestination: resolvedAPIDestination,
-                googleDriveDestinationSnapshot: googleDriveDestinationSnapshot,
-                profileID: pending?.profileID)
+                googleDriveDestinationSnapshot: googleDriveDestinationSnapshot)
         }
         if let (id, authority, binding) = coverageCheckpoint, let pending {
             do {
@@ -1835,8 +1834,7 @@ class SchedulingManager: ObservableObject {
         originalCalendarTimeZoneIdentifier: String?, quotaJobID: UUID?,
         notificationOperationID: UUID?,
         resolvedAPIDestination: APIExportDestinationSnapshot?,
-        googleDriveDestinationSnapshot: GoogleDriveDestinationSnapshot?,
-        profileID: UUID? = nil
+        googleDriveDestinationSnapshot: GoogleDriveDestinationSnapshot?
     ) async -> ExportOrchestrator.ExportResult {
         var diagnosticFields: [DiagnosticField: DiagnosticValue] = [.dayCount: .integer(Int64(dates.count))]
         if let quotaJobID { diagnosticFields[.operationId] = .text(quotaJobID.uuidString.lowercased()) }

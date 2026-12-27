@@ -235,6 +235,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         var clinicName = "Example Clinic"
         private(set) var redeemCount = 0
         private(set) var expectedVersions: [Int?] = []
+        var issuedAt: Int64 = 1_000_000
 
         func preview(code: String) async throws -> ClinicInvitationPreview {
             if let previewError { throw previewError }
@@ -269,7 +270,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
                 "installationID": installationID, "sponsorshipID": "s1", "clinicID": "example-clinic",
                 "destinationID": "primary", "policyVersion": policyVersion,
                 "endpoint": "https://intake.clinic.example/healthmd",
-                "issuedAtMilliseconds": 1_000_000, "expiresAtMilliseconds": 1_000_000 + 6 * 86_400_000,
+                "issuedAtMilliseconds": issuedAt, "expiresAtMilliseconds": issuedAt + 6 * 86_400_000,
             ]), clinicName: clinicName, sponsorshipID: "s1", refreshToken: nil,
                 policy: sendsPolicy ? policy(data: redeemedData) : nil)
         }
@@ -503,6 +504,23 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         _ = await join(manager, code)
         XCTAssertEqual(manager.status.joinedAt, Date(timeIntervalSince1970: Double(joinedAt) / 1_000))
         now = joinedAt + 3_600_000
+        await manager.refresh()
+        XCTAssertTrue(manager.status.active)
+        XCTAssertEqual(manager.status.joinedAt, Date(timeIntervalSince1970: Double(joinedAt) / 1_000))
+    }
+
+    /// S13: an expired grant renewed by the same clinic keeps `joined_on`.
+    func testJoinDateSurvivesAnExpiredGrant() async throws {
+        let service = Service()
+        let manager = try make(service)
+        let joinedAt = now
+        _ = await join(manager, code)
+        now += 8 * 86_400_000 // offline past the grant's expiry
+        service.refreshError = .unavailable
+        await manager.refresh()
+        XCTAssertFalse(manager.status.active)
+        service.refreshError = nil
+        service.issuedAt = now - 1_000
         await manager.refresh()
         XCTAssertTrue(manager.status.active)
         XCTAssertEqual(manager.status.joinedAt, Date(timeIntervalSince1970: Double(joinedAt) / 1_000))
