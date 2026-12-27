@@ -90,7 +90,7 @@ class ClinicSyncDoorbellManagerTest {
     )
 
     private fun policy(refreshRequests: Boolean) = com.healthmd.domain.billing.ClinicPolicy("example-clinic", "primary", 1,
-        listOf(com.healthmd.domain.billing.ClinicDataType.STEPS), "07:00", true, refreshRequests, "en")
+        refreshRequests)
 
     private fun fixture(): JsonObject = Json.parseToJsonElement(
         generateSequence(File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }

@@ -8,13 +8,13 @@ import com.healthmd.data.clinic.ClinicConnectionCoordinator
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
 import com.healthmd.data.settings.ExportProfileRepository
-import com.healthmd.domain.billing.ClinicDataType
 import com.healthmd.domain.billing.ClinicEndedNotice
 import com.healthmd.domain.billing.ClinicExportDecision
 import com.healthmd.domain.billing.ClinicGrace
 import com.healthmd.domain.billing.ClinicPolicyChangedException
 import com.healthmd.domain.billing.ClinicPolicyDigest
 import com.healthmd.domain.billing.ClinicPolicyVerifier
+import com.healthmd.domain.billing.ClinicRequestKey
 import com.healthmd.domain.billing.ClinicSendScope
 import com.healthmd.domain.billing.ClinicSponsorshipRecord
 import com.healthmd.domain.billing.ClinicSponsorshipSession
@@ -62,13 +62,16 @@ class ClinicReviewFixesTest {
     @Test fun consentDigestMatchesTheSharedFixtures() {
         for (case in contract("policy-digest-fixtures.json").getValue("cases").jsonArray.map { it.jsonObject }) {
             val policy = case.getValue("policy").jsonObject
-            val canonical = ClinicPolicyDigest.canonical(policy.getValue("data").jsonArray.map { it.jsonPrimitive.content },
-                policy.getValue("patientMayChange").jsonPrimitive.boolean, policy.getValue("refreshRequests").jsonPrimitive.boolean,
-                policy.getValue("sendAt").jsonPrimitive.content)
+            val canonical = ClinicPolicyDigest.canonical(policy["api"]?.jsonPrimitive?.content,
+                policy.getValue("refreshRequests").jsonPrimitive.boolean)
             val id = case.getValue("id").jsonPrimitive.content
             assertEquals(id, case.getValue("canonical").jsonPrimitive.content, canonical)
             assertEquals(id, case.getValue("digest").jsonPrimitive.content, ClinicPolicyDigest.sha256Hex(canonical))
         }
+        val keys = contract("policy-digest-fixtures.json").getValue("request_keys").jsonArray.map { it.jsonObject }
+        assertTrue(keys.isNotEmpty())
+        for (key in keys) assertEquals(key.getValue("requestKey").jsonPrimitive.content,
+            ClinicRequestKey.derive(key.getValue("invitationCode").jsonPrimitive.content))
     }
 
     /** S5: consent binds the policy content: a same-version change needs a new consent. */
@@ -77,17 +80,18 @@ class ClinicReviewFixesTest {
         val storage = ClinicTestFixtures.Storage(Json.encodeToString(ClinicSponsorshipRecord(f.installation)))
         val session = ClinicSponsorshipSession(storage, f.configuration.verifier(), ClinicPolicyVerifier(f.issuer,
             mapOf("k" to f.configuration.trustedKeys.getValue("k")))) { f.now }
-        session.accept(f.grant(), f.refreshToken, "Example Clinic", policyToken = f.policy())
+        session.accept(f.grant(), f.refreshToken, "Example Clinic", policyToken = f.policy(), request = f.request)
+        session.choose(setOf("steps"), "07:00", f.request)
         val shown = session.policy()!!
         // Consent to a policy other than the one applied is refused and records nothing.
         assertThrows(ClinicPolicyChangedException::class.java) {
-            session.setSharingAuthorized(true, ClinicPolicyDigest.of(shown.copy(sendAt = "08:00")))
+            session.setSharingAuthorized(true, ClinicPolicyDigest.of(shown.copy(api = "https://api.clinic.example/")))
         }
         assertEquals(ClinicExportDecision.BLOCKED_SHARING_NOT_AUTHORIZED, session.authorize(f.endpoint))
         session.setSharingAuthorized(true, shown.digest)
         assertEquals(ClinicExportDecision.ALLOWED_CLINIC_DESTINATION, session.authorize(f.endpoint))
         // Same version, new content (a server bug or replay): consent no longer holds.
-        session.accept(f.grant(), null, "Example Clinic", policyToken = f.policy(data = listOf("sleep", "steps", "body_mass")))
+        session.accept(f.grant(), null, "Example Clinic", policyToken = f.policy(api = "https://api.clinic.example/"))
         assertEquals(ClinicExportDecision.BLOCKED_SHARING_NOT_AUTHORIZED, session.authorize(f.endpoint))
         // A v1 clinic (no policy) keeps the v1 binding.
         val v1 = ClinicSponsorshipSession(ClinicTestFixtures.Storage(Json.encodeToString(ClinicSponsorshipRecord(f.installation))),
@@ -131,7 +135,7 @@ class ClinicReviewFixesTest {
         val transport = OkHttpClient.Builder().addInterceptor { chain ->
             body.set(Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8())
             okhttp3.Response.Builder().request(chain.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(409).message("x")
-                .body("""{"error":"policy_changed","policy":"p1.k.x.y"}""".toResponseBody()).build()
+                .body("""{"error":"policy_changed","policy":"p2.k.x.y"}""".toResponseBody()).build()
         }.build()
         try {
             // Real time: the client's timeout must not run on the test's virtual clock.
@@ -141,15 +145,15 @@ class ClinicReviewFixesTest {
             fail("Expected policy_changed")
         } catch (error: ClinicLicensingException) {
             assertEquals("policy_changed", error.denial)
-            assertEquals("p1.k.x.y", error.policy)
+            assertEquals("p2.k.x.y", error.policy)
             assertFalse(error.inactive)
         } finally { transport.dispatcher.executorService.shutdown() }
         assertEquals(3, Json.parseToJsonElement(body.get()).jsonObject.getValue("expectedPolicyVersion").jsonPrimitive.content.toInt())
         assertFalse(Json.parseToJsonElement(body.get()).jsonObject.getValue("expectedPolicyVersion").jsonPrimitive.isString)
     }
 
-    /** S4: a clinic-bound send carries only the policy's data from Health Connect, no extras. */
-    @Test fun clinicSendsAreLimitedToThePolicy() {
+    /** S4: a clinic-bound send carries only the chosen data from Health Connect, no extras. */
+    @Test fun clinicSendsAreLimitedToTheChoice() {
         val personal = ExportSettings().copy(
             exportMode = ExportMode.RAW_SNAPSHOT, exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON),
             metricSelection = MetricSelectionState(enabledMetrics = setOf("steps", "weight", "blood_glucose", "sleep_total"),
@@ -157,7 +161,7 @@ class ClinicReviewFixesTest {
             includeMetadata = true, includeGranularData = true, detailOverrides = mapOf("steps" to "samples"),
             individualTracking = IndividualTrackingSettings(globalEnabled = true),
         )
-        val scoped = ClinicSendScope.restrict(personal, listOf(ClinicDataType.STEPS, ClinicDataType.SLEEP))
+        val scoped = ClinicSendScope.restrict(personal, listOf("steps", "sleep_total", "heart_rate_avg"))
         assertEquals(setOf("steps", "sleep_total"), scoped.metricSelection.enabledMetrics)
         assertTrue(scoped.metricSelection.nativeDetailMetricIds.isEmpty())
         assertEquals(ExportMode.COMPATIBILITY, scoped.exportMode)
@@ -192,7 +196,7 @@ class ClinicReviewFixesTest {
     @Test fun expiredMembershipPausesAndDetachesTheManagedProfileInTheCoordinator() = runTest {
         val f = ClinicTestFixtures()
         val manager = f.manager(backgroundScope)
-        manager.enroll(ClinicTestFixtures.CODE)
+        f.join(manager)
         manager.setSharingAuthorized(true)
         manager.setManagedProfileId("clinic-profile")
         val profile = mockk<ExportProfile>(relaxed = true) {

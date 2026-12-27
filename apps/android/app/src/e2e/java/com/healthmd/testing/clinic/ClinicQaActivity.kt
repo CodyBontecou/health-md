@@ -22,13 +22,15 @@ import kotlinx.coroutines.launch
  *
  * - `op=reset`: leave any clinic (as Disconnect does), dismiss an ended notice, clear QA switches
  *   and the app's notifications.
- * - `op=seed&state=editable|locked|return|v1|sharing-off|pending|ended`: reset, then reach that state through
+ * - `op=seed&state=editable|private|server|return|v1|sharing-off|pending|ended`: reset, then reach that state through
  *   the real join path with a synthetic code ([SyntheticClinicCodes]); `ended` then has the
  *   synthetic service deny the refresh, as a clinic ending access does.
- * - `op=network&mode=offline|online|deny`: the synthetic licensing service is unreachable,
+ * - `op=network&mode=offline|online|deny|clinic-offline`: the synthetic licensing service is unreachable,
  *   reachable, or denies refresh (sponsorship ended).
  * - `op=export&result=ok|fail`: the next clinic sends succeed or fail.
- * - `op=policy&change=bump|reset`: the clinic saves a new policy (higher version, adds Weight),
+ * - `op=request&change=more|reset`: the clinic asks this patient for three more types at 08:00 and no
+ *   longer for workouts, or goes back to the original; `op=nodata`: a daily send found no data.
+ * - `op=policy&change=bump|reset`: the clinic saves a new policy (higher version, its own server),
  *   or goes back to the original; a redeem with the old previewed version answers `policy_changed`.
  * - `op=ring`: the doorbell rings, as an FCM data message would (`onSyncRequestReceived`).
  * - `op=tap`: the patient taps the request notification.
@@ -46,6 +48,9 @@ class ClinicQaActivity : ComponentActivity() {
     @Inject lateinit var synthetic: SyntheticClinicEnvironment
     @Inject lateinit var settings: com.healthmd.domain.repository.SettingsRepository
     @Inject lateinit var entitlements: com.healthmd.domain.repository.EntitlementRepository
+
+    @Inject lateinit var profiles: com.healthmd.data.settings.ExportProfileRepository
+    @Inject lateinit var history: com.healthmd.domain.repository.ExportHistoryRepository
 
     private lateinit var column: LinearLayout
 
@@ -85,6 +90,21 @@ class ClinicQaActivity : ComponentActivity() {
                     "policy" -> {
                         synthetic.policyRevision = if (data.getQueryParameter("change") == "bump") synthetic.policyRevision + 1 else 0
                         line("policy: revision ${synthetic.policyRevision}")
+                    }
+                    "request" -> {
+                        synthetic.asksForMore = data.getQueryParameter("change") == "more"
+                        manager.refresh()
+                        line("request: revision ${manager.status.value.request?.revision ?: "none"}")
+                    }
+                    "nodata" -> {
+                        val profile = manager.status.value.managedProfileId?.let { profiles.profileById(it) }
+                        val yesterday = java.time.LocalDate.now().minusDays(1)
+                        history.insertEntry(com.healthmd.domain.model.ExportHistoryEntry(timestamp = System.currentTimeMillis(),
+                            source = com.healthmd.domain.model.ExportSource.SCHEDULED, dateRangeStart = yesterday, dateRangeEnd = yesterday,
+                            successCount = 0, totalCount = 1, failureReason = com.healthmd.domain.model.ExportFailureReason.NO_HEALTH_DATA,
+                            target = com.healthmd.domain.model.ExportTarget.API_ENDPOINT, targetLabel = "intake.clinic.example",
+                            profileName = profile?.name))
+                        line("nodata: ${profile != null}")
                     }
                     "ring" -> {
                         val wakeId = doorbellStorage.load()?.wakeId
@@ -127,14 +147,18 @@ class ClinicQaActivity : ComponentActivity() {
         reset()
         val kind = when (state) {
             "editable", "sharing-off", "ended" -> SyntheticClinicCodes.EDITABLE
-            "locked" -> SyntheticClinicCodes.LOCKED
+            "private" -> SyntheticClinicCodes.PRIVATE
+            "server" -> SyntheticClinicCodes.SERVER
             "return" -> SyntheticClinicCodes.RETURN_LINK
             "v1" -> SyntheticClinicCodes.NO_POLICY
             "pending" -> SyntheticClinicCodes.OFFLINE
             else -> { line("error: unknown state $state"); return }
         }
         try {
-            manager.enroll(SyntheticClinicCodes.code(kind))
+            val preview = manager.preview(SyntheticClinicCodes.code(kind))
+            manager.enroll(preview.code, preview.policy, preview.request, preview.request?.let {
+                com.healthmd.domain.billing.ClinicDataChoice.answer(
+                    com.healthmd.domain.billing.ClinicDataChoice.suggested(it), it.sendAt, it) })
         } catch (error: Exception) {
             if (state != "pending") throw error
         }
@@ -153,7 +177,8 @@ class ClinicQaActivity : ComponentActivity() {
     private fun network(mode: String) {
         when (mode) {
             "offline" -> { synthetic.offline = true; synthetic.denyRefresh = false }
-            "online" -> { synthetic.offline = false; synthetic.denyRefresh = false }
+            "online" -> { synthetic.offline = false; synthetic.denyRefresh = false; synthetic.clinicServerOffline = false }
+            "clinic-offline" -> synthetic.clinicServerOffline = true
             "deny" -> { synthetic.offline = false; synthetic.denyRefresh = true }
             else -> { line("error: unknown mode $mode"); return }
         }
@@ -163,7 +188,8 @@ class ClinicQaActivity : ComponentActivity() {
     private fun status() {
         val s = manager.status.value
         line("status: active=${s.active} sharing=${s.sharingAuthorized} pending=${s.enrollmentPending} " +
-            "policy=${s.policy?.policyVersion ?: "none"} profile=${s.managedProfileId != null} ended=${s.ended != null}")
+            "policy=${s.policy?.policyVersion ?: "none"} profile=${s.managedProfileId != null} ended=${s.ended != null} " +
+            "types=${s.choice?.types?.size ?: "none"} asked=${s.pendingRequest?.newTypes?.size ?: 0} reported=${synthetic.lastSelection ?: "none"}")
     }
 
     private fun line(text: String) {

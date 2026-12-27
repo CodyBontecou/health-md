@@ -7,28 +7,15 @@
     <string name="clinic_connection_opening_title">Opening your invitation</string>
     <string name="clinic_connection_opening_body">Checking your invitation…</string>
     <string name="clinic_connection_review_title">Send your health data to %1$s every day</string>
-    <string name="clinic_connection_review_group">What %1$s gets</string>
-    <string name="clinic_connection_row_data">Data</string>
     <string name="clinic_connection_row_when">When</string>
     <string name="clinic_connection_row_sent_to">Sent to</string>
     <string name="clinic_connection_review_host_unknown">%1$s\'s server</string>
     <string name="clinic_connection_row_cost">Cost to you</string>
     <string name="clinic_connection_cost_value">Free, paid by %1$s</string>
-    <string name="clinic_connection_when_value">Every morning at %1$s</string>
-    <string name="clinic_connection_review_footer">Nothing else from Health Connect is sent: no other data, notes or location.</string>
-    <string name="clinic_connection_review_consent">By agreeing, you consent to %1$s receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with %1$s.</string>
-    <string name="clinic_connection_review_agree">Agree and continue</string>
+    <string name="clinic_connection_when_value">Every day at %1$s</string>
+    <string name="clinic_connection_review_consent">By agreeing, you consent to %1$s receiving this health data. You can change it or stop any time in Clinic access. What was already sent stays with %1$s.</string>
+    <string name="clinic_connection_review_agree">Agree and send these</string>
     <string name="clinic_connection_not_now">Not now</string>
-    <string name="clinic_connection_type_sleep">Sleep</string>
-    <string name="clinic_connection_type_heart_rate">Heart rate</string>
-    <string name="clinic_connection_type_hrv">Heart rate variability</string>
-    <string name="clinic_connection_type_steps">Steps</string>
-    <string name="clinic_connection_type_workouts">Workouts</string>
-    <string name="clinic_connection_type_body_mass">Weight</string>
-    <plurals name="clinic_connection_permission_title">
-        <item quantity="one">Let Health.md read this type</item>
-        <item quantity="other">Let Health.md read these %1$d types</item>
-    </plurals>
     <string name="clinic_connection_permission_body">Health Connect asks you next. Turn these on, and leave the rest off.</string>
     <string name="clinic_connection_permission_footer">Health.md only reads these. It never writes to Health Connect.</string>
     <string name="clinic_connection_permission_continue">Continue to Health Connect</string>
@@ -86,19 +73,10 @@
     <string name="clinic_connection_see_plans">See plans</string>
     <string name="clinic_connection_review_code">Review invitation</string>
     <string name="clinic_connection_managed_locked_eyebrow">Managed by %1$s</string>
-    <string name="clinic_connection_managed_editable_eyebrow">Suggested by %1$s</string>
-    <string name="clinic_connection_managed_title">Daily export to %1$s</string>
-    <string name="clinic_connection_managed_locked_banner">%1$s sets these. To change what is sent, ask the clinic.</string>
-    <string name="clinic_connection_managed_editable_banner">%1$s suggested these. You can change them.</string>
-    <string name="clinic_connection_managed_set_by">Set by %1$s</string>
-    <string name="clinic_connection_row_format">Format</string>
     <plurals name="clinic_connection_types_count">
         <item quantity="one">%1$d type</item>
         <item quantity="other">%1$d types</item>
     </plurals>
-    <string name="clinic_connection_managed_own_exports">Your own exports, like your Obsidian vault, stay separate and yours.</string>
-    <string name="clinic_connection_managed_see_what">See exactly what is sent</string>
-    <string name="clinic_connection_managed_data_footer">Turning a type off means %1$s won\'t see it. At least one type stays on.</string>
     <string name="clinic_connection_managed_delivery">Delivery</string>
     <string name="clinic_connection_sync_sending_title">Sending your latest data</string>
     <string name="clinic_connection_sync_sending_body">Sending yesterday and today…</string>
@@ -124,4 +102,63 @@
     <string name="clinic_connection_policy_changed">%1$s changed what it asks for. Review it again before agreeing.</string>
     <string name="clinic_connection_refresh_not_allowed">This clinic doesn\'t use refresh requests.</string>
     <string name="clinic_connection_notify_public_body">Open Health.md for details.</string>
+    <string name="clinic_connection_agree">Agree</string>
+    <string name="clinic_connection_review_body">You choose what to send. %1$s asked for these to start with.</string>
+    <string name="clinic_connection_review_learns">%1$s sees which types you send and which you turned off, and whether your phone is connected. Health.md never learns your name.</string>
+    <string name="clinic_connection_row_choices_to">Your choices go to</string>
+    <string name="clinic_connection_permission_title">Let Health.md read what you chose</string>
+    <string name="clinic_connection_choose_title">Choose what to send</string>
+    <string name="clinic_connection_choose_body">You can send more or less than %1$s asked for.</string>
+    <string name="clinic_connection_choices_body">Changes apply from the next send. %1$s sees which types you send and which you turned off.</string>
+    <string name="clinic_connection_asked_for">Asked for</string>
+    <string name="clinic_connection_only_asked">Only what was asked</string>
+    <string name="clinic_connection_everything">Everything except private</string>
+    <string name="clinic_connection_select_none">Select none</string>
+    <string name="clinic_connection_no_match">No type matches that search.</string>
+    <string name="clinic_connection_more_private">More private</string>
+    <string name="clinic_connection_private_footer">These stay off unless you turn them on.</string>
+    <string name="clinic_connection_group_count">%1$d of %2$d</string>
+    <string name="clinic_connection_groups_more">%1$s and %2$d more</string>
+    <string name="clinic_connection_nothing_on">Nothing is on</string>
+    <string name="clinic_connection_nothing_sent">Nothing is on, so nothing is sent to %1$s.</string>
+    <string name="clinic_connection_no_data">%1$s isn\'t getting your data. Health.md has found none of the data you chose since %2$s. Check that Health Connect lets Health.md read it.</string>
+    <string name="clinic_connection_allow_access">Allow access</string>
+    <string name="clinic_connection_new_request">New request from %1$s</string>
+    <string name="clinic_connection_new_request_time">Another time. Nothing changes until you decide.</string>
+    <string name="clinic_connection_request_time_title">%1$s asks for another time</string>
+    <string name="clinic_connection_request_body">Nothing changes until you approve. Turn off any you don\'t want to send.</string>
+    <string name="clinic_connection_request_time">Send at %1$s</string>
+    <string name="clinic_connection_request_time_now">Now at %1$s</string>
+    <string name="clinic_connection_request_approve">Approve</string>
+    <string name="clinic_connection_request_keep">Keep what I send now</string>
+    <string name="clinic_connection_request_later">Decide later</string>
+    <string name="clinic_connection_request_unavailable_title">Can\'t read what %1$s asks for right now</string>
+    <string name="clinic_connection_request_unavailable_body">Check your connection and try again. Nothing was shared.</string>
+    <string name="clinic_connection_use_for_myself">Use Health.md for myself</string>
+    <string name="clinic_connection_use_for_myself_footer">Opens the full app, which saves your health data to your own files.</string>
+    <string name="clinic_connection_notify_new_request">There\'s a new request for data. Nothing changes until you decide.</string>
+    <plurals name="clinic_connection_types_on">
+        <item quantity="one">%1$d type on</item>
+        <item quantity="other">%1$d types on</item>
+    </plurals>
+    <plurals name="clinic_connection_types_summary">
+        <item quantity="one">%1$d type: %2$s</item>
+        <item quantity="other">%1$d types: %2$s</item>
+    </plurals>
+    <plurals name="clinic_connection_unavailable">
+        <item quantity="one">%1$d type it asked for isn\'t available on this phone.</item>
+        <item quantity="other">%1$d types it asked for aren\'t available on this phone.</item>
+    </plurals>
+    <plurals name="clinic_connection_new_request_types">
+        <item quantity="one">%1$d more type. Nothing changes until you decide.</item>
+        <item quantity="other">%1$d more types. Nothing changes until you decide.</item>
+    </plurals>
+    <plurals name="clinic_connection_request_title">
+        <item quantity="one">%1$s asks for %2$d more type</item>
+        <item quantity="other">%1$s asks for %2$d more types</item>
+    </plurals>
+    <plurals name="clinic_connection_request_footer">
+        <item quantity="one">You already send %1$d type. %2$s sees which types you send and which you turned off. You can change this at any time.</item>
+        <item quantity="other">You already send %1$d types. %2$s sees which types you send and which you turned off. You can change this at any time.</item>
+    </plurals>
 </resources>

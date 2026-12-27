@@ -56,7 +56,7 @@ class ClinicReviewHighFindingsTest {
         try {
             val fixtures = ClinicTestFixtures(endpoint = "https://$host:${server.port}/upload")
             val manager = fixtures.manager(backgroundScope)
-            manager.enroll(ClinicTestFixtures.CODE)
+            fixtures.join(manager)
             assertTrue(manager.status.value.active)
             assertFalse(manager.status.value.sharingAuthorized)
             val personal = ClinicTestFixtures.Personal(unlocked = true)
@@ -93,7 +93,7 @@ class ClinicReviewHighFindingsTest {
     @Test fun automationCannotEnableTheManagedProfileWithoutConsent() = runTest {
         val fixtures = ClinicTestFixtures()
         val manager = fixtures.manager(backgroundScope)
-        manager.enroll(ClinicTestFixtures.CODE)
+        fixtures.join(manager)
         manager.setManagedProfileId("clinic-profile")
         val entitlements = ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = true), manager)
         val settings = mockk<SettingsRepository>(relaxed = true) { every { preventAccidentalChanges } returns flowOf(false) }
@@ -126,7 +126,7 @@ class ClinicReviewHighFindingsTest {
         val fixtures = ClinicTestFixtures()
         val api = fixtures.API()
         val manager = fixtures.manager(backgroundScope, api)
-        manager.enroll(ClinicTestFixtures.CODE)
+        fixtures.join(manager)
         manager.setSharingAuthorized(true)
         manager.setManagedProfileId("clinic-profile")
         api.clinic = "c2"

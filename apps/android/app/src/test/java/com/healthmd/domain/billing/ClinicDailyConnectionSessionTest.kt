@@ -41,10 +41,9 @@ class ClinicDailyConnectionSessionTest {
         put("endpoint", endpoint); put("issuedAtMilliseconds", now - 1000); put("expiresAtMilliseconds", now + 86_400_000)
     })
 
-    private fun policy(version: Int = 1, clinic: String = "c1", mayChange: Boolean = true, refresh: Boolean = true) = sign("p1", buildJsonObject {
+    private fun policy(version: Int = 1, clinic: String = "c1") = sign("p2", buildJsonObject {
         put("issuer", issuer); put("audience", "healthmd-clinic-policy"); put("clinicID", clinic); put("destinationID", "primary")
-        put("policyVersion", version); put("data", buildJsonArray { add("sleep"); add("steps") }); put("sendAt", "07:00")
-        put("patientMayChange", mayChange); put("refreshRequests", refresh); put("locale", "pt-BR")
+        put("policyVersion", version); put("refreshRequests", true)
     })
 
     private fun session(storage: Storage) = ClinicSponsorshipSession(storage, ClinicGrantVerifier(issuer, "healthmd-clinic-access", trusted),
@@ -59,7 +58,7 @@ class ClinicDailyConnectionSessionTest {
         session.accept(grant(), refresh, "Example Clinic", policyToken = policy(clinic = "other"))
         assertNull(session.policy())
         session.accept(grant(), refresh, "Example Clinic", policyToken = policy())
-        assertEquals(listOf(ClinicDataType.SLEEP, ClinicDataType.STEPS), session.policy()!!.data)
+        assertEquals(1, session.policy()!!.policyVersion)
         // A refresh without a policy keeps the last applied one while it still matches.
         session.accept(grant(), null, "Example Clinic")
         assertNotNull(session.policy())
@@ -74,23 +73,59 @@ class ClinicDailyConnectionSessionTest {
     }
 
     @Test
-    fun patientMayOnlyTurnTypesOffMoveTheTimeAndOnlyWhenAllowed() {
+    fun onlyThePatientsChoiceAllowsSendingAndItFollowsTheClinicsRequests() {
         val storage = Storage(Json.encodeToString(ClinicSponsorshipRecord(installation)))
         val session = session(storage)
-        session.accept(grant(), refresh, "Example Clinic", policyToken = policy())
-        session.setChoices(ClinicManagedChoices(setOf(ClinicDataType.STEPS), "06:15"))
-        assertEquals(setOf(ClinicDataType.STEPS), session.choices.disabled)
-        assertThrows(IllegalArgumentException::class.java) {
-            session.setChoices(ClinicManagedChoices(setOf(ClinicDataType.BODY_MASS)))
-        }
-        assertThrows(IllegalArgumentException::class.java) {
-            session.setChoices(ClinicManagedChoices(setOf(ClinicDataType.STEPS, ClinicDataType.SLEEP)))
-        }
-        assertThrows(IllegalArgumentException::class.java) { session.setChoices(ClinicManagedChoices(sendAt = "24:00")) }
+        val first = ClinicDataRequest(1, listOf("sleep_total", "steps"), "07:00")
+        session.accept(grant(), refresh, "Example Clinic", policyToken = policy(), request = first)
+        session.setSharingAuthorized(true)
+        // Asked for is not agreed to: without a choice nothing may be sent.
+        assertFalse(session.authorize(endpoint).isAllowed)
+        assertEquals(listOf("sleep_total", "steps"), session.pendingRequest?.newTypes)
+        session.choose(setOf("steps", "weight"), "06:15", first)
+        assertTrue(session.authorize(endpoint).isAllowed)
+        assertNull(session.pendingRequest)
+        assertEquals(ClinicSelectionReport(1, listOf("steps", "weight"), listOf("sleep_total"), "06:15", "android"),
+            session.unreportedSelection)
+        session.markReported(session.unreportedSelection!!)
+        assertNull(session.unreportedSelection)
 
-        session.accept(grant(version = 3), null, "Example Clinic", policyToken = policy(version = 3, mayChange = false, refresh = false))
-        assertTrue(session.choices.disabled.isEmpty())
-        assertThrows(IllegalArgumentException::class.java) { session.setChoices(ClinicManagedChoices(sendAt = "06:00")) }
+        // More, less and another time: approved types go on, dropped ones stop, new ones wait.
+        val second = ClinicDataRequest(2, listOf("sleep_total", "android.hrv_rmssd", "menstrual_flow"), "08:00")
+        session.accept(grant(), null, "Example Clinic", policyToken = policy(), request = second)
+        assertEquals(listOf("weight"), session.choice?.types)
+        assertEquals("06:15", session.choice?.sendAt)
+        assertEquals(ClinicPendingRequest(second, listOf("android.hrv_rmssd", "menstrual_flow"), "08:00"), session.pendingRequest)
+        assertEquals(1, session.unreportedSelection?.requestRevision)
+        // An unrelated edit does not answer it, and nothing not yet decided reads as turned off.
+        session.choose(setOf("weight", "steps"), "06:15")
+        assertEquals(listOf("sleep_total"), session.choice?.declined)
+        assertNotNull(session.pendingRequest)
+        session.choose(setOf("weight", "steps", "android.hrv_rmssd"), "08:00", second)
+        assertNull(session.pendingRequest)
+        assertEquals(listOf("menstrual_flow", "sleep_total"), session.choice?.declined)
+        assertEquals(2, session.unreportedSelection?.requestRevision)
+
+        // Everything off stops sending; the consent itself stays.
+        session.choose(emptySet(), "08:00")
+        assertFalse(session.authorize(endpoint).isAllowed)
+        assertTrue(session.sharingAuthorized())
+        // Another clinic starts from nothing.
+        session.accept(grant(clinic = "c2"), null, "Other", policyToken = policy(clinic = "c2"), request = first)
+        assertNull(session.choice)
+    }
+
+    @Test
+    fun malformedRequestsAreRefusedAndTheReviewNeverPreselectsPrivateTypes() {
+        listOf<() -> ClinicDataRequest>({ ClinicDataRequest(0, listOf("steps"), "07:00") }, { ClinicDataRequest(1, emptyList(), "07:00") },
+            { ClinicDataRequest(1, listOf("steps", "steps"), "07:00") }, { ClinicDataRequest(1, listOf("Steps!"), "07:00") },
+            { ClinicDataRequest(1, listOf("steps"), "24:00") },
+        ).forEach { make -> assertThrows(IllegalArgumentException::class.java) { make() } }
+        val asked = ClinicDataRequest(1, listOf("steps", "menstrual_flow", "electrocardiograms"), "07:00")
+        assertEquals(setOf("steps"), ClinicDataChoice.suggested(asked))
+        // Types this phone lacks never read as turned off.
+        assertEquals(listOf("menstrual_flow"), ClinicDataChoice.answer(setOf("steps"), "07:00", asked).declined)
+        assertTrue(ClinicDataCatalog.isPrivate("something_new"))
     }
 
     @Test

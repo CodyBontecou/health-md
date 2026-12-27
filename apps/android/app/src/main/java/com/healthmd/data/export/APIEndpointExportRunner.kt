@@ -194,10 +194,10 @@ class APIEndpointExportRunner private constructor(
     private var nativeDetailService: RawSnapshotService? = null
 
     /**
-     * The clinic policy's data types for a clinic-bound endpoint (fix spec S4), or null for a
+     * The data types the patient chose for a clinic-bound endpoint (fix spec S4), or null for a
      * personal destination. Production wires the entitlement repository; JVM seams leave it null.
      */
-    internal var clinicPolicyTypes: ((String) -> Set<com.healthmd.domain.billing.ClinicDataType>?)? = null
+    internal var clinicChosenTypes: ((String) -> Set<String>?)? = null
 
     /** Production/Dagger constructor adds the app-private durable scheduled-operation store. */
     @Inject
@@ -231,7 +231,7 @@ class APIEndpointExportRunner private constructor(
         renderDispatcher = Dispatchers.Default,
     ) {
         nativeDetailService = rawSnapshotService
-        clinicPolicyTypes = entitlements::clinicPolicyTypes
+        clinicChosenTypes = entitlements::clinicChosenTypes
     }
 
     /** Focused JVM-test seam; credentials remain separate from every planner input. */
@@ -288,12 +288,12 @@ class APIEndpointExportRunner private constructor(
     }
 
     /**
-     * A clinic-bound send carries only the policy's data from Health Connect, with no inherited
-     * advanced settings (S4). Null: a revision-2 clinic without a verified policy, so nothing goes.
+     * A clinic-bound send carries only the data the patient chose from Health Connect, with no inherited
+     * advanced settings (S4). Null: a revision-2 clinic without a verified policy or a choice, so nothing goes.
      */
     internal fun clinicScoped(settings: ExportSettings): ExportSettings? {
         val endpoint = APIExportEndpoint.normalizedOrNull(settings.apiEndpointUrl) ?: return settings
-        val types = clinicPolicyTypes?.invoke(endpoint) ?: return settings
+        val types = clinicChosenTypes?.invoke(endpoint) ?: return settings
         if (types.isEmpty()) return null
         return com.healthmd.domain.billing.ClinicSendScope.restrict(settings, types)
     }

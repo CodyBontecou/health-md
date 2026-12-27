@@ -2,8 +2,13 @@ package com.healthmd.clinic
 
 import com.healthmd.data.billing.ClinicLicensingAPI
 import com.healthmd.data.billing.ClinicLicensingConfiguration
+import com.healthmd.data.billing.ClinicLicensingException
 import com.healthmd.data.billing.ClinicLicensingReply
+import com.healthmd.data.billing.ClinicPreviewReply
 import com.healthmd.data.billing.ClinicSponsorshipManager
+import com.healthmd.domain.billing.ClinicDataChoice
+import com.healthmd.domain.billing.ClinicDataRequest
+import com.healthmd.domain.billing.ClinicSelectionReport
 import com.healthmd.domain.billing.ClinicSponsorshipRecord
 import com.healthmd.domain.billing.ClinicSponsorshipStorage
 import com.healthmd.domain.repository.EntitlementRepository
@@ -16,8 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -60,18 +63,18 @@ class ClinicTestFixtures(
             put("endpoint", endpoint); put("issuedAtMilliseconds", now - 1000); put("expiresAtMilliseconds", now + lifetime)
         })
 
-    fun policy(
-        version: Int = 1,
-        clinic: String = "c1",
-        data: List<String> = listOf("sleep", "steps"),
-        sendAt: String = "07:00",
-        mayChange: Boolean = true,
-        refresh: Boolean = true,
-    ) = sign("p1", buildJsonObject {
-        put("issuer", issuer); put("audience", "healthmd-clinic-policy"); put("clinicID", clinic); put("destinationID", "primary")
-        put("policyVersion", version); put("data", buildJsonArray { data.forEach { add(JsonPrimitive(it)) } }); put("sendAt", sendAt)
-        put("patientMayChange", mayChange); put("refreshRequests", refresh); put("locale", "en")
-    })
+    fun policy(version: Int = 1, clinic: String = "c1", refresh: Boolean = true, api: String? = null) =
+        sign("p2", buildJsonObject {
+            put("issuer", issuer); put("audience", "healthmd-clinic-policy"); put("clinicID", clinic); put("destinationID", "primary")
+            put("policyVersion", version); put("refreshRequests", refresh); api?.let { put("api", it) }
+        })
+
+    val request = ClinicDataRequest(1, listOf("sleep_total", "steps"), "07:00")
+    /** Everything asked for, as the review starts with. */
+    val choice = ClinicDataChoice.answer(setOf("sleep_total", "steps"), "07:00", request)
+
+    /** Joins as a patient who sends exactly what was asked. */
+    suspend fun join(manager: ClinicSponsorshipManager, code: String = CODE) = manager.enroll(code, null, request, choice)
 
     /** Redeems and refreshes with this fixture's current grant and policy; records every redeem. */
     inner class API : ClinicLicensingAPI {
@@ -79,12 +82,29 @@ class ClinicTestFixtures(
         var policyToken: String? = policy()
         var clinic = "c1"
         val redeemed = mutableListOf<String>()
+        /** What licensing holds; null when the clinic's own server ([server]) holds it. */
+        var held: ClinicDataRequest? = request
+        var server: ClinicDataRequest? = null
+        var reportFails = false
+        val licensingReports = mutableListOf<ClinicSelectionReport>()
+        val clinicReports = mutableListOf<Triple<ClinicSelectionReport, String, String>>()
+        override suspend fun preview(code: String) =
+            ClinicPreviewReply("Example Clinic", now + 1_000, policyToken, "intake.clinic.example", held)
+        override suspend fun select(token: String, installationID: String, selection: ClinicSelectionReport) {
+            if (reportFails) throw ClinicLicensingException(false)
+            licensingReports += selection
+        }
+        override suspend fun clinicRequest(api: String, key: String) = server ?: throw ClinicLicensingException(false)
+        override suspend fun report(selection: ClinicSelectionReport, api: String, key: String) {
+            if (reportFails) throw ClinicLicensingException(false)
+            clinicReports += Triple(selection, api, key)
+        }
         override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String, expectedPolicyVersion: Int?): ClinicLicensingReply {
             redeemed += code
-            return ClinicLicensingReply(grant(grantVersion, clinic), "Example Clinic", "m", enrollmentSecret, policyToken)
+            return ClinicLicensingReply(grant(grantVersion, clinic), "Example Clinic", "m", enrollmentSecret, policyToken, held)
         }
         override suspend fun refresh(token: String, installationID: String) =
-            ClinicLicensingReply(grant(grantVersion, clinic), "Example Clinic", "m", null, policyToken)
+            ClinicLicensingReply(grant(grantVersion, clinic), "Example Clinic", "m", null, policyToken, held)
         override suspend fun disconnect(token: String, installationID: String) {}
     }
 

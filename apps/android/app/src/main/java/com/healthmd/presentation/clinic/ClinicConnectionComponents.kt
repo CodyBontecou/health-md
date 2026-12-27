@@ -1,6 +1,5 @@
 package com.healthmd.presentation.clinic
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,6 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.healthmd.BuildConfig
 import com.healthmd.R
-import com.healthmd.domain.billing.ClinicDataType
 import com.healthmd.presentation.common.PrimaryButton
 import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.diagnostics.ToolRow
@@ -198,19 +196,6 @@ fun ClinicGroup(label: String?, footer: String? = null, rows: List<@Composable (
             modifier = Modifier.padding(start = GeistSpacing.space4, end = GeistSpacing.space4, top = GeistSpacing.space2))
     }
 }
-
-@StringRes
-fun ClinicDataType.label(): Int = when (this) {
-    ClinicDataType.SLEEP -> R.string.clinic_connection_type_sleep
-    ClinicDataType.HEART_RATE -> R.string.clinic_connection_type_heart_rate
-    ClinicDataType.HEART_RATE_VARIABILITY -> R.string.clinic_connection_type_hrv
-    ClinicDataType.STEPS -> R.string.clinic_connection_type_steps
-    ClinicDataType.WORKOUTS -> R.string.clinic_connection_type_workouts
-    ClinicDataType.BODY_MASS -> R.string.clinic_connection_type_body_mass
-}
-
-@Composable
-fun typeList(types: List<ClinicDataType>): String = types.map { stringResource(it.label()) }.joinToString(", ")
 
 /** `HH:MM` in the phone's short time style ("7:00 AM", "07:00"). */
 @Composable

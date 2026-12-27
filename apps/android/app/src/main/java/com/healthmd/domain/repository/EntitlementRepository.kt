@@ -28,10 +28,10 @@ interface EntitlementRepository {
     suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean = true): Boolean = false
 
     /**
-     * The policy's data types for a clinic-bound send to [endpoint] (S4), or null when there is no
-     * revision-2 policy to limit it to.
+     * The data types the patient chose for a clinic-bound send to [endpoint] (contract ids, S4), or
+     * null when there is no revision-2 clinic to limit it for.
      */
-    fun clinicPolicyTypes(endpoint: String?): Set<com.healthmd.domain.billing.ClinicDataType>? = null
+    fun clinicChosenTypes(endpoint: String?): Set<String>? = null
 
     /** Call with the frozen destination. Clinic-bound endpoints never use personal access. */
     suspend fun verifyExportAccess(target: com.healthmd.domain.model.ExportTarget, endpoint: String?): Boolean = verifyAccess()

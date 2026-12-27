@@ -1,6 +1,5 @@
 package com.healthmd.data.billing
 
-import com.healthmd.domain.billing.ClinicDataType
 import com.healthmd.domain.billing.ClinicExportAuthorization
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.repository.EntitlementRepository
@@ -55,12 +54,12 @@ class ClinicAwareEntitlementRepository(
     override suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean): Boolean =
         clinic.authorizeClinicBoundSend(endpoint, refresh)
 
-    override fun clinicPolicyTypes(endpoint: String?): Set<ClinicDataType>? {
+    override fun clinicChosenTypes(endpoint: String?): Set<String>? {
         val status = clinic.status.value
         if (!isClinicBound(null, endpoint)) return null
         // A revision-2 clinic without a verified policy sends nothing; an empty set says so.
         if (status.policy == null) return if (status.policyIssued) emptySet() else null
-        return status.effectiveTypes.toSet()
+        return status.choice?.types.orEmpty().toSet()
     }
 
     override suspend fun verifyExportAccess(target: ExportTarget, endpoint: String?): Boolean {

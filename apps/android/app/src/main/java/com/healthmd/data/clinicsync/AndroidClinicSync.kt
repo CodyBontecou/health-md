@@ -114,6 +114,11 @@ class AndroidClinicSyncNotifier @Inject constructor(
             context.getString(R.string.clinic_connection_notify_ended_body), openApp())
     }
 
+    /** Lock-screen safe (S11): neither the clinic nor any data type is named. */
+    override fun postNewRequest() {
+        post(NEW_REQUEST_NOTIFICATION_ID, null, context.getString(R.string.clinic_connection_notify_new_request), openApp())
+    }
+
     private fun openApp(): PendingIntent = PendingIntent.getActivity(context, RESULT_NOTIFICATION_ID,
         Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -156,6 +161,7 @@ class AndroidClinicSyncNotifier @Inject constructor(
         private const val REQUEST_NOTIFICATION_ID = 41_001
         private const val RESULT_NOTIFICATION_ID = 41_002
         private const val ENDED_NOTIFICATION_ID = 41_003
+        private const val NEW_REQUEST_NOTIFICATION_ID = 41_005
         internal const val BACKGROUND_NOTIFICATION_ID = 41_004
 
         fun ensureChannel(context: Context) {

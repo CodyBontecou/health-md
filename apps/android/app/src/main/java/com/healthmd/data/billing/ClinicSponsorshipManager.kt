@@ -24,7 +24,11 @@ data class ClinicSponsorshipStatus(
     val enrollmentPending: Boolean = false,
     /** The applied, verified policy (revision 2); null for a v1 clinic or an unverifiable policy. */
     val policy: ClinicPolicy? = null,
-    val choices: ClinicManagedChoices = ClinicManagedChoices(),
+    /** What the patient chose to send; null before they choose. */
+    val choice: ClinicDataChoice? = null,
+    /** The clinic's current request, and the part of it the patient has not decided on. */
+    val request: ClinicDataRequest? = null,
+    val pendingRequest: ClinicPendingRequest? = null,
     val managedProfileId: String? = null,
     /** The clinic ended access (refresh denied); shown until the patient dismisses it. */
     val ended: ClinicEndedNotice? = null,
@@ -43,9 +47,8 @@ data class ClinicSponsorshipStatus(
     /** The clinic pays for app access now: an active sponsorship or its grace period. */
     fun clinicPaidAccessAt(nowMilliseconds: Long): Boolean = active || grace?.activeAt(nowMilliseconds) == true
 
-    /** Types the managed profile sends now. */
-    val effectiveTypes: List<ClinicDataType> get() = policy?.let(choices::effectiveTypes).orEmpty()
-    val effectiveSendAt: String? get() = policy?.let(choices::effectiveSendAt)
+    /** The daily send may run: sharing on, a verified policy and at least one chosen type. */
+    val mayBeSent: Boolean get() = active && sharingAuthorized && policy != null && !choice?.types.isNullOrEmpty()
 }
 
 /** What a patient sees before agreeing (no membership exists yet). */
@@ -57,7 +60,12 @@ data class ClinicInvitationPreview(
     val policy: ClinicPolicy?,
     /** Display only, and only a plain host name; the signed grant decides where data goes. */
     val endpointHost: String? = null,
+    /** What the clinic asks for; the review starts from it and the patient decides. */
+    val request: ClinicDataRequest? = null,
 )
+
+/** The clinic's own server keeps the request and did not answer; joining waits for it. */
+class ClinicRequestUnavailableException(val clinicName: String) : Exception("clinic_request_unavailable")
 
 @Singleton
 class ClinicSponsorshipManager internal constructor(
@@ -85,6 +93,8 @@ class ClinicSponsorshipManager internal constructor(
     )
 
     companion object {
+        private const val REPORT_DELAY_MILLISECONDS = 2_000L
+
         /** A DNS host name (no scheme, port, path or user info) for the preview's display-only host. */
         private val HOST = Regex("^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
 
@@ -125,7 +135,7 @@ class ClinicSponsorshipManager internal constructor(
     }
 
     private fun newSession(configuration: ClinicLicensingConfiguration) =
-        ClinicSponsorshipSession(storage, configuration.verifier(), configuration.policyVerifier(), sessionClock)
+        ClinicSponsorshipSession(storage, configuration.verifier(), configuration.policyVerifier(), dailyConnectionEnabled, sessionClock)
 
     private fun publish() {
         if (disconnectPending) {
@@ -139,10 +149,11 @@ class ClinicSponsorshipManager internal constructor(
         }
         mutableStatus.value = ClinicSponsorshipStatus(configuration != null, grant != null,
             current?.clinicName, grant?.endpoint,
-            grant != null && current?.authorize(grant.endpoint)?.isAllowed == true,
+            grant != null && current?.sharingAuthorized() == true,
             configuration != null && current == null, current?.pendingEnrollment != null,
             policy = grant?.takeIf { dailyConnectionEnabled }?.let { current?.policy(it) },
-            choices = current?.choices ?: ClinicManagedChoices(),
+            choice = current?.choice, request = current?.request,
+            pendingRequest = current?.pendingRequest?.takeIf { dailyConnectionEnabled },
             managedProfileId = current?.managedProfileId,
             ended = current?.ended,
             hasMembership = current?.refreshToken != null,
@@ -177,14 +188,75 @@ class ClinicSponsorshipManager internal constructor(
         val policyVerifier = checkNotNull(configuration).policyVerifier()
         val reply = api.preview(code)
         require(reply.clinicName.length in 1..120 && reply.clinicName.none { it.code < 32 })
-        return ClinicInvitationPreview(code, reply.clinicName, reply.expiresAtMilliseconds,
-            reply.policy?.let(policyVerifier::verifyForPreview),
-            displayHost(reply.endpointHost))
+        val policy = reply.policy?.let(policyVerifier::verifyForPreview)
+        val request = if (policy == null) null else reply.request
+            ?: clinicServerRequest(policy, ClinicRequestKey.derive(code)) ?: throw ClinicRequestUnavailableException(reply.clinicName)
+        return ClinicInvitationPreview(code, reply.clinicName, reply.expiresAtMilliseconds, policy,
+            displayHost(reply.endpointHost), request)
     }
 
-    fun setChoices(choices: ClinicManagedChoices) = synchronized(lock) {
-        checkNotNull(session).setChoices(choices)
-        publish()
+    private suspend fun clinicServerRequest(policy: ClinicPolicy, key: String): ClinicDataRequest? =
+        policy.api?.let { api ->
+            try { client?.clinicRequest(api, key) }
+            catch (error: Exception) { if (error is CancellationException) throw error; null }
+        }
+
+    /** Called with a new request the patient must decide on. Set once, by the connection coordinator. */
+    @Volatile var onNewRequest: () -> Unit = {}
+    private val reportMutex = Mutex()
+    private var reportJob: Job? = null
+
+    /** Changes what is sent, or answers a request ([answering]), and tells the clinic. */
+    fun choose(types: Set<String>, sendAt: String, answering: ClinicDataRequest? = null) {
+        synchronized(lock) {
+            checkNotNull(session).choose(types, sendAt, answering)
+            publish()
+            // One report for a run of switches; anything missed goes with the next refresh.
+            reportJob?.cancel()
+            reportJob = scope.launch { delay(REPORT_DELAY_MILLISECONDS); reportSelection() }
+        }
+    }
+
+    /**
+     * Tells the clinic which types the patient sends and turned off. Carries no health data and
+     * never blocks or changes sending.
+     */
+    suspend fun reportSelection() = reportMutex.withLock {
+        // At most twice: once more when the patient changed something while the first was on its way.
+        repeat(2) {
+            val api = client ?: return
+            val current = synchronized(lock) { session?.takeIf { !disconnectPending } } ?: return
+            val report = current.unreportedSelection ?: return
+            val operation = revision
+            try {
+                if (current.requestHeldByLicensing) {
+                    api.select(current.refreshToken ?: return, current.installationID, report)
+                } else {
+                    api.report(report, mutableStatus.value.policy?.api ?: return, current.requestKey ?: return)
+                }
+            } catch (error: Exception) { if (error is CancellationException) throw error; return }
+            synchronized(lock) { if (operation == revision) runCatching { current.markReported(report) } }
+        }
+    }
+
+    /** After a refresh: the clinic's own server may hold a newer request, and may miss a selection. */
+    private suspend fun exchangeRequests(pendingBefore: ClinicPendingRequest?) {
+        if (!dailyConnectionEnabled) return
+        val current = synchronized(lock) { session } ?: return
+        val policy = mutableStatus.value.policy
+        val key = current.requestKey
+        var reachable = true
+        if (!current.requestHeldByLicensing && policy?.api != null && key != null) {
+            val operation = revision
+            val request = clinicServerRequest(policy, key)
+            reachable = request != null
+            synchronized(lock) {
+                if (request != null && operation == revision) { runCatching { current.receive(request) }; publish() }
+            }
+        }
+        val pending = mutableStatus.value.pendingRequest
+        if (pending != null && pending.request != pendingBefore?.request) onNewRequest()
+        if (reachable) reportSelection()
     }
 
 
@@ -201,15 +273,17 @@ class ClinicSponsorshipManager internal constructor(
     /**
      * Agree on the preview: redeems [code]. [reviewed] is the policy the patient saw; its version
      * goes with the redeem so a policy changed since the preview answers `policy_changed` (S5).
+     * [choice] is what they chose to send in answer to [request].
      * Throws [ClinicAlreadyConnectedException] while a membership exists (S9).
      */
-    suspend fun enroll(code: String, reviewed: ClinicPolicy? = null) {
+    suspend fun enroll(code: String, reviewed: ClinicPolicy? = null, request: ClinicDataRequest? = null,
+        choice: ClinicDataChoice? = null) {
         synchronized(lock) {
             recoverStorage()
             check(!disconnectPending)
             val current = checkNotNull(session)
             if (current.refreshToken != null) throw ClinicAlreadyConnectedException(current.clinicName)
-            current.beginEnrollment(code, reviewed?.policyVersion)
+            current.beginEnrollment(code, reviewed?.policyVersion, request, choice)
             ++revision
             publish()
         }
@@ -229,7 +303,7 @@ class ClinicSponsorshipManager internal constructor(
             synchronized(lock) {
                 check(pending.third == revision) { "enrollment_cancelled" }
                 session?.accept(reply.grant, pending.first.enrollmentSecret, reply.clinicName,
-                    pending.first.enrollmentSecret, reply.policy)
+                    pending.first.enrollmentSecret, reply.policy, reply.request)
                 publish()
             }
         } catch (error: Exception) {
@@ -263,13 +337,15 @@ class ClinicSponsorshipManager internal constructor(
             val token = current.refreshToken ?: return
             Triple(token, current.installationID, revision)
         }
+        val pendingBefore = mutableStatus.value.pendingRequest
         try {
             val reply = checkNotNull(client).refresh(pending.first, pending.second)
             synchronized(lock) {
                 if (pending.third != revision) return
-                session?.accept(reply.grant, null, reply.clinicName, policyToken = reply.policy)
+                session?.accept(reply.grant, null, reply.clinicName, policyToken = reply.policy, request = reply.request)
                 publish()
             }
+            exchangeRequests(pendingBefore)
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
             synchronized(lock) {
@@ -316,6 +392,7 @@ class ClinicSponsorshipManager internal constructor(
             val current = session ?: return
             val credential = listOfNotNull(current.refreshToken, current.pendingEnrollment?.enrollmentSecret).distinct() to current.installationID
             ++revision
+            reportJob?.cancel()
             try { current.disconnect() }
             catch (error: Exception) { disconnectPending = true; publish(); throw error }
             publish()

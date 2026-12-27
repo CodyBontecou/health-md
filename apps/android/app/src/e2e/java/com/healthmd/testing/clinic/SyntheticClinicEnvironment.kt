@@ -13,6 +13,9 @@ import com.healthmd.data.clinicsync.ClinicSyncExportResult
 import com.healthmd.data.clinicsync.ClinicSyncPushTransport
 import com.healthmd.data.clinicsync.ClinicSyncWakeService
 import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.domain.billing.ClinicDataRequest
+import com.healthmd.domain.billing.ClinicRequestKey
+import com.healthmd.domain.billing.ClinicSelectionReport
 import com.healthmd.domain.model.ExportHistoryEntry
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
@@ -31,8 +34,6 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.delay
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -65,18 +66,31 @@ class SyntheticClinicEnvironment @Inject constructor(
         set(value) { preferences.edit().putBoolean("exportFails", value).commit() }
     /**
      * How many times the clinic changed its policy (QA op `policy`): each change raises
-     * `policyVersion` and adds Weight, as a clinic admin saving a new policy would.
+     * `policyVersion` and moves requests to the clinic's own server ([API]).
      */
     var policyRevision: Int
         get() = preferences.getInt("policyRevision", 0)
         set(value) { preferences.edit().putInt("policyRevision", value).commit() }
+    /** The clinic asks this patient for more, stops asking for workouts and suggests 08:00 (QA op `request`). */
+    var asksForMore: Boolean
+        get() = preferences.getBoolean("asksForMore", false)
+        set(value) { preferences.edit().putBoolean("asksForMore", value).commit() }
+    /** The clinic's own server does not answer (QA op `network&mode=clinic-offline`). */
+    var clinicServerOffline: Boolean
+        get() = preferences.getBoolean("clinicServerOffline", false)
+        set(value) { preferences.edit().putBoolean("clinicServerOffline", value).commit() }
+    /** The last selection the clinic received, for the QA status line. */
+    var lastSelection: String?
+        get() = preferences.getString("lastSelection", null)
+        set(value) { preferences.edit().putString("lastSelection", value).commit() }
     private var scenario: String
         get() = preferences.getString("scenario", SyntheticClinicCodes.EDITABLE).orEmpty()
         set(value) { preferences.edit().putString("scenario", value).commit() }
 
     fun resetFlags() {
         offline = false; denyRefresh = false; exportFails = false; policyRevision = 0
-        preferences.edit().remove("offlineCodeFailed").commit()
+        asksForMore = false; clinicServerOffline = false; lastSelection = null
+        preferences.edit().remove("offlineCodeFailed").remove("serverDownFailed").commit()
     }
 
     override val configuration = ClinicLicensingConfiguration(BASE_URL, ISSUER, "healthmd-clinic-access",
@@ -90,7 +104,8 @@ class SyntheticClinicEnvironment @Inject constructor(
                 SyntheticClinicCodes.EXPIRED, null -> throw ClinicLicensingException(true, "invitation_unavailable")
                 SyntheticClinicCodes.UNREACHABLE -> throw ClinicLicensingException(false)
                 SyntheticClinicCodes.NO_POLICY -> ClinicPreviewReply(CLINIC_NAME, System.currentTimeMillis() + DAY)
-                else -> ClinicPreviewReply(CLINIC_NAME, System.currentTimeMillis() + DAY, policy(kind), "intake.clinic.example")
+                else -> ClinicPreviewReply(CLINIC_NAME, System.currentTimeMillis() + DAY, policy(kind), "intake.clinic.example",
+                    licensingRequest(kind))
             }
         }
 
@@ -124,6 +139,26 @@ class SyntheticClinicEnvironment @Inject constructor(
         }
 
         override suspend fun disconnect(token: String, installationID: String) {}
+
+        override suspend fun select(token: String, installationID: String, selection: ClinicSelectionReport) = received(selection)
+
+        override suspend fun clinicRequest(api: String, key: String): ClinicDataRequest {
+            if (offline || clinicServerOffline || api != API) throw ClinicLicensingException(false)
+            // The first read of an e2eserverdown code fails, so a test sees "Can't read what it asks for".
+            if (key == ClinicRequestKey.derive(SyntheticClinicCodes.code(SyntheticClinicCodes.SERVER_DOWN)) &&
+                !preferences.getBoolean("serverDownFailed", false)) {
+                preferences.edit().putBoolean("serverDownFailed", true).commit()
+                throw ClinicLicensingException(false)
+            }
+            return request(SyntheticClinicCodes.SERVER)
+        }
+
+        override suspend fun report(selection: ClinicSelectionReport, api: String, key: String) = received(selection)
+
+        private fun received(selection: ClinicSelectionReport) {
+            if (offline || clinicServerOffline) throw ClinicLicensingException(false)
+            lastSelection = "revision ${selection.requestRevision}, ${selection.types.size} on, ${selection.declined.size} off, ${selection.sendAt}"
+        }
     }
 
     override val push = object : ClinicSyncPushTransport {
@@ -169,24 +204,34 @@ class SyntheticClinicEnvironment @Inject constructor(
             put("endpoint", ENDPOINT); put("issuedAtMilliseconds", issued); put("expiresAtMilliseconds", issued + 7 * DAY)
         }
         return ClinicLicensingReply(sign("v1", claims.toString()), CLINIC_NAME, "e2e-membership",
-            policy = if (kind == SyntheticClinicCodes.NO_POLICY) null else policy(kind))
+            policy = if (kind == SyntheticClinicCodes.NO_POLICY) null else policy(kind), request = licensingRequest(kind))
     }
 
-    private fun version(kind: String) = (if (kind == SyntheticClinicCodes.LOCKED) 2 else 1) + policyRevision
+    private fun usesClinicServer(kind: String) =
+        policyRevision > 0 || kind == SyntheticClinicCodes.SERVER || kind == SyntheticClinicCodes.SERVER_DOWN
+
+    private fun licensingRequest(kind: String): ClinicDataRequest? =
+        if (kind == SyntheticClinicCodes.NO_POLICY || usesClinicServer(kind)) null else request(kind)
+
+    private fun request(kind: String): ClinicDataRequest {
+        if (kind == SyntheticClinicCodes.PRIVATE)
+            return ClinicDataRequest(1, listOf("steps", "menstrual_flow", "mindful_minutes", "electrocardiograms"), "07:00")
+        val base = listOf("sleep_total", "heart_rate_avg", "android.hrv_rmssd", "steps")
+        return if (asksForMore) ClinicDataRequest(2, base + listOf("blood_pressure_systolic", "blood_pressure_diastolic", "walking_heart_rate"), "08:00")
+        else ClinicDataRequest(1, base + "workouts", "07:00")
+    }
+
+    private fun version(@Suppress("UNUSED_PARAMETER") kind: String) = 1 + policyRevision
 
     private fun policy(kind: String): String {
-        val locked = kind == SyntheticClinicCodes.LOCKED
         val claims = buildJsonObject {
             put("issuer", ISSUER); put("audience", "healthmd-clinic-policy")
             put("clinicID", CLINIC_ID); put("destinationID", "primary"); put("policyVersion", version(kind))
-            put("data", buildJsonArray {
-                (listOf("sleep", "heart_rate", "heart_rate_variability", "steps", "workouts") +
-                    if (policyRevision > 0) listOf("body_mass") else emptyList()).forEach { add(JsonPrimitive(it)) }
-            })
-            put("sendAt", "07:00"); put("patientMayChange", !locked); put("refreshRequests", !locked); put("locale", "en")
+            put("refreshRequests", true)
+            if (usesClinicServer(kind)) put("api", API)
             if (kind == SyntheticClinicCodes.RETURN_LINK) put("returnURL", RETURN_URL)
         }
-        return sign("p1", claims.toString())
+        return sign("p2", claims.toString())
     }
 
     private fun sign(version: String, json: String): String {
@@ -215,6 +260,7 @@ class SyntheticClinicEnvironment @Inject constructor(
         const val CLINIC_NAME = "Example Clinic"
         const val CLINIC_ID = "example-clinic"
         const val ENDPOINT = "https://intake.clinic.example/healthmd"
+        const val API = "https://api.clinic.example/healthmd/"
         const val RETURN_URL = "https://portal.clinic.example/patients"
         const val BASE_URL = "https://licensing.e2e.healthmd.example/"
         const val ISSUER = "https://licensing.e2e.healthmd.example"
@@ -229,7 +275,12 @@ class SyntheticClinicEnvironment @Inject constructor(
 /** Synthetic invitation codes: `<scenario>_000…` (40 characters, the contract's code grammar). */
 object SyntheticClinicCodes {
     const val EDITABLE = "e2eeditable"
-    const val LOCKED = "e2elocked"
+    /** Asks for private types, and one no Android phone has. */
+    const val PRIVATE = "e2eprivate"
+    /** The request is on the clinic's own server. */
+    const val SERVER = "e2eserver"
+    /** Same, and that server fails the first read. */
+    const val SERVER_DOWN = "e2eserverdown"
     const val OFFLINE = "e2eoffline"
     const val USED = "e2eused"
     const val EXPIRED = "e2eexpired"
@@ -237,7 +288,7 @@ object SyntheticClinicCodes {
     const val NO_POLICY = "e2enopolicy"
     /** Editable policy with a `returnURL` back to the clinic. */
     const val RETURN_LINK = "e2ereturn"
-    private val ALL = listOf(EDITABLE, LOCKED, OFFLINE, USED, EXPIRED, UNREACHABLE, NO_POLICY, RETURN_LINK)
+    private val ALL = listOf(EDITABLE, PRIVATE, SERVER, SERVER_DOWN, OFFLINE, USED, EXPIRED, UNREACHABLE, NO_POLICY, RETURN_LINK)
 
     fun code(kind: String): String = (kind + "_").padEnd(40, '0')
     fun kind(code: String): String? = ALL.firstOrNull { code.startsWith(it + "_") }

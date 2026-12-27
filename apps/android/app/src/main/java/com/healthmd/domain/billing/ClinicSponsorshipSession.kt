@@ -18,18 +18,23 @@ data class ClinicSponsorshipRecord(
     val uploadAuthorization: String? = null,
     val pendingEnrollment: ClinicPendingEnrollment? = null,
     val highestObservedMilliseconds: Long = 0,
-    /** Signed `p1` clinic policy; applied only while it matches the verified grant. */
+    /** Signed `p2` clinic policy; applied only while it matches the verified grant. */
     val policyToken: String? = null,
-    /** Types the patient turned off; honoured only while the policy lets the patient change them. */
+    /** Retired by contract revision 3 and never read; kept so an earlier test build's record decodes. */
     val patientDisabledTypes: List<String> = emptyList(),
-    /** The patient's own send time (`HH:MM`), same rule. */
     val patientSendAt: String? = null,
-    /**
-     * Retired: an earlier test build had a separate "Refresh in the background" switch. Allowing
-     * refresh requests now means background sends on Android, so this is never read. Kept so
-     * records written by that build still decode (unknown keys are rejected).
-     */
     val backgroundRefresh: Boolean = false,
+    /** The clinic's current request, and the last one the patient answered. */
+    val request: ClinicDataRequest? = null,
+    val answeredRequest: ClinicDataRequest? = null,
+    /** What the patient chose to send, and the clinic, destination and endpoint it belongs to. */
+    val choice: ClinicDataChoice? = null,
+    val choiceTarget: List<String>? = null,
+    /** Reads the request and reports the selection on the clinic's own server ([ClinicRequestKey]). */
+    val requestKey: String? = null,
+    /** Licensing answered with a request, so it also takes the selection. */
+    val requestHeldByLicensing: Boolean = false,
+    val selectionReportPending: Boolean = false,
     /** The managed clinic export profile; kept past disconnect so it can still be removed. */
     val managedProfileId: String? = null,
     /** Set when the clinic ended access (refresh denied); cleared when the patient dismisses it. */
@@ -70,6 +75,9 @@ data class ClinicPendingEnrollment(
     val enrollmentSecret: String,
     /** The `policyVersion` the patient reviewed; sent with every redeem of this enrollment (S5). */
     val expectedPolicyVersion: Int? = null,
+    /** The request the patient reviewed and what they chose; applied when the redeem completes. */
+    val agreedRequest: ClinicDataRequest? = null,
+    val agreedChoice: ClinicDataChoice? = null,
 )
 
 /** Joining a second clinic while a member of one (fix spec S9): "Leave <clinic> first". */
@@ -89,6 +97,8 @@ class ClinicSponsorshipSession(
     private val storage: ClinicSponsorshipStorage,
     private val verifier: ClinicGrantVerifier,
     private val policyVerifier: ClinicPolicyVerifier? = null,
+    /** Off in builds without clinic access, which store a policy but keep the v1 rules. */
+    private val dailyConnection: Boolean = true,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val json = Json { ignoreUnknownKeys = false }
@@ -111,19 +121,56 @@ class ClinicSponsorshipSession(
         return grant?.let { policyVerifier?.verify(token, it) }
     }
 
-    /** The patient's choices; only meaningful through [ClinicManagedChoices.effectiveTypes]. */
-    val choices: ClinicManagedChoices
-        get() = ClinicManagedChoices(record.patientDisabledTypes.mapNotNull(ClinicDataType::fromWire).toSet(),
-            record.patientSendAt)
+    val request: ClinicDataRequest? get() = record.request
+    /** What the patient chose; null before they choose, or after the clinic's destination changed. */
+    val choice: ClinicDataChoice? get() = record.choice
+    val pendingRequest: ClinicPendingRequest?
+        get() = ClinicPendingRequest.of(record.request, record.answeredRequest, record.choice)
+    val requestKey: String? get() = record.requestKey
+    val requestHeldByLicensing: Boolean get() = record.requestHeldByLicensing
 
-    /** Turns types off or moves the time; allowed only when the policy lets the patient change them. */
-    fun setChoices(choices: ClinicManagedChoices) {
-        val policy = requireNotNull(policy()) { "policy_unavailable" }
-        require(policy.patientMayChange)
-        require(choices.disabled.all { it in policy.data } && policy.data.any { it !in choices.disabled })
-        require(choices.sendAt == null || ClinicPolicy.SEND_AT.matches(choices.sendAt))
-        replace(record.copy(patientDisabledTypes = policy.data.filter { it in choices.disabled }.map { it.wireValue },
-            patientSendAt = choices.sendAt))
+    /** The selection the clinic has not received yet. */
+    val unreportedSelection: ClinicSelectionReport?
+        get() = if (!record.selectionReportPending) null
+            else record.answeredRequest?.let { answered -> record.choice?.let { ClinicSelectionReport.of(it, answered) } }
+
+    /** The clinic's current request, read from its own server. True when it needs the patient. */
+    fun receive(request: ClinicDataRequest): Boolean {
+        if (record.refreshToken == null || request == record.request) return false
+        replace(record.follow(request))
+        return pendingRequest != null
+    }
+
+    /**
+     * Everything already approved keeps sending. Types the clinic stopped asking for stop now; new
+     * ones and a new time wait for the patient. A request that leaves nothing to decide is answered.
+     */
+    private fun ClinicSponsorshipRecord.follow(request: ClinicDataRequest): ClinicSponsorshipRecord {
+        val current = choice ?: return copy(request = request)
+        val next = current.following(request)
+        val settled = answeredRequest != request && ClinicPendingRequest.of(request, answeredRequest, next) == null
+        return copy(request = request, choice = next, answeredRequest = if (settled) request else answeredRequest,
+            selectionReportPending = selectionReportPending || settled || next != current)
+    }
+
+    /**
+     * The patient's choice of types and time. [answering]: the request they just decided on; every
+     * type in it that is off is turned off. Without it (an edit), types still waiting stay waiting.
+     */
+    fun choose(types: Set<String>, sendAt: String, answering: ClinicDataRequest? = null) {
+        requireNotNull(record.refreshToken) { "sponsorship_inactive" }
+        val waiting = if (answering == null) pendingRequest?.newTypes.orEmpty().toSet() else emptySet()
+        val next = record.copy(
+            choice = ClinicDataChoice.answer(types, sendAt, answering ?: record.request, waiting, record.choice),
+            selectionReportPending = true,
+            answeredRequest = answering ?: record.answeredRequest)
+        // Settles an answered request, and applies a newer one that arrived meanwhile.
+        replace(record.request?.let { next.follow(it) } ?: next)
+    }
+
+    /** The clinic has [report]. A choice changed meanwhile stays unreported. */
+    fun markReported(report: ClinicSelectionReport) {
+        if (unreportedSelection == report) replace(record.copy(selectionReportPending = false))
     }
 
     fun setManagedProfileId(id: String?) {
@@ -139,19 +186,19 @@ class ClinicSponsorshipSession(
 
     val policyIssued: Boolean get() = record.policyIssued
 
-    fun beginEnrollment(code: String, expectedPolicyVersion: Int? = null): ClinicPendingEnrollment {
+    fun beginEnrollment(code: String, expectedPolicyVersion: Int? = null, agreedRequest: ClinicDataRequest? = null,
+        agreedChoice: ClinicDataChoice? = null): ClinicPendingEnrollment {
         require(code.matches(Regex("[A-Za-z0-9_-]{32,128}")))
         // One clinic at a time: never redeem a second invitation over a membership (S9).
         if (record.refreshToken != null) throw ClinicAlreadyConnectedException(record.clinicName)
-        record.pendingEnrollment?.let {
-            require(it.invitationCode == code)
-            if (expectedPolicyVersion == null || it.expectedPolicyVersion == expectedPolicyVersion) return it
-            return it.copy(expectedPolicyVersion = expectedPolicyVersion).also { updated -> replace(record.copy(pendingEnrollment = updated)) }
-        }
-        val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val pending = ClinicPendingEnrollment(code, Base64.getUrlEncoder().withoutPadding().encodeToString(bytes),
-            expectedPolicyVersion)
-        replace(record.copy(pendingEnrollment = pending))
+        val saved = record.pendingEnrollment
+        require(saved == null || saved.invitationCode == code)
+        val secret = saved?.enrollmentSecret ?: ByteArray(32).also { SecureRandom().nextBytes(it) }
+            .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
+        // Agreeing again (a policy or choice reviewed again) replaces what the saved enrollment expects.
+        val pending = ClinicPendingEnrollment(code, secret, expectedPolicyVersion ?: saved?.expectedPolicyVersion,
+            agreedRequest ?: saved?.agreedRequest, agreedChoice ?: saved?.agreedChoice)
+        if (pending != saved) replace(record.copy(pendingEnrollment = pending))
         return pending
     }
 
@@ -185,6 +232,7 @@ class ClinicSponsorshipSession(
         clinicName: String,
         completingEnrollmentSecret: String? = null,
         policyToken: String? = null,
+        request: ClinicDataRequest? = null,
     ) {
         require(completingEnrollmentSecret == null || record.pendingEnrollment?.enrollmentSecret == completingEnrollmentSecret)
         require(clinicName.length in 1..120 && clinicName.none { it.code < 32 })
@@ -199,12 +247,23 @@ class ClinicSponsorshipSession(
         // Same clinic, destination, policy version, endpoint and policy content (digest, S5).
         val sameBinding = old != null && binding(old) == binding(verified, policy)
         val retainedConsent = record.consentBinding.takeIf { sameBinding }
-        val retainedChoices = sameBinding
-        replace(record.copy(grantToken = grantToken, refreshToken = credential,
+        // The choice belongs to one clinic, destination and endpoint: another starts from nothing.
+        val target = listOf(verified.clinicID, verified.destinationID,
+            requireNotNull(ClinicExportAuthorization.canonicalClinicEndpoint(verified.endpoint)))
+        val enrollment = record.pendingEnrollment.takeIf { completingEnrollmentSecret != null }
+        val base = when {
+            enrollment != null -> record.copy(request = enrollment.agreedRequest, answeredRequest = enrollment.agreedRequest,
+                choice = enrollment.agreedChoice, selectionReportPending = enrollment.agreedChoice != null,
+                requestKey = ClinicRequestKey.derive(enrollment.invitationCode), requestHeldByLicensing = false)
+            record.choiceTarget != target -> record.copy(answeredRequest = null, choice = null,
+                selectionReportPending = false)
+            else -> record
+        }.copy(choiceTarget = target,
+            requestHeldByLicensing = request != null || (policyToken == null && record.requestHeldByLicensing))
+            .let { next -> request?.let { next.follow(it) } ?: next }
+        replace(base.copy(grantToken = grantToken, refreshToken = credential,
             clinicName = clinicName, consentBinding = retainedConsent, policyToken = policy,
-            patientDisabledTypes = if (retainedChoices) record.patientDisabledTypes else emptyList(),
-            patientSendAt = if (retainedChoices) record.patientSendAt else null,
-            backgroundRefresh = false, ended = null, grace = null,
+            patientDisabledTypes = emptyList(), patientSendAt = null, backgroundRefresh = false, ended = null, grace = null,
             policyIssued = record.policyIssued || policyToken != null,
             pendingEnrollment = if (completingEnrollmentSecret != null) null else record.pendingEnrollment,
             uploadAuthorization = record.uploadAuthorization.takeIf { old != null && binding(old) == binding(verified) }))
@@ -223,11 +282,18 @@ class ClinicSponsorshipSession(
         replace(record.copy(consentBinding = binding))
     }
 
+    /** A revision-2 clinic gets data only under a verified policy and a choice of at least one type. */
+    private fun choiceAllowsSending(grant: ClinicExportGrant): Boolean =
+        !dailyConnection || !record.policyIssued || (policy(grant) != null && !record.choice?.types.isNullOrEmpty())
+
+    /** Consent bound to the current grant and policy, whatever is chosen. */
+    fun sharingAuthorized(): Boolean = grant()?.let { record.consentBinding == binding(it) } == true
+
     fun authorize(endpoint: String): ClinicExportDecision {
         val grant = grant()
         return ClinicExportAuthorization.decide(false, grant,
             ClinicExportRequest(true, grant?.clinicID, grant?.destinationID, grant?.policyVersion, endpoint,
-                grant != null && record.consentBinding == binding(grant)), now())
+                grant != null && record.consentBinding == binding(grant) && choiceAllowsSending(grant)), now())
     }
 
     fun setUploadAuthorization(value: String) {

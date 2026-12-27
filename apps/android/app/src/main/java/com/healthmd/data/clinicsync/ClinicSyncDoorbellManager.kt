@@ -47,6 +47,8 @@ interface ClinicSyncNotifier {
     fun postResult(result: ClinicSyncExportResult, clinicName: String?)
     /** The clinic ended access (refresh denied). */
     fun postEnded(clinicName: String) {}
+    /** The clinic asks for more or for another time; nothing changes until the patient decides. */
+    fun postNewRequest() {}
 }
 
 /** Runs [ClinicSyncDoorbellManager.runBackgroundSync] from WorkManager (Android-only background refresh). */

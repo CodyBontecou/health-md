@@ -41,11 +41,8 @@ class ClinicPolicyVerifierTest {
             assertEquals(id, expected.getValue("clinicID").jsonPrimitive.content, actual.clinicID)
             assertEquals(id, expected.getValue("destinationID").jsonPrimitive.content, actual.destinationID)
             assertEquals(id, expected.getValue("policyVersion").jsonPrimitive.int, actual.policyVersion)
-            assertEquals(id, expected.getValue("data").jsonArray.map { it.jsonPrimitive.content }, actual.data.map { it.wireValue })
-            assertEquals(id, expected.getValue("sendAt").jsonPrimitive.content, actual.sendAt)
-            assertEquals(id, expected.getValue("patientMayChange").jsonPrimitive.boolean, actual.patientMayChange)
             assertEquals(id, expected.getValue("refreshRequests").jsonPrimitive.boolean, actual.refreshRequests)
-            assertEquals(id, expected.getValue("locale").jsonPrimitive.content, actual.locale)
+            assertEquals(id, expected["api"]?.jsonPrimitive?.content, actual.api)
             assertEquals(id, expected["returnURL"]?.jsonPrimitive?.content, actual.returnURL)
         }
     }
@@ -64,24 +61,18 @@ class ClinicPolicyVerifierTest {
         }
     }
 
+    /** The phone's catalog and the contract's `data-types.json` name the same types, groups apart. */
     @Test
-    fun patientChoicesOnlyRemoveTypesAndOnlyWhenAllowed() {
-        val editable = ClinicPolicy("c", "d", 1, listOf(ClinicDataType.SLEEP, ClinicDataType.STEPS), "07:00", true, true, "en")
-        val choices = ClinicManagedChoices(setOf(ClinicDataType.STEPS, ClinicDataType.BODY_MASS), "06:30")
-        assertEquals(listOf(ClinicDataType.SLEEP), choices.effectiveTypes(editable))
-        assertEquals("06:30", choices.effectiveSendAt(editable))
-        val locked = editable.copy(patientMayChange = false)
-        assertEquals(editable.data, choices.effectiveTypes(locked))
-        assertEquals("07:00", choices.effectiveSendAt(locked))
-    }
-
-    @Test
-    fun dataTypesMapToTheContractsAndroidMetrics() {
-        assertEquals(setOf("hrv"), ClinicPolicyMetrics.metricIds(ClinicDataType.HEART_RATE_VARIABILITY))
-        assertEquals(setOf("weight"), ClinicPolicyMetrics.metricIds(ClinicDataType.BODY_MASS))
-        assertEquals(setOf("workouts"), ClinicPolicyMetrics.metricIds(ClinicDataType.WORKOUTS))
-        assertEquals(setOf("avg_hr", "min_hr", "max_hr", "resting_hr"), ClinicPolicyMetrics.metricIds(ClinicDataType.HEART_RATE))
-        val known = com.healthmd.domain.model.HealthMetrics.allMetrics.map { it.id }.toSet()
-        ClinicDataType.entries.forEach { type -> assert(known.containsAll(ClinicPolicyMetrics.metricIds(type))) { type.name } }
+    fun theCatalogIsTheContractsAndroidTypes() {
+        val contract = Json.parseToJsonElement(
+            generateSequence(File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
+                .map { File(it, "packages/contracts/clinic-sponsorship/v1/data-types.json") }.first { it.isFile }.readText()).jsonObject
+        fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.contentOrNull
+        val phone = contract.getValue("types").jsonArray.map { it.jsonObject }.filter { it.text("android") != null }
+        assertEquals(phone.associate { it.text("id") to it.text("android") }, ClinicDataCatalog.metrics.mapValues { it.value.id })
+        val private = contract.getValue("groups").jsonArray.map { it.jsonObject }
+            .filter { it.getValue("private").jsonPrimitive.boolean }.map { it.text("id") }
+        assertEquals(phone.filter { it.text("group") in private }.map { it.text("id") }.toSet(),
+            ClinicDataCatalog.ids.filter(ClinicDataCatalog::isPrivate).toSet())
     }
 }

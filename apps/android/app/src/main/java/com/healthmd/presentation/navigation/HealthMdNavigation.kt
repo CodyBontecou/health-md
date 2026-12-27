@@ -155,14 +155,14 @@ fun HealthMdNavigation(
 
     val navController = rememberNavController()
     // The clinic-managed automation is edited only on the clinic's page ("Managed by <clinic>"):
-    // the signed policy decides what it sends and the grant decides where, so no general editor
+    // the patient's clinic choice decides what it sends and the grant decides where, so no general editor
     // (detail, composer, pages, schedule, export profiles) may change its endpoint or contents.
     val isClinicManaged: (String?) -> Boolean = { id ->
         BuildConfig.CLINIC_ACCESS_ENABLED && id != null && id == clinicStatus.managedProfileId
     }
     val clinicManagedGuard: @Composable (String?, @Composable () -> Unit) -> Unit = { id, content ->
         if (isClinicManaged(id)) {
-            com.healthmd.presentation.clinic.ClinicManagedScreen(
+            com.healthmd.presentation.clinic.ClinicChoicesScreen(
                 onBack = { navController.popBackStack() }, viewModel = clinicAccessViewModel)
         } else content()
     }
@@ -211,6 +211,18 @@ fun HealthMdNavigation(
     // Existing users with a pre-onboarding folder still skip setup, but later folder updates
     // cannot eject a new user from an active onboarding flow.
     val shouldSkipOnboarding = requireNotNull(initialShouldSkipOnboarding)
+
+    // Set up from a clinic link: the same app, showing only the clinic. Someone who used Health.md
+    // before keeps the full app, and the link opens over it (below).
+    val clinicFocused by clinicAccessViewModel.focused.collectAsStateWithLifecycle()
+    var dismissedClinicLink by rememberSaveable { mutableStateOf(0L) }
+    val setUpDone = shouldSkipOnboarding || hasCompletedOnboarding == true
+    if (BuildConfig.CLINIC_ACCESS_ENABLED && !setUpDone &&
+        (clinicFocused || (clinicJoinRequest?.first ?: 0L) > dismissedClinicLink)) {
+        com.healthmd.presentation.clinic.ClinicFocusedRoot(clinicAccessViewModel, clinicFocused, clinicJoinRequest,
+            clinicSyncRequestId, onNotJoined = { dismissedClinicLink = clinicJoinRequest?.first ?: 0L })
+        return
+    }
     LaunchedEffect(sharedSetupCoordinator) {
         sharedSetupCoordinator.imports.filterNotNull().collect {
             // A StateFlow resumes a suspended collector undispatched on the publisher's
@@ -321,8 +333,8 @@ fun HealthMdNavigation(
     val gapBackfillViewModel: ArchiveViewModel = hiltViewModel()
     var handledGapBackfillRequestId by rememberSaveable { mutableStateOf(0L) }
     var handledClinicRequests by rememberSaveable { mutableStateOf(listOf(0L, 0L, 0L)) }
-    LaunchedEffect(clinicJoinRequest, clinicSyncRequestId, clinicAccessRequestId, shouldSkipOnboarding) {
-        if (!BuildConfig.CLINIC_ACCESS_ENABLED || !shouldSkipOnboarding) return@LaunchedEffect
+    LaunchedEffect(clinicJoinRequest, clinicSyncRequestId, clinicAccessRequestId, setUpDone) {
+        if (!BuildConfig.CLINIC_ACCESS_ENABLED || !setUpDone) return@LaunchedEffect
         val (join, sync, access) = handledClinicRequests
         val route = when {
             clinicJoinRequest != null && clinicJoinRequest.first > join -> SubRoutes.clinicJoin(clinicJoinRequest.second)
@@ -654,7 +666,7 @@ fun HealthMdNavigation(
                 com.healthmd.presentation.clinic.ClinicJoinScreen(onDone = { navController.popBackStack() })
             }
             composable(SubRoutes.CLINIC_MANAGED) {
-                com.healthmd.presentation.clinic.ClinicManagedScreen(
+                com.healthmd.presentation.clinic.ClinicChoicesScreen(
                     onBack = { navController.popBackStack() }, viewModel = clinicAccessViewModel)
             }
             composable(SubRoutes.CLINIC_SYNC) {

@@ -1,6 +1,6 @@
 package com.healthmd.presentation.clinic
 
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,9 +14,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -29,7 +32,9 @@ import com.healthmd.presentation.common.SubScreen
 import com.healthmd.presentation.theme.GeistSpacing
 import com.healthmd.presentation.theme.GeistType
 import com.healthmd.presentation.theme.LocalGeistColors
-import com.healthmd.testing.TestMode
+import com.healthmd.domain.billing.ClinicDataCatalog
+import com.healthmd.presentation.diagnostics.ToolRow
+import com.healthmd.presentation.i18n.localizedDisplayName
 import java.time.LocalTime
 
 /**
@@ -43,11 +48,14 @@ fun ClinicJoinScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = LocalGeistColors.current
-    val permissionContract = remember { androidx.health.connect.client.PermissionController.createRequestPermissionResultContract() }
-    val permissionLauncher = rememberLauncherForActivityResult(permissionContract) { viewModel.permissionsHandled() }
+    val askPermissions = rememberClinicPermissionRequest(viewModel::permissionsHandled)
+    // "Choose what to send" is a page over the review; Back returns to the review.
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val picking = choosing && state is ClinicJoinState.Review
+    BackHandler(enabled = picking) { choosing = false }
     val back: (() -> Unit)? = when (state) {
         is ClinicJoinState.Joined, ClinicJoinState.Opening -> null
-        else -> onDone
+        else -> if (picking) { { choosing = false } } else onDone
     }
     SubScreen(
         title = stringResource(R.string.clinic_connection_join_title),
@@ -63,20 +71,32 @@ fun ClinicJoinScreen(
                 Text(stringResource(R.string.clinic_connection_opening_body), style = GeistType.copy14, color = colors.secondary,
                     modifier = Modifier.padding(top = GeistSpacing.space2))
             }
-            is ClinicJoinState.Review -> Review(current, onAgree = viewModel::agree, onNotNow = onDone)
+            is ClinicJoinState.Review -> if (picking) ClinicPage("clinic.join.choose") {
+                ClinicHeadline(stringResource(R.string.clinic_connection_choose_title), eyebrow = current.preview.clinicName,
+                    body = stringResource(R.string.clinic_connection_choose_body, current.preview.clinicName))
+                ClinicTypePicker(current.types, current.preview.request?.types.orEmpty().toSet()) { viewModel.choose(it, current.sendAt) }
+                ClinicDeliveryRows(current.sendAt, current.preview.endpointHost) { viewModel.choose(current.types, it) }
+                PrimaryButton(stringResource(R.string.clinic_connection_done), onClick = { choosing = false },
+                    modifier = Modifier.padding(top = GeistSpacing.space8).testTag("clinic.primary"))
+            } else Review(current, onChoose = { choosing = true }, onChange = { viewModel.choose(it, current.sendAt) },
+                onAgree = viewModel::agree, onNotNow = onDone)
+            is ClinicJoinState.RequestUnavailable -> ClinicStatusPage("clinic.join.requestUnavailable", ClinicIcon.OFFLINE, ClinicTone.WARN,
+                stringResource(R.string.clinic_connection_request_unavailable_title, current.clinicName),
+                stringResource(R.string.clinic_connection_request_unavailable_body),
+                primary = stringResource(R.string.clinic_connection_try_again) to viewModel::load,
+                secondary = stringResource(R.string.clinic_connection_not_now) to onDone)
             is ClinicJoinState.Permission -> ClinicPage("clinic.join.permission") {
-                ClinicHeadline(
-                    pluralStringResource(R.plurals.clinic_connection_permission_title, current.types.size, current.types.size),
+                ClinicHeadline(stringResource(R.string.clinic_connection_permission_title),
                     body = stringResource(R.string.clinic_connection_permission_body))
-                ClinicGroup(null, stringResource(R.string.clinic_connection_permission_footer), current.types.map { type ->
-                    { shape -> ClinicValueRow(shape, stringResource(type.label()), null, "clinic.permission.${type.wireValue}") }
+                val groups = current.types.groupingBy { ClinicDataCatalog.metrics.getValue(it).category }.eachCount()
+                ClinicGroup(null, stringResource(R.string.clinic_connection_permission_footer), groups.map { (category, count) ->
+                    { shape -> ClinicValueRow(shape, category.localizedDisplayName(),
+                        pluralStringResource(R.plurals.clinic_connection_types_count, count, count),
+                        "clinic.permission.${category.name.lowercase()}") }
                 })
-                PrimaryButton(stringResource(R.string.clinic_connection_permission_continue), onClick = {
-                    // Test mode never touches Health Connect: its scenario already decides the grant.
-                    if (TestMode.isActive) viewModel.permissionsHandled()
-                    else runCatching { permissionLauncher.launch(viewModel.requestedPermissions()) }
-                        .onFailure { viewModel.permissionsHandled() }
-                }, modifier = Modifier.padding(top = GeistSpacing.space8).testTag("clinic.primary"))
+                PrimaryButton(stringResource(R.string.clinic_connection_permission_continue),
+                    onClick = { askPermissions(viewModel.requestedPermissions()) },
+                    modifier = Modifier.padding(top = GeistSpacing.space8).testTag("clinic.primary"))
             }
             is ClinicJoinState.Joined -> {
                 val uriHandler = LocalUriHandler.current
@@ -133,32 +153,58 @@ fun ClinicPendingPage(onRetry: () -> Unit, busy: Boolean = false) {
         primary = stringResource(R.string.clinic_connection_try_again) to onRetry, busy = busy)
 }
 
+/** Types listed by name on the review; the rest are one tap away in the picker. */
+private const val LISTED_TYPES = 8
+
 @Composable
-private fun Review(state: ClinicJoinState.Review, onAgree: () -> Unit, onNotNow: () -> Unit) {
+private fun Review(state: ClinicJoinState.Review, onChoose: () -> Unit, onChange: (Set<String>) -> Unit, onAgree: () -> Unit,
+    onNotNow: () -> Unit) {
     val preview = state.preview
     val policy = requireNotNull(preview.policy)
+    val requested = preview.request?.types.orEmpty()
+    val asked = ClinicDataCatalog.available(requested)
+    val private = asked.filter(ClinicDataCatalog::isPrivate)
+    val name = preview.clinicName
     val colors = LocalGeistColors.current
     ClinicPage("clinic.join.review") {
-        ClinicHeadline(stringResource(R.string.clinic_connection_review_title, preview.clinicName), eyebrow = preview.clinicName)
+        ClinicHeadline(stringResource(R.string.clinic_connection_review_title, name), eyebrow = name,
+            body = stringResource(R.string.clinic_connection_review_body, name))
         if (state.changed) {
-            ClinicBanner(stringResource(R.string.clinic_connection_policy_changed, preview.clinicName), ClinicTone.WARN,
+            ClinicBanner(stringResource(R.string.clinic_connection_policy_changed, name), ClinicTone.WARN,
                 Modifier.testTag("clinic.review.changed"))
         }
-        ClinicGroup(stringResource(R.string.clinic_connection_review_group, preview.clinicName),
-            stringResource(R.string.clinic_connection_review_footer), listOf(
-                { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_data), typeList(policy.data), "clinic.row.data") },
-                { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_when),
-                    stringResource(R.string.clinic_connection_when_value, localTime(policy.sendAt)), "clinic.row.when") },
-                { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_sent_to),
-                    preview.endpointHost ?: stringResource(R.string.clinic_connection_review_host_unknown, preview.clinicName),
-                    "clinic.row.sentTo", mono = preview.endpointHost != null) },
-                { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_cost),
-                    stringResource(R.string.clinic_connection_cost_value, preview.clinicName), "clinic.row.cost") },
-            ))
-        Text(stringResource(R.string.clinic_connection_review_consent, preview.clinicName), style = GeistType.copy14,
+        val unavailable = requested.size - asked.size
+        ClinicGroup(stringResource(R.string.clinic_connection_access_what_sent),
+            if (unavailable > 0) pluralStringResource(R.plurals.clinic_connection_unavailable, unavailable, unavailable) else null,
+            (ClinicDataCatalog.ids.filter { it in state.types && it !in private }.take(LISTED_TYPES)
+                .map<String, @Composable (Shape) -> Unit> { type -> { shape ->
+                    ClinicValueRow(shape, clinicTypeName(type), null, "clinic.review.type.$type")
+                } }) + { shape ->
+                    ToolRow(shape, stringResource(R.string.clinic_connection_choose_title), subtitle = clinicTypesSummary(state.types),
+                        onClick = onChoose, enabled = !state.joining, modifier = Modifier.testTag("clinic.review.choose"))
+                })
+        if (private.isNotEmpty()) ClinicGroup(stringResource(R.string.clinic_connection_more_private),
+            stringResource(R.string.clinic_connection_private_footer), private.map { type ->
+                { shape -> ClinicTypeSwitch(shape, type, state.types, stringResource(R.string.clinic_connection_asked_for), onChange) }
+            })
+        // The clinic's server learns the choices; named when it is not where the data goes.
+        val choicesHost = policy.api?.let(::endpointHost)?.takeIf { it != preview.endpointHost }
+        ClinicGroup(null, stringResource(R.string.clinic_connection_review_learns, name), listOfNotNull(
+            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_when),
+                stringResource(R.string.clinic_connection_when_value, localTime(state.sendAt)), "clinic.row.when") },
+            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_sent_to),
+                preview.endpointHost ?: stringResource(R.string.clinic_connection_review_host_unknown, name),
+                "clinic.row.sentTo", mono = preview.endpointHost != null) },
+            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_cost),
+                stringResource(R.string.clinic_connection_cost_value, name), "clinic.row.cost") },
+            choicesHost?.let { { shape: Shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_choices_to), it,
+                "clinic.row.choicesTo", mono = true) } },
+        ))
+        Text(stringResource(R.string.clinic_connection_review_consent, name), style = GeistType.copy14,
             color = colors.secondary, modifier = Modifier.padding(top = GeistSpacing.space6, start = GeistSpacing.space4,
                 end = GeistSpacing.space4).testTag("clinic.consent"))
         PrimaryButton(stringResource(R.string.clinic_connection_review_agree), onClick = onAgree, isLoading = state.joining,
+            enabled = state.types.isNotEmpty(),
             modifier = Modifier.padding(top = GeistSpacing.space6).testTag("clinic.primary"))
         Box(Modifier.fillMaxWidth().padding(top = GeistSpacing.space2), contentAlignment = Alignment.Center) {
             androidx.compose.material3.TextButton(onClick = onNotNow, enabled = !state.joining,

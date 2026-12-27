@@ -4,29 +4,15 @@
     <string name="clinic_connection_opening_title">Abrindo seu convite</string>
     <string name="clinic_connection_opening_body">Verificando seu convite…</string>
     <string name="clinic_connection_review_title">Enviar seus dados de saúde à %1$s todos os dias</string>
-    <string name="clinic_connection_review_group">O que a %1$s recebe</string>
-    <string name="clinic_connection_row_data">Dados</string>
     <string name="clinic_connection_row_when">Quando</string>
     <string name="clinic_connection_row_sent_to">Para</string>
     <string name="clinic_connection_review_host_unknown">Servidor de %1$s</string>
     <string name="clinic_connection_row_cost">Custo para você</string>
     <string name="clinic_connection_cost_value">Grátis, pago pela %1$s</string>
-    <string name="clinic_connection_when_value">Toda manhã às %1$s</string>
-    <string name="clinic_connection_review_footer">Nada mais do Health Connect é enviado: nenhum outro dado, nota ou localização.</string>
-    <string name="clinic_connection_review_consent">Ao concordar, você consente que a %1$s receba estes dados de saúde (LGPD). Você pode retirar o consentimento a qualquer momento em Acesso da clínica. O que já foi enviado fica com a %1$s.</string>
-    <string name="clinic_connection_review_agree">Concordar e continuar</string>
+    <string name="clinic_connection_when_value">Todos os dias às %1$s</string>
+    <string name="clinic_connection_review_consent">Ao concordar, você consente que a %1$s receba estes dados de saúde (LGPD). Você pode mudar ou parar a qualquer momento em Acesso da clínica. O que já foi enviado fica com a %1$s.</string>
+    <string name="clinic_connection_review_agree">Concordar e enviar estes</string>
     <string name="clinic_connection_not_now">Agora não</string>
-    <string name="clinic_connection_type_sleep">Sono</string>
-    <string name="clinic_connection_type_heart_rate">Frequência cardíaca</string>
-    <string name="clinic_connection_type_hrv">Variabilidade da frequência cardíaca</string>
-    <string name="clinic_connection_type_steps">Passos</string>
-    <string name="clinic_connection_type_workouts">Treinos</string>
-    <string name="clinic_connection_type_body_mass">Peso</string>
-    <plurals name="clinic_connection_permission_title">
-        <item quantity="one">Permita que o Health.md leia %1$d tipo</item>
-        <item quantity="many">Permita que o Health.md leia estes %1$d tipos</item>
-        <item quantity="other">Permita que o Health.md leia estes %1$d tipos</item>
-    </plurals>
     <string name="clinic_connection_permission_body">O Health Connect pergunta em seguida. Ative estes e deixe o resto desativado.</string>
     <string name="clinic_connection_permission_footer">O Health.md só lê estes dados. Ele nunca grava no Health Connect.</string>
     <string name="clinic_connection_permission_continue">Continuar no Health Connect</string>
@@ -84,20 +70,11 @@
     <string name="clinic_connection_see_plans">Ver planos</string>
     <string name="clinic_connection_review_code">Revisar convite</string>
     <string name="clinic_connection_managed_locked_eyebrow">Gerenciado pela %1$s</string>
-    <string name="clinic_connection_managed_editable_eyebrow">Sugerido pela %1$s</string>
-    <string name="clinic_connection_managed_title">Exportação diária para a %1$s</string>
-    <string name="clinic_connection_managed_locked_banner">A %1$s define estes itens. Para mudar o que é enviado, fale com a clínica.</string>
-    <string name="clinic_connection_managed_editable_banner">A %1$s sugeriu estes itens. Você pode mudá-los.</string>
-    <string name="clinic_connection_managed_set_by">Definido pela %1$s</string>
-    <string name="clinic_connection_row_format">Formato</string>
     <plurals name="clinic_connection_types_count">
         <item quantity="one">%1$d tipo</item>
         <item quantity="many">%1$d tipos</item>
         <item quantity="other">%1$d tipos</item>
     </plurals>
-    <string name="clinic_connection_managed_own_exports">Suas próprias exportações, como seu cofre do Obsidian, continuam separadas e suas.</string>
-    <string name="clinic_connection_managed_see_what">Ver exatamente o que é enviado</string>
-    <string name="clinic_connection_managed_data_footer">Desativar um tipo significa que a %1$s não vai vê-lo. Pelo menos um tipo continua ativo.</string>
     <string name="clinic_connection_managed_delivery">Entrega</string>
     <string name="clinic_connection_sync_sending_title">Enviando seus dados mais recentes</string>
     <string name="clinic_connection_sync_sending_body">Enviando ontem e hoje…</string>
@@ -122,4 +99,69 @@
     <string name="clinic_connection_policy_changed">A %1$s mudou o que pede. Revise de novo antes de concordar.</string>
     <string name="clinic_connection_refresh_not_allowed">Esta clínica não usa pedidos de atualização.</string>
     <string name="clinic_connection_notify_public_body">Abra o Health.md para ver os detalhes.</string>
+    <string name="clinic_connection_agree">Concordar</string>
+    <string name="clinic_connection_review_body">Você escolhe o que enviar. A %1$s pediu estes para começar.</string>
+    <string name="clinic_connection_review_learns">A %1$s vê quais tipos você envia e quais desativou, e se seu celular está conectado. O Health.md nunca sabe seu nome.</string>
+    <string name="clinic_connection_row_choices_to">Suas escolhas vão para</string>
+    <string name="clinic_connection_permission_title">Permita que o Health.md leia o que você escolheu</string>
+    <string name="clinic_connection_choose_title">Escolher o que enviar</string>
+    <string name="clinic_connection_choose_body">Você pode enviar mais ou menos do que a %1$s pediu.</string>
+    <string name="clinic_connection_choices_body">As mudanças valem a partir do próximo envio. A %1$s vê quais tipos você envia e quais desativou.</string>
+    <string name="clinic_connection_asked_for">Pedido</string>
+    <string name="clinic_connection_only_asked">Só o que foi pedido</string>
+    <string name="clinic_connection_everything">Tudo, menos os privados</string>
+    <string name="clinic_connection_select_none">Desmarcar tudo</string>
+    <string name="clinic_connection_no_match">Nenhum tipo corresponde a essa busca.</string>
+    <string name="clinic_connection_more_private">Mais privados</string>
+    <string name="clinic_connection_private_footer">Estes ficam desativados até você ativá-los.</string>
+    <string name="clinic_connection_group_count">%1$d de %2$d</string>
+    <string name="clinic_connection_groups_more">%1$s e mais %2$d</string>
+    <string name="clinic_connection_nothing_on">Nada ativado</string>
+    <string name="clinic_connection_nothing_sent">Nada está ativado, então nada é enviado à %1$s.</string>
+    <string name="clinic_connection_no_data">A %1$s não está recebendo seus dados. O Health.md não encontrou nenhum dos dados que você escolheu desde %2$s. Verifique se o Health Connect permite que o Health.md os leia.</string>
+    <string name="clinic_connection_allow_access">Permitir acesso</string>
+    <string name="clinic_connection_new_request">Novo pedido da %1$s</string>
+    <string name="clinic_connection_new_request_time">Outro horário. Nada muda até você decidir.</string>
+    <string name="clinic_connection_request_time_title">A %1$s pede outro horário</string>
+    <string name="clinic_connection_request_body">Nada muda até você aprovar. Desative o que não quiser enviar.</string>
+    <string name="clinic_connection_request_time">Enviar às %1$s</string>
+    <string name="clinic_connection_request_time_now">Agora às %1$s</string>
+    <string name="clinic_connection_request_approve">Aprovar</string>
+    <string name="clinic_connection_request_keep">Manter o que envio agora</string>
+    <string name="clinic_connection_request_later">Decidir depois</string>
+    <string name="clinic_connection_request_unavailable_title">Não foi possível ler o que a %1$s pede agora</string>
+    <string name="clinic_connection_request_unavailable_body">Verifique sua conexão e tente de novo. Nada foi compartilhado.</string>
+    <string name="clinic_connection_use_for_myself">Usar o Health.md para mim</string>
+    <string name="clinic_connection_use_for_myself_footer">Abre o app completo, que salva seus dados de saúde nos seus próprios arquivos.</string>
+    <string name="clinic_connection_notify_new_request">Há um novo pedido de dados. Nada muda até você decidir.</string>
+    <plurals name="clinic_connection_types_on">
+        <item quantity="one">%1$d tipo ativado</item>
+        <item quantity="many">%1$d tipos ativados</item>
+        <item quantity="other">%1$d tipos ativados</item>
+    </plurals>
+    <plurals name="clinic_connection_types_summary">
+        <item quantity="one">%1$d tipo: %2$s</item>
+        <item quantity="many">%1$d tipos: %2$s</item>
+        <item quantity="other">%1$d tipos: %2$s</item>
+    </plurals>
+    <plurals name="clinic_connection_unavailable">
+        <item quantity="one">%1$d tipo pedido não está disponível neste celular.</item>
+        <item quantity="many">%1$d tipos pedidos não estão disponíveis neste celular.</item>
+        <item quantity="other">%1$d tipos pedidos não estão disponíveis neste celular.</item>
+    </plurals>
+    <plurals name="clinic_connection_new_request_types">
+        <item quantity="one">Mais %1$d tipo. Nada muda até você decidir.</item>
+        <item quantity="many">Mais %1$d tipos. Nada muda até você decidir.</item>
+        <item quantity="other">Mais %1$d tipos. Nada muda até você decidir.</item>
+    </plurals>
+    <plurals name="clinic_connection_request_title">
+        <item quantity="one">A %1$s pede mais %2$d tipo</item>
+        <item quantity="many">A %1$s pede mais %2$d tipos</item>
+        <item quantity="other">A %1$s pede mais %2$d tipos</item>
+    </plurals>
+    <plurals name="clinic_connection_request_footer">
+        <item quantity="one">Você já envia %1$d tipo. A %2$s vê quais tipos você envia e quais desativou. Você pode mudar isso a qualquer momento.</item>
+        <item quantity="many">Você já envia %1$d tipos. A %2$s vê quais tipos você envia e quais desativou. Você pode mudar isso a qualquer momento.</item>
+        <item quantity="other">Você já envia %1$d tipos. A %2$s vê quais tipos você envia e quais desativou. Você pode mudar isso a qualquer momento.</item>
+    </plurals>
 </resources>
