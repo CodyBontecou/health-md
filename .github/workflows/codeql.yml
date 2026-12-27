@@ -14,6 +14,8 @@
 #
 # A failed scheduled run opens (or comments on) one open `ci-nightly` issue titled
 # "CodeQL nightly is failing", as nightly.yml does; the next green run closes it.
+# codeql-retry.yml re-runs a scheduled/manual run whose only failures were jobs GitHub
+# found no hosted runner for (macOS arm64 capacity), at most twice.
 
 name: CodeQL
 
