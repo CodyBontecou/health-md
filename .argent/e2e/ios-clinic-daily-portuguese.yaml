@@ -22,7 +22,7 @@ steps:
   - await: { visible: { id: clinic.join.review, text: Enviar seus dados de saúde para Example Clinic todos os dias }, timeout: 10000 }
   - assert: { visible: { text: O que Example Clinic recebe } }
   - assert: { visible: { id: clinic.join.review.row.2, text: 'Para, intake.clinic.example' } }
-  - assert: { visible: { id: clinic.join.review.row.3, text: { matches: 'Grátis, pago por Example Clinic' } } }
+  - assert: { visible: { id: clinic.join.review.row.3, text: { matches: 'Grátis para enviar à Example Clinic' } } }
   - assert: { visible: { id: clinic.join.review.consent, text: { matches: '^Ao concordar, você consente' } } }
 
   - echo: Agree, Apple Health, joined. Expect pt-BR on every step
@@ -36,9 +36,9 @@ steps:
 
   - echo: Clinic access in pt-BR. Expect status and choices translated
   - tap: { id: glass.tab.settings }
-  - await: { visible: { id: glass.settings.plan, text: { matches: 'Acesso de Example Clinic · grátis para você' } }, timeout: 8000 }
+  - await: { visible: { id: glass.settings.plan, text: { matches: 'Desbloquear Health.md' } }, timeout: 8000 }
   - tap: { id: glass.settings.clinic }
-  - await: { visible: { id: clinic.access.status.2, text: 'Acesso, Pago por Example Clinic' }, timeout: 8000 }
+  - await: { visible: { id: clinic.access.status.2, text: 'Custo para você, Grátis para enviar à Example Clinic' }, timeout: 8000 }
   - assert: { visible: { id: clinic.sharing.toggle, text: Compartilhar com Example Clinic } }
   - assert: { visible: { id: clinic.refresh.toggle, text: { matches: '^Permitir pedidos de atualização' } } }
 
@@ -52,6 +52,6 @@ steps:
   - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
   - tap: { id: glass.settings.clinic }
   - await: { visible: { id: clinic.access.ended, text: Example Clinic encerrou seu acesso }, timeout: 10000 }
-  - assert: { visible: { id: clinic.access.grace, text: { matches: '^O acesso grátis de Example Clinic termina em ' } } }
-  - assert: { visible: { text: { matches: 'Seu plano, Pago por Example Clinic' } } }
+  - assert: { visible: { id: clinic.access.grace, text: { matches: '^Sua conexão com a Example Clinic termina em ' } } }
+  - assert: { visible: { text: { matches: 'Seu plano, Grátis' } } }
   - assert: { visible: { id: clinic.access.seePlans, text: Ver planos } }

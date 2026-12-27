@@ -1,6 +1,324 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Free for sending to %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مجاني للإرسال إلى %@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-এ পাঠানো বিনামূল্যে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos für das Senden an %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis para enviar a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratuit pour l’envoi à %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ को भेजना मुफ़्त है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis per l’invio a %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@への送信は無料"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ үшін жіберу тегін"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@(으)로 보내기는 무료"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis voor verzenden naar %@"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ਨੂੰ ਭੇਜਣਾ ਮੁਫ਼ਤ ਹੈ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grátis para enviar à %@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratuit pentru trimiterea către %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка в клинику (%@) бесплатна"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилання до клініки (%@) безкоштовне"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送给%@免费"
+          }
+        }
+      }
+    },
+    "Your connection with %@ ends on %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ينتهي اتصالك بـ %1$@ في %2$@"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@-এর সাথে আপনার সংযোগ %2$@ তারিখে শেষ হবে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Verbindung mit %1$@ endet am %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu conexión con %1$@ termina el %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre connexion avec %1$@ prend fin le %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ के साथ आपका कनेक्शन %2$@ को खत्म होगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua connessione con %1$@ termina il %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@との接続は%2$@に終了します"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ байланысыңыз %2$@ күні аяқталады"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 연결이 %2$@에 종료됩니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je verbinding met %1$@ eindigt op %2$@"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ਨਾਲ ਤੁਹਾਡਾ ਕਨੈਕਸ਼ਨ %2$@ ਨੂੰ ਖ਼ਤਮ ਹੋਵੇਗਾ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conexão com a %1$@ termina em %2$@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexiunea ta cu %1$@ se încheie pe %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Связь с клиникой (%1$@) завершится %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зв’язок із клінікою (%1$@) завершиться %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你与%1$@的连接将于%2$@结束"
+          }
+        }
+      }
+    },
+    "Nothing more is sent to %@. What %@ already has stays with them." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لن يُرسل أي شيء آخر إلى %1$@. ما سبق إرساله إلى %2$@ يبقى محفوظًا هناك."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@-এ আর কিছুই পাঠানো হবে না। %2$@-এর কাছে যা আগে থেকে আছে, তা তাদের কাছেই থাকবে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An %1$@ wird nichts mehr gesendet. Was %2$@ bereits hat, bleibt dort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se envía nada más a %1$@. Lo que %2$@ ya tiene lo conserva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus rien n’est envoyé à %1$@. Les données déjà reçues par %2$@ y restent."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ को अब और कुछ नहीं भेजा जाएगा। जो डेटा %2$@ के पास पहले से है, वह उन्हीं के पास रहेगा।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A %1$@ non viene più inviato nulla. Ciò che %2$@ ha già ricevuto resta lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@へはこれ以上送信されません。%2$@がすでに受け取ったデータはそのまま残ります。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ мекемесіне енді ештеңе жіберілмейді. %2$@ алып қойған деректер онда қалады."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@(으)로 더 이상 전송되지 않습니다. %2$@에서 이미 받은 데이터는 병원에 남습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er wordt niets meer naar %1$@ verstuurd. Wat %2$@ al heeft, blijft daar."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ਨੂੰ ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ। ਜੋ %2$@ ਕੋਲ ਪਹਿਲਾਂ ਤੋਂ ਹੈ, ਉਹ ਉਹਨਾਂ ਕੋਲ ਹੀ ਰਹੇਗਾ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada mais é enviado à %1$@. O que %2$@ já tem fica com a clínica."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu se mai trimite nimic către %1$@. Ce are deja %2$@ rămâne acolo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В клинику (%1$@) больше ничего не отправляется. Уже полученные данные останутся у клиники (%2$@)."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "До клініки (%1$@) більше нічого не надсилається. Уже отримані дані залишаться в клініці (%2$@)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会再向%1$@发送任何内容。%2$@已收到的数据仍由其保留。"
+          }
+        }
+      }
+    },
     "Anonymous setup counts help improve Health.md. Turn off in Settings." : {
       "comment" : "App milestones (anonymous setup counts). Machine-drafted translations; review before release.",
       "localizations" : {
@@ -444192,27 +444510,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"访问权限"}}
       }
     },
-    "Access from %@ · free for you" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"وصول من %@ · مجاني لك"}},
-        "bn": {"stringUnit":{"state":"translated","value":"%@-এর অ্যাক্সেস · আপনার জন্য বিনামূল্যে"}},
-        "de": {"stringUnit":{"state":"translated","value":"Zugang durch %@ · kostenlos für dich"}},
-        "es": {"stringUnit":{"state":"translated","value":"Acceso de %@ · gratis para ti"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Accès offert par %@ · gratuit pour vous"}},
-        "hi": {"stringUnit":{"state":"translated","value":"%@ से एक्सेस · आपके लिए मुफ़्त"}},
-        "it": {"stringUnit":{"state":"translated","value":"Lo offre %@ · gratis per te"}},
-        "ja": {"stringUnit":{"state":"translated","value":"%@によるアクセス · あなたは無料"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Қолжетімділікті берген: %@ · сізге тегін"}},
-        "ko": {"stringUnit":{"state":"translated","value":"%@ 제공 이용 권한 · 본인 무료"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Toegang via %@ · gratis voor jou"}},
-        "pa": {"stringUnit":{"state":"translated","value":"%@ ਵੱਲੋਂ ਪਹੁੰਚ · ਤੁਹਾਡੇ ਲਈ ਮੁਫ਼ਤ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Acesso de %@ · grátis para você"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Acces de la %@ · gratuit pentru tine"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Доступ: %@ · бесплатно для вас"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Доступ: %@ · безкоштовно для вас"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@提供访问 · 你免费使用"}}
-      }
-    },
     "Agree" : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"موافقة"}},
@@ -444822,27 +445119,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"免费"}}
       }
     },
-    "Free, paid by %@" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"مجاني، مدفوع من %@"}},
-        "bn": {"stringUnit":{"state":"translated","value":"বিনামূল্যে, %@ পরিশোধ করেছে"}},
-        "de": {"stringUnit":{"state":"translated","value":"Kostenlos, bezahlt durch %@"}},
-        "es": {"stringUnit":{"state":"translated","value":"Gratis, pagado por %@"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Gratuit, payé par %@"}},
-        "hi": {"stringUnit":{"state":"translated","value":"मुफ़्त, भुगतान %@ द्वारा"}},
-        "it": {"stringUnit":{"state":"translated","value":"Gratis, lo paga %@"}},
-        "ja": {"stringUnit":{"state":"translated","value":"無料（%@が支払い）"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Тегін, төлеуші: %@"}},
-        "ko": {"stringUnit":{"state":"translated","value":"무료, %@에서 결제"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Gratis, betaald door %@"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਮੁਫ਼ਤ, ਭੁਗਤਾਨ %@ ਵੱਲੋਂ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Grátis, pago por %@"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Gratuit, plătit de %@"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Бесплатно, оплачивает %@"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Безкоштовно, оплачує %@"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"免费，由%@支付"}}
-      }
-    },
     "Health.md couldn’t reach %@ to finish. Your invitation is saved: you don’t need a new one." : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"تعذر على Health.md الوصول إلى %@ لإتمام العملية. دعوتك محفوظة: لا تحتاج إلى دعوة جديدة."}},
@@ -445137,27 +445413,6 @@
         "zh-Hans": {"stringUnit":{"state":"translated","value":"不会发送 Apple Health 中的其他任何内容：没有其他数据、备忘或位置。"}}
       }
     },
-    "Nothing more is sent, and the free access from %@ ends. What %@ already has stays with them." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"لن يُرسل أي شيء آخر، وينتهي الوصول المجاني المقدم من %1$@. ما سبق إرساله إلى %2$@ يبقى محفوظًا هناك."}},
-        "bn": {"stringUnit":{"state":"translated","value":"আর কিছুই পাঠানো হবে না, এবং %1$@-এর দেওয়া বিনামূল্যের অ্যাক্সেস শেষ হবে। %2$@-এর কাছে যা আগে থেকে আছে, তা তাদের কাছেই থাকবে।"}},
-        "de": {"stringUnit":{"state":"translated","value":"Es wird nichts mehr gesendet, und der kostenlose Zugang durch %1$@ endet. Was %2$@ bereits hat, bleibt dort."}},
-        "es": {"stringUnit":{"state":"translated","value":"No se envía nada más y termina el acceso gratuito de %1$@. Lo que %2$@ ya tiene lo conserva."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Plus rien n’est envoyé et l’accès gratuit offert par %1$@ prend fin. Les données déjà reçues par %2$@ y restent."}},
-        "hi": {"stringUnit":{"state":"translated","value":"अब और कुछ नहीं भेजा जाएगा, और %1$@ से मिला मुफ़्त एक्सेस खत्म हो जाएगा। जो डेटा %2$@ के पास पहले से है, वह उन्हीं के पास रहेगा।"}},
-        "it": {"stringUnit":{"state":"translated","value":"Non viene più inviato nulla e termina l’accesso gratuito che %1$@ ti offriva. Ciò che %2$@ ha già ricevuto resta lì."}},
-        "ja": {"stringUnit":{"state":"translated","value":"これ以上は送信されず、%1$@による無料アクセスも終了します。%2$@がすでに受け取ったデータはそのまま残ります。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Енді ештеңе жіберілмейді, %1$@ берген тегін қолжетімділік аяқталады. %2$@ алып қойған деректер онда қалады."}},
-        "ko": {"stringUnit":{"state":"translated","value":"더 이상 전송되지 않으며 %1$@에서 제공한 무료 이용 권한이 종료됩니다. %2$@에서 이미 받은 데이터는 병원에 남습니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Er wordt niets meer verstuurd en de gratis toegang via %1$@ stopt. Wat %2$@ al heeft, blijft daar."}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਹੋਰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ, ਅਤੇ %1$@ ਵੱਲੋਂ ਮਿਲੀ ਮੁਫ਼ਤ ਪਹੁੰਚ ਖ਼ਤਮ ਹੋ ਜਾਵੇਗੀ। ਜੋ %2$@ ਕੋਲ ਪਹਿਲਾਂ ਤੋਂ ਹੈ, ਉਹ ਉਹਨਾਂ ਕੋਲ ਹੀ ਰਹੇਗਾ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais é enviado, e o acesso grátis de %1$@ termina. O que %2$@ já tem fica com a clínica."}},
-        "ro": {"stringUnit":{"state":"translated","value":"Nu se mai trimite nimic, iar accesul gratuit oferit de %1$@ se încheie. Ce are deja %2$@ rămâne acolo."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Отправка прекратится, а бесплатный доступ (%1$@) закончится. Уже полученные данные останутся у клиники (%2$@)."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Надсилання припиниться, а безкоштовний доступ (%1$@) завершиться. Уже отримані дані залишаться в клініці (%2$@)."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会再发送任何内容，%1$@提供的免费访问也将结束。%2$@已收到的数据仍由其保留。"}}
-      }
-    },
     "Nothing more is sent. %@ sees that you left on %@." : {
       "localizations" : {
         "ar": {"stringUnit":{"state":"translated","value":"لن يُرسل أي شيء آخر. سيظهر لدى %1$@ أنك غادرت في %2$@."}},
@@ -445219,27 +445474,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Открываем приглашение"}},
         "uk": {"stringUnit":{"state":"translated","value":"Відкриваємо запрошення"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"正在打开邀请"}}
-      }
-    },
-    "Paid by %@" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"مدفوع من %@"}},
-        "bn": {"stringUnit":{"state":"translated","value":"%@ পরিশোধ করেছে"}},
-        "de": {"stringUnit":{"state":"translated","value":"Bezahlt durch %@"}},
-        "es": {"stringUnit":{"state":"translated","value":"Pagado por %@"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Payé par %@"}},
-        "hi": {"stringUnit":{"state":"translated","value":"%@ द्वारा भुगतान किया गया"}},
-        "it": {"stringUnit":{"state":"translated","value":"Lo paga %@"}},
-        "ja": {"stringUnit":{"state":"translated","value":"%@が支払い"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Төлеуші: %@"}},
-        "ko": {"stringUnit":{"state":"translated","value":"%@에서 결제"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Betaald door %@"}},
-        "pa": {"stringUnit":{"state":"translated","value":"%@ ਵੱਲੋਂ ਭੁਗਤਾਨ ਕੀਤਾ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Pago por %@"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Plătit de %@"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Оплачивает: %@"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Оплачує: %@"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"由%@支付"}}
       }
     },
     "Saving your choice securely…" : {
@@ -446242,48 +446476,6 @@
         "ru": {"stringUnit":{"state":"translated","value":"Вернуться: %@"}},
         "uk": {"stringUnit":{"state":"translated","value":"Повернутися: %@"}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"返回 %@"}}
-      }
-    },
-    "Free access from %@ ends %@" : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"ينتهي الوصول المجاني المقدَّم من %1$@ في %2$@"}},
-        "bn": {"stringUnit":{"state":"translated","value":"%1$@-এর বিনামূল্যে অ্যাক্সেস শেষ হবে %2$@"}},
-        "de": {"stringUnit":{"state":"translated","value":"Kostenloser Zugang durch %1$@ endet am %2$@"}},
-        "es": {"stringUnit":{"state":"translated","value":"El acceso gratuito de %1$@ termina el %2$@"}},
-        "fr": {"stringUnit":{"state":"translated","value":"L’accès gratuit offert par %1$@ se termine le %2$@"}},
-        "hi": {"stringUnit":{"state":"translated","value":"%1$@ की ओर से मुफ़्त पहुँच %2$@ को खत्म होगी"}},
-        "it": {"stringUnit":{"state":"translated","value":"L’accesso gratuito offerto da %1$@ termina il %2$@"}},
-        "ja": {"stringUnit":{"state":"translated","value":"%1$@ による無料アクセスは %2$@ に終了します"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Тегін қолжетімділік (%1$@) аяқталады: %2$@"}},
-        "ko": {"stringUnit":{"state":"translated","value":"%1$@ 무료 이용이 %2$@에 종료됩니다"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Gratis toegang van %1$@ eindigt op %2$@"}},
-        "pa": {"stringUnit":{"state":"translated","value":"%1$@ ਵੱਲੋਂ ਮੁਫ਼ਤ ਪਹੁੰਚ %2$@ ਨੂੰ ਖ਼ਤਮ ਹੋਵੇਗੀ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"O acesso grátis de %1$@ termina em %2$@"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Accesul gratuit oferit de %1$@ se încheie pe %2$@"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Бесплатный доступ (%1$@) заканчивается %2$@"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Безкоштовний доступ (%1$@) закінчується %2$@"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"%1$@ 提供的免费使用将于 %2$@ 结束"}}
-      }
-    },
-    "Nothing more is sent. Your free access ends %@." : {
-      "localizations" : {
-        "ar": {"stringUnit":{"state":"translated","value":"لن يُرسَل أي شيء بعد الآن. ينتهي وصولك المجاني في %@."}},
-        "bn": {"stringUnit":{"state":"translated","value":"আর কিছু পাঠানো হবে না। আপনার বিনামূল্যে অ্যাক্সেস শেষ হবে %@।"}},
-        "de": {"stringUnit":{"state":"translated","value":"Es wird nichts mehr gesendet. Dein kostenloser Zugang endet am %@."}},
-        "es": {"stringUnit":{"state":"translated","value":"Ya no se envía nada. Tu acceso gratuito termina el %@."}},
-        "fr": {"stringUnit":{"state":"translated","value":"Plus rien n’est envoyé. Votre accès gratuit se termine le %@."}},
-        "hi": {"stringUnit":{"state":"translated","value":"अब कुछ नहीं भेजा जाएगा। आपकी मुफ़्त पहुँच %@ को खत्म होगी।"}},
-        "it": {"stringUnit":{"state":"translated","value":"Non viene inviato più nulla. Il tuo accesso gratuito termina il %@."}},
-        "ja": {"stringUnit":{"state":"translated","value":"今後は何も送信されません。無料アクセスは %@ に終了します。"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Бұдан әрі ештеңе жіберілмейді. Тегін қолжетімділік аяқталады: %@."}},
-        "ko": {"stringUnit":{"state":"translated","value":"더 이상 전송되지 않습니다. 무료 이용은 %@에 종료됩니다."}},
-        "nl": {"stringUnit":{"state":"translated","value":"Er wordt niets meer verstuurd. Je gratis toegang eindigt op %@."}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਹੁਣ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਵੇਗਾ। ਤੁਹਾਡੀ ਮੁਫ਼ਤ ਪਹੁੰਚ %@ ਨੂੰ ਖ਼ਤਮ ਹੋਵੇਗੀ।"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Nada mais é enviado. Seu acesso grátis termina em %@."}},
-        "ro": {"stringUnit":{"state":"translated","value":"Nu se mai trimite nimic. Accesul tău gratuit se încheie pe %@."}},
-        "ru": {"stringUnit":{"state":"translated","value":"Больше ничего не отправляется. Бесплатный доступ заканчивается %@."}},
-        "uk": {"stringUnit":{"state":"translated","value":"Більше нічого не надсилається. Безкоштовний доступ закінчується %@."}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"不会再发送任何数据。你的免费使用将于 %@ 结束。"}}
       }
     },
     "Leave %@ first" : {

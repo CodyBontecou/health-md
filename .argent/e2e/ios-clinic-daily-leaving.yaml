@@ -1,7 +1,7 @@
 # ios-clinic-daily-leaving: leaving a clinic (states: disconnect confirmation, Keep, disconnected
-# with no grace, sponsorship ended by the clinic: sending stops and the managed profile is removed,
-# 14-day grace "Free access from <clinic> ends <date>" on Clinic access and the plan card,
-# local data kept; a refresh request tapped after leaving sends nothing (S2)).
+# with no notice, sponsorship ended by the clinic: sending stops and the managed profile is removed,
+# 14-day wording-only notice "Your connection with <clinic> ends on <date>" on Clinic access while
+# the plan stays the patient's own (owner decision 2026-12-27), local data kept; a refresh request tapped after leaving sends nothing (S2)).
 # packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
 #
 # Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. Each launch
@@ -45,7 +45,7 @@ steps:
   - await: { visible: { id: glass.automation.card }, timeout: 8000 }
   - assert: { hidden: { id: glass.automation.clinicCard } }
 
-  - echo: The clinic ends its sponsorship. Expect the ended notice, managed export removed, free plan
+  - echo: The clinic ends its sponsorship. Expect the ended notice, managed export removed, the patient's own (free) plan
   - launch:
       ios:
         app: com.codybontecou.obsidianhealth
@@ -55,18 +55,18 @@ steps:
   - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
   - tap: { id: glass.settings.clinic }
   - await: { visible: { id: clinic.access.ended, text: Example Clinic ended your access }, timeout: 10000 }
-  # sponsorship_inactive: 14 days of clinic-paid access from when the phone learned it.
-  - assert: { visible: { id: clinic.access.grace, text: { matches: '^Free access from Example Clinic ends ' } } }
-  - assert: { visible: { text: { matches: 'Your plan, Paid by Example Clinic' } } }
+  # sponsorship_inactive: a 14-day wording-only notice; it is not paid access.
+  - assert: { visible: { id: clinic.access.grace, text: { matches: '^Your connection with Example Clinic ends on ' } } }
+  - assert: { visible: { text: { matches: 'Your plan, Free' } } }
   - assert: { visible: { text: { matches: 'Your data, Still on this phone' } } }
   - assert: { visible: { id: clinic.access.seePlans } }
   - tap: { id: clinic.access.done }
   - await: { hidden: { id: clinic.access.ended }, timeout: 8000 }
-  - echo: The notice is closed; the grace stays on Clinic access and the plan card
+  - echo: The ended notice is closed; the connection-ends notice stays on Clinic access, the plan card shows the own plan
   - await: { visible: { id: clinic-invitation-code }, timeout: 8000 }
   - assert: { visible: { id: clinic.access.grace } }
   - tap: { id: BackButton }
-  - await: { visible: { id: glass.settings.plan, text: { matches: 'Free access from Example Clinic ends ' } }, timeout: 8000 }
+  - await: { visible: { id: glass.settings.plan, text: { matches: 'Unlock Health.md' } }, timeout: 8000 }
   - tap: { id: glass.tab.automations }
   - await: { visible: { id: glass.automation.card }, timeout: 8000 }
   - assert: { hidden: { id: glass.automation.clinicCard } }

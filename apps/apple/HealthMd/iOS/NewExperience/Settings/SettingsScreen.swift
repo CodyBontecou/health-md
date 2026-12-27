@@ -522,14 +522,7 @@ struct SettingsScreen: View {
 
     /// SettingsGlass: "[Your plan] · restore or manage". iPadSettingsG shows the plan alone.
     private var planSubtitle: String {
-        if !purchaseManager.isUnlocked, showsClinicAccess, clinicSponsorship.status.active,
-           let clinic = clinicSponsorship.status.clinicName {
-            return String(localized: "Access from \(clinic) · free for you")
-        }
-        if !purchaseManager.isUnlocked, showsClinicAccess, let clinic = clinicSponsorship.status.graceClinicName,
-           let end = clinicSponsorship.status.graceEndsAt {
-            return ClinicCopy.graceEnds(clinic: clinic, end: end)
-        }
+        // A clinic sponsorship is not a plan: it pays only for sending to the clinic.
         guard purchaseManager.isUnlocked else { return String(localized: "Unlock Health.md") }
         return usesTwoPanes
             ? purchaseManager.activePlanTitle

@@ -112,7 +112,8 @@ print("Clinic session consent, restart, rollback and disconnection passed")
     var calls = 0
     var secret: String?
     init(storage: RecoveryStorage, token: String) { self.storage = storage; self.token = token }
-    func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
+    func redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply {
         let record = try JSONDecoder().decode(ClinicSponsorshipRecord.self, from: Data(storage.value.utf8))
         precondition(record.pendingEnrollment?.enrollmentSecret == enrollmentSecret)
         precondition(record.pendingEnrollment?.invitationCode == code)
@@ -162,7 +163,8 @@ print("Native manager recovers lost response and failed commit across restart wi
     var continuation: CheckedContinuation<Void, Never>?
     var revokedProof: String?
     init(token: String) { self.token = token }
-    func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
+    func redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply {
         if let denial { throw denial }
         if wait { await withCheckedContinuation { continuation = $0 } }
         return ClinicLicensingReply(grant: token, clinicName: "Synthetic clinic", sponsorshipID: "synthetic", refreshToken: nil)

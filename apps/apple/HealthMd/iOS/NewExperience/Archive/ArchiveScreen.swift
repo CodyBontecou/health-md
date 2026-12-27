@@ -706,7 +706,7 @@ struct ArchiveScreen: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(palette.muted)
                 Group {
-                    switch ArchiveNextRun.line(hasScheduledRun: next != nil, hasPaidAccess: purchaseManager.hasPaidAccess) {
+                    switch ArchiveNextRun.line(hasScheduledRun: next != nil, hasPaidAccess: purchaseManager.isUnlocked) {
                     case .scheduled:
                         if let next {
                             Text(verbatim: "\(next.profile.name) · \(ArchiveNextRun.whenText(next.date, now: model.now, calendar: calendar))")
