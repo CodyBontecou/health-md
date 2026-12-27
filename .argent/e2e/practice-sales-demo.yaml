@@ -1,0 +1,74 @@
+# The Practice sales demo from start to finish: ask a patient for readings, agree on their phone, skip ahead,
+# send, then read and review the new report in the clinic. Ends by starting the demo over.
+# Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8796 free.
+# Side effects: none outside this computer. Static files on 127.0.0.1, made-up patients, nothing saved. Chrome uses its
+# own incognito profile folder /tmp/argent-e2e-practice-demo-chrome.
+version: 3
+requires:
+  platform: chromium
+steps:
+  - script:
+      path: ../scripts/practice-demo-start.mjs
+  - launch:
+      chromium:
+        path: /Applications/Google Chrome.app
+        args:
+          - --user-data-dir=/tmp/argent-e2e-practice-demo-chrome
+          - --incognito
+          - --no-first-run
+          - --no-default-browser-check
+          - --window-size=1440,1000
+          - about:blank
+  - tool: open-url
+    args:
+      url: "{{output:demoUrl}}"
+  - tap:
+      id: open-demo
+  - await:
+      visible:
+        text: 2 new reports
+  - tap:
+      id: ask
+  - await:
+      visible:
+        text: What the patient sees
+  - tap:
+      id: send-request
+  - await:
+      visible:
+        text: Jules gets your request
+  - tap:
+      id: phone-agree
+  - await:
+      visible:
+        text: Day 1 of 7
+  - tap:
+      id: phone-next
+  - await:
+      visible:
+        text: 13 readings ready to send
+  - tap:
+      id: phone-send
+  - await:
+      visible:
+        text: The report has arrived
+  - tap:
+      id: phone-next
+  - await:
+      visible:
+        text: 13 of the 14 times you asked for have a reading
+  - tap:
+      id: review
+  - await:
+      visible:
+        role: button
+        text:
+          equals: Reviewed
+  - tap:
+      id: start-over
+  - await:
+      visible:
+        text: 2 new reports
+shutdown:
+  - script:
+      path: ../scripts/practice-demo-stop.mjs

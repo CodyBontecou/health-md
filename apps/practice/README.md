@@ -38,6 +38,17 @@ curl -i http://127.0.0.1:8787/api/v1/meta
 
 The response must report `"mode":"synthetic"`, use `Cache-Control: no-store`, and include the restrictive component security headers.
 
+## Sales demo
+
+`demo/` is a separate walkthrough for showing Practice to clinics: ask a patient for readings, answer on their phone, skip ahead, read the report. It runs entirely in the browser with made-up patients. It has no server, account, storage or network calls, and a refresh starts it over. It shares no code with the portal in `src/`, and isn't evidence for any qualification gate.
+
+```bash
+npm run demo                                  # http://127.0.0.1:8797
+PRACTICE_DEMO_HOST=0.0.0.0 npm run demo       # also reachable from other devices on the network
+```
+
+Keep it inside the [pilot protocol](../../docs/product/practice/v1-pilot-protocol.md): blood pressure only, every reading listed, no averages, thresholds, alerts or adherence labels. Every page says it is a demo, and the first page says the product is in development. `check:synthetic` scans `demo/` too. Browser test: `argent e2e run practice-sales-demo --platform chromium` from the repository root.
+
 ## Architecture
 
 - TypeScript and React SPA compiled by a component-owned esbuild script.

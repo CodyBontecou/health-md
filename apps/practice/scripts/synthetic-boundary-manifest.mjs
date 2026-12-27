@@ -2,7 +2,7 @@ import { lstat, readdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 
 export const componentRecursiveRoots = Object.freeze([
-  "src", "static", "fixtures", "qualification/v1", "scripts", "test", "e2e", "docs", "dist",
+  "src", "static", "demo", "fixtures", "qualification/v1", "scripts", "test", "e2e", "docs", "dist",
 ]);
 export const componentRootFiles = Object.freeze([
   ".env.example", ".gitignore", "AGENTS.md", "LICENSE", "Makefile", "README.md", "package.json", "package-lock.json",
@@ -23,6 +23,8 @@ export const ignoredDirectoryNames = Object.freeze(new Set([
   "node_modules", ".wrangler", "coverage", "playwright-report", "test-results", "generated",
 ]));
 export const reviewedBinarySha256 = Object.freeze(new Map([
+  ["apps/practice/demo/fonts/atkinson-next-ext.woff2", "1737c04f5f04aed14bca3a97e5833cc6202b248c612e72880fc2388a47cc2827"],
+  ["apps/practice/demo/fonts/atkinson-next.woff2", "0a86f2809c02d36f64c82fb06bab8feb83f7148d6debfcc1d173617d8f537c5d"],
   ["docs/product/practice/fixtures/synthetic-ingest-test-v1.pdf", "53b5033914f2a451e094bc6432f5bebbfeb75aca51d914f2a6e2afb87ff5aebc"],
 ]));
 
