@@ -98,7 +98,7 @@ Google's [iPhone Fit documentation](https://support.google.com/fit/answer/100666
 
 ## Privacy and account boundaries
 
-Core Health.md folder exports require no Health.md account and create no Health.md server copy by default. The local folder export workflow does not remove records held by Google; synced folders and downstream services follow their own rules. The separate, opt-in, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. The folder workflow does not upload to it. See the [retention policy](/privacy-policy.html#retention) and [local destination guide](/blog/export-health-data-without-the-cloud/).
+Core Health.md folder exports require no Health.md account and create no Health.md server copy by default. The local folder export workflow does not remove records held by Google; synced folders and downstream services follow their own rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [retention policy](/privacy-policy.html#retention) and [local destination guide](/blog/export-health-data-without-the-cloud/).
 
 ## FAQ
 

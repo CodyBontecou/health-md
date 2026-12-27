@@ -153,7 +153,7 @@ Health.md for Android is local-first:
 
 If you want the strictest local setup, run manual exports to a local device folder and leave scheduled exports and provider-backed sync disabled.
 
-The separate, optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup and no automatic device sync; this folder workflow does not upload to it. See the [privacy policy](/privacy-policy.html) for retention, deletion, quota, and unbacked storage risks.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this folder workflow does not upload to it. See the [privacy policy](/privacy-policy.html) for what it stores, where, and how to delete it.
 
 ## Related docs
 

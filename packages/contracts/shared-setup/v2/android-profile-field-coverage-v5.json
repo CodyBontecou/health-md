@@ -190,7 +190,7 @@
       "coverage_kind": "descriptor",
       "disposition": "local_only",
       "contract_path": null,
-      "evidence": "Per-format folder organization stays a local Android preference."
+      "evidence": "Per-format folders (#978) have no Android extension field in Shared Setup v2, so Android does not export this preference; import reads it only from Apple's own extension when present."
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
@@ -862,7 +862,7 @@
       "coverage_kind": "descriptor",
       "disposition": "local_only",
       "contract_path": null,
-      "evidence": "Per-format folder organization stays a local Android preference."
+      "evidence": "Per-format folders (#978) have no Android extension field in Shared Setup v2, so Android does not export this preference; import reads it only from Apple's own extension when present."
     },
     {
       "source_type": "ExportSettings",

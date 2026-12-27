@@ -82,7 +82,7 @@
             "name": "Is my health data sent to Health.md's servers for AI use?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Not by default. Local file exports and direct device MCP queries do not create a Health.md server copy. The separate, optional single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; a separately authorized read-only cloud MCP endpoint can return retained fields to your agent. There is no public signup and no automatic device sync. Agent hosts and model providers may retain or process files and returned values under their own policies."
+              "text": "Not by default. Local file exports and direct device MCP queries do not create a Health.md server copy. The separate, optional Health.md Cloud beta stores only what the apps you connect to it upload; a cloud MCP endpoint you separately authorize can return that stored data to your agent. Agent hosts and model providers may retain or process files and returned values under their own policies."
             }
           }
         ]
@@ -191,7 +191,7 @@
           <h2>Scoped by default</h2>
           <p class="section-lede"><strong>Choose an explicit scope and inspect what came back.</strong> File uploads share selected snapshots. MCP queries return bounded results with coverage, missing intervals, and limitations; preserve those details in the answer rather than treating an assistant's summary as proof of completeness.</p>
           <p>Acquisition and file-writing actions have their own authorization and host approval controls. Health.md reports factual observations with units, provenance, coverage, and missingness. It does not diagnose or recommend treatment. Direct device queries do not automatically upload results to Health.md.</p>
-          <p>The separate, optional single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it. A separately authorized read-only cloud MCP endpoint can return retained fields to an agent. There is no public signup and no automatic device sync. Cloud MCP is distinct from both local MCP paths described above. Review the <a href="/privacy-policy.html#retention">privacy policy</a> for retention, deletion, and the pilot's unbacked storage limits; your agent or model provider's policies govern its copy.</p>
+          <p>The separate, optional Health.md Cloud beta stores only what the apps you connect to it upload. A cloud MCP endpoint you separately authorize can return that stored data to an agent; the privacy policy lists what such an assistant can also change. Cloud MCP is distinct from both local MCP paths described above. Review the <a href="/privacy-policy.html#cloud">privacy policy</a> for what Health.md Cloud stores, where, and how to delete it; your agent or model provider's policies govern its copy.</p>
         </section>
 
         <section class="about-section" id="keep-going">
@@ -236,7 +236,7 @@
             </div>
             <div>
               <h3>Is my health data sent to Health.md's servers for AI use?</h3>
-              <p>Not by default. Local file exports and direct device MCP queries do not create a Health.md server copy. The separate, optional single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; a separately authorized read-only cloud MCP endpoint can return retained fields to your agent. There is no public signup and no automatic device sync. Agent hosts and model providers may retain or process files and returned values under their own policies.</p>
+              <p>Not by default. Local file exports and direct device MCP queries do not create a Health.md server copy. The separate, optional Health.md Cloud beta stores only what the apps you connect to it upload; a cloud MCP endpoint you separately authorize can return that stored data to your agent. Agent hosts and model providers may retain or process files and returned values under their own policies.</p>
             </div>
           </div>
         </section>

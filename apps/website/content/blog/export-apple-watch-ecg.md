@@ -100,7 +100,7 @@ For another heart alert, see [Apple Watch hypertension notifications](/blog/expo
 
 ## Privacy
 
-ECG files are sensitive. Health.md writes local files to a folder you choose; follow [the local folder export workflow](/blog/export-health-data-without-the-cloud/) and check where that folder syncs. Do not paste payloads into issue reports, chats or logs. Health.md also has a separate Cloud pilot: it is opt-in, single-owner and not generally available, and the folder workflow above does not use it.
+ECG files are sensitive. Health.md writes local files to a folder you choose; follow [the local folder export workflow](/blog/export-health-data-without-the-cloud/) and check where that folder syncs. Do not paste payloads into issue reports, chats or logs. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 
