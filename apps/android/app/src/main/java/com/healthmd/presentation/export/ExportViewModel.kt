@@ -188,7 +188,7 @@ data class ExportUiState(
         }
 }
 
-private const val MYSELF_MD_LABEL = "myself.md"
+private const val MYSELF_MD_LABEL = "Health.md Cloud"
 
 @HiltViewModel
 class ExportViewModel @Inject constructor(

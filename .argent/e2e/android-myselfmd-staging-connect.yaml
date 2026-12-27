@@ -1,4 +1,6 @@
-# android-myselfmd-staging-connect (myself.md destination against the STAGING Worker, no local
+# PENDING (Health.md Cloud move, plan H3, 2026-12-26): not replayed until B6 gives staging a
+# cloud.healthmd.app-style host; its selectors are updated to "Health.md Cloud" but unverified.
+# android-myselfmd-staging-connect (Health.md Cloud destination against the STAGING Worker, no local
 # answers): Connect through a Custom Tab (OAuth PKCE, debug test purchase proof), send yesterday's
 # synthetic test-mode day as records, see "Sent 1 day" in Recent runs, then Stop sending, which
 # revokes the connection on staging.
@@ -43,7 +45,7 @@ steps:
         equals: Destination
   - tap:
       text:
-        equals: myself.md
+        equals: Health.md Cloud
   - await: { visible: { text: Continue to staging sign-in }, timeout: 8000 }
   - tap:
       text:
@@ -83,7 +85,7 @@ steps:
         equals: Output
   - tap:
       text:
-        equals: Stop sending to myself.md
+        equals: Stop sending to Health.md Cloud
   - await: { visible: { text: { equals: Stop sending } }, timeout: 5000 }
   - tap:
       text:

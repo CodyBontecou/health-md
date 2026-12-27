@@ -200,7 +200,7 @@ def title(record):
         return "Sent %d of %d days" % (sent, sent + record["unsent_day_count"])
     return {
         "storage_full": "Storage full",
-        "signed_out": "Signed out of myself.md",
+        "signed_out": "Signed out of Health.md Cloud",
         "consent_required": "Waiting for a parent or guardian",
         "history_limit": "Older than your history limit",
         "failed": "Didn't send",

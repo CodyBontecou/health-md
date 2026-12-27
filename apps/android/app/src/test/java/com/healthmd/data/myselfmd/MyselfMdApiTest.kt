@@ -115,7 +115,7 @@ class MyselfMdApiTest {
         assertThat(url.queryParameter("client_id")).isEqualTo("healthmd-phone")
         assertThat(url.queryParameter("redirect_uri")).isEqualTo("healthmd://myself-md/oauth")
         assertThat(url.queryParameter("scope")).isEqualTo("myselfmd.connect")
-        assertThat(url.queryParameter("resource")).isEqualTo("https://myself.md/v1")
+        assertThat(url.queryParameter("resource")).isEqualTo("https://cloud.healthmd.app/v1")
         assertThat(url.queryParameter("code_challenge_method")).isEqualTo("S256")
         assertThat(url.queryParameter("code_challenge")).isEqualTo(MyselfMdAuthorizationRequest.codeChallenge(request.codeVerifier))
         assertThat(url.queryParameter("kc_idp_hint")).isEqualTo("google")
@@ -194,10 +194,10 @@ class MyselfMdApiTest {
     }
 
     @Test
-    fun aReleaseBuildAlwaysTalksToProductionMyselfMd() {
+    fun aReleaseBuildAlwaysTalksToProductionHealthMdCloud() {
         val staging = "https://myselfmd-staging.example.workers.dev"
-        assertThat(MyselfMdService.resolveBaseUrl("release", staging).toString()).isEqualTo("https://myself.md/")
-        assertThat(MyselfMdService.resolveBaseUrl("release", "https://myself.md").host).isEqualTo(MyselfMdService.PRODUCTION_HOST)
+        assertThat(MyselfMdService.resolveBaseUrl("release", staging).toString()).isEqualTo("https://cloud.healthmd.app/")
+        assertThat(MyselfMdService.resolveBaseUrl("release", "https://cloud.healthmd.app").host).isEqualTo(MyselfMdService.PRODUCTION_HOST)
         assertThat(MyselfMdService.resolveBaseUrl("debug", staging).host).isEqualTo("myselfmd-staging.example.workers.dev")
         assertThat(MyselfMdService.resolveBaseUrl("e2e", staging).host).isEqualTo("myselfmd-staging.example.workers.dev")
     }
