@@ -160,7 +160,7 @@
           <p>You can connect your own AI assistant, such as Claude or ChatGPT, at <code>cloud.healthmd.app/mcp</code>. Nothing is read until you sign in and approve it on a consent page. A connected assistant acts for you. On <code>cloud.healthmd.app</code> it is read-only on health data: it reads your own data and what other people share with you. It can stop or narrow your shares and suggest export settings for you to review in the app, but it cannot share more, change where your exports go, delete data or your account, connect or disconnect a phone or watch, change your analytics choice, or start a download of everything you’ve stored. Each read of someone else’s shared data appears in their access log. You can disconnect an assistant at any time in the web app.</p>
           <p>What an assistant reads goes to that AI provider, which may keep it in conversations, logs, or other storage under its own terms and your settings with it. Disconnecting stops future reads but does not remove copies the provider already has. Health.md Cloud itself does not send your data to any AI model: the service contains an optional AI feature built on Anthropic’s Claude, but it is switched off and is not used.</p>
           <h3 id="cloud-email">Email</h3>
-          <p>Service emails, such as notices about your account, storage, or a deletion, come from <!--email_off--><a href="mailto:support@healthmd.app">support@healthmd.app</a><!--/email_off--> and are delivered through Cloudflare, which processes your address and the message. They are part of the service, not marketing. For a child’s account, notices about the child’s access go to the guardian. Email you send to support@healthmd.app is forwarded to and kept in our Google Gmail mailbox.</p>
+          <p>Service emails, such as notices about your account, storage, or a deletion, come from <!--email_off--><a href="mailto:support@healthmd.app">support@healthmd.app</a><!--/email_off--> and are delivered through Cloudflare, which processes your address and the message. They are part of the service, not marketing. For a child’s account, notices about the child’s access go to the guardian. Email you send to <!--email_off-->support@healthmd.app<!--/email_off--> is forwarded to and kept in our Google Gmail mailbox.</p>
         </section>
 
         <section id="family">
@@ -288,7 +288,7 @@
             <li>Cloudflare for first-party analytics, campaign services, D1 storage, abuse throttling, website delivery, and website analytics, and for hosting, storage, and email delivery of Health.md Cloud</li>
             <li>Sign in with Apple, Google, and GitHub for Health.md Cloud accounts</li>
             <li>Apple’s App Store Server API and Google Play’s Developer API to check the Health.md purchase that gives cloud access</li>
-            <li>Google Gmail for email sent to support@healthmd.app</li>
+            <li>Google Gmail for email sent to <!--email_off-->support@healthmd.app<!--/email_off--></li>
             <li>Stripe for the refunded card check that verifies a guardian’s consent for a child’s account (in test mode; not live yet)</li>
             <li>Optional provider APIs, OAuth services, API endpoints, sync services, AI/model providers, and local clients that you configure</li>
           </ul>
