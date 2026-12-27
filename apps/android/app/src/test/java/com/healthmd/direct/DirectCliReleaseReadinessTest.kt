@@ -96,7 +96,12 @@ class DirectCliReleaseReadinessTest {
         assertThat(manifest).contains("android.permission.CAMERA")
         assertThat(manifest).contains("android.hardware.camera.any")
         assertThat(manifest).contains("android:required=\"false\"")
-        assertThat(manifest).doesNotContain("android:scheme=\"healthmd\"")
+        // Pairing has no deep-link authority. The only healthmd:// link is the clinic invitation
+        // (healthmd://clinic/join), which never carries pairing material.
+        val healthmdLinks = Regex("""<data android:scheme="healthmd"[^>]*>""").findAll(manifest).map { it.value }.toList()
+        assertThat(healthmdLinks).containsExactly(
+            """<data android:scheme="healthmd" android:host="clinic" android:path="/join" />""",
+        )
 
         val build = read("app/build.gradle.kts")
         assertThat(build).contains("libs.androidx.camera.camera2")

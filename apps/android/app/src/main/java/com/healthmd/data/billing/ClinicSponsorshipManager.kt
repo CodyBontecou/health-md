@@ -34,7 +34,8 @@ data class ClinicSponsorshipStatus(
     val ended: ClinicEndedNotice? = null,
     /** A membership credential exists (possibly with an expired grant while offline). */
     val hasMembership: Boolean = false,
-    /** Clinic-paid app access continuing after the clinic ended it; nothing is sent. */
+    /** The 14-day "connection ends on <date>" notice after the clinic ended it. Wording only: it
+     *  unlocks nothing and nothing is sent (owner decision 2026-12-27). */
     val grace: ClinicGrace? = null,
     /**
      * The canonical endpoint the stored grant names, also once it has expired: a send there is
@@ -44,9 +45,6 @@ data class ClinicSponsorshipStatus(
     /** The service issued a signed policy for this membership (revision 2), verified or not. */
     val policyIssued: Boolean = false,
 ) {
-    /** The clinic pays for app access now: an active sponsorship or its grace period. */
-    fun clinicPaidAccessAt(nowMilliseconds: Long): Boolean = active || grace?.activeAt(nowMilliseconds) == true
-
     /** The daily send may run: sharing on, a verified policy and at least one chosen type. */
     val mayBeSent: Boolean get() = active && sharingAuthorized && policy != null && !choice?.types.isNullOrEmpty()
 }

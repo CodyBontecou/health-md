@@ -40,7 +40,7 @@ steps:
   - assert: { visible: { text: 'A Example Clinic pediu estes para começar' } }
   - assert: { visible: { text: Escolher o que enviar } }
   - scroll-to: { target: { id: clinic.primary } }
-  - assert: { visible: { text: 'Grátis, pago pela Example Clinic' } }
+  - assert: { visible: { text: 'Grátis para enviar à Example Clinic' } }
   - assert: { visible: { text: intake.clinic.example, within: { id: clinic.row.sentTo } } }
   - assert: { visible: { text: Concordar e enviar estes } }
   - await: { idle: true }

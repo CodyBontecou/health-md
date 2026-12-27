@@ -702,11 +702,6 @@ fun HealthMdNavigation(
                             viewModel = settingsViewModel,
                             protectionSettingsRequestId = protectionSettingsRequestId,
                             clinicAccessAvailable = BuildConfig.CLINIC_ACCESS_ENABLED && clinicStatus.configured,
-                            clinicGracePlan = clinicStatus.grace?.takeIf { BuildConfig.CLINIC_ACCESS_ENABLED && !clinicStatus.active }
-                                ?.let { grace ->
-                                    stringResource(R.string.clinic_connection_grace, grace.clinicName,
-                                        com.healthmd.presentation.clinic.localDate(grace.endsAtMilliseconds))
-                                },
                             clinicSponsorName = clinicStatus.clinicName.takeIf {
                                 BuildConfig.CLINIC_ACCESS_ENABLED && clinicStatus.active
                             },
