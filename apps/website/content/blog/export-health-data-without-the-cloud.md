@@ -41,7 +41,7 @@ This guide keeps the **export path** on your phone: Apple Health → Health.md �
 
 Apple distinguishes [On My iPhone, iCloud Drive, external storage, and third-party Files locations](https://support.apple.com/en-us/102570). Use the location shown in Files, not just a folder called “Private” or “Health.”
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This local folder export does not upload to that pilot. See [Health.md's retention and destination policy](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [Health.md's retention and destination policy](/privacy-policy.html#retention).
 
 ## 1. Pick a local destination before exporting
 

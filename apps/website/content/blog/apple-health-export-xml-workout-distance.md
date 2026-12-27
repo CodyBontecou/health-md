@@ -285,7 +285,7 @@ Want per-workout CSV or JSON without parsing XML? See [exporting Apple Fitness w
 
 Health.md offers weekly, yearly and Lifetime access, and eligible subscriptions start with a 7-day free trial; see [purchase details](/docs/paywall/).
 
-The local folder export needs no Health.md account and creates no Health.md server copy by default. Synced folders follow their provider's storage rules. The separate opt-in, single-owner Health.md Cloud pilot keeps only API exports intentionally uploaded to it. It has no public signup and no automatic device sync, and isn't generally available.
+The local folder export needs no Health.md account and creates no Health.md server copy by default. Synced folders follow their provider's storage rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## Common questions
 

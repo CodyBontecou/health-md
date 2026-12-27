@@ -240,7 +240,7 @@ Apple's built-in export covers everything. Health.md lets you choose the metrics
 
 The core folder workflow needs no Health.md account. Health.md reads authorized data on the device and saves it to the folder you select, with no Health.md server copy by default. A synced folder, a workbook saved to OneDrive, or a file uploaded to Excel for the web follows that provider's storage and privacy rules.
 
-The separate optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. It has no public signup and no automatic device sync. This folder-to-Excel workflow does not upload files to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 For the file contract and other spreadsheet apps, return to [Apple Health to CSV](/apple-health-to-csv/). For Apple's native XML archive and other export methods, see [how to export Apple Health data](/apple-health-export/). Exporting from an OMRON monitor? See the [OMRON connect export guide](/blog/export-omron-connect-data/). Exporting Dexcom CSV from Clarity? See the [Dexcom G7 export guide](/blog/export-dexcom-data/).
 

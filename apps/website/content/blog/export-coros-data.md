@@ -87,7 +87,7 @@ Retain native activity files for route and sensor-stream requirements. A daily s
 
 Detailed activity files can contain exact times and locations. Inspect their contents before sharing. A selected summary is not a universal guarantee that location information is absent from every export configuration.
 
-Core folder exports require no Health.md account and create no Health.md server copy by default. A synced destination or downstream service has separate storage rules. The optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; it has no public signup, no automatic device sync and is not generally available. This folder workflow does not upload to that pilot.
+Core folder exports require no Health.md account and create no Health.md server copy by default. A synced destination or downstream service has separate storage rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 Use the [local destination guide](/blog/export-health-data-without-the-cloud/) and [retention policy](/privacy-policy.html#retention) when choosing storage. For Strava activities, see the [Strava export guide](/blog/export-strava-data/). Keep original COROS files until you have checked the representation and coverage of any derived daily files.
 
