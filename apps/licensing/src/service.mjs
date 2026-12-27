@@ -38,7 +38,8 @@ export function validatePolicy(policy) {
 }
 
 export class LicensingError extends Error {
-  constructor(status, code) { super(code); this.status = status; this.code = code; }
+  /** `details` are extra reply fields (never secrets or identities), e.g. the current policy on `policy_changed`. */
+  constructor(status, code, details = undefined) { super(code); this.status = status; this.code = code; this.details = details; }
 }
 function requireThat(condition, status = 400, code = 'invalid_request') {
   if (!condition) throw new LicensingError(status, code);
@@ -100,6 +101,11 @@ export class LicensingService {
           ALTER TABLE sponsorships ADD COLUMN revoked_by TEXT;
           PRAGMA user_version=2; COMMIT;`);
       }
+      // Consent binds the policy version: a content change without a higher version is refused
+      // by the database itself, whatever code path writes it.
+      this.db.exec(`CREATE TRIGGER IF NOT EXISTS policy_change_bumps_version BEFORE UPDATE OF policy_json ON clinics
+        WHEN NEW.policy_json IS NOT OLD.policy_json AND NEW.policy_version <= OLD.policy_version
+        BEGIN SELECT RAISE(ABORT, 'policy_version_required'); END;`);
     } catch (error) {
       try { this.db.exec('ROLLBACK'); } catch { }
       this.db.close(); throw error;
@@ -155,10 +161,13 @@ export class LicensingService {
    * Same invitation + installation + secret recovers the same membership for 24 hours.
    * No plaintext refresh/recovery secret or replay response is stored by the server.
    */
-  redeem({ invitationCode, installationID, enrollmentSecret }) {
+  redeem({ invitationCode, installationID, enrollmentSecret, expectedPolicyVersion }) {
     requireThat(id(installationID) && typeof invitationCode === 'string' &&
       /^[A-Za-z0-9_-]{32,128}$/.test(invitationCode) && typeof enrollmentSecret === 'string' &&
       /^[A-Za-z0-9_-]{43}$/.test(enrollmentSecret));
+    // Optional so phones built before revision 2 still redeem. When present, it is the policyVersion
+    // of the policy the patient reviewed; any other current version refuses before anything is created.
+    requireThat(expectedPolicyVersion === undefined || (Number.isSafeInteger(expectedPolicyVersion) && expectedPolicyVersion >= 1));
     const now = this.now(), invitationHash = hash(invitationCode), secretHash = hash(enrollmentSecret);
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -172,8 +181,10 @@ export class LicensingService {
         requireThat(membership && !membership.revoked && membership.recovery_until > now &&
           membership.installation_id === installationID && membership.refresh_hash === secretHash,
           403, 'invitation_unavailable');
+        this.requirePolicyVersion(clinic, expectedPolicyVersion);
       } else {
         requireThat(invitation.expires_at > now, 403, 'invitation_unavailable');
+        this.requirePolicyVersion(clinic, expectedPolicyVersion);
         membership = { id: randomUUID(), installation_id: installationID };
         this.db.prepare(`INSERT INTO sponsorships(id,clinic_id,installation_id,refresh_hash,created_at,
           enrollment_invitation_hash,recovery_until,handle,last_seen_hour) VALUES(?,?,?,?,?,?,?,?,?)`)
@@ -186,6 +197,13 @@ export class LicensingService {
       this.db.exec('COMMIT');
       return result;
     } catch (error) { this.db.exec('ROLLBACK'); throw error; }
+  }
+
+  /** 409 `policy_changed` with the current signed policy (display-only, like a preview) so the phone can ask again. */
+  requirePolicyVersion(clinic, expectedPolicyVersion) {
+    if (expectedPolicyVersion === undefined || expectedPolicyVersion === clinic.policy_version) return;
+    const policy = this.signPolicy(clinic);
+    throw new LicensingError(409, 'policy_changed', policy ? { policy } : undefined);
   }
 
   sponsorship(refreshToken, installationID) {

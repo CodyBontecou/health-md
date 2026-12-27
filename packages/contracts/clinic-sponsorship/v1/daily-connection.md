@@ -49,6 +49,37 @@ preview.
 The preview creates no membership and records nothing about the caller. `endpointHost` is display-only (the endpoint that counts is the one in the signed grant). `policy` is the signed
 policy below; in a preview it is display-only, because no grant exists yet to bind it to.
 
+## Redeem
+
+`POST /v2/invitations/redeem` is the v1 route with one optional field added:
+
+```json
+{"invitationCode": "...", "installationID": "...", "enrollmentSecret": "...", "expectedPolicyVersion": 3}
+```
+
+`expectedPolicyVersion` is the `policyVersion` of the signed policy the patient reviewed in the
+preview. A revision-2 phone sends it whenever its preview carried a policy; phones built before
+revision 2 omit it and redeem as before. It must be an integer ≥ 1, or the request is `400`.
+
+| Reply | Meaning | Phone does |
+| --- | --- | --- |
+| `200 {"grant", "clinicName", "sponsorshipID", "policy"}` | v1 reply plus the signed policy. | Verifies grant and policy, compares the policy with the preview (below), then records consent. |
+| `409 {"error":"policy_changed", "policy"}` | The clinic saved a different policy after the preview. Nothing was created; the invitation is still unused (or, for a recovery, the membership is unchanged). `policy` is the current signed policy, display-only like a preview's. | Shows the review again with the new policy. Agreeing retries with its version. |
+
+The check applies to a first redemption and to a recovery with the same proof alike, and runs
+after every other check, so a `409` never reveals a policy to a caller who could not redeem.
+
+Even with a matching version, the phone compares the redeemed policy's content with the one it
+previewed: `data`, `sendAt`, `patientMayChange`, `refreshRequests` and the endpoint host. On any
+difference it records no consent and shows the review again. Stored consent binds the policy
+version and a digest of this content (see `policy-digest-fixtures.json`):
+
+```
+SHA-256 hex of UTF-8 {"data":[ids sorted by code point],"patientMayChange":bool,"refreshRequests":bool,"sendAt":"HH:MM"}
+```
+
+Keys in this order (sorted), no whitespace. `locale` and `returnURL` are not part of the digest.
+
 ## Signed clinic policy
 
 Redeem and refresh replies, and the preview, carry an optional `policy` field. Old clients
@@ -93,9 +124,12 @@ permission only for these types.
 
 ### Policy changes
 
-A clinic admin's change to the policy increments `policyVersion`. Because the v1 sharing consent
-binds clinic, destination, policy version and endpoint, every patient is asked to agree again
-before the next send. This is existing v1 behaviour, not a new rule.
+Saving a policy whose content differs in any way increments `policyVersion`; saving identical
+content keeps it. The licensing database refuses any write that changes the stored policy
+without a higher version, so no code path can change content under an old version. Because the
+v1 sharing consent binds clinic, destination, policy version and endpoint (and, in revision 2,
+the policy digest), every patient is asked to agree again before the next send. A change made
+between a patient's preview and their redeem is caught by `expectedPolicyVersion`.
 
 ## What the phone does
 

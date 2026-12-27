@@ -26,8 +26,9 @@ async function readObject(request) {
   } finally {reader.releaseLock();}
 }
 
-function fields(body, required) {
-  if(Object.keys(body).sort().join(',')!==[...required].sort().join(','))throw new LicensingError(400,'invalid_request');
+function fields(body, required, optional=[]) {
+  const keys=Object.keys(body);
+  if(!required.every(key=>keys.includes(key)) || !keys.every(key=>required.includes(key)||optional.includes(key)))throw new LicensingError(400,'invalid_request');
 }
 
 /** Bearer-only fixed-path API; no cookies, CORS, health payloads, URLs or identities in logs. */
@@ -84,14 +85,14 @@ export function createHandler(service, { operatorToken, operatorTokens=[operator
         case '/v1/admin/revoke':
           fields(body,['sponsorshipID']);service.revoke(bearer,body.sponsorshipID);return response({ok:true});
         case '/v2/invitations/redeem':
-          fields(body,['invitationCode','installationID','enrollmentSecret']);return response(service.redeem(body));
+          fields(body,['invitationCode','installationID','enrollmentSecret'],['expectedPolicyVersion']);return response(service.redeem(body));
         case '/v1/sponsorship/refresh':
           fields(body,['refreshToken','installationID']);return response(service.refresh(body));
         case '/v1/sponsorship/disconnect':
           fields(body,['refreshToken','installationID']);service.disconnect(body);return response({ok:true});
       }
     } catch(error) {
-      return error instanceof LicensingError ? response({error:error.code},error.status) : response({error:'internal_error'},500);
+      return error instanceof LicensingError ? response({...error.details,error:error.code},error.status) : response({error:'internal_error'},500);
     }
   };
 }

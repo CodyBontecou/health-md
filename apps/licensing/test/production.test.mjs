@@ -153,7 +153,7 @@ test('legacy database migration preserves existing grants and refuses future for
   const {service,options,clinic,request}=setup(path);
   const first=service.redeem(request);service.close();
   const db=new DatabaseSync(path);
-  db.exec(`DROP INDEX sponsorship_invitation; DROP TABLE audit;
+  db.exec(`DROP TRIGGER policy_change_bumps_version; DROP INDEX sponsorship_invitation; DROP TABLE audit;
     ALTER TABLE sponsorships DROP COLUMN enrollment_invitation_hash;
     ALTER TABLE sponsorships DROP COLUMN recovery_until;
     ALTER TABLE sponsorships DROP COLUMN revoked_at;

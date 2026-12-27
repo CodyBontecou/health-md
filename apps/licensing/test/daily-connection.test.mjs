@@ -160,3 +160,46 @@ test('the public ingress forwards preview but no admin route', async () => {
     assert.equal((await post('/v2/invitations/preview')).status, 403, 'known patient route, refused only for the missing Fly client IP');
   } finally { ingress.close(); }
 });
+
+test('redeem with expectedPolicyVersion refuses a policy changed after the preview, and creates nothing', async () => {
+  const { service, clinic, privateKey } = setup();
+  const handler = createHandler(service, { operatorTokens: ['o'.repeat(43)], surface: 'public' });
+  const post = body => handler(new Request('http://localhost/v2/invitations/redeem', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+  try {
+    service.setPolicy(clinic.adminToken, POLICY);
+    const { invitationCode } = service.createInvitation(clinic.adminToken);
+    const previewed = verifyPolicy(service.preview({ invitationCode }).policy, privateKey);
+    service.setPolicy(clinic.adminToken, { ...POLICY, data: ['steps', 'sleep', 'heart_rate'] });
+    const request = { invitationCode, installationID: 'fictional-installation', enrollmentSecret: secret('e'), expectedPolicyVersion: previewed.policyVersion };
+    const refused = await post(request);
+    assert.equal(refused.status, 409);
+    const body = await refused.json();
+    assert.equal(body.error, 'policy_changed');
+    const current = verifyPolicy(body.policy, privateKey);
+    assert.equal(current.policyVersion, previewed.policyVersion + 1);
+    assert.deepEqual(current.data, ['sleep', 'heart_rate', 'steps']);
+    assert.equal(service.db.prepare('SELECT COUNT(*) AS n FROM sponsorships').get().n, 0, 'no membership');
+    assert.equal(service.preview({ invitationCode }).clinicName, 'Fictional clinic', 'the link still works');
+    for (const bad of [0, -1, 1.5, '3', null]) assert.equal((await post({ ...request, expectedPolicyVersion: bad })).status, 400, String(bad));
+    // The patient reviews again and agrees to the current version.
+    const accepted = await post({ ...request, expectedPolicyVersion: current.policyVersion });
+    assert.equal(accepted.status, 200);
+    // Recovery with the same proof is checked the same way.
+    service.setPolicy(clinic.adminToken, POLICY);
+    assert.equal((await post({ ...request, expectedPolicyVersion: current.policyVersion })).status, 409);
+    // Phones from before revision 2 omit the field and still redeem.
+    const older = service.createInvitation(clinic.adminToken);
+    const { expectedPolicyVersion, ...legacy } = { ...request, invitationCode: older.invitationCode, enrollmentSecret: secret('f') };
+    assert.equal((await post(legacy)).status, 200);
+  } finally { service.close(); }
+});
+
+test('the database refuses a policy content change that keeps the version', () => {
+  const { service, clinic } = setup();
+  try {
+    service.setPolicy(clinic.adminToken, POLICY);
+    assert.throws(() => service.db.prepare('UPDATE clinics SET policy_json=? WHERE id=?')
+      .run(JSON.stringify({ ...POLICY, sendAt: '08:00' }), clinic.clinicID), /policy_version_required/);
+  } finally { service.close(); }
+});
