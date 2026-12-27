@@ -321,8 +321,8 @@ final class SystemHealthStoreAdapter: HealthStoreProviding, @unchecked Sendable 
             units[.rowingSpeed] = metersPerSecond
             units[.distanceRowing] = .meter()
             units[.distanceSkatingSports] = .meter()
-            units[.workoutEffortScore] = HKUnit(from: "appleEffortScore")
-            units[.estimatedWorkoutEffortScore] = HKUnit(from: "appleEffortScore")
+            units[.workoutEffortScore] = HKUnit.appleEffortScore()
+            units[.estimatedWorkoutEffortScore] = HKUnit.appleEffortScore()
             units[.appleSleepingBreathingDisturbances] = .count()
         }
 
