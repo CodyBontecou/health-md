@@ -70,7 +70,7 @@ steps:
   - tap: { text: Clinic access }
   - await: { visible: { id: clinic.access }, timeout: 10000 }
   - assert: { visible: { text: intake.clinic.example } }
-  - assert: { visible: { text: 'Free for sending to Example Clinic', within: { id: clinic.row.access } } }
+  - assert: { hidden: { text: Cost to you } }
   - assert: { visible: { id: clinic.sharing, checked: true } }
   - assert: { visible: { id: clinic.refreshRequests, checked: false } }
 

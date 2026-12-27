@@ -202,8 +202,6 @@ private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessVi
                 lastSent?.let { relativeDateTime(it) } ?: stringResource(R.string.clinic_connection_access_not_yet), "clinic.row.lastSent") },
             { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_access_next),
                 nextSend?.let { relativeDateTime(it) } ?: stringResource(R.string.clinic_connection_access_paused), "clinic.row.next") },
-            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_cost),
-                stringResource(R.string.clinic_connection_cost_value, name), "clinic.row.access") },
         ))
 
         val choices = buildList<@Composable (androidx.compose.ui.graphics.Shape) -> Unit> {
