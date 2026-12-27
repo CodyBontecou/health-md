@@ -172,20 +172,32 @@ class ClinicReviewFixesTest {
         scoped.executionProviderCaptureAuthority!!.validatedCopy()
     }
 
-    /** S7: the grace period is paid access for the patient's own destinations, never the clinic's. */
-    @Test fun graceGivesPaidAccessForOwnDestinationsOnly() = runTest {
+    /**
+     * Owner decision 2026-12-27 (reverses S7): a sponsorship pays only for sending to the clinic.
+     * Neither an active sponsorship nor the 14-day notice after it unlocks the patient's own exports.
+     */
+    @Test fun aSponsorshipNeverUnlocksThePatientsOwnExports() = runTest {
         val f = ClinicTestFixtures()
+        val active = f.manager(backgroundScope)
+        active.enroll(ClinicTestFixtures.CODE)
+        active.setSharingAuthorized(true)
+        assertTrue(active.status.value.active)
+        val whileActive = ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = false), active)
+        assertFalse(whileActive.verifyAccess())
+        assertFalse(whileActive.isUnlocked.value)
+        assertFalse(whileActive.verifyExportAccess(ExportTarget.DEVICE_FOLDER, null))
+        assertFalse(whileActive.verifyExportAccess(ExportTarget.API_ENDPOINT, "https://own.example.org/health"))
+
         val storage = ClinicTestFixtures.Storage(Json.encodeToString(ClinicSponsorshipRecord(f.installation,
             grace = ClinicGrace.startingAt("Example Clinic", f.now), ended = ClinicEndedNotice("Example Clinic", f.now))))
-        val manager = f.manager(backgroundScope, storage = storage)
-        val entitlements = ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = false), manager) { f.now }
-        assertTrue(entitlements.verifyAccess())
-        assertTrue(entitlements.isUnlocked.value)
-        assertTrue(entitlements.verifyExportAccess(ExportTarget.DEVICE_FOLDER, null))
-        assertTrue(entitlements.verifyExportAccess(ExportTarget.API_ENDPOINT, "https://own.example.org/health"))
-        val later = ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = false), manager) {
-            f.now + ClinicGrace.PERIOD_MILLISECONDS }
-        assertFalse(later.verifyAccess())
+        val ended = f.manager(backgroundScope, storage = storage)
+        assertEquals("the notice is shown", "Example Clinic", ended.status.value.grace?.clinicName)
+        val duringNotice = ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = false), ended)
+        assertFalse(duringNotice.verifyAccess())
+        assertFalse(duringNotice.isUnlocked.value)
+        assertFalse(duringNotice.canEnterApp.value)
+        assertFalse(duringNotice.verifyExportAccess(ExportTarget.DEVICE_FOLDER, null))
+        assertFalse(duringNotice.verifyExportAccess(ExportTarget.API_ENDPOINT, "https://own.example.org/health"))
     }
 
     /** S2: a membership whose grant expired pauses the managed profile and clears its endpoint. */

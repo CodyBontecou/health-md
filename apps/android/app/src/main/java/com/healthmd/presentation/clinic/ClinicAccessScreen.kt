@@ -81,8 +81,7 @@ fun ClinicAccessScreen(
                     { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_sending, ended.clinicName),
                         stringResource(R.string.clinic_connection_ended_stopped), "clinic.row.sending") },
                     { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_plan),
-                        grace?.let { stringResource(R.string.clinic_connection_ended_plan_grace, it.clinicName, localDate(it.endsAtMilliseconds)) }
-                            ?: stringResource(R.string.clinic_connection_ended_free), "clinic.row.plan") },
+                        stringResource(R.string.clinic_connection_ended_free), "clinic.row.plan") },
                     { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_ended_data),
                         stringResource(R.string.clinic_connection_ended_data_value), "clinic.row.yourData") },
                 ))
@@ -152,8 +151,8 @@ private fun Connected(status: ClinicSponsorshipStatus, viewModel: ClinicAccessVi
                 lastSent?.let { relativeDateTime(it) } ?: stringResource(R.string.clinic_connection_access_not_yet), "clinic.row.lastSent") },
             { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_access_next),
                 nextSend?.let { relativeDateTime(it) } ?: stringResource(R.string.clinic_connection_access_paused), "clinic.row.next") },
-            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_access_access),
-                stringResource(R.string.clinic_connection_access_paid_by, name), "clinic.row.access") },
+            { shape -> ClinicValueRow(shape, stringResource(R.string.clinic_connection_row_cost),
+                stringResource(R.string.clinic_connection_cost_value, name), "clinic.row.access") },
         ))
 
         val choices = buildList<@Composable (androidx.compose.ui.graphics.Shape) -> Unit> {
@@ -259,7 +258,7 @@ private fun syncUnavailableMessage(reason: ClinicSyncState.Reason): Int = when (
     ClinicSyncState.Reason.NOT_ALLOWED -> R.string.clinic_connection_refresh_not_allowed
 }
 
-/** "Free access from <clinic> ends <date>": the clinic ended it; nothing is sent meanwhile. */
+/** "Your connection with <clinic> ends on <date>": the clinic ended it. Wording only; nothing is sent. */
 @Composable
 private fun ClinicGraceBanner(grace: com.healthmd.domain.billing.ClinicGrace) {
     ClinicBanner(stringResource(R.string.clinic_connection_grace, grace.clinicName, localDate(grace.endsAtMilliseconds)),

@@ -16,29 +16,20 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * Personal access plus the clinic. Clinic-bound sends (the managed profile, or the clinic grant's
  * endpoint) are admitted only by the clinic's grant, consent and sharing, never by a purchase
- * (fix spec S1). The 14-day grace period after a clinic ends access is clinic-paid access for the
- * patient's own destinations, never the clinic's (S7).
+ * (fix spec S1). A sponsorship pays only for sending to the clinic: it never unlocks the patient's
+ * own exports, neither while active nor in the 14 days after the clinic ends it, which are a
+ * wording-only notice (owner decision 2026-12-27, reversing S7). Paid access is [personal]'s alone.
  */
 class ClinicAwareEntitlementRepository(
     private val personal: EntitlementRepository,
     private val clinic: ClinicSponsorshipManager,
-    private val clock: () -> Long = System::currentTimeMillis,
 ) : EntitlementRepository by personal {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    // The manager republishes status every 30 s, so a grace period that runs out is noticed.
     override val canEnterApp = combine(personal.isUnlocked, clinic.status) { unlocked, sponsorship ->
-        unlocked || sponsorship.clinicPaidAccessAt(clock())
+        unlocked || sponsorship.active
     }.stateIn(scope, SharingStarted.Eagerly, personal.isUnlocked.value)
 
-    private fun graceActive(status: ClinicSponsorshipStatus = clinic.status.value) = status.grace?.activeAt(clock()) == true
-
     override val personalUnlocked: StateFlow<Boolean> get() = personal.isUnlocked
-
-    override val isUnlocked: StateFlow<Boolean> = combine(personal.isUnlocked, clinic.status) { unlocked, sponsorship ->
-        unlocked || graceActive(sponsorship)
-    }.stateIn(scope, SharingStarted.Eagerly, personal.isUnlocked.value || graceActive())
-
-    override suspend fun verifyAccess(): Boolean = personal.verifyAccess() || graceActive()
 
     override val sponsoredEndpoint = clinic.status.map {
         it.endpoint.takeIf { _ -> it.active && it.sharingAuthorized }

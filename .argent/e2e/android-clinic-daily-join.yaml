@@ -40,7 +40,7 @@ steps:
   - assert: { visible: { text: 'Sleep, Heart rate, Heart rate variability, Steps, Workouts' } }
   - assert: { visible: { text: Every morning at 7:00 AM } }
   - assert: { visible: { text: intake.clinic.example, within: { id: clinic.row.sentTo } } }
-  - assert: { visible: { text: 'Free, paid by Example Clinic' } }
+  - assert: { visible: { text: 'Free for sending to Example Clinic' } }
   - assert: { visible: { id: clinic.consent } }
   - await: { idle: true }
 
@@ -68,7 +68,7 @@ steps:
   - tap: { text: Clinic access }
   - await: { visible: { id: clinic.access }, timeout: 10000 }
   - assert: { visible: { text: intake.clinic.example } }
-  - assert: { visible: { text: 'Paid by Example Clinic' } }
+  - assert: { visible: { text: 'Free for sending to Example Clinic', within: { id: clinic.row.access } } }
   - assert: { visible: { id: clinic.sharing, checked: true } }
   - assert: { visible: { id: clinic.refreshRequests, checked: false } }
 

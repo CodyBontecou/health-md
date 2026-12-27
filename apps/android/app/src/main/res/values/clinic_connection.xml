@@ -13,7 +13,7 @@
     <string name="clinic_connection_row_sent_to">Sent to</string>
     <string name="clinic_connection_review_host_unknown">%1$s\'s server</string>
     <string name="clinic_connection_row_cost">Cost to you</string>
-    <string name="clinic_connection_cost_value">Free, paid by %1$s</string>
+    <string name="clinic_connection_cost_value">Free for sending to %1$s</string>
     <string name="clinic_connection_when_value">Every morning at %1$s</string>
     <string name="clinic_connection_review_footer">Nothing else from Health Connect is sent: no other data, notes or location.</string>
     <string name="clinic_connection_review_consent">By agreeing, you consent to %1$s receiving this health data. You can withdraw any time in Clinic access. What was already sent stays with %1$s.</string>
@@ -37,8 +37,7 @@
     <string name="clinic_connection_joined_tomorrow">Your first data goes tomorrow at %1$s.</string>
     <string name="clinic_connection_row_sends">Sends</string>
     <string name="clinic_connection_done">Done</string>
-    <string name="clinic_connection_grace">Free access from %1$s ends %2$s</string>
-    <string name="clinic_connection_ended_plan_grace">Paid by %1$s until %2$s</string>
+    <string name="clinic_connection_grace">Your connection with %1$s ends on %2$s</string>
     <string name="clinic_connection_back_to">Back to %1$s</string>
     <string name="clinic_connection_expired_title">This invitation has expired</string>
     <string name="clinic_connection_expired_body">Ask your clinic for a new link. Nothing was shared.</string>
@@ -56,8 +55,6 @@
     <string name="clinic_connection_access_not_yet">Not yet</string>
     <string name="clinic_connection_access_next">Next</string>
     <string name="clinic_connection_access_paused">Paused</string>
-    <string name="clinic_connection_access_access">Access</string>
-    <string name="clinic_connection_access_paid_by">Paid by %1$s</string>
     <string name="clinic_connection_access_choices">Your choices</string>
     <string name="clinic_connection_access_share_with">Share with %1$s</string>
     <string name="clinic_connection_access_refresh_requests">Allow refresh requests</string>
@@ -70,7 +67,7 @@
     <string name="clinic_connection_tomorrow_at">Tomorrow, %1$s</string>
     <string name="clinic_connection_disconnect">Disconnect %1$s</string>
     <string name="clinic_connection_disconnect_title">Disconnect %1$s?</string>
-    <string name="clinic_connection_disconnect_body">Nothing more is sent, and the free access from %1$s ends. What %1$s already has stays with them.</string>
+    <string name="clinic_connection_disconnect_body">Nothing more is sent to %1$s. What %1$s already has stays with them.</string>
     <string name="clinic_connection_disconnect_confirm">Disconnect</string>
     <string name="clinic_connection_keep">Keep</string>
     <string name="clinic_connection_disconnected_title">Disconnected from %1$s</string>
@@ -108,7 +105,6 @@
     <string name="clinic_connection_sync_covers_value">Yesterday and today</string>
     <string name="clinic_connection_sync_failed_title">Couldn\'t send yet</string>
     <string name="clinic_connection_sync_failed_body">Health.md couldn\'t reach %1$s. Check your connection, then try again.</string>
-    <string name="clinic_connection_settings_access">Access from %1$s · free for you</string>
     <string name="clinic_connection_notify_request_title">%1$s is asking for your latest data</string>
     <string name="clinic_connection_notify_request_body">Tap to send yesterday and today. Nothing is sent until you tap.</string>
     <string name="clinic_connection_notify_sent_title">Sent to %1$s</string>

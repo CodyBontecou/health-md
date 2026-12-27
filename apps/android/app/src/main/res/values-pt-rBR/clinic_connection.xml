@@ -10,7 +10,7 @@
     <string name="clinic_connection_row_sent_to">Para</string>
     <string name="clinic_connection_review_host_unknown">Servidor de %1$s</string>
     <string name="clinic_connection_row_cost">Custo para você</string>
-    <string name="clinic_connection_cost_value">Grátis, pago pela %1$s</string>
+    <string name="clinic_connection_cost_value">Grátis para enviar à %1$s</string>
     <string name="clinic_connection_when_value">Toda manhã às %1$s</string>
     <string name="clinic_connection_review_footer">Nada mais do Health Connect é enviado: nenhum outro dado, nota ou localização.</string>
     <string name="clinic_connection_review_consent">Ao concordar, você consente que a %1$s receba estes dados de saúde (LGPD). Você pode retirar o consentimento a qualquer momento em Acesso da clínica. O que já foi enviado fica com a %1$s.</string>
@@ -35,8 +35,7 @@
     <string name="clinic_connection_joined_tomorrow">Seus primeiros dados vão amanhã às %1$s.</string>
     <string name="clinic_connection_row_sends">Envio</string>
     <string name="clinic_connection_done">Concluir</string>
-    <string name="clinic_connection_grace">O acesso gratuito da %1$s termina em %2$s</string>
-    <string name="clinic_connection_ended_plan_grace">Pago pela %1$s até %2$s</string>
+    <string name="clinic_connection_grace">Sua conexão com a %1$s termina em %2$s</string>
     <string name="clinic_connection_back_to">Voltar para a %1$s</string>
     <string name="clinic_connection_expired_title">Este convite expirou</string>
     <string name="clinic_connection_expired_body">Peça um novo link à sua clínica. Nada foi compartilhado.</string>
@@ -54,8 +53,6 @@
     <string name="clinic_connection_access_not_yet">Ainda não</string>
     <string name="clinic_connection_access_next">Próximo</string>
     <string name="clinic_connection_access_paused">Pausado</string>
-    <string name="clinic_connection_access_access">Acesso</string>
-    <string name="clinic_connection_access_paid_by">Pago pela %1$s</string>
     <string name="clinic_connection_access_choices">Suas escolhas</string>
     <string name="clinic_connection_access_share_with">Compartilhar com a %1$s</string>
     <string name="clinic_connection_access_refresh_requests">Permitir pedidos de atualização</string>
@@ -68,7 +65,7 @@
     <string name="clinic_connection_tomorrow_at">Amanhã, %1$s</string>
     <string name="clinic_connection_disconnect">Desconectar a %1$s</string>
     <string name="clinic_connection_disconnect_title">Desconectar a %1$s?</string>
-    <string name="clinic_connection_disconnect_body">Nada mais é enviado, e o acesso gratuito da %1$s termina. O que a %1$s já tem fica com ela.</string>
+    <string name="clinic_connection_disconnect_body">Nada mais é enviado à %1$s. O que a %1$s já tem fica com ela.</string>
     <string name="clinic_connection_disconnect_confirm">Desconectar</string>
     <string name="clinic_connection_keep">Manter</string>
     <string name="clinic_connection_disconnected_title">Desconectado da %1$s</string>
@@ -107,7 +104,6 @@
     <string name="clinic_connection_sync_covers_value">Ontem e hoje</string>
     <string name="clinic_connection_sync_failed_title">Ainda não foi possível enviar</string>
     <string name="clinic_connection_sync_failed_body">O Health.md não conseguiu falar com a %1$s. Verifique sua conexão e tente de novo.</string>
-    <string name="clinic_connection_settings_access">Acesso pela %1$s · grátis para você</string>
     <string name="clinic_connection_notify_request_title">A %1$s está pedindo seus dados mais recentes</string>
     <string name="clinic_connection_notify_request_body">Toque para enviar ontem e hoje. Nada é enviado até você tocar.</string>
     <string name="clinic_connection_notify_sent_title">Enviado à %1$s</string>

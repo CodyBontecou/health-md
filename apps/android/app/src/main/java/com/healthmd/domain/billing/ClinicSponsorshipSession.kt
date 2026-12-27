@@ -47,8 +47,9 @@ data class ClinicSponsorshipRecord(
 data class ClinicEndedNotice(val clinicName: String, val atMilliseconds: Long)
 
 /**
- * 14 days of clinic-paid app access after the clinic ends the sponsorship, counted from when the
- * phone learned it. Nothing is sent during it. Phone-side only (contract "What the phone does" 5).
+ * The 14-day "connection ends on <date>" notice after the clinic ends the sponsorship, counted from
+ * when the phone learned it. Wording only: it unlocks nothing, and nothing is sent during it.
+ * Phone-side only (contract "What the phone does" 5; owner decision 2026-12-27).
  */
 @Serializable
 data class ClinicGrace(val clinicName: String, val learnedAtMilliseconds: Long, val endsAtMilliseconds: Long) {
@@ -102,7 +103,7 @@ class ClinicSponsorshipSession(
     val managedProfileId: String? get() = record.managedProfileId
     val ended: ClinicEndedNotice? get() = record.ended
 
-    /** The clinic-paid grace period, only while it is running. */
+    /** The "connection ends" notice, only while it is running. */
     fun grace(nowMilliseconds: Long = clock()): ClinicGrace? = record.grace?.takeIf { it.activeAt(nowMilliseconds) }
 
     /** The applied clinic policy, verified against the current grant on every read. */

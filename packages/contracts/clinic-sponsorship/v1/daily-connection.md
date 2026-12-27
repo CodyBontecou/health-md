@@ -168,12 +168,14 @@ between a patient's preview and their redeem is caught by `expectedPolicyVersion
 4. Turning sharing off pauses the profile; turning it on asks for consent again.
 5. If refresh is denied with `sponsorship_inactive` (the clinic removed the patient, stopped
    paying or was suspended), the phone stops sending at once and removes the managed profile.
-   The clinic-paid app access continues for a **14-day grace period** counted from the moment
-   the phone learned it ended, with "Free access from <clinic> ends <date>". After it, the
-   patient is on the free plan unless they buy one; their own purchases were never affected,
-   and their local data always stays. The grace period is phone-side only: no wire change, and
-   nothing more is ever sent to the clinic during it.
-6. When the patient disconnects, sending and the clinic-paid access end immediately (no grace).
+   A sponsorship pays only for sending to the clinic: it never gives the patient paid access to
+   their own exports, neither while it is active nor afterwards (owner decision 2026-12-27).
+   For **14 days** counted from the moment the phone learned it ended, Clinic access shows a
+   wording-only notice, "Your connection with <clinic> ends <date>". The notice unlocks
+   nothing. The patient's own plan (free, or whatever they bought) applies throughout, their
+   own purchases were never affected, and their local data always stays. The notice is
+   phone-side only: no wire change, and nothing more is ever sent to the clinic during it.
+6. When the patient disconnects, sending ends immediately and no notice period follows.
 
 ## Fresh data on request
 
