@@ -253,7 +253,6 @@ struct GlassClinicAccessScreen: View {
             } : nil
             rows.append(ClinicKeyValue(key: String(localized: "Next"), value: next ?? String(localized: "Paused")))
         }
-        rows.append(ClinicKeyValue(key: String(localized: "Cost to you"), value: ClinicCopy.paidBy(name)))
         return rows
     }
 

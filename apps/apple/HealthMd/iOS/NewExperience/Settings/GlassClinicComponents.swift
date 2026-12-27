@@ -82,6 +82,7 @@ struct ClinicKeyValueGroup: View {
                         HStack(spacing: 6) {
                             Text(row.value).glassFont(.body).foregroundStyle(palette.muted)
                                 .multilineTextAlignment(.trailing).lineLimit(3)
+                                .padding(.vertical, 8)
                             if row.locked {
                                 Image(systemName: "lock.fill")
                                     .glassScaledFont(12, weight: .semibold, relativeTo: .footnote)

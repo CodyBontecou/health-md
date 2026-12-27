@@ -40,7 +40,7 @@ steps:
   - tap: { id: glass.tab.settings }
   - await: { visible: { id: glass.settings.plan, text: { matches: 'Desbloquear Health.md' } }, timeout: 8000 }
   - tap: { id: glass.settings.clinic }
-  - await: { visible: { id: clinic.access.status.2, text: 'Custo para você, Grátis para enviar à Example Clinic' }, timeout: 8000 }
+  - await: { visible: { id: clinic.access.status.0, text: 'Último envio, Ainda não' }, timeout: 8000 }
   - assert: { visible: { id: clinic.sharing.toggle, text: Compartilhar com Example Clinic } }
   - assert: { visible: { id: clinic.refresh.toggle, text: { matches: '^Permitir pedidos de atualização' } } }
 

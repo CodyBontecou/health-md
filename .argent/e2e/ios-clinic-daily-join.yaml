@@ -148,9 +148,11 @@ steps:
       id: glass.settings.clinic
   - await:
       visible:
-        text: Cost to you, Free for sending to Example Clinic
-        id: clinic.access.status.2
+        text:
+          matches: '^Next, '
+        id: clinic.access.status.1
       timeout: 8000
+  - assert: { hidden: { text: Cost to you } }
   - assert:
       visible:
         text: Last sent, Not yet
