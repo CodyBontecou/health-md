@@ -94,7 +94,7 @@ Want AFib History as a file you control?
 
 ## Is it private?
 
-Files go to a folder you choose, using the local folder export workflow; see [export without the cloud](/blog/export-health-data-without-the-cloud/). Health.md Cloud is a separate, opt-in, single-owner pilot that is not generally available, and folder export doesn't use it.
+Files go to a folder you choose, using the local folder export workflow; see [export without the cloud](/blog/export-health-data-without-the-cloud/). The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 

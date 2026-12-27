@@ -117,7 +117,7 @@ In JSON the same fictional day is `"walkingSteadinessPercent" : 92` under `mobil
 
 ## Where do exported files go?
 
-Health.md writes files to a folder you choose on your device, using the local folder export workflow. Synced folders and anything you share follow their own providers' rules. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available, and folder exports are not uploaded to it. Related guides: [steps data](/blog/export-apple-health-steps-data/) and [Apple Health to CSV](/apple-health-to-csv/). The full list of options is on the [Apple Health export](/apple-health-export/) page.
+Health.md writes files to a folder you choose on your device, using the local folder export workflow. Synced folders and anything you share follow their own providers' rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. Related guides: [steps data](/blog/export-apple-health-steps-data/) and [Apple Health to CSV](/apple-health-to-csv/). The full list of options is on the [Apple Health export](/apple-health-export/) page.
 
 ## Common questions
 

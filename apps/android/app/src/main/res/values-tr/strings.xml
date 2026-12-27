@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Devre dışı</string>
     <string name="section_individual_tracking">Tekil kayıt takibi</string>
     <string name="granular_data_title">Ayrıntılı zaman serisini dahil et</string>
+    <string name="automation_summary_access_group">Otomasyon erişimi</string>
+    <string name="automation_summary_access_title">Otomasyonların sağlık özetlerini okumasına izin ver</string>
+    <string name="automation_summary_access_description">Tasker, adb veya Health.md’ye mesaj gönderebilen herhangi bir uygulamanın bir günün adımlarını, uykusunu ve nabzını okumasını sağlar. Varsayılan olarak kapalıdır; dosyaya hiçbir şey yazılmaz.</string>
     <string name="granular_data_description">Uyumluluk dışa aktarımlarına kalp atış hızı ve uyku evreleri gibi zaman damgalı örnekler ekleyin. API\'nin tamamını içeren bir kopya için Ham API anlık görüntüsünü kullanın.</string>
     <string name="detail_overrides_title">Kategoriye göre ayrıntı</string>
     <string name="detail_overrides_description">Varsayılanı tek tek kategoriler için değiştirin. Özet yalnızca günlük toplamları tutar; günlük özetler hiç değişmez.</string>

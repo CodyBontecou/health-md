@@ -39,7 +39,7 @@ Health.md publishes this page. We checked our documentation and HealthSave's own
 | Your own server or API | API Endpoint sends a versioned JSON envelope to your receiver | Pro background sync to your own server or database; HealthSave Observatory is a free, self-hosted database, web dashboard and private API |
 | AI / MCP access | Bundled Mac MCP helper | Not stated |
 | Platforms | iPhone, Mac companion, Android through Health Connect | iPhone app; its privacy policy also describes a separate Android app; Mac not stated |
-| Account and cloud | No account needed for folder exports; optional Health.md Cloud pilot is separate (see Privacy) | "No HealthSave cloud. No account." |
+| Account and cloud | No account needed for folder exports; separate, opt-in Health.md Cloud beta (see Privacy) | "No HealthSave cloud. No account." |
 | Pricing | First export free, then weekly or yearly subscription (7-day free trial for eligible subscribers) or one-time Lifetime | Free tier; Pro is a one-time purchase (site lists $24.99 US, varies by region, Family Sharing included) |
 
 </div>
@@ -72,7 +72,7 @@ Health.md has a [Mac MCP helper](/docs/mcp/) that needs the Mac app open. Health
 
 ## Where does my data go?
 
-Health.md's folder export writes files to the local folder you choose; a sync provider or endpoint you pick has its own policy. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; see the [privacy policy](/privacy-policy.html#retention). HealthSave's site says "No HealthSave cloud. No account," and that data leaves the phone when you export, sync to a destination you choose, or turn on Apple's cloud model for the optional Weekly Brief.
+Health.md's folder export writes files to the local folder you choose; a sync provider or endpoint you pick has its own policy. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#cloud). HealthSave's site says "No HealthSave cloud. No account," and that data leaves the phone when you export, sync to a destination you choose, or turn on Apple's cloud model for the optional Weekly Brief.
 
 ## What should I do before I switch?
 

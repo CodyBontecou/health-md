@@ -105,6 +105,6 @@ Apple's training load page is in the Apple Watch User Guide and describes the Ac
 
 For the per-workout heart rate side, see [Apple Watch heart rate zones and time in zone](/blog/export-apple-watch-heart-rate-zones/).
 
-If you want effort ratings as files alongside the rest of your workouts, Health.md writes your Apple Health data to a folder you choose, using the local folder export workflow. Health.md Cloud is a separate, opt-in, single-owner pilot that is not generally available, and the folder export doesn't use it.
+If you want effort ratings as files alongside the rest of your workouts, Health.md writes your Apple Health data to a folder you choose, using the local folder export workflow. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>

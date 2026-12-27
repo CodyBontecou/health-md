@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Wyłączone</string>
     <string name="section_individual_tracking">Śledzenie pojedynczych wpisów</string>
     <string name="granular_data_title">Uwzględnij szczegółowe szeregi czasowe</string>
+    <string name="automation_summary_access_group">Dostęp automatyzacji</string>
+    <string name="automation_summary_access_title">Zezwalaj automatyzacjom na odczyt podsumowań zdrowia</string>
+    <string name="automation_summary_access_description">Pozwala Taskerowi, adb lub dowolnej aplikacji, która może wysyłać komunikaty do Health.md, odczytać kroki, sen i tętno z danego dnia. Domyślnie wyłączone; nic nie jest zapisywane do pliku.</string>
     <string name="granular_data_description">Dodaj próbki ze znacznikami czasu, takie jak tętno i fazy snu, do eksportów zgodnościowych. Aby uzyskać pełną kopię API, użyj Raw API Snapshot.</string>
     <string name="detail_overrides_title">Szczegółowość według kategorii</string>
     <string name="detail_overrides_description">Zastąp ustawienie domyślne dla poszczególnych kategorii. Podsumowanie zachowuje tylko sumy dzienne; podsumowania dzienne nigdy się nie zmieniają.</string>

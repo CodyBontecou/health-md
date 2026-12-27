@@ -86,6 +86,6 @@ Sommige gegevens worden bewust **niet als gelijkwaardig behandeld** tussen platf
 | Privacy met lokale verwerking | ✓ standaard geen cloudkopie | ✓ | ✓ | △ gepland |
 | Verslag voor de zorgverlener (één PDF voor afspraken) | ✓ | — | ✓ | — |
 
-Exports en directe apparaatvragen maken standaard geen serverkopie bij Health.md. De afzonderlijke, optionele Health.md Cloud-pilot is uitsluitend voor één eigenaar en bewaart alleen bewust geüploade API-exports. Er is geen openbare registratie of automatische apparaatsynchronisatie. Het [privacybeleid](/privacy-policy.html) beschrijft bewaartermijnen, verwijdering, opslagquota en verliesrisico’s zonder back-up.
+Exports en directe apparaatvragen maken standaard geen serverkopie bij Health.md. De afzonderlijke, optionele Health.md Cloud, in bèta, bewaart alleen wat de apps die je ermee verbindt uploaden. Het [privacybeleid](/privacy-policy.html) beschrijft wat het bewaart, waar, en hoe je het verwijdert.
 
 Gezondheidsgegevens kunnen bestaan in bestemmingen die je zelf kiest, in versleutelde lokale context en in een afgebakende privé-overdrachtstoestand. Elke map, Mac, API-endpoint of CLI-bestemming wordt expliciet geconfigureerd. Profielen en planningen blijven lokaal op het apparaat waar ze zijn aangemaakt. Voor de workflow van elk platform: zie [Exportprofielen](/nl/docs/export-profiles/), de [Android-handleiding](/nl/docs/android/) en de [iPhone-exportgids](/nl/docs/export/).

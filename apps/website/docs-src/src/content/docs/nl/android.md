@@ -153,7 +153,7 @@ Health.md voor Android is eerst lokaal:
 
 Als u de strengste lokale instellingen wilt, voert u handmatige exports uit naar een lokale apparaatmap en laat u geplande exports en door de provider ondersteunde synchronisatie uitgeschakeld.
 
-De afzonderlijke, optionele Health.md Cloud-pilot is uitsluitend voor één eigenaar en bewaart alleen bewust geüploade API-exports. Er is geen openbare registratie of automatische apparaatsynchronisatie; deze mapworkflow uploadt niets naar de pilot. Het [privacybeleid](/privacy-policy.html) beschrijft bewaartermijnen, verwijdering, opslagquota en verliesrisico’s zonder back-up.
+De afzonderlijke, optionele Health.md Cloud, in bèta, bewaart alleen wat de apps die je ermee verbindt uploaden; deze mapworkflow uploadt er niets naartoe. Het [privacybeleid](/privacy-policy.html) beschrijft wat het bewaart, waar, en hoe je het verwijdert.
 
 ## Gerelateerde documenten
 
