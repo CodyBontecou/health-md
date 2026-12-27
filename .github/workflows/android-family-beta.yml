@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: 'Branch, tag or SHA to build'
+        description: 'cloud, a cloud-* branch, or a full commit SHA on cloud'
         required: true
         default: cloud
         type: string
@@ -63,16 +63,19 @@ jobs:
       version: ${{ steps.identity.outputs.version }}
       version_code: ${{ steps.identity.outputs.version_code }}
     steps:
-      - name: Check out requested source
+      # Check out this workflow's own revision and only read the requested source through Git, so
+      # no code from the input ref runs in the default-branch context of this job.
+      - name: Check out workflow revision with history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Validate track, version, notes and production Health.md Cloud
         id: identity
         shell: bash
         env:
+          SOURCE_REF: ${{ inputs.ref }}
           TRACK: ${{ inputs.track }}
           VERSION_CODE: ${{ inputs.version_code }}
           VERSION_NAME: ${{ inputs.version_name }}
@@ -92,15 +95,26 @@ jobs:
           (( notes_length > 0 && notes_length <= 500 )) || {
             echo "::error::release_notes has $notes_length characters; Google Play allows 1 to 500"; exit 1;
           }
-          gradle=apps/android/app/build.gradle.kts
-          grep -q 'healthmd.playVersionCode' "$gradle" || {
+          # The source is the cloud branch, a cloud-* branch, or a commit on the cloud branch.
+          git fetch --no-tags origin '+refs/heads/cloud:refs/remotes/origin/cloud' '+refs/heads/cloud-*:refs/remotes/origin/cloud-*'
+          if [[ "$SOURCE_REF" =~ ^cloud(-[A-Za-z0-9._-]+)?$ ]]; then
+            release_sha=$(git rev-parse --verify "refs/remotes/origin/$SOURCE_REF^{commit}") || {
+              echo "::error::branch $SOURCE_REF was not found"; exit 1;
+            }
+          elif [[ "$SOURCE_REF" =~ ^[0-9a-f]{40}$ ]] && git merge-base --is-ancestor "$SOURCE_REF" refs/remotes/origin/cloud; then
+            release_sha=$SOURCE_REF
+          else
+            echo '::error::ref must be cloud, a cloud-* branch, or a full commit SHA on cloud'; exit 1
+          fi
+          gradle=$(git show "$release_sha:apps/android/app/build.gradle.kts")
+          grep -q 'healthmd.playVersionCode' <<<"$gradle" || {
             echo '::error::this source cannot take the version from -Phealthmd.playVersionCode'; exit 1;
           }
-          grep -q 'val myselfMdProductionBaseUrl = "https://cloud.healthmd.app"' "$gradle" || {
+          grep -q 'val myselfMdProductionBaseUrl = "https://cloud.healthmd.app"' <<<"$gradle" || {
             echo '::error::this source does not pin release builds to https://cloud.healthmd.app'; exit 1;
           }
           {
-            echo "release_sha=$(git rev-parse HEAD)"
+            echo "release_sha=$release_sha"
             echo "version=$VERSION_NAME"
             echo "version_code=$VERSION_CODE"
           } >> "$GITHUB_OUTPUT"

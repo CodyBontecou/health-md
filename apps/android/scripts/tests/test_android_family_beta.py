@@ -33,17 +33,32 @@ def step(job: str, name: str) -> dict:
 
 
 class FamilyBetaWorkflowTest(unittest.TestCase):
-    def validate(self, gradle: str = GRADLE, **overrides: str) -> subprocess.CompletedProcess:
+    def validate(self, gradle: str = GRADLE, ref: str = "cloud", **overrides: str) -> subprocess.CompletedProcess:
         script = step("resolve", "Validate track, version, notes and production Health.md Cloud")["run"]
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            (root / "apps/android/app").mkdir(parents=True)
-            (root / "apps/android/app/build.gradle.kts").write_text(gradle)
-            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-            subprocess.run(["git", "-c", "user.name=QA", "-c", "user.email=qa@example.invalid",
-                            "commit", "-q", "--allow-empty", "-m", "source"], cwd=root, check=True)
-            output = root / "github-output"
-            env = {**os.environ, **GOOD, **overrides, "GITHUB_OUTPUT": str(output)}
+            base = Path(temp)
+            origin = base / "origin"
+            (origin / "apps/android/app").mkdir(parents=True)
+            git = ["git", "-c", "user.name=QA", "-c", "user.email=qa@example.invalid"]
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=origin, check=True)
+            subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "main"], cwd=origin, check=True)
+            subprocess.run(["git", "checkout", "-q", "-b", "cloud"], cwd=origin, check=True)
+            (origin / "apps/android/app/build.gradle.kts").write_text(gradle)
+            subprocess.run(["git", "add", "."], cwd=origin, check=True)
+            subprocess.run(git + ["commit", "-q", "-m", "cloud"], cwd=origin, check=True)
+            self.cloud_sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=origin, check=True,
+                                            capture_output=True, text=True).stdout.strip()
+            self.main_sha = subprocess.run(["git", "rev-parse", "main"], cwd=origin, check=True,
+                                           capture_output=True, text=True).stdout.strip()
+            subprocess.run(["git", "checkout", "-q", "main"], cwd=origin, check=True)
+            root = base / "work"
+            subprocess.run(["git", "clone", "-q", "-b", "main", str(origin), str(root)], check=True)
+            if ref == "<cloud-sha>":
+                ref = self.cloud_sha
+            elif ref == "<main-sha>":
+                ref = self.main_sha
+            output = base / "github-output"
+            env = {**os.environ, **GOOD, **overrides, "SOURCE_REF": ref, "GITHUB_OUTPUT": str(output)}
             result = subprocess.run(["bash", "-c", script], cwd=root, env=env,
                                     capture_output=True, text=True)
             result.output = output.read_text() if output.exists() else ""  # type: ignore[attr-defined]
@@ -84,6 +99,15 @@ class FamilyBetaWorkflowTest(unittest.TestCase):
     def test_refuses_empty_or_long_notes(self) -> None:
         self.assertNotEqual(0, self.validate(RELEASE_NOTES="  ").returncode)
         self.assertNotEqual(0, self.validate(RELEASE_NOTES="x" * 501).returncode)
+
+    def test_resolves_cloud_branch_and_commits_on_cloud_only(self) -> None:
+        result = self.validate()
+        self.assertIn(f"release_sha={self.cloud_sha}", result.output)  # type: ignore[attr-defined]
+        result = self.validate(ref="<cloud-sha>")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        for ref in ("main", "<main-sha>", "cloud-missing", "refs/heads/cloud", "cloud;id", "v4.1.5"):
+            with self.subTest(ref=ref):
+                self.assertNotEqual(0, self.validate(ref=ref).returncode)
 
     def test_refuses_source_without_production_cloud_or_version_override(self) -> None:
         self.assertNotEqual(0, self.validate(gradle=GRADLE.replace("cloud.healthmd.app", "myself.md")).returncode)
