@@ -47,8 +47,8 @@ const here = () => location.hash.replace(/^#\/?/, "");
 function go(page, id = null) { history.pushState({ id }, "", `#/${page}`); show(); }
 function show({ focus = true } = {}) {
   const page = pages.has(here()) ? here() : "";
-  const draw = pages.get(page) ?? welcome;
-  const content = draw(history.state?.id ?? null);
+  const draw = pages.get(page);
+  const content = typeof draw === "function" ? draw(history.state?.id ?? null) : null;
   if (!content) { history.replaceState(null, "", "#/reports"); show(); return; }
   root.replaceChildren(page === "" ? content : shell(page, content));
   document.title = `${titles[page]} · Health.md Practice demo`;
