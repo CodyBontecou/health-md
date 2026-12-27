@@ -42,3 +42,7 @@ The **Archive** and **Archive overview** home-screen widgets show the same cover
 ## Maintainer rationale
 
 Statuses are enums resolved to strings in the screen, so the rules stay testable and localized. Keep `ArchiveCoverage` aligned with Apple's `ArchiveAggregation` (aggregate, issue dots, on-track counts and stats); record any intentional difference in the capability ledger.
+
+## Weekly gap reminder
+
+Each time the Archive recalculates coverage, it counts the days among the seven before today that are missing (the "All" status, as on iPhone). The pending reminder is cancelled; above zero, a one-shot WorkManager request (unique name `weekly-gap-reminder`, REPLACE) is armed for the next Sunday 09:00 local time. It posts "Archive has N gaps this week. Tap to backfill." on the export notification channel, with the count only and no health values. It never requests `POST_NOTIFICATIONS`: it posts only when that is already granted. Tapping opens the Archive with Export now over the oldest to newest missing day, recalculated on tap, or the default range once the gaps are filled.

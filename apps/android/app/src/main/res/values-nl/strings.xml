@@ -69,6 +69,10 @@
     <string name="widget_state_no_activity_data">Geen activiteitsgegevens</string>
     <string name="widget_state_no_heart_data">Geen hartslaggegevens</string>
     <string name="widget_state_no_sleep_data">Geen slaapgegevens</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">Het archief heeft deze week %1$d hiaat. Tik om aan te vullen.</item>
+        <item quantity="other">Het archief heeft deze week %1$d hiaten. Tik om aan te vullen.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">%1$s minuut geleden bijgewerkt</item>
         <item quantity="other">%1$s minuten geleden bijgewerkt</item>
@@ -526,6 +530,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Gedetailleerde tijdreeksen opnemen</string>
+    <string name="automation_summary_access_group">Toegang voor automatiseringen</string>
+    <string name="automation_summary_access_title">Automatiseringen gezondheidsoverzichten laten lezen</string>
+    <string name="automation_summary_access_description">Hiermee kan Tasker, adb of elke app die berichten naar Health.md kan sturen de stappen, slaap en hartslag van een dag lezen. Standaard uit; er wordt niets naar een bestand geschreven.</string>
     <string name="granular_data_description">Voeg metingen met tijdstempel, zoals hartslag en slaapfasen, toe aan compatibiliteitsexports. Gebruik Ruwe API-momentopname voor een kopie die volledig met de API overeenkomt.</string>
     <string name="detail_overrides_title">Detail per categorie</string>
     <string name="detail_overrides_description">Overschrijf de standaard voor afzonderlijke categorieën. Samenvatting bewaart alleen dagtotalen; dagelijkse samenvattingen veranderen nooit.</string>
@@ -831,6 +838,9 @@
     <string name="onboarding_note_sample_title_lead">Zo ziet een</string>
     <string name="onboarding_note_sample_title_accent">notitie eruit</string>
     <string name="onboarding_note_sample_no_data">Voorbeeldgegevens. Echte notities gebruiken je Health Connect-gegevens.</string>
+    <string name="onboarding_note_no_data_help">Er zijn nog geen gezondheidsgegevens van de afgelopen 7 dagen. Zet synchronisatie met Health Connect aan in de app van je horloge of je gezondheidsapp en controleer opnieuw.</string>
+    <string name="onboarding_note_check_again">Opnieuw controleren</string>
+    <string name="onboarding_note_connect_guide">Zo maak je verbinding</string>
     <string name="onboarding_note_sample_no_access">Voorbeeldgegevens. Verbind Health Connect om je eigen notities te zien.</string>
     <string name="onboarding_note_sample_badge">Voorbeeld</string>
     <string name="onboarding_note_chart_sleep">Slaap</string>
@@ -853,6 +863,7 @@
     </plurals>
     <string name="onboarding_note_range">Van %1$s tot en met %2$s.</string>
     <string name="onboarding_note_free">Je eerste export is gratis en bevat de afgelopen 7 dagen.</string>
+    <string name="onboarding_note_free_setup">Deze notities opslaan is gratis, en na de configuratie krijg je nog één gratis export.</string>
     <string name="onboarding_note_finish">Configuratie voltooien</string>
     <string name="onboarding_note_finish_fine">Je gratis export blijft ongebruikt tot er gegevens zijn om te schrijven.</string>
     <string name="onboarding_note_choose_folder">Kies een map om op te slaan</string>
@@ -961,6 +972,8 @@
     <string name="health_subfolder_label">Health-submap</string>
     <string name="folder_organization_label">Automatische mappen</string>
     <string name="folder_structure_template_label">Aangepast mapsjabloon</string>
+    <string name="format_folders_title">Formaatmappen</string>
+    <string name="format_folders_description">Zet elk formaat in een eigen map (Markdown, Bases, JSON, CSV) vóór de datummappen. Standaard uit, zodat bestaande plug-ins en opdrachten blijven werken.</string>
     <string name="path_preview_label">Padvoorbeeld</string>
     <string name="frontmatter_customization_title">Frontmatter-velden</string>
     <string name="frontmatter_customization_subtitle">Hernoem velden, voeg YAML-waarden toe en kies welke in de frontmatter komen.</string>

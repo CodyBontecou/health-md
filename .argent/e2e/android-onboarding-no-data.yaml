@@ -1,0 +1,59 @@
+version: 3
+requires:
+  platform: android
+# android-onboarding-no-data: a new user whose watch or health app does not write to Health Connect.
+# Health Connect still answers about 1,564 kcal of total calories for every day, which used to show
+# "7 notes ready" and spend the free export on empty notes. Setup must instead show the sample note,
+# say how to get data, and leave the free export unused.
+#
+# Uses the REAL Health Connect (test mode off), so run it only on a pool emulator whose Health
+# Connect holds no records, never on a phone.
+#
+# Prerequisite (fragment): com.healthmd.android.e2e (playE2e) with cleared data, read access granted,
+# started outside test mode just before the run:
+#   adb shell pm clear com.healthmd.android.e2e
+#   for p in STEPS TOTAL_CALORIES_BURNED ACTIVE_CALORIES_BURNED SLEEP HEART_RATE; do
+#     adb shell pm grant com.healthmd.android.e2e android.permission.health.READ_$p; done
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting false
+# The Health Connect step is skipped because access is already granted.
+# Side effects: clears the QA app's data; nothing is exported, purchased or scheduled.
+# Leaves the app on the first-note step.
+executionPrerequisite: "Pool emulator with no Health Connect records; com.healthmd.android.e2e with cleared data, Health Connect read permissions granted, started with uitesting false (adb commands in the header); Welcome step with Get started showing."
+steps:
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Continue to Health Connect }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.secondaryAction }
+  - await: { visible: { text: Local folder }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Choose folder opens in Documents, where Android allows Use this folder. Leave without choosing
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Files in Documents }, timeout: 8000 }
+  - assert: { visible: { text: { matches: '^(USE THIS FOLDER|Use this folder)$' } } }
+  # The first Back goes up to the storage root, which Android refuses; the second closes the picker.
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Can’t use this folder }, timeout: 8000 }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Local folder }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Skip$' } }
+
+  - echo: No records. Expect the sample note with what to do next, not "7 notes ready"
+  - await: { visible: { id: onboarding.sampleNotice }, timeout: 15000 }
+  - assert: { visible: { id: onboarding.sampleGuide } }
+  - assert: { visible: { text: Finish setup } }
+  - assert: { visible: { text: Your free export stays unused until there’s data to write. } }
+
+  - echo: Check again reads Health Connect again and stays on the sample while there is still nothing
+  - tap: { id: onboarding.sampleRetry }
+  - await: { visible: { id: onboarding.sampleNotice }, timeout: 15000 }
+  - assert: { visible: { id: onboarding.sampleRetry } }

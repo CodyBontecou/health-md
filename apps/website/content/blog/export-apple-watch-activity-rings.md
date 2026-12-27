@@ -87,7 +87,7 @@ A date-range CSV export is one file per day. Combine them with the local combine
 
 ## Where the files go
 
-Health.md writes the files to the folder you choose on your device, using the local folder export workflow. A separate Health.md Cloud pilot exists, but it is opt-in, single-owner and not generally available; it is not part of these steps.
+Health.md writes the files to the folder you choose on your device, using the local folder export workflow. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 

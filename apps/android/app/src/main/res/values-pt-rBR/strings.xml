@@ -69,6 +69,11 @@
     <string name="widget_state_no_activity_data">Nenhum dado de atividade</string>
     <string name="widget_state_no_heart_data">Nenhum dado cardíaco</string>
     <string name="widget_state_no_sleep_data">Nenhum dado de sono</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">O arquivo tem %1$d lacuna esta semana. Toque para preencher.</item>
+        <item quantity="many">O arquivo tem %1$d lacunas esta semana. Toque para preencher.</item>
+        <item quantity="other">O arquivo tem %1$d lacunas esta semana. Toque para preencher.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Atualizado há %1$s minuto</item>
         <item quantity="many">Atualizado há %1$s minutos</item>
@@ -535,6 +540,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Incluir séries temporais detalhadas</string>
+    <string name="automation_summary_access_group">Acesso de automações</string>
+    <string name="automation_summary_access_title">Permitir que automações leiam resumos de saúde</string>
+    <string name="automation_summary_access_description">Permite que o Tasker, o adb ou qualquer app que possa enviar mensagens ao Health.md leia os passos, o sono e a frequência cardíaca de um dia. Desativado por padrão; nada é gravado em arquivo.</string>
     <string name="granular_data_description">Adicione amostras com data e hora, como frequência cardíaca e fases do sono, às exportações de compatibilidade. Para uma cópia completa da API, use Raw API Snapshot.</string>
     <string name="detail_overrides_title">Detalhe por categoria</string>
     <string name="detail_overrides_description">Substitua o padrão em categorias específicas. Resumo mantém apenas os totais diários; os resumos diários nunca mudam.</string>
@@ -847,6 +855,9 @@
     <string name="onboarding_note_sample_title_lead">Veja como</string>
     <string name="onboarding_note_sample_title_accent">fica uma nota</string>
     <string name="onboarding_note_sample_no_data">Dados de exemplo. As notas reais usarão seus registros do Health Connect.</string>
+    <string name="onboarding_note_no_data_help">Ainda não há registros de saúde dos últimos 7 dias. Ative a sincronização com o Health Connect no app do seu relógio ou de saúde e verifique novamente.</string>
+    <string name="onboarding_note_check_again">Verificar novamente</string>
+    <string name="onboarding_note_connect_guide">Como conectar</string>
     <string name="onboarding_note_sample_no_access">Dados de exemplo. Conecte o Health Connect para ver suas próprias notas.</string>
     <string name="onboarding_note_sample_badge">Exemplo</string>
     <string name="onboarding_note_chart_sleep">Sono</string>
@@ -871,6 +882,7 @@
     </plurals>
     <string name="onboarding_note_range">Inclui de %1$s a %2$s.</string>
     <string name="onboarding_note_free">Sua primeira exportação é grátis e inclui os últimos 7 dias.</string>
+    <string name="onboarding_note_free_setup">Salvar estas notas é grátis, e você ainda terá mais uma exportação grátis após a configuração.</string>
     <string name="onboarding_note_finish">Concluir configuração</string>
     <string name="onboarding_note_finish_fine">Sua exportação grátis fica guardada até haver dados para gravar.</string>
     <string name="onboarding_note_choose_folder">Escolha uma pasta para salvar</string>
@@ -983,6 +995,8 @@
     <string name="health_subfolder_label">Subpasta de saúde</string>
     <string name="folder_organization_label">Pastas automáticas</string>
     <string name="folder_structure_template_label">Modelo de pasta personalizado</string>
+    <string name="format_folders_title">Pastas por formato</string>
+    <string name="format_folders_description">Coloque cada formato em sua própria pasta (Markdown, Bases, JSON, CSV) antes das pastas de data. Desativado por padrão para que plugins e atalhos existentes continuem funcionando.</string>
     <string name="path_preview_label">Prévia do caminho</string>
     <string name="frontmatter_customization_title">Campos do frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renomeie campos, adicione valores YAML e escolha quais entram no frontmatter.</string>

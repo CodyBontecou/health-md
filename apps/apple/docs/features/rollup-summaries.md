@@ -63,3 +63,7 @@ Missing metric values are ignored for that metric and are never converted to zer
 ## Preview and references
 
 Export Preview shows one **Range summary** section per selected format. The generated data-dictionary and roll-up reference includes complete production JSON, CSV, Markdown, and Bases examples and is checked by `make check-export-docs`.
+
+## Clock times across midnight (rules version 12)
+
+`time_of_day` roll-ups (`sleep_bedtime`, `sleep_wake`) order times around the clock starting after the longest empty gap, then take the first, last and mean of that order, so 23:30 and 00:30 average to 00:00 (earliest 23:30, latest 00:30). This applies only to roll-up rules version 12 (the workout-range registry). Shipped rules versions 8 and 11, including the saved v9/v11 contracts and fixtures, keep the plain minimum, maximum and mean and are unchanged.

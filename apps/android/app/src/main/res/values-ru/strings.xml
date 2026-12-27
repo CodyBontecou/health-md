@@ -424,6 +424,12 @@
     <string name="widget_state_no_activity_data">Нет данных об активности</string>
     <string name="widget_state_no_heart_data">Нет данных о сердце</string>
     <string name="widget_state_no_sleep_data">Нет данных о сне</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">В архиве %1$d пропуск за эту неделю. Нажмите, чтобы восполнить.</item>
+        <item quantity="few">В архиве %1$d пропуска за эту неделю. Нажмите, чтобы восполнить.</item>
+        <item quantity="many">В архиве %1$d пропусков за эту неделю. Нажмите, чтобы восполнить.</item>
+        <item quantity="other">В архиве %1$d пропуска за эту неделю. Нажмите, чтобы восполнить.</item>
+    </plurals>
     <plurals name="widget_state_updated_minutes">
         <item quantity="one">Обновлено %1$s минуту назад</item>
         <item quantity="few">Обновлено %1$s минуты назад</item>
@@ -544,6 +550,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Включить подробные временные ряды</string>
+    <string name="automation_summary_access_group">Доступ для автоматизаций</string>
+    <string name="automation_summary_access_title">Разрешить автоматизациям читать сводки о здоровье</string>
+    <string name="automation_summary_access_description">Позволяет Tasker, adb и любому приложению, которое может отправлять сообщения Health.md, читать шаги, сон и пульс за день. По умолчанию выключено; в файл ничего не записывается.</string>
     <string name="granular_data_description">Добавляет в экспорт для совместимости замеры с отметками времени, например пульс и фазы сна. Для полной копии данных API используйте «Необработанный снимок API».</string>
     <string name="detail_overrides_title">Детализация по категориям</string>
     <string name="detail_overrides_description">Переопределите значение по умолчанию для отдельных категорий. «Сводка» сохраняет только дневные итоги; дневные сводки не меняются.</string>
@@ -863,6 +872,9 @@
     <string name="onboarding_note_sample_title_lead">Вот как выглядит</string>
     <string name="onboarding_note_sample_title_accent">заметка</string>
     <string name="onboarding_note_sample_no_data">Пример данных. В настоящих заметках будут ваши записи Health Connect.</string>
+    <string name="onboarding_note_no_data_help">За последние 7 дней пока нет данных о здоровье. Включите синхронизацию с Health Connect в приложении часов или здоровья и проверьте снова.</string>
+    <string name="onboarding_note_check_again">Проверить снова</string>
+    <string name="onboarding_note_connect_guide">Как подключить</string>
     <string name="onboarding_note_sample_no_access">Пример данных. Подключите Health Connect, чтобы увидеть свои заметки.</string>
     <string name="onboarding_note_sample_badge">Пример</string>
     <string name="onboarding_note_chart_sleep">Сон</string>
@@ -889,6 +901,7 @@
     </plurals>
     <string name="onboarding_note_range">С %1$s по %2$s включительно.</string>
     <string name="onboarding_note_free">Первый экспорт бесплатный и включает последние 7 дней.</string>
+    <string name="onboarding_note_free_setup">Сохранение этих заметок бесплатно, и после настройки у вас будет ещё один бесплатный экспорт.</string>
     <string name="onboarding_note_finish">Завершить настройку</string>
     <string name="onboarding_note_finish_fine">Бесплатный экспорт не будет израсходован, пока не появятся данные для записи.</string>
     <string name="onboarding_note_choose_folder">Выберите папку для сохранения</string>
@@ -1005,6 +1018,8 @@
     <string name="health_subfolder_label">Подпапка для данных о здоровье</string>
     <string name="folder_organization_label">Автоматические папки</string>
     <string name="folder_structure_template_label">Пользовательский шаблон папки</string>
+    <string name="format_folders_title">Папки форматов</string>
+    <string name="format_folders_description">Помещает каждый формат в отдельную папку (Markdown, Bases, JSON, CSV) перед папками с датами. По умолчанию выключено, чтобы существующие плагины и быстрые команды продолжали работать.</string>
     <string name="path_preview_label">Предпросмотр пути</string>
     <string name="frontmatter_customization_title">Поля frontmatter</string>
     <string name="frontmatter_customization_subtitle">Переименуйте поля, добавьте значения YAML и выберите, какие из них попадут во frontmatter.</string>

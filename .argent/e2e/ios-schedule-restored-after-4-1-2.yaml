@@ -1,0 +1,82 @@
+version: 1
+requires:
+  platform: ios
+# ios-schedule-restored-after-4-1-2: updating from the real 4.1.2 build turns a schedule back
+# on that 4.1.2 switched off, and its overdue export runs although notifications are denied.
+# 4.1.2 could not read profiles saved by 4.1.1, took them for deleted and disabled their
+# schedules. Separately, iOS refused the fallback reminder (UNErrorDomain 2003) without
+# notification permission, and that error stopped the export itself.
+#
+# Prerequisites: an iPhone simulator (never a phone: this uninstalls Health.md) with the Health
+# service enabled and a step count for today in the Health app. Vars, both ad-hoc signed so
+# HealthKit works: OLD_APP = HealthMd.app built at tag v4.1.2, NEW_APP = the build to verify.
+# Side effects: reinstalls Health.md, resets the simulator keychain (free-export count), sends
+# one export to 127.0.0.1:8791, and registers the test schedule with the push server without a
+# device token. The last steps switch it off, which removes it there.
+#
+# Coordinate exception: the runner tree on this iOS 27 simulator has none of the app's SwiftUI
+# ids, so taps are points from `describe` frames, each next to a check on the accessibility tree.
+steps:
+  - echo: Fresh 4.1.2. The first launch creates the Default profile
+  - script: { path: scripts/schedule-upgrade-from-4-1-2.mjs, timeout: 60000, env: { STEP: installOld, OLD_APP: "{{var:OLD_APP}}" } }
+  - launch: com.codybontecou.obsidianhealth
+  - script: { path: scripts/schedule-upgrade-from-4-1-2.mjs, timeout: 60000, env: { STEP: seed } }
+  - echo: Relaunch with the 4.1.1-style profile and an overdue daily run. Deny notifications, grant Health access
+  - launch: com.codybontecou.obsidianhealth
+  - tool: await-ui-element
+    args: { condition: visible, selector: { text: Would Like to Send You Notifications }, timeoutMs: 20000 }
+  - tap: { x: 0.316, y: 0.593 } # Don't Allow
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: whatsNew.continue }, timeoutMs: 10000 }
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.866 } # What's New: Continue
+  - tool: await-ui-element
+    args: { condition: visible, selector: { text: Connect Apple Health }, timeoutMs: 10000 }
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.437 } # Connect Apple Health
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: UIA.Health.AuthSheet.AllCategoryButton }, timeoutMs: 30000 }
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.491 } # Select All Topics
+  - tool: await-ui-element
+    args: { condition: visible, selector: { text: Deselect }, timeoutMs: 5000 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.9, toX: 0.5, toY: 0.1, durationMs: 80 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.9, toX: 0.5, toY: 0.1, durationMs: 80 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.9, toX: 0.5, toY: 0.1, durationMs: 80 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.9, toX: 0.5, toY: 0.1, durationMs: 80 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.9, toX: 0.5, toY: 0.1, durationMs: 80 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.9, toX: 0.5, toY: 0.1, durationMs: 80 }
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: UIA.Health.Allow.Button }, timeoutMs: 8000 }
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.777 } # Continue
+  - tool: await-ui-element
+    args: { condition: visible, selector: { text: All Recorded Data and Future Data }, timeoutMs: 8000 }
+  - await: { idle: true }
+  - tap: { x: 0.5, y: 0.673 } # All Recorded Data and Future Data
+  - tap: { x: 0.5, y: 0.856 } # Allow
+  - tool: await-ui-element
+    args: { condition: visible, selector: { identifier: glass.tab.automations }, timeoutMs: 10000 }
+  - echo: "The bug: 4.1.2 switches the schedule off"
+  - script: { path: scripts/schedule-upgrade-from-4-1-2.mjs, timeout: 60000, env: { STEP: expectSwitchedOff } }
+  - echo: Update to the new build. Its first launch turns the schedule on and delivers the overdue export
+  - script: { path: scripts/schedule-upgrade-from-4-1-2.mjs, timeout: 60000, env: { STEP: installNew, NEW_APP: "{{var:NEW_APP}}" } }
+  - script: { path: scripts/schedule-upgrade-from-4-1-2.mjs, timeout: 90000, env: { STEP: launchAndCheckExport } }
+  - tool: await-ui-element
+    args: { condition: text, selector: { identifier: glass.archive.sentence }, expectedText: 1 running and 0 paused, timeoutMs: 15000 }
+  - await: { idle: true }
+  - tap: { x: 0.405, y: 0.896 } # Automations tab
+  - tool: await-ui-element
+    args: { condition: text, selector: { role: AXSwitch, text: Default }, expectedText: "1", timeoutMs: 10000 }
+  - echo: Clean up. Switching the schedule off also removes it from the push server
+  - await: { idle: true }
+  - tap: { x: 0.836, y: 0.273 } # The Default card's schedule switch
+  - tool: await-ui-element
+    args: { condition: text, selector: { role: AXSwitch, text: Default }, expectedText: "0", timeoutMs: 10000 }
+  - wait: 2000

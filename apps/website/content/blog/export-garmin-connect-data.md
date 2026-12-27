@@ -158,7 +158,7 @@ For overnight sleep, read the [journal-date examples](/docs/sleep-date-attributi
 
 This local Apple Health or Health Connect-to-folder workflow requires no Health.md account and creates no Health.md server copy by default. Garmin services, other source apps and synced folders retain their own data handling rules. Check file contents before sharing them.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup and no automatic device sync; the pilot is not generally available. This folder workflow does not upload to that pilot; see [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#cloud).
 
 For notes rather than spreadsheets, continue with [Health Connect to Obsidian](/blog/export-health-connect-to-obsidian/). Recording workouts on your phone's Health data? See how to [export Apple Health workouts](/blog/export-apple-health-workouts/). Keep native Garmin files for tasks that require Garmin's own archive or activity representation. Coming from Strava? The [Strava export guide](/blog/export-strava-data/) covers its bulk archive, GPX and CSV. Using a Galaxy Watch instead? See how to [export Samsung Health data](/blog/export-samsung-health-data/), both Samsung's own download and the Health Connect route. Switching from Fitbit? The [Fitbit export guide](/blog/export-fitbit-data/) explains what to save from Google Health first, since Health Connect does not carry Fitbit history into Garmin.
 

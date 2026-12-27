@@ -107,4 +107,4 @@ Shared stores can contain multiple origins. This workflow does not promise a Wit
 
 Withings' account download and sharing services have their own data handling rules. The separate local Health.md folder workflow requires no Health.md account and creates no Health.md server copy by default. Synced folders, spreadsheets and recipients follow their own storage policies.
 
-The optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. It has no public signup, no automatic device sync and is not generally available. This folder workflow does not upload to the pilot. See the [privacy policy's retention boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy's retention boundaries](/privacy-policy.html#retention).

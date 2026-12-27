@@ -88,7 +88,7 @@ Limits: Health.md doesn't read Takeout files and doesn't call a Fitbit or Google
 
 ## Where does the data go?
 
-The local folder export needs no Health.md account and creates no Health.md server copy by default. Google, Apple and any synced-folder service keep their own data handling. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; the folder workflow doesn't upload to it.
+The local folder export needs no Health.md account and creates no Health.md server copy by default. Google, Apple and any synced-folder service keep their own data handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 

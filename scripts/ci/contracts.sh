@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 python3 -m unittest discover -s scripts/ci -p 'test_*.py'
+# English Android strings changed without their translations fail here, not in the next Play release.
+python3 scripts/ci/check_android_translations.py
 python3 -m unittest discover -s scripts/native -p 'test_*.py'
 # F-Droid release gate and upstream recipe consistency; no SDK or fdroidserver required.
 python3 -m unittest discover -s apps/android/scripts/tests -p 'test_fdroid_ci_runner.py'
 # Dispatch-driven Play release stays identical to the tag release's gates; local Git only.
 python3 -m unittest discover -s apps/android/scripts/tests -p 'test_android_play_release_dispatch.py'
+python3 -m unittest discover -s apps/android/scripts/tests -p 'test_android_family_beta.py'
 # Every Android UI language needs a Play listing entry (reviewed or draft), so a new
 # translation fails its own PR instead of the next Play release. Text and templates only;
 # the source-only checkout omits screenshots, which the release job validates.

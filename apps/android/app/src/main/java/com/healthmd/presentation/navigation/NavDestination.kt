@@ -40,6 +40,9 @@ object SubRoutes {
     const val EXPORT_BACKFILL = "export/backfill/{date}?profileId={profileId}"
     fun exportBackfill(date: LocalDate, profileId: String? = null): String =
         "export/backfill/$date" + profileId?.let { "?profileId=${Uri.encode(it)}" }.orEmpty()
+    /** Export now preset to a date range, opened by the weekly gap reminder. */
+    const val EXPORT_RANGE = "export/range/{start}/{end}"
+    fun exportRange(start: LocalDate, end: LocalDate): String = "export/range/$start/$end"
     /**
      * The day page: the file one automation wrote for an Archive date. The lane (an encoded
      * [com.healthmd.presentation.archive.ArchiveProfile]) opens that automation's tab.
