@@ -47,6 +47,7 @@ import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.WriteMode as SettingsWriteMode
+import com.healthmd.domain.repository.DailyNoteSkippedException
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.SettingsRepository
@@ -100,6 +101,8 @@ class ExportRepositoryImpl(
         withContext(ioDispatcher) {
             try {
                 exportHealthDataOffMain(data, settings)
+            } catch (skipped: DailyNoteSkippedException) {
+                throw skipped
             } catch (error: Exception) {
                 // An ordinary rendering or destination failure fails this day's export; only
                 // cancellation and VM-fatal errors propagate to the caller.
@@ -793,10 +796,17 @@ class ExportRepositoryImpl(
             if (settingsRepository.getExportFolderUri() != folderUri) false
             else if (output.aggregate != null &&
                 !commitPlanAndIndividualEntries(folderUri, frozenData, frozenSettings, output.aggregate.plan, output.note.relativePath)) false
-            else if (output.result == InjectionResult.SKIPPED) true
+            else if (output.result == InjectionResult.SKIPPED) {
+                if (frozenSettings.outputPlan.dailyNotesOnly) throw DailyNoteSkippedException(
+                    noteIsMissing = output.original == FileExportManager.DurableFileInspection.Missing,
+                    createIfMissing = frozenSettings.dailyNoteInjection.createIfMissing)
+                true
+            }
             else if (settingsRepository.getExportFolderUri() != folderUri) false
             else commitScopedNote(folderUri, output.note.relativePath, output.original, output.content)
         }
+    } catch (skipped: DailyNoteSkippedException) {
+        throw skipped
     } catch (error: Throwable) {
         rethrowCancellationOrFatal(error)
         false
@@ -855,6 +865,13 @@ class ExportRepositoryImpl(
         if (aggregateFiles.isEmpty() && !settings.outputPlan.dailyNotesOnly) return false
         val sideEffects = buildSideEffects(folderUri, data, settings)
         if (sideEffects.any { it.action == ExportPreviewSideEffectAction.DAILY_NOTE_FAILED }) return false
+        if (settings.outputPlan.dailyNotesOnly) {
+            sideEffects.firstOrNull { it.action == ExportPreviewSideEffectAction.SKIP_DAILY_NOTE }?.let { note ->
+                throw DailyNoteSkippedException(
+                    noteIsMissing = !fileExportManager.fileExistsAtRelativePath(folderUri, note.relativePath),
+                    createIfMissing = settings.dailyNoteInjection.createIfMissing)
+            }
+        }
         if (sideEffects.any { it.scopedNoteBaseline != null }) {
             val paths = aggregateFiles.map { it.relativePath } + sideEffects.filter { it.wouldWrite }.map { it.relativePath }
             try { paths.forEach(::validateRelativePath) } catch (_: IllegalArgumentException) { return false }

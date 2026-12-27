@@ -2298,6 +2298,7 @@ internal fun ExportFailureReason.localizedFailureLabel(): String =
         ExportFailureReason.RAW_UNSUPPORTED_PROVIDER -> stringResource(R.string.raw_snapshot_provider_unsupported)
         ExportFailureReason.RAW_PARTIAL -> stringResource(R.string.raw_snapshot_partial_label)
         ExportFailureReason.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_cancelled_label)
+        ExportFailureReason.DAILY_NOTE_SKIPPED -> stringResource(R.string.export_failure_daily_note_skipped_label)
         ExportFailureReason.UNKNOWN -> stringResource(R.string.export_failure_unknown_label)
     }
 
@@ -2319,6 +2320,7 @@ fun ExportFailureDiagnosticGroup.guidanceText(): String =
         ExportDiagnosticGuidance.API_REJECTED -> stringResource(R.string.export_guidance_api_rejected)
         ExportDiagnosticGuidance.RAW_PROVIDER -> stringResource(R.string.raw_snapshot_guidance_provider)
         ExportDiagnosticGuidance.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_guidance_cancelled)
+        ExportDiagnosticGuidance.DAILY_NOTE -> stringResource(R.string.export_guidance_daily_note)
         ExportDiagnosticGuidance.UNKNOWN -> stringResource(R.string.export_guidance_unknown)
     }
 

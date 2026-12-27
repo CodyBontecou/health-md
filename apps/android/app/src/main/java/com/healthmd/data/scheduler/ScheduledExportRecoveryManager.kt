@@ -709,7 +709,9 @@ class ScheduledExportRecoveryManager @Inject constructor(
 
     /** History is also returned through the automation broadcast API, so keep this invariant. */
     private fun ExportResult.warningSummary(): String? = when {
-        isPartialSuccess -> "Recovery finished with ${failedDateDetails.size} failed date(s) still pending"
+        isPartialSuccess && failedDateDetails.isNotEmpty() && failedDateDetails.none { it.needsRetry } ->
+            primaryFailureReason?.name
+        isPartialSuccess -> "Recovery finished with ${failedDateDetails.count { it.needsRetry }} failed date(s) still pending"
         wasCancelled -> "Recovery cancelled; unfinished dates remain pending"
         isFailure -> primaryFailureReason?.name
         else -> "Scheduled recovery completed"

@@ -14,6 +14,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import com.healthmd.domain.model.finishedDates
 import com.healthmd.domain.model.outputPlan
 import com.healthmd.HealthMdApplication
 import com.healthmd.diagnostics.Diagnostics
@@ -817,7 +818,8 @@ class ExportWorker @AssistedInject constructor(
                     )
                 },
                 if (result.isFullSuccess) NavDestination.ARCHIVE.route else NavDestination.SCHEDULE.route,
-                promptRecovery = !result.isFullSuccess,
+                promptRecovery = !result.isFullSuccess &&
+                    (result.failedDateDetails.isEmpty() || result.failedDateDetails.any { it.needsRetry }),
             )
 
             if (result.successCount > 0) {
@@ -889,6 +891,7 @@ class ExportWorker @AssistedInject constructor(
         result: ExportResult,
     ): Set<LocalDate> {
         if (settings.exportMode == ExportMode.RAW_SNAPSHOT) return attemptedDates.toSet()
+        val finished = result.failedDateDetails.finishedDates()
         val explicit = (
             result.remainingDates +
                 result.retryOperationIds.keys +
@@ -897,10 +900,10 @@ class ExportWorker @AssistedInject constructor(
                     result.successCount == 0 || result.failedDateDetails.any { it.date == date }
                 } +
                 result.freshCaptureRetryDates
-            ).filterTo(linkedSetOf()) { it in attemptedDates }
+            ).filterTo(linkedSetOf()) { it in attemptedDates && it !in finished }
         if (explicit.isNotEmpty() || result.successCount >= result.totalCount) return explicit
         if (result.successCount == 0 || settings.scheduledExportTarget == ExportTarget.API_ENDPOINT) {
-            return attemptedDates.toSet()
+            return attemptedDates.toSet() - finished
         }
 
         // Non-durable folder exports process sorted owner dates sequentially. Infer their exact
@@ -910,7 +913,7 @@ class ExportWorker @AssistedInject constructor(
         val successfulDates = attemptedDates.take(processedCount).filterNotTo(linkedSetOf()) {
             it in failedDates
         }
-        return attemptedDates.filterNotTo(linkedSetOf()) { it in successfulDates }
+        return attemptedDates.filterNotTo(linkedSetOf()) { it in successfulDates || it in finished }
     }
 
     private suspend fun persistCancelledRetryDates(
@@ -1075,7 +1078,9 @@ class ExportWorker @AssistedInject constructor(
 
     /** History is also returned through the automation broadcast API, so keep this invariant. */
     private fun ExportResult.warningSummary(): String? = when {
-        isPartialSuccess -> "${failedDateDetails.size} failed date(s) pending retry"
+        isPartialSuccess && failedDateDetails.isNotEmpty() && failedDateDetails.none { it.needsRetry } ->
+            primaryFailureReason?.name
+        isPartialSuccess -> "${failedDateDetails.count { it.needsRetry }} failed date(s) pending retry"
         isFailure -> primaryFailureReason?.name
         else -> null
     }

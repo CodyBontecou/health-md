@@ -16,6 +16,7 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.IndividualTrackingSettings
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.outputPlan
@@ -39,10 +40,10 @@ class DailyNotesOnlyExportTest {
         dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = dailyNotesOnly),
     )
 
-    private fun repository(): ExportRepositoryImpl {
+    private fun repository(folder: FileExportManager = recordingFolder(written)): ExportRepositoryImpl {
         val settingsRepository = mockk<SettingsRepository>()
         coEvery { settingsRepository.getExportFolderUri() } returns folderUri
-        return ExportRepositoryImpl(recordingFolder(written), MarkdownExporter(), JsonExporter(), CsvExporter(),
+        return ExportRepositoryImpl(folder, MarkdownExporter(), JsonExporter(), CsvExporter(),
             ObsidianBasesExporter(), settingsRepository)
     }
 
@@ -103,6 +104,62 @@ class DailyNotesOnlyExportTest {
         val off = on.copy(dailyNoteInjection = on.dailyNoteInjection.copy(dailyNotesOnly = false))
         assertThat(orchestrator.exportDates(listOf(day), off).successCount).isEqualTo(1)
         assertThat(rawDates).containsExactly(day)
+    }
+
+    /** Runs one day through the orchestrator with the Night begins setting frozen. */
+    private suspend fun exportDay(settings: ExportSettings, folder: FileExportManager = recordingFolder(written)): ExportResult {
+        val health = FakeHealthRepository().apply { putData(ExportFixtures.fullDay) }
+        return ExportOrchestrator(health, repository(folder)).exportDates(listOf(ExportFixtures.fullDay.date), settings.copy(
+            executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS),
+            executionSleepCaptureAuthorityIsFrozen = true,
+        ))
+    }
+
+    private fun ExportSettings.withoutCreating() =
+        copy(dailyNoteInjection = dailyNoteInjection.copy(createIfMissing = false))
+
+    @Test
+    fun missingNoteWithCreationOffIsAFailedDayWithItsReason() = runTest {
+        val result = exportDay(settings(true).withoutCreating())
+        assertThat(result.successCount).isEqualTo(0)
+        assertThat(result.artifactCount).isEqualTo(0)
+        val failure = result.failedDateDetails.single()
+        assertThat(failure.reason).isEqualTo(ExportFailureReason.DAILY_NOTE_SKIPPED)
+        assertThat(failure.errorDetails).isEqualTo("Daily note not found and creation is disabled")
+        assertThat(failure.needsRetry).isFalse()
+        assertThat(written).isEmpty()
+    }
+
+    @Test
+    fun existingNoteWithCreationOffIsExported() = runTest {
+        val folder = recordingFolder(written)
+        every { folder.fileExistsAtRelativePath(any(), any()) } returns true
+        every { folder.readFileAtRelativePath(any(), any()) } returns "My journal"
+        every { folder.inspectDurableFile(any(), any()) } returns
+            FileExportManager.DurableFileInspection.Found("note", "My journal".encodeToByteArray())
+        val result = exportDay(settings(true).withoutCreating(), folder)
+        assertThat(result.isFullSuccess).isTrue()
+        assertThat(written).containsExactly("Daily/2026-03-15.md")
+    }
+
+    @Test
+    fun nothingToAddIsAFailedDayEvenWhenCreationIsOn() = runTest {
+        val on = settings(true)
+        val result = exportDay(on.copy(formatCustomization = on.formatCustomization.copy(
+            frontmatterConfig = FrontmatterConfiguration().let { config ->
+                config.copy(includeDate = false, fields = config.fields.map { it.copy(isEnabled = false) })
+            },
+        )))
+        val failure = result.failedDateDetails.single()
+        assertThat(failure.reason).isEqualTo(ExportFailureReason.DAILY_NOTE_SKIPPED)
+        assertThat(failure.errorDetails).isEqualTo("Nothing to add to the daily note")
+        assertThat(written).isEmpty()
+    }
+
+    @Test
+    fun skippedNoteStaysASuccessWhenAggregateFilesAreWritten() = runTest {
+        assertThat(exportDay(settings(false).withoutCreating()).isFullSuccess).isTrue()
+        assertThat(written).containsExactly("aggregate", "aggregate")
     }
 
     @Test

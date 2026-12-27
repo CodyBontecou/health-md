@@ -284,6 +284,20 @@ class HostCoreDailyNoteTest {
         assertThat(destination.writes["Daily/2026-03-08.md"]).contains("Keep")
     }
 
+    @Test fun dailyNotesOnlyWithMorningEndsFailsWhenTheNoteIsMissingAndCreationIsOff() = runTest {
+        val base = repositorySettings(false)
+        val notesOnly = base.copy(dailyNoteInjection = base.dailyNoteInjection.copy(dailyNotesOnly = true, createIfMissing = false))
+        val missing = NoteDestination(null)
+        val skipped = runCatching { missing.repository().exportHealthData(source(), notesOnly) }.exceptionOrNull()
+        assertThat(skipped).isInstanceOf(com.healthmd.domain.repository.DailyNoteSkippedException::class.java)
+        assertThat(skipped).hasMessageThat().isEqualTo("Daily note not found and creation is disabled")
+        assertThat(missing.writes).isEmpty()
+
+        val existing = NoteDestination("My journal")
+        assertThat(existing.repository().exportHealthData(source(), notesOnly)).isTrue()
+        assertThat(existing.writes.keys).containsExactly("Daily/2026-03-08.md")
+    }
+
     @Test fun repositoryMissingNoteSkipCreateAndCollisionHaveExplicitOutcomes() = runTest {
         for (create in listOf(false, true)) {
             val destination = NoteDestination(null)

@@ -358,8 +358,9 @@ object ArchiveCoverage {
     private fun outcome(entry: ExportHistoryEntry, date: LocalDate): Outcome {
         val failure = entry.failedDateDetails.firstOrNull { it.date == date }
         return when {
-            // A day without health data wrote nothing to fix; it is not a gap to backfill.
-            failure?.reason == ExportFailureReason.NO_HEALTH_DATA -> Outcome.PARTIAL
+            // A day without health data, or with its daily note skipped, wrote nothing to fix; it is
+            // not a gap to backfill.
+            failure?.reason == ExportFailureReason.NO_HEALTH_DATA || failure?.needsRetry == false -> Outcome.PARTIAL
             failure != null -> Outcome.FAILED
             entry.isFailure -> Outcome.FAILED
             // A partial run without per-date detail cannot say which dates were written.
