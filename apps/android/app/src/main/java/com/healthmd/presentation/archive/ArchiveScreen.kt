@@ -73,7 +73,6 @@ import com.healthmd.data.health.HealthConnectIntentLauncher
 import com.healthmd.presentation.common.GeistCard
 import com.healthmd.presentation.common.GeistCardClickable
 import com.healthmd.presentation.common.LocalConfigurationProtection
-import com.healthmd.presentation.common.LocalFloatingActionClearance
 import com.healthmd.presentation.common.LocalUsesNavigationRail
 import com.healthmd.presentation.common.PrimaryButton
 import com.healthmd.presentation.review.ScheduledReviewPromptEffect
@@ -383,10 +382,6 @@ private fun ArchiveCompactLayout(
                 ArchiveSentenceCard(state, onManage = onOpenAutomations, onEdit = onEditAutomation)
             }
         }
-        // Clears the floating Export now action; zero beside a navigation rail. The column's
-        // own bottom padding and item spacing already sit above it.
-        val clearance = LocalFloatingActionClearance.current - GeistSpacing.space4 - GeistSpacing.space3
-        if (clearance > 0.dp) Spacer(Modifier.height(clearance))
     }
 }
 

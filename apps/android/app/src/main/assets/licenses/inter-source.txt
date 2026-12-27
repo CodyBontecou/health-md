@@ -1,0 +1,4 @@
+Inter
+Source: https://github.com/rsms/inter (release v4.1, InterVariable.ttf)
+License: SIL Open Font License 1.1 (see inter-ofl.txt)
+Module font sources: Inter variable font (weight axis), bundled as res/font/inter_variable.ttf.

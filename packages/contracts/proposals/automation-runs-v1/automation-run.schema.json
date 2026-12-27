@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://health.md/contracts/proposals/automation-runs-v1/automation-run.schema.json",
+  "title": "healthmd.automation_run v1",
+  "description": "Health-free display history of one automation run. Cross-field rules (outcome, fix and counts) are in contract.md and reference.py.",
+  "type": "object",
+  "required": [
+    "schema", "schema_version", "run_id", "automation_id", "trigger", "destination",
+    "finished_at", "outcome", "fix", "sent_day_count", "first_sent_date", "last_sent_date",
+    "unsent_dates", "unsent_day_count", "metric_count"
+  ],
+  "properties": {
+    "schema": { "const": "healthmd.automation_run" },
+    "schema_version": { "const": 1 },
+    "run_id": { "$ref": "#/$defs/id" },
+    "automation_id": { "$ref": "#/$defs/id" },
+    "trigger": { "enum": ["scheduled", "manual", "automation_app"] },
+    "destination": {
+      "enum": ["myself_md", "agent_data_gateway", "local_folder", "connected_mac", "api_endpoint", "google_drive"]
+    },
+    "finished_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "outcome": {
+      "enum": ["sent", "partial", "storage_full", "signed_out", "consent_required", "history_limit", "failed", "nothing_to_send"]
+    },
+    "fix": { "enum": ["none", "retry", "sign_in", "manage_storage", "ask_guardian", "open_apps_and_storage"] },
+    "sent_day_count": { "type": "integer", "minimum": 0 },
+    "first_sent_date": { "anyOf": [{ "$ref": "#/$defs/owner_date" }, { "type": "null" }] },
+    "last_sent_date": { "anyOf": [{ "$ref": "#/$defs/owner_date" }, { "type": "null" }] },
+    "unsent_dates": {
+      "type": "array",
+      "maxItems": 31,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/owner_date" }
+    },
+    "unsent_day_count": { "type": "integer", "minimum": 0 },
+    "metric_count": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{1,64}$" },
+    "owner_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+  }
+}

@@ -933,6 +933,8 @@ final class ExportHistoryTests: XCTestCase {
         )
         XCTAssertTrue(detail.detailedMessage.contains("Connection timed out"))
         XCTAssertTrue(detail.detailedMessage.contains("unexpected error"))
+        XCTAssertFalse(detail.detailedMessage.contains(".."), "description period and the Details join must not double up")
+        XCTAssertTrue(detail.detailedMessage.contains("section. Details: Connection timed out"))
     }
 
     func testFailedDateDetail_detailedMessageWithoutErrorDetails() {

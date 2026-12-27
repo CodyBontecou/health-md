@@ -50,6 +50,9 @@ object TestMode {
      */
     const val KEY_ARCHIVE_DAY_FIXTURE = "UITEST_ARCHIVE_DAY_FIXTURE"
 
+    /** A synthetic myself.md answered on the device (see [MyselfMdTestServer]), or `staging`. */
+    const val KEY_MYSELFMD = "UITEST_MYSELFMD"
+
     /** The folder a plain QA launch selects when none is stored yet. */
     const val QA_FOLDER_NAME = "QA Notes"
 
@@ -95,6 +98,8 @@ object TestMode {
         val exportFolderName: String? = null,
         /** A synthetic exported day for the Archive (see [KEY_ARCHIVE_DAY_FIXTURE]). */
         val archiveDayFixture: String? = null,
+        /** A [MyselfMdTestServer] scenario; null leaves myself.md requests alone. */
+        val myselfMd: String? = null,
     ) {
         /** The persisted onboarding flag this launch starts from. */
         val onboardingCompleted: Boolean get() = hasCompletedOnboarding && !showsOnboarding
@@ -188,6 +193,7 @@ object TestMode {
             resetsMilestones = values[KEY_MILESTONES_RESET].asFlag() == true,
             exportFolderName = values[KEY_EXPORT_FOLDER_NAME]?.trim()?.takeIf { it.isNotEmpty() },
             archiveDayFixture = values[KEY_ARCHIVE_DAY_FIXTURE]?.trim()?.takeIf(ArchiveDayFixture::isKnown),
+            myselfMd = values[KEY_MYSELFMD]?.trim()?.lowercase()?.takeIf { it in MyselfMdTestServer.SCENARIOS },
         )
     }
 

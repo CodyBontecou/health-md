@@ -806,6 +806,8 @@ struct GlassAppShell: View {
             let ingest = gateway.flatMap { AgentDataGatewayDestinationSnapshot(endpointURLString: $0.endpointURLString) }
             return ArchiveOutputPath.endpointLine(ingest?.ingestURL)
                 .map { .endpoint(line: $0) } ?? .label(destination)
+        case .myselfMd:
+            return .label(destination)
         }
     }
 
@@ -844,6 +846,8 @@ struct GlassAppShell: View {
             return apiExportSettings.displayName
         case .agentDataGateway:
             return agentDataGatewaySettings.displayName
+        case .myselfMd:
+            return ExportTargetSelection.myselfMd.title
         }
     }
 
@@ -1251,7 +1255,8 @@ struct GlassExportPreviewSheet: View {
         case .connectedMac: return .connectedMac
         case .googleDrive: return .googleDrive
         case .apiEndpoint: return .apiEndpoint
-        case .agentDataGateway: return .agentDataGateway
+        // myself.md uploads the same JSON daily documents as the gateway.
+        case .agentDataGateway, .myselfMd: return .agentDataGateway
         }
     }
 }

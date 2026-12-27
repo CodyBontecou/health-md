@@ -16,7 +16,9 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.ActivityData
+import java.time.Clock
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -92,6 +94,43 @@ class AgentDataGatewayExportRunnerTest {
     private fun localSettings() = settings.copy(
         agentDataGatewayUrl = server.url("/").toString(),
     )
+
+    /** Noon UTC on [date]: the same calendar day, or one off, in every time zone. */
+    private fun noonUtc(date: LocalDate): Clock =
+        Clock.fixed(date.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
+
+    private fun uploadedCompleteness(): String {
+        val body = server.takeRequest().body.readByteArray()
+        val newline = body.indexOf('\n'.code.toByte())
+        return Json.parseToJsonElement(body.copyOfRange(0, newline).decodeToString())
+            .jsonObject.getValue("completeness").jsonObject.toString()
+    }
+
+    @Test
+    fun aDayThatHasNotEndedUploadsAsFinalizedPartial() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))
+        val runner = runner(mapOf(day to HealthData(day, activity = ActivityData(steps = 100))))
+        // Noon UTC the day before: [day] is today or still ahead in every time zone.
+        runner.clock = noonUtc(day.minusDays(1))
+
+        runner.exportDates(listOf(day), localSettings())
+
+        assertThat(uploadedCompleteness()).isEqualTo(
+            "{\"type\":\"partial\",\"finalized\":true,\"covered_owner_dates\":[\"$day\"]}",
+        )
+    }
+
+    @Test
+    fun aDayThatHasEndedUploadsAsComplete() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))
+        val runner = runner(mapOf(day to HealthData(day, activity = ActivityData(steps = 100))))
+        // Noon UTC the day after: [day] has ended in every time zone.
+        runner.clock = noonUtc(day.plusDays(1))
+
+        runner.exportDates(listOf(day), localSettings())
+
+        assertThat(uploadedCompleteness()).isEqualTo("{\"type\":\"complete\"}")
+    }
 
     @Test
     fun uploadsTheExactFolderParityJsonBytesPerDay() = runTest {

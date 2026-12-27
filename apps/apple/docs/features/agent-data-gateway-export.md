@@ -28,7 +28,7 @@ One artifact per request:
 - `Content-Type: application/x-healthmd-agent-data-ingest`, exact `Content-Length`.
 - Body: one `\n`-terminated `healthmd.agent_data_ingest` v1 manifest line, followed immediately by exactly `byte_count` artifact bytes. No compression, multipart, or chunked upload sessions.
 - The manifest's `sha256` and `byte_count` are computed over the exact uploaded bytes. `record_count` is omitted (optional and informational in v1).
-- Apple daily artifacts are complete, finalized snapshots of their exported day, so `completeness` is always `{"type":"complete"}`; the phone never emits an unfinalized partial on this surface.
+- A day that has ended (before today in the capture time zone) goes up as `{"type":"complete"}`. A day that hasn't ended yet (a manual same-day export or a scheduled Today Refresh) goes up as a finalized partial covering only itself, `{"type":"partial","finalized":true,"covered_owner_dates":["<that day>"]}`, so the gateway never promotes a mid-day snapshot over the final upload after the day ends. The phone never emits an unfinalized partial on this surface.
 
 Every answered upload is HTTP 2xx with a health-free `healthmd.agent_ingest_response` v1 receipt. Rejections use exactly the four stable codes: `accepted`; `truncated` / `checksum_invalid` / `manifest_incomplete` (fix-and-reupload — Health.md never auto-retries these and surfaces them to the user); `transient` (retry).
 

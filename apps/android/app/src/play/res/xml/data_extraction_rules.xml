@@ -3,6 +3,7 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="health_md_google_drive_account_authority.xml" />
         <exclude domain="sharedpref" path="health_md_api_export_credentials.xml" />
+        <exclude domain="sharedpref" path="health_md_myselfmd_connections_v1.xml" />
         <exclude domain="sharedpref" path="clinic_sync_doorbell_secure_v1.xml" />
         <exclude domain="sharedpref" path="clinic_sponsorship_secure_v1.xml" />
         <exclude domain="sharedpref" path="health_md_oauth_tokens.xml" />
@@ -15,6 +16,7 @@
     <device-transfer>
         <exclude domain="sharedpref" path="health_md_google_drive_account_authority.xml" />
         <exclude domain="sharedpref" path="health_md_api_export_credentials.xml" />
+        <exclude domain="sharedpref" path="health_md_myselfmd_connections_v1.xml" />
         <exclude domain="sharedpref" path="clinic_sync_doorbell_secure_v1.xml" />
         <exclude domain="sharedpref" path="clinic_sponsorship_secure_v1.xml" />
         <exclude domain="sharedpref" path="health_md_oauth_tokens.xml" />

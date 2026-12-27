@@ -1,5 +1,6 @@
 package com.healthmd.presentation.export
 
+import com.healthmd.domain.model.allowsRetry
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportTarget
@@ -95,7 +96,8 @@ internal object ExportResultDays {
 
     /** What Retry writes again: every failed or unwritten day, as one range. */
     fun retryRange(result: ExportResult): Pair<LocalDate, LocalDate>? {
-        val dates = result.failedDateDetails.map { it.date } + result.remainingDates
+        // Days past the myself.md history limit can't be sent again.
+        val dates = result.failedDateDetails.filter { it.reason.allowsRetry }.map { it.date } + result.remainingDates
         val first = dates.minOrNull() ?: return null
         return first to dates.max()
     }

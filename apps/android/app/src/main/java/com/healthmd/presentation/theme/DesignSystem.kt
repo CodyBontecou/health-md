@@ -70,26 +70,30 @@ data class GeistColors(
 
 internal val GeistLightColors = GeistColors(
     isDark = false,
-    background100 = Color(0xFFFEF7FF),
-    background200 = Color(0xFFF8F1FA),
+    // iOS GlassTokens light: gray page, white cards.
+    background100 = Color(0xFFF2F2F5),
+    background200 = Color(0xFFFFFFFF),
     brandPrimary = Color(0xFF6A3FE0),
     brandHover = Color(0xFF4F2FA8),
     brandSubtle = Color(0xFFE9DDFF),
     brandBorder = Color(0xFFCDB6FF),
     brandOnPrimary = Color(0xFFFFFFFF),
     brandOnSubtle = Color(0xFF23005C),
-    secondaryContainer = Color(0xFFE8DEF8),
-    onSecondaryContainer = Color(0xFF1D192B),
+    // GlassTokens `tint` (accent at 16%) made opaque on the page.
+    secondaryContainer = Color(0xFFE2DAF8),
+    onSecondaryContainer = Color(0xFF14101D),
     tertiaryContainer = Color(0xFFFFDBCF),
     onTertiaryContainer = Color(0xFF5C1A00),
     coverageComplete = Color(0xFFDCCFFA),
     onCoverageComplete = Color(0xFF2D1F4F),
     coverageMissing = Color(0xFFB93C0A),
     coverageNoGaps = Color(0xFF15803D),
+    // Neutral iOS grays: container fills, the `line` divider (#14101D at 8% on white), and the
+    // GlassTokens text colors `muted` (900) and `text` (1000).
     gray = GeistColorScale(
-        Color(0xFFF2ECF4), Color(0xFFECE6EE), Color(0xFFE6E0E9), Color(0xFFE0DAE2),
-        Color(0xFFCAC4D0), Color(0xFFAEA9B4), Color(0xFF7A757F), Color(0xFF605D66),
-        Color(0xFF49454F), Color(0xFF1D1B20),
+        Color(0xFFEDEDF1), Color(0xFFE7E7EC), Color(0xFFE1E1E7), Color(0xFFDAD9E0),
+        Color(0xFFDCDBDF), Color(0xFFAEA9B8), Color(0xFF7C768D), Color(0xFF3B3550),
+        Color(0xFF575070), Color(0xFF14101D),
     ),
     grayAlpha = GeistColorScale(
         Color(0x0D000000), Color(0x15000000), Color(0x1A000000), Color(0x14000000),
@@ -135,16 +139,17 @@ internal val GeistLightColors = GeistColors(
 
 internal val GeistDarkColors = GeistColors(
     isDark = true,
-    background100 = Color(0xFF141218),
-    background200 = Color(0xFF1D1B20),
+    // iOS GlassTokens dark: near-black page, solid glass cards.
+    background100 = Color(0xFF0E0E11),
+    background200 = Color(0xFF1C1C21),
     brandPrimary = Color(0xFFCDB6FF),
     brandHover = Color(0xFFE9DDFF),
     brandSubtle = Color(0xFF4F2FA8),
     brandBorder = Color(0xFF6A3FE0),
     brandOnPrimary = Color(0xFF2A1260),
     brandOnSubtle = Color(0xFFF1E8FF),
-    secondaryContainer = Color(0xFF4A4458),
-    onSecondaryContainer = Color(0xFFE8DEF8),
+    secondaryContainer = Color(0xFF3B3058),
+    onSecondaryContainer = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFF5C2A1A),
     onTertiaryContainer = Color(0xFFFFDBCF),
     coverageComplete = Color(0xFF3B3058),
@@ -152,9 +157,9 @@ internal val GeistDarkColors = GeistColors(
     coverageMissing = Color(0xFFFFA184),
     coverageNoGaps = Color(0xFF8BF0B4),
     gray = GeistColorScale(
-        Color(0xFF211F26), Color(0xFF2B2930), Color(0xFF36343B), Color(0xFF3B383E),
-        Color(0xFF49454F), Color(0xFF625F68), Color(0xFF948F99), Color(0xFFAEA9B4),
-        Color(0xFFCAC4D0), Color(0xFFE6E0E9),
+        Color(0xFF1C1C21), Color(0xFF232328), Color(0xFF28282F), Color(0xFF2E2E36),
+        Color(0xFF34343C), Color(0xFF625F6E), Color(0xFF8E889E), Color(0xFFDAD4E8),
+        Color(0xFFB3ABC6), Color(0xFFFFFFFF),
     ),
     grayAlpha = GeistColorScale(
         Color(0x12FFFFFF), Color(0x17FFFFFF), Color(0x21FFFFFF), Color(0x24FFFFFF),
@@ -218,7 +223,8 @@ object GeistRadii {
     val extraSmall = 4.dp
     val small = 8.dp
     val medium = 16.dp
-    val large = 28.dp
+    /** Cards and panels: iOS `GlassMetrics.panelRadius`. */
+    val large = 26.dp
     /** Outer corners of a grouped list; inner rows use [extraSmall]. */
     val listGroup = 20.dp
     val full = 9999.dp

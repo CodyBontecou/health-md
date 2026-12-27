@@ -7,20 +7,20 @@ import org.junit.Test
 
 class DesignSystemTest {
     @Test
-    fun `light theme uses governing Material 3 tokens`() {
-        assertEquals(Color(0xFFFEF7FF), GeistLightColors.background100)
-        assertEquals(Color(0xFFF8F1FA), GeistLightColors.background200)
-        assertEquals(Color(0xFF1D1B20), GeistLightColors.primary)
-        assertEquals(Color(0xFF49454F), GeistLightColors.secondary)
-        assertEquals(Color(0xFF7A757F), GeistLightColors.disabled)
+    fun `light theme uses the iOS glass tokens`() {
+        assertEquals(Color(0xFFF2F2F5), GeistLightColors.background100)
+        assertEquals(Color(0xFFFFFFFF), GeistLightColors.background200)
+        assertEquals(Color(0xFF14101D), GeistLightColors.primary)
+        assertEquals(Color(0xFF575070), GeistLightColors.secondary)
+        assertEquals(Color(0xFF7C768D), GeistLightColors.disabled)
         assertEquals(Color(0xFF6A3FE0), GeistLightColors.accent)
         assertEquals(Color(0xFF4F2FA8), GeistLightColors.accentHover)
         assertEquals(Color(0xFFE9DDFF), GeistLightColors.brandSubtle)
         assertEquals(Color(0xFF23005C), GeistLightColors.brandOnSubtle)
         assertEquals(Color(0xFFCDB6FF), GeistLightColors.brandBorder)
         assertEquals(Color(0xFFFFFFFF), GeistLightColors.brandOnPrimary)
-        assertEquals(Color(0xFFE8DEF8), GeistLightColors.secondaryContainer)
-        assertEquals(Color(0xFF1D192B), GeistLightColors.onSecondaryContainer)
+        assertEquals(Color(0xFFE2DAF8), GeistLightColors.secondaryContainer)
+        assertEquals(Color(0xFF14101D), GeistLightColors.onSecondaryContainer)
         assertEquals(Color(0xFFFFDBCF), GeistLightColors.tertiaryContainer)
         assertEquals(Color(0xFF5C1A00), GeistLightColors.onTertiaryContainer)
         assertEquals(Color(0xFFDCCFFA), GeistLightColors.coverageComplete)
@@ -33,20 +33,20 @@ class DesignSystemTest {
     }
 
     @Test
-    fun `dark theme uses governing Material 3 tokens`() {
-        assertEquals(Color(0xFF141218), GeistDarkColors.background100)
-        assertEquals(Color(0xFF1D1B20), GeistDarkColors.background200)
-        assertEquals(Color(0xFFE6E0E9), GeistDarkColors.primary)
-        assertEquals(Color(0xFFCAC4D0), GeistDarkColors.secondary)
-        assertEquals(Color(0xFF948F99), GeistDarkColors.disabled)
+    fun `dark theme uses the iOS glass tokens`() {
+        assertEquals(Color(0xFF0E0E11), GeistDarkColors.background100)
+        assertEquals(Color(0xFF1C1C21), GeistDarkColors.background200)
+        assertEquals(Color(0xFFFFFFFF), GeistDarkColors.primary)
+        assertEquals(Color(0xFFB3ABC6), GeistDarkColors.secondary)
+        assertEquals(Color(0xFF8E889E), GeistDarkColors.disabled)
         assertEquals(Color(0xFFCDB6FF), GeistDarkColors.accent)
         assertEquals(Color(0xFFE9DDFF), GeistDarkColors.accentHover)
         assertEquals(Color(0xFF4F2FA8), GeistDarkColors.brandSubtle)
         assertEquals(Color(0xFFF1E8FF), GeistDarkColors.brandOnSubtle)
         assertEquals(Color(0xFF6A3FE0), GeistDarkColors.brandBorder)
         assertEquals(Color(0xFF2A1260), GeistDarkColors.brandOnPrimary)
-        assertEquals(Color(0xFF4A4458), GeistDarkColors.secondaryContainer)
-        assertEquals(Color(0xFFE8DEF8), GeistDarkColors.onSecondaryContainer)
+        assertEquals(Color(0xFF3B3058), GeistDarkColors.secondaryContainer)
+        assertEquals(Color(0xFFFFFFFF), GeistDarkColors.onSecondaryContainer)
         assertEquals(Color(0xFF5C2A1A), GeistDarkColors.tertiaryContainer)
         assertEquals(Color(0xFFFFDBCF), GeistDarkColors.onTertiaryContainer)
         assertEquals(Color(0xFF3B3058), GeistDarkColors.coverageComplete)
@@ -54,7 +54,7 @@ class DesignSystemTest {
         assertEquals(Color(0xFFFFA184), GeistDarkColors.coverageMissing)
         assertEquals(Color(0xFF8BF0B4), GeistDarkColors.coverageNoGaps)
         assertEquals(Color(0xFF00CA50), GeistDarkColors.success)
-        assertEquals(Color(0xFF141218), GeistDarkColors.onSuccess)
+        assertEquals(Color(0xFF0E0E11), GeistDarkColors.onSuccess)
         assertEquals(Color(0x24FFFFFF), GeistDarkColors.grayAlpha.c400)
     }
 
@@ -72,7 +72,7 @@ class DesignSystemTest {
         assertEquals(4.dp, GeistRadii.extraSmall)
         assertEquals(8.dp, GeistRadii.small)
         assertEquals(16.dp, GeistRadii.medium)
-        assertEquals(28.dp, GeistRadii.large)
+        assertEquals(26.dp, GeistRadii.large)
         assertEquals(20.dp, GeistRadii.listGroup)
     }
 }

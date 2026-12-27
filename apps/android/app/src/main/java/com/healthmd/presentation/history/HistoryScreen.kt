@@ -79,7 +79,6 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.presentation.common.ConfigurationProtectedRegion
 import com.healthmd.presentation.common.EdgeToEdgeDialogWindow
 import com.healthmd.presentation.common.LocalConfigurationProtection
-import com.healthmd.presentation.common.LocalFloatingActionClearance
 import com.healthmd.presentation.common.PrimaryButton
 import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.dialogNavigationBarsPadding
@@ -182,8 +181,7 @@ fun HistoryScreen(
                     .widthIn(max = GeistSizes.readableContentMaxWidth)
                     .fillMaxSize(),
                 horizontalPadding = GeistSpacing.space4,
-                // Clears the floating Export now button where one is shown.
-                bottomPadding = LocalFloatingActionClearance.current + GeistSpacing.space6,
+                bottomPadding = GeistSpacing.space6,
             )
         }
     }
@@ -362,6 +360,7 @@ private fun destinationTypeLabel(entry: ExportHistoryEntry): String = stringReso
         ExportTarget.GOOGLE_DRIVE -> R.string.google_drive_title
         ExportTarget.API_ENDPOINT -> R.string.export_preview_api_destination
         ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
+        ExportTarget.MYSELF_MD -> R.string.myselfmd_destination_label
         ExportTarget.DEVICE_FOLDER -> R.string.export_preview_device_destination
     },
 )
@@ -930,6 +929,10 @@ internal fun ExportFailureReason.localizedLabel(): String = stringResource(
         ExportFailureReason.RAW_UNSUPPORTED_PROVIDER -> R.string.raw_snapshot_provider_unsupported
         ExportFailureReason.RAW_PARTIAL -> R.string.raw_snapshot_partial_label
         ExportFailureReason.RAW_CANCELLED -> R.string.raw_snapshot_cancelled_label
+        ExportFailureReason.MYSELFMD_SIGNED_OUT -> R.string.myselfmd_failure_signed_out_label
+        ExportFailureReason.MYSELFMD_STORAGE_FULL -> R.string.myselfmd_failure_storage_full_label
+        ExportFailureReason.MYSELFMD_CONSENT_REQUIRED -> R.string.myselfmd_failure_consent_required_label
+        ExportFailureReason.MYSELFMD_HISTORY_LIMIT -> R.string.myselfmd_failure_history_limit_label
         ExportFailureReason.UNKNOWN -> R.string.export_failure_unknown_label
     },
 )

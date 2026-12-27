@@ -21,6 +21,17 @@ data class PurchaseOffer(
     val hasSevenDayTrial: Boolean = false,
 )
 
+/**
+ * Evidence of Health.md's own paid plan for myself.md Cloud (`POST /v1/connections`): a store
+ * product id and its purchase token. The server rechecks it with the store; the app grants nothing.
+ */
+class StorePurchaseProof(val productId: String, val purchaseToken: String) {
+    override fun toString(): String = "StorePurchaseProof(productId=$productId, purchaseToken=<redacted>)"
+}
+
+/** The store could not be asked right now (not the same as owning no plan). */
+class StoreUnavailableException : java.io.IOException("store unavailable")
+
 /** Channel-neutral purchase actions. Unavailable channels expose no simulated buy or restore path. */
 interface PurchaseRepository {
     val isAvailable: Boolean
@@ -56,6 +67,13 @@ interface PurchaseRepository {
      * every false return leaves [purchaseError] set so the caller can explain it.
      */
     suspend fun launchYearlySwitch(activity: Activity): Boolean = false
+
+    /**
+     * The purchase myself.md accepts as proof: Lifetime first, else a Weekly or Yearly
+     * subscription. Null when none is owned or the channel has no store (F-Droid).
+     * Throws [StoreUnavailableException] when the store can't be asked now.
+     */
+    suspend fun cloudPurchaseProof(): StorePurchaseProof? = null
 
     suspend fun launchPurchase(activity: Activity, plan: PurchasePlan = PurchasePlan.LIFETIME): Boolean
     suspend fun restorePurchase(): Boolean

@@ -1,5 +1,6 @@
 package com.healthmd.presentation.archive
 
+import com.healthmd.presentation.common.SubScreenTopBar
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
@@ -122,22 +123,10 @@ fun DayPageScreen(
     val showObsidian = canRenderObsidian && displayMode == DayFileDisplayMode.Obsidian
 
     Column(Modifier.fillMaxSize().background(colors.background100)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = GeistSpacing.space1, vertical = GeistSpacing.space2),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back), tint = colors.primary)
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.primary,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
+        SubScreenTopBar(title = title, onBack = onBack) {
             if (share != null) {
                 IconButton(onClick = share) {
-                    Icon(Icons.Outlined.Share, contentDescription = shareTitle, tint = colors.secondary)
+                    Icon(Icons.Outlined.Share, contentDescription = shareTitle, tint = colors.primary)
                 }
             }
         }

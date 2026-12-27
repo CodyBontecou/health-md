@@ -269,6 +269,8 @@ struct ManualExportActivityBanner: View {
             return String(localized: "Google Drive")
         case .agentDataGateway:
             return String(localized: "Agent Data gateway")
+        case .myselfMd:
+            return ExportTargetSelection.myselfMd.title
         }
     }
 
@@ -279,6 +281,7 @@ struct ManualExportActivityBanner: View {
         case .apiEndpoint: return "network"
         case .googleDrive: return "externaldrive.connected.to.line.below"
         case .agentDataGateway: return "arrow.up.and.down.and.arrow.left.and.right"
+        case .myselfMd: return "icloud.and.arrow.up"
         }
     }
 }

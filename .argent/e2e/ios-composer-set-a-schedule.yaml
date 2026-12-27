@@ -1,0 +1,114 @@
+# ios-composer-set-a-schedule: "Set a schedule" in the composer leaves the automation scheduled.
+# Found on a phone (family beta): the composer's When tray offered "Set a schedule" on an on-demand
+# automation; Schedule showed Daily 8:00 AM under an off "Run on a schedule" switch, so Back and Save
+# kept the automation on demand. Opened from "Set a schedule", Schedule now turns the switch on as a
+# saved change: after Back and Save the detail reads Schedule "Daily 8:00 AM" and the card
+# "Every morning at 8:00".
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. Synthetic UI-test mode
+# (no HealthKit, test vault, preview fixtures); the Default automation starts on demand.
+# Side effects: the Default automation gains a daily 8:00 schedule inside the UI-test sandbox. The
+# system notifications alert, if shown, is answered Allow (turning a schedule on asks for it).
+# Coordinate exceptions: none.
+version: 3
+requires:
+  platform: ios
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+  - await:
+      visible:
+        id: glass.tab.automations
+      timeout: 30000
+  - tap:
+      id: glass.tab.automations
+  - echo: The Default automation starts on demand
+  - await:
+      visible:
+        text: No schedule
+        id: glass.automation.card
+      timeout: 8000
+  - tap:
+      id: glass.automation.card
+  - await:
+      visible:
+        id: glass.automation.editSentence
+      timeout: 8000
+  - tap:
+      id: glass.automation.editSentence
+  - await:
+      visible:
+        id: glass.sentence.token.when
+      timeout: 8000
+  - echo: When tray, then Set a schedule. Expect Schedule with Run on a schedule on
+  - tap:
+      id: glass.sentence.token.when
+  - await:
+      visible:
+        text: Set a schedule
+        id: glass.composer.inline.more
+      timeout: 5000
+  - tap:
+      text: Set a schedule
+      id: glass.composer.inline.more
+  - await:
+      visible:
+        id: glass.schedule.enabled
+        checked: true
+      timeout: 5000
+  - when:
+      visible:
+        text:
+          equals: Allow
+    steps:
+      - tap:
+          text:
+            equals: Allow
+  - echo: Back, then Save. Expect the schedule to stay
+  - await:
+      visible:
+        text: Default automation
+        id: BackButton
+      timeout: 5000
+  - tap:
+      text: Default automation
+      id: BackButton
+  - await:
+      visible:
+        id: glass.composer.save
+      timeout: 5000
+  - tap:
+      id: glass.composer.save
+  - await:
+      visible:
+        text: Daily 8:00 AM
+        id: glass.automation.schedule
+      timeout: 5000
+  - tap:
+      text: Back
+      id: BackButton
+  - await:
+      visible:
+        text: Every morning at 8:00
+        id: glass.automation.card
+      timeout: 5000
+  - assert:
+      hidden:
+        text: On demand
+        id: glass.automation.card

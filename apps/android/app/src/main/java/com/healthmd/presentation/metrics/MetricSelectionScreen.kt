@@ -82,12 +82,10 @@ fun MetricSelectionScreen(
                 .padding(horizontal = GeistSpacing.space1),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(
+            com.healthmd.presentation.common.GlassBackButton(
                 onClick = onBack,
-                modifier = Modifier.size(GeistSizes.minimumTouchTarget).testTag(MetricSelectionTags.BACK),
-            ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back), tint = colors.primary)
-            }
+                modifier = Modifier.testTag(MetricSelectionTags.BACK),
+            )
             Spacer(Modifier.weight(1f))
             IconButton(
                 onClick = {

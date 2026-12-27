@@ -49,6 +49,13 @@ completeness) followed immediately by exactly `byte_count` artifact bytes. The p
 declares the optional informational `record_count`, never sends partial (unfinalized)
 artifacts, and never uploads a raw artifact that is not complete.
 
+A daily `health_data_daily` artifact is `complete` once its day has ended in the capture time
+zone. A day that hasn't ended yet (Today refresh, or a same-day export) goes up as a finalized
+partial, `{"type":"partial","finalized":true,"covered_owner_dates":["<owner_date>"]}`, so a
+mid-day snapshot never stands in for the full day. The full day is sent again as `complete`
+by the next completed-day run: Today refresh never advances the completed-day frontier. Apple
+does the same (#949).
+
 Every answered upload is HTTP 2xx with a `healthmd.agent_ingest_response` v1 receipt.
 Receipts and all errors are health-free: they carry only the outcome, a stable rejection
 code when applicable, and no health values, account identity, or paths.

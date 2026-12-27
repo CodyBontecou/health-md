@@ -11,6 +11,7 @@ enum ExportProfileDestinationSummary: Equatable {
     case apiEndpoint(url: String?)
     case googleDrive(folderLabel: String?)
     case agentDataGateway(url: String?)
+    case myselfMd
 
     static func from(
         profile: ExportProfile,
@@ -30,6 +31,8 @@ enum ExportProfileDestinationSummary: Equatable {
             return .googleDrive(folderLabel: googleDriveDestination?.folderLabel)
         case .agentDataGateway:
             return .agentDataGateway(url: gateway?.endpointURLString)
+        case .myselfMd:
+            return .myselfMd
         }
     }
 }
@@ -288,6 +291,8 @@ struct ExportProfilesView: View {
             return String(localized: "Folder: from Export tab", comment: "Profile row destination line for an unbound folder")
         case .connectedMac:
             return String(localized: "Connected Mac", comment: "Profile row destination line for the Mac target")
+        case .myselfMd:
+            return ExportTargetSelection.myselfMd.title
         case .apiEndpoint(let url):
             return String(
                 localized: "API: \(url ?? String(localized: "not configured"))",
@@ -634,7 +639,7 @@ struct ExportProfileDetailView: View {
                         title: String(localized: "Folder", comment: "Profile detail folder row"),
                         value: vaultName ?? String(localized: "Selected in Export tab", comment: "Unbound folder fallback")
                     )
-                case .connectedMac:
+                case .connectedMac, .myselfMd:
                     EmptyView()
                 case .apiEndpoint(let url):
                     factRow(
@@ -1427,7 +1432,7 @@ struct ExportProfileEditorSheet: View {
                         systemImage: "arrow.up.and.down.and.arrow.left.and.right",
                         identifier: "export.profiles.editor.addGateway"
                     ) { showGatewayForm = true }
-                case .connectedMac:
+                case .connectedMac, .myselfMd:
                     EmptyView()
                 case .googleDrive:
                     rowDivider
@@ -1855,6 +1860,7 @@ struct ExportProfileEditorSheet: View {
         case .googleDrive: return "Google Drive"
         case .apiEndpoint: return String(localized: "API Endpoint")
         case .agentDataGateway: return String(localized: "Agent Data gateway")
+        case .myselfMd: return ExportTargetSelection.myselfMd.title
         }
     }
 }

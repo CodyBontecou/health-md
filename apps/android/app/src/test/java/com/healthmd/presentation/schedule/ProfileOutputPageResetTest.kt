@@ -63,6 +63,9 @@ class ProfileOutputPageResetTest {
                 HealthMdTheme {
                     ProfileOutputPage(
                         key = "profile/output",
+                        profileId = "profile",
+                        profileName = customized.name,
+                        onOpenPaywall = {},
                         stored = customized,
                         onSave = { change -> onSave(change(saved())) },
                         overlap = { emptyList() },

@@ -302,6 +302,12 @@ fun ExportProfileEditorDialog(
                         style = GeistType.copy14,
                         color = if (driveValid) colors.secondary else colors.error,
                     )
+                    // Chosen and signed in on the automation's Output page, not in this editor.
+                    ExportTarget.MYSELF_MD -> Text(
+                        text = stringResource(R.string.myselfmd_editor_note),
+                        style = GeistType.copy14,
+                        color = colors.secondary,
+                    )
                     ExportTarget.AGENT_DATA_GATEWAY -> {
                         EditorTextField(
                             value = draft.agentDataGatewayUrl,
@@ -773,6 +779,7 @@ private fun targetLabel(target: ExportTarget): String = when (target) {
     ExportTarget.GOOGLE_DRIVE -> stringResource(R.string.google_drive_destination_label)
     ExportTarget.API_ENDPOINT -> stringResource(R.string.m3_profiles_editor_target_api)
     ExportTarget.AGENT_DATA_GATEWAY -> stringResource(R.string.export_preview_gateway_destination)
+    ExportTarget.MYSELF_MD -> stringResource(R.string.myselfmd_destination_label)
 }
 
 /** Exclusive destinations: segmented buttons, or wrapping chips when labels would crowd. */
@@ -780,7 +787,8 @@ private fun targetLabel(target: ExportTarget): String = when (target) {
 @Composable
 private fun TargetChoice(selected: ExportTarget, onSelect: (ExportTarget) -> Unit) {
     val colors = LocalGeistColors.current
-    val targets = ExportTarget.entries
+    // myself.md needs its sign-in, so it is offered on the automation's Output page only.
+    val targets = ExportTarget.entries.filter { it != ExportTarget.MYSELF_MD || it == selected }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val reading = GeistAdaptiveLayout.stackDetailedControls(maxWidth.value, LocalDensity.current.fontScale)
         if (!reading) {

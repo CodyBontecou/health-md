@@ -24,6 +24,11 @@ struct ClinicSponsorshipRecord: Codable, Equatable {
     var graceEndsAtMilliseconds: Int64?
     /// The patient closed the ended notice; the grace (if any) continues.
     var endedNoticeDismissed: Bool?
+    /// When the patient joined this clinic (first grant for its clinic ID), for the cloud
+    /// report's `joined_on`. Refreshes keep it.
+    var joinedMilliseconds: Int64?
+    /// The clinic `joinedMilliseconds` belongs to: a new date only when this changes.
+    var joinedClinicID: String?
     /// A redeem or refresh reply carried a policy (revision 2), even one that did not verify.
     /// Revision-2 clinics send only through the managed profile.
     var policyOffered: Bool?
@@ -81,6 +86,7 @@ final class ClinicSponsorshipSession {
     var clinicName: String? { record.clinicName }
     var pendingEnrollment: ClinicPendingEnrollment? { record.pendingEnrollment }
     var lastSentMilliseconds: Int64? { record.lastSentMilliseconds }
+    var joinedMilliseconds: Int64? { record.joinedMilliseconds }
     var policyOffered: Bool { record.policyOffered == true }
     var clinicEndpoints: [String] { record.clinicEndpoints ?? [] }
     var ended: (clinicName: String, atMilliseconds: Int64, noticeDismissed: Bool)? {
@@ -187,6 +193,14 @@ final class ClinicSponsorshipSession {
         var updated = record
         updated.grantToken = grantToken; updated.refreshToken = credential; updated.clinicName = clinicName
         if completingEnrollmentSecret != nil { updated.pendingEnrollment = nil }
+        // `joined_on` changes only when the stored clinic changes (not when the previous grant
+        // merely expired); a record from before the clinic was stored keeps its date and learns
+        // the clinic, and a missing date is filled in.
+        let joinedClinic = updated.joinedClinicID ?? (updated.joinedMilliseconds != nil ? (old?.clinicID ?? verified.clinicID) : nil)
+        if joinedClinic != verified.clinicID || updated.joinedMilliseconds == nil {
+            updated.joinedMilliseconds = try now()
+        }
+        updated.joinedClinicID = verified.clinicID
         // A new policy is kept only when it binds to this grant; otherwise the last applied one
         // stays and applies only while it still matches (checked again on every read).
         if let policyToken, let policyVerifier,

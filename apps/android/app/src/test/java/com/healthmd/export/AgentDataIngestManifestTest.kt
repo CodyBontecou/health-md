@@ -209,4 +209,15 @@ class AgentDataIngestManifestTest {
             AgentDataIngestManifestBuilder.dailyHealthData(day, "not json".encodeToByteArray())
         }.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
     }
+
+    @Test
+    fun dailyCompletenessIsPartialUntilTheDayEnds() {
+        val today = LocalDate.of(2026, 3, 15)
+        assertThat(AgentDataIngestManifestBuilder.dailyCompleteness(today.minusDays(1), today))
+            .isEqualTo(AgentDataCompleteness.complete())
+        assertThat(AgentDataIngestManifestBuilder.dailyCompleteness(today, today))
+            .isEqualTo(AgentDataCompleteness.finalizedPartial(listOf(today)))
+        assertThat(AgentDataIngestManifestBuilder.dailyCompleteness(today.plusDays(1), today))
+            .isEqualTo(AgentDataCompleteness.finalizedPartial(listOf(today.plusDays(1))))
+    }
 }

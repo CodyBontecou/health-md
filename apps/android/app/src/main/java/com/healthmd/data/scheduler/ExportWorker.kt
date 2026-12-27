@@ -276,6 +276,8 @@ class ExportWorker @AssistedInject constructor(
                 ?.fingerprint
             ExportTarget.AGENT_DATA_GATEWAY ->
                 AgentDataGatewayEndpoint.fingerprint(persistedSettings.agentDataGatewayUrl)
+            // myself.md belongs to one automation; the app-wide schedule can't target it.
+            ExportTarget.MYSELF_MD -> null
             ExportTarget.DEVICE_FOLDER -> null
         }
         val capturedFingerprint = capturedOccurrence.configuration.destinationFingerprint
@@ -661,6 +663,12 @@ class ExportWorker @AssistedInject constructor(
                             onProgress = exportProgress,
                             expectedDestinationFingerprint = destinationFingerprint,
                         )
+                        // The app-wide schedule has no automation, so no myself.md connection.
+                        ExportTarget.MYSELF_MD -> ExportResult(
+                            0, dates.size,
+                            dates.map { FailedDateDetail(it, ExportFailureReason.MYSELFMD_SIGNED_OUT) },
+                            target = ExportTarget.MYSELF_MD,
+                        )
                     }
                 }
             } catch (_: kotlinx.coroutines.CancellationException) {
@@ -1020,7 +1028,7 @@ class ExportWorker @AssistedInject constructor(
                 else -> result.successCount * settings.selectedExportFormats.size
             }
             ExportTarget.GOOGLE_DRIVE -> result.artifactCount
-            ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0
+            ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> 0
         },
         warningSummary = warning,
         exportMode = settings.exportMode,

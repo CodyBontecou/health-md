@@ -5,6 +5,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.sp
 import com.healthmd.R
 
@@ -15,8 +17,21 @@ val GeistSans = FontFamily(
     Font(R.font.geist_semibold, FontWeight.SemiBold),
 )
 
-/** UI copy follows the platform sans-serif (Roboto), the user's system font, per DESIGN.md. */
-val AppSans: FontFamily = FontFamily.SansSerif
+/**
+ * UI copy uses Inter, the open-licence face closest to iOS's SF Pro, so Android matches the iOS
+ * app (DESIGN.md). One variable file covers every weight; scripts Inter lacks fall back to the
+ * system fonts.
+ */
+@OptIn(ExperimentalTextApi::class)
+val AppSans: FontFamily = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        Font(
+            R.font.inter_variable,
+            weight,
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+        )
+    },
+)
 
 val GeistMono = FontFamily(
     Font(R.font.geist_mono_regular, FontWeight.Normal),
@@ -49,40 +64,51 @@ private fun geistMono(
     fontFeatureSettings = "tnum, liga 0, calt 0",
 )
 
-/** Exact reusable typography tokens from DESIGN.md and DESIGN.dark.md (Material 3 scale). */
+/**
+ * Typography tokens at the iOS text-style sizes (GlassTokens.swift and Apple's defaults): large
+ * title 34, title 28/22/20, headline and body 17, subheadline 15, footnote 13, caption 12.
+ * Inter is set without Material's extra tracking, like SF Pro. Token names are kept so screens
+ * migrate without churn; each name's size moved to its nearest iOS style.
+ */
 object GeistType {
-    val heading72 = geistSans(72, 80, FontWeight.Medium, -0.5f)
-    val heading64 = geistSans(64, 72, FontWeight.Medium, -0.5f)
-    val heading56 = geistSans(56, 64, FontWeight.Medium, -0.25f)
-    val heading48 = geistSans(48, 56, FontWeight.Medium)
-    val heading40 = geistSans(40, 48, FontWeight.Medium)
-    val heading32 = geistSans(32, 40, FontWeight.Medium)
-    val heading24 = geistSans(24, 32, FontWeight.Medium)
-    val heading20 = geistSans(20, 28, FontWeight.Medium)
-    val heading16 = geistSans(16, 24, FontWeight.SemiBold, 0.15f)
-    val heading14 = geistSans(14, 20, FontWeight.SemiBold, 0.1f)
+    val heading72 = geistSans(72, 80, FontWeight.Bold, -1.5f)
+    val heading64 = geistSans(64, 72, FontWeight.Bold, -1.5f)
+    val heading56 = geistSans(56, 64, FontWeight.Bold, -1.5f)
+    val heading48 = geistSans(48, 56, FontWeight.Bold, -1f)
+    val heading40 = geistSans(40, 48, FontWeight.Bold, -0.8f)
+    /** iOS large title (screen titles). */
+    val heading32 = geistSans(34, 41, FontWeight.Bold, -0.6f)
+    val heading24 = geistSans(24, 30, FontWeight.SemiBold)
+    val heading20 = geistSans(20, 25, FontWeight.SemiBold)
+    /** iOS headline. */
+    val heading16 = geistSans(17, 22, FontWeight.SemiBold)
+    val heading14 = geistSans(15, 20, FontWeight.SemiBold)
 
-    val button16 = geistSans(16, 24, FontWeight.SemiBold)
-    val button14 = geistSans(14, 20, FontWeight.SemiBold, 0.1f)
-    val button12 = geistSans(12, 16, FontWeight.SemiBold, 0.5f)
+    val button16 = geistSans(17, 22, FontWeight.SemiBold)
+    val button14 = geistSans(15, 20, FontWeight.SemiBold)
+    val button12 = geistSans(13, 18, FontWeight.SemiBold)
 
-    val label20 = geistSans(20, 32)
+    val label20 = geistSans(20, 25)
     val label20Mono = geistMono(20, 32)
-    val label18 = geistSans(18, 24)
-    val label16 = geistSans(16, 24, letterSpacing = 0.15f)
-    val label14 = geistSans(14, 20, letterSpacing = 0.25f)
-    val label13 = geistSans(13, 18, letterSpacing = 0.25f)
-    val label12 = geistSans(12, 16, FontWeight.Medium, 0.4f)
+    val label18 = geistSans(17, 22)
+    /** iOS body: row titles. */
+    val label16 = geistSans(17, 22)
+    /** iOS subheadline. */
+    val label14 = geistSans(15, 20)
+    /** iOS footnote: row subtitles and captions. */
+    val label13 = geistSans(13, 18)
+    val label12 = geistSans(12, 16, FontWeight.Medium)
     val label14Mono = geistMono(14, 20)
     val label13Mono = geistMono(13, 20)
     val label12Mono = geistMono(12, 16)
 
-    val copy24 = geistSans(24, 36)
-    val copy20 = geistSans(20, 32)
-    val copy18 = geistSans(18, 28)
-    val copy16 = geistSans(16, 24, letterSpacing = 0.5f)
-    val copy14 = geistSans(14, 20, letterSpacing = 0.25f)
-    val copy13 = geistSans(13, 18, letterSpacing = 0.25f)
+    val copy24 = geistSans(24, 32)
+    val copy20 = geistSans(20, 28)
+    val copy18 = geistSans(17, 24)
+    /** iOS body. */
+    val copy16 = geistSans(17, 22)
+    val copy14 = geistSans(15, 20)
+    val copy13 = geistSans(13, 18)
     val copy14Mono = geistMono(14, 20)
     val copy13Mono = geistMono(13, 18)
 }

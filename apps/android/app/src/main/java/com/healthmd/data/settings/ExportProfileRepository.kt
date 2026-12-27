@@ -291,23 +291,23 @@ class ExportProfileRepository @Inject constructor(
                     target = target,
                     apiEndpointUrl = when (target) {
                         ExportTarget.API_ENDPOINT -> apiEndpointUrl?.takeIf { it.isNotBlank() }
-                        ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY -> null
+                        ExportTarget.DEVICE_FOLDER, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> null
                     },
                     agentDataGatewayUrl = when (target) {
                         ExportTarget.AGENT_DATA_GATEWAY -> agentDataGatewayUrl?.takeIf { it.isNotBlank() }
-                        ExportTarget.DEVICE_FOLDER, ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE -> null
+                        ExportTarget.DEVICE_FOLDER, ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE, ExportTarget.MYSELF_MD -> null
                     },
                     folderUri = when (target) {
                         ExportTarget.DEVICE_FOLDER -> folderUri?.takeIf { it.isNotBlank() }
-                        ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY -> null
+                        ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> null
                     },
                     folderDisplayName = when (target) {
                         ExportTarget.DEVICE_FOLDER -> folderDisplayName?.takeIf { it.isNotBlank() }
-                        ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY -> null
+                        ExportTarget.API_ENDPOINT, ExportTarget.GOOGLE_DRIVE, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> null
                     },
                     destinationId = when (target) {
                         ExportTarget.GOOGLE_DRIVE -> destinationId?.takeIf { it.isNotBlank() }
-                        ExportTarget.DEVICE_FOLDER, ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> null
+                        ExportTarget.DEVICE_FOLDER, ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY, ExportTarget.MYSELF_MD -> null
                     },
                     updatedAtEpochMillis = System.currentTimeMillis(),
                 )
