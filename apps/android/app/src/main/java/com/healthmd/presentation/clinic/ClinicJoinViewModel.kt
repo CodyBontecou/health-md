@@ -59,6 +59,8 @@ class ClinicJoinViewModel @Inject constructor(
 ) : ViewModel() {
     private val code: String? = savedState.get<String>("code")?.takeIf(ClinicInvitationLinks::isCode)
     private val mutableState = MutableStateFlow<ClinicJoinState>(ClinicJoinState.Opening)
+    /** The preview the patient agreed to in this flow; a "Try again" compares against it (S5). */
+    private var agreed: ClinicInvitationPreview? = null
     val state = mutableState.asStateFlow()
 
     init {
@@ -89,6 +91,7 @@ class ClinicJoinViewModel @Inject constructor(
     fun agree() {
         val review = mutableState.value as? ClinicJoinState.Review ?: return
         if (review.joining) return
+        agreed = review.preview
         mutableState.value = review.copy(joining = true)
         viewModelScope.launch {
             mutableState.value = try {
@@ -140,8 +143,9 @@ class ClinicJoinViewModel @Inject constructor(
         viewModelScope.launch {
             mutableState.value = try {
                 manager.resumeEnrollment()
-                // What the patient saw before the interruption is gone: review what applies now.
-                afterRedeem(null)
+                // Compared with what the patient agreed to in this flow; after a restart that is
+                // unknown, so the policy that applies is reviewed again before any consent.
+                afterRedeem(agreed)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 if (error is ClinicLicensingException && error.denial == "policy_changed") {

@@ -32,6 +32,8 @@ class ClinicAwareEntitlementRepository(
 
     private fun graceActive(status: ClinicSponsorshipStatus = clinic.status.value) = status.grace?.activeAt(clock()) == true
 
+    override val personalUnlocked: StateFlow<Boolean> get() = personal.isUnlocked
+
     override val isUnlocked: StateFlow<Boolean> = combine(personal.isUnlocked, clinic.status) { unlocked, sponsorship ->
         unlocked || graceActive(sponsorship)
     }.stateIn(scope, SharingStarted.Eagerly, personal.isUnlocked.value || graceActive())

@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface EntitlementRepository {
     val isUnlocked: StateFlow<Boolean>
 
+    /** The person's own purchase or included access only; never clinic-paid (plan cards, purchase UI). */
+    val personalUnlocked: StateFlow<Boolean> get() = isUnlocked
+
     /** App navigation can be sponsored without granting arbitrary export access. */
     val canEnterApp: StateFlow<Boolean> get() = isUnlocked
     val sponsoredEndpoint: StateFlow<String?> get() = NO_CLINIC_ENDPOINT

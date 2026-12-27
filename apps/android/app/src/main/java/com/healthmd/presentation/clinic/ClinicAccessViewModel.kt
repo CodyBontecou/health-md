@@ -42,7 +42,7 @@ class ClinicAccessViewModel @Inject constructor(
     val syncProgress = syncRequests.progress
 
     val status = manager.status
-    val independentAccess = entitlements.isUnlocked
+    val independentAccess = entitlements.personalUnlocked
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
     private val mutableError = MutableStateFlow(false)
