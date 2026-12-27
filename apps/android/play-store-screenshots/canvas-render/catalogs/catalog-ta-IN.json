@@ -1,0 +1,1131 @@
+[
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": ">Plate I</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் I</span>"
+ },
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">You, as a<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">text file.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">நீங்கள், ஒரு<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; color: #CDB6FF\">உரைக் கோப்பாக.</span></h1>"
+ },
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health.md reads Health Connect and writes your days as Markdown, CSV and JSON files you own.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health.md, Health Connect-ஐப் படித்து உங்கள் நாட்களை உங்களுக்குச் சொந்தமான Markdown, CSV, JSON கோப்புகளாக எழுதுகிறது.</p>"
+ },
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": ">FIELD GUIDE TO YOU · I/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · I/VIII<"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": ">Plate II</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் II</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Interrogate<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">your own body.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் உடலை<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">ஆராயுங்கள்.</span></h1>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Hand your health files to the AI and tools you already use, by folder, CLI or API.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">உங்கள் உடல்நலக் கோப்புகளை நீங்கள் ஏற்கெனவே பயன்படுத்தும் AI மற்றும் கருவிகளிடம் கோப்புறை, CLI அல்லது API வழியாக ஒப்படையுங்கள்.</p>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": ">FIELD GUIDE TO YOU · II/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · II/VIII<"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">Plate III</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் III</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">The periodic<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">table of you.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்களின் தனிம<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">அட்டவணை.</span></h1>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Pick exactly which metrics get written: sleep, heart, activity, vitals, nutrition and more.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">எந்த அளவீடுகள் எழுதப்பட வேண்டும் என்பதைத் துல்லியமாகத் தேர்ந்தெடுங்கள்: தூக்கம், இதயம், செயல்பாடு, உயிர்க்குறிகள், ஊட்டச்சத்து மற்றும் பல.</p>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">FIELD GUIDE TO YOU · III/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · III/VIII<"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": ">Plate IV</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் IV</span>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your day,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">itemized.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் நாள்,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">விவரவாரியாக.</span></h1>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">A daily note lands in your vault on the schedule you set. You just read it.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">நீங்கள் அமைக்கும் அட்டவணைப்படி தினசரிக் குறிப்பு உங்கள் vault-இல் வந்து சேரும். நீங்கள் படித்தால் போதும்.</p>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": ">FIELD GUIDE TO YOU · IV/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · IV/VIII<"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">Plate V</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் V</span>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Pin your sleep<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">for closer study.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் தூக்கத்தை<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 40px; letter-spacing: -0.01em; color: #CDB6FF\">உற்று ஆராயுங்கள்.</span></h1>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Every sleep stage Health Connect records, saved as a file you can compare to the last hundred.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect பதிவு செய்யும் ஒவ்வொரு தூக்க நிலையும், முந்தைய நூறு இரவுகளுடன் ஒப்பிடக்கூடிய கோப்பாகச் சேமிக்கப்படுகிறது.</p>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">FIELD GUIDE TO YOU · V/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · V/VIII<"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": ">Plate VI</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் VI</span>"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your month,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">as a quilt.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் மாதம்,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">ஒட்டுப்போர்வை.</span></h1>"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">The Archive shows every day you’ve exported, and flags the gaps worth filling.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">நீங்கள் ஏற்றுமதி செய்த ஒவ்வொரு நாளையும் காப்பகம் காட்டுகிறது; நிரப்ப வேண்டிய இடைவெளிகளையும் சுட்டிக்காட்டுகிறது.</p>"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": ">FIELD GUIDE TO YOU · VI/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · VI/VIII<"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">Plate VII</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் VII</span>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Preserved on<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">your own devices.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 33px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் சாதனங்களில்<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">பாதுகாப்பாக.</span></h1>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect data goes from your phone straight to your files. Nothing passes through a Health.md cloud.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect தரவு உங்கள் ஃபோனிலிருந்து நேரடியாக உங்கள் கோப்புகளுக்குச் செல்கிறது. எதுவும் Health.md கிளவுட் வழியாகச் செல்வதில்லை.</p>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">FIELD GUIDE TO YOU · VII/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · VII/VIII<"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": ">Plate VIII</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் VIII</span>"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your numbers,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">at a glance.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் எண்கள்,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">ஒரே பார்வையில்.</span></h1>"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Home screen widgets for your archive, activity, heart and sleep.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">உங்கள் காப்பகம், செயல்பாடு, இதயம், தூக்கத்துக்கான முகப்புத் திரை விட்ஜெட்டுகள்.</p>"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": ">FIELD GUIDE TO YOU · VIII/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">உங்கள் கள வழிகாட்டி · VIII/VIII<"
+ },
+ {
+  "file": "Tab7Archive.dc.html",
+  "en": ">Plate I</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் I</span>"
+ },
+ {
+  "file": "Tab7Archive.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your month, <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">as a quilt.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 24px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் மாதம், <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 28px; letter-spacing: -0.01em; color: #CDB6FF\">ஒட்டுப்போர்வை.</span></h1>"
+ },
+ {
+  "file": "Tab7Archive.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Every exported day on one calendar, with the gaps flagged.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">ஏற்றுமதி செய்த ஒவ்வொரு நாளும் ஒரே நாட்காட்டியில், இடைவெளிகள் சுட்டிக்காட்டப்பட்டு.</p>"
+ },
+ {
+  "file": "Tab7Automations.dc.html",
+  "en": ">Plate II</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் II</span>"
+ },
+ {
+  "file": "Tab7Automations.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">It exports <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">while you snore.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">குறட்டை விடும்போதே, <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">ஏற்றுமதி.</span></h1>"
+ },
+ {
+  "file": "Tab7Automations.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 168px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Saved automations write your files on a schedule, fresh by morning.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 168px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">சேமித்த தானியக்கங்கள் அட்டவணைப்படி கோப்புகளை எழுதுகின்றன; காலையில் தயார்.</p>"
+ },
+ {
+  "file": "Tab7Dark.dc.html",
+  "en": ">Plate III</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் III</span>"
+ },
+ {
+  "file": "Tab7Dark.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">You, as a <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">text file.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 25px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">நீங்கள், ஒரு <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 29px; letter-spacing: -0.01em; color: #CDB6FF\">உரைக் கோப்பாக.</span></h1>"
+ },
+ {
+  "file": "Tab7Dark.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect data, written as Markdown, CSV and JSON you own.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect தரவு, உங்களுக்குச் சொந்தமான Markdown, CSV, JSON ஆக எழுதப்படுகிறது.</p>"
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": ">Plate IV</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் IV</span>"
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your day, <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">itemized.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் நாள், <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">விவரவாரியாக.</span></h1>"
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 190px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">A daily note lands in your vault on the schedule you set. You just read it.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 190px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">நீங்கள் அமைக்கும் அட்டவணைப்படி தினசரிக் குறிப்பு உங்கள் vault-இல் வந்து சேரும். நீங்கள் படித்தால் போதும்.</p>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">Plate V</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">படம் V</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Preserved on <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">your own devices.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">உங்கள் சாதனங்களில் <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">பாதுகாப்பாக.</span></h1>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": "<p style=\"margin: 0; font-size: 12px; line-height: 1.42; font-weight: 500; color: #DAD4E8\">Health Connect data goes from your tablet straight to your files. Nothing passes through a Health.md cloud.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0; font-size: 12px; line-height: 1.42; font-weight: 500; color: #DAD4E8\">Health Connect தரவு உங்கள் டேப்லெட்டிலிருந்து நேரடியாக உங்கள் கோப்புகளுக்குச் செல்கிறது. எதுவும் Health.md கிளவுட் வழியாகச் செல்வதில்லை.</p>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": ">your AI · ~/Health</span>",
+  "note": "terminal window title; keep ~/Health",
+  "t": ">உங்கள் AI · ~/Health</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "› why am I wrecked on Mondays?</span>",
+  "note": "user prompt in terminal (casual). Mono 9px, card 232px: max ~38 chars",
+  "t": "› திங்கள்தோறும் ஏன் இவ்வளவு சோர்வு?</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "</span> read ~/Health/*.md  <span style=\"color: #B3ABC6\">304 days</span>",
+  "note": "terminal step: verb 'read' + day count; keep path",
+  "t": "</span> படி ~/Health/*.md  <span style=\"color: #B3ABC6\">304 நாட்கள்</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "</span> group by weekday<br>",
+  "note": "terminal step",
+  "t": "</span> கிழமை வாரியாகக் குழுவாக்கு<br>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "<span style=\"color: #B3ABC6\">          bedtime  hrv  steps</span><br>Sun night <span style=\"color: #8E8CFF\">00:52</span>    41   —\nMon       —        <span style=\"color: #FF6B81\">38</span>   4,210\nTue–Sat   23:38    47   9,860<br>",
+  "note": "monospace table: header (bedtime/hrv/steps) + 3 rows (Sun night, Mon, Tue–Sat). Keep columns aligned with spaces (white-space: pre); localize number separators (4,210 / 9,860)",
+  "t": "<span style=\"color: #B3ABC6\">          உறக்கம்  hrv  அடிகள்</span><br>ஞாயி இரவு <span style=\"color: #8E8CFF\">00:52</span>    41   —\nதிங்கள்    —        <span style=\"color: #FF6B81\">38</span>   4,210\nசெவ்–சனி  23:38    47   9,860<br>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "→ Late Sundays line up with\n  your lowest-HRV days.</span>",
+  "note": "terminal conclusion, 2 lines, second indented 2 spaces; max ~30 chars per line",
+  "t": "→ தாமதமான ஞாயிறு இரவுகள்தான்\n  HRV மிகக் குறைந்த நாட்கள்.</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">Sl</span>",
+  "note": "element-symbol on periodic tile (sleep h); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">Sl</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">sleep h</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">தூக்கம் h</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">Hr</span>",
+  "note": "element-symbol on periodic tile (resting); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">Hr</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">resting</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">ஓய்வு</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">St</span>",
+  "note": "element-symbol on periodic tile (steps); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">St</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">steps</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">அடிகள்</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">Hv</span>",
+  "note": "element-symbol on periodic tile (hrv ms); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">Hv</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">hrv ms</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">hrv ms</span>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": "          HEALTH.MD\n      DAILY NOTE · FRI\n     2026-10-30   07:31\n------------------------------\nSLEEP                   7H 24M\n  DEEP                  1H 22M\n  REM                   1H 41M\nRESTING HR              57 BPM\nHRV                      46 MS\nSTEPS                    9,104\nACTIVE ENERGY         512 KCAL\nEXERCISE                37 MIN\nRUN                     5.2 KM\n------------------------------\nTOTAL                    1 DAY\n                 ACCOUNTED FOR\n------------------------------\nsaved → Vault/Health/\n        2026-10-30.md\n\n  THANK YOU, BODY. COME AGAIN.",
+  "note": "whole receipt (monospace, white-space: pre). Keep every line <= 30 chars, values right-aligned to column 30, dashes rows 30 wide, header centred. Translate labels and units like the app (de: 7 STD 24 MIN, 9.104, 5,2 KM); keep HEALTH.MD, REM, HRV, file path. Same text in phone and tablet file",
+  "t": "          HEALTH.MD\n     தினசரிக் குறிப்பு · வெள்\n     2026-10-30   07:31\n------------------------------\nதூக்கம்            7 மணி 24 நிமி\n  ஆழ்ந்த          1 மணி 22 நிமி\n  REM             1 மணி 41 நிமி\nஓய்வு HR                 57 BPM\nHRV                      46 MS\nஅடிகள்                    9,104\nசெயல் ஆற்றல்           512 KCAL\nஉடற்பயிற்சி               37 நிமி\nஓட்டம்                   5.2 KM\n------------------------------\nமொத்தம்                  1 நாள்\n                    முழுதும் பதிவு\n------------------------------\nசேமிப்பு → Vault/Health/\n         2026-10-30.md\n\n   நன்றி, உடலே. மீண்டும் வருக."
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": "          HEALTH.MD\n      DAILY NOTE · FRI\n     2026-10-30   07:31\n------------------------------\nSLEEP                   7H 24M\n  DEEP                  1H 22M\n  REM                   1H 41M\nRESTING HR              57 BPM\nHRV                      46 MS\nSTEPS                    9,104\nACTIVE ENERGY         512 KCAL\nEXERCISE                37 MIN\nRUN                     5.2 KM\n------------------------------\nTOTAL                    1 DAY\n                 ACCOUNTED FOR\n------------------------------\nsaved → Vault/Health/\n        2026-10-30.md\n\n  THANK YOU, BODY. COME AGAIN.",
+  "note": "whole receipt (monospace, white-space: pre). Keep every line <= 30 chars, values right-aligned to column 30, dashes rows 30 wide, header centred. Translate labels and units like the app (de: 7 STD 24 MIN, 9.104, 5,2 KM); keep HEALTH.MD, REM, HRV, file path. Same text in phone and tablet file",
+  "t": "          HEALTH.MD\n     தினசரிக் குறிப்பு · வெள்\n     2026-10-30   07:31\n------------------------------\nதூக்கம்            7 மணி 24 நிமி\n  ஆழ்ந்த          1 மணி 22 நிமி\n  REM             1 மணி 41 நிமி\nஓய்வு HR                 57 BPM\nHRV                      46 MS\nஅடிகள்                    9,104\nசெயல் ஆற்றல்           512 KCAL\nஉடற்பயிற்சி               37 நிமி\nஓட்டம்                   5.2 KM\n------------------------------\nமொத்தம்                  1 நாள்\n                    முழுதும் பதிவு\n------------------------------\nசேமிப்பு → Vault/Health/\n         2026-10-30.md\n\n   நன்றி, உடலே. மீண்டும் வருக."
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<span>SPECIMEN Nº 1030</span>",
+  "note": "specimen card label (de EXEMPLAR Nº 1030)",
+  "t": "<span>மாதிரி Nº 1030</span>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<span>COLL. 30 · X · 2026</span>",
+  "note": "'collected' abbreviation + date in Roman month; keep date",
+  "t": "<span>சேக. 30 · X · 2026</span>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "aria-label=\"Sleep stages for one night: awake, REM, light and deep\"",
+  "note": "aria-label (optional, not visible)",
+  "t": "aria-label=\"ஓர் இரவின் தூக்க நிலைகள்: விழிப்பு, REM, லேசான, ஆழ்ந்த\""
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "fill=\"#5A5566\">AWAKE</text>",
+  "note": "sleep stage row label in chart (mono 9px, ~44px gutter): max ~7 chars",
+  "t": "fill=\"#5A5566\">விழிப்பு</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "fill=\"#5A5566\">LIGHT</text>",
+  "note": "sleep stage row label in chart (mono 9px, ~44px gutter): max ~7 chars",
+  "t": "fill=\"#5A5566\">லேசான</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "fill=\"#5A5566\">DEEP</text>",
+  "note": "sleep stage row label in chart (mono 9px, ~44px gutter): max ~7 chars",
+  "t": "fill=\"#5A5566\">ஆழ்ந்த</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">deep, the good stuff</text>",
+  "note": "handwritten-style annotation under deep sleep blocks; max ~26 chars",
+  "t": ">ஆழ்ந்த தூக்கம், சிறந்த பகுதி</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">11:12 PM → 6:51 AM · asleep 7h 24m<br>deep 1h 22m · REM 1h 41m · light 4h 21m</div>",
+  "note": "specimen summary, 2 lines mono 8.5px in 226px: max ~44 chars per line; localize time format (24 h where usual)",
+  "t": ">23:12 → 6:51 · தூக்கம் 7ம 24நி<br>ஆழ்ந்த 1ம 22நி · REM 1ம 41நி · லேசான 4ம 21நி</div>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": "aria-label=\"A preserving jar full of health data files, labelled Health, mine\"",
+  "note": "aria-label (optional)",
+  "t": "aria-label=\"உடல்நலத் தரவுக் கோப்புகள் நிறைந்த பாதுகாப்பு ஜாடி, லேபிள்: நலம், எனதே\""
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">HOMEMADE · 2026</text>",
+  "note": "jar label top line (de HAUSGEMACHT · 2026), mono, letter-spaced: max ~20 chars",
+  "t": ">வீட்டுத் தயாரிப்பு · 2026</text>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">Health, mine.</text>",
+  "note": "jar label, italic serif 30px on a ~190px label: max ~14 chars (de 'Ganz meins.')",
+  "t": ">என் நலம்.</text>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">keep on your own device</text>",
+  "note": "jar label bottom line, mono 9px: max ~26 chars",
+  "t": ">உங்கள் சாதனத்திலேயே வையுங்கள்</text>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">accounts<br>to create</span>",
+  "note": "stat caption under '0', 2 lines (<br>), 11px bold, column ~100px: max ~13 chars per line",
+  "t": ">உருவாக்கும்<br>கணக்குகள்</span>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">analytics<br>collected</span>",
+  "note": "stat caption under '0', 2 lines",
+  "t": ">சேகரிக்கும்<br>பகுப்பாய்வு</span>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">folder<br>you choose</span>",
+  "note": "stat caption under '1', 2 lines",
+  "t": ">நீங்கள் தேர்ந்த<br>கோப்புறை</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": "aria-label=\"A preserving jar full of health data files, labelled Health, mine\"",
+  "note": "aria-label (optional)",
+  "t": "aria-label=\"உடல்நலத் தரவுக் கோப்புகள் நிறைந்த பாதுகாப்பு ஜாடி, லேபிள்: நலம், எனதே\""
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">HOMEMADE · 2026</text>",
+  "note": "jar label top line (de HAUSGEMACHT · 2026), mono, letter-spaced: max ~20 chars",
+  "t": ">வீட்டுத் தயாரிப்பு · 2026</text>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">Health, mine.</text>",
+  "note": "jar label, italic serif 30px on a ~190px label: max ~14 chars (de 'Ganz meins.')",
+  "t": ">என் நலம்.</text>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">keep on your own device</text>",
+  "note": "jar label bottom line, mono 9px: max ~26 chars",
+  "t": ">உங்கள் சாதனத்திலேயே வையுங்கள்</text>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">accounts<br>to create</span>",
+  "note": "stat caption under '0', 2 lines (<br>), 10px bold, column ~100px: max ~13 chars per line",
+  "t": ">உருவாக்கும்<br>கணக்குகள்</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">analytics<br>collected</span>",
+  "note": "stat caption under '0', 2 lines",
+  "t": ">சேகரிக்கும்<br>பகுப்பாய்வு</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">folder<br>you choose</span>",
+  "note": "stat caption under '1', 2 lines",
+  "t": ">நீங்கள் தேர்ந்த<br>கோப்புறை</span>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": ">Friday, Oct 30</h1>",
+  "note": "app top bar: date of the day file (de 'Freitag, 30. Okt.')",
+  "t": ">வெள்ளி, 30 அக்.</h1>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "label: 'Daily', color: C.primary",
+  "note": "automation name 'Daily' (tab chip). Same name in Main, TabletArchive, TabletAutomations: keep identical",
+  "t": "label: 'தினசரி', color: C.primary"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "label: 'Weekly CSV'",
+  "note": "automation name (chip). Keep identical in all mockups",
+  "t": "label: 'வாராந்திர CSV'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "label: 'Agent feed'",
+  "note": "automation name (chip). Keep identical in all mockups",
+  "t": "label: 'AI ஊட்டம்'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "status: 'Complete'",
+  "note": "status badge (same word as calendar legend 'Complete')",
+  "t": "status: 'முழுமை'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "note: 'Written 7:31 AM, re-exported 9:14 AM after sleep finished syncing from Health Connect. 2 lines changed.'",
+  "note": "status note under badge, wraps to 2-3 lines; localize times",
+  "t": "note: 'காலை 7:31-க்கு எழுதப்பட்டது; Health Connect-இலிருந்து தூக்கம் ஒத்திசைந்த பிறகு காலை 9:14-க்கு மீண்டும் ஏற்றுமதியானது. 2 வரிகள் மாறின.'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "size: '1.2 KB'",
+  "note": "file size: localize decimal separator",
+  "t": "size: '1.2 KB'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "open: 'Open in Obsidian'",
+  "note": "primary button (tablet plate 4)",
+  "t": "open: 'Obsidian-இல் திற'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "</span>Added on re-export</span>",
+  "note": "legend under file view",
+  "t": "</span>மறு ஏற்றுமதியில் சேர்ந்தது</span>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "</span>Value changed</span>",
+  "note": "legend under file view",
+  "t": "</span>மதிப்பு மாறியது</span>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "font-weight: 600\">Re-export</button>",
+  "note": "secondary button (tablet plate 4), ~150px wide",
+  "t": "font-weight: 600\">மீண்டும் ஏற்றுமதி</button>"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "title = 'Metrics'; trailing = 'Done';",
+  "note": "screen title + top-right action ('Done')",
+  "t": "title = 'அளவீடுகள்'; trailing = 'முடிந்தது';"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "var cats = [['Activity', 14, 16], ['Body measurements', 7, 9], ['Heart', 6, 7], ['Sleep', 6, 6], ['Respiratory', 3, 4], ['Vitals', 5, 6],\n        ['Nutrition', 14, 36], ['Mindfulness', 1, 1], ['Mobility', 3, 5], ['Reproductive health', 3, 8], ['Workouts', 2, 2]];",
+  "note": "metric category names in app (translate only the quoted names, keep numbers). Use the app's category strings",
+  "t": "var cats = [['செயல்பாடு', 14, 16], ['உடல் அளவீடுகள்', 7, 9], ['இதயம்', 6, 7], ['தூக்கம்', 6, 6], ['சுவாசம்', 3, 4], ['உயிர்க்குறிகள்', 5, 6],\n        ['ஊட்டச்சத்து', 14, 36], ['நினைவாற்றல் பயிற்சி', 1, 1], ['இயக்கத்திறன்', 3, 5], ['இனப்பெருக்க ஆரோக்கியம்', 3, 8], ['உடற்பயிற்சிகள்', 2, 2]];"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "label: 'of ' + tot + ' metrics in this profile'",
+  "note": "hero caption after '64': JS string concat, keep `tot` (100); may reorder",
+  "t": "label: '/ ' + tot + ' அளவீடுகள் இந்தச் சுயவிவரத்தில்'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "buttons(['Recommended', 'Select all', 'Select none'])",
+  "note": "three preset buttons; wrap is OK but short is better",
+  "t": "buttons(['பரிந்துரை', 'அனைத்தும்', 'எதுவுமில்லை'])"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "{ title: 'Categories',",
+  "note": "section header",
+  "t": "{ title: 'வகைகள்',"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "c[1] + ' of ' + c[2]",
+  "note": "count per category '14 of 16': only translate ' of '",
+  "t": "c[1] + '/' + c[2]"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "text('healthmd connects while Health.md is open. New commands need the app open; an active export can finish briefly in the background.')",
+  "note": "info text on CLI screen (keep 'healthmd' command name)",
+  "t": "text('Health.md திறந்திருக்கும்போது healthmd இணைகிறது. புதிய கட்டளைகளுக்கு ஆப் திறந்திருக்க வேண்டும்; நடப்பிலுள்ள ஏற்றுமதி பின்னணியில் சிறிது நேரம் தொடர்ந்து முடியலாம்.')"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "{ title: 'Pair a computer',",
+  "note": "section header (CLI screen)",
+  "t": "{ title: 'கணினியை இணை',"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "primary('Scan pairing QR'",
+  "note": "big button (CLI screen)",
+  "t": "primary('இணைப்பு QR ஐ ஸ்கேன் செய்'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "seg('disc', 0, 'Discovery', ['Nearby', 'Manual IP'])",
+  "note": "segmented control label + 2 options",
+  "t": "seg('disc', 0, 'கண்டறிதல்', ['அருகில்', 'கைமுறை IP'])"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "field('Or enter code', '', '20-digit pairing code. Six-digit codes still work with older CLI versions.'",
+  "note": "text field label + help text",
+  "t": "field('அல்லது குறியீட்டை உள்ளிடுக', '', '20 இலக்க இணைப்புக் குறியீடு. பழைய CLI பதிப்புகளில் ஆறு இலக்கக் குறியீடுகளும் இயங்கும்.'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "{ title: 'Paired', rows: [nav('studio-laptop', 'Paired via QR · last used today', 'Paired'",
+  "note": "section header 'Paired', device name (keep studio-laptop), subtitle, status value 'Paired'",
+  "t": "{ title: 'இணைக்கப்பட்டவை', rows: [nav('studio-laptop', 'QR மூலம் இணைக்கப்பட்டது · இன்று பயன்படுத்தியது', 'இணைக்கப்பட்டது'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "sw('wake', true, 'Wake requests', 'Notify me when the CLI is waiting for this phone')",
+  "note": "switch row label + subtitle",
+  "t": "sw('wake', true, 'எழுப்புதல் கோரிக்கைகள்', 'CLI இந்த ஃபோனுக்காகக் காத்திருக்கும்போது எனக்குத் தெரிவி')"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "primary('Forget pairing', 'danger')",
+  "note": "button (likely off-screen)",
+  "t": "primary('இணைக்கப்பட்ட CLI ஐ மற', 'danger')"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "note: 'Nearby discovers pairing on the same network and never falls back to Manual IP. Health.md never auto-pairs from links opened by other apps.'",
+  "note": "section note (likely off-screen)",
+  "t": "note: 'அருகில் என்பது அதே நெட்வொர்க்கில் இணைப்பைக் கண்டறியும்; கைமுறை IP-க்கு ஒருபோதும் மாறாது. பிற ஆப்கள் திறக்கும் இணைப்புகள் மூலம் Health.md ஒருபோதும் தானாக இணையாது.'"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "font-weight: 500\">Archive</h1>",
+  "note": "screen title; same word as nav 'Archive'",
+  "t": "font-weight: 500\">காப்பகம்</h1>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'daily', name: 'Daily',",
+  "note": "automation name, keep identical to DayPage/Tablet mockups",
+  "t": "{ id: 'daily', name: 'தினசரி',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'weekly', name: 'Weekly CSV',",
+  "note": "automation name",
+  "t": "{ id: 'weekly', name: 'வாராந்திர CSV',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'feed', name: 'Agent feed',",
+  "note": "automation name",
+  "t": "{ id: 'feed', name: 'AI ஊட்டம்',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'backup', name: 'Backup',",
+  "note": "automation name (chip mostly off-screen)",
+  "t": "{ id: 'backup', name: 'காப்புப்பிரதி',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "label: 'All', color: ''",
+  "note": "filter chip 'All'",
+  "t": "label: 'அனைத்தும்', color: ''"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "(p.kind === 'paused' ? ' · paused' : '')",
+  "note": "suffix on the paused chip",
+  "t": "(p.kind === 'paused' ? ' · இடைநிறுத்தம்' : '')"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "(cur ? 'days archived in October' : 'days archived across automations')",
+  "note": "hero caption after '27' (shown: 'days archived across automations'), max-width 190px, 2 lines",
+  "t": "(cur ? 'நாட்கள் காப்பகத்தில் (அக்டோபர்)' : 'நாட்கள் காப்பகத்தில் (எல்லா தானியக்கங்களும்)')"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "streakText: streak + '-' + unit + ' streak'",
+  "note": "'10-day streak': JS concat; `unit` is 'day' here, you may rewrite as e.g. streak + ' giorni di fila' (must stay valid JS)",
+  "t": "streakText: streak + ' நாள் தொடர்'"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "gaps + (gaps === 1 ? ' gap' : ' gaps')",
+  "note": "'3 gaps' (coral button text): JS, singular/plural",
+  "t": "gaps + (gaps === 1 ? ' இடைவெளி' : ' இடைவெளிகள்')"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "font-weight: 500\">October 2026</h2>",
+  "note": "calendar month header",
+  "t": "font-weight: 500\">அக்டோபர் 2026</h2>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "weekdays: ['S', 'M', 'T', 'W', 'T', 'F', 'S']",
+  "note": "one-letter weekday headers, Sunday first (keep Sunday-first order, translate letters)",
+  "t": "weekdays: ['ஞா', 'தி', 'செ', 'பு', 'வி', 'வெ', 'ச']"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Complete</span>",
+  "note": "calendar legend",
+  "t": "</span>முழுமை</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Partial</span>",
+  "note": "calendar legend",
+  "t": "</span>பகுதி</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Missing</span>",
+  "note": "calendar legend",
+  "t": "</span>விடுபட்டது</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Not due</span>",
+  "note": "calendar legend",
+  "t": "</span>தேவையில்லை</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "toLocaleDateString('en-US',",
+  "note": "selected-day title locale ('Monday, Oct 19'): set to the target BCP-47 tag, e.g. 'it-IT'",
+  "t": "toLocaleDateString('ta-IN',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "okN + ' of ' + due.length + ' on track'",
+  "note": "'1 of 3 on track' under the day title: JS concat",
+  "t": "okN + '/' + due.length + ' சரியாக உள்ளன'"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "border-radius: 8px\">Archive",
+  "note": "widget title",
+  "t": "border-radius: 8px\">காப்பகம்"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">day streak · 2 gaps</div>",
+  "note": "under the '11'",
+  "t": ">தொடர் · 2 இடைவெளி</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #8BF0B4\">Activity</div>",
+  "note": "widget title",
+  "t": "color: #8BF0B4\">செயல்பாடு</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">421 kcal · 37 min</div>",
+  "note": "units; usually unchanged",
+  "t": ">421 kcal · 37 நிமி</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">8,742 / 10,000 steps</div>",
+  "note": "localize thousands separator",
+  "t": ">8,742 / 10,000 அடிகள்</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #CDB6FF\">October</div>",
+  "note": "month name",
+  "t": "color: #CDB6FF\">அக்டோபர்</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #CAC4D0\">days archived across automations</div>",
+  "note": "caption under '24', ~150px wide",
+  "t": "color: #CAC4D0\">நாட்கள் காப்பகத்தில்</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "</svg>Export now",
+  "note": "button, ~130px: keep short",
+  "t": "</svg>ஏற்றுமதி"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">8,742 steps</span>",
+  "note": "summary widget title",
+  "t": ">8,742 அடிகள்</span>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">7.5 hr sleep · 58 bpm</span>",
+  "note": "summary widget subtitle; localize decimal separator/hour abbreviation",
+  "t": ">7.5 மணி தூக்கம் · 58 bpm</span>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #FFA184\">Heart</div>",
+  "note": "widget title",
+  "t": "color: #FFA184\">இதயம்</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">72 bpm average</div>",
+  "note": "22px in a ~150px widget, 2 lines max",
+  "t": ">சராசரி 72 bpm</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">47 min · 151 max · 46 ms RMSSD</div>",
+  "note": "mostly hidden behind the footer",
+  "t": ">47 நிமி · அதிகபட்சம் 151 · 46 ms RMSSD</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #7DB4FF\">Sleep</div>",
+  "note": "widget title",
+  "t": "color: #7DB4FF\">தூக்கம்</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">7.5 hr last night</div>",
+  "note": "22px, 2 lines max",
+  "t": ">நேற்றிரவு 7.5 மணி</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">10:30 PM – 6:30 AM</div>",
+  "note": "time range; 24 h where usual",
+  "t": ">10:30 PM – 6:30 AM</div>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "font-weight: 500\">Archive</h1>",
+  "note": "screen title",
+  "t": "font-weight: 500\">காப்பகம்</h1>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "<span style=\"font-size: 16px; line-height: 24px; font-weight: 500\">October 2026</span>",
+  "note": "month header",
+  "t": "<span style=\"font-size: 16px; line-height: 24px; font-weight: 500\">அக்டோபர் 2026</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'daily', name: 'Daily',",
+  "note": "automation name, identical to other mockups",
+  "t": "{ id: 'daily', name: 'தினசரி',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'weekly', name: 'Weekly CSV',",
+  "note": "automation name",
+  "t": "{ id: 'weekly', name: 'வாராந்திர CSV',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'feed', name: 'Agent feed',",
+  "note": "automation name",
+  "t": "{ id: 'feed', name: 'AI ஊட்டம்',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'backup', name: 'Backup',",
+  "note": "automation name",
+  "t": "{ id: 'backup', name: 'காப்புப்பிரதி',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "name: 'All', color: ''",
+  "note": "filter chip",
+  "t": "name: 'அனைத்தும்', color: ''"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "(p.kind === 'paused' ? ' · paused' : '')",
+  "note": "suffix on the Backup chip",
+  "t": "(p.kind === 'paused' ? ' · இடைநிறுத்தம்' : '')"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']",
+  "note": "short weekday headers, Sunday first",
+  "t": "weekdays: ['ஞாயி', 'திங்', 'செவ்', 'புத', 'வியா', 'வெள்', 'சனி']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": ">days archived across automations</span>",
+  "note": "hero caption after '27'",
+  "t": ">நாட்கள் காப்பகத்தில் (எல்லா தானியக்கங்களும்)</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{{ streak }}-day streak · <span style=\"color: {{ c.gapInk }}\">{{ gaps }} gaps</span>",
+  "note": "'10-day streak · 3 gaps'; keep {{ streak }} / {{ gaps }} and the span",
+  "t": "{{ streak }} நாள் தொடர் · <span style=\"color: {{ c.gapInk }}\">{{ gaps }} இடைவெளிகள்</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "toLocaleDateString('en-US',",
+  "note": "selected-day title locale: target BCP-47 tag",
+  "t": "toLocaleDateString('ta-IN',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "okN + ' of ' + due.length + ' on track'",
+  "note": "'1 of 3 on track'",
+  "t": "okN + '/' + due.length + ' சரியாக உள்ளன'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'Android postponed the 7:30 run and look-back hasn’t reached it yet.'",
+  "note": "row note (Daily, missing)",
+  "t": "'Android 7:30 இயக்கத்தைத் தள்ளிவைத்தது; பின்னோக்கிய சரிபார்ப்பு இன்னும் இந்த நாளை எட்டவில்லை.'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'Not due — covered by Sunday’s file.'",
+  "note": "row note (Weekly CSV)",
+  "t": "'தேவையில்லை — ஞாயிறு கோப்பில் அடங்கியுள்ளது.'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'7 of 8 refreshes sent · endpoint timed out'",
+  "note": "row note (Agent feed)",
+  "t": "'8-இல் 7 புதுப்பிப்புகள் அனுப்பப்பட்டன · endpoint நேரம் முடிந்தது'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'Written at 11:02 PM'",
+  "note": "row note (Backup)",
+  "t": "'இரவு 11:02-க்கு எழுதப்பட்டது'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "full: ['Complete', C.ok, '']",
+  "note": "status badge",
+  "t": "full: ['முழுமை', C.ok, '']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "partial: ['Partial', C.primary, 'Re-export']",
+  "note": "status badge + action button",
+  "t": "partial: ['பகுதி', C.primary, 'மீண்டும் ஏற்றுமதி']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "missing: ['Missing', C.coral, 'Backfill']",
+  "note": "status badge + action button",
+  "t": "missing: ['விடுபட்டது', C.coral, 'நிரப்பு']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "none: ['Not due', C.onVar, '']",
+  "note": "status badge",
+  "t": "none: ['தேவையில்லை', C.onVar, '']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "[['Archive', 'TabletArchive.dc.html', icons.cal], ['Automations', 'TabletAutomations.dc.html', icons.sync], ['Settings', 'Settings.dc.html', icons.gear]]",
+  "note": "nav rail labels (12px under icons, ~90px)",
+  "t": "[['காப்பகம்', 'TabletArchive.dc.html', icons.cal], ['தானியக்கங்கள்', 'TabletAutomations.dc.html', icons.sync], ['அமைப்புகள்', 'Settings.dc.html', icons.gear]]"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": ">Automations<span style=\"color: {{ c.primary }}\">Manage</span>",
+  "note": "card title + link",
+  "t": ">தானியக்கங்கள்<span style=\"color: {{ c.primary }}\">நிர்வகி</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": ">3 running and 1 paused. “All” counts a day complete when every running automation that was due covered it.</span>",
+  "note": "card text; 'All' quotes the chip label: use the same word and local quotes",
+  "t": ">3 இயங்குகின்றன, 1 இடைநிறுத்தப்பட்டது. இயங்க வேண்டிய ஒவ்வொரு தானியக்கமும் ஒரு நாளை உள்ளடக்கினால் மட்டுமே “அனைத்தும்” அதை முழுமையாகக் கணக்கிடும்.</span>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 500\">Automations</h1>",
+  "note": "screen title",
+  "t": "font-weight: 500\">தானியக்கங்கள்</h1>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Daily', color: C.primary, next: 'Next · Sun 7:30 AM',",
+  "note": "automation name + next-run line",
+  "t": "{ name: 'தினசரி', color: C.primary, next: 'அடுத்து · ஞாயி 7:30 AM',"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Weekly CSV', color: C.p2, next: 'Next · Sun 8:00 AM',",
+  "note": "automation name + next-run line",
+  "t": "{ name: 'வாராந்திர CSV', color: C.p2, next: 'அடுத்து · ஞாயி 8:00 AM',"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Agent feed', color: C.p3, next: 'Next · 3:00 PM',",
+  "note": "automation name + next-run line",
+  "t": "{ name: 'AI ஊட்டம்', color: C.p3, next: 'அடுத்து · 3:00 PM',"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Backup', color: C.p4,",
+  "note": "automation name",
+  "t": "{ name: 'காப்புப்பிரதி', color: C.p4,"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "next: p ? 'Paused'",
+  "note": "status under Backup in the list",
+  "t": "next: p ? 'இடைநிறுத்தப்பட்டது'"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "parts: [['Every morning at '], ['7:30', 1], [', write '], ['yesterday’s 64 metrics', 1], [' to '], ['Vault/Health', 1], [' and update my '], ['daily note', 1], ['.']]",
+  "note": "the automation sentence, split into plain parts and underlined [text, 1] parts; reorder/merge parts as the language needs, keep the ['…', 1] form for the underlined bits and keep Vault/Health",
+  "t": "parts: [['ஒவ்வொரு காலையும் '], ['7:30', 1], ['-க்கு, '], ['நேற்றைய 64 அளவீடுகளை', 1], [' '], ['Vault/Health', 1], ['-இல் எழுதி, என் '], ['தினசரிக் குறிப்பைப்', 1], [' புதுப்பி.']]"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "settings: [['Metrics', '64', 'Metrics.dc.html'], ['Formats & detail', 'MD · Bases', 'Formats.dc.html'], ['Output', 'Update', 'Output.dc.html'], ['Format', 'Standard', 'FormatCustom.dc.html'], ['Daily notes', 'On', 'DailyNotes.dc.html'], ['Individual entries', 'Off', 'Entries.dc.html'], ['Schedule', 'Daily 7:30', 'Schedule.dc.html'], ['Destination', 'Folder · Vault', 'FolderDest.dc.html']]",
+  "note": "settings grid (label, value, link): translate labels and values only; keep .dc.html links, 'MD · Bases', 'Vault'",
+  "t": "settings: [['அளவீடுகள்', '64', 'Metrics.dc.html'], ['வடிவங்கள் & விவரம்', 'MD · Bases', 'Formats.dc.html'], ['வெளியீடு', 'புதுப்பி', 'Output.dc.html'], ['வார்ப்புரு', 'நிலையான', 'FormatCustom.dc.html'], ['தினசரிக் குறிப்புகள்', 'இயக்கம்', 'DailyNotes.dc.html'], ['தனிப் பதிவுகள்', 'முடக்கம்', 'Entries.dc.html'], ['அட்டவணை', 'தினமும் 7:30', 'Schedule.dc.html'], ['சேருமிடம்', 'கோப்புறை · Vault', 'FolderDest.dc.html']]"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 600\">Run now</button>",
+  "note": "button",
+  "t": "font-weight: 600\">இப்போது இயக்கு</button>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 600\">Edit sentence</a>",
+  "note": "button",
+  "t": "font-weight: 600\">வாக்கியத்தைத் திருத்து</a>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "pauseLabel: selPaused ? 'Resume' : 'Pause'",
+  "note": "button (shows 'Pause')",
+  "t": "pauseLabel: selPaused ? 'தொடர்' : 'இடைநிறுத்து'"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 600; color: {{ c.primary }}\">Settings</h3>",
+  "note": "section header",
+  "t": "font-weight: 600; color: {{ c.primary }}\">அமைப்புகள்</h3>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "[['Archive', 'TabletArchive.dc.html', icons.cal], ['Automations', 'TabletAutomations.dc.html', icons.sync], ['Settings', 'Settings.dc.html', icons.gear]]",
+  "note": "nav rail labels",
+  "t": "[['காப்பகம்', 'TabletArchive.dc.html', icons.cal], ['தானியக்கங்கள்', 'TabletAutomations.dc.html', icons.sync], ['அமைப்புகள்', 'Settings.dc.html', icons.gear]]"
+ },
+ {
+  "file": "Tab10Archive.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet I — Your month, as a quilt</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet I — Your month, as a quilt</title>"
+ },
+ {
+  "file": "Tab10Automations.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet II — It exports while you snore</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet II — It exports while you snore</title>"
+ },
+ {
+  "file": "Tab10Dark.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet III — You, as a text file</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet III — You, as a text file</title>"
+ },
+ {
+  "file": "Tab10Itemized.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet IV — Your day, itemized</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet IV — Your day, itemized</title>"
+ },
+ {
+  "file": "Tab10Preserved.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet V — Preserved on your own devices</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet V — Preserved on your own devices</title>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "full: ['Complete', C.ok, 'Open', false], partial: ['Partial', C.primary, p.kind === 'feed' ? 'Retry' : 'Re-export', true],\n        missing: ['Missing', C.coral, 'Backfill', true], today: ['Updating', C.primary, 'Refresh', false],\n        none: ['Not due', C.onVar, '', false], paused: ['Paused', C.onVar, '', false]",
+  "count": 1,
+  "note": "EXTRA (not in catalog-en): status badges/actions in Main selected-day rows; Missing badge visible on phone plates VI/I",
+  "t": "full: ['முழுமை', C.ok, 'திற', false], partial: ['பகுதி', C.primary, p.kind === 'feed' ? 'மீண்டும் முயல்' : 'மீண்டும் ஏற்றுமதி', true],\n        missing: ['விடுபட்டது', C.coral, 'நிரப்பு', true], today: ['புதுப்பிக்கிறது', C.primary, 'புதுப்பி', false],\n        none: ['தேவையில்லை', C.onVar, '', false], paused: ['இடைநிறுத்தம்', C.onVar, '', false]"
+ }
+]

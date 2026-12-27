@@ -7,7 +7,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · %lld بلا بيانات"
+            "value" : " · بلا بيانات: %lld"
           }
         },
         "bn" : {
@@ -82,6 +82,12 @@
             "value" : " · データなし%lld日"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · %lld деректерсіз"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -97,7 +103,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : " · %lld zonder data"
+            "value" : " · %lld zonder gegevens"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · %lld ਬਿਨਾਂ ਡਾਟੇ"
           }
         },
         "pl" : {
@@ -110,6 +122,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : " · %lld sem dados"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · fără date: %lld"
           }
         },
         "ru" : {
@@ -180,7 +198,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld محاولات"
+            "value" : "المحاولات: %lld"
           }
         },
         "bn" : {
@@ -255,6 +273,12 @@
             "value" : "%lld回の試行"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld әрекет"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -273,6 +297,12 @@
             "value" : "%lld pogingen"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ਕੋਸ਼ਿਸ਼ਾਂ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -283,6 +313,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld tentativas"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încercări: %lld"
           }
         },
         "ru" : {
@@ -427,6 +463,12 @@
             "value" : "1回の試行"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 әрекет"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -445,6 +487,12 @@
             "value" : "1 poging"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 ਕੋਸ਼ਿਸ਼"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -455,6 +503,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 tentativa"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 încercare"
           }
         },
         "ru" : {
@@ -600,6 +654,12 @@
             "value" : "API同期"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API синхрондау"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -618,6 +678,12 @@
             "value" : "API-synchronisatie"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API ਸਿੰਕ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -630,10 +696,16 @@
             "value" : "Sincronização de API"
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizare API"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Синхронизация API"
+            "value" : "Синхронизация через API"
           }
         },
         "sv" : {
@@ -773,10 +845,16 @@
             "value" : "アクティブエネルギー"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Белсенді энергия"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "활성 에너지"
+            "value" : "활동 에너지"
           }
         },
         "nb" : {
@@ -791,6 +869,12 @@
             "value" : "Actieve energie"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਸਰਗਰਮ ਊਰਜਾ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -801,6 +885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Energia ativa"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energie activă"
           }
         },
         "ru" : {
@@ -871,7 +961,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أضف عناصر Health.md إلى Smart Stack أو وجه الساعة."
+            "value" : "أضف أدوات Health.md إلى المجموعة الذكية أو وجه الساعة."
           }
         },
         "bn" : {
@@ -919,7 +1009,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपने Smart Stack या वॉच फेस में Health.md विजेट जोड़ें।"
+            "value" : "अपने Smart Stack या वॉच फ़ेस में Health.md विजेट जोड़ें।"
           }
         },
         "hu" : {
@@ -937,13 +1027,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi i widget di Health.md al Smart Stack o al quadrante."
+            "value" : "Aggiungi i widget di Health.md allo Smart Stack o al quadrante."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.mdのウィジェットをスマートスタックまたは文字盤に追加してください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md виджеттерін Smart Stack жинағына немесе сағат бетіне қосыңыз."
           }
         },
         "ko" : {
@@ -964,6 +1060,12 @@
             "value" : "Voeg Health.md-widgets toe aan je Smart Stack of wijzerplaat."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਆਪਣੇ Smart Stack ਜਾਂ ਵਾਚ ਫੇਸ ਵਿੱਚ Health.md ਵਿਜੇਟ ਸ਼ਾਮਲ ਕਰੋ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -974,6 +1076,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adicione widgets do Health.md ao Smart Stack ou ao mostrador do relógio."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adaugă widgeturile Health.md în Smart Stack sau pe cadranul ceasului."
           }
         },
         "ru" : {
@@ -1044,7 +1152,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اسمح بالوصول إلى Health هنا، ثم أضف عناصر Health.md إلى Smart Stack أو وجه الساعة."
+            "value" : "اسمح بالوصول إلى بيانات Apple Health هنا، ثم أضف أدوات Health.md إلى المجموعة الذكية أو وجه الساعة."
           }
         },
         "bn" : {
@@ -1080,7 +1188,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisez l’accès à Santé ici, puis ajoutez les widgets Health.md à votre Pile intelligente ou à votre cadran."
+            "value" : "Autorisez l’accès à Apple Health ici, puis ajoutez les widgets Health.md à votre Pile intelligente ou à votre cadran."
           }
         },
         "he" : {
@@ -1092,7 +1200,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "यहाँ Health एक्सेस की अनुमति दें, फिर अपने Smart Stack या वॉच फेस में Health.md विजेट जोड़ें।"
+            "value" : "यहाँ स्वास्थ्य डेटा का एक्सेस दें, फिर अपने Smart Stack या वॉच फ़ेस में Health.md विजेट जोड़ें।"
           }
         },
         "hu" : {
@@ -1110,7 +1218,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consenti qui l'accesso a Salute, poi aggiungi i widget di Health.md al Smart Stack o al quadrante."
+            "value" : "Consenti qui l’accesso a Salute, poi aggiungi i widget di Health.md allo Smart Stack o al quadrante."
           }
         },
         "ja" : {
@@ -1119,10 +1227,16 @@
             "value" : "ここでヘルスケアへのアクセスを許可してから、Health.mdのウィジェットをスマートスタックまたは文字盤に追加してください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осында денсаулық деректеріне қол жеткізуге рұқсат беріп, Health.md виджеттерін Smart Stack жинағына немесе сағат бетіне қосыңыз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기에서 건강 접근을 허용한 다음 Health.md 위젯을 스마트 스택이나 시계 페이스에 추가하세요."
+            "value" : "여기에서 건강 데이터 접근을 허용한 다음 Health.md 위젯을 스마트 스택이나 시계 페이스에 추가하세요."
           }
         },
         "nb" : {
@@ -1134,7 +1248,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geef hier toegang tot Gezondheid en voeg daarna Health.md-widgets toe aan je Smart Stack of wijzerplaat."
+            "value" : "Geef hier toegang tot Apple Health en voeg daarna Health.md-widgets toe aan je Smart Stack of wijzerplaat."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇੱਥੇ Health ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ, ਫਿਰ ਆਪਣੇ Smart Stack ਜਾਂ ਵਾਚ ਫੇਸ ਵਿੱਚ Health.md ਵਿਜੇਟ ਸ਼ਾਮਲ ਕਰੋ।"
           }
         },
         "pl" : {
@@ -1149,10 +1269,16 @@
             "value" : "Permita o acesso ao Saúde aqui e depois adicione widgets do Health.md ao Smart Stack ou ao mostrador do relógio."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite aici accesul la datele de sănătate, apoi adaugă widgeturile Health.md în Smart Stack sau pe cadranul ceasului."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите доступ к Здоровью здесь, затем добавьте виджеты Health.md в «Смарт-стопку» или на циферблат."
+            "value" : "Разрешите здесь доступ к данным о здоровье, затем добавьте виджеты Health.md в «Смарт-стопку» или на циферблат."
           }
         },
         "sv" : {
@@ -1182,7 +1308,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дозвольте доступ до Health тут, а потім додайте віджети Health.md до Smart Stack або на циферблат."
+            "value" : "Дозвольте тут доступ до даних про здоров’я, а потім додайте віджети Health.md до Smart Stack або на циферблат."
           }
         },
         "ur" : {
@@ -1200,7 +1326,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先在此允许访问健康，然后将 Health.md 小组件添加到智能叠放或表盘。"
+            "value" : "请先在此允许健康数据访问，然后将 Health.md 小组件添加到智能叠放或表盘。"
           }
         },
         "zh-Hant" : {
@@ -1264,7 +1390,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पिछला अपलोड डिलीवर नहीं हुआ। पहले उसे फिर से आज़माएँ या हटाएँ।"
+            "value" : "पिछला अपलोड डिलीवर नहीं हुआ। पहले फिर से कोशिश करें या उसे हटाएँ।"
           }
         },
         "hu" : {
@@ -1291,10 +1417,16 @@
             "value" : "以前のアップロードが配信されませんでした。先に再試行するか破棄してください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бұрынғы жүктеп салу жеткізілмеді. Алдымен оны қайталаңыз немесе алып тастаңыз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이전 업로드가 전달되지 않았습니다. 먼저 다시 시도하거나 폐기하세요."
+            "value" : "이전 업로드가 전달되지 않았습니다. 먼저 다시 시도하거나 삭제하세요."
           }
         },
         "nb" : {
@@ -1306,7 +1438,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een eerdere upload is niet bezorgd. Probeer die opnieuw of verwijder hem eerst."
+            "value" : "Een eerdere upload is niet bezorgd. Probeer die opnieuw of verwerp hem eerst."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਪਿਛਲਾ ਅੱਪਲੋਡ ਨਹੀਂ ਪਹੁੰਚਿਆ। ਪਹਿਲਾਂ ਉਸਨੂੰ ਮੁੜ ਭੇਜੋ ਜਾਂ ਰੱਦ ਕਰੋ।"
           }
         },
         "pl" : {
@@ -1319,6 +1457,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Um envio anterior não foi entregue. Tente de novo ou descarte-o primeiro."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O încărcare anterioară nu a fost livrată. Mai întâi reîncearc-o sau renunță la ea."
           }
         },
         "ru" : {
@@ -1354,7 +1498,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Попереднє завантаження не доставлено. Спершу повторіть або скасуйте його."
+            "value" : "Попередні дані не доставлено. Спершу повторіть надсилання або відкиньте їх."
           }
         },
         "ur" : {
@@ -1437,7 +1581,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ब्लड ऑक्सीजन"
+            "value" : "रक्त ऑक्सीजन"
           }
         },
         "hu" : {
@@ -1464,6 +1608,12 @@
             "value" : "血中酸素"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қандағы оттегі"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1482,6 +1632,12 @@
             "value" : "Bloedzuurstof"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਖ਼ੂਨ ਵਿੱਚ ਆਕਸੀਜਨ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1492,6 +1648,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oxigênio no sangue"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oxigen în sânge"
           }
         },
         "ru" : {
@@ -1636,6 +1798,12 @@
             "value" : "キャンセルしました。何も送信されていません。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бас тартылды. Ештеңе жіберілмеді."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1654,6 +1822,12 @@
             "value" : "Geannuleerd. Er is niets verzonden."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਰੱਦ ਕੀਤਾ। ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1664,6 +1838,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancelado. Nada foi enviado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulat. Nu s-a trimis nimic."
           }
         },
         "ru" : {
@@ -1781,7 +1961,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इसे हटाया नहीं जा सका। अपना Apple Watch अनलॉक करें और फिर कोशिश करें।"
+            "value" : "इसे हटाया नहीं जा सका। अपना Apple Watch अनलॉक करें और फिर से कोशिश करें।"
           }
         },
         "hu" : {
@@ -1808,10 +1988,16 @@
             "value" : "破棄できませんでした。Apple Watchのロックを解除して、もう一度お試しください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оны алып тастау мүмкін болмады. Apple Watch құлпын ашып, қайталап көріңіз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "폐기할 수 없습니다. Apple Watch의 잠금을 해제하고 다시 시도하세요."
+            "value" : "삭제할 수 없습니다. Apple Watch의 잠금을 해제하고 다시 시도하세요."
           }
         },
         "nb" : {
@@ -1823,7 +2009,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kan niet worden verwijderd. Ontgrendel je Apple Watch en probeer het opnieuw."
+            "value" : "Kan niet worden verworpen. Ontgrendel je Apple Watch en probeer het opnieuw."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇਸਨੂੰ ਰੱਦ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ। ਆਪਣੀ Apple Watch ਅਨਲੌਕ ਕਰੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
           }
         },
         "pl" : {
@@ -1838,10 +2030,16 @@
             "value" : "Não foi possível descartar. Desbloqueie seu Apple Watch e tente de novo."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu s-a putut renunța la ea. Deblochează Apple Watch și încearcă din nou."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось удалить. Разблокируйте Apple Watch и повторите."
+            "value" : "Не удалось удалить. Разблокируйте Apple Watch и повторите попытку."
           }
         },
         "sv" : {
@@ -1871,7 +2069,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не вдалося скасувати. Розблокуйте Apple Watch і спробуйте ще раз."
+            "value" : "Не вдалося відкинути. Розблокуйте Apple Watch і спробуйте ще раз."
           }
         },
         "ur" : {
@@ -1980,6 +2178,12 @@
             "value" : "アップロードを準備できなかったため、何も送信されていません。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жүктеп салуды дайындау мүмкін болмады, сондықтан ештеңе жіберілмеді."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1998,6 +2202,12 @@
             "value" : "Kan de upload niet voorbereiden, dus er is niets verzonden."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਅੱਪਲੋਡ ਤਿਆਰ ਨਹੀਂ ਹੋ ਸਕਿਆ, ਇਸ ਲਈ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2008,6 +2218,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não foi possível preparar o envio, então nada foi enviado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încărcarea nu a putut fi pregătită, așa că nu s-a trimis nimic."
           }
         },
         "ru" : {
@@ -2043,7 +2259,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не вдалося підготувати завантаження, тому нічого не надіслано."
+            "value" : "Не вдалося підготувати дані до надсилання, тому нічого не надіслано."
           }
         },
         "ur" : {
@@ -2061,7 +2277,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法准备上传,因此未发送任何内容。"
+            "value" : "无法准备上传，因此未发送任何内容。"
           }
         },
         "zh-Hant" : {
@@ -2077,7 +2293,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّرت قراءة بيانات الصحة على Apple Watch هذه. لم يتم إرسال أي شيء."
+            "value" : "تعذّرت قراءة البيانات الصحية على Apple Watch هذه. لم يتم إرسال أي شيء."
           }
         },
         "bn" : {
@@ -2113,7 +2329,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de lire les données Santé sur cette Apple Watch. Rien n’a été envoyé."
+            "value" : "Impossible de lire les données Apple Health sur cette Apple Watch. Rien n’a été envoyé."
           }
         },
         "he" : {
@@ -2152,6 +2368,12 @@
             "value" : "このApple Watchでヘルスケアデータを読み込めませんでした。何も送信されていません。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осы Apple Watch құрылғысындағы денсаулық деректерін оқу мүмкін болмады. Ештеңе жіберілмеді."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2170,6 +2392,12 @@
             "value" : "Kan geen gezondheidsgegevens lezen op deze Apple Watch. Er is niets verzonden."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇਸ Apple Watch ਉੱਤੇ Health ਡਾਟਾ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2179,13 +2407,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível ler os dados de Saúde neste Apple Watch. Nada foi enviado."
+            "value" : "Não foi possível ler os dados de saúde neste Apple Watch. Nada foi enviado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu s-au putut citi datele de sănătate pe acest Apple Watch. Nu s-a trimis nimic."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось прочитать данные «Здоровья» на этих Apple Watch. Ничего не отправлено."
+            "value" : "Не удалось прочитать данные о здоровье на этих Apple Watch. Ничего не отправлено."
           }
         },
         "sv" : {
@@ -2215,7 +2449,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не вдалося прочитати дані Здоров’я на цьому Apple Watch. Нічого не надіслано."
+            "value" : "Не вдалося прочитати дані про здоров’я на цьому Apple Watch. Нічого не надіслано."
           }
         },
         "ur" : {
@@ -2249,7 +2483,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر حفظ نقطة الاتصال."
+            "value" : "تعذّر حفظ نقطة النهاية."
           }
         },
         "bn" : {
@@ -2267,7 +2501,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Endpunkt konnte nicht gesichert werden."
+            "value" : "Der Endpunkt konnte nicht gespeichert werden."
           }
         },
         "es" : {
@@ -2324,6 +2558,12 @@
             "value" : "エンドポイントを保存できませんでした。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Түпкі нүктені сақтау мүмкін болмады."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2339,7 +2579,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kan het eindpunt niet bewaren."
+            "value" : "Kan het endpoint niet opslaan."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਐਂਡਪੁਆਇੰਟ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ।"
           }
         },
         "pl" : {
@@ -2354,10 +2600,16 @@
             "value" : "Não foi possível salvar o endpoint."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpointul nu a putut fi salvat."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось сохранить эндпоинт."
+            "value" : "Не удалось сохранить конечную точку."
           }
         },
         "sv" : {
@@ -2405,7 +2657,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法存储端点。"
+            "value" : "无法保存端点。"
           }
         },
         "zh-Hant" : {
@@ -2497,10 +2749,16 @@
             "value" : "破棄"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Алып тастау"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "폐기"
+            "value" : "삭제"
           }
         },
         "nb" : {
@@ -2512,7 +2770,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwijder"
+            "value" : "Verwerpen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਰੱਦ ਕਰੋ"
           }
         },
         "pl" : {
@@ -2525,6 +2789,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Descartar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renunță"
           }
         },
         "ru" : {
@@ -2560,7 +2830,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скасувати"
+            "value" : "Відкинути"
           }
         },
         "ur" : {
@@ -2669,10 +2939,16 @@
             "value" : "配信されなかったアップロードを破棄しました。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жеткізілмеген жүктеп салу алып тасталды."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전달되지 않은 업로드를 폐기했습니다."
+            "value" : "전달되지 않은 업로드를 삭제했습니다."
           }
         },
         "nb" : {
@@ -2684,7 +2960,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De niet-bezorgde upload is verwijderd."
+            "value" : "De niet-bezorgde upload is verworpen."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਨਾ ਪਹੁੰਚਿਆ ਅੱਪਲੋਡ ਰੱਦ ਕਰ ਦਿੱਤਾ।"
           }
         },
         "pl" : {
@@ -2697,6 +2979,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O envio não entregue foi descartado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S-a renunțat la încărcarea care nu a fost livrată."
           }
         },
         "ru" : {
@@ -2732,7 +3020,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Недоставлене завантаження скасовано."
+            "value" : "Недоставлені дані відкинуто."
           }
         },
         "ur" : {
@@ -2767,7 +3055,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نقطة الاتصال"
+            "value" : "نقطة النهاية"
           }
         },
         "bn" : {
@@ -2842,6 +3130,12 @@
             "value" : "エンドポイント"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Түпкі нүкте"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2857,7 +3151,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eindpunt"
+            "value" : "Endpoint"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਐਂਡਪੁਆਇੰਟ"
           }
         },
         "pl" : {
@@ -2872,10 +3172,16 @@
             "value" : "Endpoint"
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эндпоинт"
+            "value" : "Конечная точка"
           }
         },
         "sv" : {
@@ -3015,6 +3321,12 @@
             "value" : "有効なhttp://またはhttps:// URLを入力してください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жарамды http:// немесе https:// URL мекенжайын енгізіңіз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3033,6 +3345,12 @@
             "value" : "Voer een geldige http://- of https://-URL in."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇੱਕ ਵੈਧ http:// ਜਾਂ https:// URL ਦਾਖਲ ਕਰੋ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3043,6 +3361,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Insira uma URL http:// ou https:// válida."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introdu un URL http:// sau https:// valid."
           }
         },
         "ru" : {
@@ -3113,7 +3437,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أدخل نقطة الاتصال هنا، أو أرسلها من Health.md على iPhone: نقطة اتصال API ‹ إرسال إلى Apple Watch."
+            "value" : "أدخل نقطة النهاية هنا، أو أرسلها من Health.md على iPhone: نقطة نهاية API ‹ إرسال إلى Apple Watch."
           }
         },
         "bn" : {
@@ -3185,7 +3509,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここにエンドポイントを入力するか、iPhoneのHealth.mdから送信してください: APIエンドポイント › Apple Watchに送信。"
+            "value" : "ここにエンドポイントを入力するか、iPhoneのHealth.mdから送信してください：APIエンドポイント › Apple Watchに送信。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Түпкі нүктені осында енгізіңіз немесе iPhone-дағы Health.md қолданбасынан жіберіңіз: API түпкі нүктесі › Apple Watch-қа жіберу."
           }
         },
         "ko" : {
@@ -3203,7 +3533,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voer het eindpunt hier in of stuur het vanuit Health.md op iPhone: API-eindpunt › Stuur naar Apple Watch."
+            "value" : "Voer het endpoint hier in of stuur het vanuit Health.md op de iPhone: API-endpoint › Naar Apple Watch sturen."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਐਂਡਪੁਆਇੰਟ ਇੱਥੇ ਦਾਖਲ ਕਰੋ, ਜਾਂ iPhone ਉੱਤੇ Health.md ਤੋਂ ਭੇਜੋ: API ਐਂਡਪੁਆਇੰਟ › Apple Watch ਨੂੰ ਭੇਜੋ।"
           }
         },
         "pl" : {
@@ -3218,10 +3554,16 @@
             "value" : "Insira o endpoint aqui ou envie-o pelo Health.md no iPhone: Endpoint da API › Enviar para o Apple Watch."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introdu endpointul aici sau trimite-l din Health.md pe iPhone: Endpoint API › Trimite la Apple Watch."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введите эндпоинт здесь или отправьте его из Health.md на iPhone: Эндпоинт API › Отправить на Apple Watch."
+            "value" : "Введите конечную точку здесь или отправьте её из Health.md на iPhone: Конечная точка API › Отправить на Apple Watch."
           }
         },
         "sv" : {
@@ -3269,7 +3611,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此输入端点,或从 iPhone 上的 Health.md 发送:API 端点 › 发送到 Apple Watch。"
+            "value" : "在此输入端点，或从 iPhone 上的 Health.md 发送：API 端点 › 发送到 Apple Watch。"
           }
         },
         "zh-Hant" : {
@@ -3361,6 +3703,12 @@
             "value" : "エクササイズ"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жаттығу"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3379,6 +3727,12 @@
             "value" : "Training"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਕਸਰਤ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3391,10 +3745,16 @@
             "value" : "Exercício"
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercițiu"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тренировка"
+            "value" : "Упражнения"
           }
         },
         "sv" : {
@@ -3424,7 +3784,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тренування"
+            "value" : "Вправи"
           }
         },
         "ur" : {
@@ -3459,7 +3819,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تقلب معدل ضربات القلب"
+            "value" : "HRV"
           }
         },
         "bn" : {
@@ -3477,7 +3837,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HFV"
+            "value" : "HRV"
           }
         },
         "es" : {
@@ -3534,6 +3894,12 @@
             "value" : "HRV"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3552,6 +3918,12 @@
             "value" : "HRV"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3562,6 +3934,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VFC"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV"
           }
         },
         "ru" : {
@@ -3597,7 +3975,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ВСР"
+            "value" : "HRV"
           }
         },
         "ur" : {
@@ -3703,7 +4081,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ロック中: Apple Watchのロックを解除してください"
+            "value" : "ロック中：Apple Watchのロックを解除してください"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Құлыпталған: Apple Watch құлпын ашыңыз"
           }
         },
         "ko" : {
@@ -3724,6 +4108,12 @@
             "value" : "Vergrendeld: ontgrendel je Apple Watch"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਲੌਕ ਹੈ: ਆਪਣੀ Apple Watch ਅਨਲੌਕ ਕਰੋ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3734,6 +4124,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bloqueado: desbloqueie seu Apple Watch"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocat: deblochează Apple Watch"
           }
         },
         "ru" : {
@@ -3787,7 +4183,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已锁定:请解锁 Apple Watch"
+            "value" : "已锁定：请解锁 Apple Watch"
           }
         },
         "zh-Hant" : {
@@ -3878,6 +4274,12 @@
             "value" : "ネットワークに接続されていません。再試行用に保持しています。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Желі қосылымы жоқ. Қайталау үшін сақталды."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3896,6 +4298,12 @@
             "value" : "Geen netwerkverbinding. Bewaard voor een nieuwe poging."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਕੋਈ ਨੈੱਟਵਰਕ ਕਨੈਕਸ਼ਨ ਨਹੀਂ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਰੱਖਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3906,6 +4314,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sem conexão com a rede. Mantido para nova tentativa."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicio conexiune la rețea. Păstrată pentru reîncercare."
           }
         },
         "ru" : {
@@ -4051,6 +4465,12 @@
             "value" : "未配信"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жеткізілмеді"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4069,6 +4489,12 @@
             "value" : "Niet bezorgd"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਨਹੀਂ ਪਹੁੰਚਿਆ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4079,6 +4505,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não entregue"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nelivrată"
           }
         },
         "ru" : {
@@ -4224,6 +4656,12 @@
             "value" : "未設定"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бапталмаған"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4242,6 +4680,12 @@
             "value" : "Niet ingesteld"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਸੈੱਟ ਅੱਪ ਨਹੀਂ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4252,6 +4696,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não configurado"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neconfigurat"
           }
         },
         "ru" : {
@@ -4396,6 +4846,12 @@
             "value" : "再試行するものがありません。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қайталайтын ештеңе жоқ."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4414,6 +4870,12 @@
             "value" : "Niets om opnieuw te proberen."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰਨ ਲਈ ਕੁਝ ਨਹੀਂ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4424,6 +4886,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nada para tentar de novo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimic de reîncercat."
           }
         },
         "ru" : {
@@ -4493,7 +4961,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا شيء لإرساله: لا تحتوي Apple Watch هذه على بيانات لأمس أو اليوم. إذا كنت تتوقع بيانات، فتحقق من الوصول إلى الصحة."
+            "value" : "لا شيء لإرساله: لا تحتوي Apple Watch هذه على بيانات لأمس أو اليوم. إذا كنت تتوقع بيانات، فتحقق من الوصول إلى البيانات الصحية."
           }
         },
         "bn" : {
@@ -4529,7 +4997,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rien à envoyer : cette Apple Watch n’a aucune donnée pour hier ou aujourd’hui. Si vous en attendiez, vérifiez l’accès à Santé."
+            "value" : "Rien à envoyer : cette Apple Watch n’a aucune donnée pour hier ou aujourd’hui. Si vous en attendiez, vérifiez l’accès à Apple Health."
           }
         },
         "he" : {
@@ -4541,7 +5009,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "भेजने के लिए कुछ नहीं: इस Apple Watch में कल या आज का डेटा नहीं है। यदि आपको डेटा की उम्मीद थी, तो स्वास्थ्य एक्सेस जाँचें।"
+            "value" : "भेजने के लिए कुछ नहीं: इस Apple Watch में कल या आज का डेटा नहीं है। अगर आपको डेटा की उम्मीद थी, तो स्वास्थ्य डेटा का एक्सेस जाँचें।"
           }
         },
         "hu" : {
@@ -4565,13 +5033,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "送信するものがありません: このApple Watchには昨日と今日のデータがありません。データがあるはずの場合は、ヘルスケアへのアクセスを確認してください。"
+            "value" : "送信するものがありません：このApple Watchには昨日と今日のデータがありません。データがあるはずの場合は、ヘルスケアへのアクセスを確認してください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жіберетін ештеңе жоқ: бұл Apple Watch құрылғысында кешегі және бүгінгі деректер жоқ. Деректер болуы керек болса, денсаулық деректеріне қол жеткізуді тексеріңіз."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "보낼 항목 없음: 이 Apple Watch에 어제 또는 오늘 데이터가 없습니다. 데이터가 있어야 한다면 건강 접근 권한을 확인하세요."
+            "value" : "보낼 항목 없음: 이 Apple Watch에 어제 또는 오늘 데이터가 없습니다. 데이터가 있어야 한다면 건강 데이터 접근 권한을 확인하세요."
           }
         },
         "nb" : {
@@ -4583,7 +5057,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niets te verzenden: deze Apple Watch heeft geen data voor gisteren of vandaag. Controleer de toegang tot Gezondheid als je data verwachtte."
+            "value" : "Niets te verzenden: deze Apple Watch heeft geen gegevens voor gisteren of vandaag. Controleer de toegang tot Apple Health als je gegevens verwachtte."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਭੇਜਣ ਲਈ ਕੁਝ ਨਹੀਂ: ਇਸ Apple Watch ਕੋਲ ਕੱਲ੍ਹ ਜਾਂ ਅੱਜ ਦਾ ਕੋਈ ਡਾਟਾ ਨਹੀਂ ਹੈ। ਜੇ ਤੁਹਾਨੂੰ ਡਾਟੇ ਦੀ ਉਮੀਦ ਸੀ, ਤਾਂ Health ਪਹੁੰਚ ਦੀ ਜਾਂਚ ਕਰੋ।"
           }
         },
         "pl" : {
@@ -4595,13 +5075,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nada para enviar: este Apple Watch não tem dados de ontem nem de hoje. Se esperava dados, verifique o acesso à Saúde."
+            "value" : "Nada para enviar: este Apple Watch não tem dados de ontem nem de hoje. Se esperava dados, verifique o acesso aos dados de saúde."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimic de trimis: acest Apple Watch nu are date pentru ieri sau azi. Dacă te așteptai la date, verifică accesul la datele de sănătate."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нечего отправлять: на этих Apple Watch нет данных за вчера и сегодня. Если вы ожидали данные, проверьте доступ к «Здоровью»."
+            "value" : "Нечего отправлять: на этих Apple Watch нет данных за вчера и сегодня. Если данные должны быть, проверьте доступ к данным о здоровье."
           }
         },
         "sv" : {
@@ -4631,7 +5117,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нічого надсилати: на цьому Apple Watch немає даних за вчора чи сьогодні. Якщо дані мали бути, перевірте доступ до Здоров’я."
+            "value" : "Нічого надсилати: на цьому Apple Watch немає даних за вчора чи сьогодні. Якщо дані мали бути, перевірте доступ до даних про здоров’я."
           }
         },
         "ur" : {
@@ -4649,7 +5135,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无内容可发送:此 Apple Watch 没有昨天或今天的数据。如果你预期有数据,请检查健康访问权限。"
+            "value" : "无内容可发送：此 Apple Watch 没有昨天或今天的数据。如果你预期有数据，请检查健康数据访问权限。"
           }
         },
         "zh-Hant" : {
@@ -4666,7 +5152,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جارٍ قراءة بيانات الصحة…"
+            "value" : "جارٍ قراءة البيانات الصحية…"
           }
         },
         "bn" : {
@@ -4702,7 +5188,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lecture des données Santé…"
+            "value" : "Lecture des données Apple Health…"
           }
         },
         "he" : {
@@ -4714,7 +5200,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "स्वास्थ्य डेटा पढ़ रहे हैं…"
+            "value" : "स्वास्थ्य डेटा पढ़ा जा रहा है…"
           }
         },
         "hu" : {
@@ -4741,6 +5227,12 @@
             "value" : "ヘルスケアデータを読み込み中…"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Денсаулық деректері оқылуда…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4759,6 +5251,12 @@
             "value" : "Gezondheidsgegevens lezen…"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health ਡਾਟਾ ਪੜ੍ਹਿਆ ਜਾ ਰਿਹਾ ਹੈ…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4768,13 +5266,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lendo dados de Saúde…"
+            "value" : "Lendo dados de saúde…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se citesc datele de sănătate…"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чтение данных «Здоровья»…"
+            "value" : "Чтение данных о здоровье…"
           }
         },
         "sv" : {
@@ -4804,7 +5308,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Читання даних Здоров’я…"
+            "value" : "Читання даних про здоров’я…"
           }
         },
         "ur" : {
@@ -4914,10 +5418,16 @@
             "value" : "更新"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жаңарту"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "새로고침"
+            "value" : "새로 고침"
           }
         },
         "nb" : {
@@ -4932,6 +5442,12 @@
             "value" : "Vernieuwen"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਤਾਜ਼ਾ ਕਰੋ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4942,6 +5458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atualizar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reîmprospătează"
           }
         },
         "ru" : {
@@ -5012,7 +5534,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إزالة نقطة الاتصال"
+            "value" : "إزالة نقطة النهاية"
           }
         },
         "bn" : {
@@ -5087,6 +5609,12 @@
             "value" : "エンドポイントを削除"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Түпкі нүктені алып тастау"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5102,7 +5630,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwijder eindpunt"
+            "value" : "Endpoint verwijderen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਐਂਡਪੁਆਇੰਟ ਹਟਾਓ"
           }
         },
         "pl" : {
@@ -5117,10 +5651,16 @@
             "value" : "Remover endpoint"
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimină endpointul"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Удалить эндпоинт"
+            "value" : "Удалить конечную точку"
           }
         },
         "sv" : {
@@ -5185,7 +5725,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "معدل القلب أثناء الراحة"
+            "value" : "النبض أثناء الراحة"
           }
         },
         "bn" : {
@@ -5260,10 +5800,16 @@
             "value" : "安静時心拍数"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тыныштықтағы ЖСЖ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "휴식 심박수"
+            "value" : "안정 시 심박수"
           }
         },
         "nb" : {
@@ -5275,7 +5821,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hartslag in rust"
+            "value" : "Rusthartslag"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਆਰਾਮ ਵੇਲੇ ਧੜਕਣ"
           }
         },
         "pl" : {
@@ -5290,10 +5842,16 @@
             "value" : "FC em repouso"
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritm în repaus"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пульс покоя"
+            "value" : "Пульс в покое"
           }
         },
         "sv" : {
@@ -5323,7 +5881,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пульс спокою"
+            "value" : "Пульс у спокої"
           }
         },
         "ur" : {
@@ -5406,7 +5964,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फिर कोशिश करें"
+            "value" : "फिर से कोशिश करें"
           }
         },
         "hu" : {
@@ -5433,6 +5991,12 @@
             "value" : "再試行"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қайталау"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5448,7 +6012,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opnieuw"
+            "value" : "Opnieuw proberen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ"
           }
         },
         "pl" : {
@@ -5461,6 +6031,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tentar de novo"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reîncearcă"
           }
         },
         "ru" : {
@@ -5549,7 +6125,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sichern"
+            "value" : "Speichern"
           }
         },
         "es" : {
@@ -5606,6 +6182,12 @@
             "value" : "保存"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сақтау"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5621,7 +6203,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewaar"
+            "value" : "Opslaan"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਸੰਭਾਲੋ"
           }
         },
         "pl" : {
@@ -5634,6 +6222,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvează"
           }
         },
         "ru" : {
@@ -5687,7 +6281,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "存储"
+            "value" : "保存"
           }
         },
         "zh-Hant" : {
@@ -5703,13 +6297,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "يرسل بيانات أمس واليوم من Apple Watch هذه: الخطوات، الطاقة النشطة، التمرين، ساعات الوقوف، معدل نبض القلب أثناء الراحة، HRV، وأكسجين الدم. لا تشمل النوم والتمارين والسجل الأقدم."
+            "value" : "يرسل بيانات أمس واليوم من Apple Watch هذه: الخطوات، والطاقة النشطة، والتمرين، وساعات الوقوف، ومعدل ضربات القلب أثناء الراحة، وHRV، وأكسجين الدم. لا تشمل النوم والتمارين والسجل الأقدم."
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই Apple Watch থেকে গতকাল ও আজকের ডেটা পাঠায়: ধাপ, সক্রিয় শক্তি, ব্যায়াম, দাঁড়ানোর ঘণ্টা, বিশ্রামকালীন হৃদস্পন্দন, HRV ও রক্তের অক্সিজেন। ঘুম, ওয়ার্কআউট ও পুরোনো ইতিহাস অন্তর্ভুক্ত নয়।"
+            "value" : "এই Apple Watch থেকে গতকাল ও আজকের ডেটা পাঠায়: পদক্ষেপ, সক্রিয় শক্তি, ব্যায়াম, দাঁড়ানোর ঘণ্টা, বিশ্রামকালীন হৃদ্‌স্পন্দন, HRV ও রক্তের অক্সিজেন। ঘুম, ওয়ার্কআউট ও পুরোনো ইতিহাস অন্তর্ভুক্ত নয়।"
           }
         },
         "da" : {
@@ -5721,13 +6315,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sendet gestern und heute von dieser Apple Watch: Schritte, aktive Energie, Training, Stehstunden, Ruheherzfrequenz, HRV und Blutsauerstoff. Schlaf, Workouts und ältere Verläufe sind nicht enthalten."
+            "value" : "Sendet gestern und heute von dieser Apple Watch: Schritte, aktive Energie, Training, Stehstunden, Ruheherzfrequenz, HRV und Blutsauerstoff. Schlaf, Trainings und ältere Verläufe sind nicht enthalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envía ayer y hoy desde este Apple Watch: pasos, energía activa, ejercicio, horas de pie, frecuencia cardiaca en reposo, VFC y oxígeno en sangre. No incluye sueño, entrenamientos ni historial anterior."
+            "value" : "Envía ayer y hoy desde este Apple Watch: pasos, energía activa, ejercicio, horas de pie, frecuencia cardíaca en reposo, VFC y oxígeno en sangre. No incluye sueño, entrenamientos ni historial anterior."
           }
         },
         "fi" : {
@@ -5739,7 +6333,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Envoie hier et aujourd’hui depuis cette Apple Watch : pas, énergie active, exercice, heures debout, fréquence cardiaque au repos, VRC et oxygène sanguin. Le sommeil, les séances et l’historique plus ancien ne sont pas inclus."
+            "value" : "Envoie hier et aujourd’hui depuis cette Apple Watch : pas, énergie active, exercice, heures debout, fréquence cardiaque au repos, VFC et oxygène sanguin. Le sommeil, les entraînements et l’historique plus ancien ne sont pas inclus."
           }
         },
         "he" : {
@@ -5751,7 +6345,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस Apple Watch से कल और आज का डेटा भेजता है: कदम, सक्रिय ऊर्जा, व्यायाम, खड़े रहने के घंटे, विश्राम हृदय गति, HRV और रक्त ऑक्सीजन। नींद, वर्कआउट और पुराना इतिहास शामिल नहीं हैं।"
+            "value" : "इस Apple Watch से कल और आज का डेटा भेजता है: कदम, सक्रिय ऊर्जा, व्यायाम, खड़े होने के घंटे, विश्राम हृदय गति, HRV और रक्त ऑक्सीजन। नींद, वर्कआउट और पुराना इतिहास शामिल नहीं हैं।"
           }
         },
         "hu" : {
@@ -5769,19 +6363,25 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invia ieri e oggi da questo Apple Watch: passi, energia attiva, esercizio, ore in piedi, battito a riposo, HRV e ossigeno nel sangue. Sonno, allenamenti e storico precedente non sono inclusi."
+            "value" : "Invia ieri e oggi da questo Apple Watch: passi, energia attiva, esercizio, ore in piedi, frequenza cardiaca a riposo, HRV e ossigeno nel sangue. Sonno, allenamenti e cronologia precedente non sono inclusi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このApple Watchから昨日と今日の歩数、アクティブエネルギー、運動、スタンド時間、安静時心拍数、HRV、血中酸素を送信します。睡眠、ワークアウト、それ以前の履歴は含まれません。"
+            "value" : "このApple Watchから昨日と今日の歩数、アクティブエネルギー、エクササイズ、スタンド時間、安静時心拍数、HRV、血中酸素を送信します。睡眠、ワークアウト、それ以前の履歴は含まれません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Осы Apple Watch құрылғысынан кешегі және бүгінгі деректерді жібереді: қадамдар, белсенді энергия, жаттығу уақыты, тұру сағаттары, тыныштықтағы жүрек соғу жиілігі, HRV және қандағы оттегі. Ұйқы, жаттығулар және ескірек тарих кірмейді."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 Apple Watch에서 어제와 오늘의 걸음 수, 활동 에너지, 운동, 서 있기 시간, 안정 시 심박수, HRV, 혈중 산소를 전송합니다. 수면, 운동 기록, 이전 기록은 포함되지 않습니다."
+            "value" : "이 Apple Watch에서 어제와 오늘의 걸음 수, 활동 에너지, 운동, 일어서기 시간, 안정 시 심박수, HRV, 혈중 산소를 전송합니다. 수면, 운동 기록, 이전 기록은 포함되지 않습니다."
           }
         },
         "nb" : {
@@ -5793,7 +6393,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verzendt gisteren en vandaag vanaf deze Apple Watch: stappen, actieve energie, training, staanuren, rusthartslag, HRV en bloedzuurstof. Slaap, workouts en oudere geschiedenis zijn niet inbegrepen."
+            "value" : "Verzendt gisteren en vandaag vanaf deze Apple Watch: stappen, actieve energie, training, staanuren, rusthartslag, HRV en bloedzuurstof. Slaap, trainingen en oudere geschiedenis zijn niet inbegrepen."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇਸ Apple Watch ਤੋਂ ਕੱਲ੍ਹ ਅਤੇ ਅੱਜ ਦਾ ਡਾਟਾ ਭੇਜਦਾ ਹੈ: ਕਦਮ, ਸਰਗਰਮ ਊਰਜਾ, ਕਸਰਤ, ਖੜ੍ਹੇ ਹੋਣ ਦੇ ਘੰਟੇ, ਆਰਾਮ ਵੇਲੇ ਦਿਲ ਦੀ ਧੜਕਣ, HRV ਅਤੇ ਖ਼ੂਨ ਵਿੱਚ ਆਕਸੀਜਨ। ਨੀਂਦ, ਕਸਰਤਾਂ ਅਤੇ ਪੁਰਾਣਾ ਇਤਿਹਾਸ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ।"
           }
         },
         "pl" : {
@@ -5808,10 +6414,16 @@
             "value" : "Envia ontem e hoje deste Apple Watch: passos, energia ativa, exercício, horas em pé, frequência cardíaca em repouso, VFC e oxigênio no sangue. Sono, treinos e histórico mais antigo não estão incluídos."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimite datele de ieri și de azi de pe acest Apple Watch: pași, energie activă, exercițiu, ore în picioare, ritm cardiac în repaus, HRV și oxigen în sânge. Somnul, antrenamentele și istoricul mai vechi nu sunt incluse."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Отправляет данные за вчера и сегодня с этих Apple Watch: шаги, активную энергию, тренировки, часы стоя, пульс покоя, ВСР и кислород в крови. Сон, тренировки и более ранняя история не включены."
+            "value" : "Отправляет данные за вчера и сегодня с этих Apple Watch: шаги, активную энергию, минуты упражнений, часы с разминкой, пульс в покое, ВСР и кислород в крови. Сон, тренировки и более ранняя история не включаются."
           }
         },
         "sv" : {
@@ -5841,7 +6453,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Надсилає вчорашні та сьогоднішні дані з цього Apple Watch: кроки, активна енергія, тренування, години стояння, пульс спокою, HRV і кисень у крові. Сон, тренування та давніша історія не включаються."
+            "value" : "Надсилає вчорашні та сьогоднішні дані з цього Apple Watch: кроки, активна енергія, хвилини вправ, години стояння, пульс у спокої, HRV і кисень у крові. Сон, тренування й давніша історія не надсилаються."
           }
         },
         "ur" : {
@@ -5859,7 +6471,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "发送此 Apple Watch 上昨天和今天的数据:步数、活动能量、锻炼、站立小时数、静息心率、HRV 和血氧。不含睡眠、体能训练和更早的历史记录。"
+            "value" : "发送此 Apple Watch 上昨天和今天的数据：步数、活动能量、锻炼、站立小时数、静息心率、HRV 和血氧。不含睡眠、体能训练和更早的历史记录。"
           }
         },
         "zh-Hant" : {
@@ -5876,7 +6488,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تم إرسال %lld يومًا"
+            "value" : "الأيام المُرسلة: %lld"
           }
         },
         "bn" : {
@@ -5951,6 +6563,12 @@
             "value" : "%lld日分を送信しました"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld күн жіберілді"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5969,6 +6587,12 @@
             "value" : "%lld dagen verzonden"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ਦਿਨ ਭੇਜੇ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5979,6 +6603,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld dias enviados"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zile trimise: %lld"
           }
         },
         "ru" : {
@@ -6123,6 +6753,12 @@
             "value" : "1日分を送信しました"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 күн жіберілді"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6141,6 +6777,12 @@
             "value" : "1 dag verzonden"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 ਦਿਨ ਭੇਜਿਆ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6151,6 +6793,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 dia enviado"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S-a trimis 1 zi"
           }
         },
         "ru" : {
@@ -6295,6 +6943,12 @@
             "value" : "送信しました。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жіберілді."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6313,6 +6967,12 @@
             "value" : "Verzonden."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਭੇਜਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6323,6 +6983,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimis."
           }
         },
         "ru" : {
@@ -6392,7 +7058,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أعدّ نقطة اتصال API أولًا."
+            "value" : "أعدّ نقطة نهاية API أولًا."
           }
         },
         "bn" : {
@@ -6467,6 +7133,12 @@
             "value" : "先にAPIエンドポイントを設定してください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Алдымен API түпкі нүктесін баптаңыз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6482,7 +7154,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stel eerst een API-eindpunt in."
+            "value" : "Stel eerst een API-endpoint in."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਪਹਿਲਾਂ ਇੱਕ API ਐਂਡਪੁਆਇੰਟ ਸੈੱਟ ਅੱਪ ਕਰੋ।"
           }
         },
         "pl" : {
@@ -6497,10 +7175,16 @@
             "value" : "Configure primeiro um endpoint de API."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurează mai întâi un endpoint API."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сначала настройте эндпоинт API."
+            "value" : "Сначала настройте конечную точку API."
           }
         },
         "sv" : {
@@ -6640,6 +7324,12 @@
             "value" : "睡眠"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ұйқы"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6658,6 +7348,12 @@
             "value" : "Slaap"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਨੀਂਦ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6668,6 +7364,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sono"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somn"
           }
         },
         "ru" : {
@@ -6786,7 +7488,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "खड़े रहना"
+            "value" : "खड़े होना"
           }
         },
         "hu" : {
@@ -6813,6 +7515,12 @@
             "value" : "スタンド"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тұру"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6831,6 +7539,12 @@
             "value" : "Staan"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਖੜ੍ਹੇ ਹੋਣਾ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6843,10 +7557,16 @@
             "value" : "Em pé"
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "În picioare"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Стояние"
+            "value" : "С разминкой"
           }
         },
         "sv" : {
@@ -6986,6 +7706,12 @@
             "value" : "歩数"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қадамдар"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7004,6 +7730,12 @@
             "value" : "Stappen"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਕਦਮ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7014,6 +7746,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Passos"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pași"
           }
         },
         "ru" : {
@@ -7159,6 +7897,12 @@
             "value" : "今すぐ同期"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қазір синхрондау"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7177,6 +7921,12 @@
             "value" : "Nu synchroniseren"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਹੁਣੇ ਸਿੰਕ ਕਰੋ"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7187,6 +7937,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sincronizar agora"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizează acum"
           }
         },
         "ru" : {
@@ -7257,7 +8013,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ردّت نقطة الاتصال بـ HTTP %lld. تم الاحتفاظ به لإعادة المحاولة."
+            "value" : "ردّت نقطة النهاية بـ HTTP %lld. تم الاحتفاظ به لإعادة المحاولة."
           }
         },
         "bn" : {
@@ -7332,6 +8088,12 @@
             "value" : "エンドポイントがHTTP %lldを返しました。再試行用に保持しています。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Түпкі нүкте HTTP %lld кодымен жауап берді. Қайталау үшін сақталды."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7347,7 +8109,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het eindpunt antwoordde met HTTP %lld. Bewaard voor een nieuwe poging."
+            "value" : "Het endpoint antwoordde met HTTP %lld. Bewaard voor een nieuwe poging."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਐਂਡਪੁਆਇੰਟ ਨੇ HTTP %lld ਜਵਾਬ ਦਿੱਤਾ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਰੱਖਿਆ ਗਿਆ।"
           }
         },
         "pl" : {
@@ -7362,10 +8130,16 @@
             "value" : "O endpoint respondeu HTTP %lld. Mantido para nova tentativa."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpointul a răspuns cu HTTP %lld. Păstrată pentru reîncercare."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эндпоинт ответил HTTP %lld. Сохранено для повтора."
+            "value" : "Конечная точка ответила HTTP %lld. Сохранено для повтора."
           }
         },
         "sv" : {
@@ -7429,7 +8203,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تغيّرت نقطة الاتصال أو الرمز منذ تجهيز هذا الرفع، لذلك لم يتم إرساله. تجاهله للمتابعة."
+            "value" : "تغيّرت نقطة النهاية أو الرمز منذ تجهيز هذا الرفع، لذلك لم يتم إرساله. تجاهله للمتابعة."
           }
         },
         "bn" : {
@@ -7504,10 +8278,16 @@
             "value" : "このアップロードの準備後にエンドポイントまたはトークンが変更されたため、送信されませんでした。続行するには破棄してください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бұл жүктеп салу дайындалғаннан бері түпкі нүкте немесе токен өзгерді, сондықтан ол жіберілмеді. Жалғастыру үшін оны алып тастаңыз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 업로드를 준비한 이후 엔드포인트 또는 토큰이 변경되어 전송되지 않았습니다. 계속하려면 폐기하세요."
+            "value" : "이 업로드를 준비한 이후 엔드포인트 또는 토큰이 변경되어 전송되지 않았습니다. 계속하려면 삭제하세요."
           }
         },
         "nb" : {
@@ -7519,7 +8299,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Het eindpunt of de token is gewijzigd sinds deze upload is voorbereid, dus hij is niet verzonden. Verwijder hem om door te gaan."
+            "value" : "Het endpoint of het token is gewijzigd sinds deze upload is voorbereid, dus hij is niet verzonden. Verwerp hem om door te gaan."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇਹ ਅੱਪਲੋਡ ਤਿਆਰ ਹੋਣ ਤੋਂ ਬਾਅਦ ਐਂਡਪੁਆਇੰਟ ਜਾਂ ਟੋਕਨ ਬਦਲ ਗਿਆ, ਇਸ ਲਈ ਇਹ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ। ਜਾਰੀ ਰੱਖਣ ਲਈ ਇਸਨੂੰ ਰੱਦ ਕਰੋ।"
           }
         },
         "pl" : {
@@ -7534,10 +8320,16 @@
             "value" : "O endpoint ou o token mudou desde que este envio foi preparado, então ele não foi enviado. Descarte-o para continuar."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpointul sau tokenul s-a schimbat după pregătirea acestei încărcări, așa că nu a fost trimisă. Renunță la ea pentru a continua."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Эндпоинт или токен изменились после подготовки этой отправки, поэтому она не отправлена. Удалите её, чтобы продолжить."
+            "value" : "Конечная точка или токен изменились после подготовки этой отправки, поэтому она не отправлена. Удалите её, чтобы продолжить."
           }
         },
         "sv" : {
@@ -7567,7 +8359,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Кінцева точка або токен змінилися після підготовки цього завантаження, тому його не надіслано. Скасуйте його, щоб продовжити."
+            "value" : "Кінцева точка або токен змінилися після підготовки цих даних, тому їх не надіслано. Відкиньте їх, щоб продовжити."
           }
         },
         "ur" : {
@@ -7585,7 +8377,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自准备此上传以来,端点或令牌已更改,因此未发送。请放弃它以继续。"
+            "value" : "自准备此上传以来，端点或令牌已更改，因此未发送。请放弃它以继续。"
           }
         },
         "zh-Hant" : {
@@ -7673,7 +8465,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "トークン(任意)"
+            "value" : "トークン（任意）"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Токен (міндетті емес)"
           }
         },
         "ko" : {
@@ -7694,6 +8492,12 @@
             "value" : "Token (optioneel)"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਟੋਕਨ (ਵਿਕਲਪਿਕ)"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7704,6 +8508,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Token (opcional)"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token (opțional)"
           }
         },
         "ru" : {
@@ -7757,7 +8567,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "令牌(可选)"
+            "value" : "令牌（可选）"
           }
         },
         "zh-Hant" : {
@@ -7848,6 +8658,12 @@
             "value" : "Apple Watchのロックを解除してから、もう一度保存してください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch құлпын ашып, қайта сақтаңыз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7863,7 +8679,13 @@
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ontgrendel je Apple Watch en bewaar opnieuw."
+            "value" : "Ontgrendel je Apple Watch en sla opnieuw op."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਆਪਣੀ Apple Watch ਅਨਲੌਕ ਕਰੋ, ਫਿਰ ਮੁੜ ਸੰਭਾਲੋ।"
           }
         },
         "pl" : {
@@ -7876,6 +8698,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desbloqueie seu Apple Watch e salve de novo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deblochează Apple Watch, apoi salvează din nou."
           }
         },
         "ru" : {
@@ -7929,7 +8757,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请解锁 Apple Watch,然后再次存储。"
+            "value" : "请解锁 Apple Watch，然后再次保存。"
           }
         },
         "zh-Hant" : {
@@ -7993,7 +8821,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपना Apple Watch अनलॉक करें, फिर कोशिश करें।"
+            "value" : "अपना Apple Watch अनलॉक करें, फिर से कोशिश करें।"
           }
         },
         "hu" : {
@@ -8020,6 +8848,12 @@
             "value" : "Apple Watchのロックを解除してから、もう一度お試しください。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch құлпын ашып, қайталап көріңіз."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8038,6 +8872,12 @@
             "value" : "Ontgrendel je Apple Watch en probeer het opnieuw."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਆਪਣੀ Apple Watch ਅਨਲੌਕ ਕਰੋ, ਫਿਰ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8050,10 +8890,16 @@
             "value" : "Desbloqueie seu Apple Watch e tente de novo."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deblochează Apple Watch, apoi încearcă din nou."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разблокируйте Apple Watch и повторите."
+            "value" : "Разблокируйте Apple Watch и повторите попытку."
           }
         },
         "sv" : {
@@ -8165,7 +9011,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपना Apple Watch अनलॉक करें, फिर कोशिश करें। कुछ भी नहीं भेजा गया।"
+            "value" : "अपना Apple Watch अनलॉक करें, फिर से कोशिश करें। कुछ भी नहीं भेजा गया।"
           }
         },
         "hu" : {
@@ -8192,6 +9038,12 @@
             "value" : "Apple Watchのロックを解除してから、もう一度お試しください。何も送信されていません。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Watch құлпын ашып, қайталап көріңіз. Ештеңе жіберілмеді."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8210,6 +9062,12 @@
             "value" : "Ontgrendel je Apple Watch en probeer het opnieuw. Er is niets verzonden."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਆਪਣੀ Apple Watch ਅਨਲੌਕ ਕਰੋ, ਫਿਰ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ। ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8222,10 +9080,16 @@
             "value" : "Desbloqueie seu Apple Watch e tente de novo. Nada foi enviado."
           }
         },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deblochează Apple Watch, apoi încearcă din nou. Nu s-a trimis nimic."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разблокируйте Apple Watch и повторите. Ничего не отправлено."
+            "value" : "Разблокируйте Apple Watch и повторите попытку. Ничего не отправлено."
           }
         },
         "sv" : {
@@ -8364,6 +9228,12 @@
             "value" : "アップロードがキャンセルされました。再試行用に保持しています。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жүктеп салудан бас тартылды. Қайталау үшін сақталды."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8382,6 +9252,12 @@
             "value" : "Upload geannuleerd. Bewaard voor een nieuwe poging."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਅੱਪਲੋਡ ਰੱਦ ਹੋਇਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਰੱਖਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8392,6 +9268,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envio cancelado. Mantido para nova tentativa."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încărcare anulată. Păstrată pentru reîncercare."
           }
         },
         "ru" : {
@@ -8427,7 +9309,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Завантаження скасовано. Збережено для повтору."
+            "value" : "Надсилання скасовано. Збережено для повтору."
           }
         },
         "ur" : {
@@ -8536,6 +9418,12 @@
             "value" : "アップロードに失敗しました。再試行用に保持しています。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жүктеп салу сәтсіз аяқталды. Қайталау үшін сақталды."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8554,6 +9442,12 @@
             "value" : "Upload mislukt. Bewaard voor een nieuwe poging."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਅੱਪਲੋਡ ਅਸਫਲ ਰਿਹਾ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਰੱਖਿਆ ਗਿਆ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8564,6 +9458,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Falha no envio. Mantido para nova tentativa."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încărcarea nu a reușit. Păstrată pentru reîncercare."
           }
         },
         "ru" : {
@@ -8599,7 +9499,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Помилка завантаження. Збережено для повтору."
+            "value" : "Не вдалося надіслати. Збережено для повтору."
           }
         },
         "ur" : {
@@ -8709,6 +9609,12 @@
             "value" : "アップロード中…"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жүктеп салынуда…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8727,6 +9633,12 @@
             "value" : "Uploaden…"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਅੱਪਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8737,6 +9649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviando…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se încarcă…"
           }
         },
         "ru" : {
@@ -8772,7 +9690,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Завантаження…"
+            "value" : "Надсилання…"
           }
         },
         "ur" : {
@@ -8881,6 +9799,12 @@
             "value" : "インターネット上のホストにはhttps://を使用してください。通常のhttp://はローカルネットワークでのみ使用できます。"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Интернеттегі хосттар үшін https:// пайдаланыңыз. Қарапайым http:// тек жергілікті желіде жұмыс істейді."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8899,6 +9823,12 @@
             "value" : "Gebruik https:// voor internethosts. Gewone http:// werkt alleen op je lokale netwerk."
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਇੰਟਰਨੈੱਟ ਹੋਸਟਾਂ ਲਈ https:// ਵਰਤੋ। ਸਾਦਾ http:// ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲੋਕਲ ਨੈੱਟਵਰਕ ਉੱਤੇ ਕੰਮ ਕਰਦਾ ਹੈ।"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8909,6 +9839,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use https:// para hosts na internet. http:// simples só funciona na sua rede local."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folosește https:// pentru gazde de pe internet. http:// simplu funcționează doar în rețeaua locală."
           }
         },
         "ru" : {
@@ -9054,6 +9990,12 @@
             "value" : "https://…"
           }
         },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9072,6 +10014,12 @@
             "value" : "https://…"
           }
         },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9079,6 +10027,12 @@
           }
         },
         "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "https://…"
+          }
+        },
+        "ro" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "https://…"

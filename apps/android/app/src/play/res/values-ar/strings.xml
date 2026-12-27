@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="health_provider_sign_in_failed">فشل تسجيل الدخول إلى مصدر البيانات الصحية</string>
-    <string name="health_provider_connected">متصل: %s</string>
-    <string name="health_provider_sign_in_denied">لم تتم الموافقة على تسجيل الدخول إلى المصدر الصحي.</string>
-    <string name="health_provider_sign_in_invalid_callback">تعذّر التحقق من تسجيل الدخول إلى المصدر الصحي. يُرجى المحاولة مرة أخرى.</string>
-    <string name="health_provider_sign_in_connection_failed">تعذّر الاتصال بالمصدر الصحي. يُرجى المحاولة مرة أخرى.</string>
-    <string name="wear_settings_title">مزامنة الساعة</string>
+    <string name="health_provider_connected">تم ربط %s</string>
+    <string name="health_provider_sign_in_denied">لم تتم الموافقة على تسجيل الدخول إلى مصدر البيانات الصحية.</string>
+    <string name="health_provider_sign_in_invalid_callback">تعذّر التحقق من تسجيل الدخول إلى مصدر البيانات الصحية. يُرجى المحاولة مرة أخرى.</string>
+    <string name="health_provider_sign_in_connection_failed">تعذّر الاتصال بمصدر البيانات الصحية. يُرجى المحاولة مرة أخرى.</string>
+    <string name="wear_settings_title">Wear OS</string>
     <string name="wear_settings_body">زامن ملخصات النشاط والنوم والقلب وHRV RMSSD وأكسجين الدم اليومية المصغّرة مع ساعة مقترنة. لا يقيس Health.md البيانات الصحية على الساعة.</string>
     <string name="wear_settings_sync">مزامنة الساعة</string>
     <string name="wear_settings_clear">مسح بيانات الساعة</string>
-    <string name="wear_settings_source">مصدر الصحة: %1$s</string>
+    <string name="wear_settings_source">مصدر البيانات الصحية: %1$s</string>
     <string name="wear_settings_delivery">التسليم: %1$s · %2$s</string>
     <string name="wear_settings_attempt">آخر محاولة: %1$s · %2$s</string>
     <string name="wear_settings_ack">إقرار الساعة رقم %1$s: %2$s</string>
@@ -52,7 +52,7 @@
     <string name="health_provider_polar_summary">تدريب Polar وأجهزة معدل القلب والنوم/النشاط عبر AccessLink.</string>
     <string name="health_provider_polar_setup_description">يجب أن يستخدم استيراد سجل Polar تكامل Polar AccessLink OAuth. ودعم مستشعر BLE ميزة مستقبلية منفصلة للجلسات المباشرة، وليس بديلًا عن تصدير السجل.</string>
     <string name="health_provider_whoop_summary">بيانات التعافي والإجهاد والنوم والتمارين والمؤشرات الفسيولوجية من WHOOP.</string>
-    <string name="health_provider_whoop_setup_description">يستخدم استيراد WHOOP المباشر WHOOP API مع نطاقات OAuth للدورات اليومية والتعافي والنوم والتمارين وبيانات الملف الشخصي.</string>
+    <string name="health_provider_whoop_setup_description">يستخدم استيراد WHOOP المباشر WHOOP API مع نطاقات OAuth للدورات والتعافي والنوم والتمارين وقياسات الجسم.</string>
     <string name="health_provider_integration_health_connect_source">مصدر Health Connect</string>
     <string name="health_provider_integration_vendor_sdk">حزمة SDK للمورّد</string>
     <string name="health_provider_integration_cloud_api">واجهة API سحابية</string>

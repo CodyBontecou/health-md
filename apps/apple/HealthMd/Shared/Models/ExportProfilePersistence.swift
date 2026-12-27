@@ -189,7 +189,8 @@ enum ExportProfilePersistence {
             case "":
                 omitted = ["folderVaultID", "apiEndpointID", "googleDriveDestinationID"]
             case "settings":
-                omitted = ["healthSubfolder", "includeDataDictionary", "appleExportEnginePin",
+                // iOS 4.1.1 wrote an empty filenamePrefix; later encoders omit it.
+                omitted = ["healthSubfolder", "includeDataDictionary", "filenamePrefix", "appleExportEnginePin",
                            "calendarTimeZoneIdentifier", "archiveMarkdownExports",
                            "generateWeeklyRollups", "generateMonthlyRollups", "generateYearlyRollups"]
             default:

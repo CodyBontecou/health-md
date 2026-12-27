@@ -5,11 +5,11 @@
     <string name="m3_history_status_partial">جزئي</string>
     <string name="m3_history_status_failed">فاشل</string>
     <plurals name="m3_history_snapshot_actions">
-        <item quantity="zero">لا إجراءات للقطة (%1$d/%2$d)</item>
-        <item quantity="one">إجراء واحد للقطة (%1$d/%2$d)</item>
-        <item quantity="two">إجراءان للقطة (%1$d/%2$d)</item>
-        <item quantity="few">%1$d/%2$d إجراءات للقطة</item>
-        <item quantity="many">%1$d/%2$d إجراء للقطة</item>
-        <item quantity="other">%1$d/%2$d إجراء للقطة</item>
+        <item quantity="zero">إجراءات اللقطة: %1$d/%2$d</item>
+        <item quantity="one">إجراءات اللقطة: %1$d/%2$d</item>
+        <item quantity="two">إجراءات اللقطة: %1$d/%2$d</item>
+        <item quantity="few">إجراءات اللقطة: %1$d/%2$d</item>
+        <item quantity="many">إجراءات اللقطة: %1$d/%2$d</item>
+        <item quantity="other">إجراءات اللقطة: %1$d/%2$d</item>
     </plurals>
 </resources>

@@ -3,7 +3,7 @@
     <string name="diagnostics_title">Diagnosticare</string>
     <string name="diagnostics_entry">Inspectează evenimentele tehnice locale și alege ce să partajezi</string>
     <string name="diagnostics_recording">Înregistrare locală</string>
-    <string name="diagnostics_privacy">Datele de diagnosticare rămân pe acest dispozitiv până le salvezi sau le partajezi. Evenimentele operaționale exclud valorile de sănătate, ID-urile înregistrărilor de sănătate, datele calendaristice solicitate pentru sănătate, căile, adresele de conectare și acreditările. Nu sunt anonime.</string>
+    <string name="diagnostics_privacy">Datele de diagnosticare rămân pe acest dispozitiv până le salvezi sau le partajezi. Evenimentele operaționale exclud valorile de sănătate, ID-urile înregistrărilor de sănătate, datele calendaristice solicitate, căile, endpointurile și datele de autentificare. Nu sunt anonime.</string>
     <string name="diagnostics_enabled">Înregistrează evenimente operaționale</string>
     <string name="diagnostics_retention">Nivelul de detaliu nu schimbă permisiunea de a colecta conținut de sănătate. Păstrare: până la 7 zile / 20 MiB. Fără încărcări automate.</string>
     <string name="diagnostics_start_private">Înregistrează context privat timp de 15 minute</string>

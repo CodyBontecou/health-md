@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lifetime_warning_title">구독도 취소하세요</string>
-    <string name="lifetime_warning_body">이미 갱신되는 구독이 있습니다. Lifetime을 구매해도 구독은 취소되지 않아 계속 결제됩니다. 구매 후 Health.md가 취소할 수 있도록 Google Play로 안내합니다.</string>
+    <string name="lifetime_warning_body">이미 갱신되는 구독이 있습니다. 평생 이용권을 구매해도 구독은 취소되지 않아 계속 결제됩니다. 구매 후 Health.md가 취소할 수 있도록 Google Play로 안내합니다.</string>
     <string name="lifetime_warning_continue">계속</string>
     <string name="lifetime_notice_title">구독이 계속 갱신됩니다</string>
-    <string name="lifetime_notice_body">Lifetime을 보유하고 있어 구독이 필요 없습니다. 취소하기 전까지 Google Play에서 계속 결제됩니다.</string>
+    <string name="lifetime_notice_body">평생 이용권을 보유하고 있어 구독이 필요 없습니다. 취소하기 전까지 Google Play에서 계속 결제됩니다.</string>
     <string name="lifetime_notice_cancel">구독 취소</string>
     <string name="lifetime_notice_dismiss">나중에</string>
 </resources>

@@ -94,7 +94,7 @@ Garmin shares with Health Connect on Android 14 or later. For setup, what syncs 
 
 ## Where does the data go?
 
-The local folder export needs no Health.md account and creates no Health.md server copy by default. Garmin, Apple and any synced-folder service keep their own data handling. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; the folder workflow does not upload to it.
+The local folder export needs no Health.md account and creates no Health.md server copy by default. Garmin, Apple and any synced-folder service keep their own data handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 

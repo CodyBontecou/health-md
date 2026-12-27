@@ -57,6 +57,8 @@ internal object OnboardingTestTags {
     const val RAW_TOGGLE = "onboarding.rawToggle"
     const val RAW_FILE = "onboarding.rawFile"
     const val SAMPLE_NOTICE = "onboarding.sampleNotice"
+    const val SAMPLE_GUIDE = "onboarding.sampleGuide"
+    const val SAMPLE_RETRY = "onboarding.sampleRetry"
     const val DRIVE_CHANGE = "onboarding.driveChange"
     const val DRIVE_ERROR = "onboarding.driveError"
     const val RESTORE = "onboarding.restore"

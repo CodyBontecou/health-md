@@ -19,7 +19,7 @@
     <string name="a11y_profiles_weekday">Wochentag</string>
     <string name="a11y_profiles_hour">Stunde</string>
     <string name="a11y_profiles_minute">Minute</string>
-    <string name="a11y_profiles_lookback">Vergangene Tage (1–30)</string>
+    <string name="a11y_profiles_lookback">Rückblick in Tagen (1–30)</string>
     <string name="a11y_profiles_every_days">Alle N Tage</string>
     <string name="a11y_profiles_every_weeks">Alle N Wochen</string>
     <string name="a11y_profiles_every_months">Alle N Monate</string>

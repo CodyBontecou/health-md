@@ -101,7 +101,7 @@ Want your Withings weigh-ins and readings as daily CSV, JSON or Markdown files o
 
 ## Where do my files go?
 
-The local folder export needs no Health.md account, and files go only to the folder you choose; there is no Health.md server copy by default. Withings, Google and any synced-folder service keep their own data handling. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available, and this folder workflow doesn't use it. See [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/).
+The local folder export needs no Health.md account, and files go only to the folder you choose; there is no Health.md server copy by default. Withings, Google and any synced-folder service keep their own data handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/).
 
 ## On iPhone instead?
 

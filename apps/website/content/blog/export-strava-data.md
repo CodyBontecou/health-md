@@ -136,7 +136,7 @@ Before combining files, check units, time context, overlapping dates and re-expo
 
 Activity exports can contain exact times, identifiers and location data. Review the actual file, including any optional detailed fields, before sharing it. Choosing a daily summary is not a universal guarantee that coordinates are absent.
 
-Core folder exports need no Health.md account and create no Health.md server copy by default. Synced folders and recipient services follow their own storage rules. The separate optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot.
+Core folder exports need no Health.md account and create no Health.md server copy by default. Synced folders and recipient services follow their own storage rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 See the [retention policy](/privacy-policy.html#retention) and [local destination guide](/blog/export-health-data-without-the-cloud/) for storage and backup checks. For another source ecosystem, use the [Garmin export guide](/blog/export-garmin-connect-data/) rather than assuming Strava's sharing rules apply to Garmin's own connection.
 

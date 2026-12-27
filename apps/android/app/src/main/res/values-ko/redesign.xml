@@ -14,7 +14,7 @@
     <string name="archive_day_on_track">%2$d개 중 %1$d개 정상</string>
     <string name="archive_day_status">%1$s, %2$s</string>
     <string name="archive_row_last_export">마지막 내보내기 %1$s</string>
-    <string name="archive_action_backfill">백필</string>
+    <string name="archive_action_backfill">지난 기록 채우기</string>
     <string name="archive_empty_title">아카이브가 여기서 시작됩니다</string>
     <string name="automations_subtitle">일정을 예약하거나, 자동화 앱에서 시작하거나, healthmd CLI로 실행할 수 있는 저장된 내보내기입니다.</string>
     <string name="automations_profiles_title">내보내기 프로필</string>
@@ -29,9 +29,9 @@
     <string name="settings_section_app">앱</string>
     <string name="automation_detail_destination">대상</string>
     <string name="automation_detail_formats">형식</string>
-    <string name="automation_detail_metrics">지표</string>
+    <string name="automation_detail_metrics">측정항목</string>
     <string name="automation_detail_schedule">일정</string>
-    <string name="automation_detail_cli">자동화 &amp; CLI</string>
+    <string name="automation_detail_cli">자동화 및 CLI</string>
     <string name="automation_detail_profile_id">프로필 ID</string>
     <string name="automation_detail_copy">복사</string>
     <string name="automation_detail_copied">복사됨</string>
@@ -44,8 +44,8 @@
     <string name="folder_destination_change">폴더 변경</string>
     <string name="folder_destination_body">Health.md는 동기화되는 앱 폴더를 포함해 Android 폴더 선택기로 고른 폴더에 직접 기록합니다. 계정은 필요하지 않습니다.</string>
     <string name="folder_destination_profiles">자체 폴더가 있는 자동화</string>
-    <string name="widget_archive_name">보관함</string>
-    <string name="widget_archive_description">내보내기 현황: 이번 달 보관된 일수, 누락된 날, 최근 2주.</string>
+    <string name="widget_archive_name">아카이브</string>
+    <string name="widget_archive_description">내보내기 현황: 이번 달 아카이브된 일수, 누락된 날, 최근 2주.</string>
     <string name="moment_writing">%1$s 기록 중…</string>
     <string name="moment_keep_open">완료될 때까지 Health.md를 열어 두세요.</string>
     <string name="moment_heart_description">하루하루 기록될수록 채워지는 크리스털 하트</string>
@@ -55,7 +55,7 @@
     <string name="day_page_empty">현재 설정으로는 이 날짜에 기록될 내용이 없습니다.</string>
     <string name="day_page_range_only">원본 스냅샷 내보내기는 전체 기간을 파일 하나로 기록하므로 표시할 하루 단위 파일이 없습니다.</string>
     <string name="day_page_failed">Health Connect에서 이 날의 데이터를 읽지 못했습니다.</string>
-    <string name="notification_open_archive">보관함 열기</string>
+    <string name="notification_open_archive">아카이브 열기</string>
     <string name="direct_cli_chip_connecting">CLI</string>
     <string name="direct_cli_chip_done">완료</string>
     <string name="paywall_slide">슬라이드 %1$d/%2$d</string>
@@ -77,10 +77,10 @@
     <string name="paywall_trial_end_body">체험이 종료됩니다. 그 전에 Google Play에서 취소하지 않으면 %1$s이(가) 시작됩니다.</string>
     <string name="paywall_privacy_line">파일은 내가 선택한 대상으로만 전송됩니다. Google Play에서 언제든지 취소할 수 있습니다.</string>
     <string name="paywall_plans_title">요금제 선택</string>
-    <string name="paywall_best_value">최고의 가성비</string>
+    <string name="paywall_best_value">가장 경제적</string>
     <string name="paywall_plan_weekly">주간</string>
     <string name="paywall_plan_yearly">연간</string>
-    <string name="paywall_plan_lifetime">평생</string>
+    <string name="paywall_plan_lifetime">평생 이용권</string>
     <string name="paywall_lifetime_terms">한 번 결제하며 오늘 청구됩니다. 갱신은 없습니다.</string>
     <string name="paywall_cta_lifetime">평생 이용권 구매</string>
     <string name="paywall_cta_trial">7일 무료 체험 시작</string>
@@ -98,8 +98,8 @@
     <string name="composer_when_weekly">매주 %1$s %2$s</string>
     <string name="composer_when_monthly">매월 %1$s</string>
     <string name="composer_range_yesterday">어제</string>
-    <string name="composer_note_update">일일 노트를 업데이트합니다</string>
-    <string name="composer_note_leave">일일 노트는 그대로 둡니다</string>
+    <string name="composer_note_update">데일리 노트를 업데이트합니다</string>
+    <string name="composer_note_leave">데일리 노트는 그대로 둡니다</string>
     <string name="composer_save">저장</string>
     <string name="composer_discard">삭제</string>
     <string name="composer_done">완료</string>
@@ -111,29 +111,29 @@
     <string name="composer_all_settings">모든 설정</string>
     <string name="composer_label_when">시점</string>
     <string name="composer_label_range">일</string>
-    <string name="composer_label_note">일일 노트</string>
+    <string name="composer_label_note">데일리 노트</string>
     <string name="composer_edit_sentence">문장 편집</string>
     <string name="export_profile_label">프로필</string>
-    <string name="widget_archive_wide_name">보관함 개요</string>
-    <string name="widget_archive_wide_description">이번 달 보관된 일수, 다음 예약 실행, 지금 내보내기, 최근 2주.</string>
+    <string name="widget_archive_wide_name">아카이브 개요</string>
+    <string name="widget_archive_wide_description">이번 달 아카이브된 일수, 다음 예약 실행, 지금 내보내기, 최근 2주.</string>
     <string name="widget_archive_next_run">다음 %1$s</string>
-    <string name="widget_archive_empty_body">한 번 내보내서 보관함을 시작하세요.</string>
+    <string name="widget_archive_empty_body">한 번 내보내서 아카이브를 시작하세요.</string>
     <string name="widget_archive_preview_next_time">오전 7:30</string>
     <string name="widget_archive_preview_next">다음 오전 7:30</string>
-    <string name="widget_archive_preview_archived_detail">일 보관됨 · 누락 2일</string>
+    <string name="widget_archive_preview_archived_detail">일 아카이브됨 · 누락 2일</string>
     <string name="widget_archive_preview_month_detail">10월 중 일수</string>
     <string name="widget_archive_preview_gaps">누락 2일</string>
-    <string name="moment_see_in_archive">보관함에서 보기</string>
+    <string name="moment_see_in_archive">아카이브에서 보기</string>
     <string name="archive_status_updating">업데이트 중</string>
     <string name="archive_status_not_due">예정 없음</string>
     <string name="archive_action_open">열기</string>
     <string name="archive_action_retry">다시 시도</string>
-    <string name="archive_action_refresh">새로고침</string>
+    <string name="archive_action_refresh">새로 고침</string>
     <string name="archive_day_nothing_due">예정된 항목 없음</string>
     <string name="archive_row_not_due">이 날짜에는 예정되어 있지 않습니다.</string>
     <string name="automations_new">새 자동화</string>
     <string name="automations_next">다음 · %1$s</string>
-    <string name="automations_paused">일시정지됨</string>
+    <string name="automations_paused">일시 중지됨</string>
     <string name="automations_run_now">지금 실행</string>
     <string name="automations_edit">편집</string>
     <string name="automations_switch_named">%1$s 자동화</string>
@@ -144,7 +144,7 @@
     <string name="date_to_label">종료</string>
     <string name="export_will_write">기록 예정</string>
     <string name="settings_plan_free">무료 요금제</string>
-    <string name="settings_plan_full_access">모든 기능 이용</string>
+    <string name="settings_plan_full_access">Full Access</string>
     <string name="settings_plan_manage">%1$s · 복원 또는 관리</string>
     <string name="settings_status_ready">준비됨</string>
     <string name="settings_status_off">꺼짐</string>
@@ -153,7 +153,7 @@
     <string name="settings_status_partly_allowed">일부 허용됨</string>
     <string name="settings_status_paired">페어링됨</string>
     <string name="settings_health_connect_subtitle">권한 및 기록 접근</string>
-    <string name="settings_default_metrics">기본 지표</string>
+    <string name="settings_default_metrics">기본 측정항목</string>
     <string name="settings_connected_apps">연결된 앱</string>
     <string name="archive_no_gaps">누락 없음</string>
     <string name="archive_view_month">월</string>
@@ -170,20 +170,20 @@
     <string name="archive_note_missing">이 날짜를 포함한 내보내기가 없습니다.</string>
     <string name="archive_note_partial">일부 데이터를 건너뛰었습니다.</string>
     <string name="archive_note_in_progress">오늘은 아직 업데이트 중입니다.</string>
-    <string name="archive_note_paused">일시정지됨 — 누락으로 계산되지 않습니다.</string>
+    <string name="archive_note_paused">일시 중지됨 — 누락으로 계산되지 않습니다.</string>
     <string name="archive_profile_automation">%1$s 자동화</string>
     <string name="archive_edit">편집</string>
-    <string name="archive_sentence_none">예약되어 실행되는 항목이 아직 없습니다. 직접 실행한 내보내기는 보관함에 계속 표시됩니다.</string>
-    <string name="archive_sentence_counts">실행 중 %1$d개, 일시정지 %2$d개. “전체”는 예정된 실행 중 자동화가 모두 포함한 날을 완료로 계산합니다.</string>
-    <string name="archive_sentence_paused_suffix">%1$s 일시정지됨.</string>
-    <string name="archive_paused_note">%1$s이(가) 일시정지되었습니다. 일시정지 중인 날은 누락으로 계산되지 않습니다.</string>
+    <string name="archive_sentence_none">예약되어 실행되는 항목이 아직 없습니다. 직접 실행한 내보내기는 아카이브에 계속 표시됩니다.</string>
+    <string name="archive_sentence_counts">실행 중 %1$d개, 일시 중지 %2$d개. “전체”는 예정된 실행 중 자동화가 모두 포함한 날을 완료로 계산합니다.</string>
+    <string name="archive_sentence_paused_suffix">%1$s 일시 중지됨.</string>
+    <string name="archive_paused_note">%1$s이(가) 일시 중지되었습니다. 일시 중지된 날은 누락으로 계산되지 않습니다.</string>
     <string name="archive_resume">재개</string>
-    <string name="archive_chip_paused">%1$s · 일시정지됨</string>
+    <string name="archive_chip_paused">%1$s · 일시 중지됨</string>
     <string name="archive_setup_connect">Health Connect 연결</string>
-    <string name="archive_setup_connect_subtitle">Health.md가 읽을 수 있는 항목을 선택하세요</string>
+    <string name="archive_setup_connect_subtitle">Health.md가 읽을 수 있는 데이터를 선택하세요</string>
     <string name="archive_setup_folder">폴더 선택</string>
-    <string name="archive_setup_folder_subtitle">Obsidian 보관소 또는 이 기기의 아무 폴더</string>
-    <string name="archive_setup_backfill">과거 기록 채우기</string>
+    <string name="archive_setup_folder_subtitle">Obsidian 보관함 또는 이 기기의 아무 폴더</string>
+    <string name="archive_setup_backfill">지난 기록 채우기</string>
     <string name="archive_setup_backfill_subtitle">선택 사항 — 지난 몇 달을 한 번에 내보냅니다</string>
     <string name="archive_setup_body">내보낸 날마다 캘린더의 칸이 하나씩 채워집니다. 먼저 두 단계를 진행하세요:</string>
     <string name="archive_setup_choose_folder">폴더 선택</string>
@@ -205,7 +205,7 @@
     <string name="attention_gateway_title">Agent Data 게이트웨이 오류</string>
     <string name="attention_host_api">API 엔드포인트</string>
     <string name="attention_host_gateway">Agent Data 게이트웨이</string>
-    <string name="attention_retry_refresh">%1$s은(는) 다음 새로고침 때 다시 시도합니다.</string>
+    <string name="attention_retry_refresh">%1$s은(는) 다음 새로 고침 때 다시 시도합니다.</string>
     <string name="attention_retry_run">%1$s은(는) 다음 예약 실행 때 다시 시도합니다.</string>
     <string name="attention_endpoint_action">엔드포인트 보기</string>
     <string name="day_page_reading">파일을 읽는 중…</string>
@@ -226,13 +226,13 @@
     <string name="automation_duplicate">복제</string>
     <string name="automation_duplicated_snackbar">“%1$s”(으)로 복제됨</string>
     <string name="automation_duplicated_open">열기</string>
-    <string name="automation_pause">일시정지</string>
+    <string name="automation_pause">일시 중지</string>
     <string name="automation_resume">재개</string>
     <string name="automation_row_name">이름</string>
-    <string name="automation_row_formats">형식 &amp; 상세 수준</string>
+    <string name="automation_row_formats">형식 및 상세 수준</string>
     <string name="automation_row_output">출력</string>
     <string name="automation_row_format">형식</string>
-    <string name="automation_row_daily_notes">일일 노트</string>
+    <string name="automation_row_daily_notes">데일리 노트</string>
     <string name="automation_row_entries">개별 항목</string>
     <string name="automation_value_on">켜짐</string>
     <string name="automation_value_off">꺼짐</string>
@@ -260,38 +260,38 @@
     <string name="schedule_day">요일</string>
     <string name="schedule_every">반복 간격</string>
     <string name="schedule_starting">시작일</string>
-    <string name="schedule_preferred_time">희망 시간</string>
+    <string name="schedule_preferred_time">원하는 시간</string>
     <string name="schedule_look_back">조회 기간</string>
     <string name="schedule_look_back_sub">늦게 들어온 데이터를 반영하도록 최근 며칠을 다시 내보냅니다</string>
     <string name="schedule_decrease">%1$s 줄이기</string>
     <string name="schedule_increase">%1$s 늘리기</string>
     <string name="schedule_today">오늘</string>
-    <string name="schedule_refresh_today">오늘 새로고침</string>
-    <string name="schedule_refresh_today_sub">오늘의 미완성 파일을 최신 상태로 유지합니다</string>
+    <string name="schedule_refresh_today">오늘 새로 고침</string>
+    <string name="schedule_refresh_today_sub">오늘의 부분 파일을 최신 상태로 유지합니다</string>
     <string name="schedule_refresh_every_minutes">%1$d분</string>
     <string name="schedule_refresh_every_hours">%1$d시간</string>
-    <string name="schedule_api_refresh_note">API 프로필은 새로고침할 때마다 전체 JSON 스냅샷을 다시 보냅니다. 엔드포인트에서 교체하거나 upsert해야 합니다.</string>
+    <string name="schedule_api_refresh_note">API 프로필은 새로 고칠 때마다 전체 JSON 스냅샷을 다시 보냅니다. 엔드포인트에서 교체하거나 upsert해야 합니다.</string>
     <string name="schedule_pending_recovery">복구 대기 중</string>
-    <string name="schedule_pending_recovery_range">%1$s 복구가 대기 중입니다. 취소해도 프로필, 자격 증명, 기록, 완료된 파일은 유지되며 다음 실행 때 일정이 재개됩니다.</string>
-    <string name="schedule_pending_recovery_body">예약된 복구가 대기 중입니다. 취소해도 프로필, 자격 증명, 기록, 완료된 파일은 유지되며 다음 실행 때 일정이 재개됩니다.</string>
+    <string name="schedule_pending_recovery_range">%1$s 복구가 대기 중입니다. 삭제해도 프로필, 인증 정보, 기록, 완료된 파일은 유지되며 다음 실행 때 일정이 재개됩니다.</string>
+    <string name="schedule_pending_recovery_body">예약된 복구가 대기 중입니다. 삭제해도 프로필, 인증 정보, 기록, 완료된 파일은 유지되며 다음 실행 때 일정이 재개됩니다.</string>
     <string name="schedule_background_timing">백그라운드 실행 시간</string>
-    <string name="schedule_background_timing_sub">알람 &amp; 리마인더 접근 권한이 없으면 Android는 이 시간을 목표 시간으로만 취급합니다</string>
-    <string name="schedule_access_note">예약 내보내기를 사용하려면 체험판, 구독 또는 평생 이용권이 필요합니다.</string>
-    <string name="profile_page_discard_title">변경 사항을 취소할까요?</string>
-    <string name="profile_page_discard">변경 취소</string>
+    <string name="schedule_background_timing_sub">알람 및 리마인더 접근 권한이 없으면 Android는 이 시간을 목표 시간으로만 취급합니다</string>
+    <string name="schedule_access_note">예약 내보내기를 사용하려면 활성 체험, 구독 또는 평생 이용권이 필요합니다.</string>
+    <string name="profile_page_discard_title">이 변경 사항을 삭제할까요?</string>
+    <string name="profile_page_discard">변경 사항 삭제</string>
     <string name="profile_page_keep_editing">계속 편집</string>
     <string name="formats_page_title">형식</string>
-    <string name="formats_markdown_description">단순 속성이 포함된 읽기 쉬운 노트</string>
+    <string name="formats_markdown_description">단일 계층 속성을 갖춘 읽기 쉬운 노트</string>
     <string name="formats_bases_description">Obsidian의 데이터베이스 보기</string>
-    <string name="formats_json_description">완전한 구조화 데이터</string>
+    <string name="formats_json_description">전체 구조화 데이터</string>
     <string name="formats_csv_description">스프레드시트에 적합한 행</string>
-    <string name="formats_include_metadata">프런트매터 메타데이터 포함</string>
+    <string name="formats_include_metadata">frontmatter 메타데이터 포함</string>
     <string name="formats_include_metadata_sub">Markdown 파일 상단에 YAML 메타데이터를 추가합니다</string>
     <string name="formats_group_by_category">카테고리별로 그룹화</string>
     <string name="formats_group_by_category_sub">건강 데이터를 카테고리 제목 아래에 정리합니다</string>
     <string name="formats_need_one">내보내기 형식을 하나 이상 선택하세요.</string>
     <string name="formats_data_detail">데이터 상세 수준</string>
-    <string name="formats_sleep_day">수면 기준일</string>
+    <string name="formats_sleep_day">수면 날짜</string>
     <string name="formats_sleep_day_note">이 기기의 모든 자동화에 적용됩니다.</string>
     <string name="formats_uploads_note">API 및 게이트웨이 업로드에도 이 설정이 사용됩니다.</string>
     <string name="output_page_title">출력</string>
@@ -305,9 +305,9 @@
     <string name="output_write_mode_note">덮어쓰기는 파일을 교체합니다. 추가는 끝에 내용을 덧붙입니다. 업데이트는 새 값을 병합하고 사용자가 편집한 내용을 유지합니다.</string>
     <string name="output_writes_to">기록 위치</string>
     <string name="output_endpoint_invalid">올바른 http(s) URL을 입력하세요. 올바르게 입력하면 변경 사항이 저장됩니다.</string>
-    <string name="output_reset_configuration">내보내기 구성 초기화</string>
-    <string name="output_reset_configuration_title">내보내기 구성을 초기화할까요?</string>
-    <string name="output_reset_configuration_message">이 자동화의 형식, 지표, 파일 이름, 형식 사용자 지정, 항목, 일일 노트가 기본값으로 돌아갑니다. 대상, 하위 폴더, 일정은 그대로 유지됩니다.</string>
+    <string name="output_reset_configuration">내보내기 구성 재설정</string>
+    <string name="output_reset_configuration_title">내보내기 구성을 재설정할까요?</string>
+    <string name="output_reset_configuration_message">이 자동화의 형식, 측정항목, 파일 이름, 형식 사용자 지정, 항목, 데일리 노트가 기본값으로 돌아갑니다. 대상, 하위 폴더, 일정은 그대로 유지됩니다.</string>
     <string name="automation_summary_single">{when}, {range}[의 {metrics}]을(를)[ {formats} 형식으로] {where}에 기록[하고 {note}]합니다.</string>
     <string name="automation_summary_multi">{when}, {range}[의 {metrics}]을(를)[ {formats} 형식으로] {where}에 기록[하고 {note}]합니다.</string>
     <string name="automation_summary_send_single">{when}, {range}[의 {metrics}]을(를)[ {formats} 형식으로] {where}에 전송[하고 {note}]합니다.</string>
@@ -320,20 +320,20 @@
     <string name="settings_api_subtitle_off">서버로 JSON 보내기</string>
     <string name="settings_gateway_subtitle_off">/v1/ingest로 업로드</string>
     <string name="settings_schedule_subtitle">실행 시간, 예약 대상, 백그라운드 접근</string>
-    <string name="settings_clinic_access">클리닉 접근</string>
+    <string name="settings_clinic_access">병원 접근</string>
     <string name="settings_lock_configuration">구성 잠금</string>
     <string name="settings_value_on">켜짐</string>
     <string name="settings_privacy">개인정보 보호</string>
     <string name="settings_no_analytics">분석 없음</string>
-    <string name="settings_help_diagnostics">도움말 &amp; 진단</string>
-    <string name="settings_app_support">앱 &amp; 지원</string>
+    <string name="settings_help_diagnostics">도움말 및 진단</string>
+    <string name="settings_app_support">앱 및 지원</string>
     <string name="settings_save">저장</string>
     <string name="settings_none_yet">아직 없음</string>
     <string name="app_support_safety">안전</string>
     <string name="app_support_lock_subtitle">실수로 인한 변경을 방지합니다. 수동 내보내기와 동기화는 계속 작동합니다.</string>
     <string name="app_support_configuration">구성</string>
     <string name="app_support_clear_history">내보내기 기록 지우기</string>
-    <string name="app_support_clear_history_subtitle">과거 실행 내역과 보관함 캘린더를 삭제합니다. 이미 기록된 파일은 유지됩니다.</string>
+    <string name="app_support_clear_history_subtitle">지난 실행 기록과 아카이브 캘린더를 삭제합니다. 이미 기록된 파일은 유지됩니다.</string>
     <string name="app_support_clear_history_confirm_title">내보내기 기록을 지울까요?</string>
     <string name="app_support_account">계정</string>
     <string name="app_support_privacy_policy">개인정보 처리방침</string>
@@ -361,7 +361,7 @@
     <string name="api_page_enter_valid_url">올바른 HTTP 또는 HTTPS URL을 입력하세요</string>
     <string name="api_page_failed">실패</string>
     <string name="api_page_last_delivery">마지막 전송</string>
-    <string name="api_page_trust_note">Health Connect 데이터는 직접 관리하거나 신뢰하는 엔드포인트로만 보내세요. 업로드에는 활성 프로필의 지표와 데이터 상세 수준이 사용됩니다.</string>
+    <string name="api_page_trust_note">Health Connect 데이터는 직접 관리하거나 신뢰하는 엔드포인트로만 보내세요. 업로드에는 활성 프로필의 측정항목과 데이터 상세 수준이 사용됩니다.</string>
     <string name="api_page_remove">엔드포인트 제거</string>
     <string name="api_page_remove_title">엔드포인트를 제거할까요?</string>
     <string name="api_page_remove_body">이 기기에 저장된 URL, 토큰, 사용자 지정 헤더가 삭제됩니다. 이미 전송된 파일은 그대로 유지됩니다.</string>
@@ -371,7 +371,7 @@
     <string name="gateway_page_remove_body">이 기기에 저장된 게이트웨이 URL이 삭제됩니다. 이미 업로드된 파일은 그대로 유지됩니다.</string>
     <string name="connected_apps_connected">연결됨</string>
     <string name="date_option_last_30_days">30일</string>
-    <string name="export_now_daily_notes_updated">일일 노트 업데이트됨</string>
+    <string name="export_now_daily_notes_updated">데일리 노트 업데이트됨</string>
     <string name="export_now_large_title">대용량 내보내기입니다.</string>
     <string name="export_now_large_body">몇 분 걸릴 수 있습니다. 완료될 때까지 Health.md를 열어 두세요.</string>
     <string name="export_now_cta_yesterday">어제 내보내기</string>
@@ -390,7 +390,7 @@
     <string name="export_result_retry_note">완료된 날짜는 그대로 유지됩니다. 다시 시도하면 %1$s이(가) 기록됩니다.</string>
     <string name="export_result_show_in_files">파일에서 보기</string>
     <string name="export_result_open_in_obsidian">Obsidian에서 열기</string>
-    <string name="composer_fields_frontmatter_note">선택한 지표가 이 노트에 포함됩니다. 각 지표는 Obsidian에서 검색할 수 있는 속성 또는 텍스트로만 저장됩니다. 속성 이름을 탭하면 변경할 수 있습니다.</string>
+    <string name="composer_fields_frontmatter_note">선택한 측정항목이 이 노트에 포함됩니다. 각 측정항목은 Obsidian에서 검색할 수 있는 속성 또는 텍스트로만 저장됩니다. 속성 이름을 탭하면 변경할 수 있습니다.</string>
     <string name="composer_placement_property">속성</string>
     <string name="composer_placement_all_properties">모두 속성으로</string>
     <string name="composer_placement_text_only">텍스트만</string>
@@ -399,18 +399,18 @@
     <string name="metrics_fields_row">필드</string>
     <string name="metrics_fields_count">%2$d개 중 %1$d개</string>
     <string name="metric_fields_title">%1$s 필드</string>
-    <string name="metric_fields_footnote">꺼진 필드는 속성으로 기록되지 않습니다. 필드 이름은 형식 → 프론트매터 필드에서 변경하세요.</string>
+    <string name="metric_fields_footnote">꺼진 필드는 속성으로 기록되지 않습니다. 필드 이름은 형식 → frontmatter 필드에서 변경하세요.</string>
     <string name="metric_fields_all">모든 필드</string>
     <string name="metric_fields_none">필드 없음</string>
-    <string name="frontmatter_fields_chosen_in_metrics_note">스위치가 없는 필드는 여러 필드를 가진 지표에 속합니다. 내보낼 필드는 지표에서 선택하세요.</string>
-    <string name="composer_placement_opens_metric_fields">지표의 필드를 엽니다</string>
+    <string name="frontmatter_fields_chosen_in_metrics_note">스위치가 없는 필드는 여러 필드를 가진 측정항목에 속합니다. 내보낼 필드는 측정항목에서 선택하세요.</string>
+    <string name="composer_placement_opens_metric_fields">측정항목의 필드를 엽니다</string>
     <string name="composer_placement_property_description">%1$s은(는) 속성 %2$s(으)로 저장됩니다. 속성 또는 텍스트만 중에서 선택하세요.</string>
     <string name="composer_placement_text_only_description">%1$s은(는) 텍스트로만 저장됩니다. 속성 또는 텍스트만 중에서 선택하세요.</string>
     <string name="composer_key_conflict_title">이미 사용 중인 키</string>
-    <string name="composer_key_conflict_body">형식에서 둘 중 하나의 이름을 변경하거나 해당 지표를 텍스트만으로 유지하세요. 저장된 내용은 없습니다.</string>
+    <string name="composer_key_conflict_body">형식에서 둘 중 하나의 이름을 변경하거나 해당 측정항목을 텍스트만으로 유지하세요. 저장된 내용은 없습니다.</string>
     <string name="composer_key_conflict_open_format">형식 열기</string>
     <string name="composer_preview_on_save">저장 시</string>
-    <string name="frontmatter_fields_ownership_note">내보내는 지표의 필드만 표시됩니다. 지표는 지표에서 선택하세요. 여기서 끈 필드는 프론트매터에서 제외되며, 데이터는 노트 본문에 남습니다.</string>
+    <string name="frontmatter_fields_ownership_note">내보내는 측정항목의 필드만 표시됩니다. 측정항목은 측정항목 화면에서 선택하세요. 여기서 끈 필드는 frontmatter에서 제외되며, 데이터는 노트 본문에 남습니다.</string>
     <string name="day_page_view_source">소스</string>
     <string name="day_page_view_obsidian">Obsidian</string>
     <string name="obsidian_preview_subtitle">Obsidian용 Health.md Visualizations 플러그인으로 렌더링되었습니다.</string>
@@ -419,4 +419,90 @@
     <string name="obsidian_preview_rollup_only">이 차트에는 Health.md 롤업 요약이 필요합니다.</string>
     <string name="obsidian_preview_multi_day_only">이 차트는 여러 날을 비교하지만, 이 노트에는 하루치만 있습니다.</string>
     <string name="obsidian_preview_needs_samples">이 차트에는 이 노트에 포함되지 않은 샘플 행이 필요합니다.</string>
+    <plurals name="large_export_title">
+        <item quantity="other">%1$d일을 내보낼까요?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="other">%1$d일 내보내기</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="other">약 %1$d개의 파일을 작성하며 몇 분 정도 걸릴 수 있습니다. 완료될 때까지 Health.md를 열어 두세요. 중지해도 완료된 날짜는 유지됩니다.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="other">최근 %1$d일</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="other">측정항목 %1$d개</item>
+    </plurals>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="moment_done_days">
+        <item quantity="other">%1$d일 작성됨</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="other">누락 %1$d일</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="other">확인이 필요한 항목이 %d개 있습니다.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="other">%1$s이(가) %2$s을(를) %3$s회 반환했습니다.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="other">%1$s이(가) %3$s회 실패했습니다: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="other">%1$d일마다 %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="other">%1$d주마다 %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="other">%1$d개월마다 %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="other">%1$d주</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="other">%1$d개월</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="other">%1$d분마다</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="other">%1$d시간마다</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="other">폴더 %1$d개</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="other">약 %1$d개 파일</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="other">%1$d일 내보내기</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="other">%1$d/%2$d일 작성됨</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">속성 %1$d개</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">속성 %1$d/%2$d개</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s은(는) 속성 %3$d개 중 %2$d개로 저장됩니다. 속성 또는 텍스트만 중에서 선택하세요.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">외 %1$d개</item>
+    </plurals>
 </resources>

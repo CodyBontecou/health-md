@@ -90,14 +90,14 @@ HealthExport (Health Export CSV) is best for record-level CSV and GPX workout ro
 ## Which should I choose?
 
 - **Analyse with ChatGPT or Claude:** see [every way to give ChatGPT or Claude your Apple Health data](/blog/connect-apple-health-to-chatgpt-or-claude/).
-- **Spreadsheets:** see [Apple Health to CSV](/apple-health-to-csv/).
+- **Spreadsheets:** see [Apple Health to CSV](/apple-health-to-csv/) or the [Apple Health to Excel guide](/blog/apple-health-to-excel/).
 - **A personal dashboard or journal:** use the [Obsidian guide](/blog/export-apple-health-data-to-obsidian/) with Health.md.
 - **Your own server:** see [Does Apple Health have an API?](/blog/apple-health-api/)
 - **A full backup:** use Apple's XML export; see the [XML guide](/blog/apple-health-xml-export/).
 
 ## Privacy: where your data goes
 
-Health.md's folder export writes files only to the folder you choose; Health.md does not upload them. A sync provider or endpoint you pick has its own policy. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available; it has no public signup and no automatic device sync. See the [privacy policy](/privacy-policy.html#retention).
+Health.md's folder export writes files only to the folder you choose; Health.md does not upload them. A sync provider or endpoint you pick has its own policy. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#retention).
 
 For the others, we rely on their own words. HealthSave says there is no account and no HealthSave cloud, with data leaving the phone when you export or sync to a destination you choose. HealthExport's site says its Remote service uploads health records, stored encrypted, and requires a subscription. Health Auto Export's [privacy policy](https://www.healthyapps.dev/health-auto-export/privacy-policy/) says the app prepares data on your device and sends it directly to your chosen destinations; it describes email automations as passing through its server. Our [no-cloud export guide](/blog/export-health-data-without-the-cloud/) goes deeper.
 

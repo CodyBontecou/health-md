@@ -1,0 +1,1131 @@
+[
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": ">Plate I</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch I</span>"
+ },
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">You, as a<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">text file.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Du, som en<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">textfil.</span></h1>"
+ },
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health.md reads Health Connect and writes your days as Markdown, CSV and JSON files you own.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health.md läser Health Connect och skriver dina dagar som Markdown-, CSV- och JSON-filer som du äger.</p>"
+ },
+ {
+  "file": "Phone01TextFile.dc.html",
+  "en": ">FIELD GUIDE TO YOU · I/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · I/VIII<"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": ">Plate II</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch II</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Interrogate<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">your own body.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Förhör din<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">egen kropp.</span></h1>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Hand your health files to the AI and tools you already use, by folder, CLI or API.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Ge dina hälsofiler till den AI och de verktyg du redan använder – via mapp, CLI eller API.</p>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": ">FIELD GUIDE TO YOU · II/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · II/VIII<"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">Plate III</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch III</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">The periodic<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">table of you.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Ditt eget<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">periodiska system.</span></h1>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Pick exactly which metrics get written: sleep, heart, activity, vitals, nutrition and more.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Välj exakt vilka mätvärden som skrivs: sömn, hjärta, aktivitet, vitalparametrar, kost och mer.</p>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">FIELD GUIDE TO YOU · III/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · III/VIII<"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": ">Plate IV</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch IV</span>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your day,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">itemized.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Din dag,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">punkt för punkt.</span></h1>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">A daily note lands in your vault on the schedule you set. You just read it.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">En daglig anteckning hamnar i ditt valv enligt det schema du väljer. Du behöver bara läsa den.</p>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": ">FIELD GUIDE TO YOU · IV/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · IV/VIII<"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">Plate V</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch V</span>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Pin your sleep<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">for closer study.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Din sömn<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">under luppen.</span></h1>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Every sleep stage Health Connect records, saved as a file you can compare to the last hundred.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 12px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Varje sömnfas som Health Connect registrerar, sparad som en fil du kan jämföra med de hundra senaste.</p>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">FIELD GUIDE TO YOU · V/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · V/VIII<"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": ">Plate VI</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch VI</span>"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your month,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">as a quilt.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Din månad som<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">ett lapptäcke.</span></h1>"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">The Archive shows every day you’ve exported, and flags the gaps worth filling.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Arkivet visar varje dag du har exporterat och markerar luckorna som är värda att fylla.</p>"
+ },
+ {
+  "file": "Phone04Quilt.dc.html",
+  "en": ">FIELD GUIDE TO YOU · VI/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · VI/VIII<"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">Plate VII</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch VII</span>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Preserved on<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">your own devices.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Bevarad på dina<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">egna enheter.</span></h1>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect data goes from your phone straight to your files. Nothing passes through a Health.md cloud.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect-data går direkt från telefonen till dina filer. Inget passerar ett Health.md-moln.</p>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">FIELD GUIDE TO YOU · VII/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · VII/VIII<"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": ">Plate VIII</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch VIII</span>"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your numbers,<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">at a glance.</span></h1>",
+  "note": "plate headline: bold sans part, <br>, italic serif part (reviewed locale headline, split like committed sets). Max ~16 chars per line bold at 36px, ~17 italic at 44px in a 316px column; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 10px 0 0; font-size: 36px; line-height: 0.98; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Dina siffror<br><span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.01em; color: #CDB6FF\">i ett ögonkast.</span></h1>"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Home screen widgets for your archive, activity, heart and sleep.</p>",
+  "note": "supporting line (reviewed locale file, verbatim)",
+  "t": "<p style=\"margin: 10px 0 0; font-size: 13px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Widgetar på hemskärmen för arkiv, aktivitet, hjärta och sömn.</p>"
+ },
+ {
+  "file": "Phone07Glance.dc.html",
+  "en": ">FIELD GUIDE TO YOU · VIII/VIII<",
+  "note": "footer (de 'DEIN BESTIMMUNGSBUCH'); keep numerals; max ~30 chars total, shares row with the Health.md logo",
+  "t": ">DIN FÄLTHANDBOK · VIII/VIII<"
+ },
+ {
+  "file": "Tab7Archive.dc.html",
+  "en": ">Plate I</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch I</span>"
+ },
+ {
+  "file": "Tab7Archive.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your month, <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">as a quilt.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Din månad <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">som ett lapptäcke.</span></h1>"
+ },
+ {
+  "file": "Tab7Archive.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Every exported day on one calendar, with the gaps flagged.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Varje exporterad dag i en kalender, med luckorna markerade.</p>"
+ },
+ {
+  "file": "Tab7Automations.dc.html",
+  "en": ">Plate II</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch II</span>"
+ },
+ {
+  "file": "Tab7Automations.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">It exports <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">while you snore.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Exporterar <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">medan du snarkar.</span></h1>"
+ },
+ {
+  "file": "Tab7Automations.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 168px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Saved automations write your files on a schedule, fresh by morning.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 168px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Sparade automatiseringar skriver dina filer enligt schema, färska till morgonen.</p>"
+ },
+ {
+  "file": "Tab7Dark.dc.html",
+  "en": ">Plate III</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch III</span>"
+ },
+ {
+  "file": "Tab7Dark.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">You, as a <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">text file.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Du, som en <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">textfil.</span></h1>"
+ },
+ {
+  "file": "Tab7Dark.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect data, written as Markdown, CSV and JSON you own.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 200px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">Health Connect-data, skrivna som Markdown, CSV och JSON som du äger.</p>"
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": ">Plate IV</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch IV</span>"
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Your day, <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">itemized.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Din dag, <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">punkt för punkt.</span></h1>"
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": "<p style=\"margin: 0 0 3px; width: 190px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">A daily note lands in your vault on the schedule you set. You just read it.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0 0 3px; width: 190px; font-size: 9.5px; line-height: 1.38; font-weight: 500; color: #DAD4E8\">En daglig anteckning hamnar i ditt valv enligt det schema du väljer. Du behöver bara läsa den.</p>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">Plate V</span>",
+  "note": "plate label (de 'Tafel'); keep the Roman numeral; uppercase via CSS",
+  "t": ">Plansch V</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Preserved on <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">your own devices.</span></h1>",
+  "note": "tablet headline: bold sans part + space + italic serif part on ONE line (26px/31px); must fit left of the supporting paragraph; to fit, reduce the h1 font-size (bold) or the span font-size (italic) by at most 10%",
+  "t": "<h1 style=\"margin: 6px 0 0; font-size: 26px; line-height: 1; font-weight: 900; letter-spacing: -0.035em; color: #FFFFFF\">Bevarad på <span style=\"font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; font-size: 31px; letter-spacing: -0.01em; color: #CDB6FF\">dina egna enheter.</span></h1>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": "<p style=\"margin: 0; font-size: 12px; line-height: 1.42; font-weight: 500; color: #DAD4E8\">Health Connect data goes from your tablet straight to your files. Nothing passes through a Health.md cloud.</p>",
+  "note": "supporting line (tablet copy, no reviewed source: translate; for Preserved/Itemized adapt the reviewed phone line, Preserved says 'tablet' instead of 'phone')",
+  "t": "<p style=\"margin: 0; font-size: 12px; line-height: 1.42; font-weight: 500; color: #DAD4E8\">Health Connect-data går direkt från surfplattan till dina filer. Inget passerar ett Health.md-moln.</p>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": ">your AI · ~/Health</span>",
+  "note": "terminal window title; keep ~/Health",
+  "t": ">din AI · ~/Health</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "› why am I wrecked on Mondays?</span>",
+  "note": "user prompt in terminal (casual). Mono 9px, card 232px: max ~38 chars",
+  "t": "› varför är jag helt slut på måndagar?</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "</span> read ~/Health/*.md  <span style=\"color: #B3ABC6\">304 days</span>",
+  "note": "terminal step: verb 'read' + day count; keep path",
+  "t": "</span> läs ~/Health/*.md  <span style=\"color: #B3ABC6\">304 dagar</span>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "</span> group by weekday<br>",
+  "note": "terminal step",
+  "t": "</span> gruppera per veckodag<br>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "<span style=\"color: #B3ABC6\">          bedtime  hrv  steps</span><br>Sun night <span style=\"color: #8E8CFF\">00:52</span>    41   —\nMon       —        <span style=\"color: #FF6B81\">38</span>   4,210\nTue–Sat   23:38    47   9,860<br>",
+  "note": "monospace table: header (bedtime/hrv/steps) + 3 rows (Sun night, Mon, Tue–Sat). Keep columns aligned with spaces (white-space: pre); localize number separators (4,210 / 9,860)",
+  "t": "<span style=\"color: #B3ABC6\">          läggdags  hrv  steg</span><br>Sön kväll <span style=\"color: #8E8CFF\">00:52</span>     41   —\nMån       —         <span style=\"color: #FF6B81\">38</span>   4 210\nTis–Lör   23:38     47   9 860<br>"
+ },
+ {
+  "file": "Phone02Interrogate.dc.html",
+  "en": "→ Late Sundays line up with\n  your lowest-HRV days.</span>",
+  "note": "terminal conclusion, 2 lines, second indented 2 spaces; max ~30 chars per line",
+  "t": "→ Sena söndagar sammanfaller\n  med dina lägsta HRV-dagar.</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">Sl</span>",
+  "note": "element-symbol on periodic tile (sleep h); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">Sö</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">sleep h</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">sömn h</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">Hr</span>",
+  "note": "element-symbol on periodic tile (resting); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">Vp</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">resting</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">vilopuls</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">St</span>",
+  "note": "element-symbol on periodic tile (steps); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">St</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">steps</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">steg</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": "font-weight: 700\">Hv</span>",
+  "note": "element-symbol on periodic tile (hrv ms); 2 letters, first capital (de Sc/Rp/Sr/Hv)",
+  "t": "font-weight: 700\">Hv</span>"
+ },
+ {
+  "file": "Phone03Periodic.dc.html",
+  "en": ">hrv ms</span>",
+  "note": "tile caption, 6.5px in a 50px tile: max ~10 chars",
+  "t": ">hrv ms</span>"
+ },
+ {
+  "file": "Phone09Itemized.dc.html",
+  "en": "          HEALTH.MD\n      DAILY NOTE · FRI\n     2026-10-30   07:31\n------------------------------\nSLEEP                   7H 24M\n  DEEP                  1H 22M\n  REM                   1H 41M\nRESTING HR              57 BPM\nHRV                      46 MS\nSTEPS                    9,104\nACTIVE ENERGY         512 KCAL\nEXERCISE                37 MIN\nRUN                     5.2 KM\n------------------------------\nTOTAL                    1 DAY\n                 ACCOUNTED FOR\n------------------------------\nsaved → Vault/Health/\n        2026-10-30.md\n\n  THANK YOU, BODY. COME AGAIN.",
+  "note": "whole receipt (monospace, white-space: pre). Keep every line <= 30 chars, values right-aligned to column 30, dashes rows 30 wide, header centred. Translate labels and units like the app (de: 7 STD 24 MIN, 9.104, 5,2 KM); keep HEALTH.MD, REM, HRV, file path. Same text in phone and tablet file",
+  "t": "          HEALTH.MD\n   DAGLIG ANTECKNING · FRE\n     2026-10-30   07:31\n------------------------------\nSÖMN              7 TIM 24 MIN\n  DJUP            1 TIM 22 MIN\n  REM             1 TIM 41 MIN\nVILOPULS                57 BPM\nHRV                      46 MS\nSTEG                     9 104\nAKTIV ENERGI          512 KCAL\nTRÄNING                 37 MIN\nLÖPNING                 5,2 KM\n------------------------------\nTOTALT                   1 DAG\n               FULLT REDOVISAD\n------------------------------\nsparad → Vault/Health/\n         2026-10-30.md\n\nTACK, KROPPEN. VÄLKOMMEN ÅTER."
+ },
+ {
+  "file": "Tab7Itemized.dc.html",
+  "en": "          HEALTH.MD\n      DAILY NOTE · FRI\n     2026-10-30   07:31\n------------------------------\nSLEEP                   7H 24M\n  DEEP                  1H 22M\n  REM                   1H 41M\nRESTING HR              57 BPM\nHRV                      46 MS\nSTEPS                    9,104\nACTIVE ENERGY         512 KCAL\nEXERCISE                37 MIN\nRUN                     5.2 KM\n------------------------------\nTOTAL                    1 DAY\n                 ACCOUNTED FOR\n------------------------------\nsaved → Vault/Health/\n        2026-10-30.md\n\n  THANK YOU, BODY. COME AGAIN.",
+  "note": "whole receipt (monospace, white-space: pre). Keep every line <= 30 chars, values right-aligned to column 30, dashes rows 30 wide, header centred. Translate labels and units like the app (de: 7 STD 24 MIN, 9.104, 5,2 KM); keep HEALTH.MD, REM, HRV, file path. Same text in phone and tablet file",
+  "t": "          HEALTH.MD\n   DAGLIG ANTECKNING · FRE\n     2026-10-30   07:31\n------------------------------\nSÖMN              7 TIM 24 MIN\n  DJUP            1 TIM 22 MIN\n  REM             1 TIM 41 MIN\nVILOPULS                57 BPM\nHRV                      46 MS\nSTEG                     9 104\nAKTIV ENERGI          512 KCAL\nTRÄNING                 37 MIN\nLÖPNING                 5,2 KM\n------------------------------\nTOTALT                   1 DAG\n               FULLT REDOVISAD\n------------------------------\nsparad → Vault/Health/\n         2026-10-30.md\n\nTACK, KROPPEN. VÄLKOMMEN ÅTER."
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<span>SPECIMEN Nº 1030</span>",
+  "note": "specimen card label (de EXEMPLAR Nº 1030)",
+  "t": "<span>EXEMPLAR Nº 1030</span>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "<span>COLL. 30 · X · 2026</span>",
+  "note": "'collected' abbreviation + date in Roman month; keep date",
+  "t": "<span>INS. 30 · X · 2026</span>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "aria-label=\"Sleep stages for one night: awake, REM, light and deep\"",
+  "note": "aria-label (optional, not visible)",
+  "t": "aria-label=\"Sömnfaser under en natt: vaken, REM, lätt och djup\""
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "fill=\"#5A5566\">AWAKE</text>",
+  "note": "sleep stage row label in chart (mono 9px, ~44px gutter): max ~7 chars",
+  "t": "fill=\"#5A5566\">VAKEN</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "fill=\"#5A5566\">LIGHT</text>",
+  "note": "sleep stage row label in chart (mono 9px, ~44px gutter): max ~7 chars",
+  "t": "fill=\"#5A5566\">LÄTT</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": "fill=\"#5A5566\">DEEP</text>",
+  "note": "sleep stage row label in chart (mono 9px, ~44px gutter): max ~7 chars",
+  "t": "fill=\"#5A5566\">DJUP</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">deep, the good stuff</text>",
+  "note": "handwritten-style annotation under deep sleep blocks; max ~26 chars",
+  "t": ">djup – det bästa av allt</text>"
+ },
+ {
+  "file": "Phone08Sleep.dc.html",
+  "en": ">11:12 PM → 6:51 AM · asleep 7h 24m<br>deep 1h 22m · REM 1h 41m · light 4h 21m</div>",
+  "note": "specimen summary, 2 lines mono 8.5px in 226px: max ~44 chars per line; localize time format (24 h where usual)",
+  "t": ">23:12 → 6:51 · sov 7h 24m<br>djup 1h 22m · REM 1h 41m · lätt 4h 21m</div>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": "aria-label=\"A preserving jar full of health data files, labelled Health, mine\"",
+  "note": "aria-label (optional)",
+  "t": "aria-label=\"En syltburk full av hälsodatafiler med etiketten Min hälsa\""
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">HOMEMADE · 2026</text>",
+  "note": "jar label top line (de HAUSGEMACHT · 2026), mono, letter-spaced: max ~20 chars",
+  "t": ">HEMGJORT · 2026</text>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">Health, mine.</text>",
+  "note": "jar label, italic serif 30px on a ~190px label: max ~14 chars (de 'Ganz meins.')",
+  "t": ">Min hälsa.</text>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">keep on your own device</text>",
+  "note": "jar label bottom line, mono 9px: max ~26 chars",
+  "t": ">förvara på egen enhet</text>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">accounts<br>to create</span>",
+  "note": "stat caption under '0', 2 lines (<br>), 11px bold, column ~100px: max ~13 chars per line",
+  "t": ">konton<br>att skapa</span>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">analytics<br>collected</span>",
+  "note": "stat caption under '0', 2 lines",
+  "t": ">analysdata<br>som samlas in</span>"
+ },
+ {
+  "file": "Phone11Preserved.dc.html",
+  "en": ">folder<br>you choose</span>",
+  "note": "stat caption under '1', 2 lines",
+  "t": ">mapp<br>du väljer</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": "aria-label=\"A preserving jar full of health data files, labelled Health, mine\"",
+  "note": "aria-label (optional)",
+  "t": "aria-label=\"En syltburk full av hälsodatafiler med etiketten Min hälsa\""
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">HOMEMADE · 2026</text>",
+  "note": "jar label top line (de HAUSGEMACHT · 2026), mono, letter-spaced: max ~20 chars",
+  "t": ">HEMGJORT · 2026</text>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">Health, mine.</text>",
+  "note": "jar label, italic serif 30px on a ~190px label: max ~14 chars (de 'Ganz meins.')",
+  "t": ">Min hälsa.</text>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">keep on your own device</text>",
+  "note": "jar label bottom line, mono 9px: max ~26 chars",
+  "t": ">förvara på egen enhet</text>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">accounts<br>to create</span>",
+  "note": "stat caption under '0', 2 lines (<br>), 10px bold, column ~100px: max ~13 chars per line",
+  "t": ">konton<br>att skapa</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">analytics<br>collected</span>",
+  "note": "stat caption under '0', 2 lines",
+  "t": ">analysdata<br>som samlas in</span>"
+ },
+ {
+  "file": "Tab7Preserved.dc.html",
+  "en": ">folder<br>you choose</span>",
+  "note": "stat caption under '1', 2 lines",
+  "t": ">mapp<br>du väljer</span>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": ">Friday, Oct 30</h1>",
+  "note": "app top bar: date of the day file (de 'Freitag, 30. Okt.')",
+  "t": ">Fredag 30 okt.</h1>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "label: 'Daily', color: C.primary",
+  "note": "automation name 'Daily' (tab chip). Same name in Main, TabletArchive, TabletAutomations: keep identical",
+  "t": "label: 'Daglig', color: C.primary"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "label: 'Weekly CSV'",
+  "note": "automation name (chip). Keep identical in all mockups",
+  "t": "label: 'Veckovis CSV'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "label: 'Agent feed'",
+  "note": "automation name (chip). Keep identical in all mockups",
+  "t": "label: 'Agentflöde'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "status: 'Complete'",
+  "note": "status badge (same word as calendar legend 'Complete')",
+  "t": "status: 'Komplett'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "note: 'Written 7:31 AM, re-exported 9:14 AM after sleep finished syncing from Health Connect. 2 lines changed.'",
+  "note": "status note under badge, wraps to 2-3 lines; localize times",
+  "t": "note: 'Skriven kl. 7:31, exporterad igen kl. 9:14 när sömnen hade synkats klart från Health Connect. 2 rader ändrade.'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "size: '1.2 KB'",
+  "note": "file size: localize decimal separator",
+  "t": "size: '1,2 KB'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "open: 'Open in Obsidian'",
+  "note": "primary button (tablet plate 4)",
+  "t": "open: 'Öppna i Obsidian'"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "</span>Added on re-export</span>",
+  "note": "legend under file view",
+  "t": "</span>Tillagt vid ny export</span>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "</span>Value changed</span>",
+  "note": "legend under file view",
+  "t": "</span>Värde ändrat</span>"
+ },
+ {
+  "file": "DayPage.dc.html",
+  "en": "font-weight: 600\">Re-export</button>",
+  "note": "secondary button (tablet plate 4), ~150px wide",
+  "t": "font-weight: 600\">Exportera igen</button>"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "title = 'Metrics'; trailing = 'Done';",
+  "note": "screen title + top-right action ('Done')",
+  "t": "title = 'Mätvärden'; trailing = 'Klar';"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "var cats = [['Activity', 14, 16], ['Body measurements', 7, 9], ['Heart', 6, 7], ['Sleep', 6, 6], ['Respiratory', 3, 4], ['Vitals', 5, 6],\n        ['Nutrition', 14, 36], ['Mindfulness', 1, 1], ['Mobility', 3, 5], ['Reproductive health', 3, 8], ['Workouts', 2, 2]];",
+  "note": "metric category names in app (translate only the quoted names, keep numbers). Use the app's category strings",
+  "t": "var cats = [['Aktivitet', 14, 16], ['Kroppsmått', 7, 9], ['Hjärta', 6, 7], ['Sömn', 6, 6], ['Andning', 3, 4], ['Vitalparametrar', 5, 6],\n        ['Kost', 14, 36], ['Mindfulness', 1, 1], ['Rörlighet', 3, 5], ['Reproduktiv hälsa', 3, 8], ['Träningspass', 2, 2]];"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "label: 'of ' + tot + ' metrics in this profile'",
+  "note": "hero caption after '64': JS string concat, keep `tot` (100); may reorder",
+  "t": "label: 'av ' + tot + ' mätvärden i den här profilen'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "buttons(['Recommended', 'Select all', 'Select none'])",
+  "note": "three preset buttons; wrap is OK but short is better",
+  "t": "buttons(['Rekommenderas', 'Markera alla', 'Avmarkera alla'])"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "{ title: 'Categories',",
+  "note": "section header",
+  "t": "{ title: 'Kategorier',"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "c[1] + ' of ' + c[2]",
+  "note": "count per category '14 of 16': only translate ' of '",
+  "t": "c[1] + ' av ' + c[2]"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "text('healthmd connects while Health.md is open. New commands need the app open; an active export can finish briefly in the background.')",
+  "note": "info text on CLI screen (keep 'healthmd' command name)",
+  "t": "text('healthmd ansluter medan Health.md är öppen. Nya kommandon kräver att appen är öppen; en pågående export kan slutföras en kort stund i bakgrunden.')"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "{ title: 'Pair a computer',",
+  "note": "section header (CLI screen)",
+  "t": "{ title: 'Parkoppla en dator',"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "primary('Scan pairing QR'",
+  "note": "big button (CLI screen)",
+  "t": "primary('Skanna parnings-QR'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "seg('disc', 0, 'Discovery', ['Nearby', 'Manual IP'])",
+  "note": "segmented control label + 2 options",
+  "t": "seg('disc', 0, 'Sökning', ['I närheten', 'Manuell IP'])"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "field('Or enter code', '', '20-digit pairing code. Six-digit codes still work with older CLI versions.'",
+  "note": "text field label + help text",
+  "t": "field('Eller ange kod', '', '20-siffrig parningskod. Sexsiffriga koder fungerar fortfarande med äldre CLI-versioner.'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "{ title: 'Paired', rows: [nav('studio-laptop', 'Paired via QR · last used today', 'Paired'",
+  "note": "section header 'Paired', device name (keep studio-laptop), subtitle, status value 'Paired'",
+  "t": "{ title: 'Parkopplade', rows: [nav('studio-laptop', 'Parkopplad via QR · senast använd i dag', 'Parkopplad'"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "sw('wake', true, 'Wake requests', 'Notify me when the CLI is waiting for this phone')",
+  "note": "switch row label + subtitle",
+  "t": "sw('wake', true, 'Väckningsbegäranden', 'Meddela mig när CLI:t väntar på den här telefonen')"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "primary('Forget pairing', 'danger')",
+  "note": "button (likely off-screen)",
+  "t": "primary('Glöm parkoppling', 'danger')"
+ },
+ {
+  "file": "Metrics.dc.html",
+  "en": "note: 'Nearby discovers pairing on the same network and never falls back to Manual IP. Health.md never auto-pairs from links opened by other apps.'",
+  "note": "section note (likely off-screen)",
+  "t": "note: 'I närheten hittar parkoppling i samma nätverk och växlar aldrig till Manuell IP. Health.md parkopplar aldrig automatiskt via länkar som andra appar öppnar.'"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "font-weight: 500\">Archive</h1>",
+  "note": "screen title; same word as nav 'Archive'",
+  "t": "font-weight: 500\">Arkiv</h1>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'daily', name: 'Daily',",
+  "note": "automation name, keep identical to DayPage/Tablet mockups",
+  "t": "{ id: 'daily', name: 'Daglig',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'weekly', name: 'Weekly CSV',",
+  "note": "automation name",
+  "t": "{ id: 'weekly', name: 'Veckovis CSV',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'feed', name: 'Agent feed',",
+  "note": "automation name",
+  "t": "{ id: 'feed', name: 'Agentflöde',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "{ id: 'backup', name: 'Backup',",
+  "note": "automation name (chip mostly off-screen)",
+  "t": "{ id: 'backup', name: 'Backup',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "label: 'All', color: ''",
+  "note": "filter chip 'All'",
+  "t": "label: 'Alla', color: ''"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "(p.kind === 'paused' ? ' · paused' : '')",
+  "note": "suffix on the paused chip",
+  "t": "(p.kind === 'paused' ? ' · pausad' : '')"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "(cur ? 'days archived in October' : 'days archived across automations')",
+  "note": "hero caption after '27' (shown: 'days archived across automations'), max-width 190px, 2 lines",
+  "t": "(cur ? 'dagar arkiverade i oktober' : 'dagar arkiverade i alla automatiseringar')"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "streakText: streak + '-' + unit + ' streak'",
+  "note": "'10-day streak': JS concat; `unit` is 'day' here, you may rewrite as e.g. streak + ' giorni di fila' (must stay valid JS)",
+  "t": "streakText: streak + ' dagar i rad'"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "gaps + (gaps === 1 ? ' gap' : ' gaps')",
+  "note": "'3 gaps' (coral button text): JS, singular/plural",
+  "t": "gaps + (gaps === 1 ? ' lucka' : ' luckor')"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "font-weight: 500\">October 2026</h2>",
+  "note": "calendar month header",
+  "t": "font-weight: 500\">Oktober 2026</h2>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "weekdays: ['S', 'M', 'T', 'W', 'T', 'F', 'S']",
+  "note": "one-letter weekday headers, Sunday first (keep Sunday-first order, translate letters)",
+  "t": "weekdays: ['S', 'M', 'T', 'O', 'T', 'F', 'L']"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Complete</span>",
+  "note": "calendar legend",
+  "t": "</span>Komplett</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Partial</span>",
+  "note": "calendar legend",
+  "t": "</span>Delvis</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Missing</span>",
+  "note": "calendar legend",
+  "t": "</span>Saknas</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "</span>Not due</span>",
+  "note": "calendar legend",
+  "t": "</span>Inte aktuell</span>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "toLocaleDateString('en-US',",
+  "note": "selected-day title locale ('Monday, Oct 19'): set to the target BCP-47 tag, e.g. 'it-IT'",
+  "t": "toLocaleDateString('sv-SE',"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "okN + ' of ' + due.length + ' on track'",
+  "note": "'1 of 3 on track' under the day title: JS concat",
+  "t": "okN + ' av ' + due.length + ' i fas'"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "border-radius: 8px\">Archive",
+  "note": "widget title",
+  "t": "border-radius: 8px\">Arkiv"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">day streak · 2 gaps</div>",
+  "note": "under the '11'",
+  "t": ">dagar i rad · 2 luckor</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #8BF0B4\">Activity</div>",
+  "note": "widget title",
+  "t": "color: #8BF0B4\">Aktivitet</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">421 kcal · 37 min</div>",
+  "note": "units; usually unchanged",
+  "t": ">421 kcal · 37 min</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">8,742 / 10,000 steps</div>",
+  "note": "localize thousands separator",
+  "t": ">8 742 / 10 000 steg</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #CDB6FF\">October</div>",
+  "note": "month name",
+  "t": "color: #CDB6FF\">Oktober</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #CAC4D0\">days archived across automations</div>",
+  "note": "caption under '24', ~150px wide",
+  "t": "color: #CAC4D0\">dagar arkiverade i alla automatiseringar</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "</svg>Export now",
+  "note": "button, ~130px: keep short",
+  "t": "</svg>Exportera nu"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">8,742 steps</span>",
+  "note": "summary widget title",
+  "t": ">8 742 steg</span>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">7.5 hr sleep · 58 bpm</span>",
+  "note": "summary widget subtitle; localize decimal separator/hour abbreviation",
+  "t": ">7,5 tim sömn · 58 slag/min</span>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #FFA184\">Heart</div>",
+  "note": "widget title",
+  "t": "color: #FFA184\">Hjärta</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">72 bpm average</div>",
+  "note": "22px in a ~150px widget, 2 lines max",
+  "t": ">72 slag/min i snitt</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">47 min · 151 max · 46 ms RMSSD</div>",
+  "note": "mostly hidden behind the footer",
+  "t": ">47 min · 151 max · 46 ms RMSSD</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": "color: #7DB4FF\">Sleep</div>",
+  "note": "widget title",
+  "t": "color: #7DB4FF\">Sömn</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">7.5 hr last night</div>",
+  "note": "22px, 2 lines max",
+  "t": ">7,5 tim i natt</div>"
+ },
+ {
+  "file": "Widgets.dc.html",
+  "en": ">10:30 PM – 6:30 AM</div>",
+  "note": "time range; 24 h where usual",
+  "t": ">22:30 – 06:30</div>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "font-weight: 500\">Archive</h1>",
+  "note": "screen title",
+  "t": "font-weight: 500\">Arkiv</h1>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "<span style=\"font-size: 16px; line-height: 24px; font-weight: 500\">October 2026</span>",
+  "note": "month header",
+  "t": "<span style=\"font-size: 16px; line-height: 24px; font-weight: 500\">Oktober 2026</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'daily', name: 'Daily',",
+  "note": "automation name, identical to other mockups",
+  "t": "{ id: 'daily', name: 'Daglig',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'weekly', name: 'Weekly CSV',",
+  "note": "automation name",
+  "t": "{ id: 'weekly', name: 'Veckovis CSV',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'feed', name: 'Agent feed',",
+  "note": "automation name",
+  "t": "{ id: 'feed', name: 'Agentflöde',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{ id: 'backup', name: 'Backup',",
+  "note": "automation name",
+  "t": "{ id: 'backup', name: 'Backup',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "name: 'All', color: ''",
+  "note": "filter chip",
+  "t": "name: 'Alla', color: ''"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "(p.kind === 'paused' ? ' · paused' : '')",
+  "note": "suffix on the Backup chip",
+  "t": "(p.kind === 'paused' ? ' · pausad' : '')"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']",
+  "note": "short weekday headers, Sunday first",
+  "t": "weekdays: ['Sön', 'Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": ">days archived across automations</span>",
+  "note": "hero caption after '27'",
+  "t": ">dagar arkiverade i alla automatiseringar</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "{{ streak }}-day streak · <span style=\"color: {{ c.gapInk }}\">{{ gaps }} gaps</span>",
+  "note": "'10-day streak · 3 gaps'; keep {{ streak }} / {{ gaps }} and the span",
+  "t": "{{ streak }} dagar i rad · <span style=\"color: {{ c.gapInk }}\">{{ gaps }} luckor</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "toLocaleDateString('en-US',",
+  "note": "selected-day title locale: target BCP-47 tag",
+  "t": "toLocaleDateString('sv-SE',"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "okN + ' of ' + due.length + ' on track'",
+  "note": "'1 of 3 on track'",
+  "t": "okN + ' av ' + due.length + ' i fas'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'Android postponed the 7:30 run and look-back hasn’t reached it yet.'",
+  "note": "row note (Daily, missing)",
+  "t": "'Android sköt upp körningen kl. 7:30 och omexporten av tidigare dagar har inte nått den än.'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'Not due — covered by Sunday’s file.'",
+  "note": "row note (Weekly CSV)",
+  "t": "'Inte aktuell – täcks av söndagens fil.'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'7 of 8 refreshes sent · endpoint timed out'",
+  "note": "row note (Agent feed)",
+  "t": "'7 av 8 uppdateringar skickade · slutpunkten svarade inte i tid'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "'Written at 11:02 PM'",
+  "note": "row note (Backup)",
+  "t": "'Skriven kl. 23:02'"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "full: ['Complete', C.ok, '']",
+  "note": "status badge",
+  "t": "full: ['Komplett', C.ok, '']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "partial: ['Partial', C.primary, 'Re-export']",
+  "note": "status badge + action button",
+  "t": "partial: ['Delvis', C.primary, 'Exportera igen']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "missing: ['Missing', C.coral, 'Backfill']",
+  "note": "status badge + action button",
+  "t": "missing: ['Saknas', C.coral, 'Fyll i efterhand']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "none: ['Not due', C.onVar, '']",
+  "note": "status badge",
+  "t": "none: ['Inte aktuell', C.onVar, '']"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": "[['Archive', 'TabletArchive.dc.html', icons.cal], ['Automations', 'TabletAutomations.dc.html', icons.sync], ['Settings', 'Settings.dc.html', icons.gear]]",
+  "note": "nav rail labels (12px under icons, ~90px)",
+  "t": "[['Arkiv', 'TabletArchive.dc.html', icons.cal], ['Automatiseringar', 'TabletAutomations.dc.html', icons.sync], ['Inställningar', 'Settings.dc.html', icons.gear]]"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": ">Automations<span style=\"color: {{ c.primary }}\">Manage</span>",
+  "note": "card title + link",
+  "t": ">Automatiseringar<span style=\"color: {{ c.primary }}\">Hantera</span>"
+ },
+ {
+  "file": "TabletArchive.dc.html",
+  "en": ">3 running and 1 paused. “All” counts a day complete when every running automation that was due covered it.</span>",
+  "note": "card text; 'All' quotes the chip label: use the same word and local quotes",
+  "t": ">3 körs och 1 är pausad. ”Alla” räknar en dag som komplett när varje aktiv automatisering som skulle köras har täckt den.</span>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 500\">Automations</h1>",
+  "note": "screen title",
+  "t": "font-weight: 500\">Automatiseringar</h1>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Daily', color: C.primary, next: 'Next · Sun 7:30 AM',",
+  "note": "automation name + next-run line",
+  "t": "{ name: 'Daglig', color: C.primary, next: 'Nästa · sön 7:30',"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Weekly CSV', color: C.p2, next: 'Next · Sun 8:00 AM',",
+  "note": "automation name + next-run line",
+  "t": "{ name: 'Veckovis CSV', color: C.p2, next: 'Nästa · sön 8:00',"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Agent feed', color: C.p3, next: 'Next · 3:00 PM',",
+  "note": "automation name + next-run line",
+  "t": "{ name: 'Agentflöde', color: C.p3, next: 'Nästa · 15:00',"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "{ name: 'Backup', color: C.p4,",
+  "note": "automation name",
+  "t": "{ name: 'Backup', color: C.p4,"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "next: p ? 'Paused'",
+  "note": "status under Backup in the list",
+  "t": "next: p ? 'Pausad'"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "parts: [['Every morning at '], ['7:30', 1], [', write '], ['yesterday’s 64 metrics', 1], [' to '], ['Vault/Health', 1], [' and update my '], ['daily note', 1], ['.']]",
+  "note": "the automation sentence, split into plain parts and underlined [text, 1] parts; reorder/merge parts as the language needs, keep the ['…', 1] form for the underlined bits and keep Vault/Health",
+  "t": "parts: [['Varje morgon kl. '], ['7:30', 1], [': skriv '], ['gårdagens 64 mätvärden', 1], [' till '], ['Vault/Health', 1], [' och uppdatera min '], ['dagliga anteckning', 1], ['.']]"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "settings: [['Metrics', '64', 'Metrics.dc.html'], ['Formats & detail', 'MD · Bases', 'Formats.dc.html'], ['Output', 'Update', 'Output.dc.html'], ['Format', 'Standard', 'FormatCustom.dc.html'], ['Daily notes', 'On', 'DailyNotes.dc.html'], ['Individual entries', 'Off', 'Entries.dc.html'], ['Schedule', 'Daily 7:30', 'Schedule.dc.html'], ['Destination', 'Folder · Vault', 'FolderDest.dc.html']]",
+  "note": "settings grid (label, value, link): translate labels and values only; keep .dc.html links, 'MD · Bases', 'Vault'",
+  "t": "settings: [['Mätvärden', '64', 'Metrics.dc.html'], ['Format & detaljnivå', 'MD · Bases', 'Formats.dc.html'], ['Utdata', 'Uppdatera', 'Output.dc.html'], ['Format', 'Standard', 'FormatCustom.dc.html'], ['Dagliga anteckningar', 'På', 'DailyNotes.dc.html'], ['Enskilda poster', 'Av', 'Entries.dc.html'], ['Schema', 'Dagligen 7:30', 'Schedule.dc.html'], ['Mål', 'Mapp · Vault', 'FolderDest.dc.html']]"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 600\">Run now</button>",
+  "note": "button",
+  "t": "font-weight: 600\">Kör nu</button>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 600\">Edit sentence</a>",
+  "note": "button",
+  "t": "font-weight: 600\">Redigera mening</a>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "pauseLabel: selPaused ? 'Resume' : 'Pause'",
+  "note": "button (shows 'Pause')",
+  "t": "pauseLabel: selPaused ? 'Återuppta' : 'Pausa'"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "font-weight: 600; color: {{ c.primary }}\">Settings</h3>",
+  "note": "section header",
+  "t": "font-weight: 600; color: {{ c.primary }}\">Inställningar</h3>"
+ },
+ {
+  "file": "TabletAutomations.dc.html",
+  "en": "[['Archive', 'TabletArchive.dc.html', icons.cal], ['Automations', 'TabletAutomations.dc.html', icons.sync], ['Settings', 'Settings.dc.html', icons.gear]]",
+  "note": "nav rail labels",
+  "t": "[['Arkiv', 'TabletArchive.dc.html', icons.cal], ['Automatiseringar', 'TabletAutomations.dc.html', icons.sync], ['Inställningar', 'Settings.dc.html', icons.gear]]"
+ },
+ {
+  "file": "Tab10Archive.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet I — Your month, as a quilt</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet I — Your month, as a quilt</title>"
+ },
+ {
+  "file": "Tab10Automations.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet II — It exports while you snore</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet II — It exports while you snore</title>"
+ },
+ {
+  "file": "Tab10Dark.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet III — You, as a text file</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet III — You, as a text file</title>"
+ },
+ {
+  "file": "Tab10Itemized.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet IV — Your day, itemized</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet IV — Your day, itemized</title>"
+ },
+ {
+  "file": "Tab10Preserved.dc.html",
+  "en": "<title>Health.md Play 10-inch tablet V — Preserved on your own devices</title>",
+  "note": "page title, not rendered. Required so apply.py writes this file (the 10-inch render needs it); translating is optional, t may equal en",
+  "t": "<title>Health.md Play 10-inch tablet V — Preserved on your own devices</title>"
+ },
+ {
+  "file": "Main.dc.html",
+  "en": "full: ['Complete', C.ok, 'Open', false], partial: ['Partial', C.primary, p.kind === 'feed' ? 'Retry' : 'Re-export', true],\n        missing: ['Missing', C.coral, 'Backfill', true], today: ['Updating', C.primary, 'Refresh', false],\n        none: ['Not due', C.onVar, '', false], paused: ['Paused', C.onVar, '', false]",
+  "count": 1,
+  "note": "EXTRA (not in catalog-en): status badges/actions in Main selected-day rows; Missing badge visible on phone plates VI/I",
+  "t": "full: ['Komplett', C.ok, 'Öppna', false], partial: ['Delvis', C.primary, p.kind === 'feed' ? 'Försök igen' : 'Exportera igen', true],\n        missing: ['Saknas', C.coral, 'Fyll i efterhand', true], today: ['Uppdaterar', C.primary, 'Uppdatera', false],\n        none: ['Inte aktuell', C.onVar, '', false], paused: ['Pausad', C.onVar, '', false]"
+ }
+]

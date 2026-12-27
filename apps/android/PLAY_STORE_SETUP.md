@@ -21,7 +21,7 @@ A separate app-level read-only service account may be stored outside the reposit
 
 ## Authored Play metadata
 
-Canonical metadata lives under `play-console/`. `play-console/locales.json` determines which locales are reviewed and publishable. All 16 configured locales are reviewed listing locales; `en-US` remains the default and release-note locale.
+Canonical metadata lives under `play-console/`. `play-console/locales.json` determines which locales are reviewed and publishable. All 32 configured locales are reviewed listing locales; `en-US` remains the default and release-note locale.
 
 ### In-app product pricing (manual, Play Console)
 
@@ -72,7 +72,7 @@ The deferred `:wear` module retains its independent 1,000,000+ code range, but i
 - verifies the requested version/code against that immutable source and `release-scope.json`;
 - retains a pre-mutation intent before materializing the Play credential;
 - requires the exact code on `internal` and rejects a newer production code;
-- applies the reviewed English listing, promotes only that phone artifact to `production`, and submits the single validated edit for review;
+- applies the reviewed English listing (skipped when Play already has it; stops if Play holds text that is in neither the repo nor the previous release, see `scripts/play-listing-guard.py`), promotes only that phone artifact to `production`, and submits the single validated edit for review;
 - verifies an accepted review lifecycle and retains an attempt-qualified receipt.
 
 No current workflow uploads `:wear`, writes `wear:internal`/`wear:production`, or requires physical-watch evidence. Dormant Wear workflows must remain unused until a future source change explicitly restores Wear publication and its independent evidence gates.

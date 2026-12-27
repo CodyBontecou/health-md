@@ -52,6 +52,7 @@ class ExportConfigurationResetTest {
         "groupByCategory",
         "filenameFormat",
         "folderStructure",
+        "organizeFormatsIntoFolders",
         "writeMode",
         "formatCustomization",
         "metricSelection",
@@ -77,6 +78,7 @@ class ExportConfigurationResetTest {
         groupByCategory = false,
         filenameFormat = "{year}-{month}-{day} health",
         folderStructure = "{weekYear}/Week {week}",
+        organizeFormatsIntoFolders = true,
         writeMode = WriteMode.UPDATE,
         formatCustomization = FormatCustomization(
             dateFormat = DateFormatPreference.US_SHORT,
@@ -155,7 +157,7 @@ class ExportConfigurationResetTest {
         assertThat(reset.formatCustomization).isEqualTo(FormatCustomization.analyticalDefault())
         assertThat(reset.metricSelection).isEqualTo(MetricSelectionState())
         assertThat(reset.dailyNoteInjection).isEqualTo(DailyNoteInjectionSettings())
-        assertThat(reset.individualTracking).isEqualTo(IndividualTrackingSettings())
+        assertThat(reset.individualTracking).isEqualTo(IndividualTrackingSettings.iphoneDefaults())
         assertThat(reset.includeGranularData).isFalse()
         assertThat(reset.detailOverrides).isEmpty()
     }

@@ -18,6 +18,52 @@ final class PurchaseManagerTests: XCTestCase {
         return manager
     }
 
+    func testSubscribersSwitchToMatchingLifetimeAndLifetimeOwnersAreNotOffered() {
+        let cases: [(String, HealthMdPurchaseOption?)] = [
+            (HealthMdPurchaseOption.weekly.productID, .individual),
+            (HealthMdPurchaseOption.yearly.productID, .individual),
+            (HealthMdPurchaseOption.familyWeekly.productID, .family),
+            (HealthMdPurchaseOption.familyYearly.productID, .family),
+            (HealthMdPurchaseOption.individual.productID, nil),
+            (HealthMdPurchaseOption.family.productID, nil),
+        ]
+        for (productID, expected) in cases {
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: productID)
+            XCTAssertEqual(manager.lifetimeSwitchOption, expected, productID)
+        }
+        XCTAssertNil(makeManager().lifetimeSwitchOption)
+    }
+
+    func testSwitchedLifetimeWithRenewingSubscriptionPromptsToCancelAfterPurchase() {
+        // #777's cancel step: Lifetime owned while the old subscription still renews.
+        for (sub, lifetime) in [(HealthMdPurchaseOption.weekly, HealthMdPurchaseOption.individual),
+                                (.yearly, .individual), (.familyWeekly, .family), (.familyYearly, .family)] {
+            XCTAssertTrue(LifetimeCancelPolicy.warnsBeforePurchase(lifetime, renewingSubscriptionProductID: sub.productID), sub.rawValue)
+            XCTAssertEqual(
+                LifetimeCancelPolicy.prompt(unlockedProductID: lifetime.productID,
+                                            renewingSubscriptionProductID: sub.productID,
+                                            afterPurchase: true, noticeAlreadyShown: false),
+                .afterPurchase, sub.rawValue)
+            // The matching Lifetime is the only one-time option offered to this subscriber.
+            let manager = makeManager()
+            manager.recordStoreKitEntitlementForTesting(productID: sub.productID)
+            XCTAssertEqual(manager.lifetimeSwitchOption, lifetime)
+        }
+        // Lifetime owners are never offered subscriptions.
+        XCTAssertFalse(LifetimeCancelPolicy.isOffered(.yearly, unlockedProductID: HealthMdPurchaseOption.individual.productID))
+    }
+
+    func testRenewalLabelSaysRenewsOnlyWhenAutoRenewIsOn() {
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let locale = Locale(identifier: "en_US")
+        let on = SubscriptionRenewal(willAutoRenew: true, date: date).label(locale: locale)
+        let off = SubscriptionRenewal(willAutoRenew: false, date: date).label(locale: locale)
+        XCTAssertTrue(on.hasPrefix("Renews "), on)
+        XCTAssertTrue(off.hasPrefix("Ends "), off)
+        XCTAssertFalse(off.contains("Renews"))
+    }
+
     func testLegacyCutoffIsUnchangedAndStrict() {
         let cutoff = PurchaseManager.grandfatherCutoffDate
         XCTAssertTrue(PurchaseManager.isLegacyUnlock(originalPurchaseDate: cutoff.addingTimeInterval(-1)))
@@ -47,6 +93,65 @@ final class PurchaseManagerTests: XCTestCase {
         XCTAssertEqual(manager.freeExportsUsed, 1)
         XCTAssertFalse(makeManager().canExport(jobID: id))
         XCTAssertFalse(makeManager().canExport(jobID: UUID()))
+    }
+
+    func testSetupSaveLeavesTheFreeExportForAfterSetup() throws {
+        let manager = makeManager()
+        XCTAssertTrue(manager.setupExportAvailable)
+        try manager.recordSetupExportUse()
+        manager.closeSetupExport()
+        XCTAssertEqual(manager.freeExportsRemaining, 1)
+        XCTAssertFalse(manager.setupExportAvailable)
+        manager.recordExportUse()
+        XCTAssertFalse(manager.canExport)
+    }
+
+    func testRepeatingSetupSpendsTheFreeExportAndNeverAddsOne() throws {
+        // Saved, then the app was closed before setup finished: the next save is the free export.
+        try makeManager().recordSetupExportUse()
+        let relaunched = makeManager()
+        XCTAssertFalse(relaunched.setupExportAvailable)
+        try relaunched.recordSetupExportUse()
+        XCTAssertFalse(relaunched.canExport)
+        // Replaying clears hasCompletedOnboarding; the Keychain marker still holds.
+        relaunched.closeSetupExport()
+        defaults.set(false, forKey: "hasCompletedOnboarding")
+        let replayed = makeManager()
+        try replayed.recordSetupExportUse()
+        XCTAssertFalse(replayed.setupExportAvailable)
+        XCTAssertFalse(replayed.canExport)
+    }
+
+    func testSetupFinishedWithoutSavingClosesTheSetupAllowance() throws {
+        makeManager().closeSetupExport()
+        let replayed = makeManager()
+        XCTAssertFalse(replayed.setupExportAvailable)
+        try replayed.recordSetupExportUse()
+        XCTAssertFalse(replayed.canExport)
+    }
+
+    func testSetupFinishedBeforeTheUpdateGetsNoSetupAllowance() {
+        defaults.set(true, forKey: "hasCompletedOnboarding")
+        XCTAssertFalse(makeManager().setupExportAvailable)
+        defaults.set(false, forKey: "hasCompletedOnboarding")
+        XCTAssertFalse(makeManager().setupExportAvailable, "Replaying setup must not reopen it")
+    }
+
+    func testUsedFreeExportGetsNoSetupAllowance() {
+        let manager = makeManager()
+        manager.setFreeExportsUsed(PurchaseManager.freeExportLimit)
+        XCTAssertFalse(manager.setupExportAvailable)
+    }
+
+    func testDriveSetupSaveIsNotChargedAgainWhenReconciled() throws {
+        let id = UUID()
+        try makeManager().recordSetupExportUse(jobID: id)
+        let relaunched = makeManager()
+        relaunched.closeSetupExport()
+        try relaunched.recordExportUse(jobID: id)
+        XCTAssertEqual(relaunched.freeExportsRemaining, 1)
+        try relaunched.recordExportUse(jobID: UUID())
+        XCTAssertFalse(relaunched.canExport)
     }
 
     func testHistoricalUsageIsPreservedButNeverGrantsAccess() {

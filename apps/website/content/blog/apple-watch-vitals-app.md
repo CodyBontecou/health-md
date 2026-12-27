@@ -92,7 +92,7 @@ Overnight metrics cross midnight, and Health.md's sleep summaries use a noon-to-
 
 ## How do I keep the files under my control?
 
-Health.md writes daily files to a folder you choose on your iPhone, using the local folder export workflow. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available.
+Health.md writes daily files to a folder you choose on your iPhone, using the local folder export workflow. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 <a class="button" href="https://apps.apple.com/us/app/health-md/id6757763969">Get Health.md for iPhone</a>
 

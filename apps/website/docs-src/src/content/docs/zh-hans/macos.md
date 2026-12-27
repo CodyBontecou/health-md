@@ -30,7 +30,7 @@ Apple Health 仍位于 iPhone 上。Mac 应用不会直接读取 HealthKit。
 ## 设置 Mac 目标位置
 
 1. 在 Mac 上安装并打开 Health.md。
-2. 在本地磁盘、iCloud Drive 或 Obsidian 知识库中选择目标文件夹。
+2. 在本地磁盘、iCloud Drive 或 Obsidian 仓库中选择目标文件夹。
 3. 在 iPhone 上打开**设置 → Mac 目标位置**并启用它。
 4. 在 iPhone 上，将已连接的 Mac 选为自动化的目标位置（**自动化 → 自动化 → 输出**）。
 5. 轻点**立即导出**，或让自动化按计划运行。

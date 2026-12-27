@@ -31,7 +31,7 @@
     <string name="paywall_destination_api">Endpoint API</string>
     <string name="paywall_trial_title">Come funziona la prova gratuita</string>
     <string name="paywall_trial_today">Oggi</string>
-    <string name="paywall_trial_today_body">Accesso completo: esportazioni, pianificazioni e automazioni illimitate.</string>
+    <string name="paywall_trial_today_body">Full Access: esportazioni, pianificazioni e automazioni illimitate.</string>
     <string name="paywall_trial_end_day">Giorno 7</string>
     <string name="paywall_trial_end_body_generic">La prova termina. Il piano scelto inizia, a meno che tu non annulli su Google Play prima di quel momento.</string>
     <string name="paywall_trial_no_trial_body">Questo piano non prevede prova: inizia al momento dell\'acquisto.</string>
@@ -43,7 +43,7 @@
     <string name="paywall_plan_yearly">Annuale</string>
     <string name="paywall_plan_lifetime">A vita</string>
     <string name="paywall_lifetime_terms">Un solo pagamento, addebitato oggi. Nessun rinnovo.</string>
-    <string name="paywall_cta_lifetime">Acquista a vita</string>
+    <string name="paywall_cta_lifetime">Acquista l’accesso a vita</string>
     <string name="paywall_cta_trial">Inizia la prova gratuita di 7 giorni</string>
     <string name="direct_cli_torch_on">Accendi la torcia</string>
     <string name="direct_cli_torch_off">Spegni la torcia</string>
@@ -105,14 +105,14 @@
     <string name="date_to_label">A</string>
     <string name="export_will_write">Verrà scritto</string>
     <string name="settings_plan_free">Piano gratuito</string>
-    <string name="settings_plan_full_access">Accesso completo</string>
+    <string name="settings_plan_full_access">Full Access</string>
     <string name="settings_plan_manage">%1$s · ripristina o gestisci</string>
     <string name="settings_status_ready">Pronto</string>
     <string name="settings_status_off">Disattivato</string>
     <string name="settings_status_allowed">Consentito</string>
     <string name="settings_status_not_allowed">Non consentito</string>
     <string name="settings_status_partly_allowed">Consentito in parte</string>
-    <string name="settings_status_paired">Associato</string>
+    <string name="settings_status_paired">Abbinato</string>
     <string name="settings_health_connect_subtitle">Autorizzazioni e accesso alla cronologia</string>
     <string name="settings_default_metrics">Metriche predefinite</string>
     <string name="settings_connected_apps">App collegate</string>
@@ -153,7 +153,7 @@
     <string name="nav_archive">Archivio</string>
     <string name="nav_automations">Automazioni</string>
     <string name="export_now_title">Esporta ora</string>
-    <string name="archive_filter_all">Tutti</string>
+    <string name="archive_filter_all">Tutte</string>
     <string name="archive_filter_current_settings">Impostazioni attuali</string>
     <string name="archive_previous_month">Mese precedente</string>
     <string name="archive_next_month">Mese successivo</string>
@@ -166,12 +166,12 @@
     <string name="archive_row_last_export">Ultima esportazione %1$s</string>
     <string name="archive_action_backfill">Recupera</string>
     <string name="archive_empty_title">Il tuo archivio inizia qui</string>
-    <string name="automations_subtitle">Esportazioni salvate che puoi programmare, avviare da app di automazione o eseguire con la CLI healthmd.</string>
+    <string name="automations_subtitle">Esportazioni salvate che puoi pianificare, avviare da app di automazione o eseguire con la CLI healthmd.</string>
     <string name="automations_profiles_title">Profili di esportazione</string>
     <string name="automation_sentence_daily">Ogni giorno alle %1$s, esporta in %2$s.</string>
     <string name="automation_sentence_weekly">Ogni settimana di %1$s alle %2$s, esporta in %3$s.</string>
     <string name="automation_sentence_monthly">Ogni mese alle %1$s, esporta in %2$s.</string>
-    <string name="automation_sentence_custom">Con programmazione personalizzata alle %1$s, esporta in %2$s.</string>
+    <string name="automation_sentence_custom">Con pianificazione personalizzata alle %1$s, esporta in %2$s.</string>
     <string name="automation_sentence_manual">Esegui su richiesta ed esporta in %1$s.</string>
     <string name="automation_destination_selected_folder">la cartella selezionata</string>
     <string name="settings_section_destinations">Destinazioni</string>
@@ -180,12 +180,12 @@
     <string name="automation_detail_destination">Destinazione</string>
     <string name="automation_detail_formats">Formati</string>
     <string name="automation_detail_metrics">Metriche</string>
-    <string name="automation_detail_schedule">Programmazione</string>
-    <string name="automation_detail_cli">Automazione &amp; CLI</string>
+    <string name="automation_detail_schedule">Pianificazione</string>
+    <string name="automation_detail_cli">Automazione e CLI</string>
     <string name="automation_detail_profile_id">ID profilo</string>
     <string name="automation_detail_copy">Copia</string>
     <string name="automation_detail_copied">Copiato</string>
-    <string name="automation_detail_edit_schedule">Modifica programmazione</string>
+    <string name="automation_detail_edit_schedule">Modifica pianificazione</string>
     <string name="automation_detail_select">Seleziona un\'automazione per vederne i dettagli.</string>
     <string name="automation_detail_details">Dettagli</string>
     <string name="automation_detail_details_named">Dettagli di %1$s</string>
@@ -233,7 +233,7 @@
     <string name="automation_row_output">Output</string>
     <string name="automation_row_format">Formato</string>
     <string name="automation_row_daily_notes">Note giornaliere</string>
-    <string name="automation_row_entries">Singole voci</string>
+    <string name="automation_row_entries">Voci individuali</string>
     <string name="automation_value_on">Sì</string>
     <string name="automation_value_off">No</string>
     <string name="automation_format_standard">Standard</string>
@@ -249,7 +249,7 @@
     <string name="automation_delete_keeps_files">L’eliminazione conserva i file già scritti.</string>
     <string name="automation_composer_title">Automazione %1$s</string>
     <string name="composer_all_settings_hint">Output · formato · voci · pianificazione</string>
-    <string name="composer_all_count">Tutti %1$d</string>
+    <string name="composer_all_count">Tutte %1$d</string>
     <string name="schedule_run_on_schedule">Esegui con una pianificazione</string>
     <string name="schedule_run_on_schedule_sub">Viene eseguita anche quando questa schermata è chiusa</string>
     <string name="schedule_when">Quando</string>
@@ -261,7 +261,7 @@
     <string name="schedule_every">Ogni</string>
     <string name="schedule_starting">A partire da</string>
     <string name="schedule_preferred_time">Orario preferito</string>
-    <string name="schedule_look_back">Retrospettiva</string>
+    <string name="schedule_look_back">Periodo retrospettivo</string>
     <string name="schedule_look_back_sub">Riesporta i giorni recenti per includere i dati in ritardo</string>
     <string name="schedule_decrease">Diminuisci %1$s</string>
     <string name="schedule_increase">Aumenta %1$s</string>
@@ -274,14 +274,14 @@
     <string name="schedule_pending_recovery">Recupero in sospeso</string>
     <string name="schedule_pending_recovery_range">È in attesa un recupero per %1$s. Se lo scarti, profilo, credenziali, cronologia e file completati restano; la pianificazione riprende alla prossima esecuzione.</string>
     <string name="schedule_pending_recovery_body">È in attesa un recupero pianificato. Se lo scarti, profilo, credenziali, cronologia e file completati restano; la pianificazione riprende alla prossima esecuzione.</string>
-    <string name="schedule_background_timing">Tempistica in background</string>
+    <string name="schedule_background_timing">Tempistiche in background</string>
     <string name="schedule_background_timing_sub">Senza l’accesso a Sveglie e promemoria, Android considera l’orario come un obiettivo</string>
-    <string name="schedule_access_note">Le esportazioni pianificate richiedono una prova, un abbonamento o l’accesso Lifetime attivi.</string>
+    <string name="schedule_access_note">Le esportazioni pianificate richiedono una prova, un abbonamento o l’accesso a vita attivi.</string>
     <string name="profile_page_discard_title">Scartare questa modifica?</string>
     <string name="profile_page_discard">Scarta modifica</string>
     <string name="profile_page_keep_editing">Continua a modificare</string>
     <string name="formats_page_title">Formati</string>
-    <string name="formats_markdown_description">Note leggibili con proprietà semplici</string>
+    <string name="formats_markdown_description">Note leggibili con proprietà senza annidamento</string>
     <string name="formats_bases_description">Viste database in Obsidian</string>
     <string name="formats_json_description">Dati strutturati completi</string>
     <string name="formats_csv_description">Righe adatte ai fogli di calcolo</string>
@@ -316,7 +316,7 @@
     <string name="settings_vault_title">Vault su questo dispositivo</string>
     <string name="settings_vault_default">%1$s · predefinito</string>
     <string name="settings_cli_title">CLI healthmd</string>
-    <string name="settings_cli_paired_one">1 computer associato</string>
+    <string name="settings_cli_paired_one">1 computer abbinato</string>
     <string name="settings_api_subtitle_off">Invia JSON al tuo server</string>
     <string name="settings_gateway_subtitle_off">Carica su /v1/ingest</string>
     <string name="settings_schedule_subtitle">Orario di esecuzione, destinazione pianificata e accesso in background</string>
@@ -353,7 +353,7 @@
     <string name="api_page_endpoint">Endpoint</string>
     <string name="api_page_token">Token</string>
     <string name="api_page_token_placeholder">Token bearer facoltativo</string>
-    <string name="api_page_token_help">Salvato in forma cifrata su questo dispositivo. Facoltativo se il tuo endpoint non ne richiede uno.</string>
+    <string name="api_page_token_help">Salvato in forma crittografata su questo dispositivo. Facoltativo se il tuo endpoint non ne richiede uno.</string>
     <string name="api_page_status">Stato</string>
     <string name="api_page_test_connection">Verifica connessione</string>
     <string name="api_page_test_subtitle">Invia una richiesta HEAD, senza dati di salute</string>
@@ -419,4 +419,146 @@
     <string name="obsidian_preview_rollup_only">Questo grafico richiede i riepiloghi aggregati di Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Questo grafico confronta più giorni; questa nota ne contiene uno solo.</string>
     <string name="obsidian_preview_needs_samples">Questo grafico richiede righe di campioni che questa nota non include.</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Esportare %1$d giorno?</item>
+        <item quantity="many">Esportare %1$d giorni?</item>
+        <item quantity="other">Esportare %1$d giorni?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">Esporta %1$d giorno</item>
+        <item quantity="many">Esporta %1$d giorni</item>
+        <item quantity="other">Esporta %1$d giorni</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Verrà scritto circa %1$d file e potrebbero servire diversi minuti. Tieni aperta Health.md finché non termina. Se ti fermi, i giorni completati restano.</item>
+        <item quantity="many">Verranno scritti circa %1$d file e potrebbero servire diversi minuti. Tieni aperta Health.md finché non termina. Se ti fermi, i giorni completati restano.</item>
+        <item quantity="other">Verranno scritti circa %1$d file e potrebbero servire diversi minuti. Tieni aperta Health.md finché non termina. Se ti fermi, i giorni completati restano.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">l’ultimo %1$d giorno</item>
+        <item quantity="many">gli ultimi %1$d giorni</item>
+        <item quantity="other">gli ultimi %1$d giorni</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d metrica</item>
+        <item quantity="many">%1$d metriche</item>
+        <item quantity="other">%1$d metriche</item>
+    </plurals>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d giorno scritto</item>
+        <item quantity="many">%1$d giorni scritti</item>
+        <item quantity="other">%1$d giorni scritti</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d lacuna</item>
+        <item quantity="many">%1$d lacune</item>
+        <item quantity="other">%1$d lacune</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d elemento da controllare.</item>
+        <item quantity="many">%d elementi da controllare.</item>
+        <item quantity="other">%d elementi da controllare.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="one">%1$s ha restituito %2$s.</item>
+        <item quantity="many">%1$s ha restituito %2$s per %3$s volte.</item>
+        <item quantity="other">%1$s ha restituito %2$s per %3$s volte.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="one">%1$s: %2$s.</item>
+        <item quantity="many">%1$s non è riuscito %3$s volte: %2$s.</item>
+        <item quantity="other">%1$s non è riuscito %3$s volte: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">Ogni %1$d giorno alle %2$s</item>
+        <item quantity="many">Ogni %1$d giorni alle %2$s</item>
+        <item quantity="other">Ogni %1$d giorni alle %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">Ogni %1$d settimana alle %2$s</item>
+        <item quantity="many">Ogni %1$d settimane alle %2$s</item>
+        <item quantity="other">Ogni %1$d settimane alle %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">Ogni %1$d mese alle %2$s</item>
+        <item quantity="many">Ogni %1$d mesi alle %2$s</item>
+        <item quantity="other">Ogni %1$d mesi alle %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d settimana</item>
+        <item quantity="many">%1$d settimane</item>
+        <item quantity="other">%1$d settimane</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d mese</item>
+        <item quantity="many">%1$d mesi</item>
+        <item quantity="other">%1$d mesi</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">Ogni %1$d minuto</item>
+        <item quantity="many">Ogni %1$d minuti</item>
+        <item quantity="other">Ogni %1$d minuti</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="one">Ogni ora</item>
+        <item quantity="many">Ogni %1$d ore</item>
+        <item quantity="other">Ogni %1$d ore</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d cartella</item>
+        <item quantity="many">%1$d cartelle</item>
+        <item quantity="other">%1$d cartelle</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Circa %1$d file</item>
+        <item quantity="many">Circa %1$d file</item>
+        <item quantity="other">Circa %1$d file</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d file</item>
+        <item quantity="many">%1$d file</item>
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">Esporta %1$d giorno</item>
+        <item quantity="many">Esporta %1$d giorni</item>
+        <item quantity="other">Esporta %1$d giorni</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d giorno su %2$d scritto</item>
+        <item quantity="many">%1$d giorni su %2$d scritti</item>
+        <item quantity="other">%1$d giorni su %2$d scritti</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d proprietà</item>
+        <item quantity="many">%1$d proprietà</item>
+        <item quantity="other">%1$d proprietà</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d di %2$d proprietà</item>
+        <item quantity="many">%1$d di %2$d proprietà</item>
+        <item quantity="other">%1$d di %2$d proprietà</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s viene salvato come %2$d di %3$d proprietà. Scegli proprietà o solo testo.</item>
+        <item quantity="many">%1$s viene salvato come %2$d di %3$d proprietà. Scegli proprietà o solo testo.</item>
+        <item quantity="other">%1$s viene salvato come %2$d di %3$d proprietà. Scegli proprietà o solo testo.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">e %1$d altro</item>
+        <item quantity="many">e altri %1$d</item>
+        <item quantity="other">e altri %1$d</item>
+    </plurals>
 </resources>

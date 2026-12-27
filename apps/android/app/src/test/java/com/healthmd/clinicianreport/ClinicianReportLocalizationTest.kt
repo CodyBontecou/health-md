@@ -24,7 +24,7 @@ class ClinicianReportLocalizationTest {
             "kk-KZ" to "Денсаулық туралы жиынтық",
             "ru-RU" to "Сводка о здоровье",
             "uk-UA" to "Зведення про здоров’я",
-            "ro-RO" to "Rezumat al datelor de sănătate",
+            "ro-RO" to "Rezumatul datelor de sănătate",
             "de-DE" to "Gesundheitsübersicht",
             "pt-BR" to "Resumo de saúde",
         )

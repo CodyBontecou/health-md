@@ -38,7 +38,7 @@
     <string name="m3_profiles_editor_target_device">Cartella del dispositivo</string>
     <string name="m3_profiles_editor_target_api">Endpoint API</string>
     <string name="m3_profiles_editor_clinic_destination">Destinazione della clinica</string>
-    <string name="m3_profiles_editor_clinic_body">La tua clinica gestisce questa destinazione. Usa l\'accesso Clinica per selezionarla o gestire la condivisione. Le altre destinazioni richiedono il tuo accesso personale a Health.md.</string>
+    <string name="m3_profiles_editor_clinic_body">La tua clinica gestisce questa destinazione. Usa Accesso clinica per selezionarla o gestire la condivisione. Le altre destinazioni richiedono il tuo accesso personale a Health.md.</string>
     <string name="m3_profiles_editor_folder">Cartella</string>
     <string name="m3_profiles_editor_folder_current">Cartella predefinita (Impostazioni › Vault su questo dispositivo)</string>
     <string name="m3_profiles_editor_folder_reset">Usa cartella predefinita</string>
@@ -54,12 +54,27 @@
     <string name="m3_profiles_editor_notes_filename">Nome file delle note</string>
     <string name="m3_profiles_editor_create_missing">Crea se mancante</string>
     <string name="m3_profiles_editor_markdown_sections">Sezioni Markdown</string>
-    <string name="m3_profiles_editor_individual">Voci singole</string>
-    <string name="m3_profiles_editor_individual_toggle">Voci singole</string>
+    <string name="m3_profiles_editor_individual">Voci individuali</string>
+    <string name="m3_profiles_editor_individual_toggle">Voci individuali</string>
     <string name="m3_profiles_editor_entries_folder">Cartella delle voci</string>
     <string name="m3_profiles_editor_category_folders">Cartelle per categoria</string>
     <string name="m3_profiles_editor_entry_filename">Modello del nome file delle voci</string>
-    <string name="m3_profiles_editor_entry_rules_note">Modifica le regole delle voci per metrica nella pagina Voci singole di questa automazione.</string>
+    <string name="m3_profiles_editor_entry_rules_note">Modifica le regole delle voci per metrica nella pagina Voci individuali di questa automazione.</string>
     <string name="m3_profiles_editor_overlap">Si sovrappone a %1$s: le esecuzioni successive sovrascrivono le precedenti. Scegli una cartella o un modello di nome file diverso per tenerle separate.</string>
     <string name="m3_profiles_editor_create">Crea</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d attiva</item>
+        <item quantity="many">%1$d attive</item>
+        <item quantity="other">%1$d attive</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d metrica</item>
+        <item quantity="many">%1$d metriche</item>
+        <item quantity="other">%1$d metriche</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d categoria</item>
+        <item quantity="many">%1$d categorie</item>
+        <item quantity="other">%1$d categorie</item>
+    </plurals>
 </resources>
