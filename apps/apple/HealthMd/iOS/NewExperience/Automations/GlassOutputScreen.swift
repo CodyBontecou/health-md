@@ -276,7 +276,7 @@ struct GlassOutputScreen: View {
                 .presentationDragIndicator(.visible)
         }
         .confirmationDialog(
-            String(localized: "Stop sending to myself.md?"),
+            String(localized: "Stop sending to Health.md Cloud?"),
             isPresented: Binding(
                 get: { myselfMdStopTarget != nil },
                 set: { if !$0 { myselfMdStopTarget = nil } }
@@ -289,7 +289,7 @@ struct GlassOutputScreen: View {
             Button(String(localized: "Open Apps and storage")) { openURL(MyselfMdService.appsAndStorageURL) }
             Button(String(localized: "Cancel"), role: .cancel) {}
         } message: { next in
-            Text("This automation goes back to \(targetTitle(next)). Your other automations keep running.\n\nData already in myself.md stays there. To delete it, use Apps and storage on myself.md.")
+            Text("This automation goes back to \(targetTitle(next)). Your other automations keep running.\n\nData already in Health.md Cloud stays there. To delete it, use Apps and storage on Health.md Cloud.")
         }
     }
 
@@ -299,7 +299,7 @@ struct GlassOutputScreen: View {
 
     private func targetLabel(_ value: ExportTargetSelection) -> String {
         if value == .myselfMd && !hasPaidAccess && target != .myselfMd {
-            return String(localized: "myself.md · Needs a subscription", comment: "Destination menu item locked for free users")
+            return String(localized: "Health.md Cloud · Needs a subscription", comment: "Destination menu item locked for free users")
         }
         return targetTitle(value)
     }
@@ -551,7 +551,7 @@ struct GlassOutputScreen: View {
     private var invalidReason: String? {
         if target == .myselfMd {
             return myselfConnections.record(profileID: profile.id) == nil
-                ? String(localized: "Connect to myself.md to send this automation there.")
+                ? String(localized: "Connect to Health.md Cloud to send this automation there.")
                 : nil
         }
         return driveInvalidReason ?? AutomationOutputPathValidation.invalidReason(

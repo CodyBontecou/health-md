@@ -102,6 +102,14 @@ enum MyselfMdTestServer {
         return syntheticStatusTemplate
             .replacingOccurrences(of: "{USED}", with: String(used))
             .replacingOccurrences(of: "{AVAILABLE}", with: String(1_000_000_000 - used))
+            .replacingOccurrences(of: "{ORIGIN}", with: origin)
+    }
+
+    /// The server origin this build uses (production or the debug override), without a slash.
+    static var origin: String {
+        var value = MyselfMdService.baseURL.absoluteString
+        while value.hasSuffix("/") { value.removeLast() }
+        return value
     }
 
     private static let syntheticStatusTemplate = """
@@ -110,7 +118,7 @@ enum MyselfMdTestServer {
     "plan":{"tier":"included","source_app":"health_md","active":true},\
     "app_purchase":{"verified":true,"expires_at":null},\
     "storage":{"used_bytes":{USED},"quota_bytes":1000000000,"available_bytes":{AVAILABLE}},\
-    "backfill":{"earliest_date":null},"sharing":null,"open_url":"https://myself.md/cloud/apps"}
+    "backfill":{"earliest_date":null},"sharing":null,"open_url":"{ORIGIN}/cloud/apps"}
     """
 
     final class StubProtocol: URLProtocol {
@@ -141,7 +149,9 @@ enum MyselfMdTestServer {
             let scenario = TestMode.myselfMdScenario ?? "connected"
             switch (method, path) {
             case ("GET", let p) where p.hasSuffix("/.well-known/openid-configuration"):
-                return (200, #"{"authorization_endpoint":"https://myself.md/auth/realms/myselfmd/protocol/openid-connect/auth","token_endpoint":"https://myself.md/auth/realms/myselfmd/protocol/openid-connect/token"}"#)
+                // Same host as the server this build uses, so the sign-in stays on this stub.
+                return (200, #"{"authorization_endpoint":"{ORIGIN}/auth/realms/myselfmd/protocol/openid-connect/auth","token_endpoint":"{ORIGIN}/auth/realms/myselfmd/protocol/openid-connect/token"}"#
+                    .replacingOccurrences(of: "{ORIGIN}", with: origin))
             case ("POST", let p) where p.hasSuffix("/openid-connect/token"):
                 return (200, #"{"access_token":"synthetic-access-token","token_type":"Bearer","expires_in":600}"#)
             case ("POST", "/v1/connections") where scenario == "consent_required_connect":
@@ -173,7 +183,7 @@ enum MyselfMdTestServer {
         }
 
         private static func transportError(_ error: String, _ reason: String) -> String {
-            let fixURL = error == "consent_required" ? "https://myself.md/cloud/family" : "https://myself.md/cloud/apps"
+            let fixURL = error == "consent_required" ? "\(origin)/cloud/family" : "\(origin)/cloud/apps"
             return #"{"schema":"myselfmd.transport_error","schema_version":1,"error":"\#(error)","reason":"\#(reason)","fix_url":"\#(fixURL)"}"#
         }
 

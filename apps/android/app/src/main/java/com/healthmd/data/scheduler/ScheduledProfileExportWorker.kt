@@ -73,7 +73,7 @@ internal fun scheduledProfileHistoryTargetLabel(profile: ExportProfile): String 
             APIExportEndpoint.redactedDescription(profile.apiEndpointUrl.orEmpty())
         ExportTarget.AGENT_DATA_GATEWAY ->
             AgentDataGatewayEndpoint.redactedDescription(profile.agentDataGatewayUrl.orEmpty())
-        ExportTarget.MYSELF_MD -> "myself.md"
+        ExportTarget.MYSELF_MD -> "Health.md Cloud"
     }
 
 internal fun shouldRequireExistingProfileFolderJournal(

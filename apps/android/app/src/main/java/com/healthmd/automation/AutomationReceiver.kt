@@ -491,7 +491,7 @@ class AutomationReceiver : BroadcastReceiver() {
                     ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.redactedDescription(
                         profile?.agentDataGatewayUrl ?: settings.agentDataGatewayUrl,
                     )
-                    ExportTarget.MYSELF_MD -> "myself.md"
+                    ExportTarget.MYSELF_MD -> "Health.md Cloud"
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
