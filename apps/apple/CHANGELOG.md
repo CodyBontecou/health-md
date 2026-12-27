@@ -8,6 +8,11 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.90.2]
+
+### Changed
+- Family beta: these notes now say Health.md Cloud everywhere, including the earlier entries below.
+
 ## [4.90.1]
 
 ### Changed
@@ -18,10 +23,10 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 ## [4.90.0]
 
 ### Added
-- Family beta: you can choose myself.md as an automation destination. Connect to myself.md, and your automation sends each day there in a fixed records format.
+- Family beta: you can choose Health.md Cloud as an automation destination. Connect to Health.md Cloud, and your automation sends each day there in a fixed records format.
 - "Also send history from [date]" sends earlier days too, newest first.
 - Recent runs shows when sending stopped (storage full, signed out, or older than your history limit) and how to fix it.
-- Removing the destination stops sending. Data already on myself.md stays there.
+- Removing the destination stops sending. Data already on Health.md Cloud stays there.
 
 ## [4.1.2] - 2026-12-17
 
