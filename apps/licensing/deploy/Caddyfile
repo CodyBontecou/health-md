@@ -69,7 +69,7 @@
     }
     @pages {
         method GET
-        path / /clinic/ /clinic/index.html /clinic/app.js /clinic/styles.css /clinic/vendor/toqr.mjs /clinic/data-types.json /clinic/c/* /healthz /readyz
+        path / /clinic/ /clinic/index.html /clinic/app.js /clinic/styles.css /clinic/vendor/toqr.mjs /clinic/data-types.json /clinic/fonts/atkinson-next.woff2 /clinic/fonts/atkinson-next-ext.woff2 /clinic/fonts/OFL.txt /clinic/c/* /healthz /readyz
     }
     @admin {
         method POST
