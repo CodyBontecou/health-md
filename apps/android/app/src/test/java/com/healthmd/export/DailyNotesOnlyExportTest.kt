@@ -2,18 +2,29 @@ package com.healthmd.export
 
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.ExportOrchestrator
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.data.export.RawSnapshotService
 import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.data.storage.FileExportManager
+import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DailyNoteInjectionSettings
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.IndividualTrackingSettings
+import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Test
@@ -29,20 +40,9 @@ class DailyNotesOnlyExportTest {
     )
 
     private fun repository(): ExportRepositoryImpl {
-        val manager = mockk<FileExportManager>(relaxed = true)
-        every { manager.readFileAtRelativePath(any(), any()) } returns null
-        every { manager.writeFileAtRelativePath(any(), any(), any(), any()) } answers {
-            written += secondArg<String>(); true
-        }
-        every { manager.writeFile(any(), any(), any(), any(), any(), any()) } answers {
-            written += "aggregate"; true
-        }
-        every { manager.writeStreamedFile(any(), any(), any(), any(), any(), any()) } answers {
-            written += "aggregate"; true
-        }
         val settingsRepository = mockk<SettingsRepository>()
         coEvery { settingsRepository.getExportFolderUri() } returns folderUri
-        return ExportRepositoryImpl(manager, MarkdownExporter(), JsonExporter(), CsvExporter(),
+        return ExportRepositoryImpl(recordingFolder(written), MarkdownExporter(), JsonExporter(), CsvExporter(),
             ObsidianBasesExporter(), settingsRepository)
     }
 
@@ -62,8 +62,56 @@ class DailyNotesOnlyExportTest {
     @Test
     fun export_turningModeOffRestoresAggregateFormats() = runTest {
         assertThat(repository().exportHealthData(ExportFixtures.fullDay, settings(false))).isTrue()
-        assertThat(written).contains("Daily/2026-03-15.md")
-        assertThat(written.size).isGreaterThan(1)
+        assertThat(written).containsExactly("aggregate", "aggregate", "Daily/2026-03-15.md")
+    }
+
+    @Test
+    fun export_withModeOnWritesNoIndividualEntriesOrSidecars() = runTest {
+        val tracked = settings(true).copy(individualTracking = ENTRIES)
+        assertThat(repository().exportHealthData(ExportFixtures.fullDay, tracked)).isTrue()
+        assertThat(written).containsExactly("Daily/2026-03-15.md")
+        assertThat(repository().previewHealthData(ExportFixtures.fullDay, tracked).files).isEmpty()
+
+        // The same saved entries come back with the mode off.
+        written.clear()
+        val off = tracked.copy(dailyNoteInjection = tracked.dailyNoteInjection.copy(dailyNotesOnly = false))
+        assertThat(repository().exportHealthData(ExportFixtures.fullDay, off)).isTrue()
+        assertThat(written - setOf("aggregate", "Daily/2026-03-15.md")).isNotEmpty()
+    }
+
+    @Test
+    fun orchestrator_withModeOnWritesNoNativeDetailSnapshots() = runTest {
+        val rawDates = mutableListOf<LocalDate>()
+        val raw = mockk<RawSnapshotService>()
+        coEvery { raw.exportRange(any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            rawDates += firstArg<LocalDate>()
+            ExportResult(1, 1, artifactCount = 1)
+        }
+        val day = ExportFixtures.fullDay.date
+        val health = FakeHealthRepository().apply { putData(ExportFixtures.fullDay) }
+        val orchestrator = ExportOrchestrator(health, repository(), raw)
+        val on = settings(true).let { it.copy(
+            metricSelection = it.metricSelection.copy(nativeDetailMetricIds = setOf("steps")),
+            executionSleepCaptureContext = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.NIGHT_BEGINS),
+            executionSleepCaptureAuthorityIsFrozen = true,
+        ) }
+
+        assertThat(orchestrator.exportDates(listOf(day), on).successCount).isEqualTo(1)
+        assertThat(rawDates).isEmpty()
+        assertThat(written).containsExactly("Daily/2026-03-15.md")
+
+        val off = on.copy(dailyNoteInjection = on.dailyNoteInjection.copy(dailyNotesOnly = false))
+        assertThat(orchestrator.exportDates(listOf(day), off).successCount).isEqualTo(1)
+        assertThat(rawDates).containsExactly(day)
+    }
+
+    @Test
+    fun preview_forDriveShowsTheFailureInsteadOfANote() = runTest {
+        val health = FakeHealthRepository().apply { putData(ExportFixtures.fullDay) }
+        val preview = ExportOrchestrator(health, repository())
+            .previewDates(listOf(ExportFixtures.fullDay.date), settings(true).copy(exportTarget = ExportTarget.GOOGLE_DRIVE))
+        assertThat(preview.totalFileCount).isEqualTo(0)
+        assertThat(preview.days.single().failureReason).isEqualTo(ExportFailureReason.UNKNOWN)
     }
 
     @Test
@@ -76,9 +124,28 @@ class DailyNotesOnlyExportTest {
 
     @Test
     fun modeRequiresInjectionAndRoundTripsThroughJson() {
-        assertThat(DailyNoteInjectionSettings(enabled = false, dailyNotesOnly = true).dailyNotesOnlyModeEnabled).isFalse()
+        assertThat(settings(true).outputPlan.dailyNotesOnly).isTrue()
+        assertThat(settings(true).copy(dailyNoteInjection = DailyNoteInjectionSettings(enabled = false, dailyNotesOnly = true))
+            .outputPlan.dailyNotesOnly).isFalse()
         val on = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true)
         assertThat(Json.decodeFromString<DailyNoteInjectionSettings>(Json.encodeToString(DailyNoteInjectionSettings.serializer(), on))).isEqualTo(on)
         assertThat(Json.decodeFromString<DailyNoteInjectionSettings>("{}").dailyNotesOnly).isFalse()
     }
+}
+
+/** Individual entries on for metrics the full-day fixture has. */
+internal val ENTRIES = IndividualTrackingSettings(globalEnabled = true, enabledMetrics = setOf("workouts", "sleep_total"))
+
+/** An empty export folder that records the path of every file written to it. */
+internal fun recordingFolder(written: MutableList<String>): FileExportManager {
+    val manager = mockk<FileExportManager>(relaxed = true)
+    every { manager.readFileAtRelativePath(any(), any()) } returns null
+    every { manager.fileExistsAtRelativePath(any(), any()) } returns false
+    every { manager.inspectDurableFile(any(), any()) } returns FileExportManager.DurableFileInspection.Missing
+    every { manager.bindDurableFile(any(), any(), any(), any(), any()) } returns FileExportManager.DurableBoundFile("note")
+    every { manager.overwriteDurableBoundFile(any(), any(), any(), any()) } answers { written += secondArg<String>(); true }
+    every { manager.writeFileAtRelativePath(any(), any(), any(), any()) } answers { written += secondArg<String>(); true }
+    every { manager.writeFile(any(), any(), any(), any(), any(), any()) } answers { written += "aggregate"; true }
+    every { manager.writeStreamedFile(any(), any(), any(), any(), any(), any()) } answers { written += "aggregate"; true }
+    return manager
 }

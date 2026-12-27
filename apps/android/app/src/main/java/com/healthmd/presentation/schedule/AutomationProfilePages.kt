@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.R
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.presentation.export.ExportTypeChoice
@@ -849,7 +850,9 @@ internal fun ProfileOutputPage(
             }
 
             val yesterday = LocalDate.now().minusDays(1)
-            val paths = ExportFormat.entries.filter { it in preview.settings.exportFormats }
+            val plan = preview.settings.outputPlan
+            val paths = if (plan.dailyNotesOnly) listOf(preview.settings.dailyNoteInjection.resolvedPath(yesterday))
+            else ExportFormat.entries.filter { it in plan.aggregateFormats }
                 .map { preview.settings.aggregateRelativePath(yesterday, it) }
             if (draft.target == ExportTarget.DEVICE_FOLDER && paths.isNotEmpty()) {
                 SettingsGroupHeading(stringResource(R.string.output_writes_to))

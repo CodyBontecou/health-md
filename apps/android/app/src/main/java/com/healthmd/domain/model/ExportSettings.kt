@@ -147,7 +147,7 @@ data class ExportSettings(
     val dataTypes: DataTypeSelection = DataTypeSelection(),
     /**
      * Legacy single-format preference kept for backwards compatibility with previously saved
-     * settings. New export code should read [selectedExportFormats].
+     * settings. New export code should read [outputPlan].
      */
     val exportFormat: ExportFormat = ExportFormat.MARKDOWN,
     /**
@@ -224,16 +224,9 @@ data class ExportSettings(
     @Transient
     val executionProviderCaptureAuthorityIsFrozen: Boolean = false,
 ) {
+    /** The saved choice, for editing. Export paths read [outputPlan], which applies Daily notes only. */
     val selectedExportFormats: Set<ExportFormat>
         get() = exportFormats
-
-    /** True when only the daily-note injection is written (no aggregate files, entries or sidecars). */
-    val dailyNotesOnlyModeEnabled: Boolean
-        get() = exportMode != ExportMode.RAW_SNAPSHOT && dailyNoteInjection.dailyNotesOnlyModeEnabled
-
-    /** Files written per exported day for history counts: one daily note in Daily notes only mode. */
-    val estimatedFilesPerDay: Int
-        get() = if (dailyNotesOnlyModeEnabled) 1 else selectedExportFormats.size
 
     fun normalized(): ExportSettings = copy(rawSnapshot = rawSnapshot.normalized())
 
@@ -281,7 +274,8 @@ data class ExportSettings(
      * tracking needs internally. Tracking-only detail is never written to compatibility files.
      */
     fun captureDetailSelection(): ExportDetailSelection =
-        exportDetailSelection() union individualTracking.requiredDetailSelection()
+        if (outputPlan.individualEntries) exportDetailSelection() union individualTracking.requiredDetailSelection()
+        else exportDetailSelection()
 
     fun shouldFetchGranularData(): Boolean = captureDetailSelection().any
 

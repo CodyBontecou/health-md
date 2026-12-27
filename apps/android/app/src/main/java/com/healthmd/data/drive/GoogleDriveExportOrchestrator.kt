@@ -14,6 +14,7 @@ import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.exportengine.sha256Hex
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.unsupportedOutputResult
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.domain.repository.RestorableHealthRepository
 import com.healthmd.domain.model.AndroidCaptureContext
@@ -75,16 +76,7 @@ class GoogleDriveExportOrchestrator @Inject constructor(
     ): ExportResult {
         val normalized = dates.distinct().sorted()
         if (normalized.isEmpty()) return ExportResult(0, 0, target = ExportTarget.GOOGLE_DRIVE)
-        // Daily notes only injects into existing vault notes; Drive has none, so fail before capture
-        // rather than silently writing aggregate files.
-        if (settings.dailyNotesOnlyModeEnabled) {
-            return ExportResult(
-                0,
-                normalized.size,
-                normalized.map { FailedDateDetail(it, ExportFailureReason.UNKNOWN) },
-                target = ExportTarget.GOOGLE_DRIVE,
-            )
-        }
+        settings.unsupportedOutputResult(ExportTarget.GOOGLE_DRIVE, normalized)?.let { return it }
         var frozenSettingsSnapshotJson = settingsSnapshotJson ?: kotlinx.serialization.json.Json.encodeToString(
             ExportSettings.serializer(),
             settings,

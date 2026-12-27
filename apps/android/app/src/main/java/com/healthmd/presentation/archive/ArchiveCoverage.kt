@@ -8,6 +8,7 @@ import com.healthmd.domain.model.ExportHistoryEntry
 import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportProfileRules
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.ScheduleCadenceUnit
 import com.healthmd.domain.model.ScheduleDateWindow
 import com.healthmd.rawexport.ExportMode
@@ -303,7 +304,8 @@ object ArchiveCoverage {
      */
     fun relativeFilePath(settings: ExportSettings, date: LocalDate): String? {
         if (settings.exportMode == ExportMode.RAW_SNAPSHOT) return null
-        val formats = settings.selectedExportFormats
+        if (settings.outputPlan.dailyNotesOnly) return settings.dailyNoteInjection.resolvedPath(date)
+        val formats = settings.outputPlan.aggregateFormats
         val format = ExportFormat.entries.firstOrNull { it in formats } ?: return null
         return settings.aggregateRelativePath(date, format)
     }

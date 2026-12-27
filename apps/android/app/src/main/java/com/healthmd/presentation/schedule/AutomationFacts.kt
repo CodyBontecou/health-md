@@ -8,6 +8,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterKeyConflict
 import com.healthmd.domain.model.MetricFieldChoice
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.writtenMetricFrontmatterKeys
 import com.healthmd.domain.model.frontmatterFieldCounts
 import com.healthmd.domain.model.withPlacementFieldsDisabled
@@ -74,7 +75,7 @@ object AutomationFacts {
     }
 
     /** A profile can be saved only with an output format (as the profile editor requires). */
-    fun hasOutput(settings: ExportSettings): Boolean = settings.exportFormats.isNotEmpty() || settings.dailyNotesOnlyModeEnabled
+    fun hasOutput(settings: ExportSettings): Boolean = settings.outputPlan.hasOutput
 }
 
 enum class AutomationScheduleKind { OFF, PAUSED, DAILY, WEEKLY, CUSTOM }

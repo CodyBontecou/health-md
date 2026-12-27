@@ -157,7 +157,7 @@ data class ExportUiState(
             selectedHealthProviderId in RAW_SNAPSHOT_PROVIDER_IDS
 
     val hasSelectedFormat: Boolean
-        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || exportFormats.isNotEmpty() || settings.dailyNotesOnlyModeEnabled
+        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || exportFormats.isNotEmpty() || settings.outputPlan.dailyNotesOnly
 
     val rawSelectionReady: Boolean
         get() = settings.exportMode != ExportMode.RAW_SNAPSHOT ||
@@ -988,7 +988,7 @@ class ExportViewModel @Inject constructor(
 
     private fun rejectConflictingFrontmatter(settings: ExportSettings): Boolean {
         val usesFrontmatter = settings.dailyNoteInjection.enabled ||
-            settings.exportFormats.any { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }
+            settings.outputPlan.aggregateFormats.any { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }
         val conflicts = settings.formatCustomization.frontmatterConfig.keyConflicts(settings.metricSelection.enabledMetrics)
         val conflict = settings.exportMode == ExportMode.COMPATIBILITY && usesFrontmatter && conflicts.isNotEmpty()
         if (conflict) _uiState.update {
@@ -1069,7 +1069,7 @@ class ExportViewModel @Inject constructor(
     }
 
     private fun estimatedFileCount(successCount: Int, settings: ExportSettings): Int =
-        successCount * settings.estimatedFilesPerDay
+        successCount * settings.outputPlan.estimatedFilesPerDay
 
     private fun ExportResult.withoutProducerDiagnostics(): ExportResult = copy(
         failedDateDetails = failedDateDetails.map { it.copy(errorDetails = null) },

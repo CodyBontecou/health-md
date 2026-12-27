@@ -287,6 +287,7 @@ class ExportOrchestrator(
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
     ): ExportPreview {
         val normalizedDates = dates.distinct().sortedDescending()
+        settings.unsupportedOutputPreview(settings.exportTarget, normalizedDates)?.let { return it }
         val previewCandidates = normalizedDates.take(MAX_PREVIEW_FETCH_ATTEMPTS)
         val days = mutableListOf<ExportPreviewDay>()
         var attemptedDateCount = 0

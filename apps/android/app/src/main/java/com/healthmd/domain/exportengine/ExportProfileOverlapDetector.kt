@@ -4,6 +4,7 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.outputPlan
 import java.time.LocalDate
 
 /**
@@ -49,8 +50,8 @@ object ExportProfileOverlapDetector {
     ): List<String> {
         val subject = identities.firstOrNull { it.profileId == profileId } ?: return emptyList()
         val subjectRoot = subject.destinationRootKey ?: return emptyList()
-        val subjectNotesOnly = subject.settings.dailyNotesOnlyModeEnabled
-        if (subject.settings.selectedExportFormats.isEmpty() && !subjectNotesOnly) return emptyList()
+        val subjectNotesOnly = subject.settings.outputPlan.dailyNotesOnly
+        if (!subject.settings.outputPlan.hasOutput) return emptyList()
 
         return identities.asSequence()
             .filter { it.profileId != profileId }
@@ -58,8 +59,8 @@ object ExportProfileOverlapDetector {
             .mapNotNull { other ->
                 val otherRoot = other.destinationRootKey ?: return@mapNotNull null
                 if (normalizedRoot(otherRoot) != normalizedRoot(subjectRoot)) return@mapNotNull null
-                val otherNotesOnly = other.settings.dailyNotesOnlyModeEnabled
-                if (other.settings.selectedExportFormats.isEmpty() && !otherNotesOnly) return@mapNotNull null
+                val otherNotesOnly = other.settings.outputPlan.dailyNotesOnly
+                if (!other.settings.outputPlan.hasOutput) return@mapNotNull null
                 // Daily notes only profiles write just the daily note; compare it with whatever
                 // the other profile writes at that path (its own daily note or a Markdown aggregate).
                 if (subjectNotesOnly || otherNotesOnly) {
@@ -67,10 +68,10 @@ object ExportProfileOverlapDetector {
                     val otherPaths = outputPaths(other.settings)
                     return@mapNotNull if (subjectPaths.any { it in otherPaths }) other.name else null
                 }
-                val sharedFormats = subject.settings.selectedExportFormats intersect
-                    other.settings.selectedExportFormats
+                val sharedFormats = subject.settings.outputPlan.aggregateFormats intersect
+                    other.settings.outputPlan.aggregateFormats
                 if (sharedFormats.isEmpty()) return@mapNotNull null
-                val subjectPaths = renderedRelativePaths(subject.settings, subject.settings.selectedExportFormats)
+                val subjectPaths = renderedRelativePaths(subject.settings, subject.settings.outputPlan.aggregateFormats)
                 val otherPaths = renderedRelativePaths(
                     settings = other.settings,
                     formats = sharedFormats,
@@ -167,8 +168,7 @@ object ExportProfileOverlapDetector {
 
     /** Every relative path a run writes, honoring Daily notes only (daily note only, no aggregates). */
     private fun outputPaths(settings: ExportSettings): Set<String> {
-        val aggregates = if (settings.dailyNotesOnlyModeEnabled) emptySet()
-        else renderedRelativePaths(settings, settings.selectedExportFormats)
+        val aggregates = renderedRelativePaths(settings, settings.outputPlan.aggregateFormats)
         val notes = if (settings.dailyNoteInjection.enabled) {
             SAMPLE_DATES.map { settings.dailyNoteInjection.resolvedPath(it) }.toSet()
         } else emptySet()

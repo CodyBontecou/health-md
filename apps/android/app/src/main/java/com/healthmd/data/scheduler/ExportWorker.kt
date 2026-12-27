@@ -14,6 +14,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.HealthMdApplication
 import com.healthmd.diagnostics.Diagnostics
 import com.healthmd.diagnostics.diagnosticOutcome
@@ -1017,7 +1018,7 @@ class ExportWorker @AssistedInject constructor(
             ExportTarget.DEVICE_FOLDER -> when {
                 settings.exportMode == ExportMode.RAW_SNAPSHOT -> result.artifactCount
                 result.usesDurableFolderJournal -> result.artifactCount
-                else -> result.successCount * settings.estimatedFilesPerDay
+                else -> result.successCount * settings.outputPlan.estimatedFilesPerDay
             }
             ExportTarget.GOOGLE_DRIVE -> result.artifactCount
             ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0
