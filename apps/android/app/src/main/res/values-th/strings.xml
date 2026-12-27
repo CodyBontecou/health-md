@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">ปิดใช้งาน</string>
     <string name="section_individual_tracking">การติดตามรายการแต่ละรายการ</string>
     <string name="granular_data_title">รวมข้อมูลอนุกรมเวลาแบบละเอียด</string>
+    <string name="automation_summary_access_group">การเข้าถึงของระบบอัตโนมัติ</string>
+    <string name="automation_summary_access_title">อนุญาตให้ระบบอัตโนมัติอ่านสรุปสุขภาพ</string>
+    <string name="automation_summary_access_description">ให้ Tasker, adb หรือแอปใดก็ตามที่ส่งข้อความถึง Health.md ได้ อ่านจำนวนก้าว การนอน และอัตราการเต้นของหัวใจของวันหนึ่งๆ ปิดไว้โดยค่าเริ่มต้น และไม่มีการเขียนข้อมูลลงไฟล์</string>
     <string name="granular_data_description">เพิ่มตัวอย่างที่มีการประทับเวลา เช่น อัตราการเต้นของหัวใจและระยะการนอนหลับ ในการส่งออกแบบเข้ากันได้ หากต้องการสำเนาที่สมบูรณ์ตาม API ให้ใช้ Raw API Snapshot</string>
     <string name="detail_overrides_title">รายละเอียดตามหมวดหมู่</string>
     <string name="detail_overrides_description">ปรับแทนค่าเริ่มต้นสำหรับแต่ละหมวดหมู่ สรุปจะเก็บเฉพาะยอดรวมรายวัน และสรุปรายวันจะไม่เปลี่ยนแปลง</string>

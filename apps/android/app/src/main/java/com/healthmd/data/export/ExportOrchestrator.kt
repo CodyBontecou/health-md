@@ -428,6 +428,13 @@ class ExportOrchestrator(
             return dates
         }
 
+        /** The reason an export would record for a failed health read. */
+        internal fun classifyReadFailure(e: Exception): ExportFailureReason = when {
+            e is SecurityException -> classifySecurityException(e)
+            e.isHealthConnectRateLimit() || e.isLikelyHealthConnectRateLimit() -> ExportFailureReason.RATE_LIMITED
+            else -> classifyException(e)
+        }
+
         private fun classifySecurityException(e: SecurityException): ExportFailureReason {
             val message = e.message.orEmpty()
             return when {
