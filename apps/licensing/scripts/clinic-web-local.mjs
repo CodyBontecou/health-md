@@ -42,11 +42,11 @@ if (!empty) {
   service.setup(clinic.adminToken, { usualRequest: USUAL, policy: { refreshRequests: true, ...(clinicServer ? { api: `http://127.0.0.1:${serverPort}/healthmd/` } : {}) },
     ...(clinicServer ? { recordURL: 'https://records.clinic.example/patients/{recordID}' } : {}) });
   const at = (ms, fn) => { service.now = () => ms; try { return fn(); } finally { service.now = () => real(); } };
-  const keyHash = code => createHash('sha256').update(createHash('sha256').update(`healthmd-clinic-request-v1\n${code}`).digest('base64url')).digest('hex');
+  const keyHash = (code, use) => createHash('sha256').update(createHash('sha256').update(`healthmd-clinic-${use}-v1\n${code}`).digest('base64url')).digest('hex');
   // `person`: [name, born, record ID], or none for a phone nobody matched to a record yet.
   const invite = (ago, person, request = USUAL) => {
     const inv = at(real() - ago, () => service.createInvitation(clinic.adminToken, clinicServer ? {} : { request }));
-    if (person && clinicServer) clinicServer.save(inv.handle, { name: person[0], birthDate: person[1], recordID: person[2], request, requestKeyHash: keyHash(inv.invitationCode) });
+    if (person && clinicServer) clinicServer.save(inv.handle, { name: person[0], birthDate: person[1], recordID: person[2], request, requestKeyHash: keyHash(inv.invitationCode, 'request'), uploadKeyHash: keyHash(inv.invitationCode, 'upload') });
     return inv;
   };
   const join = (ago, seenAgo, person, { request = USUAL, sends, sendAt = request.sendAt, platform = 'ios', next } = {}) => {

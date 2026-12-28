@@ -898,8 +898,8 @@
         },
         {
           "path": "packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json",
-          "sha256": "5ec4d648d6be23e1f6f9b19eaa63dddcb9bcd3440722b9c4dc1b51a3a939536d",
-          "provenance": "Deterministic revision-3 consent digests of synthetic policy content and request keys of made-up invitation codes (generate-policy-digest-fixtures.mjs); no patient data.",
+          "sha256": "c8228249fbf0a31ad43da9be3cd744c8cd558da840f291c81cfab6ca3c994f3b",
+          "provenance": "Deterministic revision-3 consent digests of synthetic policy content, and request and upload keys of made-up invitation codes (generate-policy-digest-fixtures.mjs); no patient data.",
           "mirrors": []
         },
         {
