@@ -9,7 +9,7 @@ const repositoryRoot = resolve(root, "../..");
 const findings = [];
 const categories = new Set();
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const runtimePrefixes = ["apps/practice/src/", "apps/practice/static/", "apps/practice/dist/"];
+const runtimePrefixes = ["apps/practice/src/", "apps/practice/static/", "apps/practice/demo/", "apps/practice/dist/"];
 const testPrefixes = ["apps/practice/test/", "apps/practice/e2e/"];
 const approvedRuntimeHosts = new Set(["practice.invalid", "example.invalid", "localhost", "127.0.0.1"]);
 const approvedTestHosts = new Set([...approvedRuntimeHosts, "practice.synthetic.invalid", "remote.invalid", "invalid.example", "other.invalid"]);
@@ -28,12 +28,21 @@ function dependencyMetadata(display) { return display === "apps/practice/package
 function approvedUrl(display, url) {
   if (!/^https?:$/.test(url.protocol)) return false;
   const builtNamespace = display.startsWith("apps/practice/dist/") && ["react.dev", "www.w3.org"].includes(url.hostname);
-  if (builtNamespace || approvedRuntimeHosts.has(url.hostname)) return true;
+  const demoSvgNamespace = display === "apps/practice/demo/chart.js" && url.hostname === "www.w3.org";
+  const demoFontLicense = display === "apps/practice/demo/fonts/OFL.txt";
+  // The demo may link to Health.md's own public site, its two store pages and its page for booking a call, and nowhere else.
+  const demoSiteLink = display === "apps/practice/demo/app.js" && url.protocol === "https:" && (url.host === "healthmd.app" || ["apps.apple.com/us/app/health-md/id6757763969", "play.google.com/store/apps/details?id=com.healthmd.android", "cal.com/healthmd/practice"].includes(`${url.host}${url.pathname}${url.search}`));
+  // Link previews need the picture's full address.
+  const demoShareLink = display === "apps/practice/demo/index.html" && url.protocol === "https:" && ["practice-demo.healthmd.app/", "practice-demo.healthmd.app/brand/share.png"].includes(`${url.host}${url.pathname}${url.search}`);
+  const storeBadgeNamespace = display === "apps/practice/demo/brand/app-store.svg" && url.hostname === "www.w3.org";
+  if (demoShareLink || storeBadgeNamespace || demoSiteLink || builtNamespace || demoSvgNamespace || demoFontLicense || approvedRuntimeHosts.has(url.hostname)) return true;
   if (display === "docs/product/practice/pilot-ehr-vendor-discovery-aid.md" && approvedDiscoveryReferenceHosts.has(url.hostname)) return true;
   if (approvedMobileBuildWiringHosts.get(display)?.has(url.hostname)) return true;
   return isTest(display) && approvedTestHosts.has(url.hostname);
 }
-function scan(display, contents) {
+function scan(display, text) {
+  // Health.md's published support address is the one contact the demo may show.
+  const contents = display === "apps/practice/demo/app.js" ? text.replace(["const EMAIL = \"support", "healthmd.app\";"].join("@"), "") : text;
   if (!dependencyMetadata(display)) {
     for (const match of contents.matchAll(/https?:\/\/[^\s"'`<>)}\]]+/gi)) {
       const candidate = match[0].split("${", 1)[0];
@@ -84,15 +93,15 @@ for (const entry of entries) {
     continue;
   }
   scan(entry.display, contents);
-  if (entry.display.startsWith("apps/practice/src/") || entry.display.startsWith("apps/practice/static/")) runtimeText.push(contents);
+  if (entry.display.startsWith("apps/practice/src/") || entry.display.startsWith("apps/practice/static/") || entry.display.startsWith("apps/practice/demo/")) runtimeText.push(contents);
   const name = basename(entry.display);
   if ((/^\.dev\.vars(?:\..+)?$/.test(name) || /^\.env(?:\..+)?$/.test(name)) && name !== ".env.example") report("secret", entry.display, "local secret/config file");
   if (/^wrangler\..+\.toml$/.test(name)) report("deployment", entry.display, "alternate deployment configuration");
 }
 
 const source = runtimeText.join("\n");
-if (/localStorage|sessionStorage|indexedDB|serviceWorker/.test(source)) report("persistence", "apps/practice/src/static", "browser persistence API");
-if (/console\.(?:log|debug|info|warn|error)/.test(source)) report("logging", "apps/practice/src/static", "browser logging call");
+if (/localStorage|sessionStorage|indexedDB|serviceWorker/.test(source)) report("persistence", "apps/practice/src/static/demo", "browser persistence API");
+if (/console\.(?:log|debug|info|warn|error)/.test(source)) report("logging", "apps/practice/src/static/demo", "browser logging call");
 
 const workflowDirectory = resolve(repositoryRoot, ".github/workflows");
 for (const entry of await readdir(workflowDirectory, { withFileTypes: true })) {
@@ -108,11 +117,19 @@ if (!/^workers_dev\s*=\s*false$/m.test(wrangler) || /^routes?\s*=/m.test(wrangle
 const sections = [...wrangler.matchAll(/^\[([^\]]+)\]$/gm)].map(match => match[1]);
 if (sections.some(section => !["assets", "vars"].includes(section))) report("deployment", "apps/practice/wrangler.toml", `unsupported binding/config section ${sections.join(", ")}`);
 if (!/^PRACTICE_RUNTIME_MODE\s*=\s*"synthetic"$/m.test(wrangler)) report("deployment", "apps/practice/wrangler.toml", "exact synthetic mode required");
+// The fictional sales demo may be public, but only as static files: no code, binding, variable or secret.
+const demoSite = (await readFile(resolve(root, "demo-site/wrangler.toml"), "utf8")).split("\n").filter(line => line.trim() && !line.startsWith("#"));
+const allowedDemoSite = [
+  'name = "health-md-practice-demo"', /^compatibility_date = "\d{4}-\d{2}-\d{2}"$/, "workers_dev = false", "preview_urls = false",
+  'routes = [{ pattern = "practice-demo.healthmd.app", custom_domain = true }]', "[assets]", 'directory = "../demo"',
+];
+if (demoSite.length !== allowedDemoSite.length || demoSite.some((line, index) => { const allowed = allowedDemoSite[index]; return typeof allowed === "string" ? line !== allowed : !allowed.test(line); })) report("deployment", "apps/practice/demo-site/wrangler.toml", "the demo host may only serve the static files in demo/");
+if (entries.some(entry => entry.display.startsWith("apps/practice/demo-site/") && entry.display !== "apps/practice/demo-site/wrangler.toml")) report("deployment", "apps/practice/demo-site", "unexpected file beside the demo host config");
 const envExample = await readFile(resolve(root, ".env.example"), "utf8");
 if (envExample.trim() !== "# Local development accepts this exact non-secret value only.\n# Any missing, unknown, or production-like value fails closed.\nPRACTICE_RUNTIME_MODE=synthetic") report("deployment", "apps/practice/.env.example", "unexpected configuration");
 const catalog = await readFile(resolve(root, "src/synthetic/catalog.ts"), "utf8");
 for (const marker of ["Fictional Practice A", "(fictional)", "productionEnabled: false", 'mode: "synthetic"']) if (!catalog.includes(marker)) report("fictional", "apps/practice/src/synthetic/catalog.ts", `missing ${marker}`);
-const requiredPrefixes = ["apps/practice/src/", "apps/practice/test/", "apps/practice/e2e/", "apps/practice/docs/", "apps/practice/scripts/", "apps/practice/qualification/v1/", "docs/product/practice/"];
+const requiredPrefixes = ["apps/practice/src/", "apps/practice/demo/", "apps/practice/test/", "apps/practice/e2e/", "apps/practice/docs/", "apps/practice/scripts/", "apps/practice/qualification/v1/", "docs/product/practice/"];
 for (const prefix of requiredPrefixes) if (!entries.some(entry => entry.display.startsWith(prefix))) report("coverage", prefix, "required synthetic boundary root was not scanned");
 
 if (findings.length) throw new Error(`Synthetic boundary check failed:\n${findings.join("\n")}`);

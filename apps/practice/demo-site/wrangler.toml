@@ -1,0 +1,11 @@
+# Public hosting for the fictional sales demo only (owner decision, 2026-12-27): the static files in ../demo.
+# No code runs here and nothing is stored. scripts/check-synthetic-only.mjs fails if this file gains anything else.
+# The portal in ../src keeps its own config and is never deployed.
+name = "health-md-practice-demo"
+compatibility_date = "2026-08-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "practice-demo.healthmd.app", custom_domain = true }]
+
+[assets]
+directory = "../demo"
