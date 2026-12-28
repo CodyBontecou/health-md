@@ -3,6 +3,12 @@ package com.healthmd.data.scheduler
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.google.common.truth.Truth.assertThat
+import com.healthmd.data.export.CsvExporter
+import com.healthmd.data.export.ExportOrchestrator
+import com.healthmd.data.export.JsonExporter
+import com.healthmd.data.export.MarkdownExporter
+import com.healthmd.data.export.ObsidianBasesExporter
+import com.healthmd.data.storage.ExportRepositoryImpl
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
@@ -10,6 +16,7 @@ import com.healthmd.domain.model.*
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.RestorableHealthRepository
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.export.recordingFolder
 import io.mockk.coEvery
 import io.mockk.mockk
 import java.time.Instant
@@ -95,6 +102,50 @@ class ScheduledProfileMorningAdmissionTest {
         assertThat(restoredNight.executionEnginePin?.profile).isNotEqualTo(com.healthmd.domain.exportengine.AndroidExportProfile.android_sleep_v6)
         assertThat(firstSettings.executionSleepCaptureContext?.sleepDayAttribution).isEqualTo(SleepDayAttribution.MORNING_ENDS)
         assertThat(acceptances).isEqualTo(2)
+    }
+
+    @Test fun dailyNotesOnlyWithNoFormatsRunsAndWritesOnlyTheDailyNote() = runTest {
+        val notesOnly = live.copy(exportFormats = emptySet(), dataTypes = DataTypeSelection(),
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true))
+        fun profile(json: String) = definition().copy(target = ExportTarget.DEVICE_FOLDER, apiEndpointUrl = null,
+            settingsSnapshotJson = json)
+        val saved = profile(factory.captureFromCurrent(notesOnly, ExportTarget.DEVICE_FOLDER))
+        val occurrence = requireNotNull(factory.captureForNewOccurrence(saved, live, zone, source))
+        val run = requireNotNull(factory.restoreForRun(occurrence, live, 1))
+        assertThat(run.outputPlan.dailyNotesOnly).isTrue()
+        assertThat(run.executionEnginePin?.profile).isEqualTo(com.healthmd.domain.exportengine.AndroidExportProfile.android_sleep_v6)
+
+        val day = LocalDate.of(2026, 7, 1)
+        val health = object : HealthRepository by mockk(relaxed = true), RestorableHealthRepository {
+            override suspend fun captureProviderAuthority() = source.captureProviderAuthority()
+            override suspend fun restoreProviderAuthority(authority: HealthProviderCaptureAuthority): HealthRepository = this
+            override suspend fun hasPermissions() = true
+            override fun isBeforeFirstUnlock() = false
+            override suspend fun fetchHealthDataRange(dates: List<LocalDate>, dataTypes: DataTypeSelection,
+                includeGranularData: Boolean, zoneId: ZoneId, pinnedCalendarDays: Boolean,
+                sleepDayAttributionOverride: SleepDayAttributionOverride, detail: ExportDetailSelection) =
+                dates.map { HealthData(it, activity = ActivityData(steps = 42)) }
+        }
+        val written = mutableListOf<String>()
+        coEvery { settingsRepository.getExportFolderUri() } returns "content://synthetic-tree"
+        val exports = ExportRepositoryImpl(recordingFolder(written), MarkdownExporter(), JsonExporter(), CsvExporter(),
+            ObsidianBasesExporter(), settingsRepository)
+        val result = ExportOrchestrator(health, exports).exportDates(listOf(day), run)
+        assertThat(result.failedDateDetails).isEmpty()
+        assertThat(result.successCount).isEqualTo(1)
+        assertThat(written).containsExactly("Daily/2026-07-01.md")
+
+        // With the mode off, no formats is still rejected.
+        val off = notesOnly.copy(dailyNoteInjection = notesOnly.dailyNoteInjection.copy(dailyNotesOnly = false))
+        assertThat(runCatching { factory.captureFromCurrent(off, ExportTarget.DEVICE_FOLDER) }.isFailure).isTrue()
+
+        // Saved formats survive the snapshot untouched and apply again once the mode is off.
+        val withFormats = factory.captureFromCurrent(notesOnly.copy(exportFormats = setOf(ExportFormat.JSON, ExportFormat.CSV)),
+            ExportTarget.DEVICE_FOLDER)
+        val restored = requireNotNull(factory.applyForActivation(profile(withFormats), live))
+        assertThat(restored.outputPlan.aggregateFormats).isEmpty()
+        assertThat(restored.copy(dailyNoteInjection = restored.dailyNoteInjection.copy(dailyNotesOnly = false))
+            .outputPlan.aggregateFormats).containsExactly(ExportFormat.JSON, ExportFormat.CSV)
     }
 
     @Test fun acceptedRefreshReopensWithExactScopeAndCannotBeReplacedAfterDiscard() = runTest {

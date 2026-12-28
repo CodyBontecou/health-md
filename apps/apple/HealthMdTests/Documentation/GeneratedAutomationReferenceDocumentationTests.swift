@@ -203,6 +203,7 @@ final class GeneratedAutomationReferenceDocumentationTests: XCTestCase {
                 method: "POST",
                 path: "/v1/exports",
                 headers: [
+                    "host": "127.0.0.1:17645",
                     "content-length": String(body.count),
                     "content-type": "application/json"
                 ],

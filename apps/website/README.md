@@ -59,7 +59,7 @@ fixtures preserve the source values and physical units (human-facing abbreviatio
 
 Legal pages are temporarily published in canonical English only. Previously published convenience
 translations for Spanish, German, French, Brazilian Portuguese, Italian, Dutch, Japanese, Korean,
-and Simplified Chinese predate the optional Health.md Cloud pilot; their source remains as `noindex`
+and Simplified Chinese predate the optional Health.md Cloud beta; their source remains as `noindex`
 review drafts but is not shipped in `dist`. Old localized legal URLs temporarily redirect to the
 updated English pages. A qualified human must review each translated legal page before republishing
 it. Localized store badges and documentation social cards

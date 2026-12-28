@@ -103,7 +103,7 @@ A `healthmd.query_context_day` v1 contains:
 - evidence entries; and
 - limitations.
 
-Metric `observation_id` and workout `workout_id` provide stable deduplication identities. Repeated views of the same identity are not summed or listed twice. Distinct identities are retained even when values and timestamps happen to match. Each projected summary metric also carries the authoritative v8 data-dictionary `daily_aggregation` (`sum`, `average`, `minimum`, `maximum`, `latest`, `count`, `duration_sum`, `first_time`, `last_time`, `list`, `category_latest`, or `weighted_average`) rather than asking a query consumer to infer semantics from its name.
+Metric `observation_id` and workout `workout_id` provide stable deduplication identities. Repeated views of the same identity are not summed or listed twice. Distinct identities are retained even when values and timestamps happen to match. Each projected summary metric also carries the authoritative data-dictionary `daily_aggregation` (`sum`, `average`, `minimum`, `maximum`, `latest`, `count`, `duration_sum`, `first_time`, `last_time`, `list`, `category_latest`, or `weighted_average`) rather than asking a query consumer to infer semantics from its name.
 
 ### HealthData projection
 

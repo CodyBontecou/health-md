@@ -197,6 +197,6 @@ Samsung's page does not state a limit, so this guide cannot give one. Repeat the
 
 The local Health Connect-to-folder workflow requires no Health.md account and creates no Health.md server copy by default. Samsung services, source apps, synced folders and recipients have their own data handling rules. Inspect the contents before sharing an export.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 If your next destination is a vault, continue with [Health Connect to Obsidian](/blog/export-health-connect-to-obsidian/). This is a file-export workflow; it does not migrate Samsung accounts, device settings or purchases. If you also have Fitbit history, the [Fitbit export guide](/blog/export-fitbit-data/) covers Google Takeout, TCX workouts and the same Health Connect route. Galaxy Watch owners comparing ecosystems may also want the [Garmin Connect export guide](/blog/export-garmin-connect-data/) or the [Google Fit export guide](/blog/export-google-fit-data/).

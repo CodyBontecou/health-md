@@ -930,6 +930,7 @@ internal fun ExportFailureReason.localizedLabel(): String = stringResource(
         ExportFailureReason.RAW_UNSUPPORTED_PROVIDER -> R.string.raw_snapshot_provider_unsupported
         ExportFailureReason.RAW_PARTIAL -> R.string.raw_snapshot_partial_label
         ExportFailureReason.RAW_CANCELLED -> R.string.raw_snapshot_cancelled_label
+        ExportFailureReason.DAILY_NOTE_SKIPPED -> R.string.export_failure_daily_note_skipped_label
         ExportFailureReason.UNKNOWN -> R.string.export_failure_unknown_label
     },
 )

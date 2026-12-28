@@ -469,7 +469,21 @@ mod tests {
         });
         let png = render(&response).unwrap();
         assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
-        assert!(png.len() > 10_000);
+        // Decode instead of checking the byte size: png 0.18 compresses the same chart to
+        // fewer bytes. A drawn chart has many pixels that differ from the background.
+        let mut reader = png::Decoder::new(std::io::Cursor::new(png))
+            .read_info()
+            .unwrap();
+        let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+        let frame = reader.next_frame(&mut pixels).unwrap();
+        assert!(frame.width > 0 && frame.height > 0);
+        let pixels = &pixels[..frame.buffer_size()];
+        let background = &pixels[..4];
+        let drawn = pixels
+            .chunks_exact(4)
+            .filter(|pixel| *pixel != background)
+            .count();
+        assert!(drawn > 1_000, "only {drawn} drawn pixels");
     }
 
     #[test]

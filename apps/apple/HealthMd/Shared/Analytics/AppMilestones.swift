@@ -389,13 +389,22 @@ final class AppMilestoneRecorder: ObservableObject {
         // UI-test and marketing-capture launches never look up the region: without
         // the override, sharing stays undecided and Welcome shows nothing, so other
         // journeys and screenshots are unchanged.
-        let lookup: AppMilestoneRegionLookup? = (TestMode.isUITesting || capture)
-            ? nil : { await AppMilestoneNetwork.region() }
+        var lookup: AppMilestoneRegionLookup?
+        if !(TestMode.isUITesting || capture) {
+            lookup = { () async -> AppMilestoneRegionRule? in await AppMilestoneNetwork.region() }
+        }
+        let delivery: AppMilestoneRecorder.Delivery = production ? .production : .logOnly
+        let store: AppMilestoneStateStore
+        if TestMode.isUITesting {
+            store = InMemoryAppMilestoneStateStore()
+        } else {
+            store = FileAppMilestoneStateStore.live()
+        }
         return AppMilestoneRecorder(
-            delivery: production ? .production : .logOnly,
+            delivery: delivery,
             version: rawVersion,
             // UI-test launches start undecided every time and leave no state behind.
-            store: TestMode.isUITesting ? InMemoryAppMilestoneStateStore() : FileAppMilestoneStateStore.live(),
+            store: store,
             sender: { await AppMilestoneNetwork.send($0) },
             regionLookup: lookup,
             regionOverride: override

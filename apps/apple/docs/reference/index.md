@@ -87,7 +87,7 @@ Generated files may be large because they intentionally exercise optional branch
 5. Use source UUIDs or documented external identities for deduplication.
 6. Use canonical archive timestamps for source-event joins; summary clock fields are presentation values.
 7. Parse CSV with an RFC 4180 implementation. Do not split on commas or physical lines.
-8. Keep historical files under their original version. Never relabel older exports as v8.
+8. Keep historical files under their original version. Never relabel older exports as v13.
 
 ## Privacy
 

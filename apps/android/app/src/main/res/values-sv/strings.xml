@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Inaktiverad</string>
     <string name="section_individual_tracking">Spårning av enskilda poster</string>
     <string name="granular_data_title">Inkludera detaljerade tidsserier</string>
+    <string name="automation_summary_access_group">Åtkomst för automatiseringar</string>
+    <string name="automation_summary_access_title">Tillåt automatiseringar att läsa hälsosammanfattningar</string>
+    <string name="automation_summary_access_description">Låter Tasker, adb eller vilken app som helst som kan skicka meddelanden till Health.md läsa en dags steg, sömn och puls. Av som standard; inget skrivs till en fil.</string>
     <string name="granular_data_description">Lägg till tidsstämplade mätpunkter som puls och sömnstadier i kompatibilitetsexporter. Använd Raw API Snapshot för en API-komplett kopia.</string>
     <string name="detail_overrides_title">Detaljnivå per kategori</string>
     <string name="detail_overrides_description">Åsidosätt standardvärdet för enskilda kategorier. Sammanfattning behåller bara dagliga summor; dagliga sammanfattningar ändras aldrig.</string>

@@ -108,7 +108,7 @@ Apple Watch also records other overnight measurements. See [breathing disturbanc
 
 ## Keep the files under your control
 
-The local folder export writes to a folder you choose on your device. Synced folders follow their provider's rules. The separate opt-in, single-owner Health.md Cloud pilot keeps only API exports intentionally uploaded to it, has no public signup and isn't generally available. See the [Apple Health export overview](/apple-health-export/).
+The local folder export writes to a folder you choose on your device. Synced folders follow their provider's rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [Apple Health export overview](/apple-health-export/).
 
 ## Common questions
 

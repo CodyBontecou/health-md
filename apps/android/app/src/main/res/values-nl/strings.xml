@@ -530,6 +530,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Gedetailleerde tijdreeksen opnemen</string>
+    <string name="automation_summary_access_group">Toegang voor automatiseringen</string>
+    <string name="automation_summary_access_title">Automatiseringen gezondheidsoverzichten laten lezen</string>
+    <string name="automation_summary_access_description">Hiermee kan Tasker, adb of elke app die berichten naar Health.md kan sturen de stappen, slaap en hartslag van een dag lezen. Standaard uit; er wordt niets naar een bestand geschreven.</string>
     <string name="granular_data_description">Voeg metingen met tijdstempel, zoals hartslag en slaapfasen, toe aan compatibiliteitsexports. Gebruik Ruwe API-momentopname voor een kopie die volledig met de API overeenkomt.</string>
     <string name="detail_overrides_title">Detail per categorie</string>
     <string name="detail_overrides_description">Overschrijf de standaard voor afzonderlijke categorieën. Samenvatting bewaart alleen dagtotalen; dagelijkse samenvattingen veranderen nooit.</string>

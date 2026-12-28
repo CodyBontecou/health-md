@@ -639,6 +639,26 @@ class ScheduledExportPendingRequestsTest {
         assertThat(updated.pendingScheduledRetryDates).containsExactly("2026-06-02", "2026-06-03").inOrder()
     }
     @Test
+    fun skippedDailyNotesAreNeverKeptForRetry() {
+        val skipped = LocalDate.parse("2026-06-01")
+        val failed = LocalDate.parse("2026-06-02")
+        val settings = ExportSettings(
+            pendingScheduledExportRequests = listOf(PendingScheduledExportRequest(date = skipped, attemptCount = 1)),
+        )
+
+        val updated = ScheduledExportPendingRequests.applyAttemptResult(
+            settings = settings,
+            attemptedDates = listOf(skipped, failed),
+            failedDateDetails = listOf(
+                FailedDateDetail(skipped, ExportFailureReason.DAILY_NOTE_SKIPPED),
+                FailedDateDetail(failed, ExportFailureReason.FILE_WRITE_ERROR),
+            ),
+        )
+
+        assertThat(ScheduledExportPendingRequests.pendingRequests(updated).map { it.date }).containsExactly(failed)
+    }
+
+    @Test
     fun driveRetriesRemainBoundToCapturedDestination() {
         val pending = LocalDate.parse("2026-06-01")
         val today = LocalDate.parse("2026-06-20")
