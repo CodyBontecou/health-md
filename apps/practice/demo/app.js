@@ -141,7 +141,7 @@ function privacy() {
       "The demo has no account, no cookies, no ads and no analytics.",
       "Cloudflare hosts the page. Like any web host, it handles technical details such as your IP address and browser type to deliver the page and keep it secure.",
       "If you email us, we get your address and what you write, and use them to answer you.",
-      "If you book a call, that happens on Cal.com, not in the demo. Cal.com and we get the name, email address and clinic name you enter, and use them to arrange the call. Cal.com also hosts the video call, and its own privacy policy applies there."]))),
+      "If you book a call, that happens on Cal.com, not in the demo. Cal.com and we get the name, email address and clinic name you enter, and use them to arrange the call. Google gets them too, because the call goes in our Google Calendar and happens on Google Meet. Cal.com's and Google's own privacy policies apply there."]))),
     h("section", {}, subheading("The rest of Health.md"),
       h("p", {}, "This page covers the demo only. The Health.md apps, Health.md Cloud and healthmd.app work differently, and are covered by the ", outside("Health.md privacy policy", "/privacy-policy.html"), "."),
       h("p", {}, "If Practice becomes a live service for clinics, it will have its own privacy terms before it handles any patient data.")),
