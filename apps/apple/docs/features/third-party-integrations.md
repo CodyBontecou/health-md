@@ -9,7 +9,7 @@
 
 ## What it does
 
-Health.md can connect a WHOOP account and export two complementary fidelity layers: reviewed typed WHOOP data inside retained Apple `healthmd.health_data` v8 daily records, plus provider-native sidecar JSON. The WHOOP rollout is independent: only WHOOP appears when `CONNECTED_APPS_WHOOP_ENABLED` is enabled. Fitbit, Oura, Withings, and Strava remain implemented prototypes and are not exposed by that flag.
+Health.md can connect a WHOOP account and export two complementary fidelity layers: reviewed typed WHOOP data inside retained Apple `healthmd.health_data` v13 daily records, plus provider-native sidecar JSON. The WHOOP rollout is independent: only WHOOP appears when `CONNECTED_APPS_WHOOP_ENABLED` is enabled. Fitbit, Oura, Withings, and Strava remain implemented prototypes and are not exposed by that flag.
 
 WHOOP sidecars preserve WHOOP's native response fields. The typed `providers.whoop` section exposes only reviewed fields and never overwrites Apple summaries. The app requests these read-only scopes:
 
@@ -101,12 +101,12 @@ Sidecar dates are validated before file writes. Authorization values, access/ref
 
 ### Typed daily section
 
-A retained Apple daily v8 record may also contain:
+A retained Apple daily v13 record may also contain:
 
 ```json
 {
   "schema": "healthmd.health_data",
-  "schema_version": 8,
+  "schema_version": 13,
   "providers": {
     "whoop": {
       "schema": "healthmd.provider.whoop_daily",

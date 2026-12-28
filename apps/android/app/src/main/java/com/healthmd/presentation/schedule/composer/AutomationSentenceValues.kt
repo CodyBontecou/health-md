@@ -10,6 +10,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.R
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
@@ -97,7 +98,7 @@ internal fun automationSentenceValues(
     }
     val metricCount = settings.metricSelection.enabledCount
     val metrics = pluralStringResource(R.plurals.composer_metrics, metricCount, metricCount)
-    val sorted = ExportFormat.entries.filter { it in settings.exportFormats }
+    val sorted = ExportFormat.entries.filter { it in settings.outputPlan.aggregateFormats }
     val rawSnapshot = settings.exportMode == ExportMode.RAW_SNAPSHOT
     val rawSnapshotName = stringResource(R.string.export_type_raw_snapshot)
     val noteOn = !rawSnapshot && settings.dailyNoteInjection.enabled

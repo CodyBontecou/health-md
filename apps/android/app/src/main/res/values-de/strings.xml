@@ -530,6 +530,9 @@
     <string name="feedback_fallback_destination_github">GitHub: %1$s</string>
     <string name="feedback_fallback_destination_discord">Discord: %1$s</string>
     <string name="granular_data_title">Detaillierte Zeitreihen einbeziehen</string>
+    <string name="automation_summary_access_group">Zugriff für Automatisierungen</string>
+    <string name="automation_summary_access_title">Automatisierungen dürfen Gesundheitsübersichten lesen</string>
+    <string name="automation_summary_access_description">Damit können Tasker, adb oder jede App, die Health.md Nachrichten senden kann, Schritte, Schlaf und Herzfrequenz eines Tages lesen. Standardmäßig aus; es wird nichts in eine Datei geschrieben.</string>
     <string name="granular_data_description">Füge Kompatibilitätsexporten Messwerte mit Zeitstempel wie Herzfrequenz und Schlafphasen hinzu. Für eine API-vollständige Kopie verwende den API-Rohdaten-Snapshot.</string>
     <string name="detail_overrides_title">Detailgrad nach Kategorie</string>
     <string name="detail_overrides_description">Überschreibe die Standardeinstellung für einzelne Kategorien. Zusammenfassung behält nur Tageswerte; Tageszusammenfassungen ändern sich nie.</string>

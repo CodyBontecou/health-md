@@ -165,6 +165,9 @@ class ArchiveCoverageTest {
         val noData = entry(date, success = 0, total = 1, failed = listOf(FailedDateDetail(date, ExportFailureReason.NO_HEALTH_DATA)))
         assertEquals(CoverageStatus.PARTIAL, ArchiveCoverage.status(listOf(noData), daily, date, today))
 
+        val skippedNote = entry(date, success = 0, total = 1, failed = listOf(FailedDateDetail(date, ExportFailureReason.DAILY_NOTE_SKIPPED)))
+        assertEquals(CoverageStatus.PARTIAL, ArchiveCoverage.status(listOf(skippedNote), daily, date, today))
+
         val undetailed = entry(date.minusDays(1), date, success = 1, total = 2)
         assertEquals(CoverageStatus.PARTIAL, ArchiveCoverage.status(listOf(undetailed), daily, date, today))
     }

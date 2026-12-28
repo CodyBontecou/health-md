@@ -153,7 +153,7 @@ Health.md pour Android est d'abord local :
 
 Si vous souhaitez la configuration locale la plus stricte, exécutez des exportations manuelles vers un dossier de périphérique local et laissez les exportations planifiées et la synchronisation sauvegardée par le fournisseur désactivées.
 
-Le pilote Health.md Cloud, distinct et facultatif, est réservé à un seul propriétaire et conserve uniquement les exports API envoyés volontairement. Il n’y a pas d’inscription publique ni de synchronisation automatique des appareils ; ce flux de dossiers n’envoie rien au pilote. La [politique de confidentialité](/privacy-policy.html) décrit la conservation, la suppression, le quota et les risques de perte sans sauvegarde.
+Health.md Cloud, distinct, facultatif et en bêta, ne stocke que ce que les apps que vous y connectez téléversent ; ce flux de dossiers n’y envoie rien. La [politique de confidentialité](/privacy-policy.html) indique ce qu’il stocke, où, et comment le supprimer.
 
 ## Documents associés
 

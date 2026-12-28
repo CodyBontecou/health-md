@@ -51,7 +51,7 @@ The core **local folder export** reads authorized Apple Health data on your devi
 
 Review **Settings → Data controls** and any workspace policies before sharing personal records. OpenAI documents [where to review ChatGPT data controls](https://learn.chatgpt.com/docs/browser#privacy-and-browser-data) and, for ChatGPT Work workspaces, [cloud handling and retention boundaries](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-cloud-security). Do not assume that personal and managed accounts have identical rules, or that removing a chat instantly removes every related file or derived copy. This guide makes no universal training or deletion guarantee.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder-to-ChatGPT workflow does not upload to that pilot. See [Health.md's privacy policy](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [Health.md's privacy policy](/privacy-policy.html#retention).
 
 ## 1. Export a small daily summary
 

@@ -186,7 +186,7 @@ jq -e '
 
 for workflow in "$release" "$promotion"; do
   grep -q 'environment: google-play' "$workflow" || fail "$workflow does not use the protected google-play environment"
-  grep -q 'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093' "$workflow" \
+  grep -q 'google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77' "$workflow" \
     || fail "$workflow does not use the pinned Workload Identity action"
   grep -q 'GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER' "$workflow" \
     || fail "$workflow omits the protected Workload Identity provider"
@@ -304,7 +304,7 @@ grep -q "expected_sha1='805f26eafd9ed5c37fc72a65636cffa4d101812f'" "$access_audi
   || fail 'upload-signer audit is not bound to the registered Play certificate'
 grep -q 'privateKeyRetained:false' "$access_audit" \
   || fail 'upload-signer audit does not attest key cleanup'
-grep -q 'google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093' "$access_audit" \
+grep -q 'google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77' "$access_audit" \
   || fail 'Play access audit does not use pinned Workload Identity'
 grep -q 'noPlayEditCommit:true' "$access_audit" || fail 'Play access audit omits its no-commit receipt'
 grep -q 'emptyEditInsertDeleteVerified:true' "$access_audit" \

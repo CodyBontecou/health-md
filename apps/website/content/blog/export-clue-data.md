@@ -68,6 +68,6 @@ The [fictional Apple CSV](/docs/reference/generated/core/summary-day.csv) and [f
 
 The native archive's password protection does not automatically protect every extracted file or copy. Check the destination and its access settings before sharing.
 
-Core Health.md folder exports require no Health.md account and create no Health.md server copy by default. Synced folders and downstream services have separate storage rules. The optional, single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it; it has no public signup or automatic device sync and is not generally available. This folder workflow does not upload to that pilot.
+Core Health.md folder exports require no Health.md account and create no Health.md server copy by default. Synced folders and downstream services have separate storage rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 Read the [local destination guide](/blog/export-health-data-without-the-cloud/) and [retention policy](/privacy-policy.html#retention). Retain Clue's native download when you need its original history and settings; a daily Apple Health export is not a full account backup.

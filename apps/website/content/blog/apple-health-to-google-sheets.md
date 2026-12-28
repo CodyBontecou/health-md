@@ -71,7 +71,7 @@ Keep your original CSV files. Detailed Time-Series adds selected samples and int
 
 This guide uses a **local folder export** followed by a file upload to Google Sheets. Health.md builds that folder export on the device, with no Health.md server copy by default. Google stores the file and spreadsheet you import under its own terms. A synced folder follows its provider's rules too. Try the [synthetic daily CSV sample](/docs/reference/generated/core/summary-day.csv), which contains fictional measurements and metadata, before uploading your own records.
 
-This workflow does not use the separate opt-in, single-owner Health.md Cloud pilot. That pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. See the [privacy policy and retention boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy and retention boundaries](/privacy-policy.html#retention).
 
 ## Step 2: Import and combine daily files
 

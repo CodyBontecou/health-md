@@ -438,7 +438,7 @@ final class HealthMdQueryContextProjectorTests: XCTestCase {
             options: .init(enabledMetricIDs: ids)
         )
         XCTAssertEqual(Set(day.metrics.map(\.metricID)), ids)
-        XCTAssertEqual(HealthMdExportSchema.version, 8)
+        XCTAssertEqual(HealthMdExportSchema.appleV8Version, 8)
         XCTAssertEqual(day.source.schemaVersion, 8)
         XCTAssertEqual(day.schemaVersion, 1)
     }

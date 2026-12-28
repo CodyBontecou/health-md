@@ -94,6 +94,35 @@ class AgentDataGatewayExportRunnerTest {
     )
 
     @Test
+    fun dailyNotesOnlyFailsBeforeCaptureAndNeverUploads() = runTest {
+        var captures = 0
+        val runner = AgentDataGatewayExportRunner(
+            captureSource = object : AgentDataGatewayCaptureSource {
+                override fun isBeforeFirstUnlock(): Boolean = false
+                override suspend fun capture(date: LocalDate, settings: ExportSettings): HealthData {
+                    captures++
+                    return HealthData(date, activity = ActivityData(steps = 100))
+                }
+            },
+            gatewayClient = AgentDataGatewayUploadClient(OkHttpClient(), maxAttempts = 1, backoffMillis = { 0 }),
+            jsonExporter = JsonExporter(),
+            dailyAggregatePlanner = legacyPlanner,
+        )
+        val notesOnly = localSettings().copy(dailyNoteInjection =
+            com.healthmd.domain.model.DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true))
+
+        val result = runner.exportDates(listOf(day, otherDay), notesOnly)
+        assertThat(result.successCount).isEqualTo(0)
+        assertThat(result.failedDateDetails.map { it.date }).containsExactly(day, otherDay)
+        assertThat(result.failedDateDetails.first().errorDetails).contains("Daily notes only")
+        val preview = runner.previewDates(listOf(day), notesOnly)
+        assertThat(preview.totalFileCount).isEqualTo(0)
+        assertThat(preview.days.single().failureReason).isEqualTo(ExportFailureReason.UNKNOWN)
+        assertThat(captures).isEqualTo(0)
+        assertThat(server.requestCount).isEqualTo(0)
+    }
+
+    @Test
     fun uploadsTheExactFolderParityJsonBytesPerDay() = runTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))
         server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))

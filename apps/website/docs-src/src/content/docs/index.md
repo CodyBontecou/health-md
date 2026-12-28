@@ -27,7 +27,7 @@ description: Export health data, connect a local agent, or build with Health.md 
 <div class="reference-stats">
 <div><strong>21</strong><span>bundled Mac MCP tools</span></div>
 <div><strong>4</strong><span>export formats</span></div>
-<div><strong>v8</strong><span>Apple public export schema</span></div>
+<div><strong>v13</strong><span>Apple public export schema</span></div>
 <div><strong>0</strong><span>required Health.md cloud hops</span></div>
 </div>
 
@@ -82,7 +82,7 @@ For Codex or Claude, configure the separate `healthmd-mcp` helper.
   <a href="/docs/reference/"><span>Contract map</span>Browse schemas, metrics, formats, records, and test fixtures.</a>
   <a href="/docs/reference/api-and-cli/"><span>Automation</span>Review envelopes, routes, exit behavior, and generated examples.</a>
   <a href="/docs/reference/evidence-packets/"><span>Agent results</span>Review typed values, coverage, missing data, operations, and stable identities.</a>
-  <a href="/docs/reference/daily-records/"><span>Schema v8</span>Review the public source document and its ownership rules.</a>
+  <a href="/docs/reference/daily-records/"><span>Schema v13</span>Review the public source document and its ownership rules.</a>
   <a href="/docs/shared-metric-registry/"><span>Vocabulary</span>Use stable metric IDs, categories, units, and profile metadata.</a>
   <a href="/docs/reference/generated/"><span>Machine-readable</span>Open canonical fields, fixtures, message lists, and CLI contracts.</a>
 </div>

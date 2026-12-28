@@ -104,7 +104,7 @@ Selecting iCloud Drive or another synced destination puts the saved report under
 
 Reading, normalization and PDF rendering for this workflow happen on the device. The report workflow does not automatically upload to Health.md or enroll you in a clinician service. It is separate from the clinician portal, and any informational link in the document is not an automatic delivery path.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. Generating this report does not upload it to that pilot. See [Health.md's retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [Health.md's retention and destination boundaries](/privacy-policy.html#retention).
 
 Temporary report artifacts support preview and sharing. Do not treat the preview as your durable saved copy or infer that closing it removes copies already saved or sent elsewhere. Saved files, recipient copies, backups and derived documents follow their own storage and deletion rules. For a local Files destination and separate backup checks, use the [local export guide](/blog/export-health-data-without-the-cloud/).
 
