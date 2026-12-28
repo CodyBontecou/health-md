@@ -11,7 +11,7 @@ child.unref();
 writeFileSync(resolve(tmpdir(), 'healthmd-practice-demo.pid'), String(child.pid));
 let ready = false;
 for (let i = 0; i < 50 && !ready; i++) {
-  try { ready = (await (await fetch('http://127.0.0.1:8796/')).text()).includes('Health.md Practice demo'); } catch {}
+  try { ready = (await (await fetch('http://127.0.0.1:8796/')).text()).includes('<title>Health.md Practice</title>'); } catch {}
   if (!ready) await new Promise(done => setTimeout(done, 100));
 }
 if (!ready || child.exitCode !== null) throw new Error('The Practice demo did not start on port 8796; is the port in use?');

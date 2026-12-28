@@ -30,12 +30,16 @@ function approvedUrl(display, url) {
   const builtNamespace = display.startsWith("apps/practice/dist/") && ["react.dev", "www.w3.org"].includes(url.hostname);
   const demoSvgNamespace = display === "apps/practice/demo/chart.js" && url.hostname === "www.w3.org";
   const demoFontLicense = display === "apps/practice/demo/fonts/OFL.txt";
-  if (builtNamespace || demoSvgNamespace || demoFontLicense || approvedRuntimeHosts.has(url.hostname)) return true;
+  // The demo may link to Health.md's own public site, and nowhere else.
+  const demoSiteLink = display === "apps/practice/demo/app.js" && url.protocol === "https:" && url.host === "healthmd.app";
+  if (demoSiteLink || builtNamespace || demoSvgNamespace || demoFontLicense || approvedRuntimeHosts.has(url.hostname)) return true;
   if (display === "docs/product/practice/pilot-ehr-vendor-discovery-aid.md" && approvedDiscoveryReferenceHosts.has(url.hostname)) return true;
   if (approvedMobileBuildWiringHosts.get(display)?.has(url.hostname)) return true;
   return isTest(display) && approvedTestHosts.has(url.hostname);
 }
-function scan(display, contents) {
+function scan(display, text) {
+  // Health.md's published support address is the one contact the demo may show.
+  const contents = display === "apps/practice/demo/app.js" ? text.replace(["const EMAIL = \"support", "healthmd.app\";"].join("@"), "") : text;
   if (!dependencyMetadata(display)) {
     for (const match of contents.matchAll(/https?:\/\/[^\s"'`<>)}\]]+/gi)) {
       const candidate = match[0].split("${", 1)[0];

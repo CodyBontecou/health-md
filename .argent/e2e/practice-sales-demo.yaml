@@ -1,4 +1,4 @@
-# The Practice sales demo from start to finish: ask a patient for readings, agree on their phone, skip ahead,
+# The Practice sales demo from start to finish: read the contact and privacy pages, ask a patient for readings, agree on their phone, skip ahead,
 # send, then read and review the new report in the clinic. Ends by starting the demo over.
 # Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8796 free.
 # Side effects: none outside this computer. Static files on 127.0.0.1, made-up patients, nothing saved. Chrome uses its
@@ -23,7 +23,18 @@ steps:
     args:
       url: "{{output:demoUrl}}"
   - tap:
-      id: open-demo
+      id: menu-contact
+  - await:
+      visible:
+        text: Talk to us about your clinic
+  - scroll-to: { target: { id: footer-privacy } }
+  - tap:
+      id: footer-privacy
+  - await:
+      visible:
+        text: Privacy in this demo
+  - tap:
+      id: menu-reports
   - await:
       visible:
         text: 2 new reports

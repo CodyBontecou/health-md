@@ -23,6 +23,9 @@ export const ignoredDirectoryNames = Object.freeze(new Set([
   "node_modules", ".wrangler", "coverage", "playwright-report", "test-results", "generated",
 ]));
 export const reviewedBinarySha256 = Object.freeze(new Map([
+  ["apps/practice/demo/brand/icon-180.png", "2d544b30d6e416e42ec4abd5e553d6dc5c0279a634c21e39fb001458d46cc4bb"],
+  ["apps/practice/demo/brand/icon-32.png", "941befdb01fa357cb596c4d3244dd5301d105219aa0ea9776b64d55c46656c0d"],
+  ["apps/practice/demo/brand/mark.png", "e9e508fa208c94b55e6ba6952f6fbdc1ffa9dad4b4ab72b732f3918d8d2dae9c"],
   ["apps/practice/demo/fonts/atkinson-next-ext.woff2", "1737c04f5f04aed14bca3a97e5833cc6202b248c612e72880fc2388a47cc2827"],
   ["apps/practice/demo/fonts/atkinson-next.woff2", "0a86f2809c02d36f64c82fb06bab8feb83f7148d6debfcc1d173617d8f537c5d"],
   ["docs/product/practice/fixtures/synthetic-ingest-test-v1.pdf", "53b5033914f2a451e094bc6432f5bebbfeb75aca51d914f2a6e2afb87ff5aebc"],

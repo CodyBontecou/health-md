@@ -4,6 +4,8 @@ import {
 } from "./model.js";
 import { pressureChart } from "./chart.js";
 
+const SITE = "https://healthmd.app";
+const EMAIL = "support@healthmd.app";
 let demo = createDemo();
 let draft = blankDraft();
 const root = document.querySelector("#app");
@@ -41,8 +43,9 @@ function ago(date) {
 }
 
 // Page names only in the address. Which patient is open lives in the history entry, never in the link.
-const pages = new Map(Object.entries({ "": welcome, reports, report, patients, patient, ask, phone, activity }));
-const titles = { "": "Welcome", reports: "Reports", report: "Report", patients: "Patients", patient: "Patient", ask: "Ask for readings", phone: "The patient's phone", activity: "Activity" };
+const pages = new Map(Object.entries({ "": welcome, reports, report, patients, patient, ask, phone, activity, privacy, contact }));
+const sitePages = new Set(["", "privacy", "contact"]);
+const titles = { "": "Welcome", reports: "Reports", report: "Report", patients: "Patients", patient: "Patient", ask: "Ask for readings", phone: "The patient's phone", activity: "Activity", privacy: "Privacy", contact: "Contact" };
 const here = () => location.hash.replace(/^#\/?/, "");
 function go(page, id = null) { history.pushState({ id }, "", `#/${page}`); show(); }
 function show({ focus = true } = {}) {
@@ -50,8 +53,8 @@ function show({ focus = true } = {}) {
   const draw = pages.get(page);
   const content = typeof draw === "function" ? draw(history.state?.id ?? null) : null;
   if (!content) { history.replaceState(null, "", "#/reports"); show(); return; }
-  root.replaceChildren(page === "" ? content : shell(page, content));
-  document.title = `${titles[page]} · Health.md Practice demo`;
+  root.replaceChildren(sitePages.has(page) ? sitePage(page, content) : shell(page, content));
+  document.title = `${titles[page]} · Health.md Practice`;
   if (focus) { scrollTo(0, 0); root.querySelector("h1")?.focus({ preventScroll: true }); }
 }
 const link = (text, page, id = null, attributes = {}) => h("a", { href: `#/${page}`, ...attributes, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); go(page, id); } }, text);
@@ -59,6 +62,21 @@ const button = (text, onclick, attributes = {}) => h("button", { type: "button",
 const heading = text => h("h1", { tabindex: -1 }, h("span", { class: "hash", "aria-hidden": "true" }, "#"), h("span", {}, text));
 const subheading = text => h("h2", {}, h("span", { class: "hash", "aria-hidden": "true" }, "##"), h("span", {}, text));
 const table = (label, headers, rows, className = "") => h("div", { class: "tablewrap", tabindex: 0, role: "region", "aria-label": label }, h("table", { class: className }, h("thead", {}, h("tr", {}, headers.map(text => h("th", { scope: "col" }, text)))), h("tbody", {}, rows)));
+
+const outside = (text, path) => h("a", { href: `${SITE}${path}`, target: "_blank", rel: "noopener" }, text, h("span", { class: "sr" }, " (opens in a new tab)"));
+const email = (text = EMAIL, attributes = {}) => h("a", { href: `mailto:${EMAIL}?subject=${encodeURIComponent("Health.md Practice for our clinic")}`, ...attributes }, text);
+const logo = () => link([h("img", { src: "brand/mark.png", alt: "", width: 40, height: 40 }), h("span", {}, h("b", {}, "Health.md"), " ", h("span", {}, "Practice"))], "", null, { class: "brand" });
+const footer = () => h("footer", { class: "foot" },
+  h("p", {}, h("b", {}, "Demo."), " Every patient and reading here is made up. Nothing is saved or sent."),
+  h("nav", { "aria-label": "About Health.md" }, link("Contact", "contact"), link("Privacy", "privacy", null, { id: "footer-privacy" }), outside("Terms", "/terms-of-service.html"), outside("About Health.md", "/about/")));
+
+/** The pages around the demo: welcome, privacy and contact. */
+function sitePage(page, content) {
+  const item = (name, text) => link(text, name, null, { id: `menu-${name}`, "aria-current": page === name ? "page" : null });
+  return h("div", { class: "page" },
+    h("header", { class: "site-head" }, logo(), h("nav", { class: "menu", "aria-label": "Main" }, page === "" ? null : item("reports", "Open the demo"), item("contact", "Contact"))),
+    h("main", { class: "site-main" }, content), footer());
+}
 
 function startOver() { demo = createDemo(); draft = blankDraft(); go("reports"); announce("The demo started over."); }
 
@@ -68,26 +86,58 @@ function shell(page, content) {
   const item = (name, text, count = 0) => link(count ? [h("span", {}, text), " ", h("span", { class: "count" }, `${count} new`)] : text, name, null, { "aria-current": section === name ? "page" : null });
   return h("div", { class: "page" }, h("div", { class: "shell" },
     h("aside", { class: "side", "aria-label": "Clinic" },
-      h("div", { class: "brand" }, h("b", {}, "health.md"), h("span", {}, "Practice")),
-      h("nav", { "aria-label": "Practice" }, item("reports", "Reports", fresh), item("patients", "Patients"), item("ask", "Ask for readings"), item("activity", "Activity")),
+      logo(),
+      h("nav", { class: "menu", "aria-label": "Practice" }, item("reports", "Reports", fresh), item("patients", "Patients"), item("ask", "Ask for readings"), item("activity", "Activity")),
       h("div", { class: "who" }, h("span", {}, CLINIC), h("span", {}, YOU), h("span", { id: "demo-date" }, longDay(demo.now)), h("button", { type: "button", class: "linkbtn", id: "start-over", onclick: startOver }, "Start the demo over"))),
     h("main", {}, content)),
-    h("footer", { class: "demo-note" }, h("b", {}, "Demo."), " Every patient and reading here is made up. Nothing is saved or sent."));
+    footer());
 }
 
 function welcome() {
-  return h("div", { class: "welcome" },
-    h("header", { class: "brand" }, h("b", {}, "health.md"), h("span", {}, "Practice")),
-    h("main", {},
-      heading("Home blood pressure readings, ready before the visit"),
-      h("p", { class: "lead" }, "Ask a patient for a week of readings. They measure at home as usual, and their phone sends you ", h("mark", {}, "one clear report"), "."),
+  return [
+    h("div", { class: "top" }, heading("Home blood pressure readings, ready before the visit"),
+      h("p", { class: "lead" }, "Ask a patient for a week of readings. They measure at home as usual, and their phone sends you ", h("mark", {}, "one clear report"), ".")),
       h("ol", { class: "steps" },
         h("li", {}, h("b", {}, "You ask."), " Choose the days and times."),
         h("li", {}, h("b", {}, "They agree on their phone."), " Readings come from Apple Health or Health Connect, so they don't type anything into Health.md."),
         h("li", {}, h("b", {}, "You read it."), " Every reading, where it came from, and which times have none.")),
-      h("div", { class: "row" }, button("Open the demo", () => go("reports"), { id: "open-demo" }), button("Try it from the start", () => go("ask"), { class: "btn sec", id: "from-start" }))),
-    h("footer", { class: "small" }, "This is a demo of a product in development. Every patient and reading is made up, and nothing is saved or sent. Health.md Practice shares documents. It doesn't monitor patients, send alerts or give medical advice."));
+      h("div", { class: "row" }, button("Open the demo", () => go("reports"), { id: "open-demo" }), button("Try it from the start", () => go("ask"), { class: "btn sec", id: "from-start" })),
+    h("section", {}, subheading("From the makers of Health.md"),
+      h("p", {}, "Health.md is an app for iPhone and Android that lets people take their own health data where they need it. Practice brings that to clinics, and it's still in development. ", outside("See Health.md", "/")),
+      h("p", { class: "small" }, "Practice shares documents. It doesn't monitor patients, send alerts or give medical advice.")),
+    h("section", {}, subheading("Interested for your clinic?"), h("p", {}, "Tell us how you collect home readings today. ", link("Contact us", "contact"))),
+  ];
 }
+
+function contact() {
+  return [
+    h("div", { class: "top" }, heading("Talk to us about your clinic"),
+      h("p", { class: "lead" }, "Email ", email(), "."),
+      h("div", { class: "row" }, email("Write an email", { class: "btn", id: "write-email" }))),
+    h("section", {}, subheading("Good things to include"), h("ul", { class: "plain" }, bullets(["How patients send you home readings today.", "Which readings you need, and how often.", "Roughly how many patients it would be for.", "The software you keep patient records in."]))),
+    h("section", {}, subheading("Please leave out"), h("p", {}, "Don't include patient names, records or readings. We don't need them, and email isn't the place for them.")),
+  ];
+}
+
+function privacy() {
+  return [
+    h("div", { class: "top" }, heading("Privacy in this demo"), h("p", { class: "small" }, "Last updated December 27, 2026"),
+      h("p", { class: "lead" }, h("mark", {}, "Nothing you do in the demo is saved or sent to us."), " It runs in your browser, and refreshing the page starts it over.")),
+    h("section", {}, subheading("What's in the demo"), h("ul", { class: "plain" }, bullets([
+      "Every patient, clinic and reading is made up.",
+      "Notes you type stay on the open page. Please don't type anything about a real patient.",
+      "If you download a report, the file is made on your device and stays there."]))),
+    h("section", {}, subheading("What we collect"), h("ul", { class: "plain" }, bullets([
+      "The demo has no account, no cookies, no ads and no analytics.",
+      "Cloudflare hosts the page. Like any web host, it handles technical details such as your IP address and browser type to deliver the page and keep it secure.",
+      "If you email us, we get your address and what you write, and use them to answer you."]))),
+    h("section", {}, subheading("The rest of Health.md"),
+      h("p", {}, "This page covers the demo only. The Health.md apps, Health.md Cloud and healthmd.app work differently, and are covered by the ", outside("Health.md privacy policy", "/privacy-policy.html"), "."),
+      h("p", {}, "If Practice becomes a live service for clinics, it will have its own privacy terms before it handles any patient data.")),
+    h("section", {}, subheading("Questions"), h("p", {}, "Email ", email(), ".")),
+  ];
+}
+const bullets = items => items.map(text => h("li", {}, h("span", { class: "dash", "aria-hidden": "true" }, "-"), h("span", { class: "grow" }, text)));
 
 function reports() {
   const all = reportsNewestFirst(demo); const fresh = all.filter(item => !item.openedAt);
@@ -193,11 +243,12 @@ function ask() {
   ];
 }
 
+const appName = () => h("p", { class: "app-name" }, h("img", { src: "brand/mark.png", alt: "", width: 24, height: 24 }), "Health.md");
 const phoneFrame = content => h("div", { class: "phone" }, h("div", { class: "screen" }, content));
 function invitation(request, { live, onYes, onNo }) {
   const first = live ? request.start : startOfDay(demo.now);
   return [
-    h("p", { class: "app-name" }, "Health.md"),
+    appName(),
     h("h2", {}, `${CLINIC} asks for your blood pressure readings`),
     h("dl", {}, [["Days", `${period({ start: first, days: request.days })} (${request.days} days)`], ["Times", sentence(TIMES[request.times].label)], ["Why", sentence(REASONS[request.reason].replace("their", "your"))], ["What they get", "Blood pressure, and pulse if you confirm it"]].map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value)))),
     request.note.trim() ? h("p", { class: "quote" }, request.note.trim()) : null,
@@ -211,7 +262,7 @@ function phone(id) {
   if (!request) return null;
   const who = person(demo, request.patientId); const first = who.name.split(" ")[0];
   const step = (change, message) => () => { change(); show({ focus: false }); announce(message); root.querySelector("#phone-next, .phone button")?.focus(); };
-  const app = h("p", { class: "app-name" }, "Health.md");
+  const app = appName();
   let screen; let title; let text; let next = null;
   if (request.status === "invited") {
     title = `${first} gets your request`; text = `This is ${first}'s phone. Nothing is shared until they agree.`;
