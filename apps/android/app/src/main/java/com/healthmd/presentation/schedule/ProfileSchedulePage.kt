@@ -113,7 +113,7 @@ fun ProfileSchedulePage(
     }
     val initial = remember(profileId) {
         row.entry ?: ProfileScheduleForm.newEntry(
-            profileId = profileId,
+            profile = row.profile,
             hour = uiState.currentSettings.scheduleHour,
             minute = uiState.currentSettings.scheduleMinute,
             today = LocalDate.now(),

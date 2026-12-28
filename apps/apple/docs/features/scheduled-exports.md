@@ -27,6 +27,8 @@ On launch, Health.md restores local fallback notifications, HealthKit background
 
 With **Only update days that changed** off, each new completed-day profile occurrence re-exports the **entire configured lookback**, including dates exported by earlier runs. A daily 08:00 schedule with a 14-day lookback therefore sends all 14 completed days every morning, ending yesterday. If execution is delayed, the window stays anchored to the scheduled fire day rather than shifting to the wake-up day. Successful occurrences are not repeated by duplicate wake-ups; retries export only their exact unresolved dates. Today Refresh independently re-fetches only the current day when iOS permits and does not replace the completed-day lookback. File targets use Update/Overwrite to replace the daily JSON snapshot; API Endpoint targets resend the complete snapshot so the receiver can replace or upsert that date.
 
+New daily schedules start with a two-day lookback: a day includes the night that ends on the morning of the run, so sending it again the next day completes sleep that hadn't synced yet. Automations that append to files start with one day, because a second run would repeat the day. Saved schedules keep their setting.
+
 ### Only update days that changed
 
 The schedule page's **Changes** section has an **Only update days that changed** switch (issue #457). It is on for new profile schedules; schedules saved before the switch existed decode with it off and keep re-exporting the whole lookback until it is turned on. With it on, a fresh completed-day occurrence still computes the full window, then narrows its pending request to:
@@ -109,7 +111,7 @@ Connected Mac schedules require an open, compatible, ready Mac to begin; they do
 
 - Progress is always visible while an export runs: an in-app activity banner for normal exports, a banner plus lock-screen Live Activity for CLI-triggered exports, and local notifications for scheduled results. Manual and scheduled in-app banners include their Stop/Cancel action; banners dismiss automatically when the run finishes.
 
-- Begin with a one-day lookback.
+- Keep the two-day lookback a new daily schedule starts with, unless the automation appends to files.
 - Use Update/Overwrite for repeated dates.
 - Split route/ECG/clinical/attachment-heavy history into manual backfills.
 - Review Export History and per-file lossless diagnostics.

@@ -582,3 +582,14 @@ final class ScheduledExportEntryStore: ObservableObject {
         }
     }
 }
+
+extension ExportProfile {
+    /// Look-back a new daily schedule starts with. The last completed day includes the night
+    /// that ends on the morning of the run, so a run before waking or before the watch syncs
+    /// misses that sleep; sending the day again the next morning completes it. Append mode adds
+    /// to files instead of replacing them, so there a second run would repeat the day.
+    var newDailyLookbackDays: Int {
+        let writesFiles = [.localIPhoneFolder, .connectedMac, .googleDrive].contains(target)
+        return writesFiles && settings.writeMode == .append ? 1 : 2
+    }
+}

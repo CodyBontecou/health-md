@@ -22,6 +22,7 @@ import com.healthmd.data.health.HealthConnectPermissionPolicy
 import com.healthmd.data.health.HealthPackPermissions
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.data.scheduler.newDailyLookbackDays
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.data.settings.ExportProfileCoordinator
@@ -726,7 +727,7 @@ class OnboardingViewModel @Inject constructor(
                 hour = OnboardingFlow.DAILY_HOUR,
                 minute = OnboardingFlow.DAILY_MINUTE,
                 cadenceUnit = ScheduledProfileCadenceUnit.DAY,
-                lookbackDays = 1,
+                lookbackDays = profile.newDailyLookbackDays(),
                 zoneId = ZoneId.systemDefault().id,
             )
             entryStore.upsert(entry)

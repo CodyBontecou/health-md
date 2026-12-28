@@ -2,8 +2,10 @@ package com.healthmd.presentation.schedule
 
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.data.scheduler.newDailyLookbackDays
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportHistoryEntry
+import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterKeyConflict
@@ -103,15 +105,15 @@ object ProfileScheduleForm {
     const val MAX_LOOKBACK_DAYS = 30
 
     /** A first schedule for a profile without one: daily, on, at the app's preferred time. */
-    fun newEntry(profileId: String, hour: Int, minute: Int, today: LocalDate, zone: ZoneId): ScheduledProfileEntry =
+    fun newEntry(profile: ExportProfile, hour: Int, minute: Int, today: LocalDate, zone: ZoneId): ScheduledProfileEntry =
         ScheduledProfileEntry(
-            profileId = profileId,
+            profileId = profile.id,
             isEnabled = true,
             anchorEpochDay = today.toEpochDay(),
             hour = hour.coerceIn(0, 23),
             minute = minute.coerceIn(0, 59),
             cadenceUnit = ScheduledProfileCadenceUnit.DAY,
-            lookbackDays = 1,
+            lookbackDays = profile.newDailyLookbackDays(),
             zoneId = zone.id,
         )
 

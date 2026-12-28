@@ -63,6 +63,21 @@ final class ExportProfileCardSummaryTests: XCTestCase {
         )
     }
 
+    func testNewDailyScheduleSendsTwoDaysUnlessItAppendsToFiles() {
+        func days(_ mode: WriteMode, _ target: ExportTargetSelection) -> Int {
+            let settings = makeSettings()
+            settings.writeMode = mode
+            return ExportProfile(name: "Daily", settings: .from(settings), target: target).newDailyLookbackDays
+        }
+        XCTAssertEqual(days(.overwrite, .localIPhoneFolder), 2)
+        XCTAssertEqual(days(.update, .googleDrive), 2)
+        XCTAssertEqual(days(.append, .localIPhoneFolder), 1)
+        XCTAssertEqual(days(.append, .googleDrive), 1)
+        XCTAssertEqual(days(.append, .connectedMac), 1)
+        // An endpoint receives whole days whatever the file setting says.
+        XCTAssertEqual(days(.append, .apiEndpoint), 2)
+    }
+
     private func makeEntry(
         profileID: UUID,
         isEnabled: Bool = true,

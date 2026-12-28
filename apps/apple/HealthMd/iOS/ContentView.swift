@@ -1400,7 +1400,7 @@ struct ContentView: View {
 
     /// Onboarding configures the existing Default automation instead of creating a
     /// second one: it is renamed "Daily note" and, when requested and paid access
-    /// is active, scheduled every morning at 8:00 for yesterday.
+    /// is active, scheduled every morning at 8:00.
     private func finishOnboardingAutomation(enableDailySchedule: Bool) {
         let coordinator = ensureProfileCoordinator()
         coordinator.flushEdits()
@@ -1420,7 +1420,7 @@ struct ContentView: View {
         entry.frequency = .daily
         entry.preferredHour = 8
         entry.preferredMinute = 0
-        entry.lookbackDays = 1
+        entry.lookbackDays = profile.newDailyLookbackDays
         entry.includeToday = false
         _ = entryStore.upsert(entry)
         AutomationScheduleSwitch.didSwitch(isEnabled: true, entries: entryStore.entries, schedulingManager: schedulingManager)

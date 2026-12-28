@@ -7,7 +7,7 @@ requires:
 # (glass.schedule.incrementalStatus) and a "Re-export everything" action
 # (glass.schedule.reexportEverything); turning it off hides both. This opens Default's
 # Schedule page, checks the status text and action, switches off, checks they hide, and
-# switches back on.
+# switches back on. It also checks that a new schedule looks back 2 days.
 #
 # Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The UI-test
 # launch arguments reset automations to Default, select a synthetic TestVault and unlock the
@@ -80,6 +80,13 @@ steps:
         identifier: glass.schedule.enabled
       timeoutMs: 8000
   - await: { idle: true }
+  - echo: A new schedule looks back 2 days
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 2 days
+      timeoutMs: 5000
   - tool: await-ui-element
     args:
       condition: text

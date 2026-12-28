@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.data.scheduler.newDailyLookbackDays
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.data.scheduler.ScheduledProfileSnapshotFactory
@@ -117,7 +118,7 @@ class ProfileSchedulesViewModel @Inject constructor(
                         hour = current.scheduleHour.coerceIn(0, 23),
                         minute = current.scheduleMinute.coerceIn(0, 59),
                         cadenceUnit = ScheduledProfileCadenceUnit.DAY,
-                        lookbackDays = 1,
+                        lookbackDays = profile.newDailyLookbackDays(),
                         zoneId = java.time.ZoneId.systemDefault().id,
                     ),
                 )
@@ -141,7 +142,7 @@ class ProfileSchedulesViewModel @Inject constructor(
                         hour = settings.scheduleHour.coerceIn(0, 23),
                         minute = settings.scheduleMinute.coerceIn(0, 59),
                         cadenceUnit = ScheduledProfileCadenceUnit.DAY,
-                        lookbackDays = 1,
+                        lookbackDays = profileRepository.getProfiles().firstOrNull { it.id == profileId }?.newDailyLookbackDays() ?: 1,
                         zoneId = java.time.ZoneId.systemDefault().id,
                     ),
                 )

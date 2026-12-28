@@ -10,6 +10,9 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 
 ## [4.1.6] - 2026-12-26
 
+### Changed
+- On iPhone and iPad, new daily schedules now send the last two days, so sleep that synced after the morning export isn't missed. Your existing schedules stay as they are; you can change the number of days on the Schedule page. Automations that append to files still start with one day.
+
 ### Fixed
 - Summaries covering several days now show the right average, earliest and latest bedtime when some nights start before midnight and others after.
 

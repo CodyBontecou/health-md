@@ -256,7 +256,7 @@ steps:
     args:
       condition: visible
       selector:
-        text: 1 day
+        text: 2 days
       timeoutMs: 5000
 shutdown:
   - system-settings:

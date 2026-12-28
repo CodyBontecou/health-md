@@ -169,7 +169,7 @@ struct ProfileScheduleSection: View {
                 frequency: .daily,
                 preferredHour: legacy.preferredHour,
                 preferredMinute: legacy.preferredMinute,
-                lookbackDays: 1
+                lookbackDays: profile.newDailyLookbackDays
             )
             _ = entryStore.upsert(entry)
         }
@@ -252,7 +252,8 @@ struct ProfileScheduleEditorSheet: View {
         _draft = State(initialValue: entry ?? ScheduledExportEntry(
             profileID: profile.id,
             isEnabled: true,
-            frequency: .daily
+            frequency: .daily,
+            lookbackDays: profile.newDailyLookbackDays
         ))
     }
 

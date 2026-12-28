@@ -4,9 +4,13 @@ import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.ScheduledProfilePendingExport
+import com.healthmd.data.scheduler.newDailyLookbackDays
+import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
+import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.model.DailyNoteInjectionSettings
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportHistoryEntry
+import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
@@ -14,6 +18,7 @@ import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthDataFields
 import com.healthmd.domain.model.MetricSelectionState
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.model.writesFrontmatter
 import com.healthmd.domain.model.frontmatterFieldCounts
 import com.healthmd.domain.model.outputPlan
@@ -23,6 +28,7 @@ import com.healthmd.export.ExportFixtures
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.presentation.archive.CoverageStatus
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.testing.syntheticExportEnginePin
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Test
@@ -209,13 +215,42 @@ class AutomationFactsTest {
 
     @Test
     fun aNewScheduleIsDailyOnAndAtThePreferredTime() {
-        val created = ProfileScheduleForm.newEntry("p9", hour = 25, minute = 70, today = today, zone = ZoneId.of("Europe/Berlin"))
+        val created = ProfileScheduleForm.newEntry(profile(), hour = 25, minute = 70, today = today, zone = ZoneId.of("Europe/Berlin"))
         assertThat(created.isEnabled).isTrue()
         assertThat(created.hour to created.minute).isEqualTo(23 to 59)
         assertThat(ProfileScheduleFrequency.of(created)).isEqualTo(ProfileScheduleFrequency.DAILY)
         assertThat(created.anchorEpochDay).isEqualTo(today.toEpochDay())
         assertThat(created.zoneId).isEqualTo("Europe/Berlin")
+        assertThat(created.lookbackDays).isEqualTo(2)
     }
+
+    @Test
+    fun aNewScheduleSendsTwoDaysUnlessItAppendsToFiles() {
+        assertThat(profile(WriteMode.OVERWRITE).newDailyLookbackDays()).isEqualTo(2)
+        assertThat(profile(WriteMode.UPDATE).newDailyLookbackDays()).isEqualTo(2)
+        assertThat(profile(WriteMode.APPEND).newDailyLookbackDays()).isEqualTo(1)
+        assertThat(profile(WriteMode.APPEND, ExportTarget.GOOGLE_DRIVE).newDailyLookbackDays()).isEqualTo(1)
+        // An endpoint receives whole days whatever the file setting says.
+        assertThat(profile(WriteMode.APPEND, ExportTarget.API_ENDPOINT).newDailyLookbackDays()).isEqualTo(2)
+    }
+
+    private fun profile(
+        writeMode: WriteMode = WriteMode.OVERWRITE,
+        target: ExportTarget = ExportTarget.DEVICE_FOLDER,
+    ) = ExportProfile(
+        id = "p9",
+        name = "Daily",
+        settingsSnapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+            AndroidExportSettingsSnapshot.capture(
+                ExportSettings(writeMode = writeMode),
+                syntheticExportEnginePin(zoneId = "UTC"),
+                ZoneId.of("UTC"),
+            ),
+        ),
+        target = target,
+        createdAtEpochMillis = 0L,
+        updatedAtEpochMillis = 0L,
+    )
 
     @Test
     fun composerDraftStagesChoicesOverTheSavedSettings() {

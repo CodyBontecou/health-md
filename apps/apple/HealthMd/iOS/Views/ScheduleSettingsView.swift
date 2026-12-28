@@ -471,7 +471,7 @@ struct ScheduleSettingsView: View {
                     frequency: .daily,
                     preferredHour: legacy.preferredHour,
                     preferredMinute: legacy.preferredMinute,
-                    lookbackDays: 1
+                    lookbackDays: profile.newDailyLookbackDays
                 )
             )
         } else {
@@ -1515,7 +1515,7 @@ private struct GlassProfileScheduleList: View {
                 frequency: .daily,
                 preferredHour: legacy.preferredHour,
                 preferredMinute: legacy.preferredMinute,
-                lookbackDays: 1
+                lookbackDays: profile.newDailyLookbackDays
             ))
         }
         if isEnabled {

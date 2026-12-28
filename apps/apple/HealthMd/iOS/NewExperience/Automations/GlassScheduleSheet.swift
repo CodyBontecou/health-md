@@ -43,7 +43,8 @@ struct GlassScheduleSheet: View {
         _draft = State(initialValue: entry ?? ScheduledExportEntry(
             profileID: profile.id,
             isEnabled: false,
-            frequency: .daily
+            frequency: .daily,
+            lookbackDays: profile.newDailyLookbackDays
         ))
     }
 

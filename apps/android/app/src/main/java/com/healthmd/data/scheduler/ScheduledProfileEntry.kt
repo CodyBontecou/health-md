@@ -1,6 +1,9 @@
 package com.healthmd.data.scheduler
 
+import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
+import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.WriteMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -441,3 +444,15 @@ object ScheduledProfileWorkerCoalescing {
             ).minByOrNull { (hour, minute) -> hour * 60 + minute }
 }
 
+/**
+ * Look-back a new daily schedule starts with (iOS `newDailyLookbackDays`). The last completed day
+ * includes the night that ends on the morning of the run, so a run before waking or before the
+ * watch syncs misses that sleep; sending the day again the next morning completes it. Append mode
+ * adds to files instead of replacing them, so there a second run would repeat the day.
+ */
+fun ExportProfile.newDailyLookbackDays(): Int {
+    val writesFiles = target == ExportTarget.DEVICE_FOLDER || target == ExportTarget.GOOGLE_DRIVE
+    val appends = writesFiles &&
+        AndroidExportSettingsSnapshotCodec.decodeOrNull(settingsSnapshotJson)?.writeMode == WriteMode.APPEND
+    return if (appends) 1 else 2
+}
