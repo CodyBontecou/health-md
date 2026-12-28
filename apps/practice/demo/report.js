@@ -32,15 +32,17 @@ function summary(report, request, sent, jump) {
 }
 
 const opened = new Map(); // report id -> the types a person has open, kept while they work on the report
-export function reportSections(report, request, who) {
+export function reportSections(report, request, who, address) {
   const sent = typesWithData(report.data);
   if (!opened.has(report)) opened.set(report, new Set(sent.slice(0, 3)));
-  const open = opened.get(report); const sections = [];
+  if (address.open !== null) opened.set(report, new Set(sent.filter(id => address.open.split(",").includes(id))));
+  const open = opened.get(report); const sections = []; const usual = sent.slice(0, 3).join();
+  const write = () => { const now = sent.filter(id => open.has(id)).join(); address.remember({ open: now === usual ? null : now || "none" }); };
   const section = id => {
     const type = typeOf(id); const entries = report.data[id]; let built = false;
     const body = h("div", { class: "type-body" });
     const build = () => { if (!built) { built = true; body.append(...details(type, entries, request)); } };
-    const node = h("details", { class: "type", id: `section-${id}`, open: open.has(id), ontoggle: () => { if (node.open) { build(); open.add(id); } else open.delete(id); } },
+    const node = h("details", { class: "type", id: `section-${id}`, open: open.has(id), ontoggle: () => { if (node.open) { build(); open.add(id); } else open.delete(id); write(); } },
       h("summary", {}, h("h3", {}, type.name), h("span", { class: "muted" }, howMuch(type, entries, request))), body);
     if (open.has(id)) build();
     sections.push({ node, build, id });
