@@ -63,3 +63,6 @@ input[type=text],input[type=url],input[type=time],input[type=password],select{mi
 .loading{padding:40px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:820px){.side{position:static;height:auto;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}.nav{flex-direction:row}.side .out{margin:0 0 0 auto}}
+
+/* Clinic key: masked without type=password, so password managers don't offer to save a shared key. */
+.masked { -webkit-text-security: disc; text-security: disc; font-family: ui-monospace, monospace; }

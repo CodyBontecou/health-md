@@ -4,7 +4,7 @@ import { generateKeyPairSync, createPublicKey, verify } from 'node:crypto';
 import { LicensingService } from '../src/service.mjs';
 import { createHandler } from '../src/http.mjs';
 import { loadClinicWeb } from '../src/clinic-web.mjs';
-import { createFlyIngress, PATIENT_ROUTES, HEALTH_ROUTES } from '../src/fly-ingress.mjs';
+import { createFlyIngress, PATIENT_ROUTES, HEALTH_ROUTES, CLINIC_PAGES, CLINIC_ROUTES } from '../src/fly-ingress.mjs';
 import { readFileSync } from 'node:fs';
 
 const DAY = 86_400_000, HOUR = 3_600_000;
@@ -250,4 +250,10 @@ test('the Caddy ingress forwards exactly the paths the Fly ingress forwards', ()
   const matchers = [...caddy.matchAll(/^\s*@public\s+path\s+(.+)$/gm)];
   assert.equal(matchers.length, 1, 'one @public matcher');
   assert.deepEqual(matchers[0][1].trim().split(/\s+/).sort(), [...PATIENT_ROUTES, ...HEALTH_ROUTES].sort());
+  // The clinic host site: GET pages + health, POST clinic-admin routes, same as the Fly ingress.
+  const block = name => new RegExp(`@${name}\\s*\\{([^}]*)\\}`).exec(caddy)?.[1] ?? '';
+  const paths = name => /path\s+(.+)/.exec(block(name))[1].trim().split(/\s+/).sort();
+  assert.match(block('pages'), /method GET/); assert.match(block('admin'), /method POST/);
+  assert.deepEqual(paths('pages'), [...CLINIC_PAGES, ...HEALTH_ROUTES].sort());
+  assert.deepEqual(paths('admin'), [...CLINIC_ROUTES].sort());
 });

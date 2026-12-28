@@ -886,7 +886,9 @@
         "apps/apple/HealthMdTests/Wake/ClinicSyncDoorbellManagerTests.swift",
         "apps/wake/src/delegated-sync.test.ts",
         "apps/licensing/test/daily-connection.test.mjs",
-        "apps/website/test/clinic-join-page.test.mjs"
+        "apps/website/test/clinic-join-page.test.mjs",
+        "apps/licensing/test/clinic-host.test.mjs",
+        "apps/licensing/test/clinic-web-token.test.mjs"
       ],
       "documentation": [
         "apps/licensing/README.md"

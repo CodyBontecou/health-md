@@ -197,10 +197,13 @@ allow reading Health data while locked); iPhone keeps v1 tap-to-send.
 
 ## Clinic admin pages
 
-Served by the licensing service on its admin listener (loopback in production today, see
-below), authenticated with the existing clinic-admin token. Like every licensing route they are
-JSON `POST`s; the pages call them from their own origin only (`Origin` must equal the control
-listener's address). Admin routes:
+Served by the licensing service on its own public host, `https://clinics.healthmd.app/`
+(owner decision 2026-12-26), and for local use on the loopback admin listener. Clinics sign in
+by typing the existing clinic-admin token (the "clinic key"). Like every licensing route the
+admin routes are JSON `POST`s with that token as a bearer. A browser `Origin`, when present,
+must equal the host the pages were served from (`https://clinics.healthmd.app`, or the
+loopback admin listener's address); a request without `Origin` (a clinic's own app) is
+accepted on the bearer alone. Admin routes:
 
 | Route | Purpose |
 | --- | --- |
@@ -224,6 +227,27 @@ membership. `link` starts with the service's configured invitation base (default
 **Removal is idempotent.** Removing a patient who was already removed or already left keeps the
 first end time, so the 30-day deletion of ended memberships is never pushed back.
 
-Exposing admin routes to clinics on the public ingress (so a clinic's own app can create
-invitation links) is a separate rollout decision for the owner and is not part of this
-revision; today the ingress forwards patient routes only.
+**Clinic host.** The ingress routes by `Host`. The clinic host reaches only the pages, the
+health checks and the six admin routes above; every other host reaches only the patient routes.
+Operator routes are never public. Responses on the clinic host carry HSTS, `no-store` and
+`frame-ancestors 'none'`.
+
+Threat notes:
+
+- The clinic key is a 256-bit random bearer, compared by hash; guessing is not practical.
+  Repeated failures from one client network (an IPv4 address or an IPv6 /64; 10 in 15
+  minutes) lock that network out with `429 sign_in_locked` for the rest of the window, on top
+  of the per-minute request limits. A flood of new addresses cannot evict a lockout: when the
+  bounded table is full of locked networks, new ones wait too. A lockout is audited without
+  the key, clinic or address. Addresses behind one NAT share it.
+- A suspended clinic's valid key gets `403 {"error":"clinic_suspended"}`; it is not counted as a
+  failed sign-in, and the page says the access is suspended.
+- The key stays in the tab's `sessionStorage` and is never put in a URL on the public host
+  (a `#token=` link is honoured only on loopback, for local QA; elsewhere it is removed unread).
+  The key field is masked text with `autocomplete="one-time-code"`, not a password field, so
+  password managers don't save a key that staff share. Anyone holding the key can
+  act as the clinic until the operator rotates it (`rotate-admin`).
+- No cookies, so no CSRF; scripts come only from the host itself under a strict CSP, which
+  limits what an injected script could reach.
+- One shared key per clinic means no per-person accountability. Personal accounts with MFA
+  are a follow-up, not part of this revision.
