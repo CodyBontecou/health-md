@@ -383,6 +383,15 @@ test('the example clinic server follows the contract: staff key, phone key, CORS
   } finally { server.close(); }
 });
 
+test('the clinic page makes the same key hashes as the phones', async () => {
+  const page = readFileSync(new URL('../clinic-web/app.js', import.meta.url), 'utf8');
+  const source = /const sha256 = [\s\S]*?const requestKeyHash = .*\n/.exec(page)[0];
+  const hashes = new Function(`${source}; return { requestKeyHash, uploadKeyHash };`)();
+  const fixtures = JSON.parse(readFileSync(new URL('../../../packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json', import.meta.url)));
+  for (const x of fixtures.request_keys) assert.equal(await hashes.requestKeyHash(x.invitationCode), x.requestKeyHash);
+  for (const x of fixtures.upload_keys) assert.equal(await hashes.uploadKeyHash(x.invitationCode), x.uploadKeyHash);
+});
+
 test('the data type list matches the shared metric registry', () => {
   const run = spawnSync(process.execPath, [new URL('../../../packages/contracts/clinic-sponsorship/v1/generate-data-types.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
