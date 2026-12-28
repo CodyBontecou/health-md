@@ -100,8 +100,8 @@ function welcome() {
   const example = demo.reports.find(item => item.patientId === "morgan"); const request = requestOf(demo, example.requestId);
   return [
     h("div", { class: "hero" },
-      h("div", { class: "top" }, heading("Home blood pressure readings, ready before the visit"),
-        h("p", { class: "lead" }, "Ask a patient for a week of readings. They measure at home as usual, and their phone sends you ", h("mark", {}, "one clear report"), "."),
+      heading("Home blood pressure readings, ready before the visit"),
+      h("div", { class: "hero-copy" }, h("p", { class: "lead" }, "Ask a patient for a week of readings. They measure at home as usual, and their phone sends you ", h("mark", {}, "one clear report"), "."),
         h("div", { class: "row" }, button("Open the demo", () => go("reports"), { id: "open-demo" }), button("Try it from the start", () => go("ask"), { class: "btn sec", id: "from-start" }))),
       flow(example, request)),
     h("section", {}, subheading("How it works"), h("ol", { class: "three" },
@@ -113,7 +113,7 @@ function welcome() {
         h("p", {}, "Health.md is on the App Store and Google Play today. People use it to take their own health data out of Apple Health and Health Connect."),
         h("ul", { class: "plain" }, bullets(["It only reads health data. It never changes it.", "It works without a Health.md account.", "Its clinician report turns their data into a PDF for an appointment, made on the phone. That's part of the paid app."])),
         h("p", { class: "band-note" }, "Requests from a clinic, as shown in this demo, are still in development."),
-        h("div", { class: "row" }, outside("See it on the App Store", APP_STORE, { class: "btn light" }), outside("See it on Google Play", GOOGLE_PLAY, { class: "btn dark" }))),
+        h("div", { class: "row" }, outside(h("img", { src: "brand/app-store.svg", width: 162, height: 54, alt: "Download Health.md on the App Store" }), APP_STORE, { class: "badge" }), outside(h("img", { src: "brand/google-play.png", width: 209, height: 81, alt: "Get Health.md on Google Play" }), GOOGLE_PLAY, { class: "badge google" }))),
       h("figure", { class: "device" }, h("div", { class: "device-frame" }, h("img", { src: "brand/clinician-report.webp", width: 603, height: 1311, alt: "The clinician report screen in Health.md: a period of 30 days, with resting heart rate, blood pressure and weight turned on, and a Create PDF button." })), h("figcaption", { class: "sr" }, "Health.md on iPhone"))),
     h("section", { class: "closing" }, h("img", { src: "brand/mark.png", alt: "", width: 72, height: 72 }), subheading("See if it fits your clinic"),
       h("p", {}, "Practice is still in development. Tell us how you collect home readings today, and what would make it easier."),

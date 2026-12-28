@@ -32,7 +32,10 @@ function approvedUrl(display, url) {
   const demoFontLicense = display === "apps/practice/demo/fonts/OFL.txt";
   // The demo may link to Health.md's own public site and its two store pages, and nowhere else.
   const demoSiteLink = display === "apps/practice/demo/app.js" && url.protocol === "https:" && (url.host === "healthmd.app" || ["apps.apple.com/us/app/health-md/id6757763969", "play.google.com/store/apps/details?id=com.healthmd.android"].includes(`${url.host}${url.pathname}${url.search}`));
-  if (demoSiteLink || builtNamespace || demoSvgNamespace || demoFontLicense || approvedRuntimeHosts.has(url.hostname)) return true;
+  // Link previews need the picture's full address.
+  const demoShareLink = display === "apps/practice/demo/index.html" && url.protocol === "https:" && ["practice-demo.healthmd.app/", "practice-demo.healthmd.app/brand/share.png"].includes(`${url.host}${url.pathname}${url.search}`);
+  const storeBadgeNamespace = display === "apps/practice/demo/brand/app-store.svg" && url.hostname === "www.w3.org";
+  if (demoShareLink || storeBadgeNamespace || demoSiteLink || builtNamespace || demoSvgNamespace || demoFontLicense || approvedRuntimeHosts.has(url.hostname)) return true;
   if (display === "docs/product/practice/pilot-ehr-vendor-discovery-aid.md" && approvedDiscoveryReferenceHosts.has(url.hostname)) return true;
   if (approvedMobileBuildWiringHosts.get(display)?.has(url.hostname)) return true;
   return isTest(display) && approvedTestHosts.has(url.hostname);
