@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { createHandler } from './http.mjs';
 import { equalSecret } from './security.mjs';
+import { loadClinicWeb } from './clinic-web.mjs';
 
 /** Only fixed aggregate status counters leave this boundary. No request logs or thrown error text. */
 export function createRuntime(service,{operatorTokens,production=false,ingressKey,issuer,host='127.0.0.1',publicPort=8792,controlPort=8793,onSummary=()=>{}}) {
@@ -10,7 +11,9 @@ export function createRuntime(service,{operatorTokens,production=false,ingressKe
   const counts={ok:0,denied:0,limited:0,failure:0};
   let stopping=false;
   const publicHandler=createHandler(service,{operatorTokens,surface:'public'});
-  const controlHandler=createHandler(service,{operatorTokens,surface:'control'});
+  // Clinic pages live on the control listener (loopback), calling admin routes from that origin only.
+  const controlHandler=createHandler(service,{operatorTokens,surface:'control',clinicWeb:loadClinicWeb(),
+    clinicWebOrigin:`http://127.0.0.1:${controlPort}`});
   function listener(handle,isPublic) {
     return createServer({maxHeaderSize:8192},async(req,res)=>{
       try {
