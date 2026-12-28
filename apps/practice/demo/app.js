@@ -1,11 +1,12 @@
 import {
   CLINIC, LENGTHS, NEWCOMER, REASONS, TIMES, YOU, acknowledgeReport, answerRequest, chooseType, chosenTypes, connectNewcomer, createDemo, daysAreOver, lastDay, measured, noteFor, openReport, patientsByNextStep, person, latestRequest,
-  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, everyType, startOfDay, toCsv, typesWithData, unavailableOn, undoAcknowledge, undoReview,
+  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, everyType, startOfDay, toCsv, toTable, typesWithData, unavailableOn, undoAcknowledge, undoReview,
 } from "./model.js";
 import { GROUPS, TYPES, isPrivate, typeOf, typesIn, typesText, valueText } from "./catalog.js";
 import { bullets, button, cards, clock, h, longDay, moment, period, plural, sentence, shortDay, subheading } from "./dom.js";
 import { picker } from "./picker.js";
 import { howMuch, reportSections } from "./report.js";
+import { explorer } from "./explore.js";
 import { smallChart, threads } from "./welcome.js";
 
 const SITE = "https://healthmd.app";
@@ -27,9 +28,9 @@ function ago(date) {
 }
 
 // Page names only in the address. Which patient is open lives in the history entry, never in the link.
-const pages = new Map(Object.entries({ "": welcome, reports, report, patients, patient, invite, ask, phone, activity, privacy, contact }));
+const pages = new Map(Object.entries({ "": welcome, reports, report, table, patients, patient, invite, ask, phone, activity, privacy, contact }));
 const sitePages = new Set(["", "privacy", "contact"]);
-const titles = { "": "Welcome", reports: "Reports", report: "Report", patients: "Patients", patient: "Patient", invite: "Invite a patient", ask: "Ask for data", phone: "The patient's phone", activity: "Activity", privacy: "Privacy", contact: "Contact" };
+const titles = { "": "Welcome", reports: "Reports", report: "Report", table: "Data table", patients: "Patients", patient: "Patient", invite: "Invite a patient", ask: "Ask for data", phone: "The patient's phone", activity: "Activity", privacy: "Privacy", contact: "Contact" };
 const here = () => location.hash.replace(/^#\/?/, "");
 function go(page, id = null) { history.pushState({ id }, "", `#/${page}`); show(); }
 function show({ focus = true } = {}) {
@@ -63,7 +64,7 @@ function sitePage(page, content) {
 function startOver() { demo = createDemo(); draft = blankDraft(); activityOf = ""; go("reports"); announce("The demo started over."); }
 
 function shell(page, content) {
-  const section = { report: "reports", patient: "patients", invite: "patients", ask: "ask", phone: "patients" }[page] ?? page;
+  const section = { report: "reports", table: "reports", patient: "patients", invite: "patients", ask: "ask", phone: "patients" }[page] ?? page;
   const fresh = demo.reports.filter(item => !item.openedAt).length;
   const item = (name, text, count = 0) => link(count ? [h("span", {}, text), " ", h("span", { class: "count" }, `${count} new`)] : text, name, null, { "aria-current": section === name ? "page" : null });
   return h("div", { class: "page" }, h("div", { class: "shell" },
@@ -184,9 +185,10 @@ function report(id) {
       h("div", { class: "row noprint", id: "report-actions" },
         mark("review", Boolean(item.reviewedAt), { on: "Reviewed", off: "Mark as reviewed", undone: "No longer marked as reviewed." }, reviewReport, undoReview, ""),
         mark("acknowledge", Boolean(item.acknowledgedAt), { on: "Acknowledged", off: "Acknowledge", undone: "No longer acknowledged." }, acknowledgeReport, undoAcknowledge, "sec"),
+        link("See the data as a table", "table", id, { class: "linkbtn", id: "open-table" }),
         h("button", { type: "button", class: "linkbtn", onclick: () => print() }, "Print or save as PDF"),
-        h("button", { type: "button", class: "linkbtn", id: "download", onclick: () => download(toCsv(item), `demo-${who.name.toLowerCase().replaceAll(" ", "-")}-${fileDay(item.receivedAt)}.csv`) }, "Download a spreadsheet")),
-      h("p", { class: "small noprint" }, `The spreadsheet has everything in this report: ${typesText(sent)}. `, h("button", { type: "button", class: "linkbtn", id: "download-every", onclick: () => download(toCsv(everyType(demo.now)), "demo-every-type.csv") }, `Download an example with all ${TYPES.length} types`)),
+        h("button", { type: "button", class: "linkbtn", id: "download", onclick: () => download(toCsv(toTable(item)), fileName(item, who)) }, "Download a spreadsheet")),
+      h("p", { class: "small noprint" }, `The spreadsheet has everything in this report, with a column for each type: ${typesText(sent)}. `, h("button", { type: "button", class: "linkbtn", id: "download-every", onclick: () => download(toCsv(toTable(everyType(demo.now))), "demo-every-type.csv") }, `Download an example with all ${TYPES.length} types`)),
       h("p", { class: "small noprint" }, "Acknowledge means you received it. Reviewed means you read it. Each is recorded on its own, so marking one never marks the other. Tap either again to undo it. For the patient's record, save the PDF and attach it like any other document.")),
     ...reportSections(item, request, who),
     h("section", {}, subheading("What happened"), h("ul", { class: "plain" }, [["Received", item.receivedAt], ["Opened", item.openedAt], ["Acknowledged", item.acknowledgedAt], ["Reviewed", item.reviewedAt]].map(([name, when]) => h("li", {}, h("span", { class: "fact" }, name), h("span", { class: when ? "" : "muted" }, when ? ago(when) : "Not yet"))))),
@@ -194,9 +196,22 @@ function report(id) {
     h("section", { class: "noprint" }, subheading("Would this help your clinic?"), h("p", {}, "Tell us what you'd want in a report like this one."), h("div", { class: "row" }, button("Talk to us", () => go("contact"), { id: "report-contact" }))),
   ];
 }
+/** Every value in one report, to look through on screen. */
+function table(id) {
+  const item = id && reportOf(demo, id);
+  if (!item) return null;
+  const request = requestOf(demo, item.requestId); const who = person(demo, item.patientId);
+  return [
+    h("div", { class: "top" }, link("Back to the report", "report", id, { class: "back noprint" }), heading(`${who.name}'s data`),
+      h("p", { class: "lead" }, `Every value they sent, from ${longDay(request.start)} to ${longDay(lastDay(request))}.`)),
+    explorer(item, csv => download(csv, fileName(item, who))),
+  ];
+}
+const fileName = (item, who) => `demo-${who.name.toLowerCase().replaceAll(" ", "-")}-${fileDay(item.receivedAt)}.csv`;
 const fileDay = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, "0")).join("-");
+// The mark at the start tells Excel the file is UTF-8, so units like °F read correctly.
 function download(text, name) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const url = URL.createObjectURL(new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }));
   h("a", { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   announce("Spreadsheet downloaded.");

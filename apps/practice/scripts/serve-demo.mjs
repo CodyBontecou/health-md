@@ -14,6 +14,7 @@ const files = new Map([
   ["/model.js", ["model.js", "text/javascript; charset=utf-8"]],
   ["/catalog.js", ["catalog.js", "text/javascript; charset=utf-8"]],
   ["/dom.js", ["dom.js", "text/javascript; charset=utf-8"]],
+  ["/explore.js", ["explore.js", "text/javascript; charset=utf-8"]],
   ["/picker.js", ["picker.js", "text/javascript; charset=utf-8"]],
   ["/report.js", ["report.js", "text/javascript; charset=utf-8"]],
   ["/welcome.js", ["welcome.js", "text/javascript; charset=utf-8"]],
