@@ -28,7 +28,7 @@ function setup(databasePath=':memory:') {
   const options={databasePath,privateKey,keyID:'test',issuer:'https://license.clinic.example/',now:()=>now};
   const service=new LicensingService(options);
   const clinic=service.provisionClinic({name:'Synthetic clinic',endpoint:'https://intake.clinic.example/upload',paidThroughMilliseconds:now+3*86400000});
-  service.setPolicy(clinic.adminToken,{data:['steps'],sendAt:'07:00',patientMayChange:false,refreshRequests:false,locale:'en'});
+  service.setup(clinic.adminToken,{policy:{refreshRequests:false},usualRequest:{types:['steps'],sendAt:'07:00'}});
   const {invitationCode}=service.createInvitation(clinic.adminToken);
   const request={invitationCode,installationID:'fictional-installation',enrollmentSecret:'p'.repeat(43)};
   return {service,clinic,request,options,setTime:value=>{now=value;}};
@@ -161,15 +161,18 @@ test('legacy database migration preserves existing grants and refuses future for
     ALTER TABLE clinics DROP COLUMN policy_json; ALTER TABLE invitations DROP COLUMN handle;
     ALTER TABLE invitations DROP COLUMN created_at; ALTER TABLE sponsorships DROP COLUMN handle;
     ALTER TABLE sponsorships DROP COLUMN last_seen_day; ALTER TABLE sponsorships DROP COLUMN revoked_by;
+    ALTER TABLE clinics DROP COLUMN usual_request_json; ALTER TABLE clinics DROP COLUMN record_url;
+    ALTER TABLE invitations DROP COLUMN request_json; ALTER TABLE sponsorships DROP COLUMN request_json;
+    ALTER TABLE sponsorships DROP COLUMN selection_json;
     PRAGMA user_version=0;`);db.close();
   let migrated;
   try {
     migrated=new LicensingService(options);
     assert.equal(migrated.refresh({refreshToken:request.enrollmentSecret,installationID:request.installationID}).sponsorshipID,first.sponsorshipID);
     assert.throws(()=>migrated.createInvitation(clinic.adminToken),/policy_required/,'a migrated clinic chooses a policy before inviting');
-    migrated.setPolicy(clinic.adminToken,{data:['steps'],sendAt:'07:00',patientMayChange:false,refreshRequests:false,locale:'en'});
+    migrated.setup(clinic.adminToken,{policy:{refreshRequests:false},usualRequest:{types:['steps'],sendAt:'07:00'}});
     assert.ok(migrated.createInvitation(clinic.adminToken).invitationCode);
-    assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,2);
+    assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,3);
     migrated.db.exec('PRAGMA user_version=99');migrated.close();migrated=null;
     assert.throws(()=>new LicensingService(options),/unsupported_database_version/);
     const future=new DatabaseSync(path);assert.equal(future.prepare('PRAGMA user_version').get().user_version,99);future.close();
@@ -223,7 +226,7 @@ const shape=path=>{const db=new DatabaseSync(path);try{
     columns:Object.fromEntries(tables.map(t=>[t,db.prepare(`PRAGMA table_info(${t})`).all().map(c=>`${c.name} ${c.type} ${c.notnull} ${c.dflt_value} ${c.pk}`)]))};
 }finally{db.close();}};
 
-test('a schema-1 production database migrates to schema 2, and rolls back to schema 1 with credentials intact',()=>{
+test('a schema-1 production database migrates to schema 3, and rolls back to schema 1 with credentials intact',()=>{
   const dir=mkdtempSync(join(tmpdir(),'licensing-v1-v2-'));
   const path=join(dir,'v1.sqlite'),reference=join(dir,'reference.sqlite');
   const privateKey=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'});
@@ -241,14 +244,14 @@ test('a schema-1 production database migrates to schema 2, and rolls back to sch
     db.close();
     let service=new LicensingService(options);
     try {
-      assert.equal(service.db.prepare('PRAGMA user_version').get().user_version,2);
+      assert.equal(service.db.prepare('PRAGMA user_version').get().user_version,3);
       assert.equal(service.refresh({refreshToken:refresh,installationID:'fictional-installation-1'}).sponsorshipID,'fictional-sponsorship-1');
       const [row]=service.memberships(admin).memberships;
-      assert.equal(row.handle,null,'v1 memberships have no handle');assert.equal(row.status,'connected');
+      assert.match(row.handle,/^[A-Z2-9]{4}-[A-Z2-9]{4}$/,'v1 memberships get a reference');assert.equal(row.status,'connected');
       assert.equal(service.preview({invitationCode:pending}).policy,undefined,'a v1 invitation still previews, without a policy');
       const joined=service.redeem({invitationCode:pending,installationID:'fictional-installation-2',enrollmentSecret:'s'.repeat(43)});
       assert.match(service.memberships(admin).memberships.find(m=>m.sponsorshipID===joined.sponsorshipID).handle,/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-      service.setPolicy(admin,{data:['steps'],sendAt:'07:00',patientMayChange:false,refreshRequests:false,locale:'en'});
+      service.setup(admin,{policy:{refreshRequests:false},usualRequest:{types:['steps'],sendAt:'07:00'}});
       service.createInvitation(admin);
     } finally {service.close();}
     // Rollback: back to the exact schema-1 shape the previous image accepts, credentials kept.

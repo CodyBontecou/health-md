@@ -215,13 +215,14 @@ docker compose --env-file /srv/healthmd-licensing/production.env -f apps/licensi
 Do not scale the licensing service. Pin releases to retained source revisions. Before
 an upgrade, take and restore-test an encrypted backup, retain the prior image, stop
 writes and inspect migrations. Schema v0 migrates transactionally to v1, and v1 to v2
-(revision 2: policies, handles, day-precision last-seen); future versions fail closed.
+(revision 2: policies, handles, day-precision last-seen), and v2 to v3 (revision 3: requests
+per patient, usual request, record link); future versions fail closed.
 An old binary must not write a newer schema. Roll back only with a compatible database;
 disaster restore deliberately invalidates credentials.
 
-### Rolling back revision 2 (schema 2 to schema 1)
+### Rolling back to schema 1
 
-The previous image refuses a schema-2 database (`unsupported_database_version`), so a
+The deployed schema-1 image refuses a newer database (`unsupported_database_version`), so a
 rollback needs the schema turned back first. Don't restore the pre-deploy backup for
 this: a restore invalidates every patient's credentials. Instead, with licensing and
 backup stopped and a fresh encrypted backup taken:
@@ -230,12 +231,12 @@ backup stopped and a fresh encrypted backup taken:
 node apps/licensing/src/operator.mjs downgrade-schema-v1 /data/licensing.sqlite
 ```
 
-It drops only revision-2 data (policies, handles, invitation creation times, last-seen
+It drops only newer data (policies, requests, selections, handles, invitation creation times, last-seen
 days, who ended a membership), keeps every clinic, invitation and membership with its
 credentials, checks integrity and sets `user_version=1`; then deploy the previous image.
 `policy_version` is kept, so after a later re-upgrade each clinic saves its policy again
 (a new version) and every patient agrees again. Covered by the `a schema-1 production
-database migrates to schema 2, and rolls back` test in `test/production.test.mjs`.
+database migrates to schema 3, and rolls back` test in `test/production.test.mjs`.
 
 After the upgrade, an existing clinic can't create invitations until it saves a policy
 on its Connection setup page (`409 policy_required`); its existing patients keep working.

@@ -42,7 +42,7 @@ test('ingress routes by Host: the clinic host reaches only clinic paths, every o
   });
   try {
     // Clinic host: pages, health and clinic-admin routes only.
-    for (const path of ['/', '/clinic/', '/clinic/app.js', '/clinic/styles.css', '/clinic/vendor/toqr.mjs', '/readyz'])
+    for (const path of ['/', '/clinic/', '/clinic/app.js', '/clinic/styles.css', '/clinic/vendor/toqr.mjs', '/clinic/fonts/atkinson-next.woff2', '/clinic/fonts/OFL.txt', '/readyz'])
       assert.equal(await send(CLINIC_HOST, 'GET', path), 200, path);
     assert.equal(await send(CLINIC_HOST, 'POST', '/v1/admin/invitations', { Authorization: 'Bearer ' + 'k'.repeat(43), Origin: ORIGIN, 'X-Forwarded-For': '192.0.2.1' }), 200);
     const forwarded = seen.clinic.at(-1).headers;

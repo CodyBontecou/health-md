@@ -1,0 +1,1770 @@
+{
+ "schema": "healthmd.clinic_data_types",
+ "version": 1,
+ "registry_version": 3,
+ "groups": [
+  {
+   "id": "sleep",
+   "name": "Sleep",
+   "private": false
+  },
+  {
+   "id": "activity",
+   "name": "Activity",
+   "private": false
+  },
+  {
+   "id": "heart",
+   "name": "Heart",
+   "private": false
+  },
+  {
+   "id": "workouts",
+   "name": "Workouts",
+   "private": false
+  },
+  {
+   "id": "vitals",
+   "name": "Vitals",
+   "private": false
+  },
+  {
+   "id": "respiratory",
+   "name": "Respiratory",
+   "private": false
+  },
+  {
+   "id": "body",
+   "name": "Body measurements",
+   "private": false
+  },
+  {
+   "id": "mobility",
+   "name": "Mobility",
+   "private": false
+  },
+  {
+   "id": "cycling",
+   "name": "Cycling",
+   "private": false
+  },
+  {
+   "id": "nutrition",
+   "name": "Nutrition",
+   "private": false
+  },
+  {
+   "id": "vitamins",
+   "name": "Vitamins",
+   "private": false
+  },
+  {
+   "id": "minerals",
+   "name": "Minerals",
+   "private": false
+  },
+  {
+   "id": "hearing",
+   "name": "Hearing",
+   "private": false
+  },
+  {
+   "id": "vision",
+   "name": "Vision",
+   "private": false
+  },
+  {
+   "id": "mindfulness",
+   "name": "Mindfulness and mood",
+   "private": true
+  },
+  {
+   "id": "reproductive",
+   "name": "Reproductive health",
+   "private": true
+  },
+  {
+   "id": "symptoms",
+   "name": "Symptoms",
+   "private": true
+  },
+  {
+   "id": "medications",
+   "name": "Medications",
+   "private": true
+  },
+  {
+   "id": "other",
+   "name": "Other, like alcohol and insulin",
+   "private": true
+  }
+ ],
+ "types": [
+  {
+   "id": "sleep_total",
+   "name": "Total Sleep",
+   "group": "sleep",
+   "ios": "sleep_total",
+   "android": "sleep_total"
+  },
+  {
+   "id": "sleep_bedtime",
+   "name": "Bedtime",
+   "group": "sleep",
+   "ios": "sleep_bedtime",
+   "android": null
+  },
+  {
+   "id": "sleep_wake",
+   "name": "Wake Time",
+   "group": "sleep",
+   "ios": "sleep_wake",
+   "android": null
+  },
+  {
+   "id": "sleep_deep",
+   "name": "Deep Sleep",
+   "group": "sleep",
+   "ios": "sleep_deep",
+   "android": "sleep_deep"
+  },
+  {
+   "id": "sleep_rem",
+   "name": "REM Sleep",
+   "group": "sleep",
+   "ios": "sleep_rem",
+   "android": "sleep_rem"
+  },
+  {
+   "id": "sleep_core",
+   "name": "Core Sleep",
+   "group": "sleep",
+   "ios": "sleep_core",
+   "android": null
+  },
+  {
+   "id": "sleep_awake",
+   "name": "Awake During Sleep",
+   "group": "sleep",
+   "ios": "sleep_awake",
+   "android": "sleep_awake"
+  },
+  {
+   "id": "sleep_in_bed",
+   "name": "Time in Bed",
+   "group": "sleep",
+   "ios": "sleep_in_bed",
+   "android": "sleep_in_bed"
+  },
+  {
+   "id": "sleep_light",
+   "name": "Light Sleep",
+   "group": "sleep",
+   "ios": null,
+   "android": "sleep_light"
+  },
+  {
+   "id": "steps",
+   "name": "Steps",
+   "group": "activity",
+   "ios": "steps",
+   "android": "steps"
+  },
+  {
+   "id": "distance_walking_running",
+   "name": "Walking + Running Distance",
+   "group": "activity",
+   "ios": "distance_walking_running",
+   "android": "distance"
+  },
+  {
+   "id": "distance_swimming",
+   "name": "Swimming Distance",
+   "group": "activity",
+   "ios": "distance_swimming",
+   "android": "swimming_distance"
+  },
+  {
+   "id": "distance_wheelchair",
+   "name": "Wheelchair Distance",
+   "group": "activity",
+   "ios": "distance_wheelchair",
+   "android": "wheelchair_distance"
+  },
+  {
+   "id": "distance_downhill_snow",
+   "name": "Downhill Snow Sports Distance",
+   "group": "activity",
+   "ios": "distance_downhill_snow",
+   "android": "downhill_snow_distance"
+  },
+  {
+   "id": "active_energy",
+   "name": "Active Energy",
+   "group": "activity",
+   "ios": "active_energy",
+   "android": "active_calories"
+  },
+  {
+   "id": "basal_energy",
+   "name": "Resting Energy",
+   "group": "activity",
+   "ios": "basal_energy",
+   "android": "basal_calories"
+  },
+  {
+   "id": "exercise_time",
+   "name": "Exercise Time",
+   "group": "activity",
+   "ios": "exercise_time",
+   "android": "exercise_minutes"
+  },
+  {
+   "id": "stand_time",
+   "name": "Stand Time",
+   "group": "activity",
+   "ios": "stand_time",
+   "android": null
+  },
+  {
+   "id": "stand_hours",
+   "name": "Stand Hours",
+   "group": "activity",
+   "ios": "stand_hours",
+   "android": null
+  },
+  {
+   "id": "move_time",
+   "name": "Move Time",
+   "group": "activity",
+   "ios": "move_time",
+   "android": null
+  },
+  {
+   "id": "flights_climbed",
+   "name": "Flights Climbed",
+   "group": "activity",
+   "ios": "flights_climbed",
+   "android": "flights_climbed"
+  },
+  {
+   "id": "swimming_strokes",
+   "name": "Swimming Strokes",
+   "group": "activity",
+   "ios": "swimming_strokes",
+   "android": "swimming_strokes"
+  },
+  {
+   "id": "push_count",
+   "name": "Wheelchair Pushes",
+   "group": "activity",
+   "ios": "push_count",
+   "android": "wheelchair_pushes"
+  },
+  {
+   "id": "vo2_max",
+   "name": "Cardio Fitness",
+   "group": "activity",
+   "ios": "vo2_max",
+   "android": "vo2_max"
+  },
+  {
+   "id": "physical_effort",
+   "name": "Physical Effort",
+   "group": "activity",
+   "ios": "physical_effort",
+   "android": null
+  },
+  {
+   "id": "activity_summary",
+   "name": "Activity Summary Rings and Goals",
+   "group": "activity",
+   "ios": "activity_summary",
+   "android": null
+  },
+  {
+   "id": "activity_move_mode",
+   "name": "Activity Move Mode",
+   "group": "activity",
+   "ios": "activity_move_mode",
+   "android": null
+  },
+  {
+   "id": "cross_country_skiing_speed",
+   "name": "Cross-Country Skiing Speed",
+   "group": "activity",
+   "ios": "cross_country_skiing_speed",
+   "android": null
+  },
+  {
+   "id": "distance_cross_country_skiing",
+   "name": "Cross-Country Skiing Distance",
+   "group": "activity",
+   "ios": "distance_cross_country_skiing",
+   "android": null
+  },
+  {
+   "id": "paddle_sports_speed",
+   "name": "Paddle Sports Speed",
+   "group": "activity",
+   "ios": "paddle_sports_speed",
+   "android": null
+  },
+  {
+   "id": "distance_paddle_sports",
+   "name": "Paddle Sports Distance",
+   "group": "activity",
+   "ios": "distance_paddle_sports",
+   "android": null
+  },
+  {
+   "id": "rowing_speed",
+   "name": "Rowing Speed",
+   "group": "activity",
+   "ios": "rowing_speed",
+   "android": null
+  },
+  {
+   "id": "distance_rowing",
+   "name": "Rowing Distance",
+   "group": "activity",
+   "ios": "distance_rowing",
+   "android": null
+  },
+  {
+   "id": "distance_skating_sports",
+   "name": "Skating Sports Distance",
+   "group": "activity",
+   "ios": "distance_skating_sports",
+   "android": null
+  },
+  {
+   "id": "workout_effort_score",
+   "name": "Workout Effort Score",
+   "group": "activity",
+   "ios": "workout_effort_score",
+   "android": null
+  },
+  {
+   "id": "estimated_workout_effort_score",
+   "name": "Estimated Workout Effort Score",
+   "group": "activity",
+   "ios": "estimated_workout_effort_score",
+   "android": null
+  },
+  {
+   "id": "nike_fuel",
+   "name": "Nike Fuel",
+   "group": "activity",
+   "ios": "nike_fuel",
+   "android": null
+  },
+  {
+   "id": "android.total_calories",
+   "name": "Total Calories",
+   "group": "activity",
+   "ios": null,
+   "android": "total_calories"
+  },
+  {
+   "id": "android.elevation_gained",
+   "name": "Elevation Gained",
+   "group": "activity",
+   "ios": null,
+   "android": "elevation_gained"
+  },
+  {
+   "id": "android.activity_intensity_minutes",
+   "name": "Activity Intensity Minutes",
+   "group": "activity",
+   "ios": null,
+   "android": "activity_intensity_minutes"
+  },
+  {
+   "id": "heart_rate_avg",
+   "name": "Average Heart Rate",
+   "group": "heart",
+   "ios": "heart_rate_avg",
+   "android": "avg_hr"
+  },
+  {
+   "id": "heart_rate_min",
+   "name": "Minimum Heart Rate",
+   "group": "heart",
+   "ios": "heart_rate_min",
+   "android": "min_hr"
+  },
+  {
+   "id": "heart_rate_max",
+   "name": "Maximum Heart Rate",
+   "group": "heart",
+   "ios": "heart_rate_max",
+   "android": "max_hr"
+  },
+  {
+   "id": "resting_heart_rate",
+   "name": "Resting Heart Rate",
+   "group": "heart",
+   "ios": "resting_heart_rate",
+   "android": "resting_hr"
+  },
+  {
+   "id": "walking_heart_rate",
+   "name": "Walking Heart Rate Average",
+   "group": "heart",
+   "ios": "walking_heart_rate",
+   "android": "walking_hr"
+  },
+  {
+   "id": "hrv",
+   "name": "Heart Rate Variability",
+   "group": "heart",
+   "ios": "hrv",
+   "android": null
+  },
+  {
+   "id": "heart_rate_recovery",
+   "name": "Heart Rate Recovery",
+   "group": "heart",
+   "ios": "heart_rate_recovery",
+   "android": null
+  },
+  {
+   "id": "afib_burden",
+   "name": "Atrial Fibrillation Burden",
+   "group": "heart",
+   "ios": "afib_burden",
+   "android": null
+  },
+  {
+   "id": "peripheral_perfusion_index",
+   "name": "Peripheral Perfusion Index",
+   "group": "heart",
+   "ios": "peripheral_perfusion_index",
+   "android": null
+  },
+  {
+   "id": "high_heart_rate_event",
+   "name": "High Heart Rate Event",
+   "group": "heart",
+   "ios": "high_heart_rate_event",
+   "android": null
+  },
+  {
+   "id": "low_heart_rate_event",
+   "name": "Low Heart Rate Event",
+   "group": "heart",
+   "ios": "low_heart_rate_event",
+   "android": null
+  },
+  {
+   "id": "irregular_heart_rhythm_event",
+   "name": "Irregular Heart Rhythm Event",
+   "group": "heart",
+   "ios": "irregular_heart_rhythm_event",
+   "android": null
+  },
+  {
+   "id": "low_cardio_fitness_event",
+   "name": "Low Cardio Fitness Event",
+   "group": "heart",
+   "ios": "low_cardio_fitness_event",
+   "android": null
+  },
+  {
+   "id": "hypertension_event",
+   "name": "Hypertension Event",
+   "group": "heart",
+   "ios": "hypertension_event",
+   "android": null
+  },
+  {
+   "id": "electrocardiograms",
+   "name": "Electrocardiograms",
+   "group": "heart",
+   "ios": "electrocardiograms",
+   "android": null
+  },
+  {
+   "id": "heartbeat_series",
+   "name": "Heartbeat Series",
+   "group": "heart",
+   "ios": "heartbeat_series",
+   "android": null
+  },
+  {
+   "id": "android.hrv_rmssd",
+   "name": "Heart Rate Variability (RMSSD)",
+   "group": "heart",
+   "ios": null,
+   "android": "hrv"
+  },
+  {
+   "id": "workouts",
+   "name": "Workouts",
+   "group": "workouts",
+   "ios": "workouts",
+   "android": "workouts"
+  },
+  {
+   "id": "scheduled_workout_plans",
+   "name": "Scheduled Workout Plans",
+   "group": "workouts",
+   "ios": "scheduled_workout_plans",
+   "android": null
+  },
+  {
+   "id": "android.planned_workouts",
+   "name": "Planned Workouts",
+   "group": "workouts",
+   "ios": null,
+   "android": "planned_workouts"
+  },
+  {
+   "id": "body_temperature",
+   "name": "Body Temperature",
+   "group": "vitals",
+   "ios": "body_temperature",
+   "android": "body_temp"
+  },
+  {
+   "id": "basal_body_temperature",
+   "name": "Basal Body Temperature",
+   "group": "vitals",
+   "ios": "basal_body_temperature",
+   "android": "basal_body_temp"
+  },
+  {
+   "id": "wrist_temperature",
+   "name": "Wrist Temperature",
+   "group": "vitals",
+   "ios": "wrist_temperature",
+   "android": null
+  },
+  {
+   "id": "blood_pressure_systolic",
+   "name": "Blood Pressure (Systolic)",
+   "group": "vitals",
+   "ios": "blood_pressure_systolic",
+   "android": "bp_systolic"
+  },
+  {
+   "id": "blood_pressure_diastolic",
+   "name": "Blood Pressure (Diastolic)",
+   "group": "vitals",
+   "ios": "blood_pressure_diastolic",
+   "android": "bp_diastolic"
+  },
+  {
+   "id": "blood_glucose",
+   "name": "Blood Glucose",
+   "group": "vitals",
+   "ios": "blood_glucose",
+   "android": "blood_glucose"
+  },
+  {
+   "id": "electrodermal_activity",
+   "name": "Electrodermal Activity",
+   "group": "vitals",
+   "ios": "electrodermal_activity",
+   "android": null
+  },
+  {
+   "id": "android.skin_temperature",
+   "name": "Skin Temperature",
+   "group": "vitals",
+   "ios": null,
+   "android": "skin_temperature"
+  },
+  {
+   "id": "respiratory_rate",
+   "name": "Respiratory Rate",
+   "group": "respiratory",
+   "ios": "respiratory_rate",
+   "android": "respiratory_rate"
+  },
+  {
+   "id": "blood_oxygen",
+   "name": "Blood Oxygen",
+   "group": "respiratory",
+   "ios": "blood_oxygen",
+   "android": "blood_oxygen"
+  },
+  {
+   "id": "forced_vital_capacity",
+   "name": "Forced Vital Capacity",
+   "group": "respiratory",
+   "ios": "forced_vital_capacity",
+   "android": null
+  },
+  {
+   "id": "fev1",
+   "name": "Forced Expiratory Volume (FEV1)",
+   "group": "respiratory",
+   "ios": "fev1",
+   "android": null
+  },
+  {
+   "id": "peak_expiratory_flow",
+   "name": "Peak Expiratory Flow Rate",
+   "group": "respiratory",
+   "ios": "peak_expiratory_flow",
+   "android": null
+  },
+  {
+   "id": "inhaler_usage",
+   "name": "Inhaler Usage",
+   "group": "respiratory",
+   "ios": "inhaler_usage",
+   "android": null
+  },
+  {
+   "id": "sleeping_breathing_disturbances",
+   "name": "Sleeping Breathing Disturbances",
+   "group": "respiratory",
+   "ios": "sleeping_breathing_disturbances",
+   "android": null
+  },
+  {
+   "id": "sleep_apnea_event",
+   "name": "Sleep Apnea Event",
+   "group": "respiratory",
+   "ios": "sleep_apnea_event",
+   "android": null
+  },
+  {
+   "id": "weight",
+   "name": "Weight",
+   "group": "body",
+   "ios": "weight",
+   "android": "weight"
+  },
+  {
+   "id": "height",
+   "name": "Height",
+   "group": "body",
+   "ios": "height",
+   "android": "height"
+  },
+  {
+   "id": "bmi",
+   "name": "Body Mass Index",
+   "group": "body",
+   "ios": "bmi",
+   "android": "bmi"
+  },
+  {
+   "id": "body_fat",
+   "name": "Body Fat Percentage",
+   "group": "body",
+   "ios": "body_fat",
+   "android": "body_fat"
+  },
+  {
+   "id": "lean_body_mass",
+   "name": "Lean Body Mass",
+   "group": "body",
+   "ios": "lean_body_mass",
+   "android": "lean_mass"
+  },
+  {
+   "id": "waist_circumference",
+   "name": "Waist Circumference",
+   "group": "body",
+   "ios": "waist_circumference",
+   "android": null
+  },
+  {
+   "id": "date_of_birth",
+   "name": "Date of Birth",
+   "group": "body",
+   "ios": "date_of_birth",
+   "android": null
+  },
+  {
+   "id": "biological_sex",
+   "name": "Biological Sex",
+   "group": "body",
+   "ios": "biological_sex",
+   "android": null
+  },
+  {
+   "id": "blood_type",
+   "name": "Blood Type",
+   "group": "body",
+   "ios": "blood_type",
+   "android": null
+  },
+  {
+   "id": "fitzpatrick_skin_type",
+   "name": "Fitzpatrick Skin Type",
+   "group": "body",
+   "ios": "fitzpatrick_skin_type",
+   "android": null
+  },
+  {
+   "id": "wheelchair_use",
+   "name": "Wheelchair Use",
+   "group": "body",
+   "ios": "wheelchair_use",
+   "android": null
+  },
+  {
+   "id": "android.body_water_mass",
+   "name": "Body Water Mass",
+   "group": "body",
+   "ios": null,
+   "android": "body_water_mass"
+  },
+  {
+   "id": "android.bone_mass",
+   "name": "Bone Mass",
+   "group": "body",
+   "ios": null,
+   "android": "bone_mass"
+  },
+  {
+   "id": "walking_speed",
+   "name": "Walking Speed",
+   "group": "mobility",
+   "ios": "walking_speed",
+   "android": "walking_speed"
+  },
+  {
+   "id": "walking_step_length",
+   "name": "Walking Step Length",
+   "group": "mobility",
+   "ios": "walking_step_length",
+   "android": null
+  },
+  {
+   "id": "walking_double_support",
+   "name": "Double Support Time",
+   "group": "mobility",
+   "ios": "walking_double_support",
+   "android": null
+  },
+  {
+   "id": "walking_asymmetry",
+   "name": "Walking Asymmetry",
+   "group": "mobility",
+   "ios": "walking_asymmetry",
+   "android": null
+  },
+  {
+   "id": "walking_steadiness",
+   "name": "Walking Steadiness",
+   "group": "mobility",
+   "ios": "walking_steadiness",
+   "android": null
+  },
+  {
+   "id": "stair_ascent_speed",
+   "name": "Stair Ascent Speed",
+   "group": "mobility",
+   "ios": "stair_ascent_speed",
+   "android": null
+  },
+  {
+   "id": "stair_descent_speed",
+   "name": "Stair Descent Speed",
+   "group": "mobility",
+   "ios": "stair_descent_speed",
+   "android": null
+  },
+  {
+   "id": "six_minute_walk",
+   "name": "Six-Minute Walk Distance",
+   "group": "mobility",
+   "ios": "six_minute_walk",
+   "android": null
+  },
+  {
+   "id": "running_speed",
+   "name": "Running Speed",
+   "group": "mobility",
+   "ios": "running_speed",
+   "android": "running_speed"
+  },
+  {
+   "id": "running_stride_length",
+   "name": "Running Stride Length",
+   "group": "mobility",
+   "ios": "running_stride_length",
+   "android": null
+  },
+  {
+   "id": "running_ground_contact",
+   "name": "Running Ground Contact Time",
+   "group": "mobility",
+   "ios": "running_ground_contact",
+   "android": null
+  },
+  {
+   "id": "running_vertical_oscillation",
+   "name": "Running Vertical Oscillation",
+   "group": "mobility",
+   "ios": "running_vertical_oscillation",
+   "android": null
+  },
+  {
+   "id": "running_power",
+   "name": "Running Power",
+   "group": "mobility",
+   "ios": "running_power",
+   "android": "running_power"
+  },
+  {
+   "id": "walking_steadiness_event",
+   "name": "Walking Steadiness Event",
+   "group": "mobility",
+   "ios": "walking_steadiness_event",
+   "android": null
+  },
+  {
+   "id": "android.steps_cadence",
+   "name": "Steps Cadence",
+   "group": "mobility",
+   "ios": null,
+   "android": "steps_cadence"
+  },
+  {
+   "id": "android.power_max",
+   "name": "Power Max",
+   "group": "mobility",
+   "ios": null,
+   "android": "power_max"
+  },
+  {
+   "id": "cycling_distance",
+   "name": "Cycling Distance",
+   "group": "cycling",
+   "ios": "cycling_distance",
+   "android": "cycling_distance"
+  },
+  {
+   "id": "cycling_speed",
+   "name": "Cycling Speed",
+   "group": "cycling",
+   "ios": "cycling_speed",
+   "android": null
+  },
+  {
+   "id": "cycling_power",
+   "name": "Cycling Power",
+   "group": "cycling",
+   "ios": "cycling_power",
+   "android": "power_avg"
+  },
+  {
+   "id": "cycling_cadence",
+   "name": "Cycling Cadence",
+   "group": "cycling",
+   "ios": "cycling_cadence",
+   "android": "cycling_cadence"
+  },
+  {
+   "id": "cycling_ftp",
+   "name": "Functional Threshold Power",
+   "group": "cycling",
+   "ios": "cycling_ftp",
+   "android": null
+  },
+  {
+   "id": "dietary_energy",
+   "name": "Dietary Energy",
+   "group": "nutrition",
+   "ios": "dietary_energy",
+   "android": "dietary_energy"
+  },
+  {
+   "id": "dietary_protein",
+   "name": "Protein",
+   "group": "nutrition",
+   "ios": "dietary_protein",
+   "android": "protein"
+  },
+  {
+   "id": "dietary_carbs",
+   "name": "Carbohydrates",
+   "group": "nutrition",
+   "ios": "dietary_carbs",
+   "android": "carbs"
+  },
+  {
+   "id": "dietary_fat",
+   "name": "Total Fat",
+   "group": "nutrition",
+   "ios": "dietary_fat",
+   "android": "fat"
+  },
+  {
+   "id": "dietary_fat_saturated",
+   "name": "Saturated Fat",
+   "group": "nutrition",
+   "ios": "dietary_fat_saturated",
+   "android": "saturated_fat"
+  },
+  {
+   "id": "dietary_fat_mono",
+   "name": "Monounsaturated Fat",
+   "group": "nutrition",
+   "ios": "dietary_fat_mono",
+   "android": "monounsaturated_fat"
+  },
+  {
+   "id": "dietary_fat_poly",
+   "name": "Polyunsaturated Fat",
+   "group": "nutrition",
+   "ios": "dietary_fat_poly",
+   "android": "polyunsaturated_fat"
+  },
+  {
+   "id": "dietary_cholesterol",
+   "name": "Cholesterol",
+   "group": "nutrition",
+   "ios": "dietary_cholesterol",
+   "android": "cholesterol"
+  },
+  {
+   "id": "dietary_fiber",
+   "name": "Fiber",
+   "group": "nutrition",
+   "ios": "dietary_fiber",
+   "android": "fiber"
+  },
+  {
+   "id": "dietary_sugar",
+   "name": "Sugar",
+   "group": "nutrition",
+   "ios": "dietary_sugar",
+   "android": "sugar"
+  },
+  {
+   "id": "dietary_sodium",
+   "name": "Sodium",
+   "group": "nutrition",
+   "ios": "dietary_sodium",
+   "android": "sodium"
+  },
+  {
+   "id": "dietary_water",
+   "name": "Water",
+   "group": "nutrition",
+   "ios": "dietary_water",
+   "android": "water"
+  },
+  {
+   "id": "dietary_caffeine",
+   "name": "Caffeine",
+   "group": "nutrition",
+   "ios": "dietary_caffeine",
+   "android": "caffeine"
+  },
+  {
+   "id": "android.unsaturated_fat",
+   "name": "Unsaturated Fat",
+   "group": "nutrition",
+   "ios": null,
+   "android": "unsaturated_fat"
+  },
+  {
+   "id": "android.trans_fat",
+   "name": "Trans Fat",
+   "group": "nutrition",
+   "ios": null,
+   "android": "trans_fat"
+  },
+  {
+   "id": "android.folic_acid",
+   "name": "Folic Acid",
+   "group": "nutrition",
+   "ios": null,
+   "android": "folic_acid"
+  },
+  {
+   "id": "android.energy_from_fat",
+   "name": "Energy From Fat",
+   "group": "nutrition",
+   "ios": null,
+   "android": "energy_from_fat"
+  },
+  {
+   "id": "android.nutrition_meals",
+   "name": "Nutrition Meals",
+   "group": "nutrition",
+   "ios": null,
+   "android": "nutrition_meals"
+  },
+  {
+   "id": "vitamin_a",
+   "name": "Vitamin A",
+   "group": "vitamins",
+   "ios": "vitamin_a",
+   "android": "vitamin_a"
+  },
+  {
+   "id": "vitamin_b6",
+   "name": "Vitamin B6",
+   "group": "vitamins",
+   "ios": "vitamin_b6",
+   "android": "vitamin_b6"
+  },
+  {
+   "id": "vitamin_b12",
+   "name": "Vitamin B12",
+   "group": "vitamins",
+   "ios": "vitamin_b12",
+   "android": "vitamin_b12"
+  },
+  {
+   "id": "vitamin_c",
+   "name": "Vitamin C",
+   "group": "vitamins",
+   "ios": "vitamin_c",
+   "android": "vitamin_c"
+  },
+  {
+   "id": "vitamin_d",
+   "name": "Vitamin D",
+   "group": "vitamins",
+   "ios": "vitamin_d",
+   "android": "vitamin_d"
+  },
+  {
+   "id": "vitamin_e",
+   "name": "Vitamin E",
+   "group": "vitamins",
+   "ios": "vitamin_e",
+   "android": "vitamin_e"
+  },
+  {
+   "id": "vitamin_k",
+   "name": "Vitamin K",
+   "group": "vitamins",
+   "ios": "vitamin_k",
+   "android": "vitamin_k"
+  },
+  {
+   "id": "thiamin",
+   "name": "Thiamin (B1)",
+   "group": "vitamins",
+   "ios": "thiamin",
+   "android": "thiamin"
+  },
+  {
+   "id": "riboflavin",
+   "name": "Riboflavin (B2)",
+   "group": "vitamins",
+   "ios": "riboflavin",
+   "android": "riboflavin"
+  },
+  {
+   "id": "niacin",
+   "name": "Niacin (B3)",
+   "group": "vitamins",
+   "ios": "niacin",
+   "android": "niacin"
+  },
+  {
+   "id": "folate",
+   "name": "Folate",
+   "group": "vitamins",
+   "ios": "folate",
+   "android": "folate"
+  },
+  {
+   "id": "biotin",
+   "name": "Biotin",
+   "group": "vitamins",
+   "ios": "biotin",
+   "android": "biotin"
+  },
+  {
+   "id": "pantothenic_acid",
+   "name": "Pantothenic Acid (B5)",
+   "group": "vitamins",
+   "ios": "pantothenic_acid",
+   "android": "pantothenic_acid"
+  },
+  {
+   "id": "calcium",
+   "name": "Calcium",
+   "group": "minerals",
+   "ios": "calcium",
+   "android": "calcium"
+  },
+  {
+   "id": "iron",
+   "name": "Iron",
+   "group": "minerals",
+   "ios": "iron",
+   "android": "iron"
+  },
+  {
+   "id": "potassium",
+   "name": "Potassium",
+   "group": "minerals",
+   "ios": "potassium",
+   "android": "potassium"
+  },
+  {
+   "id": "magnesium",
+   "name": "Magnesium",
+   "group": "minerals",
+   "ios": "magnesium",
+   "android": "magnesium"
+  },
+  {
+   "id": "phosphorus",
+   "name": "Phosphorus",
+   "group": "minerals",
+   "ios": "phosphorus",
+   "android": "phosphorus"
+  },
+  {
+   "id": "zinc",
+   "name": "Zinc",
+   "group": "minerals",
+   "ios": "zinc",
+   "android": "zinc"
+  },
+  {
+   "id": "selenium",
+   "name": "Selenium",
+   "group": "minerals",
+   "ios": "selenium",
+   "android": "selenium"
+  },
+  {
+   "id": "copper",
+   "name": "Copper",
+   "group": "minerals",
+   "ios": "copper",
+   "android": "copper"
+  },
+  {
+   "id": "manganese",
+   "name": "Manganese",
+   "group": "minerals",
+   "ios": "manganese",
+   "android": "manganese"
+  },
+  {
+   "id": "chromium",
+   "name": "Chromium",
+   "group": "minerals",
+   "ios": "chromium",
+   "android": "chromium"
+  },
+  {
+   "id": "molybdenum",
+   "name": "Molybdenum",
+   "group": "minerals",
+   "ios": "molybdenum",
+   "android": "molybdenum"
+  },
+  {
+   "id": "chloride",
+   "name": "Chloride",
+   "group": "minerals",
+   "ios": "chloride",
+   "android": "chloride"
+  },
+  {
+   "id": "iodine",
+   "name": "Iodine",
+   "group": "minerals",
+   "ios": "iodine",
+   "android": "iodine"
+  },
+  {
+   "id": "headphone_audio",
+   "name": "Headphone Audio Level",
+   "group": "hearing",
+   "ios": "headphone_audio",
+   "android": null
+  },
+  {
+   "id": "environmental_audio",
+   "name": "Environmental Sound Level",
+   "group": "hearing",
+   "ios": "environmental_audio",
+   "android": null
+  },
+  {
+   "id": "environmental_sound_reduction",
+   "name": "Environmental Sound Reduction",
+   "group": "hearing",
+   "ios": "environmental_sound_reduction",
+   "android": null
+  },
+  {
+   "id": "environmental_audio_exposure_event",
+   "name": "Environmental Audio Exposure Event",
+   "group": "hearing",
+   "ios": "environmental_audio_exposure_event",
+   "android": null
+  },
+  {
+   "id": "headphone_audio_exposure_event",
+   "name": "Headphone Audio Exposure Event",
+   "group": "hearing",
+   "ios": "headphone_audio_exposure_event",
+   "android": null
+  },
+  {
+   "id": "audiograms",
+   "name": "Audiograms",
+   "group": "hearing",
+   "ios": "audiograms",
+   "android": null
+  },
+  {
+   "id": "vision_prescriptions",
+   "name": "Vision Prescriptions",
+   "group": "vision",
+   "ios": "vision_prescriptions",
+   "android": null
+  },
+  {
+   "id": "mindful_minutes",
+   "name": "Mindful Minutes",
+   "group": "mindfulness",
+   "ios": "mindful_minutes",
+   "android": "mindful_minutes"
+  },
+  {
+   "id": "mindful_sessions",
+   "name": "Mindful Sessions",
+   "group": "mindfulness",
+   "ios": "mindful_sessions",
+   "android": "mindful_sessions"
+  },
+  {
+   "id": "state_of_mind_entries",
+   "name": "Mood Entries",
+   "group": "mindfulness",
+   "ios": "state_of_mind_entries",
+   "android": null
+  },
+  {
+   "id": "daily_mood",
+   "name": "Daily Mood",
+   "group": "mindfulness",
+   "ios": "daily_mood",
+   "android": null
+  },
+  {
+   "id": "average_valence",
+   "name": "Average Mood Valence",
+   "group": "mindfulness",
+   "ios": "average_valence",
+   "android": null
+  },
+  {
+   "id": "momentary_emotions",
+   "name": "Momentary Emotions",
+   "group": "mindfulness",
+   "ios": "momentary_emotions",
+   "android": null
+  },
+  {
+   "id": "gad7_assessments",
+   "name": "GAD-7 Assessments",
+   "group": "mindfulness",
+   "ios": "gad7_assessments",
+   "android": null
+  },
+  {
+   "id": "phq9_assessments",
+   "name": "PHQ-9 Assessments",
+   "group": "mindfulness",
+   "ios": "phq9_assessments",
+   "android": null
+  },
+  {
+   "id": "menstrual_flow",
+   "name": "Menstrual Flow",
+   "group": "reproductive",
+   "ios": "menstrual_flow",
+   "android": "menstrual_flow"
+  },
+  {
+   "id": "sexual_activity",
+   "name": "Sexual Activity",
+   "group": "reproductive",
+   "ios": "sexual_activity",
+   "android": "sexual_activity"
+  },
+  {
+   "id": "ovulation_test",
+   "name": "Ovulation Test Result",
+   "group": "reproductive",
+   "ios": "ovulation_test",
+   "android": "ovulation_test"
+  },
+  {
+   "id": "cervical_mucus",
+   "name": "Cervical Mucus Quality",
+   "group": "reproductive",
+   "ios": "cervical_mucus",
+   "android": "cervical_mucus"
+  },
+  {
+   "id": "intermenstrual_bleeding",
+   "name": "Spotting",
+   "group": "reproductive",
+   "ios": "intermenstrual_bleeding",
+   "android": "intermenstrual_bleeding"
+  },
+  {
+   "id": "bleeding_after_pregnancy",
+   "name": "Bleeding After Pregnancy",
+   "group": "reproductive",
+   "ios": "bleeding_after_pregnancy",
+   "android": null
+  },
+  {
+   "id": "bleeding_during_pregnancy",
+   "name": "Bleeding During Pregnancy",
+   "group": "reproductive",
+   "ios": "bleeding_during_pregnancy",
+   "android": null
+  },
+  {
+   "id": "contraceptive",
+   "name": "Contraceptive",
+   "group": "reproductive",
+   "ios": "contraceptive",
+   "android": null
+  },
+  {
+   "id": "infrequent_menstrual_cycles",
+   "name": "Infrequent Menstrual Cycles",
+   "group": "reproductive",
+   "ios": "infrequent_menstrual_cycles",
+   "android": null
+  },
+  {
+   "id": "irregular_menstrual_cycles",
+   "name": "Irregular Menstrual Cycles",
+   "group": "reproductive",
+   "ios": "irregular_menstrual_cycles",
+   "android": null
+  },
+  {
+   "id": "lactation",
+   "name": "Lactation",
+   "group": "reproductive",
+   "ios": "lactation",
+   "android": null
+  },
+  {
+   "id": "persistent_intermenstrual_bleeding",
+   "name": "Persistent Intermenstrual Bleeding",
+   "group": "reproductive",
+   "ios": "persistent_intermenstrual_bleeding",
+   "android": null
+  },
+  {
+   "id": "pregnancy",
+   "name": "Pregnancy",
+   "group": "reproductive",
+   "ios": "pregnancy",
+   "android": null
+  },
+  {
+   "id": "pregnancy_test_result",
+   "name": "Pregnancy Test Result",
+   "group": "reproductive",
+   "ios": "pregnancy_test_result",
+   "android": null
+  },
+  {
+   "id": "progesterone_test_result",
+   "name": "Progesterone Test Result",
+   "group": "reproductive",
+   "ios": "progesterone_test_result",
+   "android": null
+  },
+  {
+   "id": "prolonged_menstrual_periods",
+   "name": "Prolonged Menstrual Periods",
+   "group": "reproductive",
+   "ios": "prolonged_menstrual_periods",
+   "android": null
+  },
+  {
+   "id": "android.menstruation_periods",
+   "name": "Menstruation Periods",
+   "group": "reproductive",
+   "ios": null,
+   "android": "menstruation_periods"
+  },
+  {
+   "id": "android.menstruation_period_days",
+   "name": "Menstruation Period Days",
+   "group": "reproductive",
+   "ios": null,
+   "android": "menstruation_period_days"
+  },
+  {
+   "id": "symptom_headache",
+   "name": "Headache",
+   "group": "symptoms",
+   "ios": "symptom_headache",
+   "android": null
+  },
+  {
+   "id": "symptom_fatigue",
+   "name": "Fatigue",
+   "group": "symptoms",
+   "ios": "symptom_fatigue",
+   "android": null
+  },
+  {
+   "id": "symptom_nausea",
+   "name": "Nausea",
+   "group": "symptoms",
+   "ios": "symptom_nausea",
+   "android": null
+  },
+  {
+   "id": "symptom_dizziness",
+   "name": "Dizziness",
+   "group": "symptoms",
+   "ios": "symptom_dizziness",
+   "android": null
+  },
+  {
+   "id": "symptom_mood_changes",
+   "name": "Mood Changes",
+   "group": "symptoms",
+   "ios": "symptom_mood_changes",
+   "android": null
+  },
+  {
+   "id": "symptom_sleep_changes",
+   "name": "Sleep Changes",
+   "group": "symptoms",
+   "ios": "symptom_sleep_changes",
+   "android": null
+  },
+  {
+   "id": "symptom_appetite_changes",
+   "name": "Appetite Changes",
+   "group": "symptoms",
+   "ios": "symptom_appetite_changes",
+   "android": null
+  },
+  {
+   "id": "symptom_hot_flashes",
+   "name": "Hot Flashes",
+   "group": "symptoms",
+   "ios": "symptom_hot_flashes",
+   "android": null
+  },
+  {
+   "id": "symptom_chills",
+   "name": "Chills",
+   "group": "symptoms",
+   "ios": "symptom_chills",
+   "android": null
+  },
+  {
+   "id": "symptom_fever",
+   "name": "Fever",
+   "group": "symptoms",
+   "ios": "symptom_fever",
+   "android": null
+  },
+  {
+   "id": "symptom_lower_back_pain",
+   "name": "Lower Back Pain",
+   "group": "symptoms",
+   "ios": "symptom_lower_back_pain",
+   "android": null
+  },
+  {
+   "id": "symptom_bloating",
+   "name": "Bloating",
+   "group": "symptoms",
+   "ios": "symptom_bloating",
+   "android": null
+  },
+  {
+   "id": "symptom_constipation",
+   "name": "Constipation",
+   "group": "symptoms",
+   "ios": "symptom_constipation",
+   "android": null
+  },
+  {
+   "id": "symptom_diarrhea",
+   "name": "Diarrhea",
+   "group": "symptoms",
+   "ios": "symptom_diarrhea",
+   "android": null
+  },
+  {
+   "id": "symptom_heartburn",
+   "name": "Heartburn",
+   "group": "symptoms",
+   "ios": "symptom_heartburn",
+   "android": null
+  },
+  {
+   "id": "symptom_coughing",
+   "name": "Coughing",
+   "group": "symptoms",
+   "ios": "symptom_coughing",
+   "android": null
+  },
+  {
+   "id": "symptom_sore_throat",
+   "name": "Sore Throat",
+   "group": "symptoms",
+   "ios": "symptom_sore_throat",
+   "android": null
+  },
+  {
+   "id": "symptom_runny_nose",
+   "name": "Runny Nose",
+   "group": "symptoms",
+   "ios": "symptom_runny_nose",
+   "android": null
+  },
+  {
+   "id": "symptom_shortness_of_breath",
+   "name": "Shortness of Breath",
+   "group": "symptoms",
+   "ios": "symptom_shortness_of_breath",
+   "android": null
+  },
+  {
+   "id": "symptom_chest_pain",
+   "name": "Chest Tightness or Pain",
+   "group": "symptoms",
+   "ios": "symptom_chest_pain",
+   "android": null
+  },
+  {
+   "id": "symptom_skipped_heartbeat",
+   "name": "Skipped Heartbeat",
+   "group": "symptoms",
+   "ios": "symptom_skipped_heartbeat",
+   "android": null
+  },
+  {
+   "id": "symptom_rapid_heartbeat",
+   "name": "Rapid/Pounding Heartbeat",
+   "group": "symptoms",
+   "ios": "symptom_rapid_heartbeat",
+   "android": null
+  },
+  {
+   "id": "symptom_acne",
+   "name": "Acne",
+   "group": "symptoms",
+   "ios": "symptom_acne",
+   "android": null
+  },
+  {
+   "id": "symptom_dry_skin",
+   "name": "Dry Skin",
+   "group": "symptoms",
+   "ios": "symptom_dry_skin",
+   "android": null
+  },
+  {
+   "id": "symptom_hair_loss",
+   "name": "Hair Loss",
+   "group": "symptoms",
+   "ios": "symptom_hair_loss",
+   "android": null
+  },
+  {
+   "id": "symptom_memory_lapse",
+   "name": "Memory Lapse",
+   "group": "symptoms",
+   "ios": "symptom_memory_lapse",
+   "android": null
+  },
+  {
+   "id": "symptom_night_sweats",
+   "name": "Night Sweats",
+   "group": "symptoms",
+   "ios": "symptom_night_sweats",
+   "android": null
+  },
+  {
+   "id": "symptom_vomiting",
+   "name": "Vomiting",
+   "group": "symptoms",
+   "ios": "symptom_vomiting",
+   "android": null
+  },
+  {
+   "id": "symptom_abdominal_cramps",
+   "name": "Abdominal Cramps",
+   "group": "symptoms",
+   "ios": "symptom_abdominal_cramps",
+   "android": null
+  },
+  {
+   "id": "symptom_breast_pain",
+   "name": "Breast Pain",
+   "group": "symptoms",
+   "ios": "symptom_breast_pain",
+   "android": null
+  },
+  {
+   "id": "symptom_pelvic_pain",
+   "name": "Pelvic Pain",
+   "group": "symptoms",
+   "ios": "symptom_pelvic_pain",
+   "android": null
+  },
+  {
+   "id": "symptom_body_ache",
+   "name": "Generalized Body Ache",
+   "group": "symptoms",
+   "ios": "symptom_body_ache",
+   "android": null
+  },
+  {
+   "id": "symptom_fainting",
+   "name": "Fainting",
+   "group": "symptoms",
+   "ios": "symptom_fainting",
+   "android": null
+  },
+  {
+   "id": "symptom_loss_of_smell",
+   "name": "Loss of Smell",
+   "group": "symptoms",
+   "ios": "symptom_loss_of_smell",
+   "android": null
+  },
+  {
+   "id": "symptom_loss_of_taste",
+   "name": "Loss of Taste",
+   "group": "symptoms",
+   "ios": "symptom_loss_of_taste",
+   "android": null
+  },
+  {
+   "id": "symptom_wheezing",
+   "name": "Wheezing",
+   "group": "symptoms",
+   "ios": "symptom_wheezing",
+   "android": null
+  },
+  {
+   "id": "symptom_sinus_congestion",
+   "name": "Sinus Congestion",
+   "group": "symptoms",
+   "ios": "symptom_sinus_congestion",
+   "android": null
+  },
+  {
+   "id": "symptom_bladder_incontinence",
+   "name": "Bladder Incontinence",
+   "group": "symptoms",
+   "ios": "symptom_bladder_incontinence",
+   "android": null
+  },
+  {
+   "id": "symptom_vaginal_dryness",
+   "name": "Vaginal Dryness",
+   "group": "symptoms",
+   "ios": "symptom_vaginal_dryness",
+   "android": null
+  },
+  {
+   "id": "medications",
+   "name": "Medications",
+   "group": "medications",
+   "ios": "medications",
+   "android": null
+  },
+  {
+   "id": "android.medical_resources",
+   "name": "Medical Resources",
+   "group": "medications",
+   "ios": null,
+   "android": "medical_resources"
+  },
+  {
+   "id": "uv_exposure",
+   "name": "UV Exposure",
+   "group": "other",
+   "ios": "uv_exposure",
+   "android": null
+  },
+  {
+   "id": "time_in_daylight",
+   "name": "Time in Daylight",
+   "group": "other",
+   "ios": "time_in_daylight",
+   "android": null
+  },
+  {
+   "id": "number_of_falls",
+   "name": "Number of Falls",
+   "group": "other",
+   "ios": "number_of_falls",
+   "android": null
+  },
+  {
+   "id": "blood_alcohol",
+   "name": "Blood Alcohol Content",
+   "group": "other",
+   "ios": "blood_alcohol",
+   "android": null
+  },
+  {
+   "id": "alcoholic_beverages",
+   "name": "Alcoholic Beverages",
+   "group": "other",
+   "ios": "alcoholic_beverages",
+   "android": null
+  },
+  {
+   "id": "insulin_delivery",
+   "name": "Insulin Delivery",
+   "group": "other",
+   "ios": "insulin_delivery",
+   "android": null
+  },
+  {
+   "id": "toothbrushing",
+   "name": "Toothbrushing",
+   "group": "other",
+   "ios": "toothbrushing",
+   "android": null
+  },
+  {
+   "id": "handwashing",
+   "name": "Handwashing",
+   "group": "other",
+   "ios": "handwashing",
+   "android": null
+  },
+  {
+   "id": "water_temperature",
+   "name": "Water Temperature",
+   "group": "other",
+   "ios": "water_temperature",
+   "android": null
+  },
+  {
+   "id": "underwater_depth",
+   "name": "Underwater Depth",
+   "group": "other",
+   "ios": "underwater_depth",
+   "android": null
+  }
+ ]
+}

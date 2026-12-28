@@ -38,7 +38,7 @@ steps:
   - tap:
       role: a
       text:
-        equals: Connection setup
+        equals: Setup
       within:
         role: status
   - await:
@@ -52,11 +52,13 @@ steps:
       id: save-setup
   - await:
       visible:
-        text: each patient is asked to agree again
+        role: status
+        text:
+          equals: Saved.
   - tap:
       role: a
       text:
-        equals: Connected patients
+        equals: Patients
       within:
         role: nav
   - await:

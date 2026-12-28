@@ -1,12 +1,12 @@
-# Clinic pages (licensing control listener): Connected patients and Connection setup, signed in with a
-# fictional clinic key (the "mocked login": a #token fragment read once and kept in sessionStorage).
-# Checks: stats and statuses render; Invite shows a one-time healthmd.app/c/#code link and QR, and the
-# new invitation appears as waiting; Remove on the not-checking-in patient takes it off the active list;
-# Connection setup saves a policy change (Workouts off, settings fixed) and says patients agree again.
-# Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8792/8793 free.
-# Side effects: none outside this computer. The start script runs apps/licensing on 127.0.0.1 with a
-# temporary database of fictional data, deleted by the shutdown script. Chrome uses its own incognito
-# profile folder /tmp/argent-e2e-clinic-chrome. Handles are random each run, so no step depends on one.
+# Clinic pages with the clinic's own server: names, a request per patient, invitations and setup.
+# Checks: patients are listed by name and record ID from the example clinic server, by reference without its key;
+# Invite saves the patient on that server and shows a one-time healthmd.app/c/#code link and QR; changing what one
+# patient is asked for says it needs approval; Remove takes the quiet patient off the list; changing something every
+# patient agreed to warns first, then says they are asked again.
+# Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, ports 8792/8793/9793 free.
+# Side effects: none outside this computer. The start script runs apps/licensing and the contract's example clinic
+# server on 127.0.0.1 with made-up people in a temporary database, removed by the shutdown script. Chrome uses its own
+# incognito profile folder /tmp/argent-e2e-clinic-chrome. The typed key is a fixed local-only fictional value.
 version: 3
 requires:
   platform: chromium
@@ -22,87 +22,120 @@ steps:
           - --no-first-run
           - --no-default-browser-check
           - --window-size=1440,1000
-          - http://127.0.0.1:8793/clinic/#token=e2e-fictional-clinic-key-000000000000000000
+          - about:blank
   - tool: open-url
     args:
       url: "{{output:clinicUrl}}"
   - await:
       visible:
-        role: h1
+        text: 6 patients connected
+  - assert:
+      hidden:
+        text: Avery Testa
+  - type:
+      into:
+        id: server-key
+      text: e2e-fictional-server-key-00000000000000000
+  - await:
+      visible:
+        role: a
         text:
-          equals: Connected patients
+          equals: Avery Testa
   - assert:
       visible:
-        text:
-          equals: 1 invitation expired
-  - assert:
-      visible:
-        text:
-          equals: Invited · waiting
+        text: Sends 14, added 1
   - tap:
       id: invite
+  - type:
+      into:
+        id: record-id
+      text: EX-10700
+      submit: false
+  - type:
+      into:
+        id: patient-name
+      text: Jules Example
   - await:
-      text:
-        in:
-          id: invite-link
-        matches: ^https://healthmd\.app/c/#[A-Za-z0-9_-]{43}$
+      visible:
+        text: Invitation for Jules Example
   - assert:
       visible:
         text: Code the patient scans with their phone camera
   - tap:
-      role: button
-      text:
-        equals: Done
+      id: invite-done
   - await:
       visible:
+        text: 6 patients connected
+  - scroll-to:
+      target:
         text:
-          equals: Invited · waiting
-        index: 1
+          equals: Jules Example
+      direction: down
+  - scroll-to:
+      target:
+        text: 6 patients connected
+      direction: up
   - tap:
-      role: button
-      text:
-        equals: Remove
-      within:
-        role: tr
-        has:
-          text:
-            equals: Not checking in
-  - tap:
-      id: confirm-remove
+      role: a
+      text: Edit what you ask Avery Testa for
   - await:
-      hidden:
-        role: span
-        text:
-          equals: Not checking in
-        within:
-          role: tr
+      visible:
+        text: Avery Testa
+  - type:
+      into:
+        id: type-search
+      text: body temperature
+      submit: false
+  - tap:
+      role: input
+      text:
+        equals: Body Temperature
+  - scroll-to:
+      target:
+        id: send-request
+      direction: down
+  - await:
+      visible:
+        text: 1 new, for Avery Testa to approve
+  - tap:
+      id: send-request
+  - await:
+      visible:
+        text: Request sent
   - tap:
       role: a
       text:
-        equals: Connection setup
-  - tap:
-      role: input
-      text:
-        equals: Workouts
-      checked: true
-  - tap:
-      text: No, keep them fixed
-      role: input
-  - scroll-to:
-      target:
-        id: save-setup
-      direction: down
-  - tap:
-      id: save-setup
+        equals: Back to patients
   - await:
       visible:
-        text: each patient is asked to agree again
-  - assert:
+        text: 1 needs approval
+  - tap:
+      id: remove-quiet
+  - tap:
+      id: confirm-remove
+  - await:
       visible:
-        role: input
-        text:
-          equals: Workouts
-        checked: false
+        text: 5 patients connected
+  - tap:
+      role: a
+      text:
+        equals: Setup
+  - scroll-to:
+      target:
+        id: returnURL
+      direction: down
+  - type:
+      into:
+        id: returnURL
+      text: https://portal.clinic.example/
+  - await:
+      visible:
+        text: Ask everyone to agree again
+  - tap:
+      id: confirm-setup
+  - await:
+      visible:
+        text: Each connected patient is asked to agree again
 shutdown:
   - script:
       path: ../scripts/clinic-web-stop.mjs

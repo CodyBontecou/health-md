@@ -13,7 +13,7 @@ try {
     await (action==='backup'?encryptedBackup:restoreBackup)(args[0],args[1],process.env.LICENSING_BACKUP_KEY_FILE);
     process.stdout.write('{"ok":true}\n');
   } else if(action==='downgrade-schema-v1') {
-    // Rollback of the revision-2 deploy only; run with licensing stopped. See README "Rolling back revision 2".
+    // Rollback to the schema-1 image only; run with licensing stopped. See README "Rolling back to schema 1".
     if(args.length!==1)throw new Error();
     downgradeSchemaToV1(args[0]);
     process.stdout.write('{"ok":true}\n');
