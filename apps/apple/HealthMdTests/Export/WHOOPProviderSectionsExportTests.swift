@@ -229,7 +229,7 @@ final class WHOOPProviderSectionsExportTests: XCTestCase {
         XCTAssertFalse(markdown.contains(fetchedAt))
 
         let bases = data.toObsidianBases()
-        XCTAssertTrue(bases.contains("schema_version: 8"))
+        XCTAssertTrue(bases.contains("schema_version: 13"))
         XCTAssertTrue(bases.contains("whoop_capture_status: complete"))
         XCTAssertTrue(bases.contains("whoop_hrv_rmssd_ms: 54.3"))
 

@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.R
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
@@ -314,7 +315,7 @@ private fun AutomationDetailContent(
             Triple(stringResource(R.string.automation_detail_metrics), settings.metricSelection.enabledCount.toString()) {
                 onOpenPage(AutomationPage.METRICS)
             },
-            Triple(stringResource(R.string.automation_row_formats), if (settings.exportMode == ExportMode.RAW_SNAPSHOT) settings.rawSnapshot.format.name else AutomationFacts.formatsShortLabel(settings.exportFormats).ifEmpty { "—" }) {
+            Triple(stringResource(R.string.automation_row_formats), if (settings.exportMode == ExportMode.RAW_SNAPSHOT) settings.rawSnapshot.format.name else if (settings.outputPlan.dailyNotesOnly) stringResource(R.string.formats_daily_notes_only) else AutomationFacts.formatsShortLabel(settings.outputPlan.aggregateFormats).ifEmpty { "—" }) {
                 onOpenPage(AutomationPage.FORMATS)
             },
             Triple(stringResource(R.string.automation_row_output), settings.writeMode.localizedDisplayName()) {
@@ -333,7 +334,7 @@ private fun AutomationDetailContent(
             Triple(stringResource(R.string.automation_row_daily_notes), if (settings.dailyNoteInjection.enabled) on else off) {
                 onOpenPage(AutomationPage.DAILY_NOTES)
             },
-            Triple(stringResource(R.string.automation_row_entries), if (settings.individualTracking.globalEnabled) on else off) {
+            Triple(stringResource(R.string.automation_row_entries), if (settings.outputPlan.individualEntries) on else off) {
                 onOpenPage(AutomationPage.ENTRIES)
             },
             Triple(stringResource(R.string.automation_detail_schedule), scheduleShortLabel(entry), onOpenSchedule),

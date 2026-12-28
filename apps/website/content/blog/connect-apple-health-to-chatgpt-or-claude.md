@@ -90,7 +90,7 @@ OpenAI's article says Health Connect is the Android option in ChatGPT and that c
 
 ## What should I know before sharing health data?
 
-Each provider's policies apply once you connect or upload; see OpenAI's [Health privacy notice](https://openai.com/policies/health-privacy-policy/) and Anthropic's help article. Health.md's local folder export workflow reads authorized Apple Health data on your device and writes files to a folder you choose, with no Health.md server copy by default; if that folder syncs through another provider, that provider's rules apply. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available, and this workflow does not use it. See the [privacy policy](/privacy-policy.html#retention).
+Each provider's policies apply once you connect or upload; see OpenAI's [Health privacy notice](https://openai.com/policies/health-privacy-policy/) and Anthropic's help article. Health.md's local folder export workflow reads authorized Apple Health data on your device and writes files to a folder you choose, with no Health.md server copy by default; if that folder syncs through another provider, that provider's rules apply. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#retention).
 
 ## FAQ
 

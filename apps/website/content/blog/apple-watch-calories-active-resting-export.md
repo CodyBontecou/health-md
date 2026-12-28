@@ -109,7 +109,7 @@ Health.md is the way to get daily Active and Resting Energy into CSV files for t
 
 ## Where do the files go?
 
-Health.md writes the files to the folder you choose, using the local folder export workflow. A separate Health.md Cloud pilot exists, but it is opt-in, single-owner and not generally available; it is not part of these steps.
+Health.md writes the files to the folder you choose, using the local folder export workflow. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 

@@ -102,7 +102,7 @@ For a combined Codex configuration and pairing flow, `healthmd setup codex` is a
 - Large raw bodies go to validated files or a private durable spool, not automatically into a model conversation.
 - Coverage, partial outcomes, missing dates, and unsupported types stay visible.
 
-Local transport does not make a remote model local. Any results passed into your agent are subject to that host and model provider's handling. The separate opt-in Health.md Cloud pilot is not used by this direct-phone path; see the [privacy policy](/privacy-policy.html#retention) for its distinct terms.
+Local transport does not make a remote model local. Any results passed into your agent are subject to that host and model provider's handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#cloud).
 
 This is factual data access, not medical advice. Agents should preserve units, evidence, missingness, and limitations rather than diagnosing or calling a direction better or worse.
 

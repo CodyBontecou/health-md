@@ -1241,6 +1241,12 @@ extension HealthData {
             if let maxPow = workout.maxPower {
                 markdown += "\(bullet) **Max Power:** \(Int(maxPow.rounded())) W\n"
             }
+            if let effort = workout.effortScore {
+                markdown += "\(bullet) **Effort Score:** \(formatEffortScore(effort))\n"
+            }
+            if let estimated = workout.estimatedEffortScore {
+                markdown += "\(bullet) **Estimated Effort:** \(formatEffortScore(estimated))\n"
+            }
             if let elevation = workout.elevationGainMeters {
                 markdown += "\(bullet) **Elevation Gain:** \(formatElevation(elevation, converter: snapshot.converter))\n"
             }
@@ -1399,6 +1405,12 @@ extension HealthData {
         }
         if let maxPower = workout.maxPower {
             rows.append(("Max Power", "\(Int(maxPower.rounded())) W"))
+        }
+        if let effort = workout.effortScore {
+            rows.append(("Effort Score", formatEffortScore(effort)))
+        }
+        if let estimated = workout.estimatedEffortScore {
+            rows.append(("Estimated Effort", formatEffortScore(estimated)))
         }
         if let elevation = workout.elevationGainMeters {
             rows.append(("Elevation Gain", formatElevation(elevation, converter: converter)))
@@ -1615,6 +1627,11 @@ extension HealthData {
     private func formatLapTime(_ seconds: TimeInterval) -> String {
         let total = Int(seconds.rounded())
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    /// Effort scores are on Apple's 1–10 scale; whole numbers print without a decimal.
+    private func formatEffortScore(_ value: Double) -> String {
+        String(format: "%g", (value * 10).rounded() / 10)
     }
 
     /// Renders an elevation in meters to a string in the user's preferred unit

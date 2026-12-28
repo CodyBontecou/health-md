@@ -1204,6 +1204,7 @@ impl SemanticSession {
                 &daily,
                 source_days,
                 metric_weights.as_ref(),
+                self.config.registry_version == WORKOUT_RANGE_REGISTRY_VERSION,
             )?);
         }
         values.sort_by_key(|value| {
@@ -2101,6 +2102,46 @@ fn reduce_values(
     }
 }
 
+/// Clock-aware (first, last, mean) of minutes since midnight, used only by roll-up
+/// rules version 12 (workout-range registry); shipped rules 8 and 11 keep the plain
+/// min/max/mean. Times are ordered
+/// around the clock starting after the longest empty gap, so 23:30 and 00:30
+/// yield earliest 23:30, latest 00:30, mean 00:00. Non-wrapping sets reduce to
+/// the plain min/max/rounded mean. Mirrors `timeStatistics` in the visualizations plugin.
+fn circular_time_statistics(minutes: &[f64]) -> (f64, f64, f64) {
+    const DAY: f64 = 1440.0;
+    let mut sorted = minutes
+        .iter()
+        .map(|value| value.rem_euclid(DAY))
+        .collect::<Vec<_>>();
+    sorted.sort_by(f64::total_cmp);
+    let Some(&first) = sorted.first() else {
+        return (0.0, 0.0, 0.0);
+    };
+    // Rotation start: the value following the largest gap (wrapping gap last).
+    let mut start = 0;
+    let mut best_gap = first + DAY - sorted[sorted.len() - 1];
+    for index in 1..sorted.len() {
+        let gap = sorted[index] - sorted[index - 1];
+        if gap > best_gap {
+            best_gap = gap;
+            start = index;
+        }
+    }
+    let ordered = sorted[start..]
+        .iter()
+        .copied()
+        .chain(sorted[..start].iter().map(|value| value + DAY))
+        .collect::<Vec<_>>();
+    let count = f64::from(u32::try_from(ordered.len()).unwrap_or(u32::MAX));
+    let mean = ordered.iter().sum::<f64>() / count;
+    (
+        ordered[0],
+        ordered[ordered.len() - 1] % DAY,
+        mean.round().rem_euclid(DAY),
+    )
+}
+
 #[derive(Clone, Copy)]
 enum ExactIntegerOperation {
     Sum,
@@ -2252,6 +2293,7 @@ fn reduce_rollup_value(
     daily: &[(&str, &SemanticDailyValue)],
     source_days: &[&SemanticDayResult],
     metric_weights: Option<&HashMap<&str, f64>>,
+    clock_aware_time: bool,
 ) -> Result<SemanticRollupValue, CoreError> {
     let values = daily
         .iter()
@@ -2309,6 +2351,10 @@ fn reduce_rollup_value(
             .max_by_key(|(date, _)| *date)
             .map(|(_, value)| value.value.clone())
             .ok_or(CoreError::InvalidSemanticBatch)?,
+        "time_of_day" if clock_aware_time => {
+            let (_, _, average) = circular_time_statistics(&numeric_values(&values)?);
+            binary_value(average, "time_of_day_minute")?
+        }
         "time_of_day" => reduce_values(AggregationRule::TimeOfDay, &values, &[])?,
         _ => daily
             .iter()
@@ -2382,19 +2428,22 @@ fn reduce_rollup_value(
         }
         "time_of_day" => {
             let numbers = numeric_values(&values)?;
+            let (earliest, latest) = if clock_aware_time {
+                let (earliest, latest, _) = circular_time_statistics(&numbers);
+                (earliest, latest)
+            } else {
+                (
+                    numbers.iter().copied().fold(f64::INFINITY, f64::min),
+                    numbers.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                )
+            };
             statistics.insert(
                 "earliest_time".to_owned(),
-                binary_value(
-                    numbers.iter().copied().fold(f64::INFINITY, f64::min),
-                    "time_of_day_minute",
-                )?,
+                binary_value(earliest, "time_of_day_minute")?,
             );
             statistics.insert(
                 "latest_time".to_owned(),
-                binary_value(
-                    numbers.iter().copied().fold(f64::NEG_INFINITY, f64::max),
-                    "time_of_day_minute",
-                )?,
+                binary_value(latest, "time_of_day_minute")?,
             );
             statistics.insert("average_time_of_day".to_owned(), primary.clone());
         }
@@ -3147,8 +3196,15 @@ mod tests {
             (first_day.owner_date.as_str(), &first_day.values[0]),
             (latest_day.owner_date.as_str(), &latest_day.values[0]),
         ];
-        let rollup = reduce_rollup_value("menstrual_flow", "histogram", &daily, &source_days, None)
-            .expect("histogram");
+        let rollup = reduce_rollup_value(
+            "menstrual_flow",
+            "histogram",
+            &daily,
+            &source_days,
+            None,
+            false,
+        )
+        .expect("histogram");
         assert_eq!(
             rollup.primary_value,
             SemanticValue::Text {
@@ -3302,6 +3358,48 @@ mod tests {
             .expect("numeric"),
             Some(90.0)
         );
+        let stats = |values: &[f64]| circular_time_statistics(values);
+        assert_eq!(stats(&[1410.0, 30.0]), (1410.0, 30.0, 0.0));
+        assert_eq!(stats(&[1320.0, 1380.0]), (1320.0, 1380.0, 1350.0));
+    }
+
+    #[test]
+    fn time_of_day_rollup_is_clock_aware_only_for_rules_version_12() {
+        let day = |minute: f64| SemanticDailyValue {
+            output_key: "sleep_bedtime".to_owned(),
+            semantic_id: "sleep_bedtime".to_owned(),
+            aggregation: AggregationRule::TimeOfDay,
+            value: number(minute, "time_of_day_minute"),
+            source_record_ids: vec![],
+        };
+        let values = [day(1410.0), day(30.0)];
+        let daily = [("2026-01-01", &values[0]), ("2026-01-02", &values[1])];
+        let stat = |rollup: &SemanticRollupValue, name: &str| {
+            numeric_value(rollup.statistics.get(name).expect(name)).expect("numeric")
+        };
+        let legacy = reduce_rollup_value("sleep_bedtime", "time_of_day", &daily, &[], None, false)
+            .expect("legacy");
+        assert_eq!(stat(&legacy, "average_time_of_day"), Some(720.0));
+        assert_eq!(stat(&legacy, "earliest_time"), Some(30.0));
+        assert_eq!(stat(&legacy, "latest_time"), Some(1410.0));
+        let aware = reduce_rollup_value("sleep_bedtime", "time_of_day", &daily, &[], None, true)
+            .expect("aware");
+        assert_eq!(stat(&aware, "average_time_of_day"), Some(0.0));
+        assert_eq!(stat(&aware, "earliest_time"), Some(1410.0));
+        assert_eq!(stat(&aware, "latest_time"), Some(30.0));
+        let before_midnight = [day(1320.0), day(1380.0)];
+        let daily = [
+            ("2026-01-01", &before_midnight[0]),
+            ("2026-01-02", &before_midnight[1]),
+        ];
+        for flag in [false, true] {
+            let rollup =
+                reduce_rollup_value("sleep_bedtime", "time_of_day", &daily, &[], None, flag)
+                    .expect("rollup");
+            assert_eq!(stat(&rollup, "average_time_of_day"), Some(1350.0));
+            assert_eq!(stat(&rollup, "earliest_time"), Some(1320.0));
+            assert_eq!(stat(&rollup, "latest_time"), Some(1380.0));
+        }
     }
 
     #[test]

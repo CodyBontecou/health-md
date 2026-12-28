@@ -742,6 +742,7 @@ class SharedSetupV2ProfileTransaction private constructor(
                 filenamePattern = source.dailyNotes.filenameTemplate,
                 createIfMissing = source.dailyNotes.createIfMissing,
                 injectMarkdownSections = source.dailyNotes.injectSections,
+                dailyNotesOnly = source.platformExtensions.apple?.dailyNotes?.only == true,
             ),
             individualTracking = IndividualTrackingSettings(
                 globalEnabled = source.individualEntries.enabled,

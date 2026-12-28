@@ -1,4 +1,4 @@
-import { createHash, createPrivateKey, randomBytes, randomUUID, sign } from 'node:crypto';
+import { createHash, createPrivateKey, randomBytes, randomUUID, sign, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -16,8 +16,7 @@ const HANDLE_ALPHABET = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
 const startOfDay = ms => ms - (ms % DAY);
 /** A random 8-character reference the clinic records in its own system; never a name. */
 function newHandle() {
-  const bytes = randomBytes(8);
-  const chars = [...bytes].map(b => HANDLE_ALPHABET[b % HANDLE_ALPHABET.length]).join('');
+  const chars = Array.from({ length: 8 }, () => HANDLE_ALPHABET[randomInt(HANDLE_ALPHABET.length)]).join('');
   return `${chars.slice(0, 4)}-${chars.slice(4)}`;
 }
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);

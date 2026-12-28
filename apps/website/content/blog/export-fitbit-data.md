@@ -220,7 +220,7 @@ Missing output is not a measured zero. For overnight sleep, check the [journal-d
 
 Google Health, Takeout and the Apple Health connection use Google's account services. The Apple Health route on iPhone works the same way locally: Health.md reads Apple Health on the device and writes to the folder you pick. The separate local Health Connect-to-folder workflow requires no Health.md account and creates no Health.md server copy by default. Google, other source apps and synced folders have their own data handling rules.
 
-The optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. There is no public signup and no automatic device sync; the pilot is not generally available. This folder workflow does not upload to it. Read the [privacy policy's retention boundaries](/privacy-policy.html#retention) before choosing a destination.
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. Read the [privacy policy's retention boundaries](/privacy-policy.html#retention) before choosing a destination.
 
 ## Common questions
 

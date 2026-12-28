@@ -9,7 +9,7 @@
 
 ## What it does
 
-API Endpoint export POSTs selected daily JSON records directly from iPhone to a user-configured HTTP(S) endpoint. Each record follows current Apple `healthmd.health_data` schema v8. **Detailed Time-Series** adds selected timestamped sample arrays without the canonical archive; **Lossless Health Records** also includes the authoritative `healthkit_record_archive` (`healthmd.healthkit_records` v1).
+API Endpoint export POSTs selected daily JSON records directly from iPhone to a user-configured HTTP(S) endpoint. Each record follows current Apple `healthmd.health_data` schema v13. **Detailed Time-Series** adds selected timestamped sample arrays without the canonical archive; **Lossless Health Records** also includes the authoritative `healthkit_record_archive` (`healthmd.healthkit_records` v1).
 
 Data Detail defaults to Summary for new installs; historical combined choices migrate unchanged. API export respects selected metrics and the exact Data Detail policy. The exhaustive envelope, request/response, sidecar, and parser contract is in [API and CLI](../reference/api-and-cli.md), with complete generated JSON fixtures.
 
@@ -59,7 +59,7 @@ pending recovery explicitly before replacing its authority.
 
 ## Historical v7 payload illustration (abridged)
 
-This illustration is not the current v8 fixture; use the generated automation examples for current ingestion.
+This illustration is not the current v13 fixture; use the generated automation examples for current ingestion.
 
 Complete v1 and provider-sidecar v2 envelopes are under [`docs/reference/generated/automation/`](../reference/generated/automation/).
 
@@ -102,7 +102,7 @@ Complete v1 and provider-sidecar v2 envelopes are under [`docs/reference/generat
 
 `records` contains the same public document described in [JSON Export](./json-export.md). A complete-empty lossless day is retained because its query manifest is evidence; dates that fail before a daily document can be built are reported through `failed_date_details`.
 
-With WHOOP enabled, the API wrapper advances to v2, keeps typed `providers.whoop` v1 data inside each retained daily v8 record, and retains provider-native sidecars under `external_records`. The HealthKit archive remains independently versioned.
+With WHOOP enabled, the API wrapper advances to v2, keeps typed `providers.whoop` v1 data inside each retained daily v13 record, and retains provider-native sidecars under `external_records`. The HealthKit archive remains independently versioned.
 
 ## Apple Watch
 
@@ -175,6 +175,6 @@ If a single-day payload is larger than your endpoint accepts, reducing the selec
 
 - `HealthKitDailyCapture` centralizes one-day HealthKit capture, filtering, failure classification, and optional provider records across API and Connected Mac exports.
 - `APIEndpointExportRunner` tracks partial failures and splits normalized dates into sequential batches bounded by `defaultMaxBatchDaySpan` (7 days) and `defaultMaxBatchPayloadBytes` (8 MiB). It stops on the first failed batch and preserves exact completed dates from earlier batches.
-- `APIExportClient` wraps public v8 daily JSON, stores the optional token in Keychain-backed settings, and uploads the exact prepared body that the runner measured. The immutable destination is snapshotted once per action.
+- `APIExportClient` wraps public v13 daily JSON, stores the optional token in Keychain-backed settings, and uploads the exact prepared body that the runner measured. The immutable destination is snapshotted once per action.
 - `JSONExporter` and `HealthKitRecordArchiveSerializer` own the daily/archive contracts.
 - API output is direct iPhone → configured endpoint; Health.md does not proxy it through its servers.
