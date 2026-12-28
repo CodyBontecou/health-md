@@ -38,6 +38,8 @@ struct ClinicSponsorshipRecord: Codable, Equatable {
     var choiceTarget: [String]?
     /// Reads the request from the clinic's own server (never sent to Health.md).
     var requestKey: String?
+    /// Identifies this patient's uploads to the clinic (`ClinicRequestKey.deriveUpload`).
+    var uploadKey: String?
     /// Licensing holds this patient's request, so the selection is reported there.
     var requestHeldByLicensing: Bool?
     /// The clinic has not received the current selection yet; reported again with the next refresh.
@@ -227,6 +229,7 @@ final class ClinicSponsorshipSession {
         if completingEnrollmentSecret != nil, let pending = record.pendingEnrollment {
             updated.pendingEnrollment = nil
             updated.requestKey = ClinicRequestKey.derive(invitationCode: pending.invitationCode)
+            updated.uploadKey = ClinicRequestKey.deriveUpload(invitationCode: pending.invitationCode)
             updated.request = pending.agreedRequest
             updated.answeredRequest = pending.agreedRequest
             updated.choice = pending.agreedChoice
@@ -355,7 +358,9 @@ final class ClinicSponsorshipSession {
 
     func uploadAuthorization(endpoint: String) throws -> String? {
         guard try authorize(endpoint: endpoint) == .allowedClinicDestination else { return nil }
-        return record.uploadAuthorization
+        // A token the clinic gave the patient wins. A v1 clinic (no signed policy) gets only that.
+        if let token = record.uploadAuthorization { return token }
+        return record.policyOffered == true ? record.uploadKey.map { "Bearer \($0)" } : nil
     }
 
     func recordDelivery(atMilliseconds: Int64) throws {

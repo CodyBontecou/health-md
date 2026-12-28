@@ -116,8 +116,14 @@ struct ClinicSelectionReport: Codable, Equatable {
 /// The key a phone uses on the clinic's own server: reads its request and reports its selection,
 /// nothing else. Derived from the invitation code, so it never travels in a link or through Health.md.
 enum ClinicRequestKey {
-    static func derive(invitationCode: String) -> String {
-        Data(SHA256.hash(data: Data("healthmd-clinic-request-v1\n\(invitationCode)".utf8))).base64EncodedString()
+    static func derive(invitationCode: String) -> String { derive("healthmd-clinic-request-v1", invitationCode) }
+
+    /// Tells the clinic which patient an upload is from. Sent only to the clinic's endpoint; the
+    /// clinic keeps only its hash, and Health.md never receives it.
+    static func deriveUpload(invitationCode: String) -> String { derive("healthmd-clinic-upload-v1", invitationCode) }
+
+    private static func derive(_ label: String, _ code: String) -> String {
+        Data(SHA256.hash(data: Data("\(label)\n\(code)".utf8))).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
     }

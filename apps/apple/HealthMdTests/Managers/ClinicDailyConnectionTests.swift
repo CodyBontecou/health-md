@@ -232,7 +232,8 @@ final class ClinicPolicyDigestFixtureTests: XCTestCase {
             struct Policy: Decodable { let refreshRequests: Bool; let api: String?; let returnURL: String? }
             struct Case: Decodable { let id: String; let policy: Policy; let canonical, digest: String }
             struct Key: Decodable { let invitationCode, requestKey: String }
-            let schema: String; let cases: [Case]; let request_keys: [Key]
+            struct UploadKey: Decodable { let invitationCode, uploadKey: String }
+            let schema: String; let cases: [Case]; let request_keys: [Key]; let upload_keys: [UploadKey]
         }
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -250,6 +251,10 @@ final class ClinicPolicyDigestFixtureTests: XCTestCase {
         XCTAssertFalse(fixture.request_keys.isEmpty)
         for key in fixture.request_keys {
             XCTAssertEqual(ClinicRequestKey.derive(invitationCode: key.invitationCode), key.requestKey)
+        }
+        XCTAssertFalse(fixture.upload_keys.isEmpty)
+        for key in fixture.upload_keys {
+            XCTAssertEqual(ClinicRequestKey.deriveUpload(invitationCode: key.invitationCode), key.uploadKey)
         }
     }
 }
@@ -830,6 +835,24 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertNil(manager.status.pendingRequest)
         XCTAssertEqual(manager.status.choice?.types, ["hrv", "weight"], "the patient's own addition stays")
         XCTAssertEqual(service.licensingReports.last?.requestRevision, 3)
+    }
+
+    /// The clinic can tell whose data arrived: every send carries this patient's own key.
+    func testUploadsCarryThePatientsOwnKey() async throws {
+        let service = Service()
+        let manager = try make(service)
+        do { let result = await join(manager, code); XCTAssertEqual(result, .joined) }
+        let endpoint = try XCTUnwrap(URL(string: Self.endpoint))
+        let key = "Bearer " + ClinicRequestKey.deriveUpload(invitationCode: code)
+        XCTAssertEqual(APIExportClient.clinicContext(endpoint, clinic: manager).authorization, key)
+        XCTAssertNil(manager.uploadAuthorization(endpoint: "https://other.example/upload"), "only the clinic gets it")
+        await manager.refresh()
+        XCTAssertEqual(manager.uploadAuthorization(endpoint: Self.endpoint), key, "a refresh keeps it")
+
+        try manager.setUploadAuthorization("Bearer synthetic-clinic-token")
+        XCTAssertEqual(manager.uploadAuthorization(endpoint: Self.endpoint), "Bearer synthetic-clinic-token")
+        try manager.setUploadAuthorization("")
+        XCTAssertEqual(manager.uploadAuthorization(endpoint: Self.endpoint), key)
     }
 
     func testTheClinicsOwnServerHoldsTheRequest() async throws {
