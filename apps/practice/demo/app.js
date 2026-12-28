@@ -1,6 +1,6 @@
 import {
   CLINIC, LENGTHS, NEWCOMER, REASONS, TIMES, YOU, acknowledgeReport, answerRequest, chooseType, chosenTypes, connectNewcomer, createDemo, daysAreOver, lastDay, measured, noteFor, openReport, patientsByNextStep, person, latestRequest,
-  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, startOfDay, toCsv, typesWithData, unavailableOn, undoAcknowledge, undoReview,
+  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, everyType, startOfDay, toCsv, typesWithData, unavailableOn, undoAcknowledge, undoReview,
 } from "./model.js";
 import { GROUPS, TYPES, isPrivate, typeOf, typesIn, typesText, valueText } from "./catalog.js";
 import { bullets, button, cards, clock, h, longDay, moment, period, plural, sentence, shortDay, subheading } from "./dom.js";
@@ -185,7 +185,8 @@ function report(id) {
         mark("review", Boolean(item.reviewedAt), { on: "Reviewed", off: "Mark as reviewed", undone: "No longer marked as reviewed." }, reviewReport, undoReview, ""),
         mark("acknowledge", Boolean(item.acknowledgedAt), { on: "Acknowledged", off: "Acknowledge", undone: "No longer acknowledged." }, acknowledgeReport, undoAcknowledge, "sec"),
         h("button", { type: "button", class: "linkbtn", onclick: () => print() }, "Print or save as PDF"),
-        h("button", { type: "button", class: "linkbtn", id: "download", onclick: () => download(item) }, "Download a spreadsheet")),
+        h("button", { type: "button", class: "linkbtn", id: "download", onclick: () => download(toCsv(item), `demo-${who.name.toLowerCase().replaceAll(" ", "-")}-${fileDay(item.receivedAt)}.csv`) }, "Download a spreadsheet")),
+      h("p", { class: "small noprint" }, `The spreadsheet has everything in this report: ${typesText(sent)}. `, h("button", { type: "button", class: "linkbtn", id: "download-every", onclick: () => download(toCsv(everyType(demo.now)), "demo-every-type.csv") }, `Download an example with all ${TYPES.length} types`)),
       h("p", { class: "small noprint" }, "Acknowledge means you received it. Reviewed means you read it. Each is recorded on its own, so marking one never marks the other. Tap either again to undo it. For the patient's record, save the PDF and attach it like any other document.")),
     ...reportSections(item, request, who),
     h("section", {}, subheading("What happened"), h("ul", { class: "plain" }, [["Received", item.receivedAt], ["Opened", item.openedAt], ["Acknowledged", item.acknowledgedAt], ["Reviewed", item.reviewedAt]].map(([name, when]) => h("li", {}, h("span", { class: "fact" }, name), h("span", { class: when ? "" : "muted" }, when ? ago(when) : "Not yet"))))),
@@ -193,9 +194,10 @@ function report(id) {
     h("section", { class: "noprint" }, subheading("Would this help your clinic?"), h("p", {}, "Tell us what you'd want in a report like this one."), h("div", { class: "row" }, button("Talk to us", () => go("contact"), { id: "report-contact" }))),
   ];
 }
-function download(item) {
-  const url = URL.createObjectURL(new Blob([toCsv(item)], { type: "text/csv" }));
-  h("a", { href: url, download: "demo-health-report.csv" }).click();
+const fileDay = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, "0")).join("-");
+function download(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  h("a", { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   announce("Spreadsheet downloaded.");
 }

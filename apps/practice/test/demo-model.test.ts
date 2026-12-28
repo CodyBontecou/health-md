@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
 import { GROUPS, TOPICS, TYPES, typeOf, typesText, valueText } from "../demo/catalog.js";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
-import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, summarize, toCsv, undoAcknowledge, undoReview } from "../demo/model.js";
+import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, everyType, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, summarize, toCsv, undoAcknowledge, undoReview } from "../demo/model.js";
 
 const now = new Date(2031, 2, 5, 14, 30);
 
@@ -62,6 +62,19 @@ describe("sales demo", () => {
     const pressure = createDemo(now).reports.at(-1)!;
     const pulses = pressure.data.blood_pressure.filter((item: { pulse: number | null }) => item.pulse !== null).length;
     expect(toCsv(pressure).trim().split("\r\n")).toHaveLength(pressure.data.blood_pressure.length * 2 + pulses + 1);
+  });
+
+  it("lists the spreadsheet day by day, so the first day shows every type in the report", () => {
+    const report = reportsNewestFirst(createDemo(now))[0]!; const rows = toCsv(report).trim().split("\r\n").slice(1).map((row: string) => row.split(","));
+    const days = rows.map((row: string[]) => row[0]!); expect(days).toEqual([...days].sort());
+    expect(new Set(rows.filter((row: string[]) => row[0] === days[0]).map((row: string[]) => row[2]))).toEqual(new Set(["Blood pressure (systolic)", "Blood pressure (diastolic)", "Pulse", "Steps", "Resting heart rate"]));
+  });
+
+  it("has every type in the example spreadsheet", () => {
+    const csv = toCsv(everyType(now)); const body = csv.slice(csv.indexOf("\n"));
+    for (const type of TYPES) { const name = type.form === "pressure" ? "Blood pressure (systolic)" : type.name; expect(body.includes(`,${name},`) || body.includes(`,"${name}",`), name).toBe(true); }
+    expect(csv).not.toMatch(/NaN|undefined|null/);
+    expect(csv).not.toMatch(/^[^,]*,[^,]*,[^,"]*,,/m); // no blank values
   });
 
   it("can ask for every type, and shows a value for whatever comes back", () => {

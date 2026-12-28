@@ -295,14 +295,22 @@ export function sendReport(state, id) {
   return report;
 }
 
+/** A week of made-up entries for every type on either phone, for the example spreadsheet. A rare type gets one entry, and one without made-up values says "Example entry". */
+export function everyType(now = new Date()) {
+  const days = 7; const start = addDays(startOfDay(now), -days);
+  return { data: Object.fromEntries(TYPES.map(type => { const week = { start, days, times: "morning_evening", seed: 53 }; let entries = makeEntries(type, week); if (!entries.length) entries = makeEntries({ ...type, chance: 1 }, week).slice(0, 1); return [type.id, entries.length ? entries : [{ at: addDays(start, days - 1), timed: false, text: "Example entry" }]]; })) };
+}
+
 const cell = value => (/[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : String(value));
-/** One line per value. Blood pressure takes two, and a third when it has a pulse. */
+/** One line per value, day by day, so every type shows up from the first day. Blood pressure takes two lines, and a third when it has a pulse. */
 export function toCsv(report) {
-  const rows = TYPES.filter(type => report.data[type.id]).flatMap(type => report.data[type.id].flatMap(entry => {
+  const entries = TYPES.flatMap(type => (report.data[type.id] ?? []).map(entry => ({ type, entry })));
+  entries.sort((a, b) => startOfDay(a.entry.at) - startOfDay(b.entry.at)); // keeps the type order within a day
+  const rows = entries.flatMap(({ type, entry }) => {
     const when = [`${entry.at.getFullYear()}-${pad(entry.at.getMonth() + 1)}-${pad(entry.at.getDate())}`, entry.timed ? `${pad(entry.at.getHours())}:${pad(entry.at.getMinutes())}` : ""];
     const note = entry.manual ? "typed in by hand" : "";
     if (type.form !== "pressure") return [[...when, type.name, entry.text ?? entry.value, entry.text === undefined ? type.unit : "", note]];
     return [["Blood pressure (systolic)", entry.systolic, "mmHg"], ["Blood pressure (diastolic)", entry.diastolic, "mmHg"], ...(entry.pulse === null ? [] : [["Pulse", entry.pulse, "bpm"]])].map(row => [...when, ...row, note]);
-  }));
+  });
   return [["date", "time", "type", "value", "unit", "note"], ...rows].map(row => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }

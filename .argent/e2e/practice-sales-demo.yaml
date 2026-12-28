@@ -86,6 +86,9 @@ steps:
       visible:
         text: Would this help your clinic?
   - scroll-to: { target: { id: review }, direction: up }
+  - await:
+      visible:
+        id: download-every
   - tap:
       id: review
   - await:
