@@ -35,7 +35,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
                 "export.scheduled-receiver-coverage",
                 "core.shared-rust-profile-engine",
                 "setup.share-portable-configuration", "destination.google-drive",
-                "automation.watch-direct-api-sync",
+                "destination.healthmd-cloud", "automation.watch-direct-api-sync",
             ]
         )
         XCTAssertEqual(Set(states.keys), Self.allCapabilities)
@@ -173,7 +173,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         sharedCapabilities
             .union(appleCapabilities)
             .union(androidCapabilities)
-            .union(["source.private-platform-database", "apple.ads-purchase-attribution", "core.shared-rust-profile-engine", "setup.share-portable-configuration", "destination.google-drive", "account.clinic-sync-requests", "export.scheduled-receiver-coverage", "automation.watch-direct-api-sync"])
+            .union(["source.private-platform-database", "apple.ads-purchase-attribution", "core.shared-rust-profile-engine", "setup.share-portable-configuration", "destination.google-drive", "destination.healthmd-cloud", "account.clinic-sync-requests", "export.scheduled-receiver-coverage", "automation.watch-direct-api-sync"])
     }
 
     private enum ManifestError: Error {
