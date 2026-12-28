@@ -72,6 +72,10 @@ class ClinicReviewFixesTest {
         assertTrue(keys.isNotEmpty())
         for (key in keys) assertEquals(key.getValue("requestKey").jsonPrimitive.content,
             ClinicRequestKey.derive(key.getValue("invitationCode").jsonPrimitive.content))
+        val uploadKeys = contract("policy-digest-fixtures.json").getValue("upload_keys").jsonArray.map { it.jsonObject }
+        assertTrue(uploadKeys.isNotEmpty())
+        for (key in uploadKeys) assertEquals(key.getValue("uploadKey").jsonPrimitive.content,
+            ClinicRequestKey.deriveUpload(key.getValue("invitationCode").jsonPrimitive.content))
     }
 
     /** S5: consent binds the policy content: a same-version change needs a new consent. */

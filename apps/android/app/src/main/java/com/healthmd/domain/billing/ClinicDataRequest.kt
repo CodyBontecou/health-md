@@ -150,6 +150,14 @@ object ClinicDataCatalog {
  * nothing else. Derived from the invitation code, so it never travels in a link or through Health.md.
  */
 object ClinicRequestKey {
-    fun derive(invitationCode: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(
-        MessageDigest.getInstance("SHA-256").digest("healthmd-clinic-request-v1\n$invitationCode".toByteArray(Charsets.UTF_8)))
+    fun derive(invitationCode: String): String = derive("healthmd-clinic-request-v1", invitationCode)
+
+    /**
+     * Tells the clinic which patient an upload is from. Sent only to the clinic's endpoint; the
+     * clinic keeps only its hash, and Health.md never receives it.
+     */
+    fun deriveUpload(invitationCode: String): String = derive("healthmd-clinic-upload-v1", invitationCode)
+
+    private fun derive(label: String, code: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(
+        MessageDigest.getInstance("SHA-256").digest("$label\n$code".toByteArray(Charsets.UTF_8)))
 }

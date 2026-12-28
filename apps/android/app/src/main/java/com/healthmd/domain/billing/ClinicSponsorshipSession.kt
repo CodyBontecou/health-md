@@ -32,6 +32,8 @@ data class ClinicSponsorshipRecord(
     val choiceTarget: List<String>? = null,
     /** Reads the request and reports the selection on the clinic's own server ([ClinicRequestKey]). */
     val requestKey: String? = null,
+    /** Identifies this patient's uploads to the clinic ([ClinicRequestKey.deriveUpload]). */
+    val uploadKey: String? = null,
     /** Licensing answered with a request, so it also takes the selection. */
     val requestHeldByLicensing: Boolean = false,
     val selectionReportPending: Boolean = false,
@@ -255,7 +257,8 @@ class ClinicSponsorshipSession(
         val base = when {
             enrollment != null -> record.copy(request = enrollment.agreedRequest, answeredRequest = enrollment.agreedRequest,
                 choice = enrollment.agreedChoice, selectionReportPending = enrollment.agreedChoice != null,
-                requestKey = ClinicRequestKey.derive(enrollment.invitationCode), requestHeldByLicensing = false)
+                requestKey = ClinicRequestKey.derive(enrollment.invitationCode),
+                uploadKey = ClinicRequestKey.deriveUpload(enrollment.invitationCode), requestHeldByLicensing = false)
             record.choiceTarget != target -> record.copy(answeredRequest = null, choice = null,
                 selectionReportPending = false)
             else -> record
@@ -302,8 +305,9 @@ class ClinicSponsorshipSession(
         replace(record.copy(uploadAuthorization = value.takeIf { it.isNotEmpty() }))
     }
 
+    /** A token the clinic gave the patient wins. A v1 clinic (no signed policy) gets only that. */
     fun uploadAuthorization(endpoint: String): String? =
-        record.uploadAuthorization.takeIf { authorize(endpoint) == ClinicExportDecision.ALLOWED_CLINIC_DESTINATION }
+        (record.uploadAuthorization ?: record.uploadKey?.takeIf { record.policyIssued }?.let { "Bearer $it" }).takeIf { authorize(endpoint) == ClinicExportDecision.ALLOWED_CLINIC_DESTINATION }
 
     /**
      * Local disconnection takes effect even if the network is unavailable. Identity is retained,

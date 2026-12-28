@@ -17,6 +17,7 @@ import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.repository.SettingsRepository
+import com.healthmd.domain.billing.ClinicRequestKey
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -74,7 +75,7 @@ class ClinicReviewHighFindingsTest {
             server.enqueue(MockResponse().setResponseCode(202))
             upload()
             val request = server.takeRequest(2, TimeUnit.SECONDS)!!
-            assertEquals(null, request.getHeader("Authorization"))
+            assertEquals("Bearer ${ClinicRequestKey.deriveUpload(ClinicTestFixtures.CODE)}", request.getHeader("Authorization"))
             assertEquals(null, request.getHeader("X-Personal"))
 
             // The grant expires (offline, no refresh): a paying patient still sends nothing.

@@ -54,6 +54,27 @@ class ClinicRequestsTest {
         assertEquals(emptySet<String>(), entitlements.clinicChosenTypes(f.endpoint))
     }
 
+    /** The clinic can tell whose data arrived: every send carries this patient's own key. */
+    @Test fun uploadsCarryThePatientsOwnKey() = runTest {
+        val f = ClinicTestFixtures()
+        val manager = f.manager(backgroundScope, f.API())
+        val preview = manager.preview(ClinicTestFixtures.CODE)
+        manager.enroll(preview.code, preview.policy, preview.request, f.choice)
+        assertNull("nothing before consent", manager.uploadAuthorization(f.endpoint))
+        manager.setSharingAuthorized(true)
+        val key = "Bearer ${ClinicRequestKey.deriveUpload(ClinicTestFixtures.CODE)}"
+        assertEquals(key, manager.uploadAuthorization(f.endpoint))
+        assertNull("only the clinic gets it", manager.uploadAuthorization("https://other.example/upload"))
+        manager.refresh()
+        assertEquals("a refresh keeps it", key, manager.uploadAuthorization(f.endpoint))
+        manager.setUploadAuthorization("Bearer synthetic-clinic-token")
+        assertEquals("Bearer synthetic-clinic-token", manager.uploadAuthorization(f.endpoint))
+        manager.setUploadAuthorization("")
+        assertEquals(key, manager.uploadAuthorization(f.endpoint))
+        manager.disconnect()
+        assertNull(manager.uploadAuthorization(f.endpoint))
+    }
+
     @Test fun theClinicsOwnServerHoldsTheRequestAndGetsTheSelection() = runTest {
         val f = ClinicTestFixtures()
         val api = f.API().apply { held = null; policyToken = f.policy(api = clinicApi) }
