@@ -32,8 +32,11 @@ import com.healthmd.domain.exportengine.validateAPIPlan
 import com.healthmd.domain.model.APIExportEndpoint
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.unsupportedOutputPreview
+import com.healthmd.domain.model.unsupportedOutputResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -298,7 +301,9 @@ class APIEndpointExportRunner private constructor(
         }
         if (requireExistingDurableOperation && durableOperationId == null) return preparationFailure(normalizedDates)
         val frozenSettings = settings.frozenForAPIAction()
-        if (frozenSettings.selectedExportFormats.isEmpty()) {
+        frozenSettings.unsupportedOutputResult(com.healthmd.domain.model.ExportTarget.API_ENDPOINT, normalizedDates)
+            ?.let { return it }
+        if (!frozenSettings.outputPlan.hasOutput) {
             return configurationFailure(normalizedDates, ExportFailureReason.UNKNOWN)
         }
         val endpoint = APIExportEndpoint.normalizedOrNull(frozenSettings.apiEndpointUrl)
@@ -470,6 +475,8 @@ class APIEndpointExportRunner private constructor(
         if (previewCandidates.isEmpty()) {
             return ExportPreview(0, 0, false, emptyList())
         }
+        settings.unsupportedOutputPreview(com.healthmd.domain.model.ExportTarget.API_ENDPOINT, normalizedDates)
+            ?.let { return it }
         val frozenSettings = settings.frozenForAPIAction()
         // Preview resolves the same authority before capture but intentionally never snapshots
         // credentials and never calls the uploader.

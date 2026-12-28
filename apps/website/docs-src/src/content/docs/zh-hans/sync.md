@@ -11,7 +11,7 @@ description: "将 macOS 配套应用用作本地目标位置。iPhone 采集 Hea
     <span><strong>iPhone</strong>采集 HealthKit 数据并生成有效设置的快照。</span>
     <span><strong>本地网络</strong>将带版本的作业传输到附近的 Mac 应用。</span>
     <span><strong>Mac</strong>渲染所选格式并将文件写入所选文件夹。</span>
-    <span><strong>知识库</strong>Obsidian、iCloud Drive 或任意本地文件夹接收最终导出。</span>
+    <span><strong>仓库</strong>Obsidian、iCloud Drive 或任意本地文件夹接收最终导出。</span>
   </div>
 </div>
 
@@ -34,7 +34,7 @@ description: "将 macOS 配套应用用作本地目标位置。iPhone 采集 Hea
 
 ## 适用场景
 <div class="options">
-<div class="option"><strong>仅限桌面的知识库</strong><p>如果 Obsidian 知识库只存放在 Mac 上，这是将 iPhone HealthKit 数据导出为 Mac 文件的直接方式。</p></div>
+<div class="option"><strong>仅限桌面的仓库</strong><p>如果 Obsidian 仓库只存放在 Mac 上，这是将 iPhone HealthKit 数据导出为 Mac 文件的直接方式。</p></div>
 <div class="option"><strong>大规模历史数据回填</strong><p>由 iPhone 负责读取 HealthKit 和配置导出，同时将最终文件保存在桌面磁盘上。</p></div>
 <div class="option"><strong>本地归档工作流</strong><p>直接写入在 macOS 上备份、版本管理或建立索引的文件夹。</p></div>
 </div>

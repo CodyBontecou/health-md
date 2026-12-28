@@ -86,7 +86,7 @@ The app reads the sum of the day's Time in Daylight records and writes it under 
 
 ## Keep the files under your control
 
-The local folder export writes to a folder you choose on your device; synced folders follow their provider's rules. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available. See the [Apple Health export overview](/apple-health-export/) and [Apple Health to CSV](/apple-health-to-csv/). For other metrics, see [wrist temperature](/blog/export-apple-watch-wrist-temperature/), [noise levels](/blog/export-apple-health-noise-levels/), [Obsidian notes](/blog/export-apple-health-data-to-obsidian/) and [Excel](/blog/apple-health-to-excel/).
+The local folder export writes to a folder you choose on your device; synced folders follow their provider's rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [Apple Health export overview](/apple-health-export/) and [Apple Health to CSV](/apple-health-to-csv/). For other metrics, see [wrist temperature](/blog/export-apple-watch-wrist-temperature/), [noise levels](/blog/export-apple-health-noise-levels/), [Obsidian notes](/blog/export-apple-health-data-to-obsidian/) and [Excel](/blog/apple-health-to-excel/).
 
 ## Common questions
 

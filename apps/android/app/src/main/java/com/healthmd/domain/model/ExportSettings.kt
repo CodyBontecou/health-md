@@ -147,7 +147,7 @@ data class ExportSettings(
     val dataTypes: DataTypeSelection = DataTypeSelection(),
     /**
      * Legacy single-format preference kept for backwards compatibility with previously saved
-     * settings. New export code should read [selectedExportFormats].
+     * settings. New export code should read [outputPlan].
      */
     val exportFormat: ExportFormat = ExportFormat.MARKDOWN,
     /**
@@ -159,6 +159,11 @@ data class ExportSettings(
     val groupByCategory: Boolean = true,
     val filenameFormat: String = DEFAULT_FILENAME_FORMAT,
     val folderStructure: String = "", // empty = flat
+    /**
+     * Puts each aggregate format under its own fixed folder (Markdown/, Bases/, JSON/, CSV/)
+     * before the date folders; Bases then keeps the plain base name. Matches Apple.
+     */
+    val organizeFormatsIntoFolders: Boolean = false,
     val writeMode: WriteMode = WriteMode.OVERWRITE,
     val formatCustomization: FormatCustomization = FormatCustomization(),
     val metricSelection: MetricSelectionState = MetricSelectionState(),
@@ -219,6 +224,7 @@ data class ExportSettings(
     @Transient
     val executionProviderCaptureAuthorityIsFrozen: Boolean = false,
 ) {
+    /** The saved choice, for editing. Export paths read [outputPlan], which applies Daily notes only. */
     val selectedExportFormats: Set<ExportFormat>
         get() = exportFormats
 
@@ -268,7 +274,8 @@ data class ExportSettings(
      * tracking needs internally. Tracking-only detail is never written to compatibility files.
      */
     fun captureDetailSelection(): ExportDetailSelection =
-        exportDetailSelection() union individualTracking.requiredDetailSelection()
+        if (outputPlan.individualEntries) exportDetailSelection() union individualTracking.requiredDetailSelection()
+        else exportDetailSelection()
 
     fun shouldFetchGranularData(): Boolean = captureDetailSelection().any
 
@@ -298,20 +305,28 @@ data class ExportSettings(
         return applyDatePlaceholders(template, date)
     }
 
-    fun aggregateSubfolderPath(date: LocalDate): String? = listOfNotNull(
+    /**
+     * `<subfolder>/<FormatFolder>/<date folders>`. The format folder is added only when
+     * [organizeFormatsIntoFolders] is on and a [format] is supplied (Apple `formatFolderPath`).
+     */
+    fun aggregateSubfolderPath(date: LocalDate, format: ExportFormat? = null): String? = listOfNotNull(
         subfolder.trim('/').takeIf { it.isNotBlank() },
+        format?.takeIf { organizeFormatsIntoFolders }?.formatFolderName,
         formatFolderPath(date)?.trim('/')?.takeIf { it.isNotBlank() },
     ).joinToString("/").takeIf { it.isNotBlank() }
 
-    fun aggregateRelativePath(date: LocalDate, format: ExportFormat): String {
-        val selectedFormats = selectedExportFormats.ifEmpty { setOf(format) }
+    /** Bases gets `-bases` only when it shares a folder with Markdown (Apple `filename(for:format:)`). */
+    fun aggregateFileBaseName(date: LocalDate, format: ExportFormat): String {
         val baseName = formatFilename(date)
-        val fileName = if (format == ExportFormat.OBSIDIAN_BASES && ExportFormat.MARKDOWN in selectedFormats) {
-            "$baseName-bases.${format.fileExtension}"
-        } else {
-            "$baseName.${format.fileExtension}"
-        }
-        return listOfNotNull(aggregateSubfolderPath(date), fileName).joinToString("/")
+        val needsSuffix = format == ExportFormat.OBSIDIAN_BASES &&
+            !organizeFormatsIntoFolders &&
+            ExportFormat.MARKDOWN in selectedExportFormats
+        return if (needsSuffix) "$baseName-bases" else baseName
+    }
+
+    fun aggregateRelativePath(date: LocalDate, format: ExportFormat): String {
+        val fileName = "${aggregateFileBaseName(date, format)}.${format.fileExtension}"
+        return listOfNotNull(aggregateSubfolderPath(date, format), fileName).joinToString("/")
     }
 
     companion object {
@@ -322,6 +337,7 @@ data class ExportSettings(
         /** Defaults for a new install or an explicit user reset; persisted legacy decoding is separate. */
         fun newInstallDefaults(): ExportSettings = ExportSettings(
             formatCustomization = FormatCustomization.analyticalDefault(),
+            individualTracking = IndividualTrackingSettings.iphoneDefaults(),
         )
 
         fun applyDatePlaceholders(template: String, date: LocalDate): String {
@@ -331,6 +347,8 @@ data class ExportSettings(
             result = result.replace("{date}", date.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")))
             // {year} -> yyyy
             result = result.replace("{year}", date.format(DateTimeFormatter.ofPattern("yyyy")))
+            // {YR} -> two-digit year (year mod 100, zero-padded; matches the Rust renderer and iOS)
+            result = result.replace("{YR}", Math.floorMod(date.year, 100).toString().padStart(2, '0'))
             // {month} -> MM
             result = result.replace("{month}", date.format(DateTimeFormatter.ofPattern("MM")))
             // {day} -> dd

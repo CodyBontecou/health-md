@@ -30,13 +30,13 @@
     <string name="diagnostics_review">Vorbereiten und prüfen</string>
     <string name="diagnostics_frozen">Eingefrorene Momentaufnahme. Ereignisse: %1$d. Gesundheitsinhalte: %2$s. ZIP ist nicht verschlüsselt.</string>
     <string name="diagnostics_reviewed">Ich habe die Dateien geprüft, die ich teilen möchte</string>
-    <string name="diagnostics_share">Geprüfte ZIP teilen</string>
-    <string name="diagnostics_save">Geprüfte ZIP speichern</string>
+    <string name="diagnostics_share">Geprüftes ZIP teilen</string>
+    <string name="diagnostics_save">Geprüftes ZIP speichern</string>
     <string name="diagnostics_share_question">Dieses Diagnosepaket teilen?</string>
-    <string name="diagnostics_share_warning">Die ZIP ist nicht verschlüsselt. Privater Kontext und Anhänge können Gesundheitsdaten oder Geheimnisse offenlegen. Öffentliche GitHub-/Discord-Beiträge können für alle zugänglich sein. Das Ziel verwaltet seine eigenen Kopien; Health.md kann sie nicht zurückrufen.</string>
+    <string name="diagnostics_share_warning">Das ZIP ist nicht verschlüsselt. Privater Kontext und Anhänge können Gesundheitsdaten oder Geheimnisse offenlegen. Öffentliche GitHub-/Discord-Beiträge können für alle zugänglich sein. Das Ziel verwaltet seine eigenen Kopien; Health.md kann sie nicht zurückrufen.</string>
     <string name="diagnostics_share_confirm">Dieses Paket teilen</string>
     <string name="diagnostics_bundle_retention">Lokale Pakete verfallen innerhalb von 24 Stunden beim nächsten App-Zugriff; nur die neuesten 3 werden aufbewahrt. Gespeicherte oder geteilte Kopien haben eigene Aufbewahrungsfristen.</string>
-    <string name="diagnostics_preview_truncated">\n\n[Vorschau auf 128 KiB gekürzt. Die vollständige Originaldatei bleibt in der ZIP.]</string>
-    <string name="diagnostics_failure">Diagnosevorgang fehlgeschlagen. Dateizugriff und lokalen Speicher prüfen, dann erneut vorbereiten und prüfen.</string>
+    <string name="diagnostics_preview_truncated">\n\n[Vorschau auf 128 KiB gekürzt. Die vollständige Originaldatei bleibt im ZIP.]</string>
+    <string name="diagnostics_failure">Diagnosevorgang fehlgeschlagen. Prüfe Dateizugriff und lokalen Speicher, bereite das Paket dann erneut vor und prüfe es.</string>
     <string name="diagnostics_invalid_operation">Die Vorgangs-ID muss eine UUID sein.</string>
 </resources>

@@ -631,7 +631,35 @@ final class HealthMdControlServer: ObservableObject {
         return true
     }
 
+    nonisolated static let allowedControlPort = 17645
+
+    /// Accepts only `127.0.0.1`, `localhost` or `[::1]` on the control port.
+    nonisolated static func isAllowedHostHeader(_ value: String?) -> Bool {
+        guard let value = value?.trimmingCharacters(in: .whitespaces).lowercased() else { return false }
+        let suffix = ":\(allowedControlPort)"
+        guard value.hasSuffix(suffix) else { return false }
+        let host = String(value.dropLast(suffix.count))
+        return host == "127.0.0.1" || host == "localhost" || host == "[::1]"
+    }
+
+    /// Browser-originated requests (Origin / cross-site fetch metadata) and
+    /// foreign Host headers are rejected before any routing.
+    nonisolated static func browserGuardDecision(for request: ParsedHTTPRequest) -> RequestValidationDecision {
+        guard isAllowedHostHeader(request.headers["host"]) else {
+            return .reject(statusCode: 403, error: "host_not_allowed")
+        }
+        if request.headers["origin"] != nil {
+            return .reject(statusCode: 403, error: "origin_not_allowed")
+        }
+        if let site = request.headers["sec-fetch-site"], site.lowercased() != "none" {
+            return .reject(statusCode: 403, error: "origin_not_allowed")
+        }
+        return .valid
+    }
+
     nonisolated static func validationDecision(for request: ParsedHTTPRequest) -> RequestValidationDecision {
+        let guardDecision = browserGuardDecision(for: request)
+        if case .reject = guardDecision { return guardDecision }
         if request.path == "/v1/status" {
             guard request.method == "GET" else {
                 return .reject(statusCode: 405, error: "method_not_allowed")

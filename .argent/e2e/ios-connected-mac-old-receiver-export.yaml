@@ -1,0 +1,174 @@
+# Regression for the 4.1.2 fix: an iPhone export with no filename prefix must be accepted
+# by Health.md for Mac 4.0.1, which predates the filenamePrefix setting. iOS 4.1.1 always
+# sent filenamePrefix: "" and the old Mac rejected every job with "Corpus request
+# fingerprint does not match its immutable manifest." (silent: the iPhone stays on Writing…).
+#
+# Prerequisites (owner's Mac, iOS simulator only):
+# - Health.md for Mac 4.0.1 (33943620b) running on this host, Mac Destination on, its
+#   destination folder set to MAC_DEST (absolute; not under /private or /tmp: 4.0.1 rejects those).
+# - The simulator's Health app has a synthetic 1,234-step sample for yesterday (no real data).
+# - APP_PATH: the iOS simulator build under test, signed with the team so the keychain works.
+#   Pass main to expect a pass; 4.1.1 (dfcb6c3d2) fails at the last step, as it should.
+# The transport is the local network (the Mac rediscovers the simulator); manual IP over
+# Tailscale needs a fresh Mac pairing code per run and is not covered here.
+#
+# Side effects: uninstalls and reinstalls Health.md on the simulator, resets the simulator
+# keychain (refuses non-simulator devices), and empties MAC_DEST.
+version: 3
+requires:
+  platform: ios
+vars:
+  # Folder Health.md for Mac writes to (set it in the Mac app first). Relative to the project root.
+  MAC_DEST: .pi/e2e/connected-mac-dest
+  # iOS simulator build under test, e.g. <derived data>/Build/Products/Debug-iphonesimulator/HealthMd.app.
+  APP_PATH: apps/apple/.derived/ios/Build/Products/Debug-iphonesimulator/HealthMd.app
+steps:
+  - script:
+      path: connected-mac-old-receiver-prepare.mjs
+      timeout: 90000
+  - launch: com.codybontecou.obsidianhealth
+  - tap:
+      role: AXButton
+      text:
+        equals: Get started
+  - tap:
+      role: AXButton
+      text:
+        equals: Connect Apple Health
+  - tap:
+      role: AXButton
+      text:
+        equals: Continue to Apple Health
+  # The Health permission sheet only appears while access is undecided. Health access can
+  # survive an uninstall on the simulator (simctl privacy has no Health service to reset), so
+  # give the sheet time to appear and answer it only when it is there.
+  - wait: 4000
+  - when:
+      visible:
+        id: UIA.Health.AuthSheet.AllCategoryButton
+    steps:
+      - tap:
+          id: UIA.Health.AuthSheet.AllCategoryButton
+      # Coordinate exception: the Health permission sheet is a ~17-page system list in another
+      # process, and scroll-to missed rows that were on screen there. Fast flings to the end are
+      # deterministic (8 reach the bottom; extra flings are no-ops), then the button is awaited by id.
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - tool: gesture-swipe
+        args: { fromX: 0.5, fromY: 0.85, toX: 0.5, toY: 0.1, durationMs: 100 }
+      - await:
+          visible:
+            id: UIA.Health.Allow.Button
+          timeout: 10000
+      - tap:
+          id: UIA.Health.Allow.Button
+      - tap:
+          text:
+            equals: All Recorded Data and Future Data
+      - tap:
+          role: AXButton
+          text:
+            equals: Allow
+          disabled: false
+  - await:
+      visible:
+        id: onboarding.destination.folder
+      timeout: 15000
+  - tap:
+      role: AXButton
+      text:
+        equals: Skip for now
+  - await:
+      visible:
+        text: steps 1,234
+      timeout: 15000
+  - tap:
+      role: AXButton
+      text:
+        equals: Finish setup
+  - tap:
+      role: AXButton
+      text:
+        equals: Not now, I'll export manually
+  - tap:
+      id: glass.tab.settings
+  - tap:
+      id: glass.settings.mac
+  - tap:
+      id: sync.syncToggle
+      checked: false
+  - await:
+      visible:
+        text:
+          equals: Ready for Mac Exports
+      timeout: 45000
+  - tap:
+      id: BackButton
+  # Set the destination on the default automation's Output screen: this route exists in
+  # 4.1.1 too (its export sheet has no Change link), so the same test runs on both builds.
+  - tap:
+      id: glass.tab.automations
+  - tap:
+      id: glass.automation.card
+  - tap:
+      id: glass.automation.output
+  # The case under test: no filename prefix. An await, not an assert: right after the fresh
+  # install and Mac setup the app can take several seconds to answer the first read here.
+  - await:
+      visible:
+        text: None
+        id: glass.output.filenamePrefix
+      timeout: 30000
+  - tap:
+      role: AXButton
+      text: Destination
+  - tap:
+      role: AXButton
+      text:
+        equals: Connected Mac
+  # Back to the Automations list (Output -> Daily note -> list); Export now is on the list.
+  - tap:
+      id: BackButton
+  - tap:
+      id: BackButton
+  - tap:
+      id: glass.exportNow
+  - await:
+      visible:
+        # Text only: in 4.1.1 the folder text on the export sheet has no id.
+        text: "{{output:macDest}}"
+      timeout: 8000
+  - tap:
+      id: glass.exportNow.confirm
+  - await:
+      visible:
+        text:
+          equals: 1 day written
+        id: status.exportBadge
+      timeout: 60000
+  - script:
+      path: connected-mac-old-receiver-verify.mjs
+      timeout: 60000
+      env:
+        YESTERDAY: "{{output:yesterday}}"
+        MAC_DEST: "{{output:macDest}}"

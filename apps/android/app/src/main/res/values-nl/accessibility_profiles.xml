@@ -19,7 +19,7 @@
     <string name="a11y_profiles_weekday">Weekdag</string>
     <string name="a11y_profiles_hour">Uur</string>
     <string name="a11y_profiles_minute">Minuut</string>
-    <string name="a11y_profiles_lookback">Afgelopen dagen (1–30)</string>
+    <string name="a11y_profiles_lookback">Terugblikdagen (1–30)</string>
     <string name="a11y_profiles_every_days">Elke N dagen</string>
     <string name="a11y_profiles_every_weeks">Elke N weken</string>
     <string name="a11y_profiles_every_months">Elke N maanden</string>

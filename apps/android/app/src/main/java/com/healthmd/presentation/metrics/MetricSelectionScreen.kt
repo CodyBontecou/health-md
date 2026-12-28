@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.domain.model.FrontmatterConfiguration
 import com.healthmd.domain.model.HealthMetrics
@@ -70,7 +71,7 @@ fun MetricSelectionScreen(
     }
 
     // Test tags double as resource ids so device automation can target rows (#546).
-    Column(Modifier.fillMaxSize().imePadding().semantics { testTagsAsResourceId = true }) {
+    Column(Modifier.fillMaxSize().imePadding().then(if (BuildConfig.DEBUG) Modifier.semantics { testTagsAsResourceId = true } else Modifier)) {
         // The sub-screen top bar reduced to its compact navigation (DESIGN.md metric selection):
         // the growing title/search/actions join the list so they cannot consume its height, and
         // Search brings its editor back even from the end of the list.

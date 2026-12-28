@@ -123,7 +123,7 @@ Related guides: [workout export](/blog/export-apple-health-workouts/), [resting 
 
 ## Is my data private?
 
-Health.md writes your Apple Health data to a folder you choose, using the local folder export workflow. Health.md Cloud is a separate, opt-in, single-owner pilot that is not generally available, and the folder export doesn't use it.
+Health.md writes your Apple Health data to a folder you choose, using the local folder export workflow. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## FAQ
 

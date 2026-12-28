@@ -7,6 +7,7 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.CompatibilitySchemaProfile
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
@@ -65,6 +66,12 @@ class FrozenDailyAggregateExportRequest private constructor(
     formats: List<ExportFormat>,
     relativePaths: Map<ExportFormat, String>,
     val aggregateSubfolder: String?,
+    /** True when each format has its own fixed folder between the subfolder and the date folders. */
+    val organizeFormatsIntoFolders: Boolean,
+    /** Health subfolder alone (no date folders); the render base directory in format-folder mode. */
+    val rootSubfolder: String,
+    /** Resolved date folders alone, rendered after the format folder in format-folder mode. */
+    val dateFolderPath: String,
     val baseName: String,
     val includeMetadata: Boolean,
     val groupByCategory: Boolean,
@@ -92,7 +99,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             ids: DailyAggregateExportIds,
         ): FrozenDailyAggregateExportRequest {
             val context = settings.executionSleepCaptureContext?.copy()
-            val formats = settings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
+            val formats = settings.outputPlan.aggregateFormats.sortedBy(ExportFormat::ordinal)
             require(!settings.executionSleepCaptureAuthorityIsFrozen || context != null) {
                 "immutable capture authority is missing"
             }
@@ -119,6 +126,9 @@ class FrozenDailyAggregateExportRequest private constructor(
                 formats = formats,
                 relativePaths = formats.associateWith { settings.aggregateRelativePath(data.date, it) },
                 aggregateSubfolder = settings.aggregateSubfolderPath(data.date),
+                organizeFormatsIntoFolders = settings.organizeFormatsIntoFolders,
+                rootSubfolder = settings.subfolder.trim('/'),
+                dateFolderPath = settings.formatFolderPath(data.date)?.trim('/').orEmpty(),
                 baseName = settings.formatFilename(data.date),
                 includeMetadata = settings.includeMetadata,
                 groupByCategory = settings.groupByCategory,
@@ -326,13 +336,19 @@ class HealthMdRustDailyAggregatePlanner(
                         output.key.takeIf { request.customization.frontmatterConfig.outputKey(it) == null }
                     }
                 } else emptyList(),
-                baseDirectory = request.aggregateSubfolder.orEmpty(),
+                // Format folders sit between the subfolder and the date folders, so the date
+                // folders move from the base directory into the folder template.
+                baseDirectory = if (request.organizeFormatsIntoFolders) {
+                    request.rootSubfolder
+                } else {
+                    request.aggregateSubfolder.orEmpty()
+                },
                 filenameTemplate = request.baseName,
-                folderTemplate = "",
-                markdownFolder = "",
-                basesFolder = "",
-                jsonFolder = "",
-                csvFolder = "",
+                folderTemplate = if (request.organizeFormatsIntoFolders) request.dateFolderPath else "",
+                markdownFolder = if (request.organizeFormatsIntoFolders) ExportFormat.MARKDOWN.formatFolderName else "",
+                basesFolder = if (request.organizeFormatsIntoFolders) ExportFormat.OBSIDIAN_BASES.formatFolderName else "",
+                jsonFolder = if (request.organizeFormatsIntoFolders) ExportFormat.JSON.formatFolderName else "",
+                csvFolder = if (request.organizeFormatsIntoFolders) ExportFormat.CSV.formatFolderName else "",
                 rollupDirectory = "rollups",
                 basesSuffix = "-bases",
                 api = null,
@@ -453,7 +469,8 @@ class AndroidDailyAggregateExportPlanner(
             else LocalDailyAggregatePlanningResult.Failed(policy.mode)
         }
         if (policy.mode == ExportEngineMode.legacy) return LocalDailyAggregatePlanningResult.Legacy
-        if (!(if (isWakeDate) supportsWakeDateFiles(settings) else supportsNonLegacy(settings))) {
+        if (settings.outputPlan.aggregateFormats.isEmpty() ||
+            !(if (isWakeDate) supportsWakeDateFiles(settings) else supportsNonLegacy(settings))) {
             return if (suppliedPin == null && !isWakeDate) LocalDailyAggregatePlanningResult.Legacy
             else LocalDailyAggregatePlanningResult.Failed(policy.mode)
         }
@@ -544,16 +561,21 @@ class AndroidDailyAggregateExportPlanner(
         fun supportsNonLegacy(settings: ExportSettings): Boolean =
             settings.writeMode == WriteMode.OVERWRITE &&
                 !settings.dailyNoteInjection.enabled &&
-                !settings.individualTracking.globalEnabled &&
+                !settings.outputPlan.individualEntries &&
                 settings.exportMode == ExportMode.COMPATIBILITY &&
                 settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
-                settings.selectedExportFormats.isNotEmpty() &&
-                settings.selectedExportFormats.all { it in M5_FORMATS }
+                settings.outputPlan.aggregateFormats.isNotEmpty() &&
+                settings.outputPlan.aggregateFormats.all { it in M5_FORMATS }
 
-        /** Side effects and destination write modes are applied by the existing native writer. */
+        /**
+         * Side effects and destination write modes are applied by the existing native writer.
+         * Daily notes only plans no aggregate, but its note still needs the wake-date renderer,
+         * whatever formats are saved.
+         */
         fun supportsWakeDateFiles(settings: ExportSettings): Boolean =
             settings.executionSleepCaptureContext?.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
-                supportsNonLegacy(settings.copy(writeMode = WriteMode.OVERWRITE,
+                if (settings.outputPlan.dailyNotesOnly) settings.exportTarget == ExportTarget.DEVICE_FOLDER
+                else supportsNonLegacy(settings.copy(writeMode = WriteMode.OVERWRITE,
                     dailyNoteInjection = settings.dailyNoteInjection.copy(enabled = false),
                     individualTracking = settings.individualTracking.copy(globalEnabled = false)))
 

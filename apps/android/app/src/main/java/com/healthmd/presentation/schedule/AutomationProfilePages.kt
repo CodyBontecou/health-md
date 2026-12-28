@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.R
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.presentation.export.ExportTypeChoice
@@ -375,14 +376,19 @@ fun AutomationProfilePage(
 }
 
 /** The part of a profile's settings the Formats page edits. */
-private data class FormatsDraft(
+internal data class FormatsDraft(
     val formats: Set<ExportFormat>,
     val includeMetadata: Boolean,
     val groupByCategory: Boolean,
     val includeGranularData: Boolean,
     val detailOverrides: Map<String, String>,
+    val dailyNotesOnly: Boolean,
 ) {
     fun applyTo(settings: ExportSettings): ExportSettings = settings.copy(
+        dailyNoteInjection = settings.dailyNoteInjection.copy(
+            dailyNotesOnly = dailyNotesOnly,
+            enabled = settings.dailyNoteInjection.enabled || dailyNotesOnly,
+        ),
         exportFormats = formats,
         includeMetadata = includeMetadata,
         groupByCategory = groupByCategory,
@@ -397,6 +403,9 @@ private data class FormatsDraft(
             groupByCategory = settings.groupByCategory,
             includeGranularData = settings.includeGranularData,
             detailOverrides = settings.detailOverrides,
+            // Only while injection is on, whatever the export type: a saved flag left over from before
+            // must not show the mode as on, nor turn injection back on in [applyTo].
+            dailyNotesOnly = settings.dailyNoteInjection.run { enabled && dailyNotesOnly },
         )
     }
 }
@@ -429,7 +438,7 @@ internal fun ProfileFormatsPage(
     val formats = rememberProfileAutosave(
         key = key,
         initial = FormatsDraft.of(stored),
-        isValid = { it.formats.isNotEmpty() },
+        isValid = { it.formats.isNotEmpty() || it.dailyNotesOnly },
     ) { value -> onSave { it.copy(settings = value.applyTo(it.settings)) } }
     val current = stored.copy(exportMode = mode.value)
     if (current.exportMode == ExportMode.RAW_SNAPSHOT) {
@@ -475,7 +484,7 @@ private fun CompatibilityFormatsPage(
     val settings = draft.applyTo(stored)
     val needsFormat = stringResource(R.string.formats_need_one)
     val back = guardedBack(
-        holdsInvalidChange = state.isDirty && draft.formats.isEmpty(),
+        holdsInvalidChange = state.isDirty && draft.formats.isEmpty() && !draft.dailyNotesOnly,
         reason = needsFormat,
         onDiscard = state::discard,
         onBack = onBack,
@@ -483,6 +492,13 @@ private fun CompatibilityFormatsPage(
     SubScreen(title = stringResource(R.string.formats_page_title), onBack = back) {
         PageColumn {
             typeChoice()
+            SettingsToggleRow(
+                shape = groupRowShape(0, 1),
+                title = stringResource(R.string.formats_daily_notes_only),
+                subtitle = stringResource(R.string.formats_daily_notes_only_sub),
+                checked = draft.dailyNotesOnly,
+                onCheckedChange = { state.value = draft.copy(dailyNotesOnly = it) },
+            )
             SettingsGroupHeading(stringResource(R.string.formats_page_title))
             val formats = ExportFormat.entries
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -499,6 +515,7 @@ private fun CompatibilityFormatsPage(
                             },
                         ),
                         checked = format in draft.formats,
+                        enabled = !draft.dailyNotesOnly,
                         onCheckedChange = { on ->
                             state.value = draft.copy(formats = if (on) draft.formats + format else draft.formats - format)
                         },
@@ -523,7 +540,7 @@ private fun CompatibilityFormatsPage(
                     )
                 }
             }
-            if (draft.formats.isEmpty()) {
+            if (draft.formats.isEmpty() && !draft.dailyNotesOnly) {
                 Text(
                     needsFormat,
                     style = GeistType.copy14,
@@ -601,6 +618,7 @@ private data class OutputDraft(
     val subfolder: String,
     val folderOrganization: FolderOrganization,
     val folderStructure: String,
+    val organizeFormatsIntoFolders: Boolean,
     val filenameFormat: String,
     val writeMode: WriteMode,
 ) {
@@ -625,6 +643,7 @@ private data class OutputDraft(
             subfolder = subfolder,
             folderOrganization = folderOrganization,
             folderStructure = folderStructure,
+            organizeFormatsIntoFolders = organizeFormatsIntoFolders,
             filenameFormat = filenameFormat,
             writeMode = writeMode,
         ),
@@ -640,6 +659,7 @@ private data class OutputDraft(
             subfolder = draft.settings.subfolder,
             folderOrganization = draft.settings.folderOrganization,
             folderStructure = draft.settings.folderStructure,
+            organizeFormatsIntoFolders = draft.settings.organizeFormatsIntoFolders,
             filenameFormat = draft.settings.filenameFormat,
             writeMode = draft.settings.writeMode,
         )
@@ -765,14 +785,14 @@ internal fun ProfileOutputPage(
 
             SettingsGroupHeading(stringResource(R.string.output_files))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsFieldRow(shape = groupRowShape(0, 3)) {
+                SettingsFieldRow(shape = groupRowShape(0, 4)) {
                     TemplateField(
                         value = draft.subfolder,
                         label = stringResource(R.string.health_subfolder_label),
                         onValueChange = { state.value = draft.copy(subfolder = it) },
                     )
                 }
-                SettingsFieldRow(shape = groupRowShape(1, 3)) {
+                SettingsFieldRow(shape = groupRowShape(1, 4)) {
                     Text(stringResource(R.string.folder_organization_label), style = GeistType.label16, color = colors.primary)
                     SettingsSegmentedChoice(
                         options = FolderOrganization.entries.toList(),
@@ -799,7 +819,14 @@ internal fun ProfileOutputPage(
                         onValueChange = { state.value = draft.copy(folderStructure = it) },
                     )
                 }
-                SettingsFieldRow(shape = groupRowShape(2, 3)) {
+                SettingsToggleRow(
+                    shape = groupRowShape(2, 4),
+                    title = stringResource(R.string.format_folders_title),
+                    subtitle = stringResource(R.string.format_folders_description),
+                    checked = draft.organizeFormatsIntoFolders,
+                    onCheckedChange = { state.value = draft.copy(organizeFormatsIntoFolders = it) },
+                )
+                SettingsFieldRow(shape = groupRowShape(3, 4)) {
                     TemplateField(
                         value = draft.filenameFormat,
                         label = stringResource(R.string.m3_profiles_editor_filename_template),
@@ -825,7 +852,9 @@ internal fun ProfileOutputPage(
             }
 
             val yesterday = LocalDate.now().minusDays(1)
-            val paths = ExportFormat.entries.filter { it in preview.settings.exportFormats }
+            val plan = preview.settings.outputPlan
+            val paths = if (plan.dailyNotesOnly) listOf(preview.settings.dailyNoteInjection.resolvedPath(yesterday))
+            else ExportFormat.entries.filter { it in plan.aggregateFormats }
                 .map { preview.settings.aggregateRelativePath(yesterday, it) }
             if (draft.target == ExportTarget.DEVICE_FOLDER && paths.isNotEmpty()) {
                 SettingsGroupHeading(stringResource(R.string.output_writes_to))

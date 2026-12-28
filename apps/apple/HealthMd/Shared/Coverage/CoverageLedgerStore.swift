@@ -86,6 +86,12 @@ final class CoverageLedgerStore: ObservableObject {
         persist()
     }
 
+    func removeLatestScheduleTransition(_ event: CoverageScheduleEvent, profileID: UUID) {
+        guard !isReadOnly else { return }
+        ledger.removeLatestScheduleTransition(event, profileID: profileID)
+        persist()
+    }
+
     /// Clearing export history also clears what it recorded here. Recording restarts
     /// now, so the cleared dates show as no history rather than as gaps.
     func clear() {

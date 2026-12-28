@@ -5,7 +5,8 @@ import java.time.ZoneOffset
 
 /**
  * Shared access rules mirrored from the iOS PurchaseManager.
- * The first export is free. Trials remain store-backed subscription entitlements.
+ * The first export is free, and the notes saved by first-run setup don't count as it
+ * (owner decision 2026-12-24). Trials remain store-backed subscription entitlements.
  * Historical counters and legacy unlock decisions remain migration-compatible.
  */
 object FreemiumPolicy {
@@ -37,6 +38,14 @@ object FreemiumPolicy {
 
     fun canExport(isUnlocked: Boolean, freeExportsUsed: Int): Boolean =
         isUnlocked || remainingExports(freeExportsUsed) > 0
+
+    /**
+     * First-run setup may save its notes once without using the free export. Finished setup never
+     * gets this back, so replaying setup can't earn more exports, and an install that already used
+     * its free export doesn't get one either.
+     */
+    fun isSetupExportAvailable(setupExportUsed: Boolean, hasCompletedSetup: Boolean, freeExportsUsed: Int): Boolean =
+        !setupExportUsed && !hasCompletedSetup && remainingExports(freeExportsUsed) > 0
 
     fun isLegacyUnlock(firstInstallTimeMillis: Long): Boolean =
         firstInstallTimeMillis < grandfatherCutoffMillis

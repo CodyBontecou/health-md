@@ -38,7 +38,7 @@
     <string name="m3_profiles_editor_new_title">Новий профіль</string>
     <string name="m3_profiles_editor_edit_title">Редагувати профіль</string>
     <string name="m3_profiles_editor_new_body">Починається з поточних налаштувань експорту.</string>
-    <string name="m3_profiles_editor_edit_body">Заплановані експорти застосують нові налаштування під час наступного запуску.</string>
+    <string name="m3_profiles_editor_edit_body">Експорти за розкладом застосують нові налаштування під час наступного запуску.</string>
     <string name="m3_profiles_editor_name">Назва</string>
     <string name="m3_profiles_editor_target">Призначення</string>
     <string name="m3_profiles_editor_target_device">Папка на пристрої</string>
@@ -46,10 +46,10 @@
     <string name="m3_profiles_editor_clinic_destination">Призначення клініки</string>
     <string name="m3_profiles_editor_clinic_body">Цим призначенням керує ваша клініка. Скористайтеся «Доступом клініки», щоб вибрати його або керувати спільним доступом. Для інших призначень потрібен власний доступ до Health.md.</string>
     <string name="m3_profiles_editor_folder">Папка</string>
-    <string name="m3_profiles_editor_folder_current">Типова папка (Параметри › Сховище на цьому пристрої)</string>
+    <string name="m3_profiles_editor_folder_current">Типова папка (Налаштування › Сховище на цьому пристрої)</string>
     <string name="m3_profiles_editor_folder_reset">Використовувати типову папку</string>
     <string name="m3_profiles_editor_gateway_invalid">Перед збереженням введіть дійсну URL-адресу шлюзу http(s).</string>
-    <string name="m3_profiles_editor_output">Вивід</string>
+    <string name="m3_profiles_editor_output">Вихідні дані</string>
     <string name="m3_profiles_editor_filename_template">Шаблон імені файлу</string>
     <string name="m3_profiles_editor_include_metadata">Додавати метадані</string>
     <string name="m3_profiles_editor_metrics_body">Виберіть показники, які експортує цей профіль.</string>

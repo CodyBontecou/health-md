@@ -143,7 +143,7 @@ Start with the [export troubleshooting checklist](/docs/troubleshooting/) and [f
 
 ## Keep the destination under your control
 
-This Mac destination workflow creates no Health.md server copy of your health records. The files go to the folder you select. iCloud Drive, another sync provider, backups, and any app that opens or uploads the files have their own data handling rules. The separate optional Health.md Cloud pilot has different retention boundaries; see the [privacy policy](/privacy-policy.html#retention).
+This Mac destination workflow creates no Health.md server copy of your health records. The files go to the folder you select. iCloud Drive, another sync provider, backups, and any app that opens or uploads the files have their own data handling rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [privacy policy](/privacy-policy.html#cloud).
 
 For a destination without folder sync, use the [local export checklist](/blog/export-health-data-without-the-cloud/) and review backup settings separately.
 

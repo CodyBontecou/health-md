@@ -102,6 +102,8 @@ final class ProductCapabilityManifestTests: XCTestCase {
         throw ManifestError.notFound
     }
 
+    // Capability ids expected to be `shared` in the manifest. This is a `Set<String>`,
+    // so list each capability id only once; repeated entries add nothing.
     private static let sharedCapabilities: Set<String> = [
         "analytics.app-milestones",
         "support.native-review-introduction",
@@ -109,7 +111,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "account.clinic-sponsored-access",
         "export.coverage-calendar",
         "account.myself_lifetime_claim",
-            "purchase.free-export-journey",
+        "purchase.free-export-journey",
         "export.daily-files",
         "export.iso-week-paths",
         "export.sleep-summary",
@@ -132,9 +134,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "automation.composer-field-checks",
         "direct.full_public_authorized_corpus",
         "direct-cli.shared-qr-pairing",
-        "direct.full_public_authorized_corpus",
         "direct.cli_agent_wake",
-        "direct.full_public_authorized_corpus",
         "diagnostics.local_bundle",
         "settings.sleep-attribution",
     ]

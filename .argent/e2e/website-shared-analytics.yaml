@@ -1,0 +1,102 @@
+# Shared first-party website analytics on production healthmd.app (isolated-analytics Worker at /_i/*).
+# Checks: /_i/a.js loads on a live page and sends a page_view batch (204); the privacy policy's
+# "analytics preferences" link opens the prompt with the current state; "No thanks" closes it and
+# the next page sends no events.
+# Prerequisites: network access to healthmd.app; Google Chrome at /Applications/Google Chrome.app.
+# Side effects: none stored. The launch URL /_i/exclude sets the exclusion cookie first, so the
+# Worker answers 204 but drops every batch. Chrome runs incognito with its own profile folder
+# (/tmp/argent-e2e-healthmd-chrome), so each run starts with no consent choice and never touches
+# a personal profile. Assumes a default-on region (outside the EEA/UK/CH); in an opt-in region the
+# page_view step fails because nothing is sent before Allow.
+version: 2
+requires:
+  platform: chromium
+steps:
+  - launch:
+      chromium:
+        path: /Applications/Google Chrome.app
+        args: ["--user-data-dir=/tmp/argent-e2e-healthmd-chrome", "--incognito", "--no-first-run", "--no-default-browser-check", "https://healthmd.app/_i/exclude"]
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: This browser is excluded
+      timeoutMs: 15000
+  - tool: network-capture-start
+    args:
+      bundleId: argent.capture
+  - tool: open-url
+    args:
+      url: https://healthmd.app/privacy-policy.html
+  - tool: await-network-request
+    args:
+      bundleId: argent.capture
+      url: https://healthmd.app/_i/a.js
+      method: GET
+      status: 200
+      timeoutMs: 15000
+  - tool: await-network-request
+    args:
+      bundleId: argent.capture
+      url: https://healthmd.app/_i/events
+      method: POST
+      status: 204
+      requestBody:
+        contains: '"page_view"'
+      timeoutMs: 20000
+  - tool: open-url
+    args:
+      url: https://healthmd.app/privacy-policy.html#website-analytics
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: analytics preferences
+        role: a
+      timeoutMs: 10000
+  - tap:
+      text: analytics preferences
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Analytics is on for this browser
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: No thanks
+        role: button
+      timeoutMs: 5000
+  - tap:
+      text: No thanks
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Analytics is on for this browser
+      timeoutMs: 5000
+  - tool: network-capture-start
+    args:
+      bundleId: argent.capture
+  - tool: open-url
+    args:
+      url: https://healthmd.app/terms-of-service.html
+  - tool: await-network-request
+    args:
+      bundleId: argent.capture
+      url: https://healthmd.app/_i/a.js
+      method: GET
+      outcome: any
+      timeoutMs: 15000
+  - tool: await-network-request
+    args:
+      bundleId: argent.capture
+      url: https://healthmd.app/_i/events
+      method: POST
+      absent: true
+      timeoutMs: 8000
+  - tool: network-capture-stop
+    args:
+      bundleId: argent.capture

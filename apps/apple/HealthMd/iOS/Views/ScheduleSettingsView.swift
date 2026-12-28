@@ -1294,7 +1294,7 @@ struct ScheduleSettingsView: View {
                     successCount: successCount,
                     totalCount: totalDays,
                     failedDateDetails: failedDateDetails,
-                    targetLabel: "iPhone: \(vaultManager.vaultName)",
+                    targetLabel: String(localized: "iPhone: \(vaultManager.vaultName)"),
                     exportTarget: .localIPhoneFolder,
                     fileCount: generatedFileCount,
                     outputBreakdown: outputBreakdown,
@@ -1315,7 +1315,7 @@ struct ScheduleSettingsView: View {
                     successCount: 0,
                     totalCount: totalDays,
                     failedDateDetails: failedDateDetails,
-                    targetLabel: "iPhone: \(vaultManager.vaultName)",
+                    targetLabel: String(localized: "iPhone: \(vaultManager.vaultName)"),
                     exportTarget: .localIPhoneFolder,
                     fileCount: generatedFileCount,
                     outputBreakdown: outputBreakdown,
@@ -1768,7 +1768,7 @@ struct ExportHistoryDetailView: View {
                         } footer: {
                             Text(entry.failedDateDetails.isEmpty
                                 ? "Re-export all dates from \(formatDateRange(entry.dateRangeStart, entry.dateRangeEnd))"
-                                : "Re-export \(entry.failedDateDetails.count) failed date\(entry.failedDateDetails.count == 1 ? "" : "s")"
+                                : "Re-export \(entry.failedDateDetails.count) failed dates"
                             )
                             .glassFont(.rowSubtitle)
                             .foregroundStyle(palette.muted)

@@ -91,17 +91,25 @@ val ciAbi = providers.gradleProperty("healthmd.ciAbi").orNull?.also {
     require(it in setOf("arm64-v8a", "x86_64")) { "healthmd.ciAbi must be arm64-v8a or x86_64" }
 }
 
+// Bouncy Castle 1.85+ (bcprov-jdk18on, via direct-protocol) is a multi-release jar with
+// META-INF/versions/25 classes (major version 69). The ASM in Kotlin 2.3.0's Compose
+// mapping task cannot read them, so :app:produce*ReleaseComposeMapping failed every
+// release since 2026-12-10. The file only maps Compose group keys in R8 stack traces.
+composeCompiler {
+    includeComposeMappingFile.set(false)
+}
+
 android {
     namespace = "com.healthmd"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = "27.1.12297006"
 
     defaultConfig {
         applicationId = "com.healthmd.android"
         minSdk = 28
         targetSdk = 36
-        versionCode = 55
-        versionName = "3.5.9"
+        versionCode = 56
+        versionName = "3.5.10"
         // Play release dispatch override; see playReleaseCode above.
         playReleaseCode?.let { versionCode = it }
         playReleaseName?.let { versionName = it }
@@ -367,6 +375,8 @@ tasks.configureEach {
 }
 
 tasks.withType<Test>().configureEach {
+    // Robolectric keeps whole Android framework images in memory; Gradle's 512 MB default runs out.
+    maxHeapSize = "2g"
     val hostCoreLibrary = providers.environmentVariable("HEALTHMD_HOST_CORE_LIBRARY")
     inputs.property("healthmdHostCoreLibrary", hostCoreLibrary.orElse(""))
     inputs.property("healthmdWakeDateConsumerFixtureDirectory",

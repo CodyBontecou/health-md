@@ -421,6 +421,8 @@ final class SharedSetupAppleProfileFieldCoverageTests: XCTestCase {
             includeMetadata: false,
             groupByCategory: false,
             filenameFormat: "health-{date}",
+            // Non-empty so the omitted-when-empty key is inventoried.
+            filenamePrefix: "hm-",
             folderStructure: "{year}/{month}",
             healthSubfolder: "Health",
             organizeFormatsIntoFolders: true,

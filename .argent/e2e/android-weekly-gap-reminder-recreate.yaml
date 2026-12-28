@@ -1,0 +1,52 @@
+version: 3
+requires:
+  platform: android
+# android-weekly-gap-reminder-recreate: after a reminder tap has opened Export now and it is
+# closed, recreating the activity (a system appearance change restarts it) must not reopen the
+# sheet. Uses the QA link healthmd-qa://weekly-gap (see android-weekly-gap-reminder-tap).
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e; a fresh
+# install needs nothing else.
+# Side effects: replaces the QA app's export history with synthetic entries; switches the device
+# appearance to dark and restores light at the end.
+steps:
+  - tool: system-settings
+    args:
+      settings:
+        appearance: light
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Seed gaps and tap the reminder. Expect Export now over the 4-day range, then close it
+  - tool: open-url
+    args: { url: "healthmd-qa://weekly-gap?op=seed-gaps" }
+  - await: { visible: { text: 'seeded: gaps=3' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://weekly-gap?op=tap" }
+  - await: { visible: { text: Export 4 days }, timeout: 15000 }
+  - tap: { text: { matches: '^Cancel$' } }
+  - await: { hidden: { text: Export 4 days }, timeout: 5000 }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Recreate the activity (dark appearance). Expect the sheet to stay closed
+  - tool: system-settings
+    args:
+      settings:
+        appearance: dark
+  - await: { idle: true }
+  - await: { visible: { text: Settings }, timeout: 15000 }
+  - wait: 2000
+  - assert: { hidden: { text: Export 4 days } }
+  - assert: { hidden: { text: From } }
+  - tool: system-settings
+    args:
+      settings:
+        appearance: light
+  - await: { idle: true }
+  - await: { visible: { text: Settings }, timeout: 15000 }
+  - assert: { hidden: { text: Export 4 days } }

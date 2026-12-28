@@ -636,7 +636,7 @@ struct SchedulingExportFooter<Actions: View>: View {
                     .foregroundStyle(Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(freeExportsIdentifier)
-                    .accessibilityLabel("\(remaining) free export\(remaining == 1 ? "" : "s") remaining before purchase required")
+                    .accessibilityLabel("\(remaining) free exports remaining before purchase required")
             }
             actions()
         }

@@ -78,7 +78,7 @@ Health.md's generated [metric catalog](/docs/reference/generated/core/metric-cat
 
 "Source archive only" means they are not daily-summary CSV fields and have no frontmatter key. They come in Health.md's **Lossless Health Records** archive, an Apple-only data detail level. The [data detail settings](/docs/format/) explain how it is written, and the [canonical HealthKit records reference](/docs/reference/canonical-healthkit-records/) describes the archive. As with the [cycle tracking guide](/blog/export-apple-health-cycle-tracking/), a listed type doesn't guarantee a record: a night only appears if Apple Health has data for it.
 
-Files are written to a folder you choose, using the local folder export workflow. Health.md Cloud is a separate, opt-in, single-owner pilot that is not generally available, and the folder export doesn't use it.
+Files are written to a folder you choose, using the local folder export workflow. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 For related nightly metrics, see the [respiratory rate guide](/blog/export-apple-health-respiratory-rate/), the [sleep data guide](/blog/export-apple-health-sleep-data/) and the [blood oxygen guide](/blog/export-apple-watch-blood-oxygen/). The [Apple Health export overview](/apple-health-export/) covers the basics.
 

@@ -4,6 +4,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.R
 import com.healthmd.data.export.AgentDataGatewayExportRunner
 import com.healthmd.data.export.APIEndpointExportRunner
@@ -270,7 +271,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     private fun estimatedFileCount(successCount: Int, settings: ExportSettings): Int =
-        successCount * settings.selectedExportFormats.size
+        successCount * settings.outputPlan.estimatedFilesPerDay
 }
 
 sealed interface HistoryUiMessage {

@@ -16,6 +16,7 @@
     "check:scanner-canary": "node scripts/check-synthetic-only.mjs --seed-canary",
     "check:security": "node scripts/verify-security-inventory.mjs",
     "check:synthetic": "node scripts/check-synthetic-only.mjs",
+    "demo": "node scripts/serve-demo.mjs",
     "dev": "node scripts/start-local.mjs",
     "start": "npm run dev",
     "dry-run": "npm run build && node scripts/dry-run.mjs",
@@ -35,7 +36,8 @@
   "overrides": {
     "undici": "7.30.1",
     "sharp": "0.35.5",
-    "ws": "8.23.0"
+    "ws": "8.23.0",
+    "parse5": "8.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

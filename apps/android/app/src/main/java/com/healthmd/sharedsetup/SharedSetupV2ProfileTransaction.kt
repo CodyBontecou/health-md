@@ -702,6 +702,8 @@ class SharedSetupV2ProfileTransaction private constructor(
             groupByCategory = source.export.groupByCategory,
             filenameFormat = source.export.filenameTemplate,
             folderStructure = source.export.folderTemplate,
+            organizeFormatsIntoFolders = source.platformExtensions.apple?.export?.organizeFormatsIntoFolders
+                ?: baseline.organizeFormatsIntoFolders,
             writeMode = WriteMode.valueOf(source.export.writeMode.uppercase()),
             formatCustomization = FormatCustomization(
                 dateFormat = DateFormatPreference.valueOf(presentation.dateFormat.uppercase()),
@@ -740,6 +742,7 @@ class SharedSetupV2ProfileTransaction private constructor(
                 filenamePattern = source.dailyNotes.filenameTemplate,
                 createIfMissing = source.dailyNotes.createIfMissing,
                 injectMarkdownSections = source.dailyNotes.injectSections,
+                dailyNotesOnly = source.platformExtensions.apple?.dailyNotes?.only == true,
             ),
             individualTracking = IndividualTrackingSettings(
                 globalEnabled = source.individualEntries.enabled,
@@ -748,6 +751,7 @@ class SharedSetupV2ProfileTransaction private constructor(
                 entriesFolder = source.individualEntries.entriesFolder,
                 organizeByCategory = source.individualEntries.organizeByCategory,
                 filenameTemplate = source.individualEntries.filenameTemplate,
+                iphoneNaming = true,
             ),
             includeGranularData = source.export.compatibilityDetail == "selected_time_series",
             // Destination intent is carried by ExportProfile + sidecar. The snapshot remains an

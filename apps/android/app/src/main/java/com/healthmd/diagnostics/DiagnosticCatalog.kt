@@ -61,7 +61,7 @@ enum class DiagnosticField(val wire: String, val isPrivate: Boolean) {
         TRANSPORT -> value is DiagnosticValue.Text && value.value in setOf("nearby", "manual_ip")
         TRIGGER -> value is DiagnosticValue.Text && value.value in setOf("app_open", "silent_push", "background_task", "notification", "handshake", "schedule", "manual")
         REASON -> value is DiagnosticValue.Text && value.value in setOf("success", "partial", "failure", "cancelled", "timeout", "suspended", "retry", "unknown")
-        ERROR_DOMAIN -> value is DiagnosticValue.Text && value.value in setOf("NSPOSIXErrorDomain", "NSCocoaErrorDomain", "NSURLErrorDomain", "MCErrorDomain", "HKErrorDomain", "IOException", "SecurityException", "unknown")
+        ERROR_DOMAIN -> value is DiagnosticValue.Text && value.value in setOf("NSPOSIXErrorDomain", "NSCocoaErrorDomain", "NSURLErrorDomain", "MCErrorDomain", "HKErrorDomain", "UNErrorDomain", "IOException", "SecurityException", "unknown")
         ERROR_CODE -> value is DiagnosticValue.Integer && value.value in -9_007_199_254_740_991L..9_007_199_254_740_991L
         DURATION_MS -> value is DiagnosticValue.Integer && value.value in 0..9_007_199_254_740_991L
         BYTE_COUNT -> value is DiagnosticValue.Integer && value.value in 0..9_007_199_254_740_991L

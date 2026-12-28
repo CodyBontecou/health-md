@@ -157,7 +157,7 @@ data class ExportUiState(
             selectedHealthProviderId in RAW_SNAPSHOT_PROVIDER_IDS
 
     val hasSelectedFormat: Boolean
-        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || exportFormats.isNotEmpty()
+        get() = settings.exportMode == ExportMode.RAW_SNAPSHOT || exportFormats.isNotEmpty() || settings.outputPlan.dailyNotesOnly
 
     val rawSelectionReady: Boolean
         get() = settings.exportMode != ExportMode.RAW_SNAPSHOT ||
@@ -530,7 +530,8 @@ class ExportViewModel @Inject constructor(
         }
     }
 
-    fun startExport() {
+    /** [fromSetup]: onboarding's save, which has its own one-time allowance on top of the free export. */
+    fun startExport(fromSetup: Boolean = false) {
         val currentState = _uiState.value
         if (currentState.isExporting || currentState.isPreviewing || exportJob?.isActive == true ||
             currentState.profileStorageBlocked
@@ -562,7 +563,7 @@ class ExportViewModel @Inject constructor(
         val awakeActivityId = ExportAwakeCoordinator.shared.beginActivity()
         exportJob = viewModelScope.launch {
             try {
-                runManualExport()
+                runManualExport(fromSetup)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -581,7 +582,7 @@ class ExportViewModel @Inject constructor(
     /** True once the current manual run has written its History entry. */
     private var manualRunRecorded = false
 
-    private suspend fun runManualExport() {
+    private suspend fun runManualExport(fromSetup: Boolean) {
         manualRunRecorded = false
         val settings = settingsRepository.getExportSettings()
         if (rejectConflictingFrontmatter(settings)) return
@@ -761,7 +762,7 @@ class ExportViewModel @Inject constructor(
         // Successful manual export actions consume one free-tier use.
         var postExportMilestone: Int? = null
         if (ExportAccountingPolicy.shouldConsumeFreeExport(result, _uiState.value.isPurchased)) {
-            settingsRepository.recordFreeExportUse()
+            if (fromSetup) settingsRepository.recordSetupExportUse() else settingsRepository.recordFreeExportUse()
             if (result.isFullSuccess) {
                 postExportMilestone = FreemiumPolicy.guidanceMilestone(
                     usedCount = settingsRepository.getFreeExportsUsed(),
@@ -987,7 +988,7 @@ class ExportViewModel @Inject constructor(
 
     private fun rejectConflictingFrontmatter(settings: ExportSettings): Boolean {
         val usesFrontmatter = settings.dailyNoteInjection.enabled ||
-            settings.exportFormats.any { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }
+            settings.outputPlan.aggregateFormats.any { it == ExportFormat.MARKDOWN || it == ExportFormat.OBSIDIAN_BASES }
         val conflicts = settings.formatCustomization.frontmatterConfig.keyConflicts(settings.metricSelection.enabledMetrics)
         val conflict = settings.exportMode == ExportMode.COMPATIBILITY && usesFrontmatter && conflicts.isNotEmpty()
         if (conflict) _uiState.update {
@@ -1068,7 +1069,7 @@ class ExportViewModel @Inject constructor(
     }
 
     private fun estimatedFileCount(successCount: Int, settings: ExportSettings): Int =
-        successCount * settings.selectedExportFormats.size
+        successCount * settings.outputPlan.estimatedFilesPerDay
 
     private fun ExportResult.withoutProducerDiagnostics(): ExportResult = copy(
         failedDateDetails = failedDateDetails.map { it.copy(errorDetails = null) },

@@ -150,7 +150,7 @@ nonisolated enum DiagnosticField: String, Codable, CaseIterable, Sendable {
         case (.transport, .text(let text)): return ["nearby", "manual_ip"].contains(text)
         case (.trigger, .text(let text)): return ["app_open", "silent_push", "background_task", "notification", "handshake", "schedule", "manual"].contains(text)
         case (.reason, .text(let text)): return ["success", "partial", "failure", "cancelled", "timeout", "suspended", "retry", "unknown"].contains(text)
-        case (.errorDomain, .text(let text)): return ["NSPOSIXErrorDomain", "NSCocoaErrorDomain", "NSURLErrorDomain", "MCErrorDomain", "HKErrorDomain", "IOException", "SecurityException", "unknown"].contains(text)
+        case (.errorDomain, .text(let text)): return ["NSPOSIXErrorDomain", "NSCocoaErrorDomain", "NSURLErrorDomain", "MCErrorDomain", "HKErrorDomain", "UNErrorDomain", "IOException", "SecurityException", "unknown"].contains(text)
         case (.errorCode, .integer(let number)): return number >= -9_007_199_254_740_991 && number <= 9_007_199_254_740_991
         case (.durationMs, .integer(let number)): return number >= 0 && number <= 9_007_199_254_740_991
         case (.byteCount, .integer(let number)): return number >= 0 && number <= 9_007_199_254_740_991

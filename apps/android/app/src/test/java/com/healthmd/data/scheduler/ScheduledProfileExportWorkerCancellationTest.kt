@@ -324,6 +324,28 @@ class ScheduledProfileExportWorkerCancellationTest {
     }
 
     @Test
+    fun `skipped daily notes are recorded as failed and never retried`() = runTest {
+        for (otherDayFails in listOf(false, true)) {
+            val harness = harness(checkpointPersists = true) { dates ->
+                ExportResult(0, dates.size, dates.mapIndexed { index, date ->
+                    FailedDateDetail(date, if (otherDayFails && index == 0) ExportFailureReason.FILE_WRITE_ERROR
+                        else ExportFailureReason.DAILY_NOTE_SKIPPED)
+                })
+            }
+
+            val result = harness.worker.doWork()
+
+            assertThat(result).isEqualTo(
+                if (otherDayFails) ListenableWorker.Result.retry() else ListenableWorker.Result.failure())
+            assertThat(harness.history.captured.successCount).isEqualTo(0)
+            assertThat(harness.history.captured.failedDateDetails.last().reason)
+                .isEqualTo(ExportFailureReason.DAILY_NOTE_SKIPPED)
+            assertThat(harness.retryGroups.captured.flatMap { it.ownerDates })
+                .isEqualTo(harness.exportedDates.captured.take(if (otherDayFails) 1 else 0))
+        }
+    }
+
+    @Test
     fun `failed cancellation checkpoint retries without history or success checkpoint`() = runTest {
         val harness = harness(checkpointPersists = false)
 
@@ -722,6 +744,7 @@ class ScheduledProfileExportWorkerCancellationTest {
     private fun harness(
         checkpointPersists: Boolean,
         foregroundUpdater: ForegroundUpdater? = null,
+        finished: ((List<LocalDate>) -> ExportResult)? = null,
     ): CancellationHarness {
         val profileId = "profile-cancel"
         val entry = ScheduledProfileEntry(
@@ -761,6 +784,8 @@ class ScheduledProfileExportWorkerCancellationTest {
                 expectedRecoveryGeneration = 0L,
             )
         } returns checkpointPersists
+        val retryGroups = slot<List<ScheduledProfilePendingExport>>()
+        coEvery { entryStore.recordRetry(any(), any(), any(), capture(retryGroups), any()) } returns true
         val settingsRepository = mockk<SettingsRepository>(relaxed = true)
         coEvery { settingsRepository.getExportSettings() } returns settings
         every { settingsRepository.isPurchased } returns flowOf(true)
@@ -785,6 +810,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         } coAnswers {
             val dates = exportedDates.captured
             exportStarted.complete(Unit)
+            finished?.let { return@coAnswers it(dates) }
             try {
                 awaitCancellation()
             } catch (_: kotlinx.coroutines.CancellationException) {
@@ -822,6 +848,7 @@ class ScheduledProfileExportWorkerCancellationTest {
             historyRepository = historyRepository,
             scheduler = scheduler,
             replacementGroups = replacementGroups,
+            retryGroups = retryGroups,
             exportedDates = exportedDates,
             exportStarted = exportStarted,
             history = history,
@@ -890,6 +917,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         val historyRepository: ExportHistoryRepository,
         val scheduler: ScheduledProfileScheduler,
         val replacementGroups: CapturingSlot<List<ScheduledProfilePendingExport>>,
+        val retryGroups: CapturingSlot<List<ScheduledProfilePendingExport>>,
         val exportedDates: CapturingSlot<List<LocalDate>>,
         val exportStarted: CompletableDeferred<Unit>,
         val history: CapturingSlot<ExportHistoryEntry>,

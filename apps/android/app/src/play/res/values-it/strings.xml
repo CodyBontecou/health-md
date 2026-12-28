@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="wear_settings_title">Wear OS</string>
-    <string name="wear_settings_body">Sincronizza con uno smartwatch associato gli aggregati minimi giornalieri di attività, sonno, battito, HRV RMSSD e ossigeno nel sangue. Health.md non rileva dati sulla salute dallo smartwatch.</string>
+    <string name="wear_settings_body">Sincronizza con uno smartwatch abbinato gli aggregati minimi giornalieri di attività, sonno, frequenza cardiaca, HRV RMSSD e ossigeno nel sangue. Health.md non rileva dati sulla salute dallo smartwatch.</string>
     <string name="wear_settings_sync">Sincronizza orologio</string>
     <string name="wear_settings_clear">Cancella dati dell\'orologio</string>
     <string name="wear_settings_source">Fonte dati salute: %1$s</string>
@@ -20,7 +20,7 @@
     <string name="wear_delivery_clear_requested">snapshot duraturo rimosso; in attesa della conferma dell\'orologio</string>
     <string name="wear_status_sent">Inviato all\'orologio raggiungibile</string>
     <string name="wear_status_queued">In coda per l\'orologio offline</string>
-    <string name="wear_status_no_watch">Nessuna app per orologio associato trovata</string>
+    <string name="wear_status_no_watch">Nessuna app trovata sull’orologio abbinato</string>
     <string name="wear_status_unreachable">Orologio non raggiungibile</string>
     <string name="wear_status_permission">Serve l\'autorizzazione di Health Connect</string>
     <string name="wear_status_unavailable">Health Connect non disponibile</string>
@@ -41,10 +41,10 @@
     <string name="health_provider_samsung_health_setup_description">Apri Samsung Health e attiva la condivisione con Health Connect. L\'SDK Health Data diretto di Samsung potrà essere aggiunto in seguito se servono dati approvati dal partner al di fuori di Health Connect.</string>
     <string name="health_provider_huawei_health_summary">Dispositivi Huawei e mercati HMS/AppGallery.</string>
     <string name="health_provider_huawei_health_setup_description">Il supporto Huawei richiede la registrazione dell\'app su HMS Health Kit e una build con HMS abilitato. Questo catalogo mantiene Huawei visibile senza aggiungere dipendenze HMS alla build Play.</string>
-    <string name="health_provider_fitbit_summary">Tracker Fitbit, dati Fitbit di Pixel Watch, sonno, attività, battito.</string>
+    <string name="health_provider_fitbit_summary">Tracker Fitbit, dati Fitbit di Pixel Watch, sonno, attività, cuore.</string>
     <string name="health_provider_fitbit_setup_description">L\'importazione diretta da Fitbit usa la Fitbit Web API con scope OAuth e token di aggiornamento. Finché non sono configurate le credenziali dell\'app, esporta i dati Fitbit tramite Health Connect, se disponibile.</string>
     <string name="health_provider_garmin_summary">Orologi Garmin, allenamento, attività, sonno, metriche tipo body battery.</string>
-    <string name="health_provider_garmin_setup_description">Le importazioni Garmin in produzione richiedono l\'approvazione come partner della Garmin Health API e di solito un percorso di sincronizzazione backend/webhook. Health.md esclude per scelta i ripiego su Google Fit.</string>
+    <string name="health_provider_garmin_setup_description">Le importazioni Garmin in produzione richiedono l’approvazione come partner della Garmin Health API e di solito un percorso di sincronizzazione backend/webhook. Health.md esclude per scelta i ripieghi su Google Fit.</string>
     <string name="health_provider_withings_summary">Bilance, orologi, misuratori di pressione e sensori sotto il materasso Withings.</string>
     <string name="health_provider_withings_setup_description">L\'importazione diretta da Withings usa OAuth 2.0 e l\'API pubblica di Withings. Configura le credenziali client prima di attivare la lettura dal cloud in tempo reale.</string>
     <string name="health_provider_oura_summary">Sonno, prontezza, attività, frequenza cardiaca e HRV di Oura Ring.</string>

@@ -190,7 +190,7 @@ class SharedSetupV2Mapper(
                     status = SharedSetupV2CompatibilityStatus.UNSUPPORTED,
                     field = "${profile.bundleId}.platform_extensions.apple",
                     title = "Apple settings preserved",
-                    detail = "The typed Apple extension, including HealthKit archive policy $archiveMeaning, is preserved without Android approximation.",
+                    detail = "The typed Apple extension, including HealthKit archive policy $archiveMeaning, is preserved without Android approximation; the per-format folder preference is applied as Format folders.",
                 )
             }
 
@@ -328,7 +328,10 @@ class SharedSetupV2Mapper(
             },
             schedule = schedule?.toSharedSetupV2Schedule(),
             platformExtensions = SharedSetupV2PlatformExtensions(
-                apple = preservedAppleExtension,
+                // Android's Daily notes only maps to the Apple extension's `daily_notes.only`.
+                apple = preservedAppleExtension?.copy(
+                    dailyNotes = SharedSetupV2AppleDailyNotes(only = snapshot.dailyNoteInjection.dailyNotesOnly),
+                ),
                 android = SharedSetupV2AndroidExtension(
                     extensionVersion = SHARED_SETUP_V2_VERSION,
                     export = SharedSetupV2AndroidExport(

@@ -1,5 +1,5 @@
 {
-  "locales": ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"],
+  "locales": ["ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko", "nl", "pa", "pt-BR", "ro", "ru", "uk", "zh-Hans"],
   "keys": [
     "%@, tracked: %lld of %lld",
     "%lld Tracked",

@@ -21,6 +21,7 @@
     "astro": "7.5.0"
   },
   "overrides": {
-    "esbuild": "0.28.1"
+    "esbuild": "0.28.1",
+    "domutils": "4.1.0"
   }
 }

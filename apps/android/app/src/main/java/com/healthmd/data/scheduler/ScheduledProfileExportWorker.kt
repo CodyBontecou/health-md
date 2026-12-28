@@ -43,6 +43,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.finishedDates
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
@@ -585,7 +586,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             }
             settingsRepository.countScheduledReviewSuccess(result, distributionPolicy)
         }
-        val failedDates = result.failedDateDetails.mapTo(hashSetOf()) { it.date }
+        val failedDates = result.failedDateDetails.filter { it.needsRetry }.mapTo(hashSetOf()) { it.date }
         val refreshSucceeded = if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
             // Raw counts are provider artifacts, not successful owner dates. A partial provider
             // result cannot satisfy today's slot just because it reported only the range start.
@@ -631,6 +632,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 return Result.retry()
             }
             showFailureNotification(profile.name)
+            // Only skipped daily notes: another attempt would skip them again.
+            if (remainingDates.isEmpty()) return Result.failure()
             if (result.requiresGoogleDriveReauthorization()) {
                 result.retryDriveOperationIds.values.firstOrNull()?.let { operationId ->
                     GoogleDriveRecoveryWorker.enqueue(applicationContext, operationId)
@@ -681,7 +684,9 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     }
 
     private fun ExportResult.warningSummary(): String? = when {
-        isPartialSuccess -> "${failedDateDetails.size} failed date(s) pending retry"
+        isPartialSuccess && failedDateDetails.isNotEmpty() && failedDateDetails.none { it.needsRetry } ->
+            primaryFailureReason?.name
+        isPartialSuccess -> "${failedDateDetails.count { it.needsRetry }} failed date(s) pending retry"
         isFailure -> primaryFailureReason?.name
         else -> null
     }
@@ -714,6 +719,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         // One raw action spans the entire range for every selected provider. Provider success
         // counts never identify which dates succeeded, even when they outnumber the dates.
         if (exportMode == ExportMode.RAW_SNAPSHOT) return attemptedDates.toSet()
+        val finished = result.failedDateDetails.finishedDates()
         val explicit = (
             result.remainingDates +
                 result.retryOperationIds.keys +
@@ -722,17 +728,17 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                     result.successCount == 0 || result.failedDateDetails.any { it.date == date }
                 } +
                 result.freshCaptureRetryDates
-            ).filterTo(linkedSetOf()) { it in attemptedDates }
+            ).filterTo(linkedSetOf()) { it in attemptedDates && it !in finished }
         if (explicit.isNotEmpty() || result.successCount >= result.totalCount) return explicit
         if (result.successCount == 0 || target == ExportTarget.API_ENDPOINT) {
-            return attemptedDates.toSet()
+            return attemptedDates.toSet() - finished
         }
         val failedDates = result.failedDateDetails.mapTo(linkedSetOf()) { it.date }
         val processedCount = (result.successCount + failedDates.size).coerceAtMost(attemptedDates.size)
         val successfulDates = attemptedDates.take(processedCount).filterNotTo(linkedSetOf()) {
             it in failedDates
         }
-        return attemptedDates.filterNotTo(linkedSetOf()) { it in successfulDates }
+        return attemptedDates.filterNotTo(linkedSetOf()) { it in successfulDates || it in finished }
     }
 
     private fun residualPendingExports(

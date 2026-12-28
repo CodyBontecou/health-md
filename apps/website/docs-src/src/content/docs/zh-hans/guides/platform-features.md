@@ -23,7 +23,7 @@ CLI 并不是一个独立的健康数据平台列：CLI 功能出现在自动化
 | 功能 | iPhone / iPad | Mac | Android | Wear OS |
 |---|---|---|---|---|
 | 健康数据权限（精确选择要读取的内容） | ✓ Apple Health 类型 | ◐ 通过已配对的 iPhone / Mac 目标读取 | ✓ Health Connect 类别 | — |
-| 选择导出目标位置 | ✓ Obsidian 知识库、iCloud Drive、文件 | ✓ 本地文件夹 | ✓ 任意 Android 文件夹提供程序（Drive、OneDrive、Syncthing、Obsidian Sync…） | — |
+| 选择导出目标位置 | ✓ Obsidian 仓库、iCloud Drive、文件 | ✓ 本地文件夹 | ✓ 任意 Android 文件夹提供程序（Drive、OneDrive、Syncthing、Obsidian Sync…） | — |
 | 带示例预览的初始设置 | ✓ | ✓ | ✓ | — |
 | Share My Setup（在设备间迁移偏好设置） | △ QA 中 | △ QA 中 | △ QA 中 | — |
 
@@ -86,6 +86,6 @@ CLI 并不是一个独立的健康数据平台列：CLI 功能出现在自动化
 | 本地优先隐私 | ✓ 默认无云端副本 | ✓ | ✓ | △ 计划中 |
 | 临床医生报告（就诊用单个 PDF） | ✓ | — | ✓ | — |
 
-默认情况下，导出和设备直接查询不会在 Health.md 服务器上创建副本。另行提供的可选 Health.md Cloud 试点仅供单一所有者使用，只保留主动上传的 API 导出。不开放公众注册，不自动同步设备。保留、删除、容量配额和无备份导致的丢失风险见[隐私政策](/privacy-policy.html)。
+默认情况下，导出和设备直接查询不会在 Health.md 服务器上创建副本。另行提供的可选 Health.md Cloud 目前为测试版，只保存你连接的应用上传的内容。它保存什么、存放在哪里以及如何删除，见[隐私政策](/privacy-policy.html)。
 
 健康数据可以存在于您选择的目标位置、加密的本地上下文，以及受限的私密传输状态中。每个文件夹、Mac、API 端点或 CLI 目标都需显式配置。配置文件与计划保留在创建它们的设备本地。各平台的工作流程请参阅[导出配置文件](/zh-hans/docs/export-profiles/)、[Android 指南](/zh-hans/docs/android/)和 [iPhone 导出指南](/zh-hans/docs/export/)。

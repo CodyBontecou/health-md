@@ -50,7 +50,7 @@
     <string name="m3_profiles_editor_output">Ausgabe</string>
     <string name="m3_profiles_editor_filename_template">Dateinamenvorlage</string>
     <string name="m3_profiles_editor_include_metadata">Metadaten einschließen</string>
-    <string name="m3_profiles_editor_metrics_body">Wähle, welche Messwerte dieses Profil exportiert.</string>
+    <string name="m3_profiles_editor_metrics_body">Wähle, welche Metriken dieses Profil exportiert.</string>
     <string name="m3_profiles_editor_metrics_count">%1$d von %2$d</string>
     <string name="m3_profiles_editor_daily_notes">Tagesnotizen</string>
     <string name="m3_profiles_editor_daily_inject">In Tagesnotizen einfügen</string>
@@ -58,17 +58,17 @@
     <string name="m3_profiles_editor_notes_filename">Notiz-Dateiname</string>
     <string name="m3_profiles_editor_create_missing">Erstellen, falls nicht vorhanden</string>
     <string name="m3_profiles_editor_markdown_sections">Markdown-Abschnitte</string>
-    <string name="m3_profiles_editor_individual">Einzelne Einträge</string>
-    <string name="m3_profiles_editor_individual_toggle">Einzelne Einträge</string>
+    <string name="m3_profiles_editor_individual">Einzeleinträge</string>
+    <string name="m3_profiles_editor_individual_toggle">Einzeleinträge</string>
     <string name="m3_profiles_editor_entries_folder">Eintragsordner</string>
     <string name="m3_profiles_editor_category_folders">Kategorieordner</string>
     <string name="m3_profiles_editor_entry_filename">Dateinamenvorlage für Einträge</string>
-    <string name="m3_profiles_editor_entry_rules_note">Regeln pro Messwert werden auf der Seite „Einzeleinträge“ dieser Automation bearbeitet.</string>
+    <string name="m3_profiles_editor_entry_rules_note">Regeln pro Metrik bearbeitest du auf der Seite „Einzeleinträge“ dieser Automation.</string>
     <string name="m3_profiles_editor_overlap">Überlappt mit %1$s: Spätere Läufe überschreiben frühere. Wähle einen anderen Ordner oder eine andere Dateinamenvorlage, um sie zu trennen.</string>
     <string name="m3_profiles_editor_create">Erstellen</string>
     <plurals name="m3_profiles_metrics_count">
-        <item quantity="one">%1$d Messwert</item>
-        <item quantity="other">%1$d Messwerte</item>
+        <item quantity="one">%1$d Metrik</item>
+        <item quantity="other">%1$d Metriken</item>
     </plurals>
     <plurals name="m3_profiles_detail_overrides_count">
         <item quantity="one">%1$d Kategorie</item>

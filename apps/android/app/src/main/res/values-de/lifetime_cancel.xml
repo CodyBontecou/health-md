@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lifetime_warning_title">Kündige auch dein Abo</string>
-    <string name="lifetime_warning_body">Du hast bereits ein Abo, das sich verlängert. Der Kauf von Lifetime kündigt es nicht, du würdest also weiter belastet. Nach dem Kauf führt dich Health.md zu Google Play, damit du es kündigen kannst.</string>
+    <string name="lifetime_warning_body">Du hast bereits ein Abo, das sich verlängert. Der Kauf von Lifetime kündigt es nicht, du würdest also weiter zahlen. Nach dem Kauf bringt dich Health.md zu Google Play, damit du es kündigen kannst.</string>
     <string name="lifetime_warning_continue">Weiter</string>
     <string name="lifetime_notice_title">Dein Abo verlängert sich weiterhin</string>
     <string name="lifetime_notice_body">Du besitzt Lifetime und brauchst kein Abo mehr. Google Play bucht weiter ab, bis du es kündigst.</string>
