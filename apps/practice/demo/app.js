@@ -1,6 +1,6 @@
 import {
   CLINIC, LENGTHS, NEWCOMER, REASONS, TIMES, YOU, acknowledgeReport, answerRequest, chooseType, chosenTypes, connectNewcomer, createDemo, daysAreOver, lastDay, measured, noteFor, openReport, patientsByNextStep, person, latestRequest,
-  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, startOfDay, toCsv, typesWithData, unavailableOn,
+  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, startOfDay, toCsv, typesWithData, unavailableOn, undoAcknowledge, undoReview,
 } from "./model.js";
 import { GROUPS, TYPES, isPrivate, typeOf, typesIn, typesText, valueText } from "./catalog.js";
 import { bullets, button, cards, clock, h, longDay, moment, period, plural, sentence, shortDay, subheading } from "./dom.js";
@@ -171,7 +171,8 @@ function report(id) {
   if (!id || !reportOf(demo, id)) return null;
   const item = openReport(demo, id); const request = requestOf(demo, item.requestId); const who = person(demo, item.patientId);
   const sent = typesWithData(item.data);
-  const act = (change, message) => () => { change(demo, id); show({ focus: false }); announce(message); root.querySelector("#report-actions button:not(:disabled)")?.focus(); };
+  /** A button that marks the report, and unmarks it when chosen again. */
+  const mark = (name, done, words, change, undo, attributes) => button(done ? words.on : words.off, () => { (done ? undo : change)(demo, id); show({ focus: false }); announce(done ? words.undone : `${words.on}.`); root.querySelector(`#${name}`)?.focus({ preventScroll: true }); }, { id: name, class: `btn ${attributes}${done ? " on" : ""}`, "aria-description": done ? "Choose again to undo" : null });
   const others = reportsNewestFirst(demo).filter(other => other.patientId === item.patientId && other.id !== id);
   return [
     h("div", { class: "top" }, link("Back to reports", "reports", null, { class: "back noprint" }), heading(who.name),
@@ -179,11 +180,11 @@ function report(id) {
       h("p", { class: "lead" }, h("mark", {}, sentence(typesText(sent))), ` from ${longDay(request.start)} to ${longDay(lastDay(request))}.`),
       h("ul", { class: "plain", id: "why-asked" }, h("li", {}, h("span", { class: "fact muted" }, "Why you asked"), h("span", { class: "grow" }, sentence(REASONS[request.reason]))), request.note ? h("li", {}, h("span", { class: "fact muted" }, "Your note"), h("span", { class: "grow" }, request.note)) : null),
       h("div", { class: "row noprint", id: "report-actions" },
-        button(item.reviewedAt ? "Reviewed" : "Mark as reviewed", act(reviewReport, "Marked as reviewed."), { id: "review", disabled: Boolean(item.reviewedAt) }),
-        button(item.acknowledgedAt ? "Acknowledged" : "Acknowledge", act(acknowledgeReport, "Acknowledged."), { class: "btn sec", id: "acknowledge", disabled: Boolean(item.acknowledgedAt) }),
+        mark("review", Boolean(item.reviewedAt), { on: "Reviewed", off: "Mark as reviewed", undone: "No longer marked as reviewed." }, reviewReport, undoReview, ""),
+        mark("acknowledge", Boolean(item.acknowledgedAt), { on: "Acknowledged", off: "Acknowledge", undone: "No longer acknowledged." }, acknowledgeReport, undoAcknowledge, "sec"),
         h("button", { type: "button", class: "linkbtn", onclick: () => print() }, "Print or save as PDF"),
         h("button", { type: "button", class: "linkbtn", id: "download", onclick: () => download(item) }, "Download a spreadsheet")),
-      h("p", { class: "small noprint" }, "Acknowledge means you received it. Reviewed means you read it. Each is recorded on its own, so marking one never marks the other. For the patient's record, save the PDF and attach it like any other document.")),
+      h("p", { class: "small noprint" }, "Acknowledge means you received it. Reviewed means you read it. Each is recorded on its own, so marking one never marks the other. Tap either again to undo it. For the patient's record, save the PDF and attach it like any other document.")),
     ...reportSections(item, request, who),
     h("section", {}, subheading("What happened"), h("ul", { class: "plain" }, [["Received", item.receivedAt], ["Opened", item.openedAt], ["Acknowledged", item.acknowledgedAt], ["Reviewed", item.reviewedAt]].map(([name, when]) => h("li", {}, h("span", { class: "fact" }, name), h("span", { class: when ? "" : "muted" }, when ? ago(when) : "Not yet"))))),
     others.length ? h("section", { class: "noprint" }, subheading("Other reports"), h("ul", { class: "plain" }, others.map(other => h("li", {}, h("span", { class: "dash", "aria-hidden": "true" }, "-"), link(period(requestOf(demo, other.requestId)), "report", other.id), h("span", { class: "muted" }, reportStatus(other)))))) : null,

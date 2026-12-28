@@ -29,7 +29,7 @@ h2{font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.02em;display:
 .small{font-size:17px;line-height:1.5;color:var(--muted);text-wrap:pretty}
 .back{align-self:flex-start;font-size:18px}
 .btn{display:inline-flex;align-items:center;justify-content:center;font:600 18px/1.25 var(--font);min-height:52px;padding:8px 24px;border-radius:6px;border:1.5px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer}
-.btn.sec{background:#fff;color:var(--ink)}.btn:disabled{background:#fff;color:var(--muted);border-color:var(--line);cursor:default}
+.btn.sec{background:#fff;color:var(--ink)}.btn.on{background:var(--mark);color:var(--ink)}.btn.on::before{content:"\2713" / "";margin-right:8px}.btn:disabled{background:#fff;color:var(--muted);border-color:var(--line);cursor:default}
 .linkbtn{font:500 17px var(--font);min-height:44px;padding:0;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
 .steps{padding-left:1.4em;display:flex;flex-direction:column;gap:12px}.steps li::marker{color:var(--hash)}

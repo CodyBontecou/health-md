@@ -90,6 +90,13 @@ steps:
         text:
           equals: Reviewed
   - tap:
+      id: review
+  - await:
+      visible:
+        role: button
+        text:
+          equals: Mark as reviewed
+  - tap:
       text:
         equals: Patients
   - tap:

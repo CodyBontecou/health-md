@@ -228,7 +228,7 @@ export function requestStatus(state, request) {
   return day > request.days ? "Ready for the patient to send" : `Day ${day} of ${request.days}`;
 }
 
-/** Opening records only "opened". Acknowledging and reviewing are always a person's own choice. */
+/** Opening records only "opened". Acknowledging and reviewing are always a person's own choice, and can be taken back. The activity list keeps both. */
 export function openReport(state, id) {
   const report = reportOf(state, id);
   if (!report.openedAt) { report.openedAt = new Date(state.now); record(state, report.openedAt, YOU, "opened the report", report.patientId); }
@@ -237,6 +237,14 @@ export function openReport(state, id) {
 export function acknowledgeReport(state, id) {
   const report = openReport(state, id);
   if (!report.acknowledgedAt) { report.acknowledgedAt = new Date(state.now); record(state, report.acknowledgedAt, YOU, "acknowledged the report", report.patientId); }
+}
+export function undoAcknowledge(state, id) {
+  const report = reportOf(state, id);
+  if (report.acknowledgedAt) { report.acknowledgedAt = null; record(state, new Date(state.now), YOU, "took back the acknowledgment", report.patientId); }
+}
+export function undoReview(state, id) {
+  const report = reportOf(state, id);
+  if (report.reviewedAt) { report.reviewedAt = null; record(state, new Date(state.now), YOU, "took back the review", report.patientId); }
 }
 export function reviewReport(state, id) {
   const report = openReport(state, id);

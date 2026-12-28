@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
 import { GROUPS, TOPICS, TYPES, typeOf, typesText, valueText } from "../demo/catalog.js";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
-import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, summarize, toCsv } from "../demo/model.js";
+import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, summarize, toCsv, undoAcknowledge, undoReview } from "../demo/model.js";
 
 const now = new Date(2031, 2, 5, 14, 30);
 
@@ -46,6 +46,14 @@ describe("sales demo", () => {
     openReport(demo, id); expect(reportStatus(reportOf(demo, id))).toBe("Opened");
     reviewReport(demo, id); expect(reportOf(demo, id).acknowledgedAt).toBeNull();
     acknowledgeReport(demo, id); expect(reportStatus(reportOf(demo, id))).toBe("Reviewed");
+  });
+
+  it("can take back a review or an acknowledgment, one without the other, and logs it", () => {
+    const demo = createDemo(now); const { id } = reportsNewestFirst(demo)[0]!;
+    acknowledgeReport(demo, id); reviewReport(demo, id); undoReview(demo, id);
+    expect(reportStatus(reportOf(demo, id))).toBe("Acknowledged");
+    undoAcknowledge(demo, id); undoAcknowledge(demo, id); expect(reportStatus(reportOf(demo, id))).toBe("Opened");
+    expect(demo.activity.slice(-2).map((item: { what: string }) => item.what)).toEqual(["took back the review", "took back the acknowledgment"]);
   });
 
   it("exports every entry", () => {
