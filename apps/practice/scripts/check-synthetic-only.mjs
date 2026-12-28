@@ -30,8 +30,8 @@ function approvedUrl(display, url) {
   const builtNamespace = display.startsWith("apps/practice/dist/") && ["react.dev", "www.w3.org"].includes(url.hostname);
   const demoSvgNamespace = display === "apps/practice/demo/chart.js" && url.hostname === "www.w3.org";
   const demoFontLicense = display === "apps/practice/demo/fonts/OFL.txt";
-  // The demo may link to Health.md's own public site and its two store pages, and nowhere else.
-  const demoSiteLink = display === "apps/practice/demo/app.js" && url.protocol === "https:" && (url.host === "healthmd.app" || ["apps.apple.com/us/app/health-md/id6757763969", "play.google.com/store/apps/details?id=com.healthmd.android"].includes(`${url.host}${url.pathname}${url.search}`));
+  // The demo may link to Health.md's own public site, its two store pages and its page for booking a call, and nowhere else.
+  const demoSiteLink = display === "apps/practice/demo/app.js" && url.protocol === "https:" && (url.host === "healthmd.app" || ["apps.apple.com/us/app/health-md/id6757763969", "play.google.com/store/apps/details?id=com.healthmd.android", "cal.com/healthmd/practice"].includes(`${url.host}${url.pathname}${url.search}`));
   // Link previews need the picture's full address.
   const demoShareLink = display === "apps/practice/demo/index.html" && url.protocol === "https:" && ["practice-demo.healthmd.app/", "practice-demo.healthmd.app/brand/share.png"].includes(`${url.host}${url.pathname}${url.search}`);
   const storeBadgeNamespace = display === "apps/practice/demo/brand/app-store.svg" && url.hostname === "www.w3.org";

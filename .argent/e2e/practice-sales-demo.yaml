@@ -27,6 +27,10 @@ steps:
   - await:
       visible:
         text: Talk to us about your clinic
+  # Only checked, never tapped: it opens the real booking page.
+  - await:
+      visible:
+        id: book-call
   - scroll-to: { target: { id: footer-privacy } }
   - tap:
       id: footer-privacy

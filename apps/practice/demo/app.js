@@ -12,6 +12,7 @@ const SITE = "https://healthmd.app";
 const APP_STORE = "https://apps.apple.com/us/app/health-md/id6757763969";
 const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.healthmd.android";
 const EMAIL = "support@healthmd.app";
+const BOOKING = "https://cal.com/healthmd/practice";
 let demo = createDemo();
 let draft = blankDraft();
 let activityOf = "";
@@ -120,17 +121,17 @@ function sectionList(item, request) {
 function contact() {
   return [
     h("div", { class: "top" }, heading("Talk to us about your clinic"),
-      h("p", { class: "lead" }, "Email ", email(), "."),
-      h("div", { class: "row" }, email("Write an email", { class: "btn", id: "write-email" }, `${QUESTIONS.map(text => `${text}:\r\n\r\n`).join("\r\n")}Please leave out patient names, records and health data.`)),
-      h("p", { class: "small" }, "It opens in your own email app with the questions below already in it.")),
+      h("p", { class: "lead" }, "Book a 20-minute video call, or email ", email(), "."),
+      h("div", { class: "row" }, outside("Book a call", BOOKING, { class: "btn", id: "book-call" }), email("Write an email", { class: "btn sec", id: "write-email" }, `${QUESTIONS.map(text => `${text}:\r\n\r\n`).join("\r\n")}Please leave out patient names, records and health data.`)),
+      h("p", { class: "small" }, "Booking opens Cal.com in a new tab. Email opens in your own email app with the questions below already in it.")),
     h("section", {}, subheading("Good things to include"), h("ul", { class: "plain" }, bullets(QUESTIONS.map(text => `${text}.`)))),
-    h("section", {}, subheading("Please leave out"), h("p", {}, "Don't include patient names, records or health data. We don't need them, and email isn't the place for them.")),
+    h("section", {}, subheading("Please leave out"), h("p", {}, "Don't include patient names, records or health data. We don't need them, and email and booking forms aren't the place for them.")),
   ];
 }
 
 function privacy() {
   return [
-    h("div", { class: "top" }, heading("Privacy in this demo"), h("p", { class: "small" }, "Last updated December 27, 2026"),
+    h("div", { class: "top" }, heading("Privacy in this demo"), h("p", { class: "small" }, "Last updated December 28, 2026"),
       h("p", { class: "lead" }, h("mark", {}, "Nothing you do in the demo is saved or sent to us."), " It runs in your browser, and refreshing the page starts it over.")),
     h("section", {}, subheading("What's in the demo"), h("ul", { class: "plain" }, bullets([
       "Every patient, clinic and health value is made up.",
@@ -139,7 +140,8 @@ function privacy() {
     h("section", {}, subheading("What we collect"), h("ul", { class: "plain" }, bullets([
       "The demo has no account, no cookies, no ads and no analytics.",
       "Cloudflare hosts the page. Like any web host, it handles technical details such as your IP address and browser type to deliver the page and keep it secure.",
-      "If you email us, we get your address and what you write, and use them to answer you."]))),
+      "If you email us, we get your address and what you write, and use them to answer you.",
+      "If you book a call, that happens on Cal.com, not in the demo. Cal.com and we get the name, email address and clinic name you enter, and use them to arrange the call. Cal.com also hosts the video call, and its own privacy policy applies there."]))),
     h("section", {}, subheading("The rest of Health.md"),
       h("p", {}, "This page covers the demo only. The Health.md apps, Health.md Cloud and healthmd.app work differently, and are covered by the ", outside("Health.md privacy policy", "/privacy-policy.html"), "."),
       h("p", {}, "If Practice becomes a live service for clinics, it will have its own privacy terms before it handles any patient data.")),
