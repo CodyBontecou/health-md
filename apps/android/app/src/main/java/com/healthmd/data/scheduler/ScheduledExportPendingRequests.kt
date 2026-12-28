@@ -268,7 +268,7 @@ object ScheduledExportPendingRequests {
         val failedByDate = failedDateDetails.associateBy { it.date }
 
         failedByDate.values
-            .filter { it.date in attempted }
+            .filter { it.date in attempted && it.needsRetry }
             .forEach { failure ->
                 val existing = existingByKey[Triple(target, failure.date, destinationFingerprint)]
                 retained.add(

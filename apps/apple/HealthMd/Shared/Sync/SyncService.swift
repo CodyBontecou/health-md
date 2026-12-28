@@ -334,6 +334,15 @@ final class SyncService: NSObject, ObservableObject {
     /// Exercises production post-decryption routing, not handshake/device authentication.
     func testReceiveDecryptedContextMessage(_ data: Data) { handleReceivedData(data) }
 
+    func testReceiveMultipeerData(_ data: Data, from peer: MCPeerID) {
+        activeTransport = .multipeer
+        handleReceivedData(data, fromPeer: peer)
+    }
+    func testSetNearbyTrust(_ state: ManualIPTrustState) { manualIPTrustState = state }
+    func testBeginNearbyAuthentication(with peer: MCPeerID) { beginNearbyAuthentication(with: peer) }
+    var testAuthenticatedMultipeerPeerID: MCPeerID? { authenticatedMultipeerPeerID }
+    var testNearbyAuthenticationPending: Bool { nearbyAuthentication != nil }
+
     func testSetAuthenticatedContextPeer(_ id: UUID?) {
         verifiedManualInstallationID = id
         manualSessionKey = id.map { _ in SymmetricKey(size: .bits256) }
@@ -358,6 +367,24 @@ final class SyncService: NSObject, ObservableObject {
     private(set) var nearbyIdentityGeneration = 0
     private var hasBrowsedForNearbyPeers = false
     private var connectedMultipeerPeerID: MCPeerID?
+
+    // Nearby peer authentication. The Multipeer link is encrypted but anonymous, so no
+    // message other than the handshake is handled until the peer proves it holds the
+    // reconnect secret issued by Manual IP pairing.
+    private struct NearbyAuthenticationAttempt {
+        let peerID: MCPeerID
+        let localNonce: Data
+        var remoteInstallationID: UUID?
+        var remoteNonce: Data?
+        var secret: Data?
+    }
+    private var nearbyAuthentication: NearbyAuthenticationAttempt?
+    private var nearbyAuthenticationTimeoutTask: Task<Void, Never>?
+    private var authenticatedMultipeerPeerID: MCPeerID?
+    private var verifiedNearbyInstallationID: UUID?
+    #if DEBUG
+    var testNearbyAuthenticationFrameSink: ((Data) -> Void)?
+    #endif
     private var nearbyAttemptPlanner = NearbyPeerAttemptPlanner<MCPeerID>()
     private var nearbyAutomaticConnectionsEnabled = false
     private var nearbyRetryRound = 0
@@ -636,6 +663,10 @@ final class SyncService: NSObject, ObservableObject {
               activeTransport != .manualIP,
               connectionState != .connected,
               nearbyAttemptPlanner.pendingPeer == nil else { return }
+        guard hasNearbyPairing else {
+            recordLastError(Self.nearbyPairingRequiredMessage)
+            return
+        }
         guard let peer = nearbyAttemptPlanner.nextCandidate() else {
             scheduleNearbyRetry()
             return
@@ -731,6 +762,7 @@ final class SyncService: NSObject, ObservableObject {
         #if os(macOS)
         guard session.connectedPeers.isEmpty else { return false }
         let retired = session
+        resetNearbyAuthentication()
         retired.delegate = nil
         retired.disconnect()
         let peer = MCPeerID(displayName: myPeerID.displayName)
@@ -815,6 +847,7 @@ final class SyncService: NSObject, ObservableObject {
         cancelNearbyConnectionTasks()
         nearbyAttemptPlanner.reset(clearDiscoveredPeers: false)
         isSyncing = false
+        resetNearbyAuthentication()
         session.disconnect()
         cancelManualConnection(updatePublicState: false)
         stopConnectionHeartbeat()
@@ -1906,6 +1939,150 @@ final class SyncService: NSObject, ObservableObject {
     }
     #endif
 
+    // MARK: - Nearby peer authentication
+
+    static let nearbyPairingRequiredMessage =
+        "Nearby sync needs a one-time pairing. Update Health.md on both devices, then pair them with the Manual IP pairing code."
+
+    private var nearbyRole: NearbyPeerAuthentication.Role {
+        #if os(iOS)
+        return .iphone
+        #else
+        return .mac
+        #endif
+    }
+
+    private var hasNearbyPairing: Bool {
+        #if os(iOS)
+        return manualIPTrustState.trustedMac != nil
+        #else
+        return !manualIPTrustState.trustedClients.isEmpty
+        #endif
+    }
+
+    private func nearbySecret(for installationID: UUID) -> Data? {
+        #if os(iOS)
+        guard let mac = manualIPTrustState.trustedMac, mac.installationID == installationID,
+              mac.reconnectSecret.count == ManualIPSyncSecurity.reconnectSecretByteCount else { return nil }
+        return mac.reconnectSecret
+        #else
+        guard let client = manualIPTrustState.trustedClient(installationID: installationID),
+              client.reconnectSecret.count == ManualIPSyncSecurity.reconnectSecretByteCount else { return nil }
+        return client.reconnectSecret
+        #endif
+    }
+
+    private func sendNearbyAuthenticationFrame(_ frame: Data, to peer: MCPeerID) {
+        #if DEBUG
+        if let sink = testNearbyAuthenticationFrameSink { sink(frame); return }
+        #endif
+        do { try session.send(frame, toPeers: [peer], with: .reliable) }
+        catch { failNearbyAuthentication(reason: "send failed") }
+    }
+
+    private func beginNearbyAuthentication(with peer: MCPeerID) {
+        resetNearbyAuthentication()
+        // The invitation timeout no longer applies; the handshake timeout takes over.
+        nearbyInvitationTimeoutTask?.cancel()
+        nearbyInvitationTimeoutTask = nil
+        guard hasNearbyPairing else {
+            failNearbyAuthentication(reason: "not paired")
+            return
+        }
+        let nonce = ManualIPSyncSecurity.randomNonce(byteCount: NearbyPeerAuthentication.nonceByteCount)
+        nearbyAuthentication = NearbyAuthenticationAttempt(peerID: peer, localNonce: nonce)
+        nearbyAuthenticationTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(NearbyPeerAuthentication.handshakeTimeout * 1_000_000_000))
+            guard !Task.isCancelled, let self, self.nearbyAuthentication?.peerID.isEqual(peer) == true else { return }
+            self.failNearbyAuthentication(reason: "timed out")
+        }
+        sendNearbyAuthenticationFrame(
+            NearbyPeerAuthentication.helloFrame(installationID: installationID, nonce: nonce),
+            to: peer
+        )
+    }
+
+    private func handleNearbyAuthenticationFrame(_ data: Data, from peer: MCPeerID) {
+        guard var attempt = nearbyAuthentication, attempt.peerID.isEqual(peer),
+              let frame = NearbyPeerAuthentication.parse(data) else {
+            logger.warning("Ignoring unexpected nearby authentication frame")
+            return
+        }
+        switch frame {
+        case .hello(let remoteID, let remoteNonce):
+            guard attempt.remoteNonce == nil, remoteID != installationID,
+                  let secret = nearbySecret(for: remoteID) else {
+                failNearbyAuthentication(reason: "unknown peer")
+                return
+            }
+            attempt.remoteInstallationID = remoteID
+            attempt.remoteNonce = remoteNonce
+            attempt.secret = secret
+            nearbyAuthentication = attempt
+            let proof = NearbyPeerAuthentication.proof(
+                secret: secret,
+                senderRole: nearbyRole,
+                senderInstallationID: installationID,
+                senderNonce: attempt.localNonce,
+                receiverInstallationID: remoteID,
+                receiverNonce: remoteNonce
+            )
+            sendNearbyAuthenticationFrame(NearbyPeerAuthentication.proofFrame(proof), to: peer)
+        case .proof(let candidate):
+            guard let remoteID = attempt.remoteInstallationID,
+                  let remoteNonce = attempt.remoteNonce,
+                  let secret = attempt.secret,
+                  NearbyPeerAuthentication.proofIsValid(
+                      candidate,
+                      secret: secret,
+                      senderRole: nearbyRole.opposite,
+                      senderInstallationID: remoteID,
+                      senderNonce: remoteNonce,
+                      receiverInstallationID: installationID,
+                      receiverNonce: attempt.localNonce
+                  ) else {
+                failNearbyAuthentication(reason: "proof rejected")
+                return
+            }
+            completeNearbyAuthentication(peer: peer, installationID: remoteID)
+        }
+    }
+
+    private func completeNearbyAuthentication(peer: MCPeerID, installationID remoteID: UUID) {
+        nearbyAuthenticationTimeoutTask?.cancel()
+        nearbyAuthenticationTimeoutTask = nil
+        nearbyAuthentication = nil
+        authenticatedMultipeerPeerID = peer
+        verifiedNearbyInstallationID = remoteID
+        nearbyAttemptPlanner.connected(peer)
+        cancelNearbyConnectionTasks()
+        nearbyRetryRound = 0
+        logger.info("Authenticated nearby peer: \(peer.displayName)")
+        connectedMultipeerPeerID = peer
+        activeTransport = .multipeer
+        lastDisconnectWasUserInitiated = false
+        connectionState = .connected
+        connectedPeerName = peer.displayName
+        lastError = nil
+        startConnectionHeartbeat()
+        send(.hello(localCapabilities))
+    }
+
+    private func failNearbyAuthentication(reason: String) {
+        logger.warning("Nearby authentication failed: \(reason, privacy: .public)")
+        resetNearbyAuthentication()
+        recordLastError(Self.nearbyPairingRequiredMessage)
+        session.disconnect()
+    }
+
+    private func resetNearbyAuthentication() {
+        nearbyAuthenticationTimeoutTask?.cancel()
+        nearbyAuthenticationTimeoutTask = nil
+        nearbyAuthentication = nil
+        authenticatedMultipeerPeerID = nil
+        verifiedNearbyInstallationID = nil
+    }
+
     // MARK: - Private Helpers
 
     private func enqueueMultipeerData(
@@ -1931,6 +2108,18 @@ final class SyncService: NSObject, ObservableObject {
             logger.info("Ignoring message from non-active peer \(peerID.displayName)")
             return
         }
+        if let peerID {
+            if NearbyPeerAuthentication.isAuthenticationFrame(data) {
+                handleNearbyAuthenticationFrame(data, from: peerID)
+                return
+            }
+            guard authenticatedMultipeerPeerID?.isEqual(peerID) == true else {
+                logger.warning("Dropping message from unauthenticated nearby peer")
+                return
+            }
+        } else if NearbyPeerAuthentication.isAuthenticationFrame(data) {
+            return
+        }
         do {
             let message: SyncMessage
             if ConnectedTransferBinaryFrame.isBinaryFrame(data) {
@@ -1953,6 +2142,9 @@ final class SyncService: NSObject, ObservableObject {
             if case .hello(let capabilities) = message,
                let verified = authenticatedContextPeerID,
                (capabilities.installationID != verified || capabilities.platform == localCapabilities.platform) { return }
+            if peerID != nil, case .hello(let capabilities) = message,
+               let verified = verifiedNearbyInstallationID,
+               capabilities.installationID != verified { return }
             if case .hello(let capabilities) = message,
                authenticatedContextPeerID != nil {
                 // Negotiation must be visible before another encrypted frame in
@@ -2960,6 +3152,10 @@ extension SyncService: MCSessionDelegate {
             }
             switch state {
             case .notConnected:
+                if self.nearbyAuthentication?.peerID.isEqual(peerID) == true
+                    || self.authenticatedMultipeerPeerID?.isEqual(peerID) == true {
+                    self.resetNearbyAuthentication()
+                }
                 let activePeerMatches = self.connectedMultipeerPeerID?.isEqual(peerID) == true
                 let pendingPeerMatches = self.nearbyAttemptPlanner.pendingPeer?.isEqual(peerID) == true
                 let advertiserAttemptFailed = self.browser == nil
@@ -3046,7 +3242,7 @@ extension SyncService: MCSessionDelegate {
                 self.remoteCapabilities = nil
                 self.macDestinationStatus = nil
             case .connected:
-                if let currentPeer = self.connectedMultipeerPeerID,
+                if let currentPeer = self.connectedMultipeerPeerID ?? self.nearbyAuthentication?.peerID,
                    !currentPeer.isEqual(peerID) {
                     // MCSession has no per-peer disconnect. Leaving an additional
                     // peer attached destabilizes heartbeat and durable transfers.
@@ -3063,18 +3259,9 @@ extension SyncService: MCSessionDelegate {
                     session.disconnect()
                     return
                 }
-                self.nearbyAttemptPlanner.connected(peerID)
-                self.cancelNearbyConnectionTasks()
-                self.nearbyRetryRound = 0
-                self.logger.info("Connected to: \(peerName)")
-                self.connectedMultipeerPeerID = peerID
+                self.logger.info("Transport connected to: \(peerName); authenticating")
                 self.activeTransport = .multipeer
-                self.lastDisconnectWasUserInitiated = false
-                self.connectionState = .connected
-                self.connectedPeerName = peerName
-                self.lastError = nil
-                self.startConnectionHeartbeat()
-                self.send(.hello(self.localCapabilities))
+                self.beginNearbyAuthentication(with: peerID)
             @unknown default:
                 self.logger.warning("Unknown session state for: \(peerName)")
             }
@@ -3128,10 +3315,17 @@ extension SyncService: MCSessionDelegate {
 extension SyncService: MCNearbyServiceAdvertiserDelegate {
 
     nonisolated func advertiser(_ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?, invitationHandler: @escaping (Bool, MCSession?) -> Void) {
-        // Auto-accept invitations from peers using our service type
+        // Accept only to run the application-layer handshake, and only once this device has
+        // been paired. Nothing is handled from the peer until it proves the pairing secret.
         Task { @MainActor in
             DiagnosticRecorder.shared.record(.invitationReceived, fields: DiagnosticRecorder.shared.peerFields(peerID.displayName))
-            self.logger.info("Received invitation from: \(peerID.displayName) — auto-accepting")
+            guard self.hasNearbyPairing else {
+                self.logger.warning("Declining nearby invitation: this device is not paired")
+                self.recordLastError(Self.nearbyPairingRequiredMessage)
+                invitationHandler(false, nil)
+                return
+            }
+            self.logger.info("Received invitation from: \(peerID.displayName) — accepting to authenticate")
             invitationHandler(true, self.session)
         }
     }

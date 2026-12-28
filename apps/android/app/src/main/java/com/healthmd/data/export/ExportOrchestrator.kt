@@ -2,6 +2,7 @@ package com.healthmd.data.export
 
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.domain.model.*
+import com.healthmd.domain.repository.DailyNoteSkippedException
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
@@ -96,7 +97,9 @@ class ExportOrchestrator(
                 totalCount = totalDays,
                 failedDateDetails = failedDateDetails,
                 wasCancelled = true,
-                remainingDates = dates.filterNotTo(linkedSetOf()) { it in successfulDates },
+                remainingDates = dates.filterNotTo(linkedSetOf()) {
+                    it in successfulDates || it in failedDateDetails.finishedDates()
+                },
             )
             return if (durableFolderOperationId == null) {
                 cancelled
@@ -252,7 +255,14 @@ class ExportOrchestrator(
                 }
 
                 val success = if (durableFolderOperationId == null) {
-                    exportRepository.exportHealthData(filteredData, operationSettings)
+                    try {
+                        exportRepository.exportHealthData(filteredData, operationSettings)
+                    } catch (skipped: DailyNoteSkippedException) {
+                        failedDateDetails.add(
+                            FailedDateDetail(date, ExportFailureReason.DAILY_NOTE_SKIPPED, skipped.message),
+                        )
+                        continue
+                    }
                 } else {
                     exportRepository.stageDurableScheduledFolderDay(
                         operationId = durableFolderOperationId,
@@ -287,6 +297,7 @@ class ExportOrchestrator(
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
     ): ExportPreview {
         val normalizedDates = dates.distinct().sortedDescending()
+        settings.unsupportedOutputPreview(settings.exportTarget, normalizedDates)?.let { return it }
         val previewCandidates = normalizedDates.take(MAX_PREVIEW_FETCH_ATTEMPTS)
         val days = mutableListOf<ExportPreviewDay>()
         var attemptedDateCount = 0

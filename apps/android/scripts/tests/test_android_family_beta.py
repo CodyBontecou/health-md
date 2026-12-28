@@ -136,6 +136,17 @@ class UploaderTrackGuardTest(unittest.TestCase):
                    "CONFIRM_PLAY_PHONE_UPLOAD": "mismatch"}
             return subprocess.run(["bash", str(UPLOADER)], env=env, capture_output=True, text=True)
 
+    def test_publish_rerun_downloads_the_bundle_the_build_attempt_uploaded(self) -> None:
+        jobs = load()["jobs"]
+        build = jobs["build-signed-phone"]
+        self.assertEqual(build["outputs"]["bundle_artifact"], "${{ steps.bundle-name.outputs.name }}")
+        self.assertIn("github.run_attempt", step("build-signed-phone", "Name the signed bundle artifact")["env"]["BUNDLE_ARTIFACT"])
+        self.assertEqual(step("build-signed-phone", "Retain signed family beta bundle")["with"]["name"],
+                         "${{ steps.bundle-name.outputs.name }}")
+        download = step("publish-family-beta", "Download exact signed family beta bundle")["with"]["name"]
+        self.assertEqual(download, "${{ needs.build-signed-phone.outputs.bundle_artifact }}")
+        self.assertNotIn("run_attempt", download)
+
     def test_refuses_tracks_outside_the_allowlist(self) -> None:
         for track in ("production", "alpha", "beta", "qa", "wear:internal", "family beta"):
             with self.subTest(track=track):

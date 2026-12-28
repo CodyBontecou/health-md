@@ -2003,7 +2003,7 @@ final class CLIRawControlSafetyTests: XCTestCase {
         let wrongMethod = HealthMdControlServer.ParsedHTTPRequest(
             method: "DELETE",
             path: "/v1/exports",
-            headers: [:],
+            headers: ["host": "127.0.0.1:17645"],
             body: Data()
         )
         XCTAssertEqual(
@@ -2013,7 +2013,7 @@ final class CLIRawControlSafetyTests: XCTestCase {
         let wrongContentType = HealthMdControlServer.ParsedHTTPRequest(
             method: "POST",
             path: "/v1/exports",
-            headers: ["content-length": "2", "content-type": "text/plain"],
+            headers: ["host": "127.0.0.1:17645", "content-length": "2", "content-type": "text/plain"],
             body: Data("{}".utf8)
         )
         XCTAssertEqual(
@@ -2023,7 +2023,7 @@ final class CLIRawControlSafetyTests: XCTestCase {
         let validPost = HealthMdControlServer.ParsedHTTPRequest(
             method: "POST",
             path: "/v1/exports",
-            headers: ["content-length": "2", "content-type": "application/json; charset=utf-8"],
+            headers: ["host": "127.0.0.1:17645", "content-length": "2", "content-type": "application/json; charset=utf-8"],
             body: Data("{}".utf8)
         )
         XCTAssertEqual(HealthMdControlServer.validationDecision(for: validPost), .valid)
@@ -2031,20 +2031,48 @@ final class CLIRawControlSafetyTests: XCTestCase {
         let agentPost = HealthMdControlServer.ParsedHTTPRequest(
             method: "POST",
             path: "/v1/agent/query",
-            headers: ["content-length": "2", "content-type": "application/json"],
+            headers: ["host": "127.0.0.1:17645", "content-length": "2", "content-type": "application/json"],
             body: Data("{}".utf8)
         )
         XCTAssertEqual(HealthMdControlServer.validationDecision(for: agentPost), .valid)
         let agentGetWithBody = HealthMdControlServer.ParsedHTTPRequest(
             method: "GET",
             path: "/v1/agent/readiness",
-            headers: [:],
+            headers: ["host": "127.0.0.1:17645"],
             body: Data("{}".utf8)
         )
         XCTAssertEqual(
             HealthMdControlServer.validationDecision(for: agentGetWithBody),
             .reject(statusCode: 400, error: "unexpected_body")
         )
+
+        func req(_ method: String, _ headers: [String: String]) -> HealthMdControlServer.ParsedHTTPRequest {
+            var h = headers
+            if method == "POST" { h["content-length"] = "2"; h["content-type"] = "application/json" }
+            return .init(method: method, path: method == "POST" ? "/v1/agent/query" : "/v1/status",
+                         headers: h, body: method == "POST" ? Data("{}".utf8) : Data())
+        }
+        for method in ["GET", "POST"] {
+            for host in ["127.0.0.1:17645", "localhost:17645", "[::1]:17645"] {
+                XCTAssertEqual(HealthMdControlServer.validationDecision(for: req(method, ["host": host])), .valid)
+            }
+            let forbidden = HealthMdControlServer.RequestValidationDecision.reject(statusCode: 403, error: "host_not_allowed")
+            XCTAssertEqual(HealthMdControlServer.validationDecision(for: req(method, ["host": "attacker.example:17645"])), forbidden)
+            XCTAssertEqual(HealthMdControlServer.validationDecision(for: req(method, [:])), forbidden)
+            XCTAssertEqual(HealthMdControlServer.validationDecision(for: req(method, ["host": "127.0.0.1:80"])), forbidden)
+            XCTAssertEqual(
+                HealthMdControlServer.validationDecision(for: req(method, ["host": "127.0.0.1:17645", "origin": "http://attacker.example:17645"])),
+                .reject(statusCode: 403, error: "origin_not_allowed")
+            )
+            XCTAssertEqual(
+                HealthMdControlServer.validationDecision(for: req(method, ["host": "127.0.0.1:17645", "sec-fetch-site": "same-origin"])),
+                .reject(statusCode: 403, error: "origin_not_allowed")
+            )
+            XCTAssertEqual(
+                HealthMdControlServer.validationDecision(for: req(method, ["host": "127.0.0.1:17645", "sec-fetch-site": "none"])),
+                .valid
+            )
+        }
 
         let generatedJobID = UUID()
         let enrichedPost = try HealthMdControlServer.requestByInjectingExportJobID(
@@ -2059,7 +2087,7 @@ final class CLIRawControlSafetyTests: XCTestCase {
         let resumeRequest = HealthMdControlServer.ParsedHTTPRequest(
             method: "POST",
             path: statusPath + "/resume",
-            headers: ["content-length": "2", "content-type": "application/json"],
+            headers: ["host": "127.0.0.1:17645", "content-length": "2", "content-type": "application/json"],
             body: Data("{}".utf8)
         )
         XCTAssertEqual(HealthMdControlServer.validationDecision(for: resumeRequest), .valid)

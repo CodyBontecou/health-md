@@ -186,7 +186,7 @@ class SharedQualificationParityTest(unittest.TestCase):
                        "phoneAabSha256:$aab", "wearIncluded:false", "uploadPrepared:true",
                        "healthmd-android-phone-upload-${{ needs.build-signed-phone.outputs.version }}"
                        "-${{ needs.resolve.outputs.release_sha }}-attempt-${{ github.run_attempt }}",
-                       "google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093"):
+                       "google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
 
