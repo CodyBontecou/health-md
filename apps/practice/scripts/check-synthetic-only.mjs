@@ -30,8 +30,8 @@ function approvedUrl(display, url) {
   const builtNamespace = display.startsWith("apps/practice/dist/") && ["react.dev", "www.w3.org"].includes(url.hostname);
   const demoSvgNamespace = display === "apps/practice/demo/chart.js" && url.hostname === "www.w3.org";
   const demoFontLicense = display === "apps/practice/demo/fonts/OFL.txt";
-  // The demo may link to Health.md's own public site, and nowhere else.
-  const demoSiteLink = display === "apps/practice/demo/app.js" && url.protocol === "https:" && url.host === "healthmd.app";
+  // The demo may link to Health.md's own public site and its two store pages, and nowhere else.
+  const demoSiteLink = display === "apps/practice/demo/app.js" && url.protocol === "https:" && (url.host === "healthmd.app" || ["apps.apple.com/us/app/health-md/id6757763969", "play.google.com/store/apps/details?id=com.healthmd.android"].includes(`${url.host}${url.pathname}${url.search}`));
   if (demoSiteLink || builtNamespace || demoSvgNamespace || demoFontLicense || approvedRuntimeHosts.has(url.hostname)) return true;
   if (display === "docs/product/practice/pilot-ehr-vendor-discovery-aid.md" && approvedDiscoveryReferenceHosts.has(url.hostname)) return true;
   if (approvedMobileBuildWiringHosts.get(display)?.has(url.hostname)) return true;

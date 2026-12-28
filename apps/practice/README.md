@@ -56,7 +56,7 @@ npx wrangler delete --config demo-site/wrangler.toml   # takes it offline
 
 This exception covers `demo/` only. The portal still has no deployment, and `check:synthetic` rejects any code, storage, variable or secret in `demo-site/`.
 
-Keep it inside the [pilot protocol](../../docs/product/practice/v1-pilot-protocol.md): blood pressure only, every reading listed, no averages, thresholds, alerts or adherence labels. Every page says it is a demo, and the first page says the product is in development. It carries the Health.md mark, its own privacy and contact pages, and links to healthmd.app for the terms and the full privacy policy. The privacy page promises no analytics, cookies or saving: change it first if that ever changes. `check:synthetic` allows only links to healthmd.app and the support address. `check:synthetic` scans `demo/` too. Browser test: `argent e2e run practice-sales-demo --platform chromium` from the repository root.
+Keep it inside the [pilot protocol](../../docs/product/practice/v1-pilot-protocol.md): blood pressure only, every reading listed, no averages, thresholds, alerts or adherence labels. Every page says it is a demo, and the first page says the product is in development. It carries the Health.md mark, its own privacy and contact pages, and links to healthmd.app for the terms and the full privacy policy. The privacy page promises no analytics, cookies or saving: change it first if that ever changes. `check:synthetic` allows only links to healthmd.app, the two Health.md store pages, and the support address. `check:synthetic` scans `demo/` too. Browser test: `argent e2e run practice-sales-demo --platform chromium` from the repository root.
 
 ## Architecture
 

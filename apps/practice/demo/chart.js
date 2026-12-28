@@ -1,7 +1,7 @@
 // Blood pressure over time: two labeled lines on one mmHg axis, every reading a dot. No thresholds or color
 // judgments. The readings table under it holds the same values; the hover and keyboard readout only repeats them.
 const SVG = "http://www.w3.org/2000/svg";
-const s = (tag, attributes = {}, ...children) => {
+export const s = (tag, attributes = {}, ...children) => {
   const node = document.createElementNS(SVG, tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
   node.append(...children);

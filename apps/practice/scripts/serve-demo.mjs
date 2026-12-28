@@ -12,6 +12,8 @@ const files = new Map([
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/chart.js", ["chart.js", "text/javascript; charset=utf-8"]],
   ["/model.js", ["model.js", "text/javascript; charset=utf-8"]],
+  ["/welcome.js", ["welcome.js", "text/javascript; charset=utf-8"]],
+  ["/brand/clinician-report.webp", ["brand/clinician-report.webp", "image/webp"]],
   ["/brand/mark.png", ["brand/mark.png", "image/png"]],
   ["/brand/icon-32.png", ["brand/icon-32.png", "image/png"]],
   ["/brand/icon-180.png", ["brand/icon-180.png", "image/png"]],

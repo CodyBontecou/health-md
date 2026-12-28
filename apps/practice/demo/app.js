@@ -3,8 +3,11 @@ import {
   reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, startOfDay, toCsv,
 } from "./model.js";
 import { pressureChart } from "./chart.js";
+import { smallChart, threads } from "./welcome.js";
 
 const SITE = "https://healthmd.app";
+const APP_STORE = "https://apps.apple.com/us/app/health-md/id6757763969";
+const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.healthmd.android";
 const EMAIL = "support@healthmd.app";
 let demo = createDemo();
 let draft = blankDraft();
@@ -63,7 +66,7 @@ const heading = text => h("h1", { tabindex: -1 }, h("span", { class: "hash", "ar
 const subheading = text => h("h2", {}, h("span", { class: "hash", "aria-hidden": "true" }, "##"), h("span", {}, text));
 const table = (label, headers, rows, className = "") => h("div", { class: "tablewrap", tabindex: 0, role: "region", "aria-label": label }, h("table", { class: className }, h("thead", {}, h("tr", {}, headers.map(text => h("th", { scope: "col" }, text)))), h("tbody", {}, rows)));
 
-const outside = (text, path) => h("a", { href: `${SITE}${path}`, target: "_blank", rel: "noopener" }, text, h("span", { class: "sr" }, " (opens in a new tab)"));
+const outside = (text, path, attributes = {}) => h("a", { href: path.startsWith("/") ? `${SITE}${path}` : path, target: "_blank", rel: "noopener", ...attributes }, text, h("span", { class: "sr" }, " (opens in a new tab)"));
 const email = (text = EMAIL, attributes = {}) => h("a", { href: `mailto:${EMAIL}?subject=${encodeURIComponent("Health.md Practice for our clinic")}`, ...attributes }, text);
 const logo = () => link([h("img", { src: "brand/mark.png", alt: "", width: 40, height: 40 }), h("span", {}, h("b", {}, "Health.md"), " ", h("span", {}, "Practice"))], "", null, { class: "brand" });
 const footer = () => h("footer", { class: "foot" },
@@ -75,7 +78,7 @@ function sitePage(page, content) {
   const item = (name, text) => link(text, name, null, { id: `menu-${name}`, "aria-current": page === name ? "page" : null });
   return h("div", { class: "page" },
     h("header", { class: "site-head" }, logo(), h("nav", { class: "menu", "aria-label": "Main" }, page === "" ? null : item("reports", "Open the demo"), item("contact", "Contact"))),
-    h("main", { class: "site-main" }, content), footer());
+    h("main", { class: page === "" ? "site-main wide" : "site-main" }, content), footer());
 }
 
 function startOver() { demo = createDemo(); draft = blankDraft(); go("reports"); announce("The demo started over."); }
@@ -94,19 +97,48 @@ function shell(page, content) {
 }
 
 function welcome() {
+  const example = demo.reports.find(item => item.patientId === "morgan"); const request = requestOf(demo, example.requestId);
   return [
-    h("div", { class: "top" }, heading("Home blood pressure readings, ready before the visit"),
-      h("p", { class: "lead" }, "Ask a patient for a week of readings. They measure at home as usual, and their phone sends you ", h("mark", {}, "one clear report"), ".")),
-      h("ol", { class: "steps" },
-        h("li", {}, h("b", {}, "You ask."), " Choose the days and times."),
-        h("li", {}, h("b", {}, "They agree on their phone."), " Readings come from Apple Health or Health Connect, so they don't type anything into Health.md."),
-        h("li", {}, h("b", {}, "You read it."), " Every reading, where it came from, and which times have none.")),
-      h("div", { class: "row" }, button("Open the demo", () => go("reports"), { id: "open-demo" }), button("Try it from the start", () => go("ask"), { class: "btn sec", id: "from-start" })),
-    h("section", {}, subheading("From the makers of Health.md"),
-      h("p", {}, "Health.md is an app for iPhone and Android that lets people take their own health data where they need it. Practice brings that to clinics, and it's still in development. ", outside("See Health.md", "/")),
+    h("div", { class: "hero" },
+      h("div", { class: "top" }, heading("Home blood pressure readings, ready before the visit"),
+        h("p", { class: "lead" }, "Ask a patient for a week of readings. They measure at home as usual, and their phone sends you ", h("mark", {}, "one clear report"), "."),
+        h("div", { class: "row" }, button("Open the demo", () => go("reports"), { id: "open-demo" }), button("Try it from the start", () => go("ask"), { class: "btn sec", id: "from-start" }))),
+      flow(example, request)),
+    h("section", {}, subheading("How it works"), h("ol", { class: "three" },
+      stage("You ask", "Choose the days and times.", h("div", { class: "ask-card" }, h("p", {}, "Ask ", ...["Jules Example", " to share blood pressure readings for ", "7\u00a0days", ", ", TIMES.morning_evening.label, ", ", REASONS.pre_visit, "."].map((text, index) => (index % 2 ? text : h("span", { class: "filled" }, text)))), h("p", { class: "quote" }, blankDraft().note), h("span", { class: "btn" }, "Send request"))),
+      stage("They agree on their phone", "Readings come from Apple Health or Health Connect, so they don't type anything into Health.md.", phoneFrame(invitation(blankDraft(), { live: false }))),
+      stage("You read it", "Every reading, and which times have none.", readingSlots(request, example.readings)))),
+    h("section", { class: "app-band" },
+      h("div", { class: "band-copy" }, subheading("Built on an app people already use"),
+        h("p", {}, "Health.md is on the App Store and Google Play today. People use it to take their own health data out of Apple Health and Health Connect."),
+        h("ul", { class: "plain" }, bullets(["It only reads health data. It never changes it.", "It works without a Health.md account.", "Its clinician report turns their data into a PDF for an appointment, made on the phone. That's part of the paid app."])),
+        h("p", { class: "band-note" }, "Requests from a clinic, as shown in this demo, are still in development."),
+        h("div", { class: "row" }, outside("See it on the App Store", APP_STORE, { class: "btn light" }), outside("See it on Google Play", GOOGLE_PLAY, { class: "btn dark" }))),
+      h("figure", { class: "device" }, h("div", { class: "device-frame" }, h("img", { src: "brand/clinician-report.webp", width: 603, height: 1311, alt: "The clinician report screen in Health.md: a period of 30 days, with resting heart rate, blood pressure and weight turned on, and a Create PDF button." })), h("figcaption", { class: "sr" }, "Health.md on iPhone"))),
+    h("section", { class: "closing" }, h("img", { src: "brand/mark.png", alt: "", width: 72, height: 72 }), subheading("See if it fits your clinic"),
+      h("p", {}, "Practice is still in development. Tell us how you collect home readings today, and what would make it easier."),
+      h("div", { class: "row" }, button("Contact us", () => go("contact"), { id: "contact-us" })),
       h("p", { class: "small" }, "Practice shares documents. It doesn't monitor patients, send alerts or give medical advice.")),
-    h("section", {}, subheading("Interested for your clinic?"), h("p", {}, "Tell us how you collect home readings today. ", link("Contact us", "contact"))),
   ];
+}
+/** The latest readings of a report, through the heart, into the report itself. */
+function flow(item, request) {
+  const latest = item.readings.slice(-6); const covered = coverage(request, item.readings);
+  return h("div", { class: "flow" },
+    h("ul", { class: "chips", "aria-label": "Some of the readings" }, latest.map(reading => h("li", {}, h("b", {}, `${reading.systolic}/${reading.diastolic}`), h("span", {}, h("span", {}, `${dayName(reading.at)}, `), h("span", {}, clock(reading.at)))))),
+    threads(latest.length), threads(3, true),
+    h("div", { class: "heart" }, h("img", { src: "brand/mark.png", alt: "", width: 84, height: 84 })),
+    h("div", { class: "dots", "aria-hidden": "true" }),
+    h("div", { class: "report-card" }, h("b", {}, person(demo, item.patientId).name), h("span", { class: "sub" }, `${plural(item.readings.length, "reading")}, ${period(request)}`),
+      smallChart(item.readings), h("p", {}, `${covered.withReading} of the ${covered.asked} times asked for have a reading.`), link("Read this report", "report", item.id, { id: "example-report" })));
+}
+/** One step: the words, then a picture made from the demo's own screens. The picture is hidden from screen readers. */
+const stage = (title, text, picture) => h("li", {}, h("h3", {}, title), h("p", {}, text), h("div", { class: "stage", "aria-hidden": "true", inert: true }, picture));
+function readingSlots(request, readings) {
+  return h("div", { class: "report-card" }, h("b", {}, "Every reading"), h("ul", { class: "slots" }, coverage(request, readings).rows[0].days.slice(1, 5).flatMap(({ day }) => TIMES[request.times].slots.map(slot => {
+    const found = readings.find(item => item.slot === slot && startOfDay(item.at).getTime() === startOfDay(day).getTime());
+    return h("li", {}, h("span", {}, `${weekday(day)}, ${slot.toLowerCase()}`), found ? h("b", {}, `${found.systolic}/${found.diastolic}`) : h("span", { class: "muted" }, "None"));
+  }))));
 }
 
 function contact() {

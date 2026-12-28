@@ -23,6 +23,7 @@ export const ignoredDirectoryNames = Object.freeze(new Set([
   "node_modules", ".wrangler", "coverage", "playwright-report", "test-results", "generated",
 ]));
 export const reviewedBinarySha256 = Object.freeze(new Map([
+  ["apps/practice/demo/brand/clinician-report.webp", "97fc42ee107b0e4c2eb1f2cc97d0c6199a83fdebd26455388a985eb9221ec187"],
   ["apps/practice/demo/brand/icon-180.png", "2d544b30d6e416e42ec4abd5e553d6dc5c0279a634c21e39fb001458d46cc4bb"],
   ["apps/practice/demo/brand/icon-32.png", "941befdb01fa357cb596c4d3244dd5301d105219aa0ea9776b64d55c46656c0d"],
   ["apps/practice/demo/brand/mark.png", "e9e508fa208c94b55e6ba6952f6fbdc1ffa9dad4b4ab72b732f3918d8d2dae9c"],
