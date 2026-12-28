@@ -1,0 +1,140 @@
+{
+  "schema": "healthmd.clinic_policy_consent_digest.fixtures",
+  "version": 1,
+  "algorithm": "sha256-hex(utf8(canonical_json))",
+  "cases": [
+    {
+      "id": "base",
+      "policy": {
+        "data": [
+          "sleep",
+          "heart_rate",
+          "steps"
+        ],
+        "sendAt": "07:00",
+        "patientMayChange": true,
+        "refreshRequests": true,
+        "locale": "pt-BR"
+      },
+      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
+      "digest": "16e195a5f25ce007b6388c0c973308a375c4f83365cd06feabeb987d26700f21"
+    },
+    {
+      "id": "same-content-other-order",
+      "policy": {
+        "data": [
+          "steps",
+          "sleep",
+          "heart_rate"
+        ],
+        "sendAt": "07:00",
+        "patientMayChange": true,
+        "refreshRequests": true,
+        "locale": "pt-BR"
+      },
+      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
+      "digest": "16e195a5f25ce007b6388c0c973308a375c4f83365cd06feabeb987d26700f21"
+    },
+    {
+      "id": "locale-and-return-link-ignored",
+      "policy": {
+        "data": [
+          "sleep",
+          "heart_rate",
+          "steps"
+        ],
+        "sendAt": "07:00",
+        "patientMayChange": true,
+        "refreshRequests": true,
+        "locale": "en",
+        "returnURL": "https://portal.clinic.example/patients"
+      },
+      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
+      "digest": "16e195a5f25ce007b6388c0c973308a375c4f83365cd06feabeb987d26700f21"
+    },
+    {
+      "id": "added-type",
+      "policy": {
+        "data": [
+          "sleep",
+          "heart_rate",
+          "steps",
+          "workouts"
+        ],
+        "sendAt": "07:00",
+        "patientMayChange": true,
+        "refreshRequests": true,
+        "locale": "pt-BR"
+      },
+      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\",\"workouts\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
+      "digest": "eeb34d0f3dd40e1af9b4445e5222f04f7b03eed5e6346912c0b2f60a8418c2ed"
+    },
+    {
+      "id": "other-time",
+      "policy": {
+        "data": [
+          "sleep",
+          "heart_rate",
+          "steps"
+        ],
+        "sendAt": "08:30",
+        "patientMayChange": true,
+        "refreshRequests": true,
+        "locale": "pt-BR"
+      },
+      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"08:30\"}",
+      "digest": "f312587d30d512aff26740243cd3622f8c84f20b8a536b3599dbd5088a95b2dc"
+    },
+    {
+      "id": "locked",
+      "policy": {
+        "data": [
+          "sleep",
+          "heart_rate",
+          "steps"
+        ],
+        "sendAt": "07:00",
+        "patientMayChange": false,
+        "refreshRequests": true,
+        "locale": "pt-BR"
+      },
+      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":false,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
+      "digest": "88e156b2820978c07c9469f10041deac91178708342836bb1bc032cbd93cffe7"
+    },
+    {
+      "id": "no-refresh-requests",
+      "policy": {
+        "data": [
+          "sleep",
+          "heart_rate",
+          "steps"
+        ],
+        "sendAt": "07:00",
+        "patientMayChange": true,
+        "refreshRequests": false,
+        "locale": "pt-BR"
+      },
+      "canonical": "{\"data\":[\"heart_rate\",\"sleep\",\"steps\"],\"patientMayChange\":true,\"refreshRequests\":false,\"sendAt\":\"07:00\"}",
+      "digest": "6469563e3461dbf7c9ec4e801a24179924d23460560ba269085fa93cacb40d89"
+    },
+    {
+      "id": "all-types",
+      "policy": {
+        "data": [
+          "body_mass",
+          "heart_rate",
+          "heart_rate_variability",
+          "sleep",
+          "steps",
+          "workouts"
+        ],
+        "sendAt": "07:00",
+        "patientMayChange": true,
+        "refreshRequests": true,
+        "locale": "pt-BR"
+      },
+      "canonical": "{\"data\":[\"body_mass\",\"heart_rate\",\"heart_rate_variability\",\"sleep\",\"steps\",\"workouts\"],\"patientMayChange\":true,\"refreshRequests\":true,\"sendAt\":\"07:00\"}",
+      "digest": "771ed464bc3c28eaec6769d901467a9d590633ac2c2ee4e11fe8eff4bda5a802"
+    }
+  ]
+}

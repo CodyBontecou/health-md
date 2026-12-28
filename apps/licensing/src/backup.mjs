@@ -16,7 +16,7 @@ function verifyDatabase(path) {
   const db=new DatabaseSync(path,{readOnly:true});
   try {
     if(db.prepare('PRAGMA quick_check').get().quick_check!=='ok'||db.prepare('PRAGMA foreign_key_check').all().length||
-      db.prepare('PRAGMA user_version').get().user_version!==1)throw new Error('Backup integrity check failed');
+      ![1,2].includes(db.prepare('PRAGMA user_version').get().user_version))throw new Error('Backup integrity check failed');
   } finally {db.close();}
 }
 
