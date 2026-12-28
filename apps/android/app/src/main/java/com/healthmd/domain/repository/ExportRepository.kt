@@ -14,6 +14,7 @@ sealed interface DurableScheduledFolderOperationStart {
 }
 
 interface ExportRepository {
+    /** @throws DailyNoteSkippedException in Daily notes only mode when the day's note was skipped, so nothing was written. */
     suspend fun exportHealthData(data: HealthData, settings: ExportSettings): Boolean
     suspend fun beginDurableScheduledFolderOperation(
         operationId: String,
@@ -50,3 +51,9 @@ interface ExportRepository {
     suspend fun hasExportFolder(): Boolean
     fun getExportFolderName(): String?
 }
+
+/** The only output of a Daily notes only day was skipped; [message] says why. */
+class DailyNoteSkippedException(noteIsMissing: Boolean, createIfMissing: Boolean) : Exception(
+    if (noteIsMissing && !createIfMissing) "Daily note not found and creation is disabled"
+    else "Nothing to add to the daily note",
+)

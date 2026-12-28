@@ -84,7 +84,7 @@ On Google Play, the first export is free; after that, exports need a trial, subs
 
 ## Privacy: where does my data go?
 
-Health.md's local folder export workflow requires no Health.md account; files go only to the folder you choose, and a sync provider you pick has its own policy. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available. For other options, read their own privacy statements: Google Sheets export, a cloud storage backup and an HTTP server all send data to a destination you choose.
+Health.md's local folder export workflow requires no Health.md account; files go only to the folder you choose, and a sync provider you pick has its own policy. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. For other options, read their own privacy statements: Google Sheets export, a cloud storage backup and an HTTP server all send data to a destination you choose.
 
 ## FAQ
 

@@ -131,12 +131,12 @@ final class HealthRollupExporterTests: XCTestCase {
         XCTAssertEqual(request.calendarTimeZoneIdentifier, "America/Los_Angeles")
     }
 
-    func testWHOOPRemainsInDailyV8ButIsExcludedFromRangeV9() throws {
+    func testWHOOPRemainsInDailyRecordButIsExcludedFromRangeV9() throws {
         let settings = HealthRollupTestSettings.make()
         settings.generateRangeSummary = true
         let day = ExportFixtures.whoopDay
         let daily = day.export(format: .json, settings: settings)
-        XCTAssertTrue(daily.contains("\"schema_version\" : 8"))
+        XCTAssertTrue(daily.contains("\"schema_version\" : 13"))
         XCTAssertTrue(daily.contains("\"whoop\""))
 
         let request = try HealthRollupRangeRequest(
@@ -227,7 +227,7 @@ final class HealthRollupExporterTests: XCTestCase {
 
         let markdown = summary.markdown()
         XCTAssertTrue(markdown.contains("schema: healthmd.rollup_summary"))
-        XCTAssertTrue(markdown.contains("schema_version: \(HealthMdExportSchema.version)"))
+        XCTAssertTrue(markdown.contains("schema_version: \(HealthMdExportSchema.appleV8Version)"))
         XCTAssertTrue(markdown.contains("rollup_period: weekly"))
         XCTAssertTrue(markdown.contains("period_id: 2026-W11"))
         XCTAssertTrue(markdown.contains("days_expected: 7"))
@@ -375,5 +375,79 @@ final class HealthRollupExporterTests: XCTestCase {
         components.minute = 0
         components.second = 0
         return Calendar.current.date(from: components)!
+    }
+}
+
+final class HealthRollupClockTimeStatisticsTests: XCTestCase {
+    func testTimesAcrossMidnightAverageToMidnight() {
+        let result = HealthRollupGenerator.clockTimeStatistics(minutes: [23 * 60 + 30, 30])
+        XCTAssertEqual(result.earliest, 23 * 60 + 30)
+        XCTAssertEqual(result.latest, 30)
+        XCTAssertEqual(result.average, 0)
+    }
+
+    func testTimesBeforeMidnightKeepPlainStatistics() {
+        let result = HealthRollupGenerator.clockTimeStatistics(minutes: [22 * 60, 23 * 60])
+        XCTAssertEqual(result.earliest, 22 * 60)
+        XCTAssertEqual(result.latest, 23 * 60)
+        XCTAssertEqual(result.average, 22 * 60 + 30)
+    }
+}
+
+final class HealthRollupTimeOfDayGeneratorTests: XCTestCase {
+    private func bedtimeStats(
+        _ times: [(Int, Int)],
+        rulesVersion: Int?
+    ) throws -> (primary: String, stats: [String: String]) {
+        let suite = "healthmd.tests.rollups.tod.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        let settings = LifecycleHarness.retain(AdvancedExportSettings(userDefaults: defaults))
+        settings.formatCustomization.timeFormat = .hour24
+        let calendar = Calendar.current
+        let days = times.enumerated().map { index, time -> HealthData in
+            let day = calendar.date(from: DateComponents(year: 2026, month: 7, day: 7 + index, hour: 12))!
+            var data = HealthData(date: day)
+            data.sleep.sessionStart = calendar.date(from: DateComponents(
+                year: 2026, month: 7, day: 7 + index, hour: time.0, minute: time.1
+            ))
+            return data
+        }
+        let range = try HealthRollupRangeRequest(
+            startDate: calendar.date(from: DateComponents(year: 2026, month: 7, day: 6, hour: 12))!,
+            endDate: calendar.date(from: DateComponents(year: 2026, month: 7, day: 12, hour: 12))!,
+            calendarTimeZoneIdentifier: calendar.timeZone.identifier
+        )
+        let snapshots = rulesVersion.map {
+            HealthRollupGenerator.generate(from: days, requestedRange: range, settings: settings, rulesVersion: $0)
+        } ?? HealthRollupGenerator.generate(from: days, requestedRange: range, settings: settings)
+        let metric = try XCTUnwrap(snapshots.first?.metrics.first { $0.key == "sleep_bedtime" })
+        return (metric.primaryValue, Dictionary(uniqueKeysWithValues: metric.statistics.map { ($0.name, $0.value) }))
+    }
+
+    func testRules12CrossingMidnightUsesClockOrder() throws {
+        let result = try bedtimeStats([(23, 30), (0, 30)], rulesVersion: 12)
+        XCTAssertEqual(result.primary, "00:00")
+        XCTAssertEqual(result.stats["average_time_of_day"], "00:00")
+        XCTAssertEqual(result.stats["earliest_time"], "23:30")
+        XCTAssertEqual(result.stats["latest_time"], "00:30")
+    }
+
+    func testRules12BeforeMidnightMatchesPlainStatistics() throws {
+        let result = try bedtimeStats([(22, 0), (23, 0)], rulesVersion: 12)
+        XCTAssertEqual(result.stats["average_time_of_day"], "22:30")
+        XCTAssertEqual(result.stats["earliest_time"], "22:00")
+        XCTAssertEqual(result.stats["latest_time"], "23:00")
+    }
+
+    func testShippedRules8OutputIsUnchangedForMidnightCrossingTimes() throws {
+        for version in [nil, 8] as [Int?] {
+            let result = try bedtimeStats([(23, 30), (0, 30)], rulesVersion: version)
+            XCTAssertEqual(result.stats["average_time_of_day"], "12:00")
+            XCTAssertEqual(result.stats["earliest_time"], "00:30")
+            XCTAssertEqual(result.stats["latest_time"], "23:30")
+        }
+        let plain = try bedtimeStats([(22, 0), (23, 0)], rulesVersion: nil)
+        XCTAssertEqual(plain.stats["average_time_of_day"], "22:30")
     }
 }

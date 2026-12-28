@@ -3,7 +3,7 @@
 # Host checks). No key in the link: the clinic types it.
 # Checks: / opens the sign-in page; a wrong clinic key is refused with a message and the page stays signed out;
 # the right key signs in to the patient list, by reference (this clinic has no server of its own); Invite creates a one-time healthmd.app/c/#code link through the
-# ingress; Sign out returns to the sign-in page.
+# ingress, with the upload fingerprint the clinic stores to recognize this patient's data; Sign out returns to the sign-in page.
 # Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, ports 8800-8803 free.
 # Side effects: none outside this computer. apps/licensing runs on 127.0.0.1 with a temporary database of
 # fictional data ("Example Clinic", intake.clinic.example), deleted by the shutdown script. Chrome uses
@@ -64,6 +64,10 @@ steps:
   - await:
       visible:
         text: Invitation for
+  - await:
+      visible:
+        id: upload-fingerprint
+  - scroll-to: { target: { id: invite-done } }
   - tap:
       id: invite-done
   - await:

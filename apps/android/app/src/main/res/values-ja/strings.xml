@@ -264,6 +264,9 @@
         <item quantity="other">有効 • %1$d件の指標</item>
     </plurals>
     <string name="granular_data_title">詳細な時系列を含める</string>
+    <string name="automation_summary_access_group">オートメーションのアクセス</string>
+    <string name="automation_summary_access_title">オートメーションにヘルスサマリーの読み取りを許可</string>
+    <string name="automation_summary_access_description">Tasker、adb、またはHealth.mdにメッセージを送信できるすべてのアプリが、1日の歩数、睡眠、心拍数を読み取れるようになります。デフォルトはオフです。ファイルには何も書き込まれません。</string>
     <string name="granular_data_description">心拍数や睡眠ステージなどのタイムスタンプ付きサンプルを互換性書き出しに追加します。APIの完全なコピーが必要な場合は、Raw API Snapshotを使用してください。</string>
     <string name="detail_overrides_title">カテゴリ別の詳細</string>
     <string name="detail_overrides_description">カテゴリごとにデフォルトを上書きします。「概要」は日ごとの合計のみを保持し、日次サマリーは変わりません。</string>

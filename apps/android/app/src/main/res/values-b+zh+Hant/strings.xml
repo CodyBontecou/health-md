@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">已停用</string>
     <string name="section_individual_tracking">個別項目追蹤</string>
     <string name="granular_data_title">包含詳細時間序列</string>
+    <string name="automation_summary_access_group">自動化存取權限</string>
+    <string name="automation_summary_access_title">允許自動化讀取健康摘要</string>
+    <string name="automation_summary_access_description">允許 Tasker、adb 或任何可向 Health.md 傳送訊息的應用程式讀取某一天的步數、睡眠和心率。預設為關閉；不會寫入任何檔案。</string>
     <string name="granular_data_description">將心率和睡眠階段等帶時間戳記的樣本加入相容性匯出。若需完整的 API 副本,請使用 Raw API Snapshot。</string>
     <string name="detail_overrides_title">依類別設定詳細程度</string>
     <string name="detail_overrides_description">為個別類別覆寫預設值。「摘要」僅保留每日總計;每日摘要不會變動。</string>

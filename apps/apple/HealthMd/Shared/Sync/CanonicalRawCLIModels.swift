@@ -323,7 +323,7 @@ struct CanonicalRawDayResult: Codable, Equatable {
             guard stream.streamStatus == .open || stream.streamStatus == .writing else {
                 throw stream.streamError ?? CocoaError(.fileWriteUnknown)
             }
-            _ = try record.writeJSONThrowing(
+            _ = try record.shippedReaderProjection().writeJSONThrowing(
                 to: stream,
                 customization: customization
             )
@@ -392,7 +392,7 @@ struct CanonicalRawDayResult: Codable, Equatable {
             status = .complete
         }
 
-        let canonicalJSON = try record.toJSONThrowing(customization: customization)
+        let canonicalJSON = try record.shippedReaderProjection().toJSONThrowing(customization: customization)
         guard let data = canonicalJSON.data(using: .utf8),
               let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               object["schema"] as? String == HealthMdExportSchema.identifier,

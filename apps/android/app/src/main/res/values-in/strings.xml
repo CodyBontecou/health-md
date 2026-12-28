@@ -100,6 +100,9 @@
     <string name="daily_note_disabled">Nonaktif</string>
     <string name="section_individual_tracking">Pelacakan Entri Individual</string>
     <string name="granular_data_title">Sertakan Deret Waktu Terperinci</string>
+    <string name="automation_summary_access_group">Akses otomatisasi</string>
+    <string name="automation_summary_access_title">Izinkan otomatisasi membaca ringkasan kesehatan</string>
+    <string name="automation_summary_access_description">Mengizinkan Tasker, adb, atau aplikasi apa pun yang dapat mengirim pesan ke Health.md membaca langkah, tidur, dan detak jantung pada suatu hari. Nonaktif secara default; tidak ada yang ditulis ke file.</string>
     <string name="granular_data_description">Tambahkan sampel berstempel waktu seperti detak jantung dan tahap tidur ke ekspor kompatibilitas. Untuk salinan lengkap API, gunakan Raw API Snapshot.</string>
     <string name="detail_overrides_title">Detail per kategori</string>
     <string name="detail_overrides_description">Timpa pengaturan default untuk kategori tertentu. Ringkasan hanya menyimpan total harian; ringkasan harian tidak pernah berubah.</string>

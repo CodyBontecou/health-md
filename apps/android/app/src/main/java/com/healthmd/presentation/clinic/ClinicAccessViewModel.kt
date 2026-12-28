@@ -137,7 +137,7 @@ class ClinicAccessViewModel @Inject constructor(
                 scheduledExportTarget = ExportTarget.API_ENDPOINT, apiEndpointUrl = endpoint,
                 exportMode = ExportMode.COMPATIBILITY, exportFormat = ExportFormat.JSON,
                 exportFormats = setOf(ExportFormat.JSON),
-                dailyNoteInjection = current.dailyNoteInjection.copy(enabled = false))
+                dailyNoteInjection = current.dailyNoteInjection.withEnabled(false))
             profiles.add(state.clinicName ?: "Clinic", snapshots.captureFromCurrent(clinicSettings,
                 ExportTarget.API_ENDPOINT, endpoint), ExportTarget.API_ENDPOINT, apiEndpointUrl = endpoint)
         }

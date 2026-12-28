@@ -319,6 +319,8 @@ class APIExportEnvelopeBuilder @Inject constructor(
             ExportFailureReason.RAW_UNSUPPORTED_PROVIDER -> "raw_unsupported_provider"
             ExportFailureReason.RAW_PARTIAL -> "raw_partial"
             ExportFailureReason.RAW_CANCELLED -> "raw_cancelled"
+            // Daily notes only never uploads; iOS reports a skipped note under this value too.
+            ExportFailureReason.DAILY_NOTE_SKIPPED -> "no_health_data"
             ExportFailureReason.UNKNOWN -> "unknown"
         }
         private val RESERVED_DAILY_RECORD_KEYS = setOf(

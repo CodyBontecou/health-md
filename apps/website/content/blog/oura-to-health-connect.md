@@ -109,7 +109,7 @@ Limits: Health.md doesn't connect to your Oura account, import Oura's archive or
 
 ## Where do the files stay?
 
-The local folder export needs no Health.md account and creates no Health.md server copy by default; files go to the folder you choose. Synced folders follow their own provider's rules. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available, and this folder workflow doesn't upload to it. See the [retention policy](/privacy-policy.html#retention) and [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/).
+The local folder export needs no Health.md account and creates no Health.md server copy by default; files go to the folder you choose. Synced folders follow their own provider's rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [retention policy](/privacy-policy.html#retention) and [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/).
 
 ## FAQ
 

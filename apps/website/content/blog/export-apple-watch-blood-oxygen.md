@@ -85,7 +85,7 @@ Fictional CSV rows (not real data):
 2026-01-15,Vitals,Blood Oxygen Max,98.0,percent
 ```
 
-A listed key does not guarantee a value; a missing value means no qualifying data, not zero. The separate, opt-in, single-owner Health.md Cloud pilot is not generally available; the folder export above does not use it.
+A listed key does not guarantee a value; a missing value means no qualifying data, not zero. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## Sharing with a clinician
 

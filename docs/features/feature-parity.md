@@ -42,7 +42,7 @@
 | Scheduled exports | ✅ `scheduled-exports.md` | ✅ `scheduled-exports.md` | platform-distinct | APNs-preflighted local notifications vs WorkManager + optional exact alarm, boot recovery, missed-date recovery. |
 | Scheduled Today Refresh | ✅ `scheduled-exports.md` | ✅ `scheduled-exports.md` | shared | Completed-day runs can also refresh today's partial file (`export.scheduled-today-refresh`): Apple runs best-effort same-day refresh occurrences (3/6/12 h), Android profile schedules mirror those slots, and the Android single schedule offers a "past complete days + today" window paired with its sub-day cadence. |
 | Weekly Archive gap reminder | ✅ local notification (`WeeklyGapNotification`) | ✅ `archive.md` | platform-distinct | Both count the seven days before today with no archive and, when above zero, schedule one Sunday 09:00 reminder that carries only the count and is removed at zero. Tapping opens the Archive with Export now over the oldest-to-newest gap (default range once filled). Neither asks for notification permission for it. Apple uses a calendar-trigger local notification; Android a unique WorkManager one-shot (`weekly-gap-reminder`) on the export channel. |
-| Automated triggers | ✅ `apple-shortcuts.md` (App Intents) | ✅ `automation-intents.md` (Tasker/adb broadcasts, launcher shortcuts) | platform-distinct | OS automation surfaces differ by design. Both can turn the scheduled export on or off (Shortcuts "Turn Scheduled Export On or Off" / `SET_SCHEDULE_ENABLED` broadcast). |
+| Automated triggers | ✅ `apple-shortcuts.md` (App Intents) | ✅ `automation-intents.md` (Tasker/adb broadcasts, launcher shortcuts) | platform-distinct | OS automation surfaces differ by design. Both can turn the scheduled export on or off (Shortcuts "Turn Scheduled Export On or Off" / `SET_SCHEDULE_ENABLED` broadcast) and read a day's summary without exporting (Shortcuts "Get Health Summary for a Date" / `GET_HEALTH_SUMMARY` broadcast). Android's summary is off until enabled in Settings, because any app can call the receiver, and its HRV extra is RMSSD (`HRV_RMSSD_MS`), not SDNN. |
 | API endpoint export | ✅ `api-endpoint-export.md` | ✅ `api-endpoint-export.md` | shared | Both POST a JSON envelope to a user endpoint; Android adds encrypted header storage and stricter framing/proxy-header rules. |
 
 ## Export formats
@@ -51,7 +51,7 @@
 |---|---|---|---|---|
 | Markdown export | ✅ `markdown-export.md` | ✅ `markdown-export.md` | shared | Same template tiers and frontmatter workflow. |
 | Obsidian Bases export | ✅ `obsidian-bases.md` | ✅ `obsidian-bases.md` | shared | |
-| JSON export | ✅ `json-export.md` | ✅ `json-export.md` | platform-distinct | Same `healthmd.health_data` family, independently versioned: Apple v8 (+ typed WHOOP section), Android frozen v4 + analytical v5; per-record detail successors Apple v12 and Android analytical v7 (selected by an explicit Detailed category override). Proposed unified v9. |
+| JSON export | ✅ `json-export.md` | ✅ `json-export.md` | platform-distinct | Same `healthmd.health_data` family, independently versioned: Apple v13 (+ typed WHOOP section), Android frozen v4 + analytical v5; per-record detail successors Apple v12 and Android analytical v7 (selected by an explicit Detailed category override). Proposed unified v9. |
 | CSV export | ✅ `csv-export.md` | ✅ `csv-export.md` | shared | |
 | NDJSON raw output | — (raw via CLI `--raw-format ndjson`) | ✅ `raw-snapshots.md` | android_only | Raw snapshot artifact format. |
 | Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary, including `{YR}`. |
@@ -61,6 +61,7 @@
 | Markdown template customization | ✅ `markdown-template-customization.md` | 🟡 in `markdown-export.md` | shared | |
 | Write modes | ✅ `write-modes.md` | ✅ `write-modes.md` | shared | Overwrite / append / update-merge. |
 | Daily note injection | ✅ `daily-note-injection.md` | ✅ `daily-note-injection.md` | shared | |
+| Daily notes only (no aggregate files) | ✅ `daily-note-injection.md` | 🟡 device-folder exports and previews (manual, scheduled and automation runs, with either sleep-day setting) and direct CLI generated files write only the daily note; Google Drive, API-endpoint and Agent Data gateway exports are unsupported and fail before any health read or upload. Every path reads `ExportSettings.outputPlan` | shared | History counts one file per day in this mode. A day whose note is skipped (missing with creation off, or nothing to add) is recorded as failed and not retried, as on iPhone. Shared Setup v2 imports `platform_extensions.apple.daily_notes.only` and re-exports it only when an Apple extension was preserved for the profile (Android does not fabricate Apple-only fields). |
 | Data dictionary | ✅ `data-dictionary.md` + generated reference | 🔧 `docs/export-contract/` ledgers | platform-distinct | Generated field catalogs (Apple) vs mapping/parity ledgers (Android); shared registry is the cross-language spine. |
 
 ## Advanced data

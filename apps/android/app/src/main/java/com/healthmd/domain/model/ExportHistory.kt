@@ -37,6 +37,8 @@ enum class ExportFailureReason {
     RAW_UNSUPPORTED_PROVIDER,
     RAW_PARTIAL,
     RAW_CANCELLED,
+    /** Daily notes only: the note was missing with creation off, or there was nothing to add to it. */
+    DAILY_NOTE_SKIPPED,
     UNKNOWN,
 }
 
@@ -46,7 +48,14 @@ data class FailedDateDetail(
     val date: java.time.LocalDate,
     val reason: ExportFailureReason,
     val errorDetails: String? = null,
-)
+) {
+    /** A skipped daily note is the user's setting, not a fault: like iOS, the day is finished and never retried. */
+    val needsRetry: Boolean get() = reason != ExportFailureReason.DAILY_NOTE_SKIPPED
+}
+
+/** Days whose only outcome is a skipped daily note, so no scheduler keeps them pending. */
+internal fun List<FailedDateDetail>.finishedDates(): Set<java.time.LocalDate> =
+    filterNot { it.needsRetry }.mapTo(hashSetOf()) { it.date }
 
 data class ExportHistoryEntry(
     val id: Long = 0,
