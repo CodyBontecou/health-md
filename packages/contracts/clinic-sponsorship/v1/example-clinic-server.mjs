@@ -16,14 +16,18 @@ const need = (ok, status = 400, code = 'invalid_request') => { if (!ok) throw ne
 export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.healthmd.app', base = '/healthmd/', now = Date.now }) {
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(staffKey ?? '')) throw new Error('staffKey required');
   const patients = new Map();   // reference -> row; use your own patient table instead
-  const view = ({ requestKeyHash, ...row }) => row;
+  const view = ({ requestKeyHash, uploadKeyHash, ...row }) => row;
+  const hash = key => createHash('sha256').update(key).digest('hex');
   /** Call this from your upload endpoint when health data arrives. */
   const received = reference => { const row = patients.get(reference); if (row) row.lastReceivedAt = new Date(now()).toISOString(); };
 
+  /** Which patient an upload belongs to: the reference, or null for a key you don't know (answer 401). */
+  const patientForUpload = key => [...patients.values()].find(x => x.uploadKeyHash === hash(key))?.reference ?? null;
+
   function save(reference, body) {
-    const known = ['name', 'birthDate', 'recordID', 'request', 'requestKeyHash'];
+    const known = ['name', 'birthDate', 'recordID', 'request', 'requestKeyHash', 'uploadKeyHash'];
     need(Object.keys(body).every(k => known.includes(k)));
-    const row = { reference, name: null, birthDate: null, recordID: null, request: null, selection: null, lastReceivedAt: null, requestKeyHash: null, ...patients.get(reference) };
+    const row = { reference, name: null, birthDate: null, recordID: null, request: null, selection: null, lastReceivedAt: null, requestKeyHash: null, uploadKeyHash: null, ...patients.get(reference) };
     if ('name' in body) { need(text(body.name, 200)); row.name = body.name; }
     if ('birthDate' in body) { need(body.birthDate === null || /^\d{4}-\d\d-\d\d$/.test(body.birthDate)); row.birthDate = body.birthDate; }
     if ('recordID' in body) { need(body.recordID === null || text(body.recordID, 100)); row.recordID = body.recordID; }
@@ -33,10 +37,10 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
       const same = before && before.sendAt === sendAt && before.types.length === list.length && list.every(x => before.types.includes(x));
       if (!same) row.request = { revision: (before?.revision ?? 0) + 1, types: list, sendAt };
     }
-    if ('requestKeyHash' in body) {
-      need(/^[0-9a-f]{64}$/.test(body.requestKeyHash));
-      need(!row.requestKeyHash || row.requestKeyHash === body.requestKeyHash, 409, 'request_key_set');
-      row.requestKeyHash = body.requestKeyHash;
+    for (const [field, code] of [['requestKeyHash', 'request_key_set'], ['uploadKeyHash', 'upload_key_set']]) if (field in body) {
+      need(/^[0-9a-f]{64}$/.test(body[field]));
+      need(!row[field] || row[field] === body[field], 409, code);
+      row[field] = body[field];
     }
     patients.set(reference, row);
     return view(row);
@@ -51,8 +55,7 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
       return { patient: save(reference, await body()) };
     }
     // The phone: its key was made from the invitation code, and you stored only the key's SHA-256.
-    const keyHash = createHash('sha256').update(bearer).digest('hex');
-    const row = [...patients.values()].find(x => x.requestKeyHash === keyHash);
+    const row = [...patients.values()].find(x => x.requestKeyHash === hash(bearer));
     need(row && row.request, 401, 'unauthorized');
     if (method === 'GET' && path === 'request') return { request: row.request };
     if (method === 'PUT' && path === 'selection') {
@@ -73,6 +76,14 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
     try {
       if (req.method === 'OPTIONS') return reply(204);
       const url = new URL(req.url, 'http://localhost');
+      if (req.method === 'POST' && url.pathname === '/upload') {   // the endpoint in the clinic's grant
+        const reference = patientForUpload(/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization ?? '')?.[1] ?? '');
+        need(reference, 401, 'unauthorized');
+        let size = 0;
+        for await (const chunk of req) { size += chunk.length; need(size <= 64 * 1024 * 1024, 413, 'request_too_large'); }
+        received(reference);   // store the body with this patient before answering 2xx; this example discards it
+        return reply(200, { ok: true });
+      }
       need(url.pathname.startsWith(base) && !url.search, 404, 'not_found');
       const bearer = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(req.headers.authorization ?? '')?.[1];
       need(bearer, 401, 'unauthorized');
@@ -86,7 +97,7 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
       reply(200, await handle(req.method, url.pathname.slice(base.length), bearer, body));
     } catch (error) { reply(error instanceof Refused ? error.status : 500, { error: error instanceof Refused ? error.message : 'internal_error' }); }
   });
-  return { server, patients, received, save };
+  return { server, patients, received, save, patientForUpload };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

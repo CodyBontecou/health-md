@@ -213,7 +213,7 @@ Routes are appended to `api`; bodies are JSON; replies are `200` with JSON, `401
 | Route | Who, with which key | Purpose |
 | --- | --- | --- |
 | `GET patients` | The clinic page in staff's browser, clinic's own key | `{"patients": [{"reference", "name", "birthDate", "recordID", "request", "selection", "lastReceivedAt"}]}`; unknown values are `null` |
-| `PUT patients/<reference>` | Same | Any of `name`, `birthDate` (`YYYY-MM-DD`), `recordID`, `request` (`{"types", "sendAt"}`; the server assigns `revision`), `requestKeyHash`. Creates or updates the row; missing fields are kept. |
+| `PUT patients/<reference>` | Same | Any of `name`, `birthDate` (`YYYY-MM-DD`), `recordID`, `request` (`{"types", "sendAt"}`; the server assigns `revision`), `requestKeyHash`, `uploadKeyHash`. Creates or updates the row; missing fields are kept. |
 | `GET request` | The phone, request key | `{"request": {"revision", "types", "sendAt"}}` |
 | `PUT selection` | The phone, request key | Stores the selection. |
 
@@ -224,11 +224,39 @@ Routes are appended to `api`; bodies are JSON; replies are `200` with JSON, `401
   from its code and keeps it in secure storage with the grant. It reads one request and reports one
   selection, nothing else, and is not the upload credential. The server sets a `requestKeyHash` once per
   reference. Vectors: `request_keys` in `policy-digest-fixtures.json`.
+- **Upload key.** [Which patient an upload is from](#which-patient-an-upload-is-from); its hash arrives here as `uploadKeyHash`, also set once.
 - **Staff key.** The clinic's own bearer (32–128 of `A-Za-z0-9_-`), chosen and rotated by the clinic. The page sends it only to `api`, never to
   Health.md, and keeps it in the tab's `sessionStorage`.
 - **CORS.** Allow the origin `https://clinics.healthmd.app`, the headers `Authorization` and `Content-Type`, and
   `GET` and `PUT`. Never `*`.
 - Phones and browsers refuse redirects. No health data moves over this API.
+
+## Which patient an upload is from
+
+The health data itself names nobody. A phone that joined a clinic with a signed policy sends
+`Authorization: Bearer <upload key>` on every request to the grant endpoint (daily sends, refreshes and
+control messages):
+
+```
+uploadKey     = base64url(SHA-256("healthmd-clinic-upload-v1\n" + invitationCode))   no padding, 43 characters
+uploadKeyHash = hex(SHA-256(uploadKey))                                              over the ASCII key
+```
+
+- The clinic stores only `uploadKeyHash`, next to the patient's reference. On an upload it hashes the bearer,
+  finds the patient, and answers `401` for a key it does not know. Vectors: `upload_keys` in
+  `policy-digest-fixtures.json`; `patientForUpload` in the example server.
+- With `api`, the clinic page saves `uploadKeyHash` with the patient before it shows the link. Without it, the page
+  shows the value once, next to the reference, for the clinic to store itself. A clinic's own app
+  that creates invitations derives it from `invitationCode`.
+- Health.md's licensing service never receives the key or its hash. It does create the invitation code, so it
+  could derive the key at that moment; it stores only the code's hash and never logs the code.
+- The key can only add data for one patient at one clinic. It reads nothing, and differs from the request key,
+  so neither can stand in for the other. The clinic revokes it by deleting the hash; a new phone or a new invitation
+  brings a new key, and the clinic sets it on that invitation's own reference.
+- A token the clinic gave the patient, typed in Clinic access, is sent instead when there is one. A clinic without
+  a signed policy (v1) gets only such a token, as before.
+- The key is kept in the phone's secure record, sent only to the grant endpoint with consent on, never after a
+  redirect, and deleted when the connection ends.
 
 ## What the phone does
 

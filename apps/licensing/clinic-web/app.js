@@ -67,11 +67,12 @@ async function server(base, method, path, body, key = sessionStorage.getItem(SER
   return json;
 }
 const sha256 = async text => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
-/** SHA-256 (hex) of the key the phone derives from its invitation code; the only thing the clinic's server keeps. */
-async function requestKeyHash(code) {
-  const key = btoa(String.fromCharCode(...await sha256(`healthmd-clinic-request-v1\n${code}`))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** SHA-256 (hex) of a key the phone derives from its invitation code; the only thing the clinic's server keeps. */
+async function keyHash(label, code) {
+  const key = btoa(String.fromCharCode(...await sha256(`${label}\n${code}`))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return [...await sha256(key)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+const requestKeyHash = code => keyHash('healthmd-clinic-request-v1', code), uploadKeyHash = code => keyHash('healthmd-clinic-upload-v1', code);
 
 // ---- Formatting -------------------------------------------------------------------------------------------
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -430,7 +431,8 @@ async function invitePage() {
     if (base && !details.name) { create.disabled = false; return alertBanner('Enter the patient’s name.'); }
     const ok = await attempt(async () => {
       created ??= await api('/v1/admin/invitations', base ? {} : { request });
-      if (base) await server(base, 'PUT', `patients/${created.handle}`, { ...details, request, requestKeyHash: await requestKeyHash(created.invitationCode) });
+      if (base) await server(base, 'PUT', `patients/${created.handle}`, { ...details, request, requestKeyHash: await requestKeyHash(created.invitationCode), uploadKeyHash: await uploadKeyHash(created.invitationCode) });
+      else created.uploadKeyHash = await uploadKeyHash(created.invitationCode);
     }, () => (created ? 'Could not save the patient on your server, so there is no link yet. Try again.' : 'Could not create an invitation. Try again.'));
     if (!ok) { create.disabled = false; return; }
     app.replaceChildren(invitationView(clinic, created, details)); window.scrollTo(0, 0); app.querySelector('h1').focus();
@@ -466,6 +468,9 @@ function invitationView(clinic, created, details) {
   list(item('Works once,', `on one phone, until ${moment(created.expiresAtMilliseconds)}.`),
     item('Carries a one-time code,', 'never a password or the patient’s name.'),
     details.name && item(`Reference ${created.handle}`, 'is saved with this record on your server. You don’t need to write it down.')),
+  created.uploadKeyHash && section('For your receiving system', null, h('div', { className: 'stack' },
+    h('p', {}, 'Save this fingerprint with the reference. It is how your server knows which patient the data came from.'),
+    field('Upload fingerprint', h('input', { type: 'text', readOnly: true, value: created.uploadKeyHash, className: 'mono', 'data-testid': 'upload-fingerprint', onfocus: e => e.target.select() })))),
   h('div', { className: 'row' }, h('a', { className: 'btn sec', href: '#/patients', 'data-testid': 'invite-done' }, 'Done')));
 }
 

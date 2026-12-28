@@ -347,19 +347,20 @@ test('a clinic page may reach its own patient API and no other origin', async ()
 
 test('the example clinic server follows the contract: staff key, phone key, CORS and revisions', async () => {
   const origin = 'https://clinics.healthmd.example', staffKey = 's'.repeat(43);
-  const { server, received } = createClinicServer({ staffKey, pagesOrigin: origin });
+  const { server, patientForUpload } = createClinicServer({ staffKey, pagesOrigin: origin });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const fixtures = JSON.parse(readFileSync(new URL('../../../packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json', import.meta.url)));
-  const [phone, stranger] = fixtures.request_keys;
+  const [phone, stranger] = fixtures.request_keys, [uploader, otherUploader] = fixtures.upload_keys;
   const call = async (method, path, key, body, from) => {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/healthmd/${path}`, { method, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(from ? { Origin: from } : {}) }, body: body && JSON.stringify(body) });
     return { status: res.status, cors: res.headers.get('access-control-allow-origin'), body: await res.json() };
   };
   try {
     const put = body => call('PUT', 'patients/K7Q2-M4XP', staffKey, body, origin);
-    const saved = await put({ name: 'Avery Testa', birthDate: '1968-03-04', recordID: 'EX-10482', request: USUAL, requestKeyHash: phone.requestKeyHash });
+    const saved = await put({ name: 'Avery Testa', birthDate: '1968-03-04', recordID: 'EX-10482', request: USUAL, requestKeyHash: phone.requestKeyHash, uploadKeyHash: uploader.uploadKeyHash });
     assert.equal(saved.status, 200); assert.equal(saved.cors, origin);
     assert.equal(saved.body.patient.requestKeyHash, undefined, 'the key hash never comes back');
+    assert.equal(saved.body.patient.uploadKeyHash, undefined);
     assert.equal((await call('GET', 'patients', staffKey, undefined, 'https://evil.example')).cors, null);
     assert.equal((await call('GET', 'patients', phone.requestKey)).status, 401, 'a phone cannot list patients');
     assert.deepEqual((await call('GET', 'request', phone.requestKey)).body, { request: { revision: 1, ...USUAL } });
@@ -369,7 +370,13 @@ test('the example clinic server follows the contract: staff key, phone key, CORS
     assert.equal((await put({ requestKeyHash: stranger.requestKeyHash })).status, 409, 'a key is set once');
     assert.equal((await call('PUT', 'selection', phone.requestKey, { requestRevision: 3, types: [], declined: [], sendAt: '07:00', platform: 'ios' })).status, 400);
     assert.equal((await call('PUT', 'selection', phone.requestKey, { requestRevision: 2, types: ['weight', 'hrv'], declined: [], sendAt: '07:30', platform: 'ios' })).status, 200);
-    received('K7Q2-M4XP');
+    const upload = key => fetch(`http://127.0.0.1:${server.address().port}/upload`, { method: 'POST', headers: key ? { Authorization: `Bearer ${key}` } : {}, body: '{"synthetic":true}' }).then(r => r.status);
+    assert.equal((await put({ uploadKeyHash: otherUploader.uploadKeyHash })).status, 409, 'an upload key is set once');
+    for (const key of [undefined, otherUploader.uploadKey, phone.requestKey]) assert.equal(await upload(key), 401, 'only this patient’s upload key');
+    assert.equal((await call('GET', 'request', uploader.uploadKey)).status, 401, 'an upload key reads nothing');
+    assert.equal((await call('GET', 'patients', staffKey)).body.patients[0].lastReceivedAt, null);
+    assert.equal(patientForUpload(uploader.uploadKey), 'K7Q2-M4XP');
+    assert.equal(await upload(uploader.uploadKey), 200);
     const [row] = (await call('GET', 'patients', staffKey)).body.patients;
     assert.deepEqual(row.selection, { requestRevision: 2, types: ['weight', 'hrv'], declined: [], sendAt: '07:30', platform: 'ios' });
     assert.ok(row.lastReceivedAt);
