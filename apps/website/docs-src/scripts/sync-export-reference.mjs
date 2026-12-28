@@ -515,7 +515,8 @@ function assertCurrentSchemaContracts(parsedJSON) {
   const required = new Map([
     ['healthmd.api_export', [1, 2]],
     ['healthmd.external_provider_daily', [1]],
-    ['healthmd.health_data', [8]],
+    // v13 daily files; v8 for raw CLI results and roll-up source references.
+    ['healthmd.health_data', [8, 13]],
     ['healthmd.healthkit_records', [1]],
     ['healthmd.provider.whoop_daily', [1]],
     ['healthmd.raw_result', [1]],
@@ -533,8 +534,8 @@ function assertCurrentSchemaContracts(parsedJSON) {
     fail('generated/core/data-dictionary.json must be a non-empty array.');
   }
   const dictionaryVersions = [...new Set(dictionary.map((entry) => entry?.schemaVersion))];
-  if (canonicalJSON(dictionaryVersions) !== canonicalJSON([8])) {
-    fail(`The generated data dictionary must contain schemaVersion 8 only; found ${dictionaryVersions.join(', ')}.`);
+  if (canonicalJSON(dictionaryVersions) !== canonicalJSON([13])) {
+    fail(`The generated data dictionary must contain schemaVersion 13 only; found ${dictionaryVersions.join(', ')}.`);
   }
 }
 

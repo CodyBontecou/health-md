@@ -37,6 +37,16 @@
       "comparison": "byte_for_byte"
     },
     {
+      "id": "apple-v13",
+      "name": "Apple v13",
+      "platform": "apple",
+      "contract_id": "healthmd.health_data.apple_workout_effort",
+      "public_schema": "healthmd.health_data",
+      "public_schema_version": 13,
+      "compatibility": "additive",
+      "comparison": "byte_for_byte"
+    },
+    {
       "id": "apple-v12",
       "name": "Apple v12 compatibility detail",
       "platform": "apple",
@@ -583,6 +593,27 @@
       },
       "evidence": [
         "apps/android/docs/export-contract/platform-native-export-boundaries.md"
+      ]
+    },
+    {
+      "id": "apple.workout-effort-score",
+      "name": "HealthKit Workout Effort scores",
+      "classification": "apple_only",
+      "summary": "Export the user-entered Workout Effort rating and the Apple Watch estimated effort (both 1-10) per completed workout as optional detail fields; omitted when no sample exists.",
+      "profiles": [
+        "apple-v13"
+      ],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "unavailable",
+          "reason": "Health Connect has no Apple Workout Effort or estimated-effort sample; a Health Connect perceived-exertion rating is a different statistic and must keep its own identity."
+        }
+      },
+      "evidence": [
+        "apps/apple/docs/features/workout-details.md"
       ]
     },
     {

@@ -136,7 +136,7 @@ If Preview works but saving fails, reselect the folder and check its file provid
 
 ## 4. Read the sleep CSV without mixing totals and stages
 
-This is a **synthetic excerpt** from the production-generated Apple schema v8 CSV fixture. These are fictional values, not a person's sleep history or a complete export. The stage row is only one selected interval; it does not reconstruct the whole night.
+This is a **synthetic excerpt** from the production-generated Apple schema v13 CSV fixture. These are fictional values, not a person's sleep history or a complete export. The stage row is only one selected interval; it does not reconstruct the whole night.
 
 ```csv
 Date,Category,Metric,Value,Unit,Timestamp

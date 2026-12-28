@@ -22,7 +22,7 @@ Health.md uses one captured daily data set to produce formats with different rol
 
 JSON is the authoritative single-file daily representation.
 
-- Top-level schema: `healthmd.health_data` v8.
+- Top-level schema: `healthmd.health_data` v13.
 - Optional typed provider section: `providers.whoop` using `healthmd.provider.whoop_daily` v1.
 - Nested archive: `healthmd.healthkit_records` v1 when lossless capture is requested and available.
 - Keys are sorted in production output for deterministic serialization.
@@ -51,7 +51,7 @@ CSV begins with the header:
 Date,Category,Metric,Value,Unit,Timestamp
 ```
 
-Production v8 rows retain an intentional v7 compatibility detail:
+Production v13 rows retain an intentional v7 compatibility detail:
 
 - many aggregate rows serialize five fields and omit the trailing empty Timestamp field;
 - metadata, diagnostic, canonical, and timestamped sample rows commonly serialize six fields.
@@ -104,7 +104,7 @@ Complete generated example:
 
 Bases output is a frontmatter-only Markdown file. It exposes selected summary properties and compact diagnostics for database views.
 
-Reserved v8 diagnostics are:
+Reserved diagnostics are:
 
 - `raw_capture_status`
 - `raw_record_count`
@@ -129,7 +129,7 @@ Complete generated examples:
 - Bases uses stable values plus a frontmatter `units` map.
 - Canonical record quantities carry their own exact unit.
 
-The v8 data dictionary retains `µg` for microgram summary keys and adds provider-prefixed WHOOP entries with no period roll-ups.
+The v13 data dictionary retains `µg` for microgram summary keys and adds provider-prefixed WHOOP entries with no period roll-ups.
 
 ## Archive-off behavior
 
