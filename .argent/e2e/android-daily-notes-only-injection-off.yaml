@@ -1,0 +1,91 @@
+version: 3
+requires:
+  platform: android
+# android-daily-notes-only-injection-off (issue #901): turning Daily Note Injection off on the Daily
+# notes page also ends "Daily notes only". Formats then shows the switch off and the format switches
+# enabled with their earlier values (Markdown on, JSON off), and an unrelated edit there (Group by
+# category) does not turn injection back on.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic, unlocked, onboarded). See
+# apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: changes the Default automation's settings inside the e2e app's own data only
+# (restored at the end); nothing is exported.
+steps:
+  - echo: Launch the QA app. Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+
+  - echo: Turn Daily notes only on. Expect the switch on, and the detail page saying so
+  - tap: { text: Formats & detail }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: "^Markdown( |$)" }, checked: true } }
+  - assert: { visible: { text: { matches: "^JSON / " }, checked: false } }
+  - assert: { visible: { text: { matches: "^Group by category( |$)" }, checked: true } }
+  - assert: { visible: { text: { matches: "^Daily notes only( |$)" }, checked: false } }
+  - tap: { text: Daily notes only }
+  - assert: { visible: { text: { matches: "^Daily notes only( |$)" }, checked: true } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - await: { visible: { text: { matches: "^Formats & detail / Daily notes only$" } }, timeout: 5000 }
+  - await: { visible: { text: { matches: "^Daily notes / On$" } }, timeout: 5000 }
+
+  - echo: Turn Daily Note Injection off on the Daily notes page. Expect Off, and the formats back
+  - tap: { text: { matches: '^Daily notes / On$' } }
+  - await: { visible: { text: Enable Injection }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Enable Injection }
+  - assert: { visible: { text: { matches: "^Enable Injection( |$)" }, checked: false } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - await: { visible: { text: { matches: "^Daily notes / Off$" } }, timeout: 5000 }
+  - await: { visible: { text: { matches: "^Formats & detail / MD$" } }, timeout: 5000 }
+
+  - echo: Reopen Formats. Expect the switch off and the earlier formats kept
+  - tap: { text: Formats & detail }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: "^Daily notes only( |$)" }, checked: false } }
+  - assert: { visible: { text: { matches: "^Markdown( |$)" }, checked: true } }
+  - assert: { visible: { text: { matches: "^JSON / " }, checked: false } }
+
+  - echo: The format switches are enabled. Expect JSON to turn on and off again
+  - tap: { text: JSON }
+  - assert: { visible: { text: { matches: "^JSON / " }, checked: true } }
+  - tap: { text: JSON }
+  - assert: { visible: { text: { matches: "^JSON / " }, checked: false } }
+
+  - echo: Change something unrelated and go back. Expect Daily notes still Off
+  - tap: { text: Group by category }
+  - assert: { visible: { text: { matches: "^Group by category( |$)" }, checked: false } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - await: { visible: { text: { matches: "^Daily notes / Off$" } }, timeout: 5000 }
+  - await: { visible: { text: { matches: "^Formats & detail / MD$" } }, timeout: 5000 }
+
+  - echo: Restore Group by category. Expect the unrelated edit was saved
+  - tap: { text: Formats & detail }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: "^Group by category( |$)" }, checked: false } }
+  - tap: { text: Group by category }
+  - assert: { visible: { text: { matches: "^Group by category( |$)" }, checked: true } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }

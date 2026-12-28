@@ -4,6 +4,7 @@ import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawSnapshotScope
 import java.time.LocalDate
@@ -20,8 +21,8 @@ internal suspend fun ExportResult.withNativeMetricDetails(
     service: RawSnapshotService?,
     expectedDestinationFingerprint: String? = null,
 ): ExportResult {
-    val selected = settings.metricSelection.effectiveNativeDetailMetricIds
-    if (settings.exportMode != ExportMode.COMPATIBILITY || selected.isEmpty() || wasCancelled) return this
+    val selected = settings.outputPlan.nativeDetailMetricIds
+    if (selected.isEmpty() || wasCancelled) return this
     val failed = failedDateDetails.mapTo(mutableSetOf()) { it.date }
     val succeeded = dates.distinct().sorted().filter { it !in failed && it !in remainingDates }
     if (succeeded.isEmpty()) return this

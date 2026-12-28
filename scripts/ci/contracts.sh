@@ -8,6 +8,7 @@ python3 -m unittest discover -s scripts/native -p 'test_*.py'
 python3 -m unittest discover -s apps/android/scripts/tests -p 'test_fdroid_ci_runner.py'
 # Dispatch-driven Play release stays identical to the tag release's gates; local Git only.
 python3 -m unittest discover -s apps/android/scripts/tests -p 'test_android_play_release_dispatch.py'
+python3 -m unittest discover -s apps/android/scripts/tests -p 'test_android_family_beta.py'
 # Every Android UI language needs a Play listing entry (reviewed or draft), so a new
 # translation fails its own PR instead of the next Play release. Text and templates only;
 # the source-only checkout omits screenshots, which the release job validates.

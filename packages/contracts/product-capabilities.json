@@ -37,6 +37,16 @@
       "comparison": "byte_for_byte"
     },
     {
+      "id": "apple-v13",
+      "name": "Apple v13",
+      "platform": "apple",
+      "contract_id": "healthmd.health_data.apple_workout_effort",
+      "public_schema": "healthmd.health_data",
+      "public_schema_version": 13,
+      "compatibility": "additive",
+      "comparison": "byte_for_byte"
+    },
+    {
       "id": "apple-v12",
       "name": "Apple v12 compatibility detail",
       "platform": "apple",
@@ -62,7 +72,7 @@
       "id": "account.clinic-sponsored-access",
       "name": "Clinic-sponsored destination access",
       "classification": "shared",
-      "summary": "Build-configured manually activated flat clinic sponsorship, proof-bound recoverable enrollment, signed installation-bound access, separate patient sharing consent and endpoint-scoped credentials. Sponsorship permits only approved API delivery and never sets personal purchase flags; when the clinic ends access, clinic-paid app access continues for a 14-day grace period for the patient's own destinations only, never the clinic. Revision 2 (daily connection: invitation links with a preview, a signed clinic policy, a managed daily clinic export and clinic admin pages) is tracked by the account.clinic-invitation-links, account.clinic-signed-policy, account.clinic-daily-connection and account.clinic-background-refresh capabilities. Includes a production deployment package; disabled in unconfigured builds, with the isolated licensing service deployed and native store qualification pending.",
+      "summary": "Build-configured manually activated flat clinic sponsorship, proof-bound recoverable enrollment, signed installation-bound access, separate patient sharing consent and endpoint-scoped credentials. Sponsorship pays only for approved API delivery to the clinic: it never sets personal purchase flags and never gives paid access to the patient's own exports, while active or after it ends (owner decision 2026-12-27). When the clinic ends access, the phone shows a wording-only notice for 14 days that the clinic connection ends on that date; it unlocks nothing. Revision 2 (daily connection: invitation links with a preview, a signed clinic policy, a managed daily clinic export and clinic admin pages) is tracked by the account.clinic-invitation-links, account.clinic-signed-policy, account.clinic-daily-connection and account.clinic-background-refresh capabilities. Includes a production deployment package; disabled in unconfigured builds, with the isolated licensing service deployed and native store qualification pending.",
       "profiles": [],
       "platforms": {
         "apple": {
@@ -675,6 +685,27 @@
       },
       "evidence": [
         "apps/android/docs/export-contract/platform-native-export-boundaries.md"
+      ]
+    },
+    {
+      "id": "apple.workout-effort-score",
+      "name": "HealthKit Workout Effort scores",
+      "classification": "apple_only",
+      "summary": "Export the user-entered Workout Effort rating and the Apple Watch estimated effort (both 1-10) per completed workout as optional detail fields; omitted when no sample exists.",
+      "profiles": [
+        "apple-v13"
+      ],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "unavailable",
+          "reason": "Health Connect has no Apple Workout Effort or estimated-effort sample; a Health Connect perceived-exertion rating is a different statistic and must keep its own identity."
+        }
+      },
+      "evidence": [
+        "apps/apple/docs/features/workout-details.md"
       ]
     },
     {

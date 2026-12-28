@@ -100,7 +100,7 @@ Guides: [weight](/blog/export-apple-health-weight-data/), [blood pressure](/blog
 
 Limits: Health.md does not connect to a Withings account, does not import Withings CSV files and cannot bypass Withings+. For files without a subscription, use Withings' own CSV/PDF download, covered in [Export Withings data](/blog/export-withings-data/).
 
-The local folder export needs no Health.md account, and files go only to the folder you choose. Withings, Apple and any synced-folder service keep their own data handling. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available; the folder workflow doesn't use it.
+The local folder export needs no Health.md account, and files go only to the folder you choose. Withings, Apple and any synced-folder service keep their own data handling. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## What about Android?
 

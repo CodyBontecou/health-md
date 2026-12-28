@@ -96,7 +96,7 @@ Once you've checked that Garmin records are actually in Health Connect, export o
 
 ## Where do the files stay?
 
-The local folder export needs no Health.md account and creates no Health.md server copy by default; files go only to the folder you choose. Synced folders follow their own provider's rules. The Health.md Cloud pilot is separate, opt-in, single-owner and not generally available, and this folder workflow doesn't upload to it. See the [retention policy](/privacy-policy.html#retention) and [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/). Using Oura too? See [Connect Oura to Health Connect](/blog/oura-to-health-connect/).
+The local folder export needs no Health.md account and creates no Health.md server copy by default; files go only to the folder you choose. Synced folders follow their own provider's rules. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See the [retention policy](/privacy-policy.html#retention) and [exporting health data without the cloud](/blog/export-health-data-without-the-cloud/). Using Oura too? See [Connect Oura to Health Connect](/blog/oura-to-health-connect/).
 
 ## FAQ
 

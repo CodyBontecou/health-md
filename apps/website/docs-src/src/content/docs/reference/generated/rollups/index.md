@@ -15,8 +15,8 @@ This group contains 10 deterministic artifacts. Checksums are SHA-256 hashes of 
 
 | Artifact | Bytes | SHA-256 | Rendered | Raw |
 |---|---:|---|---|---|
-| `aggregation-behavior.md` | 104834 | `22306a21388e4c6f75dc34128f817788bb96d9a6707e08e30b5f38e4e05c4e92` | [Open page](/docs/reference/generated/rollups/aggregation-behavior/) | [Download](/docs/reference/generated/rollups/aggregation-behavior.md) |
-| `manifest.json` | 5365 | `e1e4882b33d8b0c30b5d54d73471f36f7a382b9a07cfcd13471ef396840d1906` | — | [Download](/docs/reference/generated/rollups/manifest.json) |
+| `aggregation-behavior.md` | 104835 | `04b31cebe83869019ac3c952f9c9dc88181ad2a9a7642f762c1b7d278fb6657f` | [Open page](/docs/reference/generated/rollups/aggregation-behavior/) | [Download](/docs/reference/generated/rollups/aggregation-behavior.md) |
+| `manifest.json` | 5365 | `0fd0b7ad910454d8eb4cdb87c2bad3847a871676723210803afc63aa2ce8e502` | — | [Download](/docs/reference/generated/rollups/manifest.json) |
 | `range-bases.md` | 11629 | `8c09db1a0af44294ef051476f2ac727ed42ae66e7c51b693d5dfdaa4d9e136ec` | — | [Download](/docs/reference/generated/rollups/range-bases.md) |
 | `range.csv` | 38202 | `6e72ba48289c5302a44636427d3d9747fe9297eb86b482d544411b2167208eb7` | — | [Download](/docs/reference/generated/rollups/range.csv) |
 | `range.json` | 39662 | `3dbf93498ee3ecd1dafde2408c40ebb66c01d42b6107973c48176893c6668b2b` | — | [Download](/docs/reference/generated/rollups/range.json) |

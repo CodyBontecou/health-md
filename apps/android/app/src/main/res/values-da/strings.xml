@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Deaktiveret</string>
     <string name="section_individual_tracking">Sporing af enkeltposter</string>
     <string name="granular_data_title">Inkluder detaljerede tidsserier</string>
+    <string name="automation_summary_access_group">Adgang for automatiseringer</string>
+    <string name="automation_summary_access_title">Tillad automatiseringer at læse sundhedsoversigter</string>
+    <string name="automation_summary_access_description">Lader Tasker, adb eller enhver app, der kan sende beskeder til Health.md, læse en dags skridt, søvn og puls. Slået fra som standard; intet skrives til en fil.</string>
     <string name="granular_data_description">Tilføj prøver med tidsstempel, f.eks. puls og søvnfaser, til kompatibilitetseksporter. Brug Raw API Snapshot for en komplet API-kopi.</string>
     <string name="detail_overrides_title">Detaljer pr. kategori</string>
     <string name="detail_overrides_description">Tilsidesæt standarden for enkelte kategorier. Oversigt beholder kun dagstotaler; daglige oversigter ændres aldrig.</string>

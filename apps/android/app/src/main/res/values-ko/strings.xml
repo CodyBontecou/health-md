@@ -100,6 +100,9 @@
     <string name="daily_note_disabled">사용 안 함</string>
     <string name="section_individual_tracking">개별 항목 추적</string>
     <string name="granular_data_title">상세 시계열 포함</string>
+    <string name="automation_summary_access_group">자동화 접근</string>
+    <string name="automation_summary_access_title">자동화가 건강 요약을 읽도록 허용</string>
+    <string name="automation_summary_access_description">Tasker, adb 또는 Health.md에 메시지를 보낼 수 있는 모든 앱이 하루의 걸음 수, 수면, 심박수를 읽을 수 있습니다. 기본값은 꺼짐이며 파일에는 아무것도 기록되지 않습니다.</string>
     <string name="granular_data_description">심박수, 수면 단계 같은 타임스탬프 샘플을 호환 내보내기에 추가합니다. API와 완전히 동일한 사본이 필요하면 Raw API Snapshot을 사용하세요.</string>
     <string name="detail_overrides_title">카테고리별 상세 수준</string>
     <string name="detail_overrides_description">개별 카테고리에 대해 기본값을 재정의합니다. 요약은 일일 합계만 유지하며, 일일 요약은 변경되지 않습니다.</string>

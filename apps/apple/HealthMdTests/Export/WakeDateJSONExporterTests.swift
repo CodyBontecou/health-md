@@ -156,10 +156,10 @@ final class WakeDateJSONExporterTests: XCTestCase {
         _ = try sink.finish()
         XCTAssertEqual(sink.data, expected)
         let root = try XCTUnwrap(try JSONSerialization.jsonObject(with: expected) as? [String: Any])
-        XCTAssertEqual(root["schema_version"] as? Int, 8)
+        XCTAssertEqual(root["schema_version"] as? Int, 13)
         XCTAssertNil(root["schema_profile"])
         XCTAssertNil((root["time_context"] as? [String: String])?["sleep_day_attribution"])
-        XCTAssertEqual(HealthMdExportSchema.version, 8)
+        XCTAssertEqual(HealthMdExportSchema.version, 13)
     }
 
     func testMidnightWakeBelongsOnlyToNewCapturedCalendarDate() throws {

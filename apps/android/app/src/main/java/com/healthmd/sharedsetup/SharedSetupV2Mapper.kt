@@ -328,7 +328,10 @@ class SharedSetupV2Mapper(
             },
             schedule = schedule?.toSharedSetupV2Schedule(),
             platformExtensions = SharedSetupV2PlatformExtensions(
-                apple = preservedAppleExtension,
+                // Android's Daily notes only maps to the Apple extension's `daily_notes.only`.
+                apple = preservedAppleExtension?.copy(
+                    dailyNotes = SharedSetupV2AppleDailyNotes(only = snapshot.dailyNoteInjection.dailyNotesOnly),
+                ),
                 android = SharedSetupV2AndroidExtension(
                     extensionVersion = SHARED_SETUP_V2_VERSION,
                     export = SharedSetupV2AndroidExport(

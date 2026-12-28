@@ -442,7 +442,7 @@ fun ExportProfileEditorDialog(
                 ToggleRows(
                     listOf(
                         ToggleItem(stringResource(R.string.m3_profiles_editor_daily_inject), daily.enabled) { value ->
-                            updateSettings { it.copy(dailyNoteInjection = it.dailyNoteInjection.copy(enabled = value)) }
+                            updateSettings { it.copy(dailyNoteInjection = it.dailyNoteInjection.withEnabled(value)) }
                         },
                     ),
                 )

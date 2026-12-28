@@ -1,0 +1,80 @@
+version: 2
+requires:
+  platform: android
+# android-daily-notes-only-formats-page (issue #901, Android parity with iPhone "Daily notes only"):
+# the automation Formats page has a "Daily notes only" switch above the formats. Turning it on
+# also turns Daily Note Injection on, disables the format checkboxes but keeps their values, and a
+# profile with no formats is valid while it is on. Turning it off restores the earlier formats.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic, unlocked, onboarded). See
+# apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: changes the Default automation's settings inside the e2e app's own data only
+# (restored at the end); nothing is exported.
+steps:
+  - echo: Launch the QA app. Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Open Formats. Expect the Daily notes only switch and no format warning (Markdown is selected)
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - assert: { hidden: { text: Select at least one export format. } }
+
+  - echo: Turn Daily notes only on, leave and reopen. Expect it saved
+  - tap: { text: Daily notes only }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Turn it off. Expect the earlier Markdown format kept (Output previews its file path)
+  - tap: { text: Daily notes only }
+  - await: { idle: true }
+  - assert: { hidden: { text: Select at least one export format. } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Writes to } }
+  - await: { visible: { text: { matches: '^health/\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 5000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+
+  - echo: Clear every format. Expect the warning, then Daily notes only makes the empty selection valid
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Markdown }
+  - await: { visible: { text: Select at least one export format. }, timeout: 5000 }
+  - tap: { text: Daily notes only }
+  - await: { hidden: { text: Select at least one export format. }, timeout: 5000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - assert: { hidden: { text: Select at least one export format. } }
+
+  - echo: Restore the Default automation (Daily notes only off, Markdown only)
+  - tap: { text: Daily notes only }
+  - await: { visible: { text: Select at least one export format. }, timeout: 5000 }
+  - tap: { text: Markdown }
+  - await: { hidden: { text: Select at least one export format. }, timeout: 5000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }

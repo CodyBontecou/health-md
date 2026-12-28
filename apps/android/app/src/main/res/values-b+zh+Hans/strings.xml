@@ -264,6 +264,9 @@
         <item quantity="other">已启用 • %1$d 个指标</item>
     </plurals>
     <string name="granular_data_title">包含详细时间序列</string>
+    <string name="automation_summary_access_group">自动化访问权限</string>
+    <string name="automation_summary_access_title">允许自动化读取健康摘要</string>
+    <string name="automation_summary_access_description">允许 Tasker、adb 或任何可向 Health.md 发送消息的应用读取某一天的步数、睡眠和心率。默认关闭；不会写入任何文件。</string>
     <string name="granular_data_description">将带时间戳的样本（例如心率和睡眠阶段）添加到兼容性导出中。如需与 API 完全一致的副本，请使用“原始 API 快照”。</string>
     <string name="detail_overrides_title">按类别设置详细程度</string>
     <string name="detail_overrides_description">为单个类别覆盖默认设置。“摘要”仅保留每日总计；每日摘要始终不变。</string>
