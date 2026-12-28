@@ -58,5 +58,17 @@
       "requestKey": "_6BnbZmCrr85sOtzuno4nbaO_1UrKnA68sE-aY2QSaM",
       "requestKeyHash": "635ffd3ea49e73faf09977a89f141c8c88b52f38394f357046cd48fc7dc015f6"
     }
+  ],
+  "upload_keys": [
+    {
+      "invitationCode": "EXAMPLE_code-0123456789_abcdefghijklmnopqrs",
+      "uploadKey": "3g2PR94_9HOu58IygfpNhEuS9Q8y4C5D8jns7ioRpN8",
+      "uploadKeyHash": "cd00259307978ab6adb794251e5d7afb582383be0932905b4a84ab28d88c81fd"
+    },
+    {
+      "invitationCode": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "uploadKey": "9naEMNl01TE3ffe8urOWIc3QK6lc014m4r8B3_jxwNY",
+      "uploadKeyHash": "716c8707a3339551660bf6b899474a061015919503f39e43807217582100f21b"
+    }
   ]
 }
