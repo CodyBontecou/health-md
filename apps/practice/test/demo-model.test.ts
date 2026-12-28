@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
 import { GROUPS, TOPICS, TYPES, typeOf, typesText, valueText } from "../demo/catalog.js";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
-import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, everyType, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, sortRows, summarize, toCsv, toTable, undoAcknowledge, undoReview } from "../demo/model.js";
+import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, everyType, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, sortRows, summarize, toCsv, playBack, take, toTable, undoAcknowledge, undoReview, written } from "../demo/model.js";
+// @ts-expect-error The demo is plain browser JavaScript without type declarations.
+import { fromOldHash, pageAt, pathOf, query } from "../demo/routes.js";
 
 const now = new Date(2031, 2, 5, 14, 30);
 
@@ -160,8 +162,31 @@ describe("sales demo", () => {
     expect(typesText(TYPES.map((type: { id: string }) => type.id))).toBe("everything Health.md reads");
   });
 
+  it("gives every page an address that leads back to it", () => {
+    for (const [page, id] of [["", null], ["contact", null], ["reports", null], ["report", "rowan-2"], ["table", "rowan-2"], ["patients", null], ["invite", null], ["patient", "avery"], ["phone", "noor-1"], ["ask", null], ["activity", null]]) expect(pageAt(pathOf(page, id))).toEqual({ page, id });
+    expect(pageAt("/reports/")).toEqual({ page: "reports", id: null });
+    for (const path of ["/nowhere", "/reports/a/b", "/reports/%E0%A4%A"]) expect(pageAt(path)).toBeNull();
+    expect(query({ show: "all-sleep", day: null, types: "steps,weight" })).toBe("?show=all-sleep&types=steps,weight"); expect(query({ open: null })).toBe("");
+    expect(["#/reports", "#/report", "#/phone", "#/privacy", "#top", ""].map(fromOldHash)).toEqual(["/reports", "/reports", "/patients", "/privacy", null, null]);
+  });
+
+  it("gives reports the same ids on any day, so a shared link keeps working", () => {
+    const ids = (day: Date) => createDemo(day).reports.map((item: { id: string }) => item.id);
+    expect(ids(now)).toEqual(["avery-1", "morgan-1", "jules-1", "rowan-1", "rowan-2"]); expect(ids(new Date(2031, 5, 1))).toEqual(ids(now));
+  });
+
+  it("plays back what someone did, without the note they typed", () => {
+    const demo = createDemo(now); take(demo, "openReport", "avery-1"); take(demo, "acknowledgeReport", "avery-1"); take(demo, "connectNewcomer");
+    const request = take(demo, "sendRequest", { patientId: "riley", types: ["blood_pressure", "steps", "weight"], days: 3, times: "evening", reason: "pre_visit", note: "SECRET words", ownNote: true });
+    take(demo, "chooseType", request.id, "weight", false); take(demo, "answerRequest", request.id, true); take(demo, "skipToEnd", request.id); take(demo, "sendReport", request.id);
+    const saved = JSON.parse(JSON.stringify(written(demo))); expect(JSON.stringify(saved)).not.toContain("SECRET");
+    const again = playBack(saved); expect(again.reports).toEqual(demo.reports); expect(again.activity).toEqual(demo.activity); expect(again.now).toEqual(demo.now);
+    expect(requestOf(again, "riley-1").note).toBe(noteFor(["blood_pressure"])); expect(written(again)).toEqual(written(playBack(saved)));
+    for (const broken of [null, {}, { started: "x", steps: [["nope"]] }, { started: now.toISOString(), steps: [["openReport", "nobody"]] }]) expect(playBack(broken).reports).toHaveLength(5);
+  });
+
   it("makes no network call and never judges a reading", async () => {
-    const source = (await Promise.all(["index.html", "app.js", "model.js", "chart.js", "report.js", "explore.js", "picker.js", "welcome.js"].map(file => readFile(resolve(import.meta.dirname, "../demo", file), "utf8")))).join("\n");
+    const source = (await Promise.all(["index.html", "app.js", "model.js", "chart.js", "report.js", "explore.js", "picker.js", "routes.js", "welcome.js"].map(file => readFile(resolve(import.meta.dirname, "../demo", file), "utf8")))).join("\n");
     expect(source).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/);
     expect(source).toContain("connect-src 'none'");
     expect(source).not.toMatch(/hypertens|abnormal|too high|too low|complian|adheren|at risk/i);

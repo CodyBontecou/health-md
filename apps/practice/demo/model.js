@@ -1,4 +1,5 @@
-// The sales demo's made-up clinic. Pure state, no DOM, no network, no storage: a refresh starts over.
+// The sales demo's made-up clinic. Pure state, no DOM, no network, no storage. What someone did can be written down as a
+// list of steps and played back, which is how a refreshed page picks up where it was.
 // It covers every type Health.md can export (owner decision, 2026-12-27), which goes beyond the blood pressure pilot in
 // docs/product/practice/v1-pilot-protocol.md. The rest of that protocol still holds: every entry is kept, there are no
 // thresholds or alerts, and opened / acknowledged / reviewed stay separate facts. How a request and the patient's
@@ -149,7 +150,7 @@ export function coverage(request, readings) {
 
 export function createDemo(now = new Date()) {
   const today = startOfDay(now);
-  const state = { now: new Date(now), patients: [], requests: [], reports: [], activity: [], sequence: 0 };
+  const state = { now: new Date(now), patients: [], requests: [], reports: [], activity: [], sequence: 0, started: new Date(now), steps: [] };
   const patient = (id, name, born, ref, phone) => state.patients.push({ id, name, born, ref, phone });
   patient("avery", "Avery Testa", "March 14, 1961", "EX-10412", "iPhone");
   patient("morgan", "Morgan Sample", "September 2, 1974", "EX-10388", "Android");
@@ -160,9 +161,9 @@ export function createDemo(now = new Date()) {
 
   const past = ({ patientId, types, declined = [], endedDaysAgo, days, times, reason, note = "", values, received, opened, acknowledged, reviewed }) => {
     const start = addDays(today, -endedDaysAgo - days + 1);
-    const request = { id: `r${state.sequence += 1}`, patientId, types: inOrder(types), declined, unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note, status: "sent", sentAt: at(addDays(start, -1), 10, 20) };
+    const request = { id: nextId(state, patientId), patientId, types: inOrder(types), declined, unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note, status: "sent", sentAt: at(addDays(start, -1), 10, 20) };
     const moment = pair => (pair ? at(addDays(today, -pair[0]), pair[1], pair[2]) : null);
-    const report = { id: `p${state.sequence += 1}`, requestId: request.id, patientId, receivedAt: moment(received), openedAt: moment(opened), acknowledgedAt: moment(acknowledged), reviewedAt: moment(reviewed), data: collect(request, values) };
+    state.sequence += 1; const report = { id: request.id, requestId: request.id, patientId, receivedAt: moment(received), openedAt: moment(opened), acknowledgedAt: moment(acknowledged), reviewedAt: moment(reviewed), data: collect(request, values) };
     state.requests.push(request); state.reports.push(report);
     record(state, request.sentAt, YOU, "asked for health data", patientId);
     record(state, report.receivedAt, person(state, patientId).name, "sent a report", patientId);
@@ -184,7 +185,7 @@ export function createDemo(now = new Date()) {
 
   const open = (patientId, types, startedDaysAgo, days, times, reason, status) => {
     const start = addDays(today, -startedDaysAgo);
-    const request = { id: `r${state.sequence += 1}`, patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note: "", status, sentAt: at(addDays(today, -startedDaysAgo - (status === "invited" ? 0 : 1)), 8, 5) };
+    const request = { id: nextId(state, patientId), patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note: "", status, sentAt: at(addDays(today, -startedDaysAgo - (status === "invited" ? 0 : 1)), 8, 5) };
     if (request.sentAt > now) request.sentAt = new Date(now);
     state.requests.push(request);
     record(state, request.sentAt, YOU, "asked for health data", patientId);
@@ -194,6 +195,9 @@ export function createDemo(now = new Date()) {
   open("noor", ["workouts", "heart_rate_avg", "blood_pressure"], 0, 7, "evening", "pre_visit", "invited");
   return state;
 }
+
+/** "morgan-1": the patient and which of their requests it is, so an address reads well and stays the same. A report goes by its request's id. */
+function nextId(state, patientId) { state.sequence += 1; return `${patientId}-${state.requests.filter(item => item.patientId === patientId).length + 1}`; }
 
 export const person = (state, id) => state.patients.find(item => item.id === id);
 export const requestOf = (state, id) => state.requests.find(item => item.id === id);
@@ -258,7 +262,7 @@ export function connectNewcomer(state) {
   record(state, new Date(state.now), NEWCOMER.name, "connected to the clinic", NEWCOMER.id);
 }
 export function sendRequest(state, { patientId, types, days, times, reason, note }) {
-  const request = { id: `r${state.sequence += 1}`, patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start: startOfDay(state.now), days, times, reason, note: note.trim(), status: "invited", sentAt: new Date(state.now) };
+  const request = { id: nextId(state, patientId), patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start: startOfDay(state.now), days, times, reason, note: note.trim(), status: "invited", sentAt: new Date(state.now) };
   state.requests.push(request);
   record(state, request.sentAt, YOU, "asked for health data", patientId);
   return request;
@@ -289,10 +293,24 @@ export function sendReport(state, id) {
   const request = requestOf(state, id);
   if (request.status !== "collecting" || !request.data) return null;
   request.status = "sent";
-  const report = { id: `p${state.sequence += 1}`, requestId: id, patientId: request.patientId, receivedAt: new Date(state.now), openedAt: null, acknowledgedAt: null, reviewedAt: null, data: request.data };
+  state.sequence += 1; const report = { id, requestId: id, patientId: request.patientId, receivedAt: new Date(state.now), openedAt: null, acknowledgedAt: null, reviewedAt: null, data: request.data };
   state.reports.push(report);
   record(state, report.receivedAt, person(state, request.patientId).name, "sent a report", request.patientId);
   return report;
+}
+
+const STEPS = { openReport, acknowledgeReport, undoAcknowledge, reviewReport, undoReview, connectNewcomer, sendRequest, chooseType, answerRequest, skipToEnd, sendReport };
+/** Does one thing and remembers it, for `written` below. */
+export function take(state, name, ...details) { state.steps.push([name, ...details]); return STEPS[name](state, ...details); }
+/** What it takes to get back here: when the demo began and each step since. A note someone typed is left out on purpose. */
+export const written = state => ({
+  started: state.started.toISOString(),
+  steps: state.steps.map(([name, ...details]) => (name === "sendRequest" ? [name, { ...details[0], note: noteFor(details[0].types), ownNote: undefined }] : [name, ...details])),
+});
+/** The demo as it was, or a new one when there's nothing to go back to or it no longer fits. */
+export function playBack(saved) {
+  if (!saved?.started || !Array.isArray(saved.steps)) return createDemo();
+  try { const state = createDemo(new Date(saved.started)); for (const [name, ...details] of saved.steps) take(state, name, ...details); return state; } catch { return createDemo(); }
 }
 
 /** A week of made-up entries for every type on either phone, for the example spreadsheet. A rare type gets one entry, and one without made-up values says "Example entry". */
