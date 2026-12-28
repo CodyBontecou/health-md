@@ -63,6 +63,21 @@ class GoogleDriveExportOrchestratorTest {
         coVerify(exactly = 0) { bundleFactory.daily(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
     @Test
+    fun `daily notes only fails explicitly before capture and writes nothing`() = runTest {
+        val date = LocalDate.parse("2026-03-15")
+        val settings = ExportSettings(
+            exportTarget = ExportTarget.GOOGLE_DRIVE,
+            dailyNoteInjection = com.healthmd.domain.model.DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true),
+        )
+        val result = orchestrator.exportDates(listOf(date), settings, "destination-1")
+        assertThat(result.successCount).isEqualTo(0)
+        assertThat(result.failedDateDetails.single().reason).isEqualTo(ExportFailureReason.UNKNOWN)
+        coVerify(exactly = 0) { healthRepository.fetchHealthDataRange(any(), any(), any()) }
+        coVerify(exactly = 0) { bundleFactory.daily(any(), any(), any(), any(), any(), any(), any(), any()) }
+        coVerify(exactly = 0) { runner.run(any(), any()) }
+    }
+
+    @Test
     fun `fresh capture requires permission even when repository would accept a query`() = runTest {
         val date = LocalDate.parse("2026-03-15")
         coEvery { runner.recoveryJournal(any()) } returns GoogleDriveJournalLoad.Missing

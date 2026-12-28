@@ -7,6 +7,7 @@ import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.CompatibilitySchemaProfile
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ExportFormat
@@ -98,7 +99,7 @@ class FrozenDailyAggregateExportRequest private constructor(
             ids: DailyAggregateExportIds,
         ): FrozenDailyAggregateExportRequest {
             val context = settings.executionSleepCaptureContext?.copy()
-            val formats = settings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
+            val formats = settings.outputPlan.aggregateFormats.sortedBy(ExportFormat::ordinal)
             require(!settings.executionSleepCaptureAuthorityIsFrozen || context != null) {
                 "immutable capture authority is missing"
             }
@@ -468,7 +469,8 @@ class AndroidDailyAggregateExportPlanner(
             else LocalDailyAggregatePlanningResult.Failed(policy.mode)
         }
         if (policy.mode == ExportEngineMode.legacy) return LocalDailyAggregatePlanningResult.Legacy
-        if (!(if (isWakeDate) supportsWakeDateFiles(settings) else supportsNonLegacy(settings))) {
+        if (settings.outputPlan.aggregateFormats.isEmpty() ||
+            !(if (isWakeDate) supportsWakeDateFiles(settings) else supportsNonLegacy(settings))) {
             return if (suppliedPin == null && !isWakeDate) LocalDailyAggregatePlanningResult.Legacy
             else LocalDailyAggregatePlanningResult.Failed(policy.mode)
         }
@@ -559,16 +561,21 @@ class AndroidDailyAggregateExportPlanner(
         fun supportsNonLegacy(settings: ExportSettings): Boolean =
             settings.writeMode == WriteMode.OVERWRITE &&
                 !settings.dailyNoteInjection.enabled &&
-                !settings.individualTracking.globalEnabled &&
+                !settings.outputPlan.individualEntries &&
                 settings.exportMode == ExportMode.COMPATIBILITY &&
                 settings.exportTarget == ExportTarget.DEVICE_FOLDER &&
-                settings.selectedExportFormats.isNotEmpty() &&
-                settings.selectedExportFormats.all { it in M5_FORMATS }
+                settings.outputPlan.aggregateFormats.isNotEmpty() &&
+                settings.outputPlan.aggregateFormats.all { it in M5_FORMATS }
 
-        /** Side effects and destination write modes are applied by the existing native writer. */
+        /**
+         * Side effects and destination write modes are applied by the existing native writer.
+         * Daily notes only plans no aggregate, but its note still needs the wake-date renderer,
+         * whatever formats are saved.
+         */
         fun supportsWakeDateFiles(settings: ExportSettings): Boolean =
             settings.executionSleepCaptureContext?.sleepDayAttribution == SleepDayAttribution.MORNING_ENDS &&
-                supportsNonLegacy(settings.copy(writeMode = WriteMode.OVERWRITE,
+                if (settings.outputPlan.dailyNotesOnly) settings.exportTarget == ExportTarget.DEVICE_FOLDER
+                else supportsNonLegacy(settings.copy(writeMode = WriteMode.OVERWRITE,
                     dailyNoteInjection = settings.dailyNoteInjection.copy(enabled = false),
                     individualTracking = settings.individualTracking.copy(globalEnabled = false)))
 
