@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
 import { GROUPS, TOPICS, TYPES, typeOf, typesText, valueText } from "../demo/catalog.js";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
-import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, everyType, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, summarize, toCsv, undoAcknowledge, undoReview } from "../demo/model.js";
+import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, everyType, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, sortRows, summarize, toCsv, playBack, take, toTable, undoAcknowledge, undoReview, written } from "../demo/model.js";
+// @ts-expect-error The demo is plain browser JavaScript without type declarations.
+import { fromOldHash, pageAt, pathOf, query } from "../demo/routes.js";
 
 const now = new Date(2031, 2, 5, 14, 30);
 
@@ -56,25 +58,41 @@ describe("sales demo", () => {
     expect(demo.activity.slice(-2).map((item: { what: string }) => item.what)).toEqual(["took back the review", "took back the acknowledgment"]);
   });
 
-  it("exports every entry", () => {
-    const report = createDemo(now).reports.find((item: { patientId: string }) => item.patientId === "jules")!;
-    expect(toCsv(report).trim().split("\r\n")).toHaveLength(countEntries(report.data) + 1);
-    const pressure = createDemo(now).reports.at(-1)!;
-    const pulses = pressure.data.blood_pressure.filter((item: { pulse: number | null }) => item.pulse !== null).length;
-    expect(toCsv(pressure).trim().split("\r\n")).toHaveLength(pressure.data.blood_pressure.length * 2 + pulses + 1);
+  it("puts every entry of every report in its table, with a column for each type", () => {
+    for (const report of createDemo(now).reports as { data: Record<string, { pulse?: number | null }[]> }[]) {
+      const { columns, rows } = toTable(report); const filled = (key: string) => rows.filter((row: { values: Record<string, unknown> }) => (row.values[key] ?? null) !== null).length;
+      for (const [id, entries] of Object.entries(report.data)) {
+        if (id !== "blood_pressure") { expect(filled(id), id).toBe(entries.length); continue; }
+        expect(filled("blood_pressure.systolic")).toBe(entries.length); expect(filled("blood_pressure.diastolic")).toBe(entries.length);
+        expect(filled("blood_pressure.pulse")).toBe(entries.filter(entry => entry.pulse !== null).length);
+      }
+      expect(new Set(columns.map((column: { type: { id: string } }) => column.type.id)).size).toBeGreaterThan(1);
+      const lines = toCsv({ columns, rows }).trim().split("\r\n"); expect(lines).toHaveLength(rows.length + 1);
+      const days = lines.slice(1).map((line: string) => line.slice(0, 10)); expect(days).toEqual([...days].sort());
+    }
   });
 
-  it("lists the spreadsheet day by day, so the first day shows every type in the report", () => {
-    const report = reportsNewestFirst(createDemo(now))[0]!; const rows = toCsv(report).trim().split("\r\n").slice(1).map((row: string) => row.split(","));
-    const days = rows.map((row: string[]) => row[0]!); expect(days).toEqual([...days].sort());
-    expect(new Set(rows.filter((row: string[]) => row[0] === days[0]).map((row: string[]) => row[2]))).toEqual(new Set(["Blood pressure (systolic)", "Blood pressure (diastolic)", "Pulse", "Steps", "Resting heart rate"]));
+  it("names every type in the spreadsheet's first line, and keeps two values at one moment", () => {
+    const report = reportsNewestFirst(createDemo(now))[0]!; const csv = toCsv(toTable(report));
+    expect(csv.split("\r\n")[0]).toBe('Date,Time,"Blood pressure, systolic (mmHg)","Blood pressure, diastolic (mmHg)",Pulse (bpm),Steps,Resting heart rate (bpm),Note');
+    expect(csv).toContain("Blood pressure typed in by hand");
+    const twice = { data: { steps: [{ at: now, timed: true, value: 1 }, { at: now, timed: true, value: 2 }], weight: [{ at: now, timed: true, value: 3 }] } };
+    expect(toTable(twice).rows.map((row: { values: object }) => row.values)).toEqual([{ steps: 1, weight: 3 }, { steps: 2 }]);
   });
 
-  it("has every type in the example spreadsheet", () => {
-    const csv = toCsv(everyType(now)); const body = csv.slice(csv.indexOf("\n"));
-    for (const type of TYPES) { const name = type.form === "pressure" ? "Blood pressure (systolic)" : type.name; expect(body.includes(`,${name},`) || body.includes(`,"${name}",`), name).toBe(true); }
-    expect(csv).not.toMatch(/NaN|undefined|null/);
-    expect(csv).not.toMatch(/^[^,]*,[^,]*,[^,"]*,,/m); // no blank values
+  it("sorts the table by any column, with blanks last both ways", () => {
+    const { rows } = toTable(reportsNewestFirst(createDemo(now))[0]!, ["blood_pressure", "steps"]);
+    for (const down of [false, true]) {
+      const steps = sortRows(rows, "steps", down).map((row: { values: { steps?: number } }) => row.values.steps); const known = steps.filter((value: unknown) => value !== undefined) as number[];
+      expect(steps.slice(0, known.length)).toEqual(known); expect(known).toEqual([...known].sort((a, b) => (down ? b - a : a - b))); expect(steps).toHaveLength(rows.length);
+    }
+    expect(sortRows(rows, "when", true)).toEqual([...rows].reverse());
+  });
+
+  it("has every type, with a value, in the example spreadsheet", () => {
+    const { columns, rows } = toTable(everyType(now)); expect(columns).toHaveLength(TYPES.length + 2);
+    for (const { key } of columns) expect(rows.some((row: { values: Record<string, unknown> }) => (row.values[key] ?? null) !== null), key).toBe(true);
+    expect(toCsv({ columns, rows })).not.toMatch(/NaN|undefined|null/);
   });
 
   it("can ask for every type, and shows a value for whatever comes back", () => {
@@ -144,8 +162,31 @@ describe("sales demo", () => {
     expect(typesText(TYPES.map((type: { id: string }) => type.id))).toBe("everything Health.md reads");
   });
 
+  it("gives every page an address that leads back to it", () => {
+    for (const [page, id] of [["", null], ["contact", null], ["reports", null], ["report", "rowan-2"], ["table", "rowan-2"], ["patients", null], ["invite", null], ["patient", "avery"], ["phone", "noor-1"], ["ask", null], ["activity", null]]) expect(pageAt(pathOf(page, id))).toEqual({ page, id });
+    expect(pageAt("/reports/")).toEqual({ page: "reports", id: null });
+    for (const path of ["/nowhere", "/reports/a/b", "/reports/%E0%A4%A"]) expect(pageAt(path)).toBeNull();
+    expect(query({ show: "all-sleep", day: null, types: "steps,weight" })).toBe("?show=all-sleep&types=steps,weight"); expect(query({ open: null })).toBe("");
+    expect(["#/reports", "#/report", "#/phone", "#/privacy", "#top", ""].map(fromOldHash)).toEqual(["/reports", "/reports", "/patients", "/privacy", null, null]);
+  });
+
+  it("gives reports the same ids on any day, so a shared link keeps working", () => {
+    const ids = (day: Date) => createDemo(day).reports.map((item: { id: string }) => item.id);
+    expect(ids(now)).toEqual(["avery-1", "morgan-1", "jules-1", "rowan-1", "rowan-2"]); expect(ids(new Date(2031, 5, 1))).toEqual(ids(now));
+  });
+
+  it("plays back what someone did, without the note they typed", () => {
+    const demo = createDemo(now); take(demo, "openReport", "avery-1"); take(demo, "acknowledgeReport", "avery-1"); take(demo, "connectNewcomer");
+    const request = take(demo, "sendRequest", { patientId: "riley", types: ["blood_pressure", "steps", "weight"], days: 3, times: "evening", reason: "pre_visit", note: "SECRET words", ownNote: true });
+    take(demo, "chooseType", request.id, "weight", false); take(demo, "answerRequest", request.id, true); take(demo, "skipToEnd", request.id); take(demo, "sendReport", request.id);
+    const saved = JSON.parse(JSON.stringify(written(demo))); expect(JSON.stringify(saved)).not.toContain("SECRET");
+    const again = playBack(saved); expect(again.reports).toEqual(demo.reports); expect(again.activity).toEqual(demo.activity); expect(again.now).toEqual(demo.now);
+    expect(requestOf(again, "riley-1").note).toBe(noteFor(["blood_pressure"])); expect(written(again)).toEqual(written(playBack(saved)));
+    for (const broken of [null, {}, { started: "x", steps: [["nope"]] }, { started: now.toISOString(), steps: [["openReport", "nobody"]] }]) expect(playBack(broken).reports).toHaveLength(5);
+  });
+
   it("makes no network call and never judges a reading", async () => {
-    const source = (await Promise.all(["index.html", "app.js", "model.js", "chart.js", "report.js", "picker.js", "welcome.js"].map(file => readFile(resolve(import.meta.dirname, "../demo", file), "utf8")))).join("\n");
+    const source = (await Promise.all(["index.html", "app.js", "model.js", "chart.js", "report.js", "explore.js", "picker.js", "routes.js", "welcome.js"].map(file => readFile(resolve(import.meta.dirname, "../demo", file), "utf8")))).join("\n");
     expect(source).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/);
     expect(source).toContain("connect-src 'none'");
     expect(source).not.toMatch(/hypertens|abnormal|too high|too low|complian|adheren|at risk/i);

@@ -121,7 +121,7 @@ if (!/^PRACTICE_RUNTIME_MODE\s*=\s*"synthetic"$/m.test(wrangler)) report("deploy
 const demoSite = (await readFile(resolve(root, "demo-site/wrangler.toml"), "utf8")).split("\n").filter(line => line.trim() && !line.startsWith("#"));
 const allowedDemoSite = [
   'name = "health-md-practice-demo"', /^compatibility_date = "\d{4}-\d{2}-\d{2}"$/, "workers_dev = false", "preview_urls = false",
-  'routes = [{ pattern = "practice-demo.healthmd.app", custom_domain = true }]', "[assets]", 'directory = "../demo"',
+  'routes = [{ pattern = "practice-demo.healthmd.app", custom_domain = true }]', "[assets]", 'directory = "../demo"', 'not_found_handling = "single-page-application"',
 ];
 if (demoSite.length !== allowedDemoSite.length || demoSite.some((line, index) => { const allowed = allowedDemoSite[index]; return typeof allowed === "string" ? line !== allowed : !allowed.test(line); })) report("deployment", "apps/practice/demo-site/wrangler.toml", "the demo host may only serve the static files in demo/");
 if (entries.some(entry => entry.display.startsWith("apps/practice/demo-site/") && entry.display !== "apps/practice/demo-site/wrangler.toml")) report("deployment", "apps/practice/demo-site", "unexpected file beside the demo host config");

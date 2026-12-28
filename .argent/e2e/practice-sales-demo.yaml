@@ -1,5 +1,5 @@
-# The Practice sales demo from start to finish: read the contact and privacy pages, ask a patient for five types of data, turn one off and agree on their phone, skip ahead,
-# send, then read the summary and review the new report in the clinic. Then invites a new patient. Ends by starting the demo over.
+# The Practice sales demo from start to finish: open a shared link, read the contact and privacy pages, ask a patient for five types of data, turn one off and agree on their phone, skip ahead,
+# send, then read the summary, sort the data table and review the new report in the clinic. Then invites a new patient. Ends by starting the demo over.
 # Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8796 free.
 # Side effects: none outside this computer. Static files on 127.0.0.1, made-up patients, nothing saved. Chrome uses its
 # own incognito profile folder /tmp/argent-e2e-practice-demo-chrome.
@@ -19,6 +19,13 @@ steps:
           - --no-default-browser-check
           - --window-size=1440,1000
           - about:blank
+  # A shared link opens straight on one report's table, filtered and sorted.
+  - tool: open-url
+    args:
+      url: "{{output:demoUrl}}reports/morgan-1/table?show=weight&sort=weight&order=down"
+  - await:
+      visible:
+        text: Weight, highest first
   - tool: open-url
     args:
       url: "{{output:demoUrl}}"
@@ -89,6 +96,22 @@ steps:
   - await:
       visible:
         id: download-every
+  - tap:
+      id: open-table
+  - await:
+      visible:
+        id: sort-steps
+  - tap:
+      id: sort-steps
+  - await:
+      visible:
+        text: Steps, lowest first
+  - tap:
+      text:
+        equals: Back to the report
+  - await:
+      visible:
+        id: review
   - tap:
       id: review
   - await:
