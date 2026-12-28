@@ -29,4 +29,9 @@ export const period = request => `${shortDay(request.start)} to ${shortDay(addDa
 export const button = (text, onclick, attributes = {}) => h("button", { type: "button", class: "btn", ...attributes, onclick }, text);
 export const subheading = text => h("h2", {}, h("span", { class: "hash", "aria-hidden": "true" }, "##"), h("span", {}, text));
 export const table = (label, headers, rows, className = "") => h("div", { class: "tablewrap", tabindex: 0, role: "region", "aria-label": label }, h("table", { class: className }, h("thead", {}, h("tr", {}, headers.map(text => h("th", { scope: "col" }, text)))), h("tbody", {}, rows)));
+/** A table that turns into one block per row on a phone, with each value next to its column name. Roles keep it a table there. */
+export const cards = (label, headers, rows, attributes = {}) => {
+  rows.forEach(row => { row.setAttribute("role", "row"); [...row.children].forEach((cell, index) => { cell.setAttribute("role", cell.tagName === "TH" ? "rowheader" : "cell"); cell.dataset.label = headers[index]; if (cell.tagName === "TD") cell.replaceChildren(h("div", {}, [...cell.childNodes])); }); });
+  return h("table", { class: "cards", role: "table", "aria-label": label, ...attributes }, h("thead", { role: "rowgroup" }, h("tr", { role: "row" }, headers.map(text => h("th", { scope: "col", role: "columnheader" }, text)))), h("tbody", { role: "rowgroup" }, rows));
+};
 export const bullets = items => items.map(text => h("li", {}, h("span", { class: "dash", "aria-hidden": "true" }, "-"), h("span", { class: "grow" }, text)));

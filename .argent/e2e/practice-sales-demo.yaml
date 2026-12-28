@@ -1,5 +1,5 @@
 # The Practice sales demo from start to finish: read the contact and privacy pages, ask a patient for five types of data, turn one off and agree on their phone, skip ahead,
-# send, then read and review the new report in the clinic. Ends by starting the demo over.
+# send, then read the summary and review the new report in the clinic. Then invites a new patient. Ends by starting the demo over.
 # Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8796 free.
 # Side effects: none outside this computer. Static files on 127.0.0.1, made-up patients, nothing saved. Chrome uses its
 # own incognito profile folder /tmp/argent-e2e-practice-demo-chrome.
@@ -57,7 +57,7 @@ steps:
       id: phone-agree
   - await:
       visible:
-        text: Day 1 of 7
+        text: Step 3 of 5
   - scroll-to: { target: { id: phone-next } }
   - tap:
       id: phone-next
@@ -75,11 +75,12 @@ steps:
       id: phone-next
   - await:
       visible:
-        text: Show all 4 types
+        text: Lowest to highest
   - scroll-to: { target: { text: Turned off by the patient } }
+  - scroll-to: { target: { id: report-contact } }
   - await:
       visible:
-        text: 13 of 14 times
+        text: Would this help your clinic?
   - scroll-to: { target: { id: review }, direction: up }
   - tap:
       id: review
@@ -88,6 +89,16 @@ steps:
         role: button
         text:
           equals: Reviewed
+  - tap:
+      text:
+        equals: Patients
+  - tap:
+      id: invite
+  - tap:
+      id: invite-connect
+  - await:
+      visible:
+        text: Step 1 of 5
   - tap:
       id: start-over
   - await:

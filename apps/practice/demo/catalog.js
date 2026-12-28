@@ -4,12 +4,13 @@
 // Columns: id, name, group, unit, phones (i = iPhone, a = Android), form, then what the form needs.
 //   sum, avg: one value a day (a total, or a level): base, spread, decimals, share of days with data
 //   clock: one time of day. take: measured when asked. now: a value at one moment. event: words. fact: said once.
+// Vitals come first here, because that is what a clinic most often asks someone to measure.
 export const GROUPS = [
+  { id: "vitals", name: "Vitals", isPrivate: false },
   { id: "sleep", name: "Sleep", isPrivate: false },
   { id: "activity", name: "Activity", isPrivate: false },
   { id: "heart", name: "Heart", isPrivate: false },
   { id: "workouts", name: "Workouts", isPrivate: false },
-  { id: "vitals", name: "Vitals", isPrivate: false },
   { id: "respiratory", name: "Respiratory", isPrivate: false },
   { id: "body", name: "Body measurements", isPrivate: false },
   { id: "mobility", name: "Mobility", isPrivate: false },
@@ -83,7 +84,7 @@ const ROWS = [
   ["electrocardiograms", "Electrocardiograms", "heart", "", "i", "event", ["ECG recording, 30 seconds"], 0, 0, 0.2],
   ["heartbeat_series", "Heartbeat series", "heart", "", "i", "event", ["Beat-to-beat series, 60 seconds"], 0, 0, 0.8],
   ["android.hrv_rmssd", "Heart rate variability (RMSSD)", "heart", "ms", "a", "avg", 34, 8, 0, 1],
-  ["workouts", "Workouts", "workouts", "", "ia", "event", ["Walking, 34 min, 2.8 km", "Cycling, 41 min, 12.6 km", "Strength training, 28 min", "Walking, 47 min, 3.9 km"], 0, 0, 0.55],
+  ["workouts", "Workouts", "workouts", "", "ia", "event", ["Walking, 34 min, 1.7 mi", "Cycling, 41 min, 7.8 mi", "Strength training, 28 min", "Walking, 47 min, 2.4 mi"], 0, 0, 0.55],
   ["scheduled_workout_plans", "Scheduled workout plans", "workouts", "", "i", "event", ["Walking plan, 30 min"], 0, 0, 0.2],
   ["android.planned_workouts", "Planned workouts", "workouts", "", "a", "event", ["Walking plan, 30 min"], 0, 0, 0.2],
   ["body_temperature", "Body temperature", "vitals", "°C", "ia", "take", 36.7, 0.2, 1, 1],
@@ -264,7 +265,15 @@ const ROWS = [
   ["water_temperature", "Water temperature", "other", "°C", "i", "now", 26.4, 0.8, 1, 0.15],
   ["underwater_depth", "Underwater depth", "other", "m", "i", "now", 1.9, 0.4, 1, 0.15],
 ];
-export const TYPES = ROWS.map(([id, name, group, unit, phones, form, base = null, spread = 0, decimals = 0, chance = 1]) => ({ id, name, group, unit, phones, form, base, spread, decimals, chance }));
+/** The registry's metric units as a clinic in the United States writes them: unit, factor, and what to add. */
+const US_UNITS = { kg: ["lb", 2.20462], km: ["mi", 0.621371], cm: ["in", 0.393701], "km/h": ["mph", 0.621371], "°C": ["°F", 1.8, 32] };
+const FIRST = ["blood_pressure", "blood_glucose"];
+const place = type => GROUPS.findIndex(group => group.id === type.group) * 10 + (FIRST.includes(type.id) ? FIRST.indexOf(type.id) : 9);
+export const TYPES = ROWS.map(([id, name, group, unit, phones, form, base = null, spread = 0, decimals = 0, chance = 1]) => {
+  const [shown, factor, add = 0] = US_UNITS[unit] ?? [unit, 1];
+  const converts = factor !== 1 && typeof base === "number";
+  return { id, name, group, unit: shown, phones, form, base: converts ? base * factor + add : base, spread: converts ? spread * factor : spread, decimals, chance };
+}).sort((a, b) => place(a) - place(b));
 const byId = new Map(TYPES.map(type => [type.id, type]));
 export const typeOf = id => byId.get(id);
 export const typesIn = groupId => TYPES.filter(type => type.group === groupId);
@@ -278,18 +287,18 @@ export const TOPICS = [
   { name: "Sleep", types: typesIn("sleep").map(type => type.id) },
   { name: "Glucose and food", types: ["blood_glucose", "weight", "dietary_energy", "dietary_carbs", "insulin_delivery"] },
   { name: "Weight and activity", types: ["steps", "active_energy", "exercise_time", "weight", "body_fat"] },
-  { name: "Everything", types: TYPES.map(type => type.id) },
 ];
 
 const inSentence = name => (/^(REM|UV|GAD|PHQ|Nike|Fitzpatrick)/.test(name) ? name : name[0].toLowerCase() + name.slice(1));
-/** "blood pressure, sleep and 3 more types", for use inside a sentence. A fully chosen group goes by its name. */
+/** "blood pressure, sleep and 3 more types", for use inside a sentence. A group goes by its name when it has all that one kind of phone keeps. */
 export function typesText(ids) {
   if (ids.length === 0) return "nothing";
   if (ids.length === TYPES.length) return "everything Health.md reads";
   const parts = []; const chosen = new Set(ids);
   for (const group of GROUPS) {
     const all = typesIn(group.id); const some = all.filter(type => chosen.has(type.id));
-    if (some.length === all.length && all.length > 1) parts.push([inSentence(group.name.split(",")[0]), all.length]);
+    const whole = ["i", "a"].some(phone => { const kept = all.filter(type => type.phones.includes(phone)); return kept.length > 1 && kept.every(type => chosen.has(type.id)); });
+    if (whole) parts.push([inSentence(group.name.split(",")[0]), some.length]);
     else parts.push(...some.map(type => [inSentence(type.name), 1]));
   }
   if (parts.length <= 3) return parts.map(([name]) => name).join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -298,7 +307,7 @@ export function typesText(ids) {
 }
 
 const hours = value => { const minutes = Math.round(value * 60); return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`; };
-/** A value the way a person writes it: 7 h 12 min, 6,412, 81.4 kg. */
+/** A value the way a person writes it: 7 h 12 min, 6,412, 179.5 lb. */
 export function valueText(type, entry) {
   if (type.form === "pressure") return `${entry.systolic}/${entry.diastolic}`;
   if (entry.text !== undefined) return entry.text;

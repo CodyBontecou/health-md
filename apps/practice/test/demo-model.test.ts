@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
 import { GROUPS, TOPICS, TYPES, typeOf, typesText, valueText } from "../demo/catalog.js";
 // @ts-expect-error The demo is plain browser JavaScript without type declarations.
-import { acknowledgeReport, answerRequest, chooseType, countEntries, coverage, createDemo, openReport, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, toCsv } from "../demo/model.js";
+import { acknowledgeReport, answerRequest, chooseType, connectNewcomer, countEntries, coverage, createDemo, daysAreOver, noteFor, openReport, patientsByNextStep, reportOf, reportsNewestFirst, reportStatus, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, summarize, toCsv } from "../demo/model.js";
 
 const now = new Date(2031, 2, 5, 14, 30);
 
@@ -83,6 +83,38 @@ describe("sales demo", () => {
   it("keeps a night's parts adding up", () => {
     const { data } = createDemo(now).reports.find((item: { patientId: string }) => item.patientId === "jules")!;
     data.sleep_total.forEach((entry: { value: number }, index: number) => expect(data.sleep_deep[index].value + data.sleep_rem[index].value + data.sleep_core[index].value).toBeCloseTo(entry.value, 5));
+  });
+
+  it("sums up numbers plainly, and never averages daily levels", () => {
+    const pressure = [{ systolic: 120, diastolic: 80 }, { systolic: 131, diastolic: 90 }, { systolic: 140, diastolic: 70 }];
+    expect(summarize(typeOf("blood_pressure"), pressure)).toEqual({ average: { systolic: 130, diastolic: 80 }, low: { systolic: 120, diastolic: 70 }, high: { systolic: 140, diastolic: 90 } });
+    expect(summarize(typeOf("steps"), [{ value: 1000 }, { value: 2001 }])).toMatchObject({ average: { value: 1501 }, low: { value: 1000 } });
+    expect(summarize(typeOf("resting_heart_rate"), [{ value: 60 }, { value: 70 }])).toEqual({ average: null, low: { value: 60 }, high: { value: 70 } });
+    expect(summarize(typeOf("sleep_bedtime"), [{ text: "10:41 PM" }])).toBeNull();
+  });
+
+  it("puts the clinic's own next steps first, and lets a new patient join once", () => {
+    const demo = createDemo(now);
+    expect(patientsByNextStep(demo).slice(0, 2).map(({ next }: { next: { text: string } }) => next.text)).toEqual(["New report", "New report"]);
+    connectNewcomer(demo); connectNewcomer(demo);
+    expect(demo.patients).toHaveLength(7);
+    expect(patientsByNextStep(demo)[2]).toMatchObject({ who: { id: "riley" }, next: { text: "Nothing asked yet" } });
+  });
+
+  it("knows when another patient's days ran out", () => {
+    const demo = createDemo(now); const sasha = demo.requests.find((item: { patientId: string }) => item.patientId === "sasha")!;
+    expect(daysAreOver(demo, sasha)).toBe(false);
+    const request = sendRequest(demo, { patientId: "jules", types: ["steps"], days: 7, times: "morning", reason: "pre_visit", note: "" });
+    answerRequest(demo, request.id, true); skipToEnd(demo, request.id);
+    expect(daysAreOver(demo, sasha)).toBe(true);
+  });
+
+  it("suits a clinic in the United States, and only suggests the arm note for blood pressure", () => {
+    expect(TYPES.filter((type: { unit: string }) => ["kg", "km", "cm", "km/h", "°C"].includes(type.unit))).toEqual([]);
+    expect(typeOf("body_temperature").base).toBeCloseTo(98.06, 2); expect(typeOf("weight")).toMatchObject({ unit: "lb" });
+    expect(noteFor(["sleep_total"])).toBe(""); expect(noteFor(["steps", "blood_pressure"])).toContain("same arm");
+    const glucose = createDemo(now).reports[1]!.data.blood_glucose as { at: Date }[];
+    expect(new Set(glucose.map(entry => entry.at.getMinutes())).size).toBeGreaterThan(glucose.length / 2);
   });
 
   it("names a choice in plain words", () => {

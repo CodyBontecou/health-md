@@ -13,6 +13,11 @@ export const REASONS = {
   medication_follow_up: "after a medication change",
   recurring_collection: "as part of regular check-ins",
 };
+/** Someone new to the clinic, for showing how a patient joins. */
+export const NEWCOMER = { id: "riley", name: "Riley Demo", born: "April 3, 1971", ref: "EX-10470", phone: "iPhone" };
+const ARM = "Sit quietly for a few minutes first, and use the same arm each time.";
+/** The note a request starts with. Only blood pressure has one. */
+export const noteFor = types => (types.includes("blood_pressure") ? ARM : "");
 export const LENGTHS = [3, 7, 14, 30];
 export const TIMES = {
   morning_evening: { label: "every morning and evening", slots: ["Morning", "Evening"] },
@@ -93,7 +98,7 @@ export function makeEntries(type, { start, days, times, seed, pressure = {}, lev
     if (type.form === "take") {
       for (const slot of TIMES[times].slots.length ? TIMES[times].slots : ["Morning", "Evening"]) {
         const shift = next() * 2 - 1; const found = next() > 0.08;
-        if (found) entries.push({ at: at(date, slot === "Morning" ? 7 : 19, minute), timed: true, slot: TIMES[times].slots.length ? slot : null, value: value(base + (slot === "Evening" ? 0.6 : 0) * type.spread + shift * type.spread) });
+        if (found) entries.push({ at: at(date, slot === "Morning" ? 7 : 19, Math.floor(next() * 50)), timed: true, slot: TIMES[times].slots.length ? slot : null, value: value(base + (slot === "Evening" ? 0.6 : 0) * type.spread + shift * type.spread) });
       }
       continue;
     }
@@ -107,12 +112,28 @@ export function makeEntries(type, { start, days, times, seed, pressure = {}, lev
 const collect = (request, values) => Object.fromEntries(request.types.filter(id => !request.declined.includes(id) && !request.unavailable.includes(id)).map(id => [id, makeEntries(typeOf(id), { start: request.start, days: request.days, times: request.times, ...values })]));
 
 /** Types this patient's phone doesn't have at all. */
-export const unavailableOn = (phone, ids) => ids.filter(id => !typeOf(id).phones.includes(phone === "iPhone" ? "i" : "a"));
+export const isOn = (phone, id) => typeOf(id).phones.includes(phone === "iPhone" ? "i" : "a");
+export const unavailableOn = (phone, ids) => ids.filter(id => !isOn(phone, id));
 /** Types the patient measures themselves, so asking for times of day makes sense. */
 export const measured = ids => ids.filter(id => ["take", "pressure"].includes(typeOf(id).form));
 export const typesWithData = data => inOrder(Object.keys(data).filter(id => data[id].length > 0));
 export const countEntries = data => Object.values(data).reduce((sum, entries) => sum + entries.length, 0);
 export const daysWithData = entries => new Set(entries.map(entry => startOfDay(entry.at).getTime())).size;
+
+/**
+ * The plain numbers at the top of a report: average, lowest and highest. Null for types that aren't numbers.
+ * Types that already are one level a day get no average: the protocol rules out averaging daily averages.
+ */
+export function summarize(type, entries) {
+  const keys = type.form === "pressure" ? ["systolic", "diastolic"] : ["value"];
+  if (!entries.length || entries.some(entry => entry[keys[0]] === undefined)) return null;
+  const each = pick => Object.fromEntries(keys.map(key => [key, pick(entries.map(entry => entry[key]))]));
+  const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return {
+    average: type.form === "avg" ? null : each(values => round(mean(values), type.form === "pressure" ? 0 : type.group === "sleep" ? 2 : type.decimals)),
+    low: each(values => Math.min(...values)), high: each(values => Math.max(...values)),
+  };
+}
 
 /** Every requested day and time with how many readings it has. Empty when any time was fine. */
 export function coverage(request, readings) {
@@ -149,15 +170,15 @@ export function createDemo(now = new Date()) {
     if (report.acknowledgedAt) record(state, report.acknowledgedAt, YOU, "acknowledged the report", patientId);
     if (report.reviewedAt) record(state, report.reviewedAt, YOU, "marked the report as reviewed", patientId);
   };
-  const sleep = typesIn("sleep").map(type => type.id);
-  past({ patientId: "avery", types: ["blood_pressure", "resting_heart_rate", "steps"], endedDaysAgo: 1, days: 7, times: "morning_evening", reason: "pre_visit", note: "Sit quietly for a few minutes first, and use the same arm each time.",
+  const sleep = typesIn("sleep").map(type => type.id).filter(id => isOn("iPhone", id));
+  past({ patientId: "avery", types: ["blood_pressure", "resting_heart_rate", "steps"], endedDaysAgo: 1, days: 7, times: "morning_evening", reason: "pre_visit", note: ARM,
     values: { seed: 11, pressure: { systolic: 138, diastolic: 85, pulse: 71, drift: -6, missing: ["3:Evening"], manual: ["5:Morning"], extra: ["1:Morning"] }, levels: { resting_heart_rate: 66, steps: 5200 } }, received: [1, 20, 14] });
-  past({ patientId: "morgan", types: ["blood_pressure", "blood_glucose", "sleep_total", "resting_heart_rate", "steps", "weight"], endedDaysAgo: 2, days: 14, times: "morning_evening", reason: "medication_follow_up",
-    values: { seed: 23, pressure: { systolic: 149, diastolic: 93, pulse: 78, drift: -17, missing: ["2:Morning", "9:Evening"], extra: ["0:Evening", "7:Morning"] }, levels: { weight: 88.6, blood_glucose: 128, resting_heart_rate: 71 } }, received: [2, 21, 2] });
+  past({ patientId: "morgan", types: ["blood_pressure", "blood_glucose", "sleep_total", "resting_heart_rate", "steps", "weight"], endedDaysAgo: 2, days: 14, times: "morning_evening", reason: "medication_follow_up", note: ARM,
+    values: { seed: 23, pressure: { systolic: 149, diastolic: 93, pulse: 78, drift: -17, missing: ["2:Morning", "9:Evening"], extra: ["0:Evening", "7:Morning"] }, levels: { weight: 195.3, blood_glucose: 128, resting_heart_rate: 71 } }, received: [2, 21, 2] });
   past({ patientId: "jules", types: [...sleep, "mindful_minutes"], declined: ["mindful_minutes"], endedDaysAgo: 4, days: 7, times: "morning", reason: "recurring_collection",
     values: { seed: 37 }, received: [3, 8, 31], opened: [3, 9, 12] });
   past({ patientId: "rowan", types: ["blood_glucose", "weight", "dietary_energy", "dietary_carbs", "insulin_delivery"], endedDaysAgo: 8, days: 7, times: "morning_evening", reason: "medication_follow_up",
-    values: { seed: 41, levels: { blood_glucose: 141, weight: 74.2 } }, received: [8, 20, 40], opened: [7, 9, 5], acknowledged: [7, 9, 6], reviewed: [7, 9, 18] });
+    values: { seed: 41, levels: { blood_glucose: 141, weight: 163.6 } }, received: [8, 20, 40], opened: [7, 9, 5], acknowledged: [7, 9, 6], reviewed: [7, 9, 18] });
   past({ patientId: "rowan", types: ["blood_pressure"], endedDaysAgo: 43, days: 7, times: "morning_evening", reason: "pre_visit",
     values: { seed: 43, pressure: { systolic: 146, diastolic: 90, pulse: 74, missing: ["6:Evening"] } }, received: [43, 20, 11], opened: [42, 11, 30], acknowledged: [42, 11, 31], reviewed: [42, 11, 44] });
 
@@ -179,6 +200,17 @@ export const requestOf = (state, id) => state.requests.find(item => item.id === 
 export const reportOf = (state, id) => state.reports.find(item => item.id === id);
 export const reportsNewestFirst = state => [...state.reports].sort((a, b) => b.receivedAt - a.receivedAt);
 export const latestRequest = (state, patientId) => state.requests.filter(item => item.patientId === patientId).sort((a, b) => b.sentAt - a.sentAt)[0];
+/** What comes next for a patient. Rank puts the clinic's own next steps first; it says nothing about anyone's health. */
+export function nextStep(state, patientId) {
+  const request = latestRequest(state, patientId);
+  if (!request) return { rank: 1, text: "Nothing asked yet" };
+  if (request.status === "sent") {
+    const report = state.reports.find(item => item.requestId === request.id);
+    return report.openedAt ? { rank: 5, text: `Report ${reportStatus(report).toLowerCase()}`, report } : { rank: 0, text: "New report", report };
+  }
+  return { rank: request.status === "declined" ? 2 : request.status === "invited" ? 3 : 4, text: requestStatus(state, request) };
+}
+export const patientsByNextStep = state => state.patients.map(who => ({ who, next: nextStep(state, who.id) })).sort((a, b) => a.next.rank - b.next.rank);
 export const lastDay = request => addDays(request.start, request.days - 1);
 
 function record(state, when, who, what, patientId) { state.activity.push({ at: when, who, what, patientId }); }
@@ -186,11 +218,13 @@ function record(state, when, who, what, patientId) { state.activity.push({ at: w
 export function reportStatus(report) {
   return report.reviewedAt ? "Reviewed" : report.acknowledgedAt ? "Acknowledged" : report.openedAt ? "Opened" : "New";
 }
+const dayOf = (state, request) => Math.floor((startOfDay(state.now) - startOfDay(request.start)) / 86_400_000 + 0.5) + 1;
+export const daysAreOver = (state, request) => dayOf(state, request) > request.days;
 export function requestStatus(state, request) {
   if (request.status === "invited") return "Waiting for a yes";
   if (request.status === "declined") return "Said no";
   if (request.status === "sent") return "Report received";
-  const day = Math.floor((startOfDay(state.now) - startOfDay(request.start)) / 86_400_000 + 0.5) + 1;
+  const day = dayOf(state, request);
   return day > request.days ? "Ready for the patient to send" : `Day ${day} of ${request.days}`;
 }
 
@@ -209,6 +243,12 @@ export function reviewReport(state, id) {
   if (!report.reviewedAt) { report.reviewedAt = new Date(state.now); record(state, report.reviewedAt, YOU, "marked the report as reviewed", report.patientId); }
 }
 
+/** The new patient opens the clinic's one-time link and connects. */
+export function connectNewcomer(state) {
+  if (person(state, NEWCOMER.id)) return;
+  state.patients.push({ ...NEWCOMER });
+  record(state, new Date(state.now), NEWCOMER.name, "connected to the clinic", NEWCOMER.id);
+}
 export function sendRequest(state, { patientId, types, days, times, reason, note }) {
   const request = { id: `r${state.sequence += 1}`, patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start: startOfDay(state.now), days, times, reason, note: note.trim(), status: "invited", sentAt: new Date(state.now) };
   state.requests.push(request);
