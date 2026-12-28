@@ -36,7 +36,7 @@ Some records have no place in the shipped grammars. An explicit **Detailed** ove
 | Apple | sleep, activity, nutrition, mobility, reproductive_health, mindfulness, body, vitals | `apple-v12` (`schema_version: 12`, `schema_profile: apple-v12`) | `<category>.detailSamples`; for sleep, per-stage `sourceUUID`/`source`/`sourceName` on `sleepStages` |
 | Android | activity, nutrition, body (analytical profile only) | `android-analytical-v7` (`schemaVersion: 7`, `schemaProfile: android-analytical-v7`) | per-record interval arrays |
 
-- The uniform default (Detailed Time-Series / Lossless on Apple, `includeGranularData` on Android) never selects a successor, so those exports keep apple-v8 / analytical v5 bytes exactly. Heart and workout overrides also keep the shipped profile. A Sleep override selects apple-v12 only to attribute each stage to its source; sleep has no `detailSamples`.
+- The uniform default (Detailed Time-Series / Lossless on Apple, `includeGranularData` on Android) never selects a successor, so those exports keep the current apple-v13 / analytical v5 bytes exactly. Heart and workout overrides also keep the shipped profile. A Sleep override selects apple-v12 only to attribute each stage to its source; sleep has no `detailSamples`.
 - Frozen v4 never upgrades. Morning ends keeps apple-v11 / android-sleep-v6 and neither captures nor writes the successor arrays.
 - Daily notes, scoped direct notes, rollups, the Apple data dictionary, and Android Obsidian Bases keep the shipped identity because they carry no sample arrays. Apple Markdown and Bases frontmatter of a v12 day carry the v12 header.
 - Both successors are written only by the native writers. The Rust engine never renders detailed daily records (Apple refuses detail in the Rust planner; Android v7 resolves to the Kotlin writers and refuses Rust pins), so no shared-core registry, UniFFI, CLI, or direct-protocol profile changed.
@@ -108,7 +108,7 @@ When a category's summary itself requires source records, those records are stil
 
 | Format | Behavior |
 |---|---|
-| JSON | Under the shipped profiles, emits a subset of the existing optional detail arrays, per category; frozen Android v4 / analytical v5 and Apple v8 grammars are unchanged. The successor arrays appear only in apple-v12 / android-analytical-v7 records. |
+| JSON | Under the shipped profiles, emits a subset of the existing optional detail arrays, per category; frozen Android v4 / analytical v5 and current Apple grammars are unchanged. The successor arrays appear only in apple-v12 / android-analytical-v7 records. |
 | CSV | Emits a subset of the existing detail rows. Sleep sessions are not added as CSV rows: adding them would change the frozen row grammar and needs a reviewed profile. apple-v12 files add a seventh `Source` header column, filled on sleep-stage and `Detail Sample` rows with the source name (or bundle identifier); other rows leave it empty. |
 | Markdown | Existing sample tables follow their category. An explicit sleep override (Sessions or Detailed, Android) adds a session table with full local date, time, source offset, and an elapsed duration that is safe across DST. The previous global setting keeps byte-identical output. |
 | Obsidian Bases | Frontmatter only. Unchanged. |

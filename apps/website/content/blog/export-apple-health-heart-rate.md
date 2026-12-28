@@ -145,7 +145,7 @@ These instructions describe file contents and calculations, not a clinical inter
 
 The core local folder workflow requires no Health.md account and creates no Health.md server copy by default. Synced folders, recipients, spreadsheets hosted online, and model providers follow their own storage and privacy rules. Detailed files can preserve exact health timestamps and source information; inspect them before sharing.
 
-The separate opt-in, single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it, has no public signup and no automatic device sync, and is not generally available. This folder workflow does not upload to that pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 For a non-synced folder and backup checks, follow [export health data without the cloud](/blog/export-health-data-without-the-cloud/). For exact row contracts, return to [Apple Health to CSV](/apple-health-to-csv/). Android users should use the [Health Connect guide](/health-connect-export/) and its documented metric semantics rather than assume every Apple heart metric has an identical counterpart.
 

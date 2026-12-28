@@ -5,7 +5,10 @@ import com.healthmd.data.isHealthConnectRateLimit
 import com.healthmd.domain.exportengine.ExportEnginePinCodec
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
 import com.healthmd.domain.model.AndroidCaptureContext
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.unsupportedOutputPreview
+import com.healthmd.domain.model.unsupportedOutputResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
@@ -184,6 +187,7 @@ class AgentDataGatewayExportRunner private constructor(
         if (normalizedDates.isEmpty()) {
             return ExportResult(0, 0, target = ExportTarget.AGENT_DATA_GATEWAY)
         }
+        settings.unsupportedOutputResult(ExportTarget.AGENT_DATA_GATEWAY, normalizedDates)?.let { return it }
         val endpoint = AgentDataGatewayEndpoint.normalizedOrNull(settings.agentDataGatewayUrl)
             ?: return configurationFailure(normalizedDates, ExportFailureReason.INVALID_API_ENDPOINT)
         if (expectedDestinationFingerprint != null &&
@@ -353,6 +357,7 @@ class AgentDataGatewayExportRunner private constructor(
         if (previewCandidates.isEmpty()) {
             return ExportPreview(0, 0, false, emptyList())
         }
+        settings.unsupportedOutputPreview(ExportTarget.AGENT_DATA_GATEWAY, normalizedDates)?.let { return it }
         if (captureSource.isBeforeFirstUnlock()) {
             return ExportPreview(normalizedDates.size, 0, normalizedDates.size > previewCandidates.size,
                 previewCandidates.map { ExportPreviewDay(it, failureReason = ExportFailureReason.DEVICE_LOCKED) })
@@ -505,7 +510,7 @@ class AgentDataGatewayExportRunner private constructor(
         settings: ExportSettings,
         ownerDate: LocalDate,
     ): AgentDataPreparedArtifact? {
-        if (ExportFormat.JSON !in settings.selectedExportFormats) return null
+        if (ExportFormat.JSON !in settings.outputPlan.aggregateFormats) return null
         val bytes = jsonExporter.export(
             data = data,
             customization = settings.formatCustomization,

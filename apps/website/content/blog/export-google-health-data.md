@@ -105,7 +105,7 @@ Then export one checked day, open the saved file and verify the date, units and 
 
 ## Where does my data go?
 
-Takeout and the app connections run through Google's account services. The Health.md workflow reads Health Connect or Apple Health on your device and writes files to a local folder you choose; it needs no Health.md account. The optional Health.md Cloud pilot is separate, opt-in, single-owner and not generally available. This folder workflow does not upload to it.
+Takeout and the app connections run through Google's account services. The Health.md workflow reads Health Connect or Apple Health on your device and writes files to a local folder you choose; it needs no Health.md account. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## Common questions
 

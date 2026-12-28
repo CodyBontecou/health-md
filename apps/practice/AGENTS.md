@@ -6,11 +6,13 @@ Everything served after authentication, including identity and request metadata,
 
 The checked-in runtime is **synthetic only**. Use fictional aliases and generated values. Never add real names, dates of birth, MRNs, readings, credentials, tenant URLs, access tokens, screenshots, or production configuration. `PRACTICE_RUNTIME_MODE` accepts only `synthetic`; do not add a production value without an approved architecture, compliance, security, BAA, and release-gate change.
 
+The one public part is the fictional sales demo in `demo/`, hosted as static files through `demo-site/wrangler.toml`. It shows every type of health data Health.md exports, beyond the pilot's blood pressure (owner decision, 2026-12-27); that does not widen the portal's own scope. Never give it a backend, storage, analytics, forms that send, or anything from `src/`. Its one app screenshot (`demo/brand/clinician-report.webp`) is the Health.md clinician report settings on a simulator: no person, no readings. Replace it only with another simulator capture that shows none.
+
 ## Product invariants
 
 Practice v1 exchanges immutable documents. It does not provide monitoring, alerts, diagnosis, recommendations, messaging, emergency response, a clinician-response SLA, inferred acknowledgment/review, or measurement-value editing. Keep `opened`, explicit `acknowledged`, and explicit `reviewed` distinct.
 
-Do not add third-party analytics, session replay, remote fonts, public object URLs, remote clinical assets, unrestricted HTML/Markdown, PHI in URLs, wildcard CORS, or cacheable clinical responses. Client API calls are relative and same-origin. Resource selection must not add IDs to paths or query strings.
+Do not add third-party analytics, session replay, remote fonts, public object URLs, remote clinical assets, unrestricted HTML/Markdown, PHI in URLs, wildcard CORS, or cacheable clinical responses. Client API calls are relative and same-origin. Resource selection must not add IDs to paths or query strings. The sales demo in `demo/` is the one exception: its addresses name made-up patients (owner decision, 2026-12-28). Never carry that into the portal.
 
 The referenced product protocol `1.0-draft.4` and common instructions `practice-bp-common/1.0-draft.1` are unapproved drafts. Do not present them or any practice-specific clinical value as accepted.
 

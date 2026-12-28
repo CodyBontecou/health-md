@@ -66,6 +66,20 @@ class GeneratedExportBundleFactoryTest {
     }
 
     @Test
+    fun `daily notes only plans no aggregates or entries`() = runTest {
+        val settings = ExportSettings(
+            exportFormats = ExportFormat.entries.toSet(),
+            exportTarget = ExportTarget.GOOGLE_DRIVE,
+            individualTracking = com.healthmd.export.ENTRIES,
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, dailyNotesOnly = true),
+            executionSleepCaptureContext = com.healthmd.domain.model.AndroidCaptureContext(java.time.ZoneId.of("UTC"),
+                com.healthmd.domain.model.SleepDayAttribution.NIGHT_BEGINS),
+        )
+        val bundle = factory.daily("operation-1", "profile-1", "scheduled", listOf(ExportFixtures.fullDay), settings)
+        assertThat(bundle.artifacts.map { it.writeIntent }).containsExactly(GeneratedArtifactWriteIntent.DAILY_NOTE_MERGE)
+    }
+
+    @Test
     fun `all write intents preserve existing writer semantics including missing append`() {
         val baseline = "# Existing\n\nUser content".encodeToByteArray()
         val fragment = "# New\n\n## Activity\n\nSteps: 10".encodeToByteArray()

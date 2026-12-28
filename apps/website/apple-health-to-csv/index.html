@@ -325,10 +325,10 @@
           <p class="section-kicker">The file itself</p>
           <h2>What's in the CSV</h2>
           <p class="section-lede">Daily exports write <strong>one CSV file per day</strong> with the header <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Compatibility summary rows can omit the final Timestamp field; metadata, timestamped, and canonical-record rows use all six fields.</p>
-          <p id="csv-example-caption"><strong>Synthetic example (selected rows).</strong> These rows come from the production-generated Apple schema v8 reference fixture, not a person's health data. The full file includes more metrics and metadata.</p>
+          <p id="csv-example-caption"><strong>Synthetic example (selected rows).</strong> These rows come from the production-generated Apple schema v13 reference fixture, not a person's health data. The full file includes more metrics and metadata.</p>
           <pre class="csv-example" role="region" aria-labelledby="csv-example-caption" tabindex="0"><code class="language-csv">Date,Category,Metric,Value,Unit,Timestamp
 2026-03-15,Metadata,schema,healthmd.health_data,,
-2026-03-15,Metadata,schema_version,8,,
+2026-03-15,Metadata,schema_version,13,,
 2026-03-15,Raw HealthKit,Raw Capture Status,not_requested,status,
 2026-03-15,Activity,Steps,12500,count
 2026-03-15,Activity,Walking Running Distance,9500.0,meters</code></pre>
@@ -340,7 +340,7 @@
           <p class="section-kicker">Privacy</p>
           <h2>Your data stays yours</h2>
           <p class="section-lede"><strong>Folder exports are local-first by default.</strong> Health.md writes the CSV to the folder you choose without creating a Health.md server copy or requiring a Health.md account. If that folder syncs, its provider's terms apply.</p>
-          <p>The separate, optional single-owner Health.md Cloud pilot retains API exports intentionally uploaded to it. There is no public signup and no automatic device sync. This CSV folder workflow does not upload to that pilot. See the <a href="/privacy-policy.html#retention">privacy policy</a> for retention, deletion, and the pilot's unbacked storage limits.</p>
+          <p>The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload. This CSV folder workflow does not upload to it. See the <a href="/privacy-policy.html#cloud">privacy policy</a> for what it stores, where, and how to delete it.</p>
         </section>
 
         <section class="about-section" id="keep-going">

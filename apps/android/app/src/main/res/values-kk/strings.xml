@@ -273,6 +273,9 @@
         <item quantity="other">Қосулы • %1$d көрсеткіш</item>
     </plurals>
     <string name="granular_data_title">Егжей-тегжейлі уақыт қатарларын қосу</string>
+    <string name="automation_summary_access_group">Автоматтандыру рұқсаты</string>
+    <string name="automation_summary_access_title">Автоматтандыруларға денсаулық жиынтығын оқуға рұқсат беру</string>
+    <string name="automation_summary_access_description">Tasker, adb немесе Health.md қолданбасына хабар жібере алатын кез келген қолданбаға бір күннің қадамдарын, ұйқысын және жүрек соғу жиілігін оқуға мүмкіндік береді. Әдепкіде өшірулі; файлға ештеңе жазылмайды.</string>
     <string name="granular_data_description">Үйлесімділік экспорттарына жүрек соғу жиілігі мен ұйқы кезеңдері сияқты уақыт белгісі бар өлшемдерді қосады. API деректерінің толық көшірмесі үшін «Өңделмеген API снапшоты» пішімін пайдаланыңыз.</string>
     <string name="detail_overrides_title">Санат бойынша егжей-тегжей</string>
     <string name="detail_overrides_description">Жеке санаттар үшін әдепкі мәнді қайта анықтаңыз. «Қорытынды» тек күндік жиынтықтарды сақтайды; күндік қорытындылар өзгермейді.</string>

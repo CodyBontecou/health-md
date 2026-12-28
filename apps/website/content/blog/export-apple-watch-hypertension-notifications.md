@@ -76,7 +76,7 @@ A practical recipe:
 2. Export the following 7 days of blood pressure readings as CSV or JSON.
 3. Open the saved files and check them before sharing with a clinician.
 
-Files go to a folder you choose through the local folder export workflow. Health.md Cloud is a separate, opt-in, single-owner pilot that is not generally available, and folder export doesn't use it.
+Files go to a folder you choose through the local folder export workflow. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it.
 
 ## How do I export the follow-up blood pressure readings?
 

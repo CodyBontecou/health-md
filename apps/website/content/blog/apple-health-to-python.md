@@ -164,6 +164,6 @@ This report describes the exported data. It does not reconcile devices, diagnose
 
 The core folder export needs no Health.md account and creates no Health.md server copy by default. This Python example makes no network requests. Files in a synced folder, remote notebook, shared computer or backed up destination follow that provider’s storage and privacy rules; choose your working folder accordingly.
 
-The separate optional single-owner Health.md Cloud pilot retains only API exports intentionally uploaded to it. It has no public signup and no automatic device sync. This CSV and Python workflow does not upload to the pilot. See [retention and destination boundaries](/privacy-policy.html#retention).
+The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. See [retention and destination boundaries](/privacy-policy.html#retention).
 
 Start with the fictional sample, verify one known day, then run your intended date range. Return to [Apple Health to CSV](/apple-health-to-csv/) for export setup, samples and other analysis destinations.

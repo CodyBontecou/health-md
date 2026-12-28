@@ -17,6 +17,7 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.WriteMode
 import java.io.File
 import java.time.LocalDate
@@ -165,7 +166,7 @@ class GeneratedExportBundleFactory private constructor(
     ): AggregateMaterialization {
         // The aggregate planner requires a nonempty format request. Notes-only Morning
         // exports prepare their accepted Rust projection in dailyNoteArtifact instead.
-        if (settings.exportFormats.isEmpty()) return AggregateMaterialization(emptyList(),
+        if (settings.outputPlan.aggregateFormats.isEmpty()) return AggregateMaterialization(emptyList(),
             if (settings.executionSleepCaptureContext?.sleepDayAttribution ==
                 com.healthmd.domain.model.SleepDayAttribution.MORNING_ENDS) "rust" else "legacy")
         val authoritySettings = settings.copy(exportTarget = com.healthmd.domain.model.ExportTarget.DEVICE_FOLDER)
@@ -202,7 +203,7 @@ class GeneratedExportBundleFactory private constructor(
         data: HealthData,
         settings: ExportSettings,
     ): List<GeneratedExportArtifact> =
-        settings.selectedExportFormats.sortedBy(ExportFormat::ordinal).map { format ->
+        settings.outputPlan.aggregateFormats.sortedBy(ExportFormat::ordinal).map { format ->
             val text = when (format) {
                 ExportFormat.MARKDOWN -> markdownExporter.export(
                     data,
@@ -274,7 +275,7 @@ class GeneratedExportBundleFactory private constructor(
         data: HealthData,
         settings: ExportSettings,
     ): List<GeneratedExportArtifact> {
-        if (!settings.individualTracking.globalEnabled) return emptyList()
+        if (!settings.outputPlan.individualEntries) return emptyList()
         val intent = when (settings.writeMode) {
             WriteMode.OVERWRITE -> GeneratedArtifactWriteIntent.OVERWRITE
             WriteMode.APPEND -> GeneratedArtifactWriteIntent.APPEND

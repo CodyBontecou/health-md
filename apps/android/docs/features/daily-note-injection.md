@@ -67,6 +67,7 @@ Great weather, long walk at lunch.   ← your text, untouched
 
 | Problem | Likely cause | Fix |
 |---|---|---|
+| Daily notes only: a day failed with "Daily note not found, or nothing to add" | The note doesn't exist and **Create Note if Missing** is off, or the day has no data for the selected metrics. The day is not retried automatically | Turn on **Create Note if Missing** or create the note, then export again |
 | Nothing was injected | Injection disabled, or no data for selected metrics | Check the toggle and metric selection, then re-export |
 | Note not found | Folder path or filename pattern doesn't match your vault layout | Set **Daily Notes Folder** relative to the export destination and verify the pattern |
 | Frontmatter duplicated | The note has two `---` blocks or malformed YAML | Fix the note's frontmatter; merging expects one block |

@@ -250,6 +250,9 @@
     <string name="daily_note_disabled">Letiltva</string>
     <string name="section_individual_tracking">Egyedi bejegyzések követése</string>
     <string name="granular_data_title">Részletes idősorok belefoglalása</string>
+    <string name="automation_summary_access_group">Automatizálások hozzáférése</string>
+    <string name="automation_summary_access_title">Az automatizálások olvashatják az egészségügyi összegzéseket</string>
+    <string name="automation_summary_access_description">Lehetővé teszi, hogy a Tasker, az adb vagy bármely alkalmazás, amely üzenetet küldhet a Health.md-nek, beolvassa egy nap lépéseit, alvását és pulzusát. Alapértelmezés szerint ki van kapcsolva; semmi sem kerül fájlba.</string>
     <string name="granular_data_description">Időbélyeges minták, például pulzus és alvási szakaszok hozzáadása a kompatibilis exportokhoz. API-teljes másolathoz használd a Raw API Snapshot lehetőséget.</string>
     <string name="detail_overrides_title">Részletesség kategóriánként</string>
     <string name="detail_overrides_description">Az alapértelmezés felülbírálása egyes kategóriákhoz. Az Összegzés csak a napi összesítéseket tartja meg; a napi összegzések sosem változnak.</string>
