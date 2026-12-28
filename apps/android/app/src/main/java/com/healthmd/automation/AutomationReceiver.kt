@@ -29,6 +29,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
@@ -96,6 +97,7 @@ class AutomationReceiver : BroadcastReceiver() {
     @Inject lateinit var agentDataGatewayExportRunner: AgentDataGatewayExportRunner
     @Inject lateinit var entitlementRepository: EntitlementRepository
     @Inject lateinit var distributionPolicy: DistributionPolicy
+    @Inject lateinit var healthSummaryAccess: HealthSummaryAccess
     @Inject lateinit var scheduleEnabledController: ScheduleEnabledController
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -126,6 +128,7 @@ class AutomationReceiver : BroadcastReceiver() {
                         }
                     }
                     ACTION_GET_LAST_STATUS -> publishLastStatus(publishResult)
+                    ACTION_GET_HEALTH_SUMMARY -> publishHealthSummary(intent, publishResult)
                     ACTION_SET_SCHEDULE_ENABLED -> setScheduleEnabled(intent, publishResult)
                     else -> publishResult(
                         RESULT_INVALID_INPUT,
@@ -464,6 +467,11 @@ class AutomationReceiver : BroadcastReceiver() {
         )
     }
 
+    private suspend fun publishHealthSummary(intent: Intent, publishResult: AutomationResultPublisher) {
+        val r = HealthSummaryAutomation.resolve(healthRepository, intent.getStringExtra(EXTRA_DATE), LocalDate.now(), healthSummaryAccess.enabled)
+        publishResult(r.code, r.message, r.extras)
+    }
+
     private suspend fun recordHistory(
         context: Context,
         dates: List<LocalDate>,
@@ -499,7 +507,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
-                    result.successCount * settings.selectedExportFormats.size
+                    result.successCount * settings.outputPlan.estimatedFilesPerDay
                 } else {
                     0
                 },
@@ -561,6 +569,7 @@ class AutomationReceiver : BroadcastReceiver() {
         const val ACTION_EXPORT_DATE = "com.healthmd.android.action.EXPORT_DATE"
         const val ACTION_EXPORT_RANGE = "com.healthmd.android.action.EXPORT_RANGE"
         const val ACTION_GET_LAST_STATUS = "com.healthmd.android.action.GET_LAST_STATUS"
+        const val ACTION_GET_HEALTH_SUMMARY = "com.healthmd.android.action.GET_HEALTH_SUMMARY"
         const val ACTION_SET_SCHEDULE_ENABLED = "com.healthmd.android.action.SET_SCHEDULE_ENABLED"
 
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
@@ -584,6 +593,8 @@ class AutomationReceiver : BroadcastReceiver() {
     const val RESULT_SUCCESS = 1
     const val RESULT_FAILURE = 2
         const val RESULT_INVALID_INPUT = 3
+        /** Same value as Activity.RESULT_CANCELED. */
+        const val RESULT_CANCELED = 0
 
         private const val PROTOCOL_ENABLED_REQUIRED = "Missing boolean extra: ENABLED"
         private const val PROTOCOL_INVALID_DATE_RANGE = "Invalid date range"
@@ -593,7 +604,7 @@ class AutomationReceiver : BroadcastReceiver() {
         private const val PROTOCOL_UNLOCK_REQUIRED = "Unlock Health.md to run automation exports"
         private const val PROTOCOL_SCHEDULE_UNLOCK_REQUIRED = "Unlock Health.md to enable scheduled exports."
         private const val PROTOCOL_NO_EXPORT_FOLDER = "No export folder selected"
-        private const val PROTOCOL_HEALTH_PERMISSIONS_MISSING = "Health Connect permissions missing"
+        internal const val PROTOCOL_HEALTH_PERMISSIONS_MISSING = "Health Connect permissions missing"
         private const val PROTOCOL_NO_EXPORT_HISTORY = "No export history"
         private const val PROTOCOL_DRIVE_REQUIRES_FOREGROUND = "destination_requires_foreground:google_drive"
         private const val PROTOCOL_PROFILE_UNAVAILABLE = "profile_unavailable"

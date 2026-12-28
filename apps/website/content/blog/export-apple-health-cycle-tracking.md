@@ -126,7 +126,7 @@ This guide found nothing in Health.md's export code or catalog for cycle predict
 
 ## Where the files go
 
-Health.md writes exports to the folder you choose on your device, using the local folder export workflow; this workflow does not create a Health.md server copy. A separate, opt-in, single-owner Health.md Cloud pilot exists for intentionally uploaded API exports. It has no public signup, is not generally available, and is not part of the folder export. If you sync that folder with iCloud or another provider, that provider holds those copies. To use the files in notes, see [Apple Health to Obsidian](/blog/export-apple-health-data-to-obsidian/). For a printable report instead, see [export Apple Health data as a PDF](/blog/export-apple-health-data-pdf/).
+Health.md writes exports to the folder you choose on your device, using the local folder export workflow; this workflow does not create a Health.md server copy. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; this workflow doesn't upload to it. If you sync that folder with iCloud or another provider, that provider holds those copies. To use the files in notes, see [Apple Health to Obsidian](/blog/export-apple-health-data-to-obsidian/). For a printable report instead, see [export Apple Health data as a PDF](/blog/export-apple-health-data-pdf/).
 
 ## FAQ
 

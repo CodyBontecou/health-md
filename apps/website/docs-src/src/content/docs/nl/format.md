@@ -7,7 +7,7 @@ description: "Bepaal de opmaak van de uitvoer zonder te wijzigen welke gegevens 
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>Het standaardformaat. Eén bestand per dag, met optionele YAML-frontmatter en secties met een kop voor elke categorie.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Markdown met gestructureerde frontmatter die is geoptimaliseerd voor de plugin <a href="https://help.obsidian.md/Plugins/Bases">Bases</a> van Obsidian. Getallen blijven getallen en datums blijven datums.</p></div>
-<div class="option"><strong>JSON</strong><p>Eén JSON-bestand per dag. Dagelijkse Apple-samenvattingen volgens schema v8 kunnen het gezaghebbende archief <code>healthmd.healthkit_records</code> v1 bevatten als Gezondheidsgegevens zonder verlies is ingeschakeld.</p></div>
+<div class="option"><strong>JSON</strong><p>Eén JSON-bestand per dag. Dagelijkse Apple-samenvattingen volgens schema v13 kunnen het gezaghebbende archief <code>healthmd.healthkit_records</code> v1 bevatten als Gezondheidsgegevens zonder verlies is ingeschakeld.</p></div>
 <div class="option"><strong>CSV</strong><p>Eén CSV-bestand per dag met de kopregel <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Compatibiliteitsrijen met samenvattingen bevatten vijf velden en laten de tijdstempelkolom weg. Rijen met een tijdstempel en canonieke recordrijen bevatten alle zes velden.</p></div>
 </div>
 

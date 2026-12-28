@@ -88,7 +88,7 @@ Between them sit `failed_date_details` and `records`, where each record has a `d
 
 ## Where does the data go?
 
-The folder export writes files to a folder you choose, so your data stays on your own devices and whatever sync service you pick. The API Endpoint sends selected data only to the URL you enter, so use an endpoint you control and prefer HTTPS. The separate Health.md Cloud pilot is opt-in, single-owner and not generally available; neither route above uploads to it unless you choose it. See the [privacy policy](/privacy-policy.html#retention).
+The folder export writes files to a folder you choose, so your data stays on your own devices and whatever sync service you pick. The API Endpoint sends selected data only to the URL you enter, so use an endpoint you control and prefer HTTPS. The separate, opt-in Health.md Cloud beta stores only what the apps you connect to it upload; neither route above uploads to it. See the [privacy policy](/privacy-policy.html#retention).
 
 ## FAQ
 

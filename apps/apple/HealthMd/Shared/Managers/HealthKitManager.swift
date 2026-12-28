@@ -268,6 +268,13 @@ final class HealthKitManager: ObservableObject {
         if let physicalEffort = HKQuantityType.quantityType(forIdentifier: .physicalEffort) {
             types.insert(physicalEffort)
         }
+        if #available(iOS 18.0, macOS 15.0, watchOS 11.0, *) {
+            for id: HKQuantityTypeIdentifier in [.workoutEffortScore, .estimatedWorkoutEffortScore] {
+                if let type = HKQuantityType.quantityType(forIdentifier: id) {
+                    types.insert(type)
+                }
+            }
+        }
 
         // Heart
         if let restingHR = HKQuantityType.quantityType(forIdentifier: .restingHeartRate) {
@@ -4393,6 +4400,8 @@ final class HealthKitManager: ObservableObject {
                 avgCyclingCadence: workout.avgCyclingCadence,
                 avgPower: workout.avgPower,
                 maxPower: workout.maxPower,
+                effortScore: workout.effortScore,
+                estimatedEffortScore: workout.estimatedEffortScore,
                 elevationGainMeters: workout.elevationGainMeters,
                 elevationLossMeters: workout.elevationLossMeters,
                 laps: workout.laps,

@@ -5,7 +5,7 @@ Health.md exports are durable public files for Obsidian, scripts, spreadsheets, 
 - Markdown frontmatter when **Include Metadata** is on, and Obsidian Bases frontmatter:
   ```yaml
   schema: healthmd.health_data
-  schema_version: 8
+  schema_version: 13
   raw_capture_status: complete
   time_context:
     calendar_timezone: America/Los_Angeles
@@ -15,7 +15,7 @@ Health.md exports are durable public files for Obsidian, scripts, spreadsheets, 
   ```json
   {
     "schema": "healthmd.health_data",
-    "schema_version": 8,
+    "schema_version": 13,
     "raw_capture_status": "complete",
     "time_context": {
       "calendar_timezone": "America/Los_Angeles",
@@ -27,13 +27,26 @@ Health.md exports are durable public files for Obsidian, scripts, spreadsheets, 
   ```csv
   Date,Category,Metric,Value,Unit,Timestamp
   2026-07-15,Metadata,schema,healthmd.health_data,,
-  2026-07-15,Metadata,schema_version,8,,
+  2026-07-15,Metadata,schema_version,13,,
   2026-07-15,Raw HealthKit,Raw Capture Status,complete,status,
   ```
 
-## Version 8 live schema
+## Version 13 live schema
 
-`schema_version: 8` is the current Apple Health.md daily export contract. Versions 5, 6, and 7 and their signature fixtures remain historical and must not be rewritten. Android frozen v4 and Android analytical v5 are unchanged.
+`schema_version: 13` with no `schema_profile` is the current Apple Health.md daily export contract. It is the v8 grammar plus two optional workout fields, `effortScore` and `estimatedEffortScore` (see [Workout details](./workout-details.md)). A day without them differs from v8 only in its version number. Versions 5 through 8 and their signature fixtures remain historical and must not be rewritten. Android frozen v4 and Android analytical v5 are unchanged.
+
+Versions 9 through 12 are not earlier forms of this contract: 9 is reserved for the unified proposal, 10 is reserved, 11 is the Morning ends profile `apple-v11`, and 12 is the compatibility-detail profile `apple-v12`. Do not test for the current schema with `schema_version >= 9`.
+
+These surfaces stay on apple-v8 so that shipped apps, CLIs, and plugins keep reading them. They never carry the effort fields:
+
+- Daily Note Injection, including scoped captures, and Direct CLI daily notes
+- strict raw results and `healthmd extract` (`healthmd.raw_result`), through a Mac or Direct CLI
+- the source version declared by roll-ups, and historical weekly, monthly, and yearly roll-ups
+- Apple Watch API sync records, query-context provenance, and the shared Rust Apple renderer
+
+Receivers accept v13 and v8, so files and raw days from older apps stay readable. A Connected Mac that has not been updated renders files itself and keeps writing v8 without the effort fields.
+
+## Version 8 content carried forward
 
 Version 8 carries forward the complete lossless source representation and v7 summary corrections, and adds the optional typed `providers.whoop` section described below. The v7 corrections remain part of v8:
 
@@ -47,13 +60,13 @@ Clinical Health Records are captured by the iOS/iPadOS app as opt-in categories,
 
 ## Version 12 compatibility detail successor
 
-`apple-v12` (`schema_version: 12`, `schema_profile: apple-v12`) is the Night begins v8 grammar plus per-category `detailSamples` arrays. It is written only when **Detail by Category** explicitly sets Sleep, Activity, Nutrition, Mobility, Reproductive Health, Mindfulness, Body, or Vitals to Detailed; Data Detail presets and heart or workout overrides keep v8 bytes. Morning ends keeps apple-v11 without the arrays. Daily notes, rollups, and the data dictionary keep v8.
+`apple-v12` (`schema_version: 12`, `schema_profile: apple-v12`) is the Night begins v8 grammar plus per-category `detailSamples` arrays. It is written only when **Detail by Category** explicitly sets Sleep, Activity, Nutrition, Mobility, Reproductive Health, Mindfulness, Body, or Vitals to Detailed; Data Detail presets and heart or workout overrides keep the current v13 schema. Morning ends keeps apple-v11 without the arrays. Daily notes and roll-ups keep v8, and the data dictionary keeps v13. v12 is a shipped profile and does not carry the v13 workout effort fields.
 
 Each `detailSamples` entry is one HealthKit sample owned by the day containing its start: `metric`, `healthKitType`, `timestamp`, `endDate` (UTC, nanosecond RFC 3339), `value` and `unit` (summary units; percentages are fractions 0–1 labelled `%`) or `categoryValue`, and `sourceUUID`/`source`/`sourceName` when known. Entries are not a substitute for the summary: overlapping sources are not deduplicated, and a sample that starts before local midnight belongs to the previous day while the summary still counts its overlap, so a day's entries can sum to more or less than its summary value. Vitals entries cover temperature and spirometry only; existing vitals arrays are unchanged. Under v12, each `sleep.sleepStages` entry also carries `sourceUUID`, `source` and `sourceName`, so overlapping sources stay distinguishable. CSV adds one `<Label> Detail Sample` row per entry, a `schema_profile` metadata row, and a seventh `Source` header column filled on sleep-stage and detail-sample rows; Markdown adds a collapsed `Detail Samples` table per category and a `Source` column to the sleep stage timeline. The signature is `HealthMdTests/Fixtures/Export/export_schema_signature_v12.json`; `make update-export-schema-signature` refreshes both signatures. Consumers should branch on `schema_version` and `schema_profile`, and may treat v12 as v8 plus `detailSamples`, sleep-stage source fields, and the CSV `Source` column. See [per-category export detail](../../../../docs/features/per-group-export-detail.md).
 
 ## Summary, provider, and source layers
 
-A v8 daily record has three complementary layers:
+A daily record has three complementary layers:
 
 1. Existing `sleep`, `activity`, `heart`, `vitals`, `body`, `nutrition`, `mindfulness`, `mobility`, `hearing`, `workouts`, and medication summaries remain convenient for reading, charts, and roll-ups.
 2. Optional `providers.whoop` contains reviewed typed WHOOP facts under its independently versioned `healthmd.provider.whoop_daily` v1 contract. Provider values never overwrite or relabel Apple summaries.
@@ -214,11 +227,11 @@ See [Date, Time, and Units](./date-time-units.md) and [Data Dictionary and Roll-
 
 ## Range-summary contract
 
-New range summaries are not daily-v8 documents. They use the independent public identity `healthmd.rollup_summary` v9 while declaring `healthmd.health_data` v8 as their source schema and roll-up rules version 8. Requested civil bounds and the IANA calendar timezone are frozen before capture, so failed edge-day queries reduce coverage without changing the period ID or bounds. Historical weekly/monthly/yearly roll-up v8 artifacts remain valid and are not relabeled. See [Range summary and historical roll-ups](./rollup-summaries.md) and `packages/contracts/rollup-summary/v9`.
+New range summaries are not daily documents. They use the independent public identity `healthmd.rollup_summary` v9 while declaring `healthmd.health_data` v8 as their source schema and roll-up rules version 8. Requested civil bounds and the IANA calendar timezone are frozen before capture, so failed edge-day queries reduce coverage without changing the period ID or bounds. Historical weekly/monthly/yearly roll-up v8 artifacts remain valid and are not relabeled. See [Range summary and historical roll-ups](./rollup-summaries.md) and `packages/contracts/rollup-summary/v9`.
 
 ## API Endpoint envelope
 
-API Endpoint export wraps ordinary v8 daily records in `healthmd.api_export`. The daily record version is declared by `daily_record_schema_version`; each `records` item still contains its own schema/version, optional typed provider section, and archive. API v2 retains provider-native sidecars under `external_records` in addition to the typed daily provider data.
+API Endpoint export wraps ordinary v13 daily records in `healthmd.api_export`. The daily record version is declared by `daily_record_schema_version`; each `records` item still contains its own schema/version, optional typed provider section, and archive. API v2 retains provider-native sidecars under `external_records` in addition to the typed daily provider data.
 
 ## Practical limits
 
@@ -229,17 +242,17 @@ API Endpoint export wraps ordinary v8 daily records in `healthmd.api_export`. Th
 - API Endpoint exports use sequential batches bounded by 7 calendar days and an 8 MiB encoded-body target by default. A single daily record is indivisible and can exceed that target; the API envelope and daily schemas are unchanged.
 - HealthKit capture and final JSON/CSV serialization can still use substantial memory. Export smaller date ranges when working with dense records or attachments.
 
-## Migrating from v5, v6, or v7
+## Migrating from v5, v6, v7, or v8
 
-Existing v5, v6, and v7 files remain valid historical exports. Do not relabel them as v8. Re-export v6 periods when consumers need the corrected VO2 Max `latest` rule, populated extended-category CSV units, or calendar-timezone-correct roll-up date labels; v6 dictionaries described `vo2_max` as a maximum. Re-export v7 days when consumers need typed WHOOP data inside the daily record.
+Existing v5 through v8 files remain valid historical exports. Do not relabel them as v13. Re-export v8 days only when consumers need Workout Effort scores; a v13 parser can otherwise treat v8 as v13 without those two fields. Re-export v6 periods when consumers need the corrected VO2 Max `latest` rule, populated extended-category CSV units, or calendar-timezone-correct roll-up date labels; v6 dictionaries described `vo2_max` as a maximum. Re-export v7 days when consumers need typed WHOOP data inside the daily record.
 
 For a consistent archive, update Health.md and its Obsidian integration, then re-export the dates you need. Re-exporting is especially important when downstream tools need canonical source records, corrected day ownership, exact quantities, VO2 provenance and roll-ups, Stand Time/Stand Hours separation, or corrected micronutrient units.
 
 Downstream parser guidance:
 
-1. Branch on top-level `schema` and `schema_version`; accept v5, v6, v7, and v8 during migration.
+1. Branch on top-level `schema` and `schema_version`; accept v5, v6, v7, v8, and v13 during migration.
 2. Treat summary objects as convenient projections, not source-event identity.
-3. In v6 through v8, inspect `raw_capture_status` before deciding whether an archive should exist.
+3. In v6 through v8 and v13, inspect `raw_capture_status` before deciding whether an archive should exist.
 4. Parse `healthkit_record_archive.schema` and its independent `schema_version`.
 5. Treat typed metadata as tagged values; preserve unknown tags and raw enum values.
 6. Use UUID/external identity for deduplication and `ownership.owner_date` for raw day assignment.
@@ -248,7 +261,7 @@ Downstream parser guidance:
 
 ## Internal semantic-input migration boundary
 
-Apple converts already-captured provider-free `HealthData` into bounded `healthmd.semantic_input` v1 batches for deterministic Rust filtering, typed reduction, and Apple period-rollup planning. The session explicitly carries disabled frontmatter output keys and whether platform archive extensions may be retained, so previously captured data cannot bypass current output settings. This internal envelope is not `healthmd.health_data`, is never written to a destination, and does not change schema version 8. HealthKit querying/statistics, sleep day ownership, archive payloads, source/device metadata, localization, and provider capture/rendering remain native. Provider-bearing days fail closed to native authority rather than dropping typed provider data. SDK-produced daily values cross as explicit aggregate facts so the migration does not recompute HealthKit statistics from raw samples.
+Apple converts already-captured provider-free `HealthData` into bounded `healthmd.semantic_input` v1 batches for deterministic Rust filtering, typed reduction, and Apple period-rollup planning. The session explicitly carries disabled frontmatter output keys and whether platform archive extensions may be retained, so previously captured data cannot bypass current output settings. This internal envelope is not `healthmd.health_data`, is never written to a destination, and does not change the daily schema version. HealthKit querying/statistics, sleep day ownership, archive payloads, source/device metadata, localization, and provider capture/rendering remain native. Provider-bearing days fail closed to native authority rather than dropping typed provider data. SDK-produced daily values cross as explicit aggregate facts so the migration does not recompute HealthKit statistics from raw samples.
 
 ## Internal render and artifact-plan migration boundary
 
@@ -258,7 +271,7 @@ Pre-cutover Swift v7 renderer bytes remain frozen independently under `packages/
 
 ## Schema version policy and guardrail
 
-`HealthMdExportSchema.version` is the production daily schema integer. Version 8 is current; versions 1 through 7 are historical. The committed v5, v6, and v7 signatures remain preserved byte-for-byte; v8 has its own versioned fixture.
+`HealthMdExportSchema.version` is the production daily schema integer. Version 13 is current; versions 1 through 8 are historical. The committed v5 through v8 signatures remain preserved byte-for-byte. `HealthMdExportSchema.appleV8Version` names the grammar still written by the v8 surfaces listed above, and a signature test keeps that projection equal to the shipped v8 fixture.
 
 Bump the daily schema when a public key, type, meaning, unit, aggregation, JSON structure, CSV contract, reserved frontmatter field, or downstream dictionary rule changes. Do not bump for byte-compatible internal refactors.
 
@@ -282,12 +295,12 @@ Apple v8 remains a shipped Apple profile. New common behavior should converge th
 
 1. Define the shared outcome and compare Apple and Android source semantics.
 2. Choose the change lane:
-   - **Apple production profile:** change the Apple exporter or Apple platform section, decide whether Apple public v8 advances, and follow the Apple signature workflow below.
+   - **Apple production profile:** change the Apple exporter or Apple platform section, decide whether the current Apple schema advances, and follow the Apple signature workflow below.
    - **Unified proposal/common profile:** change the language-neutral common contract, ledger, schema, and synthetic fixtures. Do **not** bump `HealthMdExportSchema.version` or regenerate an Apple signature unless a separately approved Apple production writer adopts that schema.
 3. For an Apple production schema change, bump `HealthMdExportSchema.version`.
 4. Run `make update-export-schema-signature`.
 5. Review the new versioned fixture; do not overwrite a shipped fixture.
-6. Run exporter contract tests, affected cross-platform consumer tests, and a mixed v5/v6/v7/v8 export smoke test.
+6. Run exporter contract tests, affected cross-platform consumer tests, and a mixed v5/v6/v7/v8/v13 export smoke test.
 
 RFC-0004 currently blocks production unified-v9 writers, so proposal-only v9 work remains in the second lane.
 

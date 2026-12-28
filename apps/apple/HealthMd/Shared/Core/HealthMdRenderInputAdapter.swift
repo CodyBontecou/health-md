@@ -422,6 +422,9 @@ enum HealthMdRenderInputAdapter {
         captureContext: AppleSleepCaptureContext?,
         frozenSelectedOutputKeys: [String]?
     ) throws -> [String: Any] {
+        // Historical profile documents are apple-v8/v7, never the current native schema.
+        let presentationData = captureContext?.sleepDayAttribution == .morningEnds
+            ? presentationData : presentationData?.appleV8Projection()
         guard let ownerDate = day["owner_date"] as? String,
               let values = day["values"] as? [[String: Any]]
         else { throw AdapterError.invalidSemanticResult }

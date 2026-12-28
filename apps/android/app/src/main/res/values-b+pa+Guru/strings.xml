@@ -285,6 +285,9 @@
         <item quantity="other">ਚਾਲੂ • %1$d ਮੈਟ੍ਰਿਕ</item>
     </plurals>
     <string name="granular_data_title">ਵਿਸਤ੍ਰਿਤ ਟਾਈਮ-ਸੀਰੀਜ਼ ਸ਼ਾਮਲ ਕਰੋ</string>
+    <string name="automation_summary_access_group">ਆਟੋਮੇਸ਼ਨ ਪਹੁੰਚ</string>
+    <string name="automation_summary_access_title">ਆਟੋਮੇਸ਼ਨਾਂ ਨੂੰ ਸਿਹਤ ਸਾਰ ਪੜ੍ਹਨ ਦਿਓ</string>
+    <string name="automation_summary_access_description">Tasker, adb ਜਾਂ Health.md ਨੂੰ ਸੁਨੇਹਾ ਭੇਜ ਸਕਣ ਵਾਲੀ ਕਿਸੇ ਵੀ ਐਪ ਨੂੰ ਕਿਸੇ ਦਿਨ ਦੇ ਕਦਮ, ਨੀਂਦ ਅਤੇ ਦਿਲ ਦੀ ਧੜਕਣ ਪੜ੍ਹਨ ਦਿੰਦਾ ਹੈ। ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ; ਕਿਸੇ ਫ਼ਾਈਲ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਲਿਖਿਆ ਜਾਂਦਾ।</string>
     <string name="granular_data_description">ਅਨੁਕੂਲਤਾ ਨਿਰਯਾਤਾਂ ਵਿੱਚ ਦਿਲ ਦੀ ਧੜਕਣ ਅਤੇ ਨੀਂਦ ਦੇ ਪੜਾਅ ਵਰਗੇ ਟਾਈਮਸਟੈਂਪ ਵਾਲੇ ਨਮੂਨੇ ਸ਼ਾਮਲ ਕਰੋ। API ਦੀ ਪੂਰੀ ਕਾਪੀ ਲਈ Raw API Snapshot ਵਰਤੋ।</string>
     <string name="detail_overrides_title">ਸ਼੍ਰੇਣੀ ਅਨੁਸਾਰ ਵੇਰਵਾ</string>
     <string name="detail_overrides_description">ਵੱਖ-ਵੱਖ ਸ਼੍ਰੇਣੀਆਂ ਲਈ ਡਿਫ਼ੌਲਟ ਬਦਲੋ। ਸਾਰ ਸਿਰਫ਼ ਰੋਜ਼ਾਨਾ ਕੁੱਲ ਰੱਖਦਾ ਹੈ; ਰੋਜ਼ਾਨਾ ਸਾਰ ਕਦੇ ਨਹੀਂ ਬਦਲਦੇ।</string>

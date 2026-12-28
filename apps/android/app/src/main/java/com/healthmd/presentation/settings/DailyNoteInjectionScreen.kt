@@ -46,7 +46,7 @@ fun DailyNoteInjectionScreen(
                 title = stringResource(R.string.daily_note_enable_title),
                 subtitle = stringResource(R.string.daily_note_enable_subtitle),
                 checked = settings.enabled,
-                onCheckedChange = { onSettingsChanged(settings.copy(enabled = it)) },
+                onCheckedChange = { onSettingsChanged(settings.withEnabled(it)) },
             )
 
             if (settings.enabled) {

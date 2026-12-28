@@ -86,6 +86,6 @@ Einige Daten werden plattformübergreifend bewusst **nicht als gleichwertig beha
 | Datenschutz mit lokaler Verarbeitung | ✓ standardmäßig keine Cloud-Kopie | ✓ | ✓ | △ geplant |
 | Arztbericht (ein PDF für Termine) | ✓ | — | ✓ | — |
 
-Exporte und direkte Geräteabfragen erstellen standardmäßig keine Serverkopie bei Health.md. Der separate, optionale Health.md Cloud-Pilot ist nur für einen Eigentümer vorgesehen und speichert ausschließlich API-Exporte, die bewusst hochgeladen werden. Es gibt keine öffentliche Registrierung und keine automatische Gerätesynchronisierung. Die [Datenschutzerklärung](/privacy-policy.html) beschreibt Aufbewahrung, Löschung, Speicherquote und Verlustrisiken ohne Backup.
+Exporte und direkte Geräteabfragen erstellen standardmäßig keine Serverkopie bei Health.md. Die separate, optionale Health.md Cloud (Beta) speichert nur, was die damit verbundenen Apps hochladen. Die [Datenschutzerklärung](/privacy-policy.html) beschreibt, was sie speichert, wo und wie Sie es löschen.
 
 Gesundheitsdaten können in Zielen Ihrer Wahl, in verschlüsseltem lokalem Kontext und in begrenztem privaten Übertragungszustand existieren. Jedes Ziel — Ordner, Mac, API-Endpunkt oder CLI — wird explizit konfiguriert. Profile und Zeitpläne bleiben lokal auf dem Gerät, auf dem sie erstellt wurden. Die Workflows der einzelnen Plattformen finden Sie in den [Exportprofilen](/de/docs/export-profiles/), im [Android-Leitfaden](/de/docs/android/) und im [iPhone-Export-Leitfaden](/de/docs/export/).

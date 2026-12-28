@@ -8,6 +8,19 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.6] - 2026-12-26
+
+### Added
+- On Android, an automation can now write only to your Obsidian daily note, with no extra files, by turning on Daily notes only in its Formats page.
+- With Daily notes only on, Android tells you when a day was skipped because its note was missing or there was nothing to add, and how to fix it.
+
+### Changed
+- Nearby sync between iPhone and Mac is more secure: your devices now confirm they are paired with each other before any health data is shared.
+- Nearby sync now needs a one-time pairing with the Manual IP pairing code, so update Health.md on both your iPhone and Mac and pair them if you haven't yet.
+
+### Fixed
+- Summaries covering several days now show the right average, earliest and latest bedtime when some nights start before midnight and others after.
+
 ## [4.1.5]
 
 ### Changed
