@@ -143,7 +143,7 @@
       "id": "account.clinic-signed-policy",
       "name": "Signed clinic policy",
       "classification": "planned",
-      "summary": "The clinic's policy (data types from a fixed list of six, daily send time, whether the patient may change them, refresh requests, preview locale, optional return link) is signed by the licensing key and bound to the verified grant's clinic, destination and policy version. Any content change raises the version, and consent binds the version and a digest of the content, so every patient agrees again. Phones never fall back to a patient-built profile.",
+      "summary": "The clinic's policy (its own patient server, refresh requests, optional return link) is signed by the licensing key and bound to the verified grant's clinic, destination and policy version. Any content change raises the version, and consent binds the version and a digest of the content, so every patient agrees again. What the clinic asks for is not in the policy (account.clinic-data-requests).",
       "profiles": [],
       "platforms": {
         "apple": {
@@ -166,20 +166,44 @@
       "id": "account.clinic-daily-connection",
       "name": "Clinic daily connection",
       "classification": "planned",
-      "summary": "After consent, one managed clinic export profile sends only the policy's data to the grant endpoint once a day at the policy time, read-only unless the policy lets the patient turn types off or move the time. Clinic-bound sends never fall back to personal access. The clinic sees a random handle and a derived connected / not checking in status, never patient names or check-in times.",
+      "summary": "After consent, one managed clinic export profile sends only the types the patient chose to the grant endpoint once a day at the patient's chosen time. Clinic-bound sends never fall back to personal access. The clinic sees a random handle and a derived connected / not checking in status, never patient names or check-in times.",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "planned",
-          "target": "Ship the managed clinic profile, policy-limited payloads and leave/end cleanup from the clinic-daily-connection-ios branch, qualified on a pool simulator and a TestFlight build."
+          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup from the clinic-daily-connection-ios branch, qualified on a pool simulator and a TestFlight build."
         },
         "android": {
           "state": "planned",
-          "target": "Ship the managed clinic profile, policy-limited payloads and leave/end cleanup from the clinic-daily-connection-android branch, qualified on the pool emulator and a Play internal build."
+          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup from the clinic-daily-connection-android branch, qualified on the pool emulator and a Play internal build."
         }
       },
       "evidence": [
         "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "apps/licensing/src/service.mjs",
+        "apps/licensing/clinic-web/app.js"
+      ]
+    },
+    {
+      "id": "account.clinic-data-requests",
+      "name": "Clinic data requests per patient",
+      "classification": "planned",
+      "summary": "Owner decision 2026-12-27 (revision 3): a clinic asks each patient for any of the data types in data-types.json and a daily time. The patient approves or edits the request at any point and can add any other type the app reads. Phones send only what the patient chose; a new request waits while approved types keep sending. The clinic sees which types are sent or turned off. Requests and names live on the clinic's own server when it runs one, otherwise requests stay in licensing under a random reference. The licensing service and clinic pages are implemented.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on iPhone from the clinic-patient-requests-ios branch with Argent e2e QA."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on Android from the clinic-patient-requests-android branch with Argent e2e QA."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "packages/contracts/clinic-sponsorship/v1/data-types.json",
+        "packages/contracts/clinic-sponsorship/v1/example-clinic-server.mjs",
         "apps/licensing/src/service.mjs",
         "apps/licensing/clinic-web/app.js"
       ]

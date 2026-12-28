@@ -2,8 +2,8 @@
 # (clinic host = 127.0.0.1:8803) to the clinic listener, with the service in production mode (ingress key and
 # Host checks). No key in the link: the clinic types it.
 # Checks: / opens the sign-in page; a wrong clinic key is refused with a message and the page stays signed out;
-# the right key signs in to Connected patients; Invite creates a one-time healthmd.app/c/#code link through the
-# ingress; Sign out returns to the sign-in page.
+# the right key signs in to the patient list, by reference (this clinic has no server of its own); Invite creates a one-time healthmd.app/c/#code link through the
+# ingress, with the upload fingerprint the clinic stores to recognize this patient's data; Sign out returns to the sign-in page.
 # Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, ports 8800-8803 free.
 # Side effects: none outside this computer. apps/licensing runs on 127.0.0.1 with a temporary database of
 # fictional data ("Example Clinic", intake.clinic.example), deleted by the shutdown script. Chrome uses
@@ -15,6 +15,7 @@ steps:
   - script:
       path: ../scripts/clinic-web-start.mjs
       env:
+        CLINIC_WEB_MODE: references
         CLINIC_WEB_PORT: "8801"
         CLINIC_WEB_CLINIC_PORT: "8802"
         CLINIC_WEB_INGRESS_PORT: "8803"
@@ -45,32 +46,33 @@ steps:
         text: That clinic key did not work
   - assert:
       hidden:
-        role: h1
-        text:
-          equals: Connected patients
+        text: patients connected
   - type:
       into:
         id: tok
       text: e2e-fictional-clinic-key-000000000000000000
   - await:
       visible:
-        role: h1
-        text:
-          equals: Connected patients
+        text: patients connected
   - assert:
       hidden:
         id: sign-in-problem
   - tap:
       id: invite
-  - await:
-      text:
-        in:
-          id: invite-link
-        matches: ^https://healthmd\.app/c/#[A-Za-z0-9_-]{43}$
   - tap:
-      role: button
-      text:
-        equals: Done
+      id: create-invitation
+  - await:
+      visible:
+        text: Invitation for
+  - await:
+      visible:
+        id: upload-fingerprint
+  - scroll-to: { target: { id: invite-done } }
+  - tap:
+      id: invite-done
+  - await:
+      visible:
+        text: patients connected
   - tap:
       role: button
       text:

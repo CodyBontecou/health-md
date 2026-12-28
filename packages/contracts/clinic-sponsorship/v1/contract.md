@@ -128,7 +128,7 @@ Tapping the notification foregrounds Health.md. The phone accepts only a doorbel
 holds, then exports yesterday and today through the clinic profile, re-authorizing the grant and
 sharing choice exactly like any other clinic upload. A ring never grants access, changes
 settings, or uploads without that tap. Silent background execution is not part of v1.
-Revision 2 ([daily connection](daily-connection.md#fresh-data-on-request)) changes this on
+The daily connection revisions ([daily connection](daily-connection.md#fresh-data-on-request)) change this on
 Android only: with the patient's single "Allow refresh requests" switch on, a ring sends in the
 background without a tap (owner decision 2026-12-26). iPhone keeps this v1 rule.
 
