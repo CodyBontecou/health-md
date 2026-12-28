@@ -28,7 +28,7 @@ export const reviewedBinarySha256 = Object.freeze(new Map([
   ["apps/practice/demo/brand/icon-32.png", "941befdb01fa357cb596c4d3244dd5301d105219aa0ea9776b64d55c46656c0d"],
   ["apps/practice/demo/brand/mark.png", "e9e508fa208c94b55e6ba6952f6fbdc1ffa9dad4b4ab72b732f3918d8d2dae9c"],
   ["apps/practice/demo/brand/google-play.png", "f72611e2df8e88204009fd896d05d5e8e83c77009c63943bbffa169559934849"],
-  ["apps/practice/demo/brand/share.png", "c1bd633313111ad567cbe5861474b6126adff4ec97af7e3e7c402a99d95c2345"],
+  ["apps/practice/demo/brand/share.png", "7e7be9e5599974ed7e24684a11fdcb4b88b731a773e446854e4f00ba9540677a"],
   ["apps/practice/demo/fonts/atkinson-next-ext.woff2", "1737c04f5f04aed14bca3a97e5833cc6202b248c612e72880fc2388a47cc2827"],
   ["apps/practice/demo/fonts/atkinson-next.woff2", "0a86f2809c02d36f64c82fb06bab8feb83f7148d6debfcc1d173617d8f537c5d"],
   ["docs/product/practice/fixtures/synthetic-ingest-test-v1.pdf", "53b5033914f2a451e094bc6432f5bebbfeb75aca51d914f2a6e2afb87ff5aebc"],

@@ -1,4 +1,4 @@
-# The Practice sales demo from start to finish: read the contact and privacy pages, ask a patient for readings, agree on their phone, skip ahead,
+# The Practice sales demo from start to finish: read the contact and privacy pages, ask a patient for five types of data, turn one off and agree on their phone, skip ahead,
 # send, then read and review the new report in the clinic. Ends by starting the demo over.
 # Prerequisites: Node 24+, Google Chrome at /Applications/Google Chrome.app, port 8796 free.
 # Side effects: none outside this computer. Static files on 127.0.0.1, made-up patients, nothing saved. Chrome uses its
@@ -43,31 +43,44 @@ steps:
   - await:
       visible:
         text: What the patient sees
+  - scroll-to: { target: { id: send-request } }
   - tap:
       id: send-request
   - await:
       visible:
         text: Jules gets your request
+  - scroll-to: { target: { id: share-weight } }
+  - tap:
+      id: share-weight
+  - scroll-to: { target: { id: phone-agree } }
   - tap:
       id: phone-agree
   - await:
       visible:
         text: Day 1 of 7
+  - scroll-to: { target: { id: phone-next } }
   - tap:
       id: phone-next
   - await:
       visible:
-        text: 13 readings ready to send
+        text: 4 types ready to send
+  - scroll-to: { target: { id: phone-send } }
   - tap:
       id: phone-send
   - await:
       visible:
         text: The report has arrived
+  - scroll-to: { target: { id: phone-next } }
   - tap:
       id: phone-next
   - await:
       visible:
-        text: 13 of the 14 times you asked for have a reading
+        text: Show all 4 types
+  - scroll-to: { target: { text: Turned off by the patient } }
+  - await:
+      visible:
+        text: 13 of 14 times
+  - scroll-to: { target: { id: review }, direction: up }
   - tap:
       id: review
   - await:

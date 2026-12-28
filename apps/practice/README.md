@@ -40,7 +40,7 @@ The response must report `"mode":"synthetic"`, use `Cache-Control: no-store`, an
 
 ## Sales demo
 
-`demo/` is a separate walkthrough for showing Practice to clinics: ask a patient for readings, answer on their phone, skip ahead, read the report. It runs entirely in the browser with made-up patients. It has no server, account, storage or network calls, and a refresh starts it over. It shares no code with the portal in `src/`, and isn't evidence for any qualification gate.
+`demo/` is a separate walkthrough for showing Practice to clinics: ask a patient for any of the 237 types of health data Health.md exports, answer on their phone, skip ahead, read the report. It runs entirely in the browser with made-up patients. It has no server, account, storage or network calls, and a refresh starts it over. It shares no code with the portal in `src/`, and isn't evidence for any qualification gate.
 
 ```bash
 npm run demo                                  # http://127.0.0.1:8797
@@ -56,7 +56,7 @@ npx wrangler delete --config demo-site/wrangler.toml   # takes it offline
 
 This exception covers `demo/` only. The portal still has no deployment, and `check:synthetic` rejects any code, storage, variable or secret in `demo-site/`.
 
-Keep it inside the [pilot protocol](../../docs/product/practice/v1-pilot-protocol.md): blood pressure only, every reading listed, no averages, thresholds, alerts or adherence labels. `node scripts/demo-share-image.mjs` redraws the picture shown when the link is shared. Every page says it is a demo, and the first page says the product is in development. It carries the Health.md mark, its own privacy and contact pages, and links to healthmd.app for the terms and the full privacy policy. The privacy page promises no analytics, cookies or saving: change it first if that ever changes. `check:synthetic` allows only links to healthmd.app, the two Health.md store pages, and the support address. `check:synthetic` scans `demo/` too. Browser test: `argent e2e run practice-sales-demo --platform chromium` from the repository root.
+The [pilot protocol](../../docs/product/practice/v1-pilot-protocol.md) covers blood pressure only. The demo goes beyond that on purpose (owner decision, 2026-12-27) and changes nothing in the protocol or the portal. Its other rules still apply: every entry listed, no thresholds, alerts or adherence labels. `demo/catalog.js` holds the types: names, groups and phones come from the clinic pages' `data-types.json` (built from the shared metric registry, version 3; hospital records left out), units from the registry, and the example values are made up. Update it by hand when the registry changes. Asking, turning types off and private groups follow the clinic pages' request contract. `node scripts/demo-share-image.mjs` redraws the picture shown when the link is shared. Every page says it is a demo, and the first page says the product is in development. It carries the Health.md mark, its own privacy and contact pages, and links to healthmd.app for the terms and the full privacy policy. The privacy page promises no analytics, cookies or saving: change it first if that ever changes. `check:synthetic` allows only links to healthmd.app, the two Health.md store pages, and the support address. `check:synthetic` scans `demo/` too. Browser test: `argent e2e run practice-sales-demo --platform chromium` from the repository root.
 
 ## Architecture
 
