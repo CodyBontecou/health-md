@@ -392,6 +392,12 @@ test('the clinic page makes the same key hashes as the phones', async () => {
   for (const x of fixtures.upload_keys) assert.equal(await hashes.uploadKeyHash(x.invitationCode), x.uploadKeyHash);
 });
 
+test('the clinic page never prints an empty count as a stray 0', () => {
+  // h() skips null and false children only, so an unguarded `list.length && [...]` shows "0".
+  const page = readFileSync(new URL('../clinic-web/app.js', import.meta.url), 'utf8');
+  assert.deepEqual(page.match(/\w+\.length && [[`'h(].*/g), null);
+});
+
 test('the data type list matches the shared metric registry', () => {
   const run = spawnSync(process.execPath, [new URL('../../../packages/contracts/clinic-sponsorship/v1/generate-data-types.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);

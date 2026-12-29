@@ -110,7 +110,7 @@ class ClinicRequestsTest {
             val request = chain.request()
             seen += "${request.method} ${request.url} ${request.header("Authorization")}"
             okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(code).message("x")
-                .body((if (code == 200) """{"revision":3,"types":["steps"],"sendAt":"07:00","later":1}"""
+                .body((if (code == 200) """{"request":{"revision":3,"types":["steps"],"sendAt":"07:00","later":1}}"""
                     else """{"error":"sponsorship_inactive"}""").toResponseBody()).build()
         }.build()
         withContext(Dispatchers.IO) {

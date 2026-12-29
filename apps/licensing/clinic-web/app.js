@@ -285,8 +285,8 @@ async function patientsPage() {
     names && !p.name && h('a', { href: `#/details/${p.ref}`, 'aria-label': `Add details for ${p.ref}` }, 'Add details'),
     linkButton('Remove', () => confirmRemove(p), `Remove ${who(p)}`)));
   const columns = [...first, names ? 'Data last arrived' : 'Since', 'Asks for', ''];
-  const news = [quiet.length && [mark(some(quiet)), quiet.length === 1 ? ' has gone quiet for more than 3 days.' : ' have gone quiet for more than 3 days.'],
-    expired.length && [' ', mark(some(expired)), ' never used the invitation.'], fine.length > 0 && (quiet.length || expired.length ? ' Everyone else is checking in.' : 'Everyone is checking in.'),
+  const news = [quiet.length > 0 && [mark(some(quiet)), quiet.length === 1 ? ' has gone quiet for more than 3 days.' : ' have gone quiet for more than 3 days.'],
+    expired.length > 0 && [' ', mark(some(expired)), ' never used the invitation.'], fine.length > 0 && (quiet.length || expired.length ? ' Everyone else is checking in.' : 'Everyone is checking in.'),
     !connected.length && waiting.length > 0 && ` ${plural(waiting.length, 'invitation')} waiting.`];
   return shell('patients', clinic,
     top(title(connected.length ? `${plural(connected.length, 'patient')} connected` : 'No patients connected right now'), lead(news), setupFirst, h('div', {}, invite)),

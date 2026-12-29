@@ -84,6 +84,10 @@ data class ClinicPreviewReply(
     @Serializable(with = ReadableClinicRequest::class) val request: ClinicDataRequest? = null,
 )
 
+/** `GET <api>request` on the clinic's own server. */
+@Serializable
+private data class ClinicServerRequestReply(val request: ClinicDataRequest)
+
 /**
  * [inactive] marks a definitive licensing denial (clears recovery proof); [denial] names it:
  * `invitation_used`, `invitation_unavailable`, `sponsorship_inactive` or `unauthorized`.
@@ -158,7 +162,8 @@ class ClinicLicensingClient internal constructor(
     }
 
     override suspend fun clinicRequest(api: String, key: String): ClinicDataRequest = try {
-        json.decodeFromString(send(clinicServer(api, "request", key).get().build(), CLINIC_SERVER_TIMEOUT))
+        json.decodeFromString<ClinicServerRequestReply>(
+            send(clinicServer(api, "request", key).get().build(), CLINIC_SERVER_TIMEOUT)).request
     } catch (_: IllegalArgumentException) { throw ClinicLicensingException(false) }
 
     override suspend fun report(selection: ClinicSelectionReport, api: String, key: String) {
