@@ -16,6 +16,10 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 ### Changed
 - The Mac app now blocks websites open in your browser from reaching its local connection, helping keep your health data private.
 
+### Fixed
+- On iPhone and iPad, a scheduled export that iOS pauses midway now finishes or retries the next time Health.md wakes, and a reminder tells you if it couldn’t finish.
+- On iPhone and iPad, coming back to Health.md now always retries scheduled exports that didn’t finish and catches up on missed ones. Before, this could be skipped unless the app started fresh.
+
 ## [4.1.6] - 2026-12-26
 
 ### Added
@@ -27,8 +31,6 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 - Nearby sync now needs a one-time pairing with the Manual IP pairing code, so update Health.md on both your iPhone and Mac and pair them if you haven't yet.
 
 ### Fixed
-- On iPhone and iPad, a scheduled export that iOS pauses midway now finishes or retries the next time Health.md wakes, and a reminder tells you if it couldn’t finish.
-- On iPhone and iPad, coming back to Health.md now always retries scheduled exports that didn’t finish and catches up on missed ones. Before, this could be skipped unless the app started fresh.
 - Summaries covering several days now show the right average, earliest and latest bedtime when some nights start before midnight and others after.
 
 ## [4.1.5]
