@@ -398,6 +398,16 @@ test('the clinic page never prints an empty count as a stray 0', () => {
   assert.deepEqual(page.match(/\w+\.length && [[`'h(].*/g), null);
 });
 
+test('the clinic page shows the UTC day a connection ended, not the local day before', () => {
+  const page = readFileSync(new URL('../clinic-web/app.js', import.meta.url), 'utf8');
+  const format = /\$\{(\w+)\(p\.ended\)\}/.exec(page)[1], zone = process.env.TZ;
+  const source = page.match(/^const (?:utcDay|day)(?:Format)? = .*$/gm).join('\n');
+  try {
+    process.env.TZ = 'America/Sao_Paulo';
+    assert.match(new Function(`${source}; return ${format};`)()(Date.UTC(2026, 11, 29)), /29/);
+  } finally { if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone; }
+});
+
 test('the data type list matches the shared metric registry', () => {
   const run = spawnSync(process.execPath, [new URL('../../../packages/contracts/clinic-sponsorship/v1/generate-data-types.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
