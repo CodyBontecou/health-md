@@ -27,10 +27,8 @@ steps:
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=uitest-expired-000000000000000000000", bundleId: com.codybontecou.obsidianhealth }
   - await: { visible: { id: clinic.join.expired, text: This invitation has expired }, timeout: 10000 }
-  - tap: { id: clinic.join.done }
-  - await: { hidden: { id: clinic.join }, timeout: 8000 }
 
-  - echo: An invitation accepted on another phone. Expect "This invitation was already used"
+  - echo: Another link opens over the expired one (the clinic sent a new link). Expect the new invitation's answer, "This invitation was already used"
   - tool: open-url
     args: { url: "healthmd://clinic/join?code=uitest-used-000000000000000000000000", bundleId: com.codybontecou.obsidianhealth }
   - await: { visible: { id: clinic.join.used, text: This invitation was already used }, timeout: 10000 }
