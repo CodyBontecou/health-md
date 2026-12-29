@@ -25,12 +25,13 @@ TAG_RE = re.compile(
 )
 PUBLISHED = (
     "healthmd-protocol",
+    "healthmd-core",
     "healthmd-operations",
     "healthmd-client",
     "healthmd-mcp",
     "healthmd-cli",
 )
-NON_PUBLISHED = ("healthmd-core", "healthmd-core-uniffi", "xtask")
+NON_PUBLISHED = ("healthmd-core-uniffi", "xtask")
 ALL_PACKAGES = set(PUBLISHED + NON_PUBLISHED)
 MOBILE_QUALIFICATION_LABELS = (
     "iPhone status/raw/extract/generated files/resume/cancel",
@@ -243,6 +244,7 @@ def main() -> int:
         name: version
         for name in (
             "healthmd-protocol",
+            "healthmd-core",
             "healthmd-operations",
             "healthmd-client",
             "healthmd-mcp",
