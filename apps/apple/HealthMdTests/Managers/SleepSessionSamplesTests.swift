@@ -96,6 +96,27 @@ final class SleepSessionSamplesTests: XCTestCase {
     }
 
     @MainActor
+    func testExportingAgainAfterMoreDataSyncsFillsInTheMissingSamples() async throws {
+        let store = FakeHealthStore()
+        HealthKitFixtures.populateFullSleep(store)
+        let calendar = Calendar.current
+        let date = HealthKitFixtures.referenceDate
+        let nextDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))!
+        let midnightSide = calendar.date(bySettingHour: 1, minute: 0, second: 0, of: nextDay)!
+        let wake = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: nextDay)!
+        let sut = manager(store)
+        store.quantitySampleResults[HKQuantityTypeIdentifier.heartRate.rawValue] = [sample(51, midnightSide)]
+        let first = try await sut.fetchHealthData(for: date, detailPolicy: .detailedTimeSeries)
+        XCTAssertEqual(first.sleep.sessionSamples?.heartRateSamples.map(\.value), [51])
+
+        store.quantitySampleResults[HKQuantityTypeIdentifier.heartRate.rawValue]?.append(sample(63, wake))
+        let second = try await sut.fetchHealthData(for: date, detailPolicy: .detailedTimeSeries)
+        XCTAssertEqual(second.sleep.sessionSamples?.heartRateSamples.map(\.value), [51, 63])
+        XCTAssertEqual(second.sleep.sessionSamples?.heartRateSamples.last?.timestamp, second.sleep.sessionEnd,
+                       "the reading at wake time is included")
+    }
+
+    @MainActor
     func testDaylightSavingSessionUsesRealInstants() async throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
