@@ -1,6 +1,7 @@
 # Daily connection (clinic sponsorship v1, revision 3)
 
-Status: draft for owner review. Unpublished; nothing here is deployed. It extends
+Status: the licensing service and clinic pages are live since 2026-12-29. The phone side is merged but
+switched off in store builds (`CLINIC_ACCESS_ENABLED`), so only test builds can join a clinic yet. It extends
 [the v1 contract](contract.md) without changing the grant format, the export policy or any
 health-data wire format. The v1 contract still applies wherever this page is silent.
 
