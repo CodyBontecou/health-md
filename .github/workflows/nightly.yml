@@ -6,6 +6,7 @@
 # The retained lane scripts (scripts/ci/{android,apple,web,rust}.sh) are the same ones
 # the isobot runner and `make` targets use. A failed or cancelled scheduled run opens
 # (or comments on) one open issue labeled `ci-nightly`; the next green run closes it.
+# codeql-retry.yml re-runs a run whose only failures were jobs GitHub found no hosted runner for.
 
 name: Nightly
 
