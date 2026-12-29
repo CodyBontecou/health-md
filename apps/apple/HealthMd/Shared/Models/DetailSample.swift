@@ -260,6 +260,10 @@ nonisolated extension HealthData {
             && timeContext.sleepDayAttribution != .morningEnds
     }
 
+    /// `sleep.sessionSamples` is apple-v14 grammar; apple-v8, apple-v11 (Morning ends) and
+    /// apple-v12 never carry it.
+    var exportsSleepSessionSamples: Bool { exportsWorkoutEffortScores }
+
     /// Version for the unprofiled Night begins daily document (apple-v11/v12 stamp their own).
     var dailySchemaVersion: Int {
         usesAppleV8Projection ? HealthMdExportSchema.appleV8Version : HealthMdExportSchema.version

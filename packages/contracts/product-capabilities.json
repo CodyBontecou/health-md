@@ -47,6 +47,16 @@
       "comparison": "byte_for_byte"
     },
     {
+      "id": "apple-v14",
+      "name": "Apple v14",
+      "platform": "apple",
+      "contract_id": "healthmd.health_data.apple_sleep_session",
+      "public_schema": "healthmd.health_data",
+      "public_schema_version": 14,
+      "compatibility": "additive",
+      "comparison": "byte_for_byte"
+    },
+    {
       "id": "apple-v12",
       "name": "Apple v12 compatibility detail",
       "platform": "apple",
@@ -711,6 +721,28 @@
       },
       "evidence": [
         "apps/android/docs/export-contract/platform-native-export-boundaries.md"
+      ]
+    },
+    {
+      "id": "sleep.session-physiology",
+      "name": "Overnight readings with the sleep session's day",
+      "classification": "planned",
+      "summary": "With Detailed Time-Series, the day that owns a sleep session also carries a labelled copy of the raw heart rate, HRV, respiratory rate and blood oxygen readings recorded from the session's start to its end, including after midnight, so one morning export is self-contained (sleep.sessionSamples in JSON, Sleep Session rows in CSV, Overnight tables in Markdown). Calendar-day sample arrays and daily aggregates are unchanged; Morning ends (apple-v11), apple-v12 and apple-v8 keep their shipped profiles. HealthKit HRV SDNN keeps its own identity.",
+      "profiles": [
+        "apple-v14"
+      ],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "planned",
+          "target": "Add the same labelled overnight section to the Android analytical daily export from Health Connect heart rate, respiratory rate and oxygen saturation records between the sleep session's start and end; Health Connect RMSSD stays a distinct HRV identity."
+        }
+      },
+      "evidence": [
+        "apps/apple/docs/features/time-series-data.md",
+        "apps/apple/HealthMdTests/Managers/SleepSessionSamplesTests.swift"
       ]
     },
     {

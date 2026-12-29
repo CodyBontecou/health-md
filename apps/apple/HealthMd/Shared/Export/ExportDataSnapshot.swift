@@ -328,7 +328,7 @@ extension HealthData {
                 bedtime: sleep.sessionStart,
                 wakeTime: sleep.sessionEnd,
                 stages: sleep.stages,
-                sessionSamples: sleep.sessionSamples,
+                sessionSamples: exportsSleepSessionSamples ? sleep.sessionSamples : nil,
                 sourceSessionBounds: sleep.sourceSessionBounds
             ),
             activity: .init(

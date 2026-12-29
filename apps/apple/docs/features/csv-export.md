@@ -9,7 +9,7 @@
 
 ## What it does
 
-CSV export writes one spreadsheet-friendly `.csv` file per date. Schema v13 uses a six-name header, adds canonical JSON rows when **Lossless Health Records** is on, and retains typed WHOOP scalars/records under provider-prefixed categories when present. For compatibility, many aggregate rows serialize five fields by omitting the trailing empty `Timestamp`; metadata, canonical, diagnostic, and timestamped rows commonly serialize all six. Consumers must accept both row widths.
+CSV export writes one spreadsheet-friendly `.csv` file per date. Schema v14 uses a six-name header, adds canonical JSON rows when **Lossless Health Records** is on, and retains typed WHOOP scalars/records under provider-prefixed categories when present. For compatibility, many aggregate rows serialize five fields by omitting the trailing empty `Timestamp`; metadata, canonical, diagnostic, and timestamped rows commonly serialize all six. Consumers must accept both row widths.
 
 With Lossless Health Records enabled, CSV preserves each captured canonical source object as JSON in the `Value` cell rather than flattening it into a fragile set of columns. Capture completeness still depends on selection, authorization and supported APIs. Use it in Numbers, Excel, Google Sheets, DuckDB, or scripts that support RFC 4180 CSV. Use JSON when nested object traversal is more convenient.
 

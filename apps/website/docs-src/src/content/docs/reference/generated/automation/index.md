@@ -20,8 +20,8 @@ This group contains 35 deterministic artifacts. Checksums are SHA-256 hashes of 
 | `agent-query-request.json` | 308 | `2adc1ab2cfcc89df538e5143276caca5c1c385ab4b8db2f46b84411a268fe9a4` | — | [Download](/docs/reference/generated/automation/agent-query-request.json) |
 | `agent-query-response-partial.json` | 1518 | `6aff9cd121b035405c2c2d72a00c03507b47659dae4ce58be38d03f1d3446d00` | — | [Download](/docs/reference/generated/automation/agent-query-response-partial.json) |
 | `agent-query-response.json` | 1487 | `77e005fc07e7d6889613c1ba04e4b1a3af6e13612fad59eef3a16ab06ba3612d` | — | [Download](/docs/reference/generated/automation/agent-query-response.json) |
-| `api-export-v1.json` | 2214 | `563afa2420c54ca99864557949a0a1a1ba026e79b9213a6774b94d9198103977` | — | [Download](/docs/reference/generated/automation/api-export-v1.json) |
-| `api-export-v2-provider-sidecar.json` | 7621 | `c9d1c0e410a1ea5cb9ad704f59018e6452dd337ac34f2f11251e5287d904816b` | — | [Download](/docs/reference/generated/automation/api-export-v2-provider-sidecar.json) |
+| `api-export-v1.json` | 2214 | `f684ec8febdeeb6b9b5d669f13ff378ade3850a32bf77a75bf6930bd6ca0df04` | — | [Download](/docs/reference/generated/automation/api-export-v1.json) |
+| `api-export-v2-provider-sidecar.json` | 7621 | `7a3ba3ecd2266e60e0f67820b828f9e3ca82dab4f4478d82af278939909e9905` | — | [Download](/docs/reference/generated/automation/api-export-v2-provider-sidecar.json) |
 | `apple-context-receipt.json` | 1020 | `2bbe5bf1573415fa32e607352ea794be7d95dbc0d49978a3f4447efc3aa715cd` | — | [Download](/docs/reference/generated/automation/apple-context-receipt.json) |
 | `apple-context-refresh.json` | 879 | `1094c312f5f3be5f4d375d30bd9586dbf9dafc18ee6894dd8025c3385a38ecf1` | — | [Download](/docs/reference/generated/automation/apple-context-refresh.json) |
 | `apple-context-status.json` | 878 | `00919374ffc97ebd98972810eb0605238409723829fa1a3905dddea4c2b933af` | — | [Download](/docs/reference/generated/automation/apple-context-status.json) |
@@ -40,7 +40,7 @@ This group contains 35 deterministic artifacts. Checksums are SHA-256 hashes of 
 | `mac-export-job.json` | 44621 | `3ead9635e7edc99c03186c74d2615aea4393272689e89d693ee5f61937de7d4e` | — | [Download](/docs/reference/generated/automation/mac-export-job.json) |
 | `mac-export-result-partial.json` | 1034 | `f9c8630140c1d961e93a40cc887133da30c1c757a0dd651f81b932f9ae05c201` | — | [Download](/docs/reference/generated/automation/mac-export-result-partial.json) |
 | `mac-export-result-success.json` | 585 | `b9a72e7f9eb09520595467270d1954d373491d1620ee738da2043361a56ab03b` | — | [Download](/docs/reference/generated/automation/mac-export-result-success.json) |
-| `manifest.json` | 6337 | `048eae216ed655b0881cbc29f11504f8b3dda8b882a2bf1c05347110c0c3fcdb` | — | [Download](/docs/reference/generated/automation/manifest.json) |
+| `manifest.json` | 6337 | `293ce24bca27bac5dbd3735bda04b9da0706e4e79c754ebd86eb1441155a7e45` | — | [Download](/docs/reference/generated/automation/manifest.json) |
 | `message-fields.md` | 134641 | `73de6e440d09b74496414a5d3dab43707f3b82e330d8fdeed113f11324017d0a` | [Open page](/docs/reference/generated/automation/message-fields/) | [Download](/docs/reference/generated/automation/message-fields.md) |
 | `peer-capabilities.json` | 1809 | `f9d50aa621b4e83322035e400b68743187693d80191e7cd84b21989db30202dc` | — | [Download](/docs/reference/generated/automation/peer-capabilities.json) |
 | `raw-result-complete.json` | 3240 | `d82df3876394ac05761c2fdc44db41b6b4021ebc8b4becba20bf51793c25f6c6` | — | [Download](/docs/reference/generated/automation/raw-result-complete.json) |

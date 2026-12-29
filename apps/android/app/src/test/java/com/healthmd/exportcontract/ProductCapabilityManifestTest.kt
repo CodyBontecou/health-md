@@ -25,7 +25,7 @@ class ProductCapabilityManifestTest {
         val profiles = inventory.getValue("output_profiles").jsonArray
             .map { it.jsonObject.getValue("id").jsonPrimitive.content }
             .toSet()
-        assertEquals(setOf("apple-v8", "apple-v13", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"), profiles)
+        assertEquals(setOf("apple-v8", "apple-v13", "apple-v14", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"), profiles)
 
         val capabilities = inventory.getValue("capabilities").jsonArray.map { it.jsonObject }
         val states = capabilities.associate { capability ->
@@ -40,6 +40,7 @@ class ProductCapabilityManifestTest {
         assertEquals(appleCapabilities + setOf("source.private-platform-database", "apple.ads-purchase-attribution"), idsWithState(states, "unavailable"))
         assertEquals(
             setOf(
+                "sleep.session-physiology",
                 "account.clinic-sync-requests",
                 "account.clinic-invitation-links",
                 "account.clinic-signed-policy",
@@ -234,6 +235,7 @@ class ProductCapabilityManifestTest {
         )
 
         val allCapabilities = sharedCapabilities + appleCapabilities + androidCapabilities + setOf(
+            "sleep.session-physiology",
             "account.clinic-sync-requests",
             "account.clinic-invitation-links",
             "account.clinic-signed-policy",

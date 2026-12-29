@@ -13,9 +13,10 @@ import Foundation
 
 nonisolated enum HealthMdExportSchema {
     static let identifier = "healthmd.health_data"
-    /// apple-v13: apple-v8 plus optional per-workout Workout Effort fields. Versions 9-12 are
-    /// reserved or belong to separately versioned profiles.
-    static let version = 13
+    /// apple-v14: apple-v13 (apple-v8 plus optional per-workout Workout Effort fields) plus the
+    /// optional `sleep.sessionSamples` overnight readings. Versions 9-12 are reserved or belong
+    /// to separately versioned profiles.
+    static let version = 14
     /// The shipped apple-v8 grammar. Daily and scoped notes, raw CLI results, calendar roll-ups,
     /// query-context provenance and the Rust Apple renderer stay on it, and v8 files stay readable.
     static let appleV8Version = 8
@@ -34,7 +35,9 @@ nonisolated enum AppleDetailExpansionSchema {
     /// current version or apple-v8 from older apps (no profile), or apple-v12. Every other
     /// version, including apple-v11, is rejected here.
     static func isAcceptedNightBeginsDailyIdentity(schemaVersion: Int?, schemaProfile: String?) -> Bool {
-        if schemaVersion == HealthMdExportSchema.version || schemaVersion == HealthMdExportSchema.appleV8Version {
+        // v13 is the same grammar without `sleep.sessionSamples`, so iPhones that have not updated stay readable.
+        if schemaVersion == HealthMdExportSchema.version || schemaVersion == HealthMdExportSchema.version - 1
+            || schemaVersion == HealthMdExportSchema.appleV8Version {
             return schemaProfile == nil
         }
         return schemaVersion == Self.version && schemaProfile == Self.profile

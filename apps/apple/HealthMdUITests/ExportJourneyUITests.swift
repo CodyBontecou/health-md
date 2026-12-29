@@ -368,7 +368,7 @@ final class ExportJourneyUITests: XCTestCase {
 
         let renderedExport = fileContent.label
         XCTAssertTrue(
-            renderedExport.split(separator: "\n").contains { $0 == "schema_version: 13" },
+            renderedExport.split(separator: "\n").contains { $0 == "schema_version: 14" },
             "Preview should render the current export schema version"
         )
         XCTAssertTrue(renderedExport.contains("units:"), "Preview should render self-describing frontmatter units")

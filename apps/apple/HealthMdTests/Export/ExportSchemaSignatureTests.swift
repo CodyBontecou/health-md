@@ -46,6 +46,24 @@ private enum ExportSchemaSignatureFixtures {
         return data
     }
 
+    /// A day whose sleep session carries overnight readings in every series (apple-v14).
+    static var sleepSessionDay: HealthData {
+        let start = ExportFixtures.referenceDate
+        var data = HealthData(
+            date: start,
+            timeContext: ExportTimeContext(calendarTimeZoneIdentifier: "America/Puerto_Rico")
+        )
+        let at = start.addingTimeInterval(3_600)
+        data.sleep = SleepData(
+            totalDuration: 3_600, sessionStart: start, sessionEnd: start.addingTimeInterval(7_200),
+            sessionSamples: SleepSessionSamples(
+                heartRateSamples: [TimeSample(timestamp: at, value: 52)],
+                hrvSamples: [TimeSample(timestamp: at, value: 44)],
+                respiratoryRateSamples: [TimeSample(timestamp: at, value: 14)],
+                bloodOxygenSamples: [TimeSample(timestamp: at, value: 0.96)]))
+        return data
+    }
+
     /// One workout with every optional scalar, including the apple-v13 effort fields.
     static var workoutDay: HealthData {
         let start = ExportFixtures.referenceDate
@@ -84,7 +102,7 @@ private enum ExportSchemaSignatureFixtures {
 final class ExportSchemaSignatureTests: XCTestCase {
     func testSchemaMetadataConstantsRemainStableForCurrentProductionRollout() {
         XCTAssertEqual(HealthMdExportSchema.identifier, "healthmd.health_data")
-        XCTAssertEqual(HealthMdExportSchema.version, 13)
+        XCTAssertEqual(HealthMdExportSchema.version, 14)
         XCTAssertEqual(HealthMdExportSchema.appleV8Version, 8)
         XCTAssertEqual(HealthMdExportSchema.dataDictionaryFilename, "_healthmd_data_dictionary.json")
         XCTAssertEqual(HealthRollupExportSchema.identifier, "healthmd.rollup_summary")
@@ -168,6 +186,31 @@ final class ExportSchemaSignatureTests: XCTestCase {
     func testAppleV8ProjectionStillMatchesItsShippedFixture() throws {
         let fixture = try XCTUnwrap(Self.readSnapshotIfPresent(at: Self.fixtureURL(for: 8)))
         XCTAssertEqual(try ExportSchemaSignaturePayload.appleV8Projection(), fixture.payload)
+    }
+
+    @MainActor
+    func testSleepSessionSamplesExistOnlyInTheCurrentDailySchema() throws {
+        let config = ExportSchemaSignatureFixtures.metricCustomization
+        let day = ExportSchemaSignatureFixtures.sleepSessionDay
+        let payload = try ExportSchemaSignaturePayload.current()
+        XCTAssertTrue(payload.jsonSleepSessionShapePaths?.contains("$.sleep.sessionSamples.heartRateSamples[].value:number") == true)
+        XCTAssertTrue(payload.jsonSleepSessionShapePaths?.contains("$.sleep.sessionSamples.hrvSamples[].timestamp:string") == true)
+        XCTAssertTrue(try day.toJSONThrowing(customization: config).contains("\"schema_version\" : 14"))
+
+        var v12 = day
+        v12.compatibilityDetailProfile = .appleV12
+        var morningEnds = HealthData(
+            date: day.date,
+            timeContext: ExportTimeContext(
+                calendarTimeZoneIdentifier: "America/Puerto_Rico", sleepDayAttribution: .morningEnds))
+        morningEnds.sleep = day.sleep
+        XCTAssertFalse(morningEnds.toCSV(customization: config).contains("Sleep Session"))
+        XCTAssertFalse(morningEnds.toMarkdown(customization: config).contains("Overnight"))
+        for older in [day.appleV8Projection(), v12] {
+            XCTAssertFalse(try older.toJSONThrowing(customization: config).contains("sessionSamples"))
+            XCTAssertFalse(older.toCSV(customization: config).contains("Sleep Session"))
+            XCTAssertFalse(older.toMarkdown(customization: config).contains("Overnight"))
+        }
     }
 
     @MainActor
@@ -324,6 +367,10 @@ private struct ExportSchemaSignaturePayload: Codable, Equatable {
     var markdownWorkoutDetailLabels: [String]?
     var jsonWorkoutShapePaths: [String]?
     var csvWorkoutRowContracts: [CSVRowContract]?
+    /// Overnight sleep-session samples start at apple-v14; older fixtures omit these keys.
+    var markdownSleepSessionHeadings: [String]?
+    var jsonSleepSessionShapePaths: [String]?
+    var csvSleepSessionRowContracts: [CSVRowContract]?
 
     @MainActor
     static func current() throws -> ExportSchemaSignaturePayload {
@@ -338,6 +385,12 @@ private struct ExportSchemaSignaturePayload: Codable, Equatable {
             }
         payload.jsonWorkoutShapePaths = try jsonShapePaths(day.toJSON(customization: metric))
         payload.csvWorkoutRowContracts = csvRowContracts(day.toCSV(customization: metric))
+        let sleepDay = ExportSchemaSignatureFixtures.sleepSessionDay
+        payload.markdownSleepSessionHeadings = sleepDay.toMarkdown(customization: metric)
+            .components(separatedBy: "\n").filter { $0.hasPrefix("<summary>Overnight") }
+            .map { $0.replacingOccurrences(of: #"\(\d+ readings\)"#, with: "(n readings)", options: .regularExpression) }
+        payload.jsonSleepSessionShapePaths = try jsonShapePaths(sleepDay.toJSON(customization: metric))
+        payload.csvSleepSessionRowContracts = csvRowContracts(sleepDay.toCSV(customization: metric))
         return payload
     }
 

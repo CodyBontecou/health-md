@@ -54,7 +54,7 @@ Transport choice does not change daily JSON/CSV/Markdown/Bases semantics.
 
 ## Provider sidecars
 
-Enabled third-party integrations can add provider-specific external records to an API envelope or file job. Apple v13 embeds reviewed typed provider sections while retaining provider-native sidecars under their own schema/version. Neither layer mutates `healthmd.healthkit_records` v1.
+Enabled third-party integrations can add provider-specific external records to an API envelope or file job. Apple v14 embeds reviewed typed provider sections while retaining provider-native sidecars under their own schema/version. Neither layer mutates `healthmd.healthkit_records` v1.
 
 Consumers should branch on provider identity/schema and retain unknown provider records separately from Apple Health source records.
 

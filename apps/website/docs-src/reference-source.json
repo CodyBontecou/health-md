@@ -1,13 +1,13 @@
 {
   "format": "healthmd.reference-source",
   "format_version": 1,
-  "app_repository_url": "https://github.com/CodyBontecou/health-md.git",
+  "app_repository_url": "https://github.com/codybontecou/health-md.git",
   "source_app_commit": null,
   "source_revision_strategy": "content-addressed docs/reference tree; commit omitted to avoid same-commit self-reference",
-  "docs_reference_git_tree": "4a51ee847ef258dd30d77e74eeb2310e632e9b55",
+  "docs_reference_git_tree": "839e644b6aee8f3db21c4ec1299a355c3b894a18",
   "aggregate": {
     "algorithm": "SHA-256",
-    "digest": "2567d66fba4ee746d355003af706f593a18f4f7faaf756ab311d90de5701ea9e",
+    "digest": "c0f16eb4bfaf168892343c20ead0e1af819cb9f1a10eda1156e69fa33c601d3f",
     "canonicalization": "For each source file sorted by path: UTF-8 path, NUL, decimal byte count, NUL, lowercase SHA-256, LF."
   },
   "schemas": [
@@ -34,7 +34,7 @@
       "identifier": "healthmd.health_data",
       "versions": [
         8,
-        13
+        14
       ]
     },
     {
@@ -97,7 +97,7 @@
     {
       "path": "api-and-cli.md",
       "bytes": 29279,
-      "sha256": "4d8118e4955d8fd9f776626bcad27eee8203e2b9cbb659fff7aa53c307758f45",
+      "sha256": "54f8592fc90aaf81d59b7e8cc9fe7843c3546090713b86ba1c3a697c370cea45",
       "classification": "handwritten-markdown",
       "routes": {
         "rendered": "/docs/reference/api-and-cli/",
@@ -127,7 +127,7 @@
     {
       "path": "daily-records.md",
       "bytes": 9474,
-      "sha256": "d3a5ba3dee1a9166faa98e32f7d15c5993e963a2f31beeeacb4bd99951acf6c4",
+      "sha256": "50eff2c002a514b0cd6f39139e2a9bdef2bf1e8501d950d39abf400b1497015d",
       "classification": "handwritten-markdown",
       "routes": {
         "rendered": "/docs/reference/daily-records/",
@@ -157,7 +157,7 @@
     {
       "path": "export-formats.md",
       "bytes": 7858,
-      "sha256": "1255ca43b93903eb44387061a6541dac7f5646cc7f79aab57dec85053afe3c8b",
+      "sha256": "016eeb61a415921137d16a84d37dc287c36e015bc54835329d98320ff01ed853",
       "classification": "handwritten-markdown",
       "routes": {
         "rendered": "/docs/reference/export-formats/",
@@ -227,7 +227,7 @@
     {
       "path": "generated/automation/api-export-v1.json",
       "bytes": 2214,
-      "sha256": "563afa2420c54ca99864557949a0a1a1ba026e79b9213a6774b94d9198103977",
+      "sha256": "f684ec8febdeeb6b9b5d669f13ff378ade3850a32bf77a75bf6930bd6ca0df04",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -237,7 +237,7 @@
     {
       "path": "generated/automation/api-export-v2-provider-sidecar.json",
       "bytes": 7621,
-      "sha256": "c9d1c0e410a1ea5cb9ad704f59018e6452dd337ac34f2f11251e5287d904816b",
+      "sha256": "7a3ba3ecd2266e60e0f67820b828f9e3ca82dab4f4478d82af278939909e9905",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -427,7 +427,7 @@
     {
       "path": "generated/automation/manifest.json",
       "bytes": 6337,
-      "sha256": "048eae216ed655b0881cbc29f11504f8b3dda8b882a2bf1c05347110c0c3fcdb",
+      "sha256": "293ce24bca27bac5dbd3735bda04b9da0706e4e79c754ebd86eb1441155a7e45",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -717,7 +717,7 @@
     {
       "path": "generated/core/data-dictionary.json",
       "bytes": 222497,
-      "sha256": "5892433d76d74a814379fcca4f6fe888be44a91c7cd39d13dd28d0383c889c67",
+      "sha256": "1e91f70acb6fe20143e43d2f4db540bf383583af282e1d68305196429590e29a",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -727,7 +727,7 @@
     {
       "path": "generated/core/lossless-day-bases.md",
       "bytes": 15629,
-      "sha256": "cb84cd739bd7b446feaf58983ce9136b7d089844af8afc3ff0da9a3d45f4744b",
+      "sha256": "a69195fb6d03382c06848c830175b30b9408ac4701150a1a3d71e35f1aba2545",
       "classification": "generated-raw-markdown-fixture",
       "routes": {
         "rendered": null,
@@ -737,7 +737,7 @@
     {
       "path": "generated/core/lossless-day.csv",
       "bytes": 58803,
-      "sha256": "68eaab2dee1f2a7fe3a056160518a84ecdf1d3621ab727e10dc87a3d816bcdd4",
+      "sha256": "3cfb47b218342a3f46f4ecf0475805cc5342c156de782908d0876aa9f140c22f",
       "classification": "generated-csv",
       "routes": {
         "rendered": null,
@@ -747,7 +747,7 @@
     {
       "path": "generated/core/lossless-day.json",
       "bytes": 84634,
-      "sha256": "cdf6071e0133e1dabd780accb87f832154ae364538683e5f7073675b1a4b78fb",
+      "sha256": "52f5c698f423a78b8641d5c825b0811044916081f68f4a59c5060de676d53295",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -757,7 +757,7 @@
     {
       "path": "generated/core/lossless-day.md",
       "bytes": 24316,
-      "sha256": "c8b304d95ebdba786f7ee1012a09743f1244b3a610e91c8c0c784de6969a6b92",
+      "sha256": "5b0930607c39046365def1db08dd64640849a0744d7872f7db5ae54170df433a",
       "classification": "generated-raw-markdown-fixture",
       "routes": {
         "rendered": null,
@@ -767,7 +767,7 @@
     {
       "path": "generated/core/manifest.json",
       "bytes": 3254,
-      "sha256": "430ed5c8a81358fbfef3ae9b967f3c0a13107a696b0ef7bb7cde6887e1f512a6",
+      "sha256": "90a5ca0ef1c2bdade576d3ce0649c1b011fa424b35e55cf0fd52ed93687b0dd7",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -797,7 +797,7 @@
     {
       "path": "generated/core/provider-day-bases.md",
       "bytes": 2616,
-      "sha256": "c8a6a6478d7f01ca113eaf91cc02015109ad0d2f379c85c45ea2902eff5e45f1",
+      "sha256": "578dde89dbea97e8ad62da0a9dfc83f8baecc03349e609428cd3de36cdb6ed00",
       "classification": "generated-raw-markdown-fixture",
       "routes": {
         "rendered": null,
@@ -807,7 +807,7 @@
     {
       "path": "generated/core/provider-day.csv",
       "bytes": 5704,
-      "sha256": "fe7fbff7046bd9020a9056db669b219f868b0c04ceee4155b58b4203fe51c0f7",
+      "sha256": "093c710226324166afec8daffa5a1d56d6bf05819dccb27e73abd0c44b848e91",
       "classification": "generated-csv",
       "routes": {
         "rendered": null,
@@ -817,7 +817,7 @@
     {
       "path": "generated/core/provider-day.json",
       "bytes": 4395,
-      "sha256": "ee12734933d7249cca1c7a7664d44f22b4f0d5f64de88a1a1bb5cfa4fabd7caf",
+      "sha256": "20ec9422664133b69d2bb94ef0b1c37996fe97c42aa24e4eb52fb47bb47f96c8",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -827,7 +827,7 @@
     {
       "path": "generated/core/provider-day.md",
       "bytes": 3981,
-      "sha256": "787c7d7e246e37e413c8d6d44b75ce3f37a7ef456e14774ed0cfe323876b69d6",
+      "sha256": "e09224d2d5bed41688d5936272798a8f5b18010915de4b8dd019e45af160a38b",
       "classification": "generated-raw-markdown-fixture",
       "routes": {
         "rendered": null,
@@ -847,7 +847,7 @@
     {
       "path": "generated/core/summary-day-bases.md",
       "bytes": 15559,
-      "sha256": "1d4681573b9d54dfc1a2a50a425d868b822840b34634611241696df821d023b4",
+      "sha256": "de892ae65bc397d9fd65b87aebd092b555a95bd19494face902e698f727d64aa",
       "classification": "generated-raw-markdown-fixture",
       "routes": {
         "rendered": null,
@@ -857,7 +857,7 @@
     {
       "path": "generated/core/summary-day.csv",
       "bytes": 17203,
-      "sha256": "3df6c75e679caf8cdc17fb1e3b0caaec4794b6f39f2eae039dc85dbd04a5913b",
+      "sha256": "c6b9326858b15c5ad530e0cdb5ed1714c49ffc4093acc529d75658db33995cfb",
       "classification": "generated-csv",
       "routes": {
         "rendered": null,
@@ -867,7 +867,7 @@
     {
       "path": "generated/core/summary-day.json",
       "bytes": 27750,
-      "sha256": "2693c154624bc008b27cd0b4a5a626d276ccfa468e61460597662c2afcd1685e",
+      "sha256": "91c4f303cf39d9d2d1e519c9be0428dbe91b8c8b439dd70ab7bb8fa085e362ca",
       "classification": "generated-json",
       "routes": {
         "rendered": null,
@@ -877,7 +877,7 @@
     {
       "path": "generated/core/summary-day.md",
       "bytes": 23359,
-      "sha256": "94f1a154de71242efe0776dad997f44654053604c64eafb2e938fe1994e685b2",
+      "sha256": "80cf317f7dc1322749851d2c9784c3aac7f4a1142dda21cf7b931fb6602d2005",
       "classification": "generated-raw-markdown-fixture",
       "routes": {
         "rendered": null,
@@ -1157,7 +1157,7 @@
     {
       "path": "generation.md",
       "bytes": 5844,
-      "sha256": "5b3c9d5b79229f6eca61efc3966e2dd615d3aa2e08a3917736918be43ddbfc7e",
+      "sha256": "6037916e80089f8217d8c18950b56d5b6ce3c5632a856d0f3ff6561834c4ad56",
       "classification": "handwritten-markdown",
       "routes": {
         "rendered": "/docs/reference/generation/",
@@ -1167,7 +1167,7 @@
     {
       "path": "index.md",
       "bytes": 7480,
-      "sha256": "7956aa6e74207eb54d3879ae9e8290bb036c47e5ab03c420ecbe026dcddf617c",
+      "sha256": "b0074722e5d268a6dfe98661f206b1377d9716d47f2030feb3fceaf82036ab67",
       "classification": "handwritten-markdown",
       "routes": {
         "rendered": "/docs/reference/",
@@ -1187,7 +1187,7 @@
     {
       "path": "integration-recipes.md",
       "bytes": 10477,
-      "sha256": "27ad17ab242b60e809cbf67871fee90ef5839b67433194f7682d6b41f718d7b6",
+      "sha256": "e45dd5ac5d913a1de53d5fc3491247577a6682ee5c9bc3222841e1c2e643a0e2",
       "classification": "handwritten-markdown",
       "routes": {
         "rendered": "/docs/reference/integration-recipes/",
@@ -1197,7 +1197,7 @@
     {
       "path": "other-export-surfaces.md",
       "bytes": 11568,
-      "sha256": "2a1f06f4aa1c68e461a85c61142379d32f72f88f6c6ea07647cdf33b90ba0e73",
+      "sha256": "1c18d162f8ff5ec4238d1cbf96b0314dbb67d305be1b95e0a28981d5343fa12a",
       "classification": "handwritten-markdown",
       "routes": {
         "rendered": "/docs/reference/other-export-surfaces/",
@@ -1261,14 +1261,14 @@
     {
       "path": "public/reference/generated/automation/api-export-v1.json",
       "bytes": 2214,
-      "sha256": "563afa2420c54ca99864557949a0a1a1ba026e79b9213a6774b94d9198103977",
+      "sha256": "f684ec8febdeeb6b9b5d669f13ff378ade3850a32bf77a75bf6930bd6ca0df04",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/automation/api-export-v1.json"
     },
     {
       "path": "public/reference/generated/automation/api-export-v2-provider-sidecar.json",
       "bytes": 7621,
-      "sha256": "c9d1c0e410a1ea5cb9ad704f59018e6452dd337ac34f2f11251e5287d904816b",
+      "sha256": "7a3ba3ecd2266e60e0f67820b828f9e3ca82dab4f4478d82af278939909e9905",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/automation/api-export-v2-provider-sidecar.json"
     },
@@ -1401,7 +1401,7 @@
     {
       "path": "public/reference/generated/automation/manifest.json",
       "bytes": 6337,
-      "sha256": "048eae216ed655b0881cbc29f11504f8b3dda8b882a2bf1c05347110c0c3fcdb",
+      "sha256": "293ce24bca27bac5dbd3735bda04b9da0706e4e79c754ebd86eb1441155a7e45",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/automation/manifest.json"
     },
@@ -1604,42 +1604,42 @@
     {
       "path": "public/reference/generated/core/data-dictionary.json",
       "bytes": 222497,
-      "sha256": "5892433d76d74a814379fcca4f6fe888be44a91c7cd39d13dd28d0383c889c67",
+      "sha256": "1e91f70acb6fe20143e43d2f4db540bf383583af282e1d68305196429590e29a",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/data-dictionary.json"
     },
     {
       "path": "public/reference/generated/core/lossless-day-bases.md",
       "bytes": 15629,
-      "sha256": "cb84cd739bd7b446feaf58983ce9136b7d089844af8afc3ff0da9a3d45f4744b",
+      "sha256": "a69195fb6d03382c06848c830175b30b9408ac4701150a1a3d71e35f1aba2545",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/lossless-day-bases.md"
     },
     {
       "path": "public/reference/generated/core/lossless-day.csv",
       "bytes": 58803,
-      "sha256": "68eaab2dee1f2a7fe3a056160518a84ecdf1d3621ab727e10dc87a3d816bcdd4",
+      "sha256": "3cfb47b218342a3f46f4ecf0475805cc5342c156de782908d0876aa9f140c22f",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/lossless-day.csv"
     },
     {
       "path": "public/reference/generated/core/lossless-day.json",
       "bytes": 84634,
-      "sha256": "cdf6071e0133e1dabd780accb87f832154ae364538683e5f7073675b1a4b78fb",
+      "sha256": "52f5c698f423a78b8641d5c825b0811044916081f68f4a59c5060de676d53295",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/lossless-day.json"
     },
     {
       "path": "public/reference/generated/core/lossless-day.md",
       "bytes": 24316,
-      "sha256": "c8b304d95ebdba786f7ee1012a09743f1244b3a610e91c8c0c784de6969a6b92",
+      "sha256": "5b0930607c39046365def1db08dd64640849a0744d7872f7db5ae54170df433a",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/lossless-day.md"
     },
     {
       "path": "public/reference/generated/core/manifest.json",
       "bytes": 3254,
-      "sha256": "430ed5c8a81358fbfef3ae9b967f3c0a13107a696b0ef7bb7cde6887e1f512a6",
+      "sha256": "90a5ca0ef1c2bdade576d3ce0649c1b011fa424b35e55cf0fd52ed93687b0dd7",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/manifest.json"
     },
@@ -1660,28 +1660,28 @@
     {
       "path": "public/reference/generated/core/provider-day-bases.md",
       "bytes": 2616,
-      "sha256": "c8a6a6478d7f01ca113eaf91cc02015109ad0d2f379c85c45ea2902eff5e45f1",
+      "sha256": "578dde89dbea97e8ad62da0a9dfc83f8baecc03349e609428cd3de36cdb6ed00",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/provider-day-bases.md"
     },
     {
       "path": "public/reference/generated/core/provider-day.csv",
       "bytes": 5704,
-      "sha256": "fe7fbff7046bd9020a9056db669b219f868b0c04ceee4155b58b4203fe51c0f7",
+      "sha256": "093c710226324166afec8daffa5a1d56d6bf05819dccb27e73abd0c44b848e91",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/provider-day.csv"
     },
     {
       "path": "public/reference/generated/core/provider-day.json",
       "bytes": 4395,
-      "sha256": "ee12734933d7249cca1c7a7664d44f22b4f0d5f64de88a1a1bb5cfa4fabd7caf",
+      "sha256": "20ec9422664133b69d2bb94ef0b1c37996fe97c42aa24e4eb52fb47bb47f96c8",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/provider-day.json"
     },
     {
       "path": "public/reference/generated/core/provider-day.md",
       "bytes": 3981,
-      "sha256": "787c7d7e246e37e413c8d6d44b75ce3f37a7ef456e14774ed0cfe323876b69d6",
+      "sha256": "e09224d2d5bed41688d5936272798a8f5b18010915de4b8dd019e45af160a38b",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/provider-day.md"
     },
@@ -1695,28 +1695,28 @@
     {
       "path": "public/reference/generated/core/summary-day-bases.md",
       "bytes": 15559,
-      "sha256": "1d4681573b9d54dfc1a2a50a425d868b822840b34634611241696df821d023b4",
+      "sha256": "de892ae65bc397d9fd65b87aebd092b555a95bd19494face902e698f727d64aa",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/summary-day-bases.md"
     },
     {
       "path": "public/reference/generated/core/summary-day.csv",
       "bytes": 17203,
-      "sha256": "3df6c75e679caf8cdc17fb1e3b0caaec4794b6f39f2eae039dc85dbd04a5913b",
+      "sha256": "c6b9326858b15c5ad530e0cdb5ed1714c49ffc4093acc529d75658db33995cfb",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/summary-day.csv"
     },
     {
       "path": "public/reference/generated/core/summary-day.json",
       "bytes": 27750,
-      "sha256": "2693c154624bc008b27cd0b4a5a626d276ccfa468e61460597662c2afcd1685e",
+      "sha256": "91c4f303cf39d9d2d1e519c9be0428dbe91b8c8b439dd70ab7bb8fa085e362ca",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/summary-day.json"
     },
     {
       "path": "public/reference/generated/core/summary-day.md",
       "bytes": 23359,
-      "sha256": "94f1a154de71242efe0776dad997f44654053604c64eafb2e938fe1994e685b2",
+      "sha256": "80cf317f7dc1322749851d2c9784c3aac7f4a1142dda21cf7b931fb6602d2005",
       "classification": "raw-artifact",
       "route": "/docs/reference/generated/core/summary-day.md"
     },
@@ -1912,7 +1912,7 @@
     {
       "path": "src/content/docs/reference/api-and-cli.md",
       "bytes": 29812,
-      "sha256": "9d275d316f96c37e171a28cd1434ac5f922ef03cbf2a498a34a81c367560520c",
+      "sha256": "735b46bfc1dda3f7cd17660be146adb13ff8156af1ffd68e09451665514a072b",
       "classification": "rendered-page",
       "route": "/docs/reference/api-and-cli/"
     },
@@ -1933,7 +1933,7 @@
     {
       "path": "src/content/docs/reference/daily-records.md",
       "bytes": 10043,
-      "sha256": "3e6e1e0717d5431a15bdcf9ed206295f77474e0d99cf07e489e54fc00a1ec86d",
+      "sha256": "70a0f04c4e42d7c2212bc748fcb71983a5b62aaccd696b9cf508650acaea706c",
       "classification": "rendered-page",
       "route": "/docs/reference/daily-records/"
     },
@@ -1954,14 +1954,14 @@
     {
       "path": "src/content/docs/reference/export-formats.md",
       "bytes": 8435,
-      "sha256": "77a6d02deb2ce0e5427fc74c402773d76e23f56c28577a722602893b7e70b710",
+      "sha256": "91b97a1e2dba2125220a742058c8a9d2810711a2bc93c2fd79b41e69331641a9",
       "classification": "rendered-page",
       "route": "/docs/reference/export-formats/"
     },
     {
       "path": "src/content/docs/reference/generated/automation/index.md",
       "bytes": 7516,
-      "sha256": "5996d406c574b0162af37f0925838fd193f208579dcbc7709386842975a1b832",
+      "sha256": "bef37f0d11cea829d413bbd72e44c8d1feb2b35233dd9fba7fa74a5aae55f1d1",
       "classification": "rendered-page",
       "route": "/docs/reference/generated/automation/"
     },
@@ -2010,7 +2010,7 @@
     {
       "path": "src/content/docs/reference/generated/core/index.md",
       "bytes": 4562,
-      "sha256": "ae90093decb179cff36c0e7c2bf902c629309f9eab69067ae81dc2e9f329b3d9",
+      "sha256": "659d4550fc6822424e79356b74cbbdbc4b2e6b3acab78749d5ebf0191809bb8b",
       "classification": "rendered-page",
       "route": "/docs/reference/generated/core/"
     },
@@ -2038,7 +2038,7 @@
     {
       "path": "src/content/docs/reference/generated/index.md",
       "bytes": 21794,
-      "sha256": "714a6b8741a3649299091d249deffa97c138b768c155cb769166d50c2e76558b",
+      "sha256": "d38552ac89e4a8f9b2a8baf102efb2551adb39d649121d82c94aeb8d2bbf6ea4",
       "classification": "rendered-page",
       "route": "/docs/reference/generated/"
     },
@@ -2094,14 +2094,14 @@
     {
       "path": "src/content/docs/reference/generation.md",
       "bytes": 6247,
-      "sha256": "0fa30053f5be6124b11de0d06be1888a5230e47c9b3c4536c6a6e8e97b312a73",
+      "sha256": "fdd0efcf850dd80a85e3199d3ad4a9a32f720cf3a01af0bbe8b0bfdbeed1b520",
       "classification": "rendered-page",
       "route": "/docs/reference/generation/"
     },
     {
       "path": "src/content/docs/reference/index.md",
       "bytes": 8095,
-      "sha256": "f730b30621e41464d19460e2a14fb68d451f8c6846b824e6f706a3b61b71f173",
+      "sha256": "de3cfaabe9684e557f764a288b0345e0878e36f864eb952c556aea805035cbea",
       "classification": "rendered-page",
       "route": "/docs/reference/"
     },
@@ -2115,14 +2115,14 @@
     {
       "path": "src/content/docs/reference/integration-recipes.md",
       "bytes": 10887,
-      "sha256": "7b5c9f049e778d19bd1f1c7a750072d5ea7cbf1f0bfd8b2e58e717b803d7a214",
+      "sha256": "70929557cedcb610086cc1434498a3afd0b4110d14f2e381a8da3ba9b642c3ff",
       "classification": "rendered-page",
       "route": "/docs/reference/integration-recipes/"
     },
     {
       "path": "src/content/docs/reference/other-export-surfaces.md",
       "bytes": 11922,
-      "sha256": "c4e3284afed748c40b49426e768da51f95e5c40b2aeb9306452f7f2bd04d710b",
+      "sha256": "c8c495190ac51f7e2f1e9ce0a3643c80b256dc01016b18ece782d1720d2d59fc",
       "classification": "rendered-page",
       "route": "/docs/reference/other-export-surfaces/"
     },

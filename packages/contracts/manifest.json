@@ -512,10 +512,32 @@
       ]
     },
     {
+      "id": "healthmd.health_data.apple_sleep_session",
+      "version": 14,
+      "status": "inventory_only",
+      "summary": "Current Apple daily export contract: apple-v13 plus the optional sleep.sessionSamples overnight readings (heart rate, HRV, respiratory rate, blood oxygen). Daily and scoped notes, strict raw results, roll-up sources, Morning ends, apple-v12 and the Rust Apple renderer keep their shipped grammars.",
+      "authorities": [
+        "apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift",
+        "apps/apple/docs/features/export-schema.md"
+      ],
+      "consumers": [
+        "apps/apple/HealthMdTests/Export/ExportSchemaSignatureTests.swift",
+        "apps/website/docs-src/reference-source.json"
+      ],
+      "fixtures": [
+        {
+          "path": "apps/apple/HealthMdTests/Fixtures/Export/export_schema_signature_v14.json",
+          "sha256": "956ed8425f249cf9b47089c137254ee1a53581a2d57175525d5e7bd2d540171b",
+          "provenance": "Current Apple v14 signature generated from synthetic fixture days, including a sleep session with overnight readings in every series, by the Apple export schema signature tests.",
+          "mirrors": []
+        }
+      ]
+    },
+    {
       "id": "healthmd.health_data.apple_workout_effort",
       "version": 13,
       "status": "inventory_only",
-      "summary": "Current Apple daily export contract: the apple-v8 grammar plus optional per-workout effortScore and estimatedEffortScore. Daily and scoped notes, strict raw results, roll-up sources, Watch records and the Rust Apple renderer stay on apple-v8.",
+      "summary": "Apple v13 daily export contract (superseded by apple-v14, kept readable): the apple-v8 grammar plus optional per-workout effortScore and estimatedEffortScore. Daily and scoped notes, strict raw results, roll-up sources, Watch records and the Rust Apple renderer stay on apple-v8.",
       "authorities": [
         "apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift",
         "apps/apple/docs/features/export-schema.md"
@@ -528,7 +550,7 @@
         {
           "path": "apps/apple/HealthMdTests/Fixtures/Export/export_schema_signature_v13.json",
           "sha256": "db8ccf112d2cb8c1c277c2aae77bd58464f072c7a4e691ef50a52652aa0e7d81",
-          "provenance": "Current Apple v13 signature generated from synthetic fixture days, including a workout with both effort fields, by the Apple export schema signature tests.",
+          "provenance": "Apple v13 signature generated from synthetic fixture days, including a workout with both effort fields, by the Apple export schema signature tests.",
           "mirrors": []
         }
       ]

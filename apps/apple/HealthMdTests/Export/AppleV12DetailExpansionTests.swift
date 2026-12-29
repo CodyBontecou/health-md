@@ -474,10 +474,11 @@ final class AppleV12DetailExpansionTests: XCTestCase {
     }
 
     func testStrictReceiversAcceptAppleV12AndStillRejectUnknownIdentities() throws {
-        XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 13, schemaProfile: nil))
+        XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 14, schemaProfile: nil))
         XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 8, schemaProfile: nil), "older apps still send v8")
+        XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 13, schemaProfile: nil), "iPhones that have not updated still send v13")
         XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 12, schemaProfile: "apple-v12"))
-        for (version, profile) in [(12, nil), (8, "apple-v12"), (11, "apple-v11"), (13, "apple-v12"), (13, "apple-v13"), (9, nil), (14, nil)] as [(Int, String?)] {
+        for (version, profile) in [(12, nil), (8, "apple-v12"), (11, "apple-v11"), (14, "apple-v12"), (14, "apple-v14"), (9, nil), (15, nil)] as [(Int, String?)] {
             XCTAssertFalse(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: version, schemaProfile: profile))
         }
 
@@ -527,7 +528,7 @@ final class AppleV12DetailExpansionTests: XCTestCase {
             dateRangeStart: day, dateRangeEnd: day, exportedAt: day, connectedAppsEnabled: false
         )
         let current = try XCTUnwrap(JSONSerialization.jsonObject(with: currentPayload) as? [String: Any])
-        XCTAssertEqual(current["daily_record_schema_version"] as? Int, 13)
+        XCTAssertEqual(current["daily_record_schema_version"] as? Int, 14)
         XCTAssertNil(current["daily_record_schema_profile"])
 
         XCTAssertThrowsError(try APIExportClient.makePayload(

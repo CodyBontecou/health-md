@@ -33,23 +33,23 @@ These deterministic synthetic artifacts are copied byte-for-byte from the author
 | `core/canonical-json-fields.md` | 49042 | `190177dfd3e5923f8e786902d422a7e7408d661793c7e2e52d0f7078555e6e48` | [Open page](/docs/reference/generated/core/canonical-json-fields/) | [Download](/docs/reference/generated/core/canonical-json-fields.md) |
 | `core/csv-row-contracts.md` | 44189 | `ced67eb454ff046de7a5746bbc938e09b95a4a4814343c2f49413f1a3929fcdc` | [Open page](/docs/reference/generated/core/csv-row-contracts/) | [Download](/docs/reference/generated/core/csv-row-contracts.md) |
 | `core/daily-json-fields.md` | 120624 | `cc4af5712c431922533bba1907ff0864a03907504b693a4936f7e350df66100c` | [Open page](/docs/reference/generated/core/daily-json-fields/) | [Download](/docs/reference/generated/core/daily-json-fields.md) |
-| `core/data-dictionary.json` | 222497 | `5892433d76d74a814379fcca4f6fe888be44a91c7cd39d13dd28d0383c889c67` | — | [Download](/docs/reference/generated/core/data-dictionary.json) |
-| `core/lossless-day-bases.md` | 15629 | `cb84cd739bd7b446feaf58983ce9136b7d089844af8afc3ff0da9a3d45f4744b` | — | [Download](/docs/reference/generated/core/lossless-day-bases.md) |
-| `core/lossless-day.csv` | 58803 | `68eaab2dee1f2a7fe3a056160518a84ecdf1d3621ab727e10dc87a3d816bcdd4` | — | [Download](/docs/reference/generated/core/lossless-day.csv) |
-| `core/lossless-day.json` | 84634 | `cdf6071e0133e1dabd780accb87f832154ae364538683e5f7073675b1a4b78fb` | — | [Download](/docs/reference/generated/core/lossless-day.json) |
-| `core/lossless-day.md` | 24316 | `c8b304d95ebdba786f7ee1012a09743f1244b3a610e91c8c0c784de6969a6b92` | — | [Download](/docs/reference/generated/core/lossless-day.md) |
-| `core/manifest.json` | 3254 | `430ed5c8a81358fbfef3ae9b967f3c0a13107a696b0ef7bb7cde6887e1f512a6` | — | [Download](/docs/reference/generated/core/manifest.json) |
+| `core/data-dictionary.json` | 222497 | `1e91f70acb6fe20143e43d2f4db540bf383583af282e1d68305196429590e29a` | — | [Download](/docs/reference/generated/core/data-dictionary.json) |
+| `core/lossless-day-bases.md` | 15629 | `a69195fb6d03382c06848c830175b30b9408ac4701150a1a3d71e35f1aba2545` | — | [Download](/docs/reference/generated/core/lossless-day-bases.md) |
+| `core/lossless-day.csv` | 58803 | `3cfb47b218342a3f46f4ecf0475805cc5342c156de782908d0876aa9f140c22f` | — | [Download](/docs/reference/generated/core/lossless-day.csv) |
+| `core/lossless-day.json` | 84634 | `52f5c698f423a78b8641d5c825b0811044916081f68f4a59c5060de676d53295` | — | [Download](/docs/reference/generated/core/lossless-day.json) |
+| `core/lossless-day.md` | 24316 | `5b0930607c39046365def1db08dd64640849a0744d7872f7db5ae54170df433a` | — | [Download](/docs/reference/generated/core/lossless-day.md) |
+| `core/manifest.json` | 3254 | `90a5ca0ef1c2bdade576d3ce0649c1b011fa424b35e55cf0fd52ed93687b0dd7` | — | [Download](/docs/reference/generated/core/manifest.json) |
 | `core/metric-catalog.md` | 50456 | `c9ea08b90d5d2bc1ea88cb7eac1a95be3d8fbd2af5958b30248e7f11e5684ab6` | [Open page](/docs/reference/generated/core/metric-catalog/) | [Download](/docs/reference/generated/core/metric-catalog.md) |
 | `core/metric-examples.md` | 62772 | `7137c304d100c9832692f080068095016b9e72d8cbc02ffc4148aa0630d90226` | [Open page](/docs/reference/generated/core/metric-examples/) | [Download](/docs/reference/generated/core/metric-examples.md) |
-| `core/provider-day-bases.md` | 2616 | `c8a6a6478d7f01ca113eaf91cc02015109ad0d2f379c85c45ea2902eff5e45f1` | — | [Download](/docs/reference/generated/core/provider-day-bases.md) |
-| `core/provider-day.csv` | 5704 | `fe7fbff7046bd9020a9056db669b219f868b0c04ceee4155b58b4203fe51c0f7` | — | [Download](/docs/reference/generated/core/provider-day.csv) |
-| `core/provider-day.json` | 4395 | `ee12734933d7249cca1c7a7664d44f22b4f0d5f64de88a1a1bb5cfa4fabd7caf` | — | [Download](/docs/reference/generated/core/provider-day.json) |
-| `core/provider-day.md` | 3981 | `787c7d7e246e37e413c8d6d44b75ce3f37a7ef456e14774ed0cfe323876b69d6` | — | [Download](/docs/reference/generated/core/provider-day.md) |
+| `core/provider-day-bases.md` | 2616 | `578dde89dbea97e8ad62da0a9dfc83f8baecc03349e609428cd3de36cdb6ed00` | — | [Download](/docs/reference/generated/core/provider-day-bases.md) |
+| `core/provider-day.csv` | 5704 | `093c710226324166afec8daffa5a1d56d6bf05819dccb27e73abd0c44b848e91` | — | [Download](/docs/reference/generated/core/provider-day.csv) |
+| `core/provider-day.json` | 4395 | `20ec9422664133b69d2bb94ef0b1c37996fe97c42aa24e4eb52fb47bb47f96c8` | — | [Download](/docs/reference/generated/core/provider-day.json) |
+| `core/provider-day.md` | 3981 | `e09224d2d5bed41688d5936272798a8f5b18010915de4b8dd019e45af160a38b` | — | [Download](/docs/reference/generated/core/provider-day.md) |
 | `core/specialized-records.md` | 35348 | `48005d79f738fd4b87642b887cc10d8a9119f9b6f808d52ada69fe41272eadef` | [Open page](/docs/reference/generated/core/specialized-records/) | [Download](/docs/reference/generated/core/specialized-records.md) |
-| `core/summary-day-bases.md` | 15559 | `1d4681573b9d54dfc1a2a50a425d868b822840b34634611241696df821d023b4` | — | [Download](/docs/reference/generated/core/summary-day-bases.md) |
-| `core/summary-day.csv` | 17203 | `3df6c75e679caf8cdc17fb1e3b0caaec4794b6f39f2eae039dc85dbd04a5913b` | — | [Download](/docs/reference/generated/core/summary-day.csv) |
-| `core/summary-day.json` | 27750 | `2693c154624bc008b27cd0b4a5a626d276ccfa468e61460597662c2afcd1685e` | — | [Download](/docs/reference/generated/core/summary-day.json) |
-| `core/summary-day.md` | 23359 | `94f1a154de71242efe0776dad997f44654053604c64eafb2e938fe1994e685b2` | — | [Download](/docs/reference/generated/core/summary-day.md) |
+| `core/summary-day-bases.md` | 15559 | `de892ae65bc397d9fd65b87aebd092b555a95bd19494face902e698f727d64aa` | — | [Download](/docs/reference/generated/core/summary-day-bases.md) |
+| `core/summary-day.csv` | 17203 | `c6b9326858b15c5ad530e0cdb5ed1714c49ffc4093acc529d75658db33995cfb` | — | [Download](/docs/reference/generated/core/summary-day.csv) |
+| `core/summary-day.json` | 27750 | `91c4f303cf39d9d2d1e519c9be0428dbe91b8c8b439dd70ab7bb8fa085e362ca` | — | [Download](/docs/reference/generated/core/summary-day.json) |
+| `core/summary-day.md` | 23359 | `80cf317f7dc1322749851d2c9784c3aac7f4a1142dda21cf7b931fb6602d2005` | — | [Download](/docs/reference/generated/core/summary-day.md) |
 
 ## Individual Entry generated artifacts
 
@@ -97,8 +97,8 @@ These deterministic synthetic artifacts are copied byte-for-byte from the author
 | `automation/agent-query-request.json` | 308 | `2adc1ab2cfcc89df538e5143276caca5c1c385ab4b8db2f46b84411a268fe9a4` | — | [Download](/docs/reference/generated/automation/agent-query-request.json) |
 | `automation/agent-query-response-partial.json` | 1518 | `6aff9cd121b035405c2c2d72a00c03507b47659dae4ce58be38d03f1d3446d00` | — | [Download](/docs/reference/generated/automation/agent-query-response-partial.json) |
 | `automation/agent-query-response.json` | 1487 | `77e005fc07e7d6889613c1ba04e4b1a3af6e13612fad59eef3a16ab06ba3612d` | — | [Download](/docs/reference/generated/automation/agent-query-response.json) |
-| `automation/api-export-v1.json` | 2214 | `563afa2420c54ca99864557949a0a1a1ba026e79b9213a6774b94d9198103977` | — | [Download](/docs/reference/generated/automation/api-export-v1.json) |
-| `automation/api-export-v2-provider-sidecar.json` | 7621 | `c9d1c0e410a1ea5cb9ad704f59018e6452dd337ac34f2f11251e5287d904816b` | — | [Download](/docs/reference/generated/automation/api-export-v2-provider-sidecar.json) |
+| `automation/api-export-v1.json` | 2214 | `f684ec8febdeeb6b9b5d669f13ff378ade3850a32bf77a75bf6930bd6ca0df04` | — | [Download](/docs/reference/generated/automation/api-export-v1.json) |
+| `automation/api-export-v2-provider-sidecar.json` | 7621 | `7a3ba3ecd2266e60e0f67820b828f9e3ca82dab4f4478d82af278939909e9905` | — | [Download](/docs/reference/generated/automation/api-export-v2-provider-sidecar.json) |
 | `automation/apple-context-receipt.json` | 1020 | `2bbe5bf1573415fa32e607352ea794be7d95dbc0d49978a3f4447efc3aa715cd` | — | [Download](/docs/reference/generated/automation/apple-context-receipt.json) |
 | `automation/apple-context-refresh.json` | 879 | `1094c312f5f3be5f4d375d30bd9586dbf9dafc18ee6894dd8025c3385a38ecf1` | — | [Download](/docs/reference/generated/automation/apple-context-refresh.json) |
 | `automation/apple-context-status.json` | 878 | `00919374ffc97ebd98972810eb0605238409723829fa1a3905dddea4c2b933af` | — | [Download](/docs/reference/generated/automation/apple-context-status.json) |
@@ -117,7 +117,7 @@ These deterministic synthetic artifacts are copied byte-for-byte from the author
 | `automation/mac-export-job.json` | 44621 | `3ead9635e7edc99c03186c74d2615aea4393272689e89d693ee5f61937de7d4e` | — | [Download](/docs/reference/generated/automation/mac-export-job.json) |
 | `automation/mac-export-result-partial.json` | 1034 | `f9c8630140c1d961e93a40cc887133da30c1c757a0dd651f81b932f9ae05c201` | — | [Download](/docs/reference/generated/automation/mac-export-result-partial.json) |
 | `automation/mac-export-result-success.json` | 585 | `b9a72e7f9eb09520595467270d1954d373491d1620ee738da2043361a56ab03b` | — | [Download](/docs/reference/generated/automation/mac-export-result-success.json) |
-| `automation/manifest.json` | 6337 | `048eae216ed655b0881cbc29f11504f8b3dda8b882a2bf1c05347110c0c3fcdb` | — | [Download](/docs/reference/generated/automation/manifest.json) |
+| `automation/manifest.json` | 6337 | `293ce24bca27bac5dbd3735bda04b9da0706e4e79c754ebd86eb1441155a7e45` | — | [Download](/docs/reference/generated/automation/manifest.json) |
 | `automation/message-fields.md` | 134641 | `73de6e440d09b74496414a5d3dab43707f3b82e330d8fdeed113f11324017d0a` | [Open page](/docs/reference/generated/automation/message-fields/) | [Download](/docs/reference/generated/automation/message-fields.md) |
 | `automation/peer-capabilities.json` | 1809 | `f9d50aa621b4e83322035e400b68743187693d80191e7cd84b21989db30202dc` | — | [Download](/docs/reference/generated/automation/peer-capabilities.json) |
 | `automation/raw-result-complete.json` | 3240 | `d82df3876394ac05761c2fdc44db41b6b4021ebc8b4becba20bf51793c25f6c6` | — | [Download](/docs/reference/generated/automation/raw-result-complete.json) |

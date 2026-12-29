@@ -1,6 +1,6 @@
 ---
 schema: healthmd.health_data
-schema_version: 13
+schema_version: 14
 time_context:
   calendar_timezone: UTC
   timestamp_timezone: UTC

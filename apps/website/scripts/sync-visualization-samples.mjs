@@ -130,7 +130,7 @@ try {
   const days = await Promise.all(filenames.map(async (filename) =>
     JSON.parse(await fs.readFile(path.join(tmpDir, filename), "utf8"))
   ));
-  if (days.some((day) => day.schema !== "healthmd.health_data" || ![8, 13].includes(day.schema_version))) {
+  if (days.some((day) => day.schema !== "healthmd.health_data" || ![8, 14].includes(day.schema_version))) {
     throw new Error("Plugin mock-data generator must produce only healthmd.health_data v8 or v13 daily samples");
   }
   if (days.some((day) => "healthkit_record_archive" in day || day.raw_capture_status !== "not_requested")) {

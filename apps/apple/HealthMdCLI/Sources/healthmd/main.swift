@@ -5061,8 +5061,9 @@ private let strictRawProfile = "canonical_source_records_v1"
 private let currentDailySchema = "healthmd.health_data"
 /// Raw results stay on the shipped apple-v8 grammar, so installed CLIs keep reading new apps.
 private let currentDailySchemaVersion = 8
-/// apple-v13 only adds optional workout effort fields, so a strict reader accepts both.
-private let acceptedDailySchemaVersions: Set<Int> = [currentDailySchemaVersion, 13]
+/// apple-v13 and apple-v14 only add optional fields (workout effort, sleep session samples),
+/// so a strict reader accepts all of them.
+private let acceptedDailySchemaVersions: Set<Int> = [currentDailySchemaVersion, 13, 14]
 private let currentArchiveSchema = "healthmd.healthkit_records"
 private let currentArchiveSchemaVersion = 1
 
