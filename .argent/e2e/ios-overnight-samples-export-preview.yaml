@@ -58,14 +58,17 @@ steps:
   - await: { idle: true }
   # Coordinate: centre of glass.exportNow.preview (not in the runner tree).
   - tap:
-      x: 0.838
-      y: 0.697
+      x: 0.839
+      y: 0.536
   - tool: await-ui-element
     args:
       condition: visible
       selector:
         identifier: exportPreview.fileContent
       timeoutMs: 15000
+  - await: { idle: true }
+  - echo: The note is longer than the inline head. Open the full file
+  - tap: { text: "Open full file →" }
   - await: { idle: true }
   - echo: Expect the overnight sections with only the readings synced so far (3 heart rate, 2 HRV)
   - tool: await-ui-element
@@ -126,14 +129,17 @@ steps:
   - await: { idle: true }
   # Coordinate: centre of glass.exportNow.preview (not in the runner tree).
   - tap:
-      x: 0.838
-      y: 0.697
+      x: 0.839
+      y: 0.536
   - tool: await-ui-element
     args:
       condition: visible
       selector:
         identifier: exportPreview.fileContent
       timeoutMs: 15000
+  - await: { idle: true }
+  - echo: Open the full file
+  - tap: { text: "Open full file →" }
   - await: { idle: true }
   - echo: Expect every reading through wake time (6 heart rate, 4 HRV)
   - tool: await-ui-element
