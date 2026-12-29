@@ -225,6 +225,7 @@
           <p>Some app features use non-health operational data:</p>
           <ul>
             <li><strong>Scheduled Apple exports:</strong> the scheduling service may receive an APNs token, random install or user ID, platform, bundle ID, schedule frequency, time, weekday, and timezone. Silent pushes contain trigger and schedule-version information. The worker does not receive HealthKit samples, export files, destination paths, API URLs, or API secrets.</li>
+            <li><strong>Paired-computer notifications (iPhone, optional):</strong> if you turn on notifications for requests from a paired computer, our wake service on Cloudflare keeps a random app ID, your push token, a hash of a random key, the paired computer’s name if one is provided, and when it last notified you. It sends the notification through Apple and never receives health data or what was asked for. Turning the setting off or unpairing asks the service to delete this record.</li>
             <li><strong>Purchases:</strong> Apple StoreKit, the App Store, Google Play Billing, and limited first-party verification paths process product, transaction, entitlement, or receipt information needed to buy or restore Full Access. Health.md does not receive your full payment-card details. F-Droid includes Full Access and has no purchase or restore flow.</li>
             <li><strong>Provider authorization:</strong> a provider OAuth broker may process provider/client IDs, redirect URIs, authorization-code exchange, and token refresh in transit. Provider access tokens are stored in the iOS Keychain where supported, and provider health records flow to the phone rather than being retained by the broker.</li>
             <li><strong>Feedback:</strong> email or community-issue tools open only when you choose them. A prefilled, editable diagnostics block can include app version/build, operating-system version, and broad device type. Your message includes whatever you decide to send; public issue or community channels are public.</li>
@@ -266,7 +267,7 @@
             <li>Apple Files, Android Storage Access Framework, and file providers you choose</li>
             <li>StoreKit, the App Store, Google Play, and Google Play Billing</li>
             <li>Google Play Install Referrer for sanitized Android campaign attribution</li>
-            <li>Apple Push Notification service for scheduled-export wakeups</li>
+            <li>Apple Push Notification service for scheduled-export wakeups and requests from a paired computer</li>
             <li>Cloudflare for first-party analytics, campaign services, D1 storage, abuse throttling, website delivery, Health.md Cloud (storage, sign-in, and its web and MCP endpoints), and website analytics</li>
             <li>Optional provider APIs, OAuth services, API endpoints, sync services, AI/model providers, and local clients that you configure</li>
           </ul>

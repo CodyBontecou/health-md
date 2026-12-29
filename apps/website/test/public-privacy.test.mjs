@@ -67,6 +67,7 @@ test('privacy policy carries the interim Health.md Cloud beta notice and no reti
   assertPublicPrivacyCopy(privacy, 'privacy');
   assertCloudBoundaries(privacy, 'privacy');
   assert.match(privacy, /No cloud copy is created by default/);
+  assert.match(privacy, /Paired-computer notifications[\s\S]*push token[\s\S]*never receives health data/);
   const notice = privacy.match(/<section id="cloud">([\s\S]*?)<\/section>/)?.[1];
   assert.ok(notice, 'the Health.md Cloud (beta) section exists');
   for (const fact of [
