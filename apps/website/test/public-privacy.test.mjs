@@ -71,7 +71,7 @@ test('privacy policy carries the interim Health.md Cloud beta notice and no reti
   assert.ok(notice, 'the Health.md Cloud (beta) section exists');
   for (const fact of [
     /Health\.md Cloud \(beta\)/,
-    /Updated: 2026-12-28/,
+    /Updated: 2026-12-29/,
     /under legal review/,
     /beta period ends on 2027-01-31/,
     /operated by Cody Bontecou under the isolated\.tech name/,
@@ -83,15 +83,14 @@ test('privacy policy carries the interim Health.md Cloud beta notice and no reti
     /wherever Cloudflare places them, which may be outside the EU/,
     /records no usage analytics/,
     /does not send your data to an AI model/,
-    /an assistant cannot delete your account or downloads, pair or disconnect phones/,
-    /not change where exports go/,
+    /an assistant cannot share more, edit your export profiles or schedules, change where exports go, delete your account or downloads, pair or disconnect phones/,
     /<strong>Delete account<\/strong>/,
     /for a limited time in Cloudflare's logs and database backups/,
     /session cookie[\s\S]*30 days after you last use it/,
     /stores no data for a child below that age/,
     /mailto:support@healthmd\.app/,
   ]) assert.match(notice, fact);
-  assert.match(privacy, /Last updated: 2026-12-28/);
+  assert.match(privacy, /Last updated: 2026-12-29/);
   const description = privacy.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.match(description, /Optional Health\.md Cloud, in beta/);
 });
