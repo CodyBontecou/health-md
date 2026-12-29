@@ -47,6 +47,8 @@ enum UITestHealthKitFixtures {
                 rows.filter(keep).map { TimeSample(timestamp: time(hour: $0.0 % 24, minute: $0.1, dayOffset: nightOffset + $0.0 / 24), value: $0.2) }
             }
             data.sleep.sessionSamples = SleepSessionSamples(heartRateSamples: samples(hr), hrvSamples: samples(hrv))
+            // The overnight journeys read the note's head, so keep the day to the sleep session.
+            return data
         }
 
         data.activity = ActivityData(
