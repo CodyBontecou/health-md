@@ -885,6 +885,12 @@ class SchedulingManager: ObservableObject {
     ) async {
         guard await shouldAttemptPendingScheduledExport(request, trigger: trigger) else { return }
         guard shouldAttemptPendingScheduledExportTarget(request, trigger: trigger) else { return }
+        // Opening the app also resumes a run iOS suspended, and its connection is often gone. Wait
+        // for it to report, then start over with what is still pending: the reminder promised a retry.
+        if await waitForInFlightOccurrence(of: request) {
+            await runPendingExport(request, trigger: trigger)
+            return
+        }
         // Dedupe gate: profile requests use the per-profile occurrence key so
         // a retry never collides with another profile's run at the same fire
         // minute; legacy requests keep the shared fire-minute key.
@@ -1207,6 +1213,18 @@ class SchedulingManager: ObservableObject {
             kind: request.scheduledKind,
             fireDate: fireDate
         )
+    }
+
+    /// Returns whether another run of this profile request was in progress, after it has finished.
+    @MainActor private func waitForInFlightOccurrence(of request: PendingExportRequest) async -> Bool {
+        guard let fireDate = request.scheduledFireDate, let profileID = request.profileID else { return false }
+        let key = profileOccurrenceKey(profileID: profileID, kind: request.scheduledKind, fireDate: fireDate)
+        guard inFlightProfileOccurrenceKeys.contains(key) else { return false }
+        while inFlightProfileOccurrenceKeys.contains(key) {
+            guard !Task.isCancelled else { return false }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return true
     }
 
     @MainActor private func finishOccurrenceExport(for request: PendingExportRequest) {

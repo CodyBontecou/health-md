@@ -16,6 +16,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
             ClinicManagedProfile.installStoreGuards()
             _ = ClinicSponsorshipManager.shared
         }
+        observeAppBecomingActive { [weak self] in self?.appBecameActive() }
         UNUserNotificationCenter.current().delegate = self
         // RFC-0005 P2: the worker's wake notification carries this category. Tapping it is the
         // user-presence surface — the app foregrounds, the direct service reconnects, and the
@@ -47,7 +48,20 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         }
     }
 
-    func applicationDidBecomeActive(_ application: UIApplication) {
+    /// iOS doesn't call `applicationDidBecomeActive(_:)` in an app that uses scenes, as this one
+    /// does, but it still posts the notification. Without this, opening the app retried nothing.
+    func observeAppBecomingActive(
+        center: NotificationCenter = .default,
+        perform action: @escaping @MainActor () -> Void
+    ) {
+        becameActiveObserver = center.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in MainActor.assumeIsolated { action() } }
+    }
+
+    private var becameActiveObserver: NSObjectProtocol?
+
+    @MainActor private func appBecameActive() {
         DiagnosticRecorder.shared.record(.nativeLifecycle, fields: [.nativeCallback: .text("ios_application_did_become_active")])
         if !TestMode.suppressesRuntimeServices {
             Task { @MainActor in
