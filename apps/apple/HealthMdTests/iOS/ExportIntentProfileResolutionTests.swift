@@ -318,6 +318,22 @@ final class ExportIntentProfileResolutionTests: XCTestCase {
         XCTAssertEqual(recorder.exportUseCount, 0)
     }
 
+    /// S1: a clinic-bound Shortcut run (the managed profile or a clinic endpoint) needs the
+    /// clinic's grant, consent and sharing. A paying person without them uploads nothing.
+    func testClinicBoundRunNeverFallsBackToPersonalAccess() async {
+        let store = ProfileResolutionRetainer.retain(ExportProfileStore(userDefaults: defaults))
+        store.add(name: "API", settings: makeSnapshot(), target: .apiEndpoint)
+        let recorder = ProfileRunRecorder()
+        var dependencies = apiDependencies(recorder: recorder)
+        dependencies.exportAccess = { .allowed }
+        dependencies.isClinicBound = { _, _ in true }
+        dependencies.clinicExportAccess = { _ in false }
+        let outcome = await ExportIntentRunner.run(dates: [Date()], dependencies: dependencies)
+        guard case .failure = outcome else { return XCTFail("Expected a refusal, got \(outcome)") }
+        XCTAssertTrue(recorder.apiDates.isEmpty)
+        XCTAssertEqual(recorder.exportUseCount, 0)
+    }
+
     func testAPIQuotaGatePreventsUploadAndReportsAPITarget() async {
         let store = ProfileResolutionRetainer.retain(ExportProfileStore(userDefaults: defaults))
         store.add(name: "API", settings: makeSnapshot(), target: .apiEndpoint)

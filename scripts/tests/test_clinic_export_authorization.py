@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / 'packages/contracts/clinic-sponsorship/v1/authorization-fixtures.json'
 SWIFT = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicExportAuthorization.swift'
 VERIFIER = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicGrantVerifier.swift'
+POLICY = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicPolicy.swift'
+REQUEST = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicDataRequest.swift'
 SESSION = ROOT / 'apps/apple/HealthMd/Shared/Models/ClinicSponsorshipSession.swift'
 CLIENT = ROOT / 'apps/apple/HealthMd/Shared/Managers/ClinicLicensingClient.swift'
 MANAGER = ROOT / 'apps/apple/HealthMd/Shared/Managers/ClinicSponsorshipManager.swift'
@@ -111,7 +113,8 @@ print("Clinic session consent, restart, rollback and disconnection passed")
     var calls = 0
     var secret: String?
     init(storage: RecoveryStorage, token: String) { self.storage = storage; self.token = token }
-    func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
+    func redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply {
         let record = try JSONDecoder().decode(ClinicSponsorshipRecord.self, from: Data(storage.value.utf8))
         precondition(record.pendingEnrollment?.enrollmentSecret == enrollmentSecret)
         precondition(record.pendingEnrollment?.invitationCode == code)
@@ -161,7 +164,8 @@ print("Native manager recovers lost response and failed commit across restart wi
     var continuation: CheckedContinuation<Void, Never>?
     var revokedProof: String?
     init(token: String) { self.token = token }
-    func redeem(code: String, installationID: String, enrollmentSecret: String) async throws -> ClinicLicensingReply {
+    func redeem(code: String, installationID: String, enrollmentSecret: String,
+                expectedPolicyVersion: Int?) async throws -> ClinicLicensingReply {
         if let denial { throw denial }
         if wait { await withCheckedContinuation { continuation = $0 } }
         return ClinicLicensingReply(grant: token, clinicName: "Synthetic clinic", sponsorshipID: "synthetic", refreshToken: nil)
@@ -222,10 +226,18 @@ struct SystemKeychainStore: KeychainStoring {
     func readStringOrThrow(key: String) throws -> String? { throw ClinicSponsorshipError.inactive }
     func writeStringOrThrow(key: String, value: String) throws { throw ClinicSponsorshipError.inactive }
 }
+// Host seam: the app's metric catalog. The unit tests check the real one against data-types.json.
+enum ClinicDataCatalog {
+    static let availableIDs: Set<String> = ["steps", "sleep_total"]
+    static func available(_ ids: [String]) -> [String] { ids.filter(availableIDs.contains) }
+    static func isPrivate(_ id: String) -> Bool { !availableIDs.contains(id) }
+}
+// Host seam: the app's TestMode; local notifications are a native runtime service.
+enum TestMode { static let suppressesRuntimeServices = true }
 ''')
             binary = Path(directory) / 'policy-tests'
             compilation = subprocess.run(['swiftc', '-swift-version', '6', '-module-cache-path',
-                str(Path(directory) / 'modules'), str(SWIFT), str(VERIFIER), str(SESSION), str(CLIENT),
+                str(Path(directory) / 'modules'), str(SWIFT), str(VERIFIER), str(POLICY), str(REQUEST), str(SESSION), str(CLIENT),
                 str(MANAGER), str(keychain), str(main), '-o', str(binary)],
                 cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(compilation.returncode, 0, compilation.stdout + compilation.stderr)
