@@ -259,6 +259,24 @@ uploadKeyHash = hex(SHA-256(uploadKey))                                         
 - The key is kept in the phone's secure record, sent only to the grant endpoint with consent on, never after a
   redirect, and deleted when the connection ends.
 
+## The same day more than once
+
+A clinic's server will receive some days more than once, and must treat that as normal. It happens when:
+
+- the phone's connection is cut off after the server stored the data but before the phone saw the answer, so the
+  phone sends that day again;
+- a [refresh](#fresh-data-on-request) sends yesterday and today, and the next daily send covers the same day.
+
+Each upload has one `exported_at`, and each entry in `records` has a `date` (the patient's calendar day). For each
+patient (found by the [upload key](#which-patient-an-upload-is-from)) keep one record per `date`:
+
+- Replace the whole stored record when the new upload's `exported_at` is later. Do not add its values to the old ones:
+  daily totals such as steps would count twice.
+- Ignore the record when its `exported_at` is earlier than the stored one. A held-up upload can arrive after its retry.
+  Compare them as times, not as text. If they are equal, either copy will do.
+- Keep the stored record when a later upload has no record for that day, or lists the day in `failed_date_details`.
+- Answer `2xx` in all of these cases. Any other answer tells the phone that sending failed.
+
 ## What the phone does
 
 1. A link or typed code opens the **preview**: the clinic name, what it asks for, the time, where data
