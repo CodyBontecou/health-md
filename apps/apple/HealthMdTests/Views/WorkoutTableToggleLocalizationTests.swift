@@ -16,10 +16,10 @@ nonisolated final class WorkoutTableToggleLocalizationTests: XCTestCase {
 
     private let expected = [
         ("de", "Trainingsdetails und Metadaten",
-         "Zeige diese beiden Trainingstabellen in Markdown-Exporten und täglichen Notizen. Schalte sie aus, um lesbare Trainingszusammenfassungen ohne die Tabellen zu behalten. Strukturierte Daten und Quelldatenerfassung bleiben unverändert.",
+         "Zeige diese beiden Trainingstabellen in Markdown-Exporten und Tagesnotizen. Schalte die Option aus, um lesbare Trainingszusammenfassungen ohne die Tabellen zu behalten. Strukturierte Daten und Quelldatenerfassung bleiben unverändert.",
          "Details- und Metadatentabellen für Trainings einbeziehen", "Aktiviert", "Deaktiviert"),
         ("ja", "ワークアウトの詳細とメタデータ",
-         "Markdownのエクスポートとデイリーノートに、この2つのワークアウトの表を表示します。オフにすると、表なしで読みやすいワークアウトの概要を残します。構造化データとソースデータの取得は変わりません。",
+         "Markdownの書き出しとデイリーノートに、この2つのワークアウトの表を表示します。オフにすると、表なしで読みやすいワークアウトの概要を残します。構造化データとソースデータの取得は変わりません。",
          "ワークアウトの詳細とメタデータの表を含める", "有効", "無効")
     ]
 
