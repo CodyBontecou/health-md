@@ -78,6 +78,9 @@ const requestKeyHash = code => keyHash('healthmd-clinic-request-v1', code), uplo
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 const day = ms => (Number.isFinite(ms) ? dayFormat.format(ms) : 'Unknown');
+// `endedAtMilliseconds` is the start of a UTC day: in local time it would read a day early in the Americas.
+const utcDayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const utcDay = ms => (Number.isFinite(ms) ? utcDayFormat.format(ms) : 'Unknown');
 /** "Today, 7:02 AM"; the date for anything older than yesterday. */
 const moment = ms => {
   const midnight = new Date().setHours(0, 0, 0, 0), name = ms >= midnight && ms < midnight + 86_400_000 ? 'Today' : ms < midnight && ms >= midnight - 86_400_000 ? 'Yesterday' : ms >= midnight && ms < midnight + 2 * 86_400_000 ? 'Tomorrow' : day(ms);
@@ -285,8 +288,8 @@ async function patientsPage() {
     names && !p.name && h('a', { href: `#/details/${p.ref}`, 'aria-label': `Add details for ${p.ref}` }, 'Add details'),
     linkButton('Remove', () => confirmRemove(p), `Remove ${who(p)}`)));
   const columns = [...first, names ? 'Data last arrived' : 'Since', 'Asks for', ''];
-  const news = [quiet.length && [mark(some(quiet)), quiet.length === 1 ? ' has gone quiet for more than 3 days.' : ' have gone quiet for more than 3 days.'],
-    expired.length && [' ', mark(some(expired)), ' never used the invitation.'], fine.length > 0 && (quiet.length || expired.length ? ' Everyone else is checking in.' : 'Everyone is checking in.'),
+  const news = [quiet.length > 0 && [mark(some(quiet)), quiet.length === 1 ? ' has gone quiet for more than 3 days.' : ' have gone quiet for more than 3 days.'],
+    expired.length > 0 && [' ', mark(some(expired)), ' never used the invitation.'], fine.length > 0 && (quiet.length || expired.length ? ' Everyone else is checking in.' : 'Everyone is checking in.'),
     !connected.length && waiting.length > 0 && ` ${plural(waiting.length, 'invitation')} waiting.`];
   return shell('patients', clinic,
     top(title(connected.length ? `${plural(connected.length, 'patient')} connected` : 'No patients connected right now'), lead(news), setupFirst, h('div', {}, invite)),
@@ -298,7 +301,7 @@ async function patientsPage() {
     fine.length > 0 && section('Checking in', plural(fine.length, 'phone'), table('Patients checking in', columns, fine.map(active))),
     quiet.length > 0 && section('Gone quiet', plural(quiet.length, 'phone'), table('Patients gone quiet', columns, quiet.map(active))),
     waiting.length > 0 && section('Waiting to join', null, table('Waiting invitations', [...first, 'Invitation', 'Asks for'], waiting.map(p => row(p, `Works until ${moment(p.expires)}`, asks(p))))),
-    ended.length > 0 && section('Ended', null, table('Ended connections', [...first, 'What happened'], ended.map(p => row(p, `${p.status === 'left' ? 'Disconnected by the patient' : 'Removed by you'}, ${day(p.ended)}`)))),
+    ended.length > 0 && section('Ended', null, table('Ended connections', [...first, 'What happened'], ended.map(p => row(p, `${p.status === 'left' ? 'Disconnected by the patient' : 'Removed by you'}, ${utcDay(p.ended)}`)))),
     names ? small(clinic.recordURL ? 'Pick a name to open that patient’s record in your own software, or what you ask for to change it. ' : 'Pick what you ask for to change it. ',
       `Names, record IDs and arrival times come from your own server, ${host(base)}, straight to this browser. Health.md never receives them. It only knows the short reference under each record ID.`)
       : small('Health.md only knows these references, never names. ', !base && ['To see names here, connect your own server in ', h('a', { href: '#/setup' }, 'Setup'), '.']),
