@@ -11,9 +11,34 @@ import UserNotifications
 /// then ring it; the wake service shows a fixed, device-localized notification, and only the
 /// patient's tap runs a clinic export. The wake service never learns about the clinic, and a
 /// ring never uploads, changes settings, or grants access by itself.
+/// Result of the clinic export a tapped refresh request runs.
+enum ClinicSyncExportOutcome: Equatable {
+    case sent
+    case failed(String)
+}
+
+/// The in-app "Sending your latest data" / sent / failed screens after a tapped request.
+struct ClinicSyncRun: Equatable, Identifiable {
+    enum Phase: Equatable {
+        case sending
+        case sent(Date)
+        case failed(String)
+    }
+
+    let id = UUID()
+    let wakeID: String
+    let clinicName: String
+    var phase: Phase
+}
+
 @MainActor
 final class ClinicSyncDoorbellManager: ObservableObject {
-    static let shared = ClinicSyncDoorbellManager(observeClinicStatus: true)
+    static let shared: ClinicSyncDoorbellManager = {
+        #if DEBUG
+        if TestMode.clinicScenario != nil { return ClinicSyncDoorbellManager.syntheticForUITesting() }
+        #endif
+        return ClinicSyncDoorbellManager(observeClinicStatus: true)
+    }()
 
     nonisolated static let notificationCategory = "HEALTHMD_SYNC_REQUEST"
     nonisolated static let notificationKind = "delegated-sync-request"
@@ -29,6 +54,8 @@ final class ClinicSyncDoorbellManager: ObservableObject {
     }
 
     @Published private(set) var state: State = .disabled
+    /// Non-nil while the sync screens are shown for a tapped request.
+    @Published var run: ClinicSyncRun?
 
     private let store: any ClinicSyncDoorbellStoring
     private let worker: any ClinicSyncWakeServing
@@ -38,7 +65,8 @@ final class ClinicSyncDoorbellManager: ObservableObject {
     private let requestNotificationAuthorization: @MainActor () async -> Bool
     private let registerForPushNotifications: @MainActor () async -> Void
     private let clinicStatus: @MainActor () -> ClinicSponsorshipStatus
-    private let runClinicExport: @MainActor (_ endpoint: String) async -> String
+    private let showsSyncScreens: Bool
+    private let runClinicExport: @MainActor (_ endpoint: String) async -> ClinicSyncExportOutcome
     private let postResult: @MainActor (_ message: String) async -> Void
     private var statusObservation: AnyCancellable?
     private var reconciling = false
@@ -53,10 +81,12 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         requestNotificationAuthorization: (@MainActor () async -> Bool)? = nil,
         registerForPushNotifications: (@MainActor () async -> Void)? = nil,
         clinicStatus: (@MainActor () -> ClinicSponsorshipStatus)? = nil,
-        runClinicExport: (@MainActor (String) async -> String)? = nil,
+        runClinicExport: (@MainActor (String) async -> ClinicSyncExportOutcome)? = nil,
         postResult: (@MainActor (String) async -> Void)? = nil,
-        observeClinicStatus: Bool = false
+        observeClinicStatus: Bool = false,
+        showsSyncScreens: Bool = ClinicAccessFeature.isEnabled
     ) {
+        self.showsSyncScreens = showsSyncScreens
         let push = PushRegistrationManager.shared
         self.store = store
         self.worker = worker ?? DirectWakeWorkerClient(pushRegistration: push)
@@ -82,17 +112,23 @@ final class ClinicSyncDoorbellManager: ObservableObject {
     }
 
     var isEnabled: Bool { store.load() != nil }
+    var heldWakeID: String? { store.load()?.wakeID }
 
-    /// Requests are possible only for an active sponsorship with authorized sharing.
-    var canEnable: Bool {
-        let status = clinicStatus()
-        return status.active && status.sharingAuthorized && status.endpoint != nil
+    /// Requests are possible only for an active sponsorship with authorized sharing, and (S6) only
+    /// when the clinic's policy allows refresh requests. A revision-2 clinic without an applied
+    /// policy allows none; a v1 clinic (no policy) keeps the v1 doorbell.
+    var canEnable: Bool { Self.allowsRequests(clinicStatus()) }
+
+    nonisolated static func allowsRequests(_ status: ClinicSponsorshipStatus) -> Bool {
+        guard status.active, status.sharingAuthorized, status.endpoint != nil else { return false }
+        if let policy = status.policy { return policy.refreshRequests }
+        return !status.revision2
     }
 
     func enable() async {
         guard state != .updating, store.load() == nil else { return }
         let status = clinicStatus()
-        guard status.active, status.sharingAuthorized, let endpoint = status.endpoint,
+        guard Self.allowsRequests(status), let endpoint = status.endpoint,
               let endpointURL = URL(string: endpoint) else {
             state = .unavailable(reason: String(localized: "Allow sharing with this clinic first."))
             return
@@ -179,7 +215,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
             return
         }
         let status = clinicStatus()
-        guard status.active, status.sharingAuthorized, status.endpoint == doorbell.endpoint else {
+        guard Self.allowsRequests(status), status.endpoint == doorbell.endpoint else {
             await disable()
             return
         }
@@ -211,36 +247,82 @@ final class ClinicSyncDoorbellManager: ObservableObject {
             return
         }
         let status = clinicStatus()
-        guard status.active, status.sharingAuthorized, status.endpoint == doorbell.endpoint else {
+        guard Self.allowsRequests(status), status.endpoint == doorbell.endpoint else {
             await disable()
             await postResult(String(localized: "Clinic sharing is off, so nothing was sent."))
             return
         }
-        await postResult(await runClinicExport(doorbell.endpoint))
+        await send(wakeID: wakeID, endpoint: doorbell.endpoint, clinicName: status.clinicName)
+    }
+
+    /// "Try again" on the failed screen: the same held doorbell, re-authorized like a new tap.
+    func retryRun() async {
+        guard let run, case .failed = run.phase else { return }
+        await handleSyncRequestTap(wakeID: run.wakeID)
+    }
+
+    private func send(wakeID: String, endpoint: String, clinicName: String?) async {
+        let name = clinicName ?? String(localized: "your clinic")
+        // Try again keeps the same screen; a new tap starts a new one.
+        if run?.wakeID == wakeID { run?.phase = .sending }
+        else { run = ClinicSyncRun(wakeID: wakeID, clinicName: name, phase: .sending) }
+        let outcome = await runClinicExport(endpoint)
+        await ClinicSponsorshipManager.shared.recordClinicDelivery(endpoint: endpoint,
+            succeeded: outcome == .sent, notify: false)
+        switch outcome {
+        case .sent: run?.phase = .sent(Date())
+        case .failed(let message): run?.phase = .failed(message)
+        }
+        guard !showsSyncScreens else { return }
+        // Clinic access hidden: no in-app screens, so the result stays a notification (v1).
+        run = nil
+        switch outcome {
+        case .sent: await postResult(String(localized: "Your latest data was sent to your clinic."))
+        case .failed(let message): await postResult(message)
+        }
     }
 
     // MARK: - Production effects
 
-    private static func exportClinicProfile(endpoint: String) async -> String {
+    private static func exportClinicProfile(endpoint: String) async -> ClinicSyncExportOutcome {
         await SchedulingManager.shared.waitForScheduledExportDependencies()
         let profiles = ExportProfileStore()
         let destinations = ProfileDestinationStore()
-        guard let profile = profiles.profiles.first(where: {
-            $0.target == .apiEndpoint && destinations.apiEndpoint(id: $0.apiEndpointID)?.endpointURLString == endpoint
-        }) else {
-            return String(localized: "Open Health.md and choose “Use clinic destination” in Clinic access first.")
+        let status = ClinicSponsorshipManager.shared.status
+        let profile = clinicProfile(endpoint: endpoint, status: status, profiles: profiles,
+                                    destinations: destinations, managedProfileID: ClinicManagedProfile.profileID())
+        if profile == nil, status.policy != nil || status.revision2 {
+            return .failed(String(localized: "Clinic sharing is off, so nothing was sent."))
+        }
+        guard let profile else {
+            return .failed(String(localized: "Open Health.md and choose “Use clinic destination” in Clinic access first."))
         }
         guard profiles.profile(named: profile.name)?.id == profile.id else {
-            return String(localized: "Another export profile is named “\(profile.name)”. Rename it, then try again.")
+            return .failed(String(localized: "Another export profile is named “\(profile.name)”. Rename it, then try again."))
         }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let dates = [calendar.date(byAdding: .day, value: -1, to: today) ?? today, today]
         let outcome = await ExportIntentRunner.run(dates: dates, source: .manual, profileName: profile.name)
-        if case .success = outcome {
-            return String(localized: "Your latest data was sent to your clinic.")
+        if case .success = outcome { return .sent }
+        return .failed(ExportIntentRunner.dialog(for: outcome))
+    }
+
+    /// The profile a tapped refresh request sends. With a policy (revision 2) only the managed
+    /// profile, and only while it still points at this endpoint (S3); never the first profile that
+    /// happens to use the clinic endpoint. A v1 clinic keeps the first matching API profile.
+    static func clinicProfile(endpoint: String, status: ClinicSponsorshipStatus, profiles: ExportProfileStore,
+                              destinations: ProfileDestinationStore, managedProfileID: UUID?) -> ExportProfile? {
+        let target = ClinicExportAuthorization.canonicalClinicEndpoint(endpoint)
+        func pointsAtClinic(_ profile: ExportProfile) -> Bool {
+            guard profile.target == .apiEndpoint, target != nil,
+                  let saved = destinations.apiEndpoint(id: profile.apiEndpointID) else { return false }
+            return ClinicExportAuthorization.canonicalClinicEndpoint(saved.endpointURLString) == target
         }
-        return ExportIntentRunner.dialog(for: outcome)
+        if status.policy != nil || status.revision2 {
+            return managedProfileID.flatMap { profiles.profile(id: $0) }.flatMap { pointsAtClinic($0) ? $0 : nil }
+        }
+        return profiles.profiles.first(where: pointsAtClinic)
     }
 
     private static func postLocalResult(_ message: String) async {

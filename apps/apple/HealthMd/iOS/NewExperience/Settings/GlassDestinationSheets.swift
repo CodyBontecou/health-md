@@ -192,6 +192,16 @@ struct GlassAPIDestinationSheet: View {
     }
 
     var body: some View {
+        if let clinic = ClinicManagedProfile.managingClinic(forEndpoint: settings.endpointURLString) {
+            // The clinic-managed endpoint: read-only, "Managed by <clinic>".
+            ClinicManagedEndpointView(clinicName: clinic, endpoint: settings.endpointURLString,
+                                      presentedAsSheet: presentedAsSheet)
+        } else {
+            editableForm
+        }
+    }
+
+    private var editableForm: some View {
         GlassDestinationForm(
             title: String(localized: "API endpoint"),
             sectionTitle: String(localized: "Endpoint"),

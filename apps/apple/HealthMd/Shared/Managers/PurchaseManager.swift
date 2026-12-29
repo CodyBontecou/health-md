@@ -335,7 +335,9 @@ final class PurchaseManager: ObservableObject {
         do { return try keychain.readStringOrThrow(key: setupExportClosedKey) == nil } catch { return false }
     }
 
-    /// True when the user may perform an export (unlocked or within free quota).
+    /// True when the user may perform an export (unlocked or within free quota). A clinic
+    /// sponsorship pays only for sending to the clinic and never counts here, neither while it is
+    /// active nor in the 14 days after it ends (owner decision 2026-12-27).
     var canExport: Bool {
         if TestMode.isUITesting {
             return TestMode.purchaseUnlocked || freeExportsUsed < Self.freeExportLimit
