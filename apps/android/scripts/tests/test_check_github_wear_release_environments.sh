@@ -13,7 +13,7 @@ report="$tmp/report.json"
 cat >"$report" <<'JSON'
 {
   "schemaVersion": 1,
-  "repository": "CodyBontecou/health-md",
+  "repository": "isolated-tech/health-md",
   "environments": [
     {
       "name": "google-play-qa",
@@ -118,7 +118,7 @@ BASH
 chmod +x "$tmp/bin/gh"
 
 run_check() {
-  PATH="$tmp/bin:$PATH" MOCK_GITHUB_ENV_REPORT="$1" GITHUB_REPOSITORY_OVERRIDE=CodyBontecou/health-md \
+  PATH="$tmp/bin:$PATH" MOCK_GITHUB_ENV_REPORT="$1" GITHUB_REPOSITORY_OVERRIDE=isolated-tech/health-md \
     "$script" >"$tmp/out" 2>"$tmp/error"
 }
 expect_failure() {

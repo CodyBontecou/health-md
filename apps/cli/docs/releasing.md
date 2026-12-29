@@ -16,12 +16,12 @@ manifests have been accepted. crates.io publication is a separate staged process
 
 ## One-time repository setup
 
-1. Keep the CLI workspace under `apps/cli` and its shared `healthmd-protocol` dependency under the independently locked `packages/healthmd-core-rust` workspace in `CodyBontecou/health-md`.
+1. Keep the CLI workspace under `apps/cli` and its shared `healthmd-protocol` dependency under the independently locked `packages/healthmd-core-rust` workspace in `isolated-tech/health-md`.
 2. Create and initialize `CodyBontecou/homebrew-tap`.
 3. Add a write-enabled SSH deploy key scoped only to that tap, and store its private key as the
    `HOMEBREW_TAP_DEPLOY_KEY` Actions secret in `health-md`.
 4. Protect the `cli-release` GitHub environment with required reviewers. Approval is the final evidence gate after exact-candidate CI, native archive smoke tests, checksums, and SBOMs have passed.
-5. Protect the `crates-io` environment and restrict its deployment branch policy to `main`. Configure crates.io Trusted Publishing for all five crates with workflow `cli-publish-crates.yml` and this environment. A short-lived `CARGO_REGISTRY_TOKEN` is allowed only for the first `bootstrap-token` publication; remove it afterward.
+5. Protect the `crates-io` environment and restrict its deployment branch policy to `main`. Configure crates.io Trusted Publishing for all six crates with repository `isolated-tech/health-md`, workflow `cli-publish-crates.yml` and this environment. crates.io accepts that only for a crate that already exists, so `healthmd-core`, not published yet, needs one `bootstrap-token` run first. A short-lived `CARGO_REGISTRY_TOKEN` is allowed only for the first `bootstrap-token` publication; remove it afterward.
 6. Create a protected `cli-signing` environment and configure the Apple identity in the next
    section. Add the Azure identity before changing the Windows signing ledger to `qualified`.
    Ledger-required signing is mandatory on release tags; missing or invalid required credentials
@@ -93,7 +93,7 @@ Configure these **`cli-signing` environment secrets**:
 
 Give the Entra principal the **Artifact Signing Certificate Profile Signer** role only on the
 selected profile. Add a federated credential for the GitHub environment subject
-`repo:CodyBontecou/health-md:environment:cli-signing`; do not create a long-lived Azure client
+`repo:isolated-tech@208181848/health-md@1133168969:environment:cli-signing`; do not create a long-lived Azure client
 secret. Protect `cli-signing` with required reviewers and restrict it to
 `healthmd-cli/v*` tags. Windows Authenticode may be deferred: while the ledger records
 `pending_external_certificate_provisioning` with a null subject, tags are permitted and the Windows
@@ -126,7 +126,7 @@ with the exact tag identity before trusting its checksums:
 tag='healthmd-cli/v0.1.0-alpha.6'
 cosign verify-blob \
   --bundle sha256.sum.sigstore.json \
-  --certificate-identity "https://github.com/CodyBontecou/health-md/.github/workflows/cli-release.yml@refs/tags/$tag" \
+  --certificate-identity "https://github.com/isolated-tech/health-md/.github/workflows/cli-release.yml@refs/tags/$tag" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   sha256.sum
 sha256sum --check sha256.sum  # after downloading every listed asset

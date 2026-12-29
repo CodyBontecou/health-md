@@ -25,12 +25,13 @@ TAG_RE = re.compile(
 )
 PUBLISHED = (
     "healthmd-protocol",
+    "healthmd-core",
     "healthmd-operations",
     "healthmd-client",
     "healthmd-mcp",
     "healthmd-cli",
 )
-NON_PUBLISHED = ("healthmd-core", "healthmd-core-uniffi", "xtask")
+NON_PUBLISHED = ("healthmd-core-uniffi", "xtask")
 ALL_PACKAGES = set(PUBLISHED + NON_PUBLISHED)
 MOBILE_QUALIFICATION_LABELS = (
     "iPhone status/raw/extract/generated files/resume/cancel",
@@ -145,7 +146,7 @@ def main() -> int:
     }
     expected_sigstore = {
         "certificate_identity_template": (
-            "https://github.com/CodyBontecou/health-md/.github/workflows/"
+            "https://github.com/isolated-tech/health-md/.github/workflows/"
             "cli-release.yml@refs/tags/healthmd-cli/v<VERSION>"
         ),
         "oidc_issuer": "https://token.actions.githubusercontent.com",
@@ -243,6 +244,7 @@ def main() -> int:
         name: version
         for name in (
             "healthmd-protocol",
+            "healthmd-core",
             "healthmd-operations",
             "healthmd-client",
             "healthmd-mcp",
