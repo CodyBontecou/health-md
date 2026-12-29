@@ -1,6 +1,7 @@
 # Clinic access: store privacy answers
 
-**Draft for the owner's approval. Nothing here has been entered in App Store Connect or Play Console.**
+**The owner approved declaring health data in both stores on 2026-12-29. Nothing here has been entered in App Store
+Connect or Play Console; do that with the release that turns clinic access on.**
 
 Enter these answers, and publish the matching privacy policy, before the first store build with
 `CLINIC_ACCESS_ENABLED` on. `scripts/ci/check_clinic_privacy_notes.py` checks only the policy's notes, not these answers.
@@ -29,7 +30,7 @@ Apple defines collection as data that the developer or its third-party partners 
 a clinic counts as a partner. Declaring is the cautious reading: the clinic is our customer, and our service can hold the
 health data types a patient chose. Apple's optional-disclosure exception doesn't fit, because sends repeat daily.
 
-Update `apps/apple/HealthMd/PrivacyInfo.xcprivacy` to match in the release that turns clinic access on.
+`apps/apple/HealthMd/PrivacyInfo.xcprivacy` lists the same types.
 
 ## Google Play Data safety
 
