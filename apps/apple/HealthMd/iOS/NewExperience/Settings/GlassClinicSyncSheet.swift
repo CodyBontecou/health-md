@@ -84,7 +84,9 @@ struct ClinicRootPresentation: ViewModifier {
             .sheet(item: $router.request) { request in
                 // Themed here: each sheet reads `glassPalette` for its own background, which an
                 // inner .glassTheme() can't reach (it only themes descendants).
-                GlassClinicJoinFlow(code: request.code).glassTheme()
+                // A link opened while the last sheet is still closing reuses this view: a new identity
+                // per code makes it load the new invitation instead of keeping the old answer.
+                GlassClinicJoinFlow(code: request.code).glassTheme().id(request.code)
             }
             .background {
                 Color.clear.sheet(item: $sync.run) { _ in GlassClinicSyncSheet().glassTheme() }
