@@ -145,7 +145,7 @@ def main() -> int:
     }
     expected_sigstore = {
         "certificate_identity_template": (
-            "https://github.com/CodyBontecou/health-md/.github/workflows/"
+            "https://github.com/isolated-tech/health-md/.github/workflows/"
             "cli-release.yml@refs/tags/healthmd-cli/v<VERSION>"
         ),
         "oidc_issuer": "https://token.actions.githubusercontent.com",
