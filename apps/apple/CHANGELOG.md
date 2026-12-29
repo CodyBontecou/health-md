@@ -8,6 +8,14 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.7] - 2026-12-29
+
+### Added
+- Workout exports from iPhone now include your Apple Fitness effort scores, both the ones you rate and Apple's estimates, in Markdown, CSV and JSON.
+
+### Changed
+- The Mac app now blocks websites open in your browser from reaching its local connection, helping keep your health data private.
+
 ## [4.1.6] - 2026-12-26
 
 ### Added
