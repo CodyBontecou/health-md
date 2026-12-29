@@ -119,16 +119,16 @@
       "id": "account.clinic-invitation-links",
       "name": "Clinic invitation links and preview",
       "classification": "planned",
-      "summary": "A clinic shares a one-time invitation as an https link (code in the fragment), QR code or typed code. The phone opens a preview of the clinic name, the data, the daily time and the endpoint host before anything is redeemed; declining creates nothing. Agreeing redeems with the previewed policy version (409 policy_changed asks again). The licensing preview route, the no-analytics healthmd.app/c/ page and the association files are implemented; the phone flows are in review.",
+      "summary": "A clinic shares a one-time invitation as an https link (code in the fragment), QR code or typed code. The phone opens a preview of the clinic name, the data, the daily time and the endpoint host before anything is redeemed; declining creates nothing. Agreeing redeems with the previewed policy version (409 policy_changed asks again). The licensing preview route, the no-analytics healthmd.app/c/ page and the association files are live; the phone flows are merged but off in store builds.",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "planned",
-          "target": "Ship the iPhone join flow (universal link, custom scheme, typed code, preview and expectedPolicyVersion redeem) from the clinic-daily-connection-ios branch with Argent e2e QA."
+          "target": "Ship the iPhone join flow (universal link, custom scheme, typed code, preview and expectedPolicyVersion redeem) (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
         },
         "android": {
           "state": "planned",
-          "target": "Ship the Android join flow (verified app link, package-pinned intent, typed code, preview and expectedPolicyVersion redeem) from the clinic-daily-connection-android branch with Argent e2e QA."
+          "target": "Ship the Android join flow (verified app link, package-pinned intent, typed code, preview and expectedPolicyVersion redeem) (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
         }
       },
       "evidence": [
@@ -148,11 +148,11 @@
       "platforms": {
         "apple": {
           "state": "planned",
-          "target": "Verify policy-fixtures.json and policy-digest-fixtures.json in the iPhone verifier and consent store on the clinic-daily-connection-ios branch."
+          "target": "Ship the iPhone policy verifier and consent store (merged, off in store builds) in a release with clinic access on."
         },
         "android": {
           "state": "planned",
-          "target": "Verify policy-fixtures.json and policy-digest-fixtures.json in the Android verifier and consent store on the clinic-daily-connection-android branch."
+          "target": "Ship the Android policy verifier and consent store (merged, off in store builds) in a release with clinic access on."
         }
       },
       "evidence": [
@@ -171,11 +171,11 @@
       "platforms": {
         "apple": {
           "state": "planned",
-          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup from the clinic-daily-connection-ios branch, qualified on a pool simulator and a TestFlight build."
+          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup (merged, off in store builds) in a release with clinic access on, qualified on a pool simulator and a TestFlight build."
         },
         "android": {
           "state": "planned",
-          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup from the clinic-daily-connection-android branch, qualified on the pool emulator and a Play internal build."
+          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup (merged, off in store builds) in a release with clinic access on, qualified on the pool emulator and a Play internal build."
         }
       },
       "evidence": [
@@ -193,11 +193,11 @@
       "platforms": {
         "apple": {
           "state": "planned",
-          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on iPhone from the clinic-patient-requests-ios branch with Argent e2e QA."
+          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on iPhone (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
         },
         "android": {
           "state": "planned",
-          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on Android from the clinic-patient-requests-android branch with Argent e2e QA."
+          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on Android (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
         }
       },
       "evidence": [
@@ -221,7 +221,7 @@
         },
         "android": {
           "state": "planned",
-          "target": "Ship background refresh sending from the clinic-daily-connection-android branch after FCM is configured for the Play build, with TalkBack and lock-screen notification QA."
+          "target": "Ship background refresh sending (merged, off in store builds) in a release with clinic access on, after FCM is configured for the Play build, with TalkBack and lock-screen notification QA."
         }
       },
       "evidence": [

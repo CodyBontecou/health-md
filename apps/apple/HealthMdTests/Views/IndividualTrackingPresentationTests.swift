@@ -51,8 +51,8 @@ nonisolated final class IndividualTrackingPresentationTests: XCTestCase {
             let copy = IndividualTrackingPresentation(bundle: bundle, locale: Locale(identifier: language))
             if language == "pt-BR" {
                 // One metric: retain singular agreement, not the category's plural status.
-                XCTAssertEqual(copy.metricValue(isTracked: true), "Monitorada")
-                XCTAssertEqual(copy.metricValue(isTracked: false), "Não monitorada")
+                XCTAssertEqual(copy.metricValue(isTracked: true), "Rastreada")
+                XCTAssertEqual(copy.metricValue(isTracked: false), "Não rastreada")
             }
             for value in [false, true] {
                 let comparisons = [
@@ -92,8 +92,8 @@ nonisolated final class IndividualTrackingPresentationTests: XCTestCase {
         let expected = [
             "en": "Tracked: 1 of 7", "de": "Erfasst: 1 von 7", "es": "Registro: 1 de 7",
             "fr": "Suivi : 1 sur 7", "it": "Monitoraggio: 1 su 7", "ja": "追跡中：1／7",
-            "ko": "추적: 1 / 7", "nl": "Bijgehouden: 1 van 7", "pt-BR": "Monitoramento: 1 de 7",
-            "zh-Hans": "已跟踪：1，共 7"
+            "ko": "추적: 1 / 7", "nl": "Bijgehouden: 1 van 7", "pt-BR": "Rastreadas: 1 de 7",
+            "zh-Hans": "已跟踪：1/7"
         ]
         for language in languages {
             let bundle = try resources(language)

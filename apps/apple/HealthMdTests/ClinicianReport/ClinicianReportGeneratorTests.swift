@@ -158,7 +158,7 @@ final class ClinicianReportGeneratorTests: XCTestCase {
         let germanCopy = ClinicianReportCopy(locale: Locale(identifier: "de_DE"))
         XCTAssertEqual(germanCopy.format(.coverage, "1", "3", "2"), "Daten für 1 von 3 Tagen verfügbar. Für die verbleibenden 2 Tage waren in Health.md keine Daten verfügbar.")
         let german = ClinicianReportGenerator(locale: Locale(identifier: "de_DE")).generate(input)
-        XCTAssertEqual(german.title, "Bericht für medizinisches Fachpersonal")
+        XCTAssertEqual(german.title, "Arztbericht")
         XCTAssertEqual(german.languageTag, "de")
         XCTAssertEqual(german.sections[0].localizedTitle, "Schritte")
         XCTAssertEqual(german.sections[0].availabilitySummary, "Tage mit Daten: 1/3")
@@ -202,7 +202,7 @@ final class ClinicianReportGeneratorTests: XCTestCase {
 
         let simplifiedChinese = ClinicianReportCopy(locale: Locale(identifier: "zh_Hans_CN"))
         XCTAssertEqual(simplifiedChinese.localeIdentifier, "zh-Hans")
-        XCTAssertEqual(simplifiedChinese.string(.metric_workouts), "锻炼 / 训练")
+        XCTAssertEqual(simplifiedChinese.string(.metric_workouts), "锻炼 / 体能训练")
     }
 
     func testWorkoutTypesRespiratoryUnitAndWeightNumbersUseResolvedLocale() {

@@ -11,12 +11,12 @@ nonisolated final class ScheduleDisplayCopyTests: XCTestCase {
     func testSchedulingAccessCopyIncludesTrialSubscriptionAndLifetimeInEveryLocale() throws {
         let terms = [
             "en": ["active trial", "subscription", "Lifetime access"],
-            "de": ["Testphase", "Abo", "lebenslangen Zugriff"],
+            "de": ["Testphase", "Abo", "Lifetime-Zugang"],
             "es": ["prueba", "suscripción", "por vida"],
             "fr": ["essai", "abonnement", "à vie"],
             "it": ["prova", "abbonamento", "a vita"],
-            "ja": ["トライアル", "サブスクリプション", "永久アクセス"],
-            "ko": ["체험", "구독", "평생 이용 권한"],
+            "ja": ["トライアル", "サブスクリプション", "買い切り"],
+            "ko": ["체험", "구독", "평생 이용권"],
             "nl": ["proefperiode", "abonnement", "levenslange toegang"],
             "pt-BR": ["teste", "assinatura", "vitalício"],
             "zh-Hans": ["试用", "订阅", "终身访问权限"],
