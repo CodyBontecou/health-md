@@ -81,7 +81,9 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
         need(reference, 401, 'unauthorized');
         let size = 0;
         for await (const chunk of req) { size += chunk.length; need(size <= 64 * 1024 * 1024, 413, 'request_too_large'); }
-        received(reference);   // store the body with this patient before answering 2xx; this example discards it
+        // Store the body with this patient before answering 2xx; this example discards it. The same day can arrive
+        // twice: keep one record per patient and date, the one with the latest exported_at (daily-connection.md).
+        received(reference);
         return reply(200, { ok: true });
       }
       need(url.pathname.startsWith(base) && !url.search, 404, 'not_found');
