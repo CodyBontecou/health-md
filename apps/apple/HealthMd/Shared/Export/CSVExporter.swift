@@ -334,6 +334,21 @@ extension HealthData {
                     csv += "\(snapshot.dateString),Sleep,Sleep Stage,\(stage.stage) (\(Int(duration))s),seconds,\(isoFormatter.string(from: stage.startDate))\(sourceField)\n"
                 }
             }
+            if let session = snapshot.sleep.sessionSamples {
+                // Overnight readings between bedtime and wake time, labelled apart from the
+                // calendar-day "Heart Rate Sample" rows so nothing is counted twice.
+                let isoFormatter = ExportDateFormatting.utcISO8601Formatter()
+                for (label, unit, samples) in [
+                    ("Sleep Session Heart Rate Sample", "bpm", session.heartRateSamples),
+                    ("Sleep Session HRV Sample", "ms", session.hrvSamples),
+                    ("Sleep Session Respiratory Rate Sample", "breaths/min", session.respiratoryRateSamples),
+                    ("Sleep Session Blood Oxygen Sample", "ratio_0_1", session.bloodOxygenSamples),
+                ] {
+                    for sample in samples {
+                        csv += "\(snapshot.dateString),Sleep,\(label),\(sample.value),\(unit),\(isoFormatter.string(from: sample.timestamp))\n"
+                    }
+                }
+            }
         }
 
         // Activity

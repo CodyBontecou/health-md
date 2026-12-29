@@ -578,6 +578,22 @@ extension HealthData {
                     return dict
                 }
             }
+            if let session = snapshot.sleep.sessionSamples, !session.isEmpty {
+                // Readings from bedtime to wake time, including after midnight. A labelled
+                // copy: heart/vitals sample arrays and daily aggregates are unchanged.
+                var sessionDict: [String: Any] = [:]
+                let isoFormatter = ExportDateFormatting.utcISO8601Formatter()
+                for (key, samples) in [
+                    ("heartRateSamples", session.heartRateSamples), ("hrvSamples", session.hrvSamples),
+                    ("respiratoryRateSamples", session.respiratoryRateSamples),
+                    ("bloodOxygenSamples", session.bloodOxygenSamples),
+                ] where !samples.isEmpty {
+                    sessionDict[key] = FoundationJSONLazyArray(samples) { sample -> [String: Any] in
+                        try encodedTimeSample(sample, isoFormatter: isoFormatter)
+                    }
+                }
+                sleepDict["sessionSamples"] = sessionDict
+            }
             json["sleep"] = sleepDict
         }
 

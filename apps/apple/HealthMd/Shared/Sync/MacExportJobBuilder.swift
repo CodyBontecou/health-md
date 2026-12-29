@@ -30,13 +30,18 @@ enum ConnectedExportDetailPolicy {
         if !detailPolicy.includesSelectedTimeSeries(for: .heart) {
             sanitized.heart.heartRateSamples = []
             sanitized.heart.hrvSamples = []
+            sanitized.sleep.sessionSamples?.heartRateSamples = []
+            sanitized.sleep.sessionSamples?.hrvSamples = []
         }
         if !detailPolicy.includesSelectedTimeSeries(for: .vitals) {
             sanitized.vitals.bloodOxygenSamples = []
             sanitized.vitals.bloodGlucoseSamples = []
             sanitized.vitals.respiratoryRateSamples = []
             sanitized.vitals.bloodPressureSamples = []
+            sanitized.sleep.sessionSamples?.respiratoryRateSamples = []
+            sanitized.sleep.sessionSamples?.bloodOxygenSamples = []
         }
+        if sanitized.sleep.sessionSamples?.isEmpty == true { sanitized.sleep.sessionSamples = nil }
         if !detailPolicy.includesSelectedTimeSeries(for: .workouts) {
             sanitized.workouts = sanitized.workouts.map(summaryOnlyWorkout)
         }

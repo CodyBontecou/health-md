@@ -762,6 +762,21 @@ extension HealthData {
             }
             markdown += "\n</details>\n"
         }
+        if let session = snapshot.sleep.sessionSamples {
+            for (title, header, samples, format) in [
+                ("Overnight Heart Rate", "BPM", session.heartRateSamples, "%.0f"),
+                ("Overnight HRV", "ms", session.hrvSamples, "%.1f"),
+                ("Overnight Respiratory Rate", "breaths/min", session.respiratoryRateSamples, "%.1f"),
+                ("Overnight Blood Oxygen", "ratio (0-1)", session.bloodOxygenSamples, "%.3f"),
+            ] where !samples.isEmpty {
+                markdown += "\n<details>\n<summary>\(title) Samples, bedtime to wake time (\(samples.count) readings)</summary>\n\n"
+                markdown += "| Timestamp (UTC) | \(header) |\n|------|-----|\n"
+                for sample in samples {
+                    markdown += "| \(snapshot.formatUTCTimestamp(sample.timestamp)) | \(String(format: format, sample.value)) |\n"
+                }
+                markdown += "\n</details>\n"
+            }
+        }
         return markdown
     }
 

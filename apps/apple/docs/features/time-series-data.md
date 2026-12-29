@@ -54,6 +54,17 @@ Choose Summary when concise aggregates are sufficient. Lossless exports can be m
 | Obsidian Bases | Keeps compatible summary properties. | Also keeps archive counts/status; it does not dump records. |
 | Individual entries | May use compatibility samples or aggregate fallbacks. | Derives source-event notes from canonical records whenever an archive exists. |
 
+## Overnight samples belong to the day that owns the sleep session
+
+With Detailed Time-Series (or Lossless), a day whose sleep session is captured also carries the raw readings recorded **from the session's bedtime to its wake time, including after midnight**, so one morning export of yesterday can compute sleeping HRV and waking heart rate.
+
+- **Where:** JSON `sleep.sessionSamples` (`heartRateSamples`, `hrvSamples`, `respiratoryRateSamples`, `bloodOxygenSamples`); CSV rows named `Sleep Session Heart Rate Sample`, `Sleep Session HRV Sample`, `Sleep Session Respiratory Rate Sample` and `Sleep Session Blood Oxygen Sample`; Markdown "Overnight … Samples" tables with UTC timestamps.
+- **Duplicated, not moved:** these are a labelled copy. `heart.heartRateSamples`, `heart.hrvSamples` and the vitals sample arrays still follow calendar-day source-start ownership, and daily averages, minimums, maximums and range summaries are unchanged. When combining several days, use either the calendar-day arrays or `sleep.sessionSamples`, not both. Post-midnight readings therefore also appear in the next calendar day's own arrays.
+- **Window and timestamps:** readings whose start lies in `sessionStart…sessionEnd`, both ends inclusive. Timestamps are real UTC instants (`Z`), so daylight-saving changes and time zones do not shift them.
+- **Selection:** a series appears only when its metric is selected and its category (Heart, Vitals) is Detailed. Wrist temperature is exported as nightly summary values, not raw samples, so it is not included.
+- **Re-exporting:** the samples are read when the day is exported. If the session had not fully synced, export the day again to fill in the missing readings.
+- **Platforms:** Apple only for now; Android has no equivalent field yet.
+
 ## What a canonical record preserves
 
 For UUID-backed samples, Health.md keeps:

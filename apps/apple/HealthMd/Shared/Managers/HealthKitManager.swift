@@ -1291,6 +1291,25 @@ final class HealthKitManager: ObservableObject {
             try handleFetchFailure("workouts", error: error)
         }
 
+        // Overnight physiology belongs to the day that owns the sleep session (#1077).
+        if let start = healthData.sleep.sessionStart, let end = healthData.sleep.sessionEnd, end >= start {
+            do {
+                healthData.sleep.sessionSamples = try await fetchSleepSessionSamples(
+                    start: start,
+                    end: end,
+                    heartRate: detailPolicy.includesSelectedTimeSeries(for: .heart)
+                        && fetchScope.includesAnyMetric("heart_rate_avg", "heart_rate_min", "heart_rate_max"),
+                    hrv: detailPolicy.includesSelectedTimeSeries(for: .heart) && fetchScope.includesMetric("hrv"),
+                    respiratoryRate: detailPolicy.includesSelectedTimeSeries(for: .vitals)
+                        && fetchScope.includesMetric("respiratory_rate"),
+                    bloodOxygen: detailPolicy.includesSelectedTimeSeries(for: .vitals)
+                        && fetchScope.includesMetric("blood_oxygen")
+                )
+            } catch {
+                try handleFetchFailure("sleep session samples", error: error)
+            }
+        }
+
         // apple-v12 successor: explicit per-category Detailed overrides only, Night begins only.
         // Each selected source sample is read after its summary; a failed type is a partial
         // failure that never removes the category summary.
@@ -3142,6 +3161,46 @@ final class HealthKitManager: ObservableObject {
         default:
             return nil
         }
+    }
+
+    // MARK: - Sleep session physiology
+
+    /// Raw readings whose source start falls within `start...end` (both ends
+    /// inclusive, so the last pre-wake reading is kept), whichever calendar day
+    /// they belong to. Returns nil when nothing was recorded.
+    func fetchSleepSessionSamples(
+        start: Date,
+        end: Date,
+        heartRate: Bool,
+        hrv: Bool,
+        respiratoryRate: Bool,
+        bloodOxygen: Bool
+    ) async throws -> SleepSessionSamples? {
+        // The predicate end is exclusive; widen it and filter exactly in memory.
+        let predicate = HKQuery.predicateForSamples(
+            withStart: start, end: end.addingTimeInterval(1), options: .strictStartDate
+        )
+        func samples(_ identifier: HKQuantityTypeIdentifier) async throws -> [TimeSample] {
+            try await store.queryQuantitySamples(
+                identifier: identifier, predicate: predicate, ascending: true, limit: nil
+            )
+            .filter { $0.startDate >= start && $0.startDate <= end }
+            .map { TimeSample(timestamp: $0.startDate, value: $0.value, metadata: $0.metadata) }
+        }
+        var result = SleepSessionSamples()
+        if heartRate {
+            result.heartRateSamples = try await samples(.heartRate)
+        }
+        if hrv {
+            result.hrvSamples = try await samples(.heartRateVariabilitySDNN)
+        }
+        if respiratoryRate {
+            result.respiratoryRateSamples = try await samples(.respiratoryRate)
+        }
+        if bloodOxygen {
+            result.bloodOxygenSamples = try await samples(.oxygenSaturation)
+        }
+        return result.isEmpty ? nil : result
     }
 
     // MARK: - Daily compatibility ownership

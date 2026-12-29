@@ -16,6 +16,7 @@ struct ExportDataSnapshot {
         let bedtime: Date?
         let wakeTime: Date?
         let stages: [SleepStageSample]
+        let sessionSamples: SleepSessionSamples?
         let sourceSessionBounds: SleepData.SourceSessionBounds?
 
         var hasData: Bool {
@@ -327,6 +328,7 @@ extension HealthData {
                 bedtime: sleep.sessionStart,
                 wakeTime: sleep.sessionEnd,
                 stages: sleep.stages,
+                sessionSamples: sleep.sessionSamples,
                 sourceSessionBounds: sleep.sourceSessionBounds
             ),
             activity: .init(

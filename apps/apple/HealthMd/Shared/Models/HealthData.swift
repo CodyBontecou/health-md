@@ -122,6 +122,48 @@ nonisolated struct SleepStageSample: Codable, Sendable {
     }
 }
 
+// MARK: - Sleep Session Samples
+
+/// Raw physiological readings recorded during the day's sleep session
+/// (`sessionStart...sessionEnd`), including those after midnight. They are a
+/// separate, labelled copy: calendar-day sample arrays and daily aggregates are
+/// unchanged, so combining several days never double-counts through them.
+nonisolated struct SleepSessionSamples: Codable, Sendable, Equatable {
+    var heartRateSamples: [TimeSample] = []
+    var hrvSamples: [TimeSample] = []
+    var respiratoryRateSamples: [TimeSample] = []
+    var bloodOxygenSamples: [TimeSample] = []
+
+    var isEmpty: Bool {
+        heartRateSamples.isEmpty && hrvSamples.isEmpty && respiratoryRateSamples.isEmpty && bloodOxygenSamples.isEmpty
+    }
+
+    init(heartRateSamples: [TimeSample] = [], hrvSamples: [TimeSample] = [],
+         respiratoryRateSamples: [TimeSample] = [], bloodOxygenSamples: [TimeSample] = []) {
+        self.heartRateSamples = heartRateSamples
+        self.hrvSamples = hrvSamples
+        self.respiratoryRateSamples = respiratoryRateSamples
+        self.bloodOxygenSamples = bloodOxygenSamples
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        heartRateSamples = try c.decodeIfPresent([TimeSample].self, forKey: .heartRateSamples) ?? []
+        hrvSamples = try c.decodeIfPresent([TimeSample].self, forKey: .hrvSamples) ?? []
+        respiratoryRateSamples = try c.decodeIfPresent([TimeSample].self, forKey: .respiratoryRateSamples) ?? []
+        bloodOxygenSamples = try c.decodeIfPresent([TimeSample].self, forKey: .bloodOxygenSamples) ?? []
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        func same(_ a: [TimeSample], _ b: [TimeSample]) -> Bool {
+            a.count == b.count && zip(a, b).allSatisfy { $0.timestamp == $1.timestamp && $0.value == $1.value }
+        }
+        return same(lhs.heartRateSamples, rhs.heartRateSamples) && same(lhs.hrvSamples, rhs.hrvSamples)
+            && same(lhs.respiratoryRateSamples, rhs.respiratoryRateSamples)
+            && same(lhs.bloodOxygenSamples, rhs.bloodOxygenSamples)
+    }
+}
+
 // MARK: - Sleep Data
 
 nonisolated struct SleepData: Codable, Sendable {
@@ -153,13 +195,17 @@ nonisolated struct SleepData: Codable, Sendable {
     /// Individual sleep stage intervals for granular export.
     var stages: [SleepStageSample] = []
 
+    /// Heart rate, HRV, respiratory rate and blood oxygen readings recorded between
+    /// `sessionStart` and `sessionEnd`. `nil` unless Detailed Time-Series covers them.
+    var sessionSamples: SleepSessionSamples? = nil
+
     var hasData: Bool {
         totalDuration > 0 || deepSleep > 0 || remSleep > 0 || coreSleep > 0 || awakeTime > 0 || inBedTime > 0
     }
 
     enum CodingKeys: String, CodingKey {
         case totalDuration, deepSleep, remSleep, coreSleep, awakeTime, inBedTime
-        case sessionStart, sessionEnd, stages
+        case sessionStart, sessionEnd, stages, sessionSamples
     }
 
     init(
@@ -167,7 +213,8 @@ nonisolated struct SleepData: Codable, Sendable {
         remSleep: TimeInterval = 0, coreSleep: TimeInterval = 0,
         awakeTime: TimeInterval = 0, inBedTime: TimeInterval = 0,
         sessionStart: Date? = nil, sessionEnd: Date? = nil,
-        stages: [SleepStageSample] = []
+        stages: [SleepStageSample] = [],
+        sessionSamples: SleepSessionSamples? = nil
     ) {
         self.totalDuration = totalDuration
         self.deepSleep = deepSleep
@@ -178,6 +225,7 @@ nonisolated struct SleepData: Codable, Sendable {
         self.sessionStart = sessionStart
         self.sessionEnd = sessionEnd
         self.stages = stages
+        self.sessionSamples = sessionSamples
     }
 
     init(from decoder: Decoder) throws {
@@ -191,6 +239,7 @@ nonisolated struct SleepData: Codable, Sendable {
         sessionStart = try container.decodeIfPresent(Date.self, forKey: .sessionStart)
         sessionEnd = try container.decodeIfPresent(Date.self, forKey: .sessionEnd)
         stages = try container.decodeIfPresent([SleepStageSample].self, forKey: .stages) ?? []
+        sessionSamples = try container.decodeIfPresent(SleepSessionSamples.self, forKey: .sessionSamples)
     }
 }
 
@@ -1863,6 +1912,15 @@ extension HealthData {
         }
         if !enabledMetricIDs.contains("blood_glucose") {
             filtered.vitals.bloodGlucoseSamples = []
+        }
+        if var session = filtered.sleep.sessionSamples {
+            if enabledMetricIDs.isDisjoint(with: ["heart_rate_avg", "heart_rate_min", "heart_rate_max"]) {
+                session.heartRateSamples = []
+            }
+            if !enabledMetricIDs.contains("hrv") { session.hrvSamples = [] }
+            if !enabledMetricIDs.contains("respiratory_rate") { session.respiratoryRateSamples = [] }
+            if !enabledMetricIDs.contains("blood_oxygen") { session.bloodOxygenSamples = [] }
+            filtered.sleep.sessionSamples = session.isEmpty ? nil : session
         }
         if !enabledMetricIDs.contains("blood_pressure_systolic") ||
             !enabledMetricIDs.contains("blood_pressure_diastolic") {
