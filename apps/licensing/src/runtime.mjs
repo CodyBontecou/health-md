@@ -46,7 +46,8 @@ export function createRuntime(service,{operatorTokens,production=false,ingressKe
   const servers=[publicServer,controlServer,clinicServer].filter(Boolean);
   for(const server of servers) {
     server.requestTimeout=10000;server.headersTimeout=5000;server.keepAliveTimeout=5000;
-    server.maxHeadersCount=24;server.maxRequestsPerSocket=100;
+    // Same as fly-ingress.mjs: Caddy forwards every browser header.
+    server.maxHeadersCount=64;server.maxRequestsPerSocket=100;
     server.on('clientError',(_,socket)=>socket.destroy());
   }
   let maintenanceFailed=false;
