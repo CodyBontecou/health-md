@@ -37,6 +37,18 @@ enum UITestHealthKitFixtures {
             ] : []
         )
 
+        if includeGranularData, let scenario = TestMode.overnightSampleScenario {
+            // Raw readings from bedtime (22:00) to wake time (06:00), crossing midnight. `partial`
+            // stops after 01:00, as if the early-morning readings had not synced yet.
+            let hr: [(Int, Int, Double)] = [(22, 30, 58), (23, 30, 54), (24, 30, 51), (26, 0, 49), (28, 0, 52), (30, 0, 63)]
+            let hrv: [(Int, Int, Double)] = [(23, 0, 48), (25, 0, 55), (27, 0, 60), (29, 0, 66)]
+            let keep: ((Int, Int, Double)) -> Bool = { scenario == "full" || $0.0 * 60 + $0.1 <= 25 * 60 }
+            func samples(_ rows: [(Int, Int, Double)]) -> [TimeSample] {
+                rows.filter(keep).map { TimeSample(timestamp: time(hour: $0.0 % 24, minute: $0.1, dayOffset: nightOffset + $0.0 / 24), value: $0.2) }
+            }
+            data.sleep.sessionSamples = SleepSessionSamples(heartRateSamples: samples(hr), hrvSamples: samples(hrv))
+        }
+
         data.activity = ActivityData(
             steps: 12_500,
             activeCalories: 520,

@@ -321,6 +321,18 @@ enum TestMode {
         }
     }
 
+    /// Debug UI tests only: `-UITEST_OVERNIGHT_SAMPLES full|partial` gives the fixture day's midnight-crossing
+    /// sleep session raw overnight readings (`partial` = the night as synced before the early-morning
+    /// readings arrived), so a journey can check the overnight section and a later re-export.
+    static var overnightSampleScenario: String? {
+        #if DEBUG
+        guard isUITesting, let value = env("UITEST_OVERNIGHT_SAMPLES"), ["full", "partial"].contains(value) else { return nil }
+        return value
+        #else
+        nil
+        #endif
+    }
+
     static var healthKitExportPreviewPartialCapture: Bool {
         useHealthKitExportPreviewFixtures && env("UITEST_HEALTHKIT_EXPORT_PREVIEW_PARTIAL_CAPTURE") == "true"
     }
