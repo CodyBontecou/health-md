@@ -73,6 +73,21 @@ internal fun hasInvalidAutomationProfileSnapshot(
 ): Boolean = profile != null && restoredSettings == null
 
 /**
+ * Applies the profile's own destination before restoring its snapshot. `restoreOnto` refuses a
+ * snapshot whose endpoint differs, and the live settings hold another endpoint, or none, for a
+ * clinic-managed profile. Null when the snapshot is undecodable or belongs to another endpoint.
+ */
+internal fun restoreAutomationProfileSettings(profile: ExportProfile, current: ExportSettings): ExportSettings? =
+    runCatching {
+        AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)?.restoreOnto(
+            current.copy(
+                apiEndpointUrl = profile.apiEndpointUrl ?: current.apiEndpointUrl,
+                agentDataGatewayUrl = profile.agentDataGatewayUrl ?: current.agentDataGatewayUrl,
+            ),
+        )
+    }.getOrNull()
+
+/**
  * Explicit automation entrypoint for Tasker/adb/launcher shortcuts.
  *
  * Security model: this receiver is exported but intentionally has no manifest intent-filter.
@@ -221,13 +236,8 @@ class AutomationReceiver : BroadcastReceiver() {
     }
 
     /** Restores the profile's frozen snapshot onto current settings, or null when undecodable. */
-    private suspend fun resolveProfileSettings(profile: ExportProfile): ExportSettings? {
-        val current = settingsRepository.getExportSettings()
-        val snapshot = runCatching {
-            AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)
-        }.getOrNull() ?: return null
-        return runCatching { snapshot.restoreOnto(current) }.getOrNull()
-    }
+    private suspend fun resolveProfileSettings(profile: ExportProfile): ExportSettings? =
+        restoreAutomationProfileSettings(profile, settingsRepository.getExportSettings())
 
     private suspend fun runExportWhileAwake(
         context: Context,
