@@ -46,6 +46,7 @@ export function createFlyIngress({issuer, ingressKey, backendPort=8792, clinicHo
     }catch{if(!res.headersSent)finish(400);else res.destroy();}
   });
   server.requestTimeout=10000;server.headersTimeout=5000;server.keepAliveTimeout=5000;
-  server.maxHeadersCount=24;server.on('clientError',(_,socket)=>socket.destroy());
+  // Browsers send about 16 headers and Fly Proxy adds about a dozen more. maxHeaderSize bounds the total size.
+  server.maxHeadersCount=64;server.on('clientError',(_,socket)=>socket.destroy());
   return server;
 }
