@@ -510,6 +510,11 @@ class HostCoreDailyNoteTest {
                 val path=listOfNotNull(parent?.takeIf{it.isNotBlank()},arg<String>(2)+"."+arg<String>(3)).joinToString("/")
                 writes[path]=arg(4);afterAggregate?.invoke();aggregateSuccess
             }
+            every { manager.writeStreamedFile(any(),any(),any(),any(),any(),any()) } answers {
+                val path=listOfNotNull(arg<String?>(1)?.takeIf{it.isNotBlank()},arg<String>(2)+"."+arg<String>(3)).joinToString("/")
+                writes[path]=java.io.ByteArrayOutputStream().also(arg<(java.io.OutputStream)->Unit>(5)).toString("UTF-8")
+                afterAggregate?.invoke();aggregateSuccess
+            }
             every { manager.writeFileAtRelativePath(any(), any(), any(), any()) } answers {
                 writes[arg(1)] = arg(2); writeModes[arg(1)] = arg(3); afterAggregate?.invoke(); aggregateSuccess
             }
