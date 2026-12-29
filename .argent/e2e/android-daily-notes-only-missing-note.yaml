@@ -1,0 +1,68 @@
+version: 3
+requires:
+  platform: android
+# android-daily-notes-only-missing-note (issue #901): with Daily notes only on and Create Note if
+# Missing off, a day that has no daily note is reported as failed with that reason, not as a
+# successful export and not as a file write error.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic Health Connect data, unlocked, onboarded) with the
+# export folder "QA Notes" inside the e2e app's own files directory (no real data). See
+# apps/android/docs/testing/argent-test-mode.md.
+# Independent of other tests: it clears the e2e app's data before the check, so no daily note or
+# setting from an earlier test remains, and again in shutdown, whatever the export did, so later
+# tests start with the Default automation unchanged.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed, in any state.
+# Side effects: erases the e2e app's own synthetic data, including its QA Notes folder. Leaves the
+# app installed, cleared and closed.
+steps:
+  - echo: Launch the QA app, clear anything an earlier test left, and relaunch. Expect Archive
+  - launch: com.healthmd.android.e2e
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Turn Daily notes only on
+  - tap: { text: Formats & detail }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Daily notes only }
+  - assert: { visible: { text: { matches: "^Daily notes only( |$)" }, checked: true } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Turn Create Note if Missing off
+  - tap: { text: { matches: '^Daily notes / On$' } }
+  - await: { visible: { text: Enable Injection }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Create Note if Missing } }
+  - tap: { text: Create Note if Missing }
+  - assert: { visible: { text: { matches: "^Create Note if Missing( |$)" }, checked: false } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday. Expect a failed day that names the missing note
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: 'Daily note not found, or nothing to add' }, timeout: 60000 }
+  - assert: { hidden: { text: File write failed } }
+  - assert: { visible: { text: 0 of 1 day written } }
+shutdown:
+  - echo: Clear the e2e app's data, which restores the Default automation after a pass or a failure
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

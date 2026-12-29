@@ -7,7 +7,7 @@ description: "Controlla la formattazione dell'output senza modificare i dati rac
 <div class="options">
 <div class="option"><strong>Markdown (.md)</strong><p>Formato predefinito. Un file al giorno. Frontmatter YAML (facoltativo) seguito da sezioni con intestazioni per ogni categoria.</p></div>
 <div class="option"><strong>Obsidian Bases</strong><p>Markdown con frontmatter strutturato e ottimizzato per il plugin <a href="https://help.obsidian.md/Plugins/Bases">Bases</a> di Obsidian. Le proprietà numeriche restano numeri e le date restano date.</p></div>
-<div class="option"><strong>JSON</strong><p>Un file JSON al giorno. I riepiloghi giornalieri Apple schema-v8 possono incorporare l'archivio autorevole <code>healthmd.healthkit_records</code> v1 quando è abilitata l'opzione Dati sanitari senza perdita.</p></div>
+<div class="option"><strong>JSON</strong><p>Un file JSON al giorno. I riepiloghi giornalieri Apple schema-v13 possono incorporare l'archivio autorevole <code>healthmd.healthkit_records</code> v1 quando è abilitata l'opzione Dati sanitari senza perdita.</p></div>
 <div class="option"><strong>CSV</strong><p>Un file CSV al giorno con l'intestazione <code>Date,Category,Metric,Value,Unit,Timestamp</code>. Le righe di riepilogo per compatibilità contengono cinque campi e omettono la colonna del timestamp; le righe con timestamp e quelle dei record canonici contengono tutti e sei i campi.</p></div>
 </div>
 

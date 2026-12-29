@@ -27,7 +27,7 @@ struct ClinicGrantVerifier {
         let parts = token.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 4, parts[0] == "v1",
               let keyData = trustedKeys[parts[1]],
-              let payload = Self.decode(parts[2]), let signatureData = Self.decode(parts[3]),
+              let payload = Self.base64urlDecode(parts[2]), let signatureData = Self.base64urlDecode(parts[3]),
               signatureData.count == 64,
               let key = try? P256.Signing.PublicKey(derRepresentation: keyData),
               let signature = try? P256.Signing.ECDSASignature(rawRepresentation: signatureData),
@@ -51,7 +51,8 @@ struct ClinicGrantVerifier {
         return grant
     }
 
-    private static func decode(_ value: String) -> Data? {
+    /// Canonical unpadded base64url only; any other spelling of the same bytes is rejected.
+    static func base64urlDecode(_ value: String) -> Data? {
         guard !value.isEmpty, value.utf8.allSatisfy({
             (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 95
         }) else { return nil }

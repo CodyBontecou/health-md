@@ -1,0 +1,181 @@
+# ios-clinic-daily-policy-changed: the clinic's policy changes between the preview and Agree (S5).
+# Licensing answers redeem with 409 policy_changed (the phone sent the previewed version): the join
+# screen shows the new policy with "<clinic> changed what it receives. Review it again before you
+# agree." and nothing is joined; Agree then retries with the new version. Second case: an older
+# service ignores the version and returns other content of the same version: the phone joins
+# but records no consent until the patient agrees to what it now shows.
+# packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. Each launch
+# forces English, UI-test mode and `-UITEST_CLINIC on` (synthetic licensing, no network). Codes
+# `uitest-ok-changing-…` (preview v1, then v2 moves requests to the clinic's own server; redeem 409 unless v2) and
+# `uitest-ok-silent-…` (redeem returns v1 with that server added).
+# Side effects: none persistent (in-memory clinic session). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Launch with synthetic clinic licensing, not joined
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+          - --uitesting
+          - -UITEST_SHOW_ONBOARDING
+          - "false"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_SYNTHETIC_HEALTH_RECORDS
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_ANALYTICS_TRANSPORT
+          - offline
+          - -StaticPurchasePrices
+          - "1"
+          - -UITEST_CLINIC
+          - 'on'
+  - await:
+      visible:
+        id: glass.tab.settings
+      timeout: 20000
+  - echo: The clinic changes its policy between preview and Agree. Expect the new
+      policy shown with "changed what it receives"; nothing joined
+  - tool: open-url
+    args:
+      url: healthmd://clinic/join?code=uitest-ok-changing-000000000000000000
+      bundleId: com.codybontecou.obsidianhealth
+  - await:
+      visible:
+        id: clinic.join.review
+      timeout: 10000
+  - assert:
+      hidden:
+        id: clinic.join.review.row.3
+  - scroll-to: { target: { id: clinic.join.agree } }
+  - tap:
+      id: clinic.join.agree
+  - await:
+      visible:
+        text: Example Clinic changed what it receives. Review it again before you agree.
+        id: clinic.join.policyChanged
+      timeout: 10000
+  - scroll-to: { target: { id: clinic.join.review.row.3 } }
+  - assert:
+      visible:
+        id: clinic.join.review.row.3
+        text: Your choices go to, api.clinic.example
+  - echo: Agree to the new policy. Expect the join to finish (it retries with the
+      new version)
+  - scroll-to: { target: { id: clinic.join.agree } }
+  - tap:
+      id: clinic.join.agree
+  - await:
+      visible:
+        id: clinic.join.permission
+      timeout: 10000
+  - tap:
+      id: clinic.join.continueHealth
+  - await:
+      visible:
+        id: clinic.join.joined
+      timeout: 10000
+  - tap:
+      id: clinic.join.done
+  - await:
+      hidden:
+        id: clinic.join
+      timeout: 8000
+  - echo: An older licensing service ignores the version and returns other content.
+      Expect review again, no consent until Agree
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+          - --uitesting
+          - -UITEST_SHOW_ONBOARDING
+          - "false"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_SYNTHETIC_HEALTH_RECORDS
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_ANALYTICS_TRANSPORT
+          - offline
+          - -StaticPurchasePrices
+          - "1"
+          - -UITEST_CLINIC
+          - 'on'
+  - await:
+      visible:
+        id: glass.tab.settings
+      timeout: 20000
+  - tool: open-url
+    args:
+      url: healthmd://clinic/join?code=uitest-ok-silent-0000000000000000000
+      bundleId: com.codybontecou.obsidianhealth
+  - await:
+      visible:
+        id: clinic.join.review
+      timeout: 10000
+  - scroll-to: { target: { id: clinic.join.agree } }
+  - tap:
+      id: clinic.join.agree
+  - await:
+      visible:
+        id: clinic.join.policyChanged
+      timeout: 10000
+  - scroll-to: { target: { id: clinic.join.review.row.3 } }
+  - assert:
+      visible:
+        id: clinic.join.review.row.3
+        text: Your choices go to, api.clinic.example
+  - scroll-to: { target: { id: clinic.join.agree } }
+  - tap:
+      id: clinic.join.agree
+  - await:
+      visible:
+        id: clinic.join.permission
+      timeout: 10000
+  - tap:
+      id: clinic.join.continueHealth
+  - await:
+      visible:
+        id: clinic.join.joined
+      timeout: 10000
+  - tap:
+      id: clinic.join.done
+  - await:
+      hidden:
+        id: clinic.join
+      timeout: 8000
+  - tap:
+      id: glass.tab.settings
+  - await:
+      visible:
+        id: glass.settings.clinic
+      timeout: 8000
+  - tap:
+      id: glass.settings.clinic
+  - await:
+      visible:
+        id: clinic.sharing.toggle
+        checked: true
+      timeout: 8000

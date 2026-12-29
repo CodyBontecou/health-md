@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.healthmd.android",
+      "sha256_cert_fingerprints": [
+        "48:44:1E:64:8E:A6:57:CC:2B:21:59:65:FF:8C:E3:72:EC:4B:49:35:CC:99:DE:F8:A5:AD:DC:76:75:9E:15:4A"
+      ]
+    }
+  }
+]

@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.R
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.presentation.export.ExportTypeChoice
@@ -130,11 +131,13 @@ fun NavGraphBuilder.automationProfilePages(
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
     /** Whether scheduled exports are a paid feature in this build (Play); F-Droid includes them. */
     showsScheduleAccessNote: Boolean,
+    /** Shows the clinic's own page instead of [content] for the clinic-managed automation. */
+    managedGuard: @Composable (profileId: String, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
 ) {
     composable(AutomationRoutes.PAGE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         val page = AutomationPage.fromKey(entry.arguments?.getString("page")) ?: return@composable
-        AutomationProfilePage(
+        managedGuard(profileId) { AutomationProfilePage(
             profileId = profileId,
             page = page,
             onBack = { navController.popBackStack() },
@@ -151,20 +154,24 @@ fun NavGraphBuilder.automationProfilePages(
             },
             sleepDayAttribution = sleepDayAttribution(),
             onSleepDayAttributionChanged = onSleepDayAttributionChanged,
-        )
+        ) }
     }
     composable(AutomationRoutes.METRIC_FIELDS) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         val metricId = entry.arguments?.getString("metricId") ?: return@composable
-        AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
+        managedGuard(profileId) {
+            AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
+        }
     }
     composable(AutomationRoutes.SCHEDULE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
-        ProfileSchedulePage(
-            profileId = profileId,
-            onBack = { navController.popBackStack() },
-            showsAccessNote = showsScheduleAccessNote,
-        )
+        managedGuard(profileId) {
+            ProfileSchedulePage(
+                profileId = profileId,
+                onBack = { navController.popBackStack() },
+                showsAccessNote = showsScheduleAccessNote,
+            )
+        }
     }
 }
 
@@ -375,14 +382,19 @@ fun AutomationProfilePage(
 }
 
 /** The part of a profile's settings the Formats page edits. */
-private data class FormatsDraft(
+internal data class FormatsDraft(
     val formats: Set<ExportFormat>,
     val includeMetadata: Boolean,
     val groupByCategory: Boolean,
     val includeGranularData: Boolean,
     val detailOverrides: Map<String, String>,
+    val dailyNotesOnly: Boolean,
 ) {
     fun applyTo(settings: ExportSettings): ExportSettings = settings.copy(
+        dailyNoteInjection = settings.dailyNoteInjection.copy(
+            dailyNotesOnly = dailyNotesOnly,
+            enabled = settings.dailyNoteInjection.enabled || dailyNotesOnly,
+        ),
         exportFormats = formats,
         includeMetadata = includeMetadata,
         groupByCategory = groupByCategory,
@@ -397,6 +409,9 @@ private data class FormatsDraft(
             groupByCategory = settings.groupByCategory,
             includeGranularData = settings.includeGranularData,
             detailOverrides = settings.detailOverrides,
+            // Only while injection is on, whatever the export type: a saved flag left over from before
+            // must not show the mode as on, nor turn injection back on in [applyTo].
+            dailyNotesOnly = settings.dailyNoteInjection.run { enabled && dailyNotesOnly },
         )
     }
 }
@@ -429,7 +444,7 @@ internal fun ProfileFormatsPage(
     val formats = rememberProfileAutosave(
         key = key,
         initial = FormatsDraft.of(stored),
-        isValid = { it.formats.isNotEmpty() },
+        isValid = { it.formats.isNotEmpty() || it.dailyNotesOnly },
     ) { value -> onSave { it.copy(settings = value.applyTo(it.settings)) } }
     val current = stored.copy(exportMode = mode.value)
     if (current.exportMode == ExportMode.RAW_SNAPSHOT) {
@@ -475,7 +490,7 @@ private fun CompatibilityFormatsPage(
     val settings = draft.applyTo(stored)
     val needsFormat = stringResource(R.string.formats_need_one)
     val back = guardedBack(
-        holdsInvalidChange = state.isDirty && draft.formats.isEmpty(),
+        holdsInvalidChange = state.isDirty && draft.formats.isEmpty() && !draft.dailyNotesOnly,
         reason = needsFormat,
         onDiscard = state::discard,
         onBack = onBack,
@@ -483,6 +498,13 @@ private fun CompatibilityFormatsPage(
     SubScreen(title = stringResource(R.string.formats_page_title), onBack = back) {
         PageColumn {
             typeChoice()
+            SettingsToggleRow(
+                shape = groupRowShape(0, 1),
+                title = stringResource(R.string.formats_daily_notes_only),
+                subtitle = stringResource(R.string.formats_daily_notes_only_sub),
+                checked = draft.dailyNotesOnly,
+                onCheckedChange = { state.value = draft.copy(dailyNotesOnly = it) },
+            )
             SettingsGroupHeading(stringResource(R.string.formats_page_title))
             val formats = ExportFormat.entries
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -499,6 +521,7 @@ private fun CompatibilityFormatsPage(
                             },
                         ),
                         checked = format in draft.formats,
+                        enabled = !draft.dailyNotesOnly,
                         onCheckedChange = { on ->
                             state.value = draft.copy(formats = if (on) draft.formats + format else draft.formats - format)
                         },
@@ -523,7 +546,7 @@ private fun CompatibilityFormatsPage(
                     )
                 }
             }
-            if (draft.formats.isEmpty()) {
+            if (draft.formats.isEmpty() && !draft.dailyNotesOnly) {
                 Text(
                     needsFormat,
                     style = GeistType.copy14,
@@ -835,7 +858,9 @@ internal fun ProfileOutputPage(
             }
 
             val yesterday = LocalDate.now().minusDays(1)
-            val paths = ExportFormat.entries.filter { it in preview.settings.exportFormats }
+            val plan = preview.settings.outputPlan
+            val paths = if (plan.dailyNotesOnly) listOf(preview.settings.dailyNoteInjection.resolvedPath(yesterday))
+            else ExportFormat.entries.filter { it in plan.aggregateFormats }
                 .map { preview.settings.aggregateRelativePath(yesterday, it) }
             if (draft.target == ExportTarget.DEVICE_FOLDER && paths.isNotEmpty()) {
                 SettingsGroupHeading(stringResource(R.string.output_writes_to))

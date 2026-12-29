@@ -12,7 +12,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         XCTAssertEqual(inventory.schemaVersion, 1)
         XCTAssertEqual(
             Set(inventory.outputProfiles.map(\.id)),
-            ["apple-v8", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"]
+            ["apple-v8", "apple-v13", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"]
         )
 
         let states = Dictionary(uniqueKeysWithValues: inventory.capabilities.map {
@@ -26,12 +26,13 @@ final class ProductCapabilityManifestTests: XCTestCase {
         )
         XCTAssertEqual(
             Self.ids(with: .unavailable, in: states),
-            Self.androidCapabilities.union(["source.private-platform-database", "apple.ads-purchase-attribution"])
+            Self.androidCapabilities.union(["source.private-platform-database", "apple.ads-purchase-attribution", "account.clinic-background-refresh"])
         )
         XCTAssertEqual(
             Self.ids(with: .planned, in: states),
             [
                 "account.clinic-sync-requests",
+                "account.clinic-invitation-links", "account.clinic-signed-policy", "account.clinic-daily-connection",
                 "export.scheduled-receiver-coverage",
                 "core.shared-rust-profile-engine",
                 "setup.share-portable-configuration", "destination.google-drive",
@@ -121,6 +122,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "export.nutrient-totals",
         "export.mindfulness-sessions",
         "export.selected-time-series-detail",
+        "export.filename-prefix",
         "export.per-group-detail-selection",
         "export.compatibility-detail-expansion",
         "export.completed-workouts",
@@ -144,6 +146,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "apple.lossless-healthkit-archive",
         "apple.medication-dose-events",
         "apple.state-of-mind",
+        "apple.workout-effort-score",
         "apple.wrist-temperature",
         "apple.hearing-and-symptoms",
         "apple.typed-whoop-provider-section",
@@ -173,7 +176,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         sharedCapabilities
             .union(appleCapabilities)
             .union(androidCapabilities)
-            .union(["source.private-platform-database", "apple.ads-purchase-attribution", "core.shared-rust-profile-engine", "setup.share-portable-configuration", "destination.google-drive", "account.clinic-sync-requests", "export.scheduled-receiver-coverage", "automation.watch-direct-api-sync"])
+            .union(["source.private-platform-database", "apple.ads-purchase-attribution", "core.shared-rust-profile-engine", "setup.share-portable-configuration", "destination.google-drive", "account.clinic-sync-requests", "export.scheduled-receiver-coverage", "automation.watch-direct-api-sync", "account.clinic-invitation-links", "account.clinic-signed-policy", "account.clinic-daily-connection", "account.clinic-background-refresh"])
     }
 
     private enum ManifestError: Error {

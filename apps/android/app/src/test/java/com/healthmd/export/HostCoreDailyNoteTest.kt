@@ -92,6 +92,13 @@ class HostCoreDailyNoteTest {
             try {
                 val files = producer.produce(directory, listOf(date), settings.copy(executionEnginePin = pin,
                     executionEngineAuthorityIsFrozen = true), capture, scopedNoteVersion = 1)
+                // Daily notes only, even with no formats saved, returns the same note and nothing else.
+                val notesOnly = settings.copy(exportFormats = emptySet(),
+                    dailyNoteInjection = settings.dailyNoteInjection.copy(dailyNotesOnly = true))
+                val notesOnlyFiles = producer.produce(directory, listOf(date), notesOnly.copy(
+                    executionEnginePin = ExportEnginePinPlanner().forDirectGeneratedFiles(notesOnly, capture.zoneId),
+                    executionEngineAuthorityIsFrozen = true), capture, scopedNoteVersion = 1)
+                assertThat(notesOnlyFiles.map { it.relativePath }).containsExactly("Daily/$date.md")
                 val note = files.single { it.scopedNotePolicy != null }
                 val policy = requireNotNull(note.scopedNotePolicy)
                 assertThat(policy.createIfMissing).isFalse()
@@ -257,6 +264,38 @@ class HostCoreDailyNoteTest {
             assertThat(destination.writes[effect.relativePath]).isEqualTo(effect.content)
             assertThat(destination.writes[preview.files.single().relativePath]).isEqualTo(preview.files.single().content)
         }
+    }
+
+    @Test fun dailyNotesOnlyWithMorningEndsWritesOnlyTheWakeDateNote() = runTest {
+        val original = "---\nnotes: Keep\n---\nMy introduction.\n"
+        val base = repositorySettings(true)
+        val notesOnly = base.copy(exportFormats = emptySet(),
+            dailyNoteInjection = base.dailyNoteInjection.copy(dailyNotesOnly = true))
+        val destination = NoteDestination(original)
+        val repository = destination.repository()
+        val preview = repository.previewHealthData(source(), notesOnly)
+        assertThat(preview.failureReason).isNull()
+        assertThat(preview.files).isEmpty()
+        val effect = preview.sideEffects.single()
+        assertThat(effect.relativePath).isEqualTo("Daily/2026-03-08.md")
+        assertThat(repository.exportHealthData(source(), notesOnly)).isTrue()
+        assertThat(destination.writes.keys).containsExactly("Daily/2026-03-08.md")
+        assertThat(destination.writes["Daily/2026-03-08.md"]).isEqualTo(effect.content)
+        assertThat(destination.writes["Daily/2026-03-08.md"]).contains("Keep")
+    }
+
+    @Test fun dailyNotesOnlyWithMorningEndsFailsWhenTheNoteIsMissingAndCreationIsOff() = runTest {
+        val base = repositorySettings(false)
+        val notesOnly = base.copy(dailyNoteInjection = base.dailyNoteInjection.copy(dailyNotesOnly = true, createIfMissing = false))
+        val missing = NoteDestination(null)
+        val skipped = runCatching { missing.repository().exportHealthData(source(), notesOnly) }.exceptionOrNull()
+        assertThat(skipped).isInstanceOf(com.healthmd.domain.repository.DailyNoteSkippedException::class.java)
+        assertThat(skipped).hasMessageThat().isEqualTo("Daily note not found and creation is disabled")
+        assertThat(missing.writes).isEmpty()
+
+        val existing = NoteDestination("My journal")
+        assertThat(existing.repository().exportHealthData(source(), notesOnly)).isTrue()
+        assertThat(existing.writes.keys).containsExactly("Daily/2026-03-08.md")
     }
 
     @Test fun repositoryMissingNoteSkipCreateAndCollisionHaveExplicitOutcomes() = runTest {

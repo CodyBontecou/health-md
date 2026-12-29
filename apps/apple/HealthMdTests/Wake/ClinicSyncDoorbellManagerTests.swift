@@ -61,7 +61,8 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
     private var results: [String] = []
 
     private func makeManager(store: MemoryStore, worker: FakeWorker, messenger: FakeMessenger,
-                             notificationsAllowed: Bool = true) -> ClinicSyncDoorbellManager {
+                             notificationsAllowed: Bool = true,
+                             showsSyncScreens: Bool = false) -> ClinicSyncDoorbellManager {
         let defaults = UserDefaults(suiteName: "clinic-sync-doorbell-tests")!
         defaults.removePersistentDomain(forName: "clinic-sync-doorbell-tests")
         return ClinicSyncDoorbellManager(
@@ -71,8 +72,9 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
             requestNotificationAuthorization: { notificationsAllowed },
             registerForPushNotifications: {},
             clinicStatus: { [unowned self] in self.status },
-            runClinicExport: { [unowned self] endpoint in self.exports.append(endpoint); return "sent" },
-            postResult: { [unowned self] message in self.results.append(message) })
+            runClinicExport: { [unowned self] endpoint in self.exports.append(endpoint); return .sent },
+            postResult: { [unowned self] message in self.results.append(message) },
+            showsSyncScreens: showsSyncScreens)
     }
 
     func testEnableRequiresAuthorizedSharingAndContactsNothing() async {
@@ -173,7 +175,21 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
 
         await manager.handleSyncRequestTap(wakeID: "wake-0123456789abcdef")
         XCTAssertEqual(exports, [endpoint])
-        XCTAssertEqual(results, ["sent"])
+        XCTAssertEqual(results.count, 1, "with clinic access hidden the result stays a notification")
+        XCTAssertNil(manager.run)
+    }
+
+    func testTappedRequestShowsSendingThenSentScreens() async {
+        let store = MemoryStore(), worker = FakeWorker(), messenger = FakeMessenger()
+        let manager = makeManager(store: store, worker: worker, messenger: messenger, showsSyncScreens: true)
+        await manager.enable()
+
+        await manager.handleSyncRequestTap(wakeID: "wake-0123456789abcdef")
+
+        XCTAssertEqual(exports, [endpoint])
+        XCTAssertTrue(results.isEmpty, "the in-app screen replaces the result notification")
+        guard case .sent = manager.run?.phase else { return XCTFail("expected the sent screen") }
+        XCTAssertEqual(manager.run?.clinicName, "Example clinic")
     }
 
     func testTapAfterSharingWasRevokedSendsNothing() async {

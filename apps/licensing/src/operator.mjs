@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { encryptedBackup, restoreBackup } from './backup.mjs';
+import { downgradeSchemaToV1 } from './service.mjs';
 
 // Tokens and request bodies are file/stdin inputs, never command-line values or HTTP query strings.
 const actions={provision:'/v1/operator/clinics',activate:'/v1/operator/activate',suspend:'/v1/operator/suspend',
@@ -10,6 +11,11 @@ try {
   if(action==='backup'||action==='restore') {
     if(args.length!==2||!process.env.LICENSING_BACKUP_KEY_FILE)throw new Error();
     await (action==='backup'?encryptedBackup:restoreBackup)(args[0],args[1],process.env.LICENSING_BACKUP_KEY_FILE);
+    process.stdout.write('{"ok":true}\n');
+  } else if(action==='downgrade-schema-v1') {
+    // Rollback to the schema-1 image only; run with licensing stopped. See README "Rolling back to schema 1".
+    if(args.length!==1)throw new Error();
+    downgradeSchemaToV1(args[0]);
     process.stdout.write('{"ok":true}\n');
   } else {
     if(!actions[action]||args.length)throw new Error();

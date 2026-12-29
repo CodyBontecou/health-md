@@ -25,7 +25,7 @@ class ProductCapabilityManifestTest {
         val profiles = inventory.getValue("output_profiles").jsonArray
             .map { it.jsonObject.getValue("id").jsonPrimitive.content }
             .toSet()
-        assertEquals(setOf("apple-v8", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"), profiles)
+        assertEquals(setOf("apple-v8", "apple-v13", "android-frozen-v4", "android-analytical-v5", "apple-v12", "android-analytical-v7"), profiles)
 
         val capabilities = inventory.getValue("capabilities").jsonArray.map { it.jsonObject }
         val states = capabilities.associate { capability ->
@@ -41,6 +41,10 @@ class ProductCapabilityManifestTest {
         assertEquals(
             setOf(
                 "account.clinic-sync-requests",
+                "account.clinic-invitation-links",
+                "account.clinic-signed-policy",
+                "account.clinic-daily-connection",
+                "account.clinic-background-refresh",
                 "export.scheduled-receiver-coverage",
                 "core.shared-rust-profile-engine",
                 "destination.google-drive",
@@ -211,6 +215,7 @@ class ProductCapabilityManifestTest {
             "apple.lossless-healthkit-archive",
             "apple.medication-dose-events",
             "apple.state-of-mind",
+            "apple.workout-effort-score",
             "apple.wrist-temperature",
             "apple.hearing-and-symptoms",
             "apple.typed-whoop-provider-section",
@@ -230,6 +235,10 @@ class ProductCapabilityManifestTest {
 
         val allCapabilities = sharedCapabilities + appleCapabilities + androidCapabilities + setOf(
             "account.clinic-sync-requests",
+            "account.clinic-invitation-links",
+            "account.clinic-signed-policy",
+            "account.clinic-daily-connection",
+            "account.clinic-background-refresh",
             "export.scheduled-receiver-coverage",
             "source.private-platform-database",
             "apple.ads-purchase-attribution",

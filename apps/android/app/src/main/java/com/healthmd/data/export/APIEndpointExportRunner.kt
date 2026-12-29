@@ -32,8 +32,11 @@ import com.healthmd.domain.exportengine.validateAPIPlan
 import com.healthmd.domain.model.APIExportEndpoint
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.unsupportedOutputPreview
+import com.healthmd.domain.model.unsupportedOutputResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -193,6 +196,12 @@ class APIEndpointExportRunner private constructor(
 
     private var nativeDetailService: RawSnapshotService? = null
 
+    /**
+     * The data types the patient chose for a clinic-bound endpoint (fix spec S4), or null for a
+     * personal destination. Production wires the entitlement repository; JVM seams leave it null.
+     */
+    internal var clinicChosenTypes: ((String) -> Set<String>?)? = null
+
     /** Production/Dagger constructor adds the app-private durable scheduled-operation store. */
     @Inject
     internal constructor(
@@ -204,6 +213,7 @@ class APIEndpointExportRunner private constructor(
         operationStore: FileAPIExportOperationStore,
         diagnosticSink: ShadowExportDiagnosticSink,
         rawSnapshotService: RawSnapshotService,
+        entitlements: com.healthmd.domain.repository.EntitlementRepository,
     ) : this(
         captureSource = HealthRepositoryAPIExportCaptureSource(healthRepository),
         envelopeBuilder = envelopeBuilder,
@@ -224,6 +234,7 @@ class APIEndpointExportRunner private constructor(
         renderDispatcher = Dispatchers.Default,
     ) {
         nativeDetailService = rawSnapshotService
+        clinicChosenTypes = entitlements::clinicChosenTypes
     }
 
     /** Focused JVM-test seam; credentials remain separate from every planner input. */
@@ -273,6 +284,31 @@ class APIEndpointExportRunner private constructor(
         durableOperationId: String? = null,
         durableSettingsSnapshotJson: String? = null,
         requireExistingDurableOperation: Boolean = false,
+    ): ExportResult = clinicScoped(settings).let { scoped ->
+        if (scoped == null) return configurationFailure(dates.distinct().sorted(), ExportFailureReason.ACCESS_DENIED)
+        exportDatesScoped(dates, scoped, onProgress, expectedDestinationFingerprint, durableOperationId,
+            durableSettingsSnapshotJson, requireExistingDurableOperation)
+    }
+
+    /**
+     * A clinic-bound send carries only the data the patient chose from Health Connect, with no inherited
+     * advanced settings (S4). Null: a revision-2 clinic without a verified policy or a choice, so nothing goes.
+     */
+    internal fun clinicScoped(settings: ExportSettings): ExportSettings? {
+        val endpoint = APIExportEndpoint.normalizedOrNull(settings.apiEndpointUrl) ?: return settings
+        val types = clinicChosenTypes?.invoke(endpoint) ?: return settings
+        if (types.isEmpty()) return null
+        return com.healthmd.domain.billing.ClinicSendScope.restrict(settings, types)
+    }
+
+    private suspend fun exportDatesScoped(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+        expectedDestinationFingerprint: String?,
+        durableOperationId: String?,
+        durableSettingsSnapshotJson: String?,
+        requireExistingDurableOperation: Boolean,
     ): ExportResult = exportDatesWithoutNativeDetails(
         dates,
         settings,
@@ -298,7 +334,9 @@ class APIEndpointExportRunner private constructor(
         }
         if (requireExistingDurableOperation && durableOperationId == null) return preparationFailure(normalizedDates)
         val frozenSettings = settings.frozenForAPIAction()
-        if (frozenSettings.selectedExportFormats.isEmpty()) {
+        frozenSettings.unsupportedOutputResult(com.healthmd.domain.model.ExportTarget.API_ENDPOINT, normalizedDates)
+            ?.let { return it }
+        if (!frozenSettings.outputPlan.hasOutput) {
             return configurationFailure(normalizedDates, ExportFailureReason.UNKNOWN)
         }
         val endpoint = APIExportEndpoint.normalizedOrNull(frozenSettings.apiEndpointUrl)
@@ -470,6 +508,8 @@ class APIEndpointExportRunner private constructor(
         if (previewCandidates.isEmpty()) {
             return ExportPreview(0, 0, false, emptyList())
         }
+        settings.unsupportedOutputPreview(com.healthmd.domain.model.ExportTarget.API_ENDPOINT, normalizedDates)
+            ?.let { return it }
         val frozenSettings = settings.frozenForAPIAction()
         // Preview resolves the same authority before capture but intentionally never snapshots
         // credentials and never calls the uploader.

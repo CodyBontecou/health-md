@@ -20,6 +20,7 @@ import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.data.export.PreparedWakeDateDailyNote
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -234,7 +235,10 @@ class DirectGeneratedFilesProducer private constructor(
     private suspend fun plannedAggregateFiles(
         data: HealthData,
         settings: ExportSettings,
-    ): List<PlannedContent> = when (val selection = dailyAggregatePlanner.plan(data, settings.copy(
+    ): List<PlannedContent> = if (settings.outputPlan.dailyNotesOnly) {
+        // Decided before the copy below: without injection the copy no longer reads as notes-only.
+        emptyList()
+    } else when (val selection = dailyAggregatePlanner.plan(data, settings.copy(
         dailyNoteInjection = settings.dailyNoteInjection.copy(enabled = false),
         individualTracking = settings.individualTracking.copy(globalEnabled = false),
     ))) {
@@ -255,7 +259,7 @@ class DirectGeneratedFilesProducer private constructor(
     }
 
     private fun aggregateFiles(data: HealthData, settings: ExportSettings): List<PlannedContent> {
-        val formats = settings.selectedExportFormats.sortedBy(ExportFormat::ordinal)
+        val formats = settings.outputPlan.aggregateFormats.sortedBy(ExportFormat::ordinal)
         return formats.map { format ->
             val subfolder = settings.aggregateSubfolderPath(data.date, format)
             val fileName = settings.aggregateFileBaseName(data.date, format)
@@ -306,7 +310,7 @@ class DirectGeneratedFilesProducer private constructor(
     }
 
     private fun individualEntries(data: HealthData, settings: ExportSettings): List<PlannedContent> {
-        if (!settings.individualTracking.globalEnabled) return emptyList()
+        if (!settings.outputPlan.individualEntries) return emptyList()
         return individualEntryExporter.exportEntries(
             data = data,
             settings = settings.individualTracking,

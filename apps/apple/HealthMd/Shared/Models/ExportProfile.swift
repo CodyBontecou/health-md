@@ -280,11 +280,17 @@ final class ExportProfileStore: ObservableObject {
 
     /// Replaces the frozen settings snapshot and touches `updatedAt`.
     /// Returns false when the id is unknown.
+    /// Optional settings gate (iOS installs the clinic one): returns the settings to store for a
+    /// profile, possibly narrowed, or nil to refuse the change.
+    static var settingsGuard: ((UUID, ExportSettingsSnapshot) -> ExportSettingsSnapshot?)?
+
     @discardableResult
     func updateSettings(id: UUID, settings: ExportSettingsSnapshot) -> Bool {
         reloadFromDefaults()
         guard !persistenceUnavailable else { return false }
         guard let index = profiles.firstIndex(where: { $0.id == id }) else { return false }
+        let settings = Self.settingsGuard.map { $0(id, settings) } ?? settings
+        guard let settings else { return false }
         profiles[index].settings = settings
         profiles[index].updatedAt = now()
         persist()

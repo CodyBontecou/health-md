@@ -51,7 +51,7 @@
 |---|---|---|---|---|
 | Markdown export | ✅ `markdown-export.md` | ✅ `markdown-export.md` | shared | Same template tiers and frontmatter workflow. |
 | Obsidian Bases export | ✅ `obsidian-bases.md` | ✅ `obsidian-bases.md` | shared | |
-| JSON export | ✅ `json-export.md` | ✅ `json-export.md` | platform-distinct | Same `healthmd.health_data` family, independently versioned: Apple v8 (+ typed WHOOP section), Android frozen v4 + analytical v5; per-record detail successors Apple v12 and Android analytical v7 (selected by an explicit Detailed category override). Proposed unified v9. |
+| JSON export | ✅ `json-export.md` | ✅ `json-export.md` | platform-distinct | Same `healthmd.health_data` family, independently versioned: Apple v13 (+ typed WHOOP section), Android frozen v4 + analytical v5; per-record detail successors Apple v12 and Android analytical v7 (selected by an explicit Detailed category override). Proposed unified v9. |
 | CSV export | ✅ `csv-export.md` | ✅ `csv-export.md` | shared | |
 | NDJSON raw output | — (raw via CLI `--raw-format ndjson`) | ✅ `raw-snapshots.md` | android_only | Raw snapshot artifact format. |
 | Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary, including `{YR}`. |
@@ -61,6 +61,7 @@
 | Markdown template customization | ✅ `markdown-template-customization.md` | 🟡 in `markdown-export.md` | shared | |
 | Write modes | ✅ `write-modes.md` | ✅ `write-modes.md` | shared | Overwrite / append / update-merge. |
 | Daily note injection | ✅ `daily-note-injection.md` | ✅ `daily-note-injection.md` | shared | |
+| Daily notes only (no aggregate files) | ✅ `daily-note-injection.md` | 🟡 device-folder exports and previews (manual, scheduled and automation runs, with either sleep-day setting) and direct CLI generated files write only the daily note; Google Drive, API-endpoint and Agent Data gateway exports are unsupported and fail before any health read or upload. Every path reads `ExportSettings.outputPlan` | shared | History counts one file per day in this mode. A day whose note is skipped (missing with creation off, or nothing to add) is recorded as failed and not retried, as on iPhone. Shared Setup v2 imports `platform_extensions.apple.daily_notes.only` and re-exports it only when an Apple extension was preserved for the profile (Android does not fabricate Apple-only fields). |
 | Data dictionary | ✅ `data-dictionary.md` + generated reference | 🔧 `docs/export-contract/` ledgers | platform-distinct | Generated field catalogs (Apple) vs mapping/parity ledgers (Android); shared registry is the cross-language spine. |
 
 ## Advanced data

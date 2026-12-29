@@ -59,9 +59,13 @@ class APIExportClient @Inject constructor(
 
         // Reauthorize the actual network destination for every batch/retry. A navigation or
         // scheduling check is not authority to transmit to an edited or substituted endpoint.
-        val personalAccess = entitlements.verifyAccess()
-        if (!personalAccess && !entitlements.verifyExportAccess(
-                com.healthmd.domain.model.ExportTarget.API_ENDPOINT, normalized)) {
+        // A clinic-bound endpoint needs the clinic's grant, consent and sharing whatever the
+        // person has purchased, and is never sent as a personal export (fix spec S1).
+        val clinicBound = entitlements.isClinicBound(null, normalized)
+        val personalAccess = !clinicBound && entitlements.verifyAccess()
+        val admitted = if (clinicBound) entitlements.verifyClinicBoundSend(normalized)
+        else personalAccess || entitlements.verifyExportAccess(com.healthmd.domain.model.ExportTarget.API_ENDPOINT, normalized)
+        if (!admitted) {
             throw APIExportClientException(ExportFailureReason.PAYWALL_REQUIRED, false,
                 message = "This destination is not covered by your access.")
         }
@@ -78,7 +82,7 @@ class APIExportClient @Inject constructor(
         }
 
         val clinicAuthorization = entitlements.clinicUploadAuthorization(normalized)
-        val managedClinicEndpoint = clinicAuthorization != null || entitlements.sponsoredEndpoint.value?.let {
+        val managedClinicEndpoint = clinicBound || clinicAuthorization != null || entitlements.sponsoredEndpoint.value?.let {
             val approved = com.healthmd.domain.billing.ClinicExportAuthorization.canonicalClinicEndpoint(it)
             approved != null && approved ==
                 com.healthmd.domain.billing.ClinicExportAuthorization.canonicalClinicEndpoint(normalized)

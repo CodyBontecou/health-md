@@ -63,7 +63,9 @@ struct GlassRow<Leading: View, Trailing: View>: View {
             } else {
                 HStack(spacing: 12) {
                     leading
-                    labels
+                    // Rows of one title and one subtitle line keep their height; text that wraps
+                    // to more lines grows the row instead of touching the card's edges.
+                    labels.padding(.vertical, 8)
                     Spacer(minLength: 8)
                     trailing
                 }

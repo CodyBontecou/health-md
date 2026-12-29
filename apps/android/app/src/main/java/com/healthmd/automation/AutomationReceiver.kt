@@ -29,6 +29,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
@@ -300,6 +301,19 @@ class AutomationReceiver : BroadcastReceiver() {
             return
         }
         entitlementRepository.refresh()
+        // The clinic lock holds below the UI (fix spec S8): a clinic-bound run needs the clinic's
+        // grant, consent and sharing, whatever the person has purchased (S1).
+        val clinicEndpoint = settings.apiEndpointUrl.takeIf { target == ExportTarget.API_ENDPOINT }
+        if (entitlementRepository.isClinicBound(profile?.id, clinicEndpoint) &&
+            !entitlementRepository.verifyClinicBoundSend(clinicEndpoint)) {
+            val result = ExportResult(0, dates.size,
+                dates.map { FailedDateDetail(it, ExportFailureReason.ACCESS_DENIED, PROTOCOL_CLINIC_SHARING_REQUIRED) },
+                target = target)
+            recordHistory(context, dates, result, ExportFailureReason.ACCESS_DENIED,
+                PROTOCOL_CLINIC_SHARING_REQUIRED, settings, profile, target)
+            publishExportResult(result, PROTOCOL_CLINIC_SHARING_REQUIRED, publishResult)
+            return
+        }
         val isPurchased = distributionPolicy.fullAccessIncluded ||
             entitlementRepository.verifyExportAccess(target, settings.apiEndpointUrl.takeIf { settings.exportMode == com.healthmd.rawexport.ExportMode.COMPATIBILITY })
         val freeExportsRemaining = settingsRepository.getFreeExportsRemaining()
@@ -493,7 +507,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
-                    result.successCount * settings.selectedExportFormats.size
+                    result.successCount * settings.outputPlan.estimatedFilesPerDay
                 } else {
                     0
                 },
@@ -598,5 +612,7 @@ class AutomationReceiver : BroadcastReceiver() {
         private const val PROTOCOL_PROFILE_NOT_FOUND = "profile_not_found"
         private const val PROTOCOL_PROFILE_SNAPSHOT_INVALID = "profile_snapshot_invalid"
         private const val PROTOCOL_PROFILE_REBIND_REQUIRED = "profile_rebind_required"
+        /** A clinic-bound run without the clinic's active grant, consent and sharing (S1/S8). */
+        private const val PROTOCOL_CLINIC_SHARING_REQUIRED = "clinic_sharing_required"
     }
 }

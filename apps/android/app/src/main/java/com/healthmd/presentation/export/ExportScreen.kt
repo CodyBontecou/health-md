@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.material.icons.outlined.DataObject
+import com.healthmd.domain.model.outputPlan
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.text.withStyle
@@ -558,7 +559,7 @@ fun ExportScreen(
         else -> viewModel::startExport
     }
     if (confirmLargeExport) {
-        val files = requestedExportDays * uiState.exportFormats.size.coerceAtLeast(1)
+        val files = willWriteFileCount(uiState, requestedExportDays)
         ExportDecisionDialog(
             title = pluralStringResource(R.plurals.large_export_title, requestedExportDays, requestedExportDays),
             message = pluralStringResource(R.plurals.large_export_body, files, files),
@@ -641,7 +642,7 @@ fun ExportScreen(
             ExportTarget.DEVICE_FOLDER -> R.string.export_preview_device_destination
         }
     )
-    val previewFormatsPerDay = if (uiState.settings.exportMode == ExportMode.RAW_SNAPSHOT) 1 else uiState.exportFormats.size
+    val previewFormatsPerDay = willWriteFileCount(uiState, 1)
     val previewExport: () -> Unit = {
         if (hitExportLimit) viewModel.dismissPreview()
         exportButtonClick()
@@ -659,7 +660,7 @@ fun ExportScreen(
                     ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
                 }
             ),
-            formatsPerDay = if (uiState.settings.exportMode == ExportMode.RAW_SNAPSHOT) 1 else uiState.exportFormats.size,
+            formatsPerDay = willWriteFileCount(uiState, 1),
             canExport = canExportAction,
             hitExportLimit = hitExportLimit,
             onExport = {
@@ -1741,9 +1742,10 @@ fun ExportScreen(
     }
 }
 
-/** Files one export writes: one per day and format, or one per day for raw snapshots. */
+/** Files one export writes: one per day and format, or one per day for raw snapshots and Daily notes only. */
 internal fun willWriteFileCount(state: ExportUiState, days: Int): Int =
-    if (state.settings.exportMode == ExportMode.RAW_SNAPSHOT) days else days * state.exportFormats.size.coerceAtLeast(1)
+    if (state.settings.exportMode == ExportMode.RAW_SNAPSHOT || state.settings.outputPlan.dailyNotesOnly) days
+    else days * state.exportFormats.size.coerceAtLeast(1)
 
 /** The destination line: the folder path, `POST host/path`, or the gateway host. */
 @Composable
@@ -2296,6 +2298,7 @@ internal fun ExportFailureReason.localizedFailureLabel(): String =
         ExportFailureReason.RAW_UNSUPPORTED_PROVIDER -> stringResource(R.string.raw_snapshot_provider_unsupported)
         ExportFailureReason.RAW_PARTIAL -> stringResource(R.string.raw_snapshot_partial_label)
         ExportFailureReason.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_cancelled_label)
+        ExportFailureReason.DAILY_NOTE_SKIPPED -> stringResource(R.string.export_failure_daily_note_skipped_label)
         ExportFailureReason.UNKNOWN -> stringResource(R.string.export_failure_unknown_label)
     }
 
@@ -2317,6 +2320,7 @@ fun ExportFailureDiagnosticGroup.guidanceText(): String =
         ExportDiagnosticGuidance.API_REJECTED -> stringResource(R.string.export_guidance_api_rejected)
         ExportDiagnosticGuidance.RAW_PROVIDER -> stringResource(R.string.raw_snapshot_guidance_provider)
         ExportDiagnosticGuidance.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_guidance_cancelled)
+        ExportDiagnosticGuidance.DAILY_NOTE -> stringResource(R.string.export_guidance_daily_note)
         ExportDiagnosticGuidance.UNKNOWN -> stringResource(R.string.export_guidance_unknown)
     }
 

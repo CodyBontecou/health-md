@@ -1,0 +1,74 @@
+{
+  "schema": "healthmd.clinic_policy_consent_digest.fixtures",
+  "version": 2,
+  "algorithm": "sha256-hex(utf8(canonical_json))",
+  "cases": [
+    {
+      "id": "base",
+      "policy": {
+        "refreshRequests": true
+      },
+      "canonical": "{\"api\":\"\",\"refreshRequests\":true}",
+      "digest": "6e9180255f392bc83e1fc45cbb33a0dc9b5286673d97fe4d196129e47260b204"
+    },
+    {
+      "id": "return-link-ignored",
+      "policy": {
+        "refreshRequests": true,
+        "returnURL": "https://portal.clinic.example/patients"
+      },
+      "canonical": "{\"api\":\"\",\"refreshRequests\":true}",
+      "digest": "6e9180255f392bc83e1fc45cbb33a0dc9b5286673d97fe4d196129e47260b204"
+    },
+    {
+      "id": "no-refresh-requests",
+      "policy": {
+        "refreshRequests": false
+      },
+      "canonical": "{\"api\":\"\",\"refreshRequests\":false}",
+      "digest": "af8e6e68a35eaacaaf980732bb8c1948d031ce860dbbef4a0bcbb04a49b33cb4"
+    },
+    {
+      "id": "clinic-server",
+      "policy": {
+        "refreshRequests": true,
+        "api": "https://intake.clinic.example/healthmd/"
+      },
+      "canonical": "{\"api\":\"https://intake.clinic.example/healthmd/\",\"refreshRequests\":true}",
+      "digest": "dd312419a2f51e8782a52b301da06e3f7817c9fc77c844e85bdd31ff1fcac0e5"
+    },
+    {
+      "id": "other-clinic-server",
+      "policy": {
+        "refreshRequests": true,
+        "api": "https://other.clinic.example/healthmd/"
+      },
+      "canonical": "{\"api\":\"https://other.clinic.example/healthmd/\",\"refreshRequests\":true}",
+      "digest": "637170d2c9e2a7c088afc2a9745a23c3b8080c39211273cc529b4c63a4f37f40"
+    }
+  ],
+  "request_keys": [
+    {
+      "invitationCode": "EXAMPLE_code-0123456789_abcdefghijklmnopqrs",
+      "requestKey": "pJmVrFr27oXd5dc_mnzUK9RYNyvLgB5CfhaDEgX55rI",
+      "requestKeyHash": "a3923faaff4adb35da93ce4af78ee58351840384c34efe7d2f69965f5c2ac808"
+    },
+    {
+      "invitationCode": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "requestKey": "_6BnbZmCrr85sOtzuno4nbaO_1UrKnA68sE-aY2QSaM",
+      "requestKeyHash": "635ffd3ea49e73faf09977a89f141c8c88b52f38394f357046cd48fc7dc015f6"
+    }
+  ],
+  "upload_keys": [
+    {
+      "invitationCode": "EXAMPLE_code-0123456789_abcdefghijklmnopqrs",
+      "uploadKey": "3g2PR94_9HOu58IygfpNhEuS9Q8y4C5D8jns7ioRpN8",
+      "uploadKeyHash": "cd00259307978ab6adb794251e5d7afb582383be0932905b4a84ab28d88c81fd"
+    },
+    {
+      "invitationCode": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "uploadKey": "9naEMNl01TE3ffe8urOWIc3QK6lc014m4r8B3_jxwNY",
+      "uploadKeyHash": "716c8707a3339551660bf6b899474a061015919503f39e43807217582100f21b"
+    }
+  ]
+}
