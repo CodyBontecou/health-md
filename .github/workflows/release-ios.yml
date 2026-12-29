@@ -430,6 +430,14 @@ jobs:
       - name: Verify qualified source after archive
         run: python3 "$RUNNER_TEMP/apple-release-source.py" verify
 
+      # Clinic access can be switched on from the build command line, so check the built app. The
+      # check and policy come from the workflow's commit: older tags don't have the script.
+      - name: Check the privacy policy covers clinic access if this build has it
+        run: |
+          git show "${GITHUB_SHA}:scripts/ci/check_clinic_privacy_notes.py" > "$RUNNER_TEMP/check_clinic_privacy_notes.py"
+          git show "${GITHUB_SHA}:apps/website/privacy-policy.html" > "$RUNNER_TEMP/privacy-policy.html"
+          python3 "$RUNNER_TEMP/check_clinic_privacy_notes.py" --app "$ARCHIVE_PATH" --policy "$RUNNER_TEMP/privacy-policy.html"
+
       - name: Export iOS .ipa (App Store)
         timeout-minutes: 30
         id: ipa
