@@ -52,7 +52,8 @@ steps:
         args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, ended]
   - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
   - tap: { id: glass.tab.settings }
-  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  # The row names the clinic once the synthetic join has finished; opening earlier would refresh too soon.
+  - await: { visible: { id: glass.settings.clinic, text: { matches: 'Example Clinic' } }, timeout: 15000 }
   - tap: { id: glass.settings.clinic }
   - await: { visible: { id: clinic.access.ended, text: Example Clinic ended your access }, timeout: 10000 }
   # sponsorship_inactive: a 14-day wording-only notice; it is not paid access.
