@@ -65,6 +65,8 @@ fun SettingsScreen(
     onNavigateToDirectCli: () -> Unit = {},
     onNavigateToFolderDestination: () -> Unit = {},
     clinicAccessAvailable: Boolean = false,
+    /** The sponsoring clinic while clinic access is active (design: settings_sponsored). */
+    clinicSponsorName: String? = null,
     onNavigateToClinicAccess: () -> Unit = {},
     onNavigateToApiEndpoint: () -> Unit = {},
     onNavigateToGateway: () -> Unit = {},
@@ -150,6 +152,7 @@ fun SettingsScreen(
                 else -> R.string.settings_plan_free
             },
         )
+        // A clinic sponsorship is not a plan: it pays only for sending to the clinic (owner decision 2026-12-27).
         SettingsPlanCard(
             plan = if (distributionPolicy.purchasesAvailable) stringResource(R.string.settings_plan_manage, plan) else plan,
             onClick = if (distributionPolicy.purchasesAvailable) onNavigateToSubscription else null,
@@ -306,6 +309,7 @@ fun SettingsScreen(
                         shape = shape,
                         title = stringResource(R.string.settings_clinic_access),
                         icon = Icons.Outlined.MedicalServices,
+                        trailing = clinicSponsorName,
                         onClick = onNavigateToClinicAccess,
                         selected = selectedEntry == SettingsEntry.CLINIC_ACCESS,
                         modifier = Modifier.testTag("settings.clinic"),

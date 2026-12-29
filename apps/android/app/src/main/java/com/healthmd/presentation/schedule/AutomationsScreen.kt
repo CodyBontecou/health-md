@@ -117,6 +117,8 @@ fun AutomationsScreen(
     onOpenHistory: () -> Unit = {},
     modifier: Modifier = Modifier,
     selectedAutomationId: String? = null,
+    /** The clinic-managed automation (id to clinic name): no on/off switch, "Managed by <clinic>". */
+    clinicManaged: Pair<String, String>? = null,
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
     schedulesViewModel: ProfileSchedulesViewModel = hiltViewModel(),
     scheduleViewModel: ScheduleViewModel = hiltViewModel(),
@@ -201,6 +203,7 @@ fun AutomationsScreen(
                         onTryFree = onNavigateToPaywall,
                         onToggle = { enabled -> guarded { schedulesViewModel.setEnabled(row.profile.id, enabled) } },
                         onOpen = { onOpenAutomation(row.profile.id) },
+                        managedBy = clinicManaged?.takeIf { it.first == row.profile.id }?.second,
                     )
                 }
             }
@@ -255,6 +258,8 @@ internal fun AutomationCard(
     onTryFree: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onOpen: () -> Unit,
+    /** Set for the clinic-managed automation: its schedule follows Clinic access sharing. */
+    managedBy: String? = null,
 ) {
     val colors = LocalGeistColors.current
     val name = profile.name
@@ -318,6 +323,15 @@ internal fun AutomationCard(
                 // Without paid access the automation only runs on demand: never a live switch.
                 Text(
                     stringResource(R.string.automations_manual),
+                    style = GeistType.label12,
+                    color = colors.secondary,
+                    modifier = Modifier
+                        .background(colors.gray.c300, RoundedCornerShape(GeistRadii.small))
+                        .padding(horizontal = GeistSpacing.space3 - 2.dp, vertical = GeistSpacing.space1 + 2.dp),
+                )
+            } else if (managedBy != null) {
+                Text(
+                    stringResource(R.string.clinic_connection_managed_locked_eyebrow, managedBy),
                     style = GeistType.label12,
                     color = colors.secondary,
                     modifier = Modifier

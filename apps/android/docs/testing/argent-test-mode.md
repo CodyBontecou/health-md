@@ -48,6 +48,42 @@ App milestones never reach production from the e2e app: each batch is logged und
 
 The seeded values are written once per test process, before the first screen resolves. Later changes, such as finishing onboarding or using the free export, persist normally inside the e2e app.
 
+## Clinic daily connection
+
+Only the `e2e` build turns clinic access on (`CLINIC_ACCESS_ENABLED`, the invitation-link
+activity alias and the managed clinic profile). It talks to a synthetic licensing service
+(`src/e2e/.../SyntheticClinicEnvironment.kt`) that signs grants and policies with a test-only key
+for the fictional "Example Clinic" (`https://intake.clinic.example/healthmd`). Release, Play and
+F-Droid builds have no binding for it and never trust its key. No network is used.
+
+Invitation codes pick the scenario by prefix, padded with `0` to 40 characters
+(`SyntheticClinicCodes`): `e2eeditable_` (asks for five ordinary types at 07:00),
+`e2eprivate_` (asks for private types and one Android lacks), `e2eserver_` (the request is on the
+clinic's own server), `e2eserverdown_` (that server fails the first read), `e2eused_`, `e2eexpired_`,
+`e2eunreachable_` (preview fails: offline), `e2eoffline_` (preview works, redeem fails: almost
+connected), `e2enopolicy_` (a v1 clinic without a policy: refresh requests stay tap-to-send) and
+`e2ereturn_` (editable, with a `returnURL` to `https://portal.clinic.example/patients`). Open them like a real link:
+`healthmd://clinic/join?code=<code>`.
+
+`healthmd-qa://clinic?op=…` (`ClinicQaActivity`) drives what a link cannot:
+
+| op | Effect |
+|----|--------|
+| `reset` | Leaves any clinic as Disconnect does, clears the ended notice and the QA switches. |
+| `seed&state=editable\|private\|server\|return\|v1\|sharing-off\|pending\|ended` | Reset, then the real join path with a synthetic code. `ended` then has refresh denied, as when a clinic ends access (14-day grace period starts). |
+| `network&mode=offline\|online\|deny\|clinic-offline` | The licensing service is unreachable, reachable, or denies refresh; or the clinic's own server is unreachable. |
+| `request&change=more\|reset` | The clinic asks this patient for three more types at 08:00 and no longer for workouts, or for the original types. |
+| `nodata` | A daily send found none of the chosen data. |
+| `setup&done=false\|true` | A phone before (no plan) or after Health.md's own setup. The app restarts its screens. |
+| `policy&change=bump\|reset` | The clinic saves a new policy (its own server), as between the preview and Agree. |
+| `export&result=ok\|fail` | The next clinic sends succeed or fail. A send only writes a history entry; no health data leaves. |
+| `ring` | The clinic's refresh request arrives, as an FCM message would. |
+| `tap` | The patient taps the request notification. |
+| `locale&tag=pt-BR\|system` | The app language (Android 13+ per-app locale). |
+| `purchase&unlocked=true\|false` | The personal plan. Locked shows the clinic-sponsored plan card in Settings. |
+
+Health Connect is never asked in test mode: the permission step continues as if granted.
+
 ## Not covered yet
 
 - Writing to other folders: only the synthetic "QA Notes" folder is writable. In the `e2e` build it is served by `QaNotesDocumentsProvider` (authority `com.healthmd.testmode`, files under the app's own `files/qa-notes`), so a test can export to it without the system picker and browse the result in the Files app (`android-format-folders-export`). Any other folder needs the system picker. Day files for the Archive come from `UITEST_ARCHIVE_DAY_FIXTURE`.

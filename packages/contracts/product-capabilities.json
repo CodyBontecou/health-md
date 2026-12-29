@@ -226,7 +226,9 @@
       },
       "evidence": [
         "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
-        "packages/contracts/clinic-sponsorship/v1/contract.md"
+        "packages/contracts/clinic-sponsorship/v1/contract.md",
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbellManager.kt",
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/AndroidClinicSync.kt"
       ]
     },
     {

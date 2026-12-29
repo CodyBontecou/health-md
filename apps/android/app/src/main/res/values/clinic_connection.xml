@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clinic daily connection (packages/contracts/clinic-sponsorship/v1/daily-connection.md).
+     The feature is off outside the e2e QA build; English and Portuguese (Brazil) ship first and the
+     other languages fall back to English until the i18n train translates this file before launch. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="clinic_connection_join_title">Join a clinic</string>
+    <string name="clinic_connection_opening_title">Opening your invitation</string>
+    <string name="clinic_connection_opening_body">Checking your invitation…</string>
+    <string name="clinic_connection_review_title">Send your health data to %1$s every day</string>
+    <string name="clinic_connection_row_when">When</string>
+    <string name="clinic_connection_row_sent_to">Sent to</string>
+    <string name="clinic_connection_review_host_unknown">%1$s\'s server</string>
+    <string name="clinic_connection_row_cost">Cost to you</string>
+    <string name="clinic_connection_cost_value">Free for sending to %1$s</string>
+    <string name="clinic_connection_when_value">Every day at %1$s</string>
+    <string name="clinic_connection_review_consent">By agreeing, you consent to %1$s receiving this health data. You can change it or stop any time in Clinic access. What was already sent stays with %1$s.</string>
+    <string name="clinic_connection_review_agree">Agree and send these</string>
+    <string name="clinic_connection_not_now">Not now</string>
+    <string name="clinic_connection_permission_body">Health Connect asks you next. Turn these on, and leave the rest off.</string>
+    <string name="clinic_connection_permission_footer">Health.md only reads these. It never writes to Health Connect.</string>
+    <string name="clinic_connection_permission_continue">Continue to Health Connect</string>
+    <string name="clinic_connection_joined_title">You\'re connected to %1$s</string>
+    <string name="clinic_connection_joined_today">Your first data goes today at %1$s.</string>
+    <string name="clinic_connection_joined_tomorrow">Your first data goes tomorrow at %1$s.</string>
+    <string name="clinic_connection_row_sends">Sends</string>
+    <string name="clinic_connection_done">Done</string>
+    <string name="clinic_connection_grace">Your connection with %1$s ends on %2$s</string>
+    <string name="clinic_connection_back_to">Back to %1$s</string>
+    <string name="clinic_connection_expired_title">This invitation has expired</string>
+    <string name="clinic_connection_expired_body">Ask your clinic for a new link. Nothing was shared.</string>
+    <string name="clinic_connection_used_title">This invitation was already used</string>
+    <string name="clinic_connection_used_body">It was accepted on another phone. If that wasn\'t you, ask your clinic to cancel it and send a new one.</string>
+    <string name="clinic_connection_offline_title">Couldn\'t check your invitation</string>
+    <string name="clinic_connection_offline_body">Health.md couldn\'t reach the clinic service. Check your connection and try again. Nothing was shared.</string>
+    <string name="clinic_connection_try_again">Try again</string>
+    <string name="clinic_connection_setup_title">This clinic hasn\'t finished its setup</string>
+    <string name="clinic_connection_setup_body">Ask %1$s to finish setting up Health.md. Nothing was shared.</string>
+    <string name="clinic_connection_pending_title">Almost connected</string>
+    <string name="clinic_connection_pending_body">Health.md couldn\'t reach the clinic to finish. Your invitation is saved: you don\'t need a new one.</string>
+    <string name="clinic_connection_access_status">Status</string>
+    <string name="clinic_connection_access_last_sent">Last sent</string>
+    <string name="clinic_connection_access_not_yet">Not yet</string>
+    <string name="clinic_connection_access_next">Next</string>
+    <string name="clinic_connection_access_paused">Paused</string>
+    <string name="clinic_connection_access_choices">Your choices</string>
+    <string name="clinic_connection_access_share_with">Share with %1$s</string>
+    <string name="clinic_connection_access_refresh_requests">Allow refresh requests</string>
+    <string name="clinic_connection_access_refresh_requests_sub">%1$s asks; you tap to send</string>
+    <string name="clinic_connection_access_background_sub">When %1$s asks, your latest data is sent in the background</string>
+    <string name="clinic_connection_access_what_sent">What is sent</string>
+    <string name="clinic_connection_access_sharing_off">Sharing is off. %1$s gets nothing until you turn it back on.</string>
+    <string name="clinic_connection_access_policy_missing">%1$s needs to update its setup. Nothing is sent until it does.</string>
+    <string name="clinic_connection_today_at">Today, %1$s</string>
+    <string name="clinic_connection_tomorrow_at">Tomorrow, %1$s</string>
+    <string name="clinic_connection_disconnect">Disconnect %1$s</string>
+    <string name="clinic_connection_disconnect_title">Disconnect %1$s?</string>
+    <string name="clinic_connection_disconnect_body">Nothing more is sent to %1$s. What %1$s already has stays with them.</string>
+    <string name="clinic_connection_disconnect_confirm">Disconnect</string>
+    <string name="clinic_connection_keep">Keep</string>
+    <string name="clinic_connection_disconnected_title">Disconnected from %1$s</string>
+    <string name="clinic_connection_disconnected_body">Nothing more is sent. Your own exports and the data on this phone stay.</string>
+    <string name="clinic_connection_ended_title">%1$s ended your access</string>
+    <string name="clinic_connection_ended_body">%1$s stopped sponsoring Health.md on %2$s. Nothing more is sent to them.</string>
+    <string name="clinic_connection_ended_sending">Sending to %1$s</string>
+    <string name="clinic_connection_ended_stopped">Stopped</string>
+    <string name="clinic_connection_ended_plan">Your plan</string>
+    <string name="clinic_connection_ended_free">Free</string>
+    <string name="clinic_connection_ended_data">Your data</string>
+    <string name="clinic_connection_ended_data_value">Still on this phone</string>
+    <string name="clinic_connection_see_plans">See plans</string>
+    <string name="clinic_connection_review_code">Review invitation</string>
+    <string name="clinic_connection_managed_locked_eyebrow">Managed by %1$s</string>
+    <plurals name="clinic_connection_types_count">
+        <item quantity="one">%1$d type</item>
+        <item quantity="other">%1$d types</item>
+    </plurals>
+    <string name="clinic_connection_managed_delivery">Delivery</string>
+    <string name="clinic_connection_sync_sending_title">Sending your latest data</string>
+    <string name="clinic_connection_sync_sending_body">Sending yesterday and today…</string>
+    <string name="clinic_connection_sync_sent_title">%1$s has your latest data</string>
+    <string name="clinic_connection_sync_sent">Sent</string>
+    <string name="clinic_connection_sync_covers">Covers</string>
+    <string name="clinic_connection_sync_covers_value">Yesterday and today</string>
+    <string name="clinic_connection_sync_failed_title">Couldn\'t send yet</string>
+    <string name="clinic_connection_sync_failed_body">Health.md couldn\'t reach %1$s. Check your connection, then try again.</string>
+    <string name="clinic_connection_notify_request_title">%1$s is asking for your latest data</string>
+    <string name="clinic_connection_notify_request_body">Tap to send yesterday and today. Nothing is sent until you tap.</string>
+    <string name="clinic_connection_notify_sent_title">Sent to %1$s</string>
+    <string name="clinic_connection_notify_sent_body">Your latest data arrived.</string>
+    <string name="clinic_connection_notify_failed_title">Couldn\'t reach %1$s</string>
+    <string name="clinic_connection_notify_failed_body">Open Health.md to try again.</string>
+    <string name="clinic_connection_notify_ended_title">%1$s ended your access</string>
+    <string name="clinic_connection_notify_ended_body">Nothing more is sent. Open Health.md to see your plan.</string>
+    <!-- Review fixes 2026-12-27: one clinic at a time (S9), a policy changed before agreeing (S5),
+         refresh requests the policy doesn't allow (S6), generic lock-screen text (S11). -->
+    <string name="clinic_connection_leave_first_title">Leave %1$s first</string>
+    <string name="clinic_connection_leave_first_body">You\'re connected to %1$s. To join another clinic, disconnect from %1$s in Clinic access first. Nothing was shared.</string>
+    <string name="clinic_connection_policy_changed">%1$s changed what it asks for. Review it again before agreeing.</string>
+    <string name="clinic_connection_refresh_not_allowed">This clinic doesn\'t use refresh requests.</string>
+    <string name="clinic_connection_notify_public_body">Open Health.md for details.</string>
+    <string name="clinic_connection_agree">Agree</string>
+    <string name="clinic_connection_review_body">You choose what to send. %1$s asked for these to start with.</string>
+    <string name="clinic_connection_review_learns">%1$s sees which types you send and which you turned off, and whether your phone is connected. Health.md never learns your name.</string>
+    <string name="clinic_connection_row_choices_to">Your choices go to</string>
+    <string name="clinic_connection_permission_title">Let Health.md read what you chose</string>
+    <string name="clinic_connection_choose_title">Choose what to send</string>
+    <string name="clinic_connection_choose_body">You can send more or less than %1$s asked for.</string>
+    <string name="clinic_connection_choices_body">Changes apply from the next send. %1$s sees which types you send and which you turned off.</string>
+    <string name="clinic_connection_asked_for">Asked for</string>
+    <string name="clinic_connection_only_asked">Only what was asked</string>
+    <string name="clinic_connection_everything">Everything except private</string>
+    <string name="clinic_connection_select_none">Select none</string>
+    <string name="clinic_connection_no_match">No type matches that search.</string>
+    <string name="clinic_connection_more_private">More private</string>
+    <string name="clinic_connection_private_footer">These stay off unless you turn them on.</string>
+    <string name="clinic_connection_group_count">%1$d of %2$d</string>
+    <string name="clinic_connection_groups_more">%1$s and %2$d more</string>
+    <string name="clinic_connection_nothing_on">Nothing is on</string>
+    <string name="clinic_connection_nothing_sent">Nothing is on, so nothing is sent to %1$s.</string>
+    <string name="clinic_connection_no_data">%1$s isn\'t getting your data. Health.md has found none of the data you chose since %2$s. Check that Health Connect lets Health.md read it.</string>
+    <string name="clinic_connection_allow_access">Allow access</string>
+    <string name="clinic_connection_new_request">New request from %1$s</string>
+    <string name="clinic_connection_new_request_time">Another time. Nothing changes until you decide.</string>
+    <string name="clinic_connection_request_time_title">%1$s asks for another time</string>
+    <string name="clinic_connection_request_body">Nothing changes until you approve. Turn off any you don\'t want to send.</string>
+    <string name="clinic_connection_request_time">Send at %1$s</string>
+    <string name="clinic_connection_request_time_now">Now at %1$s</string>
+    <string name="clinic_connection_request_approve">Approve</string>
+    <string name="clinic_connection_request_keep">Keep what I send now</string>
+    <string name="clinic_connection_request_later">Decide later</string>
+    <string name="clinic_connection_request_unavailable_title">Can\'t read what %1$s asks for right now</string>
+    <string name="clinic_connection_request_unavailable_body">Check your connection and try again. Nothing was shared.</string>
+    <string name="clinic_connection_use_for_myself">Use Health.md for myself</string>
+    <string name="clinic_connection_use_for_myself_footer">Opens the full app, which saves your health data to your own files.</string>
+    <string name="clinic_connection_notify_new_request">There\'s a new request for data. Nothing changes until you decide.</string>
+    <plurals name="clinic_connection_types_on">
+        <item quantity="one">%1$d type on</item>
+        <item quantity="other">%1$d types on</item>
+    </plurals>
+    <plurals name="clinic_connection_types_summary">
+        <item quantity="one">%1$d type: %2$s</item>
+        <item quantity="other">%1$d types: %2$s</item>
+    </plurals>
+    <plurals name="clinic_connection_unavailable">
+        <item quantity="one">%1$d type it asked for isn\'t available on this phone.</item>
+        <item quantity="other">%1$d types it asked for aren\'t available on this phone.</item>
+    </plurals>
+    <plurals name="clinic_connection_new_request_types">
+        <item quantity="one">%1$d more type. Nothing changes until you decide.</item>
+        <item quantity="other">%1$d more types. Nothing changes until you decide.</item>
+    </plurals>
+    <plurals name="clinic_connection_request_title">
+        <item quantity="one">%1$s asks for %2$d more type</item>
+        <item quantity="other">%1$s asks for %2$d more types</item>
+    </plurals>
+    <plurals name="clinic_connection_request_footer">
+        <item quantity="one">You already send %1$d type. %2$s sees which types you send and which you turned off. You can change this at any time.</item>
+        <item quantity="other">You already send %1$d types. %2$s sees which types you send and which you turned off. You can change this at any time.</item>
+    </plurals>
+</resources>

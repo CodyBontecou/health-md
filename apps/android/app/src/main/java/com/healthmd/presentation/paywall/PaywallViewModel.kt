@@ -42,7 +42,8 @@ class PaywallViewModel @Inject constructor(
 
     val isUnlocked: StateFlow<Boolean> = combine(
         settingsRepository.isPurchased,
-        entitlementRepository.isUnlocked,
+        // Only the person's own access counts: a clinic sponsorship never pays for it.
+        entitlementRepository.personalUnlocked,
     ) { persisted, live -> distributionPolicy.fullAccessIncluded || persisted || live }
         .stateIn(
             viewModelScope,
