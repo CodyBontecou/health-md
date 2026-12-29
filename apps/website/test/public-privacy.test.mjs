@@ -92,6 +92,9 @@ test('privacy policy keeps the Health.md Cloud retention, deletion, family, AI-p
   assert.match(privacy, /Anthropic’s Claude, but it is switched off/);
   assert.match(privacy, /the day you joined[\s\S]*fresh data[\s\S]*free access ends[\s\S]*return link/);
   assert.match(privacy, /<strong>Clinics:<\/strong>/);
+  assert.match(privacy, /Paired-computer notifications[\s\S]*push token[\s\S]*never receives health data/);
+  assert.match(privacy, /Clinic access:<\/strong>[\s\S]*Fly\.io in the United States[\s\S]*never receives your health data or name[\s\S]*deleted after 30 days/);
+  assert.match(privacy, /Firebase Cloud Messaging for clinic requests on Android/);
   assert.match(privacy, /sign-in session cookie[\s\S]*short-lived cookies/);
   assert.match(privacy, /Day notes:<\/strong>[\s\S]*never part of anything you share[\s\S]*can read them but cannot write/);
   assert.match(privacy, /Day notes and pinned metrics need only a signed-in account/);
