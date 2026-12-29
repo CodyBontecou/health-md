@@ -885,13 +885,12 @@ final class HealthKitManager: ObservableObject {
 
                 self.logger.info("New data detected for \(sampleType.identifier)")
 
-                // Notify that new data is available
+                // Report completion only after the callback has started its work and asked iOS for
+                // time to finish it. iOS may suspend the app as soon as this handler is called.
                 Task { @MainActor in
                     self.onBackgroundDelivery?()
+                    completionHandler()
                 }
-
-                // Important: Must call completion handler
-                completionHandler()
             }
 
             healthStore.execute(query)
