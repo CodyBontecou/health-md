@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {createFlyIngress} from '../src/fly-ingress.mjs';
 import {checkHealth,authorized} from '../ops-worker/src/worker.mjs';
@@ -50,4 +51,14 @@ test('monitor detects failed service/stale backup, deduplicates, reminds and rep
  await checkHealth(env,now,ok);await checkHealth(env,now,ok);assert.match(messages.at(-1).text,/backup_stale/);
  latest={uploadedAt:now+1,key:'archives/fictional.hmlb'};objectExists=true;
  assert.deepEqual(await checkHealth(env,now,ok),{ok:false});
+});
+
+test('every file the images copy is let through .dockerignore',()=>{
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+ const allowed=new Set(read('.dockerignore').split('\n').filter(line=>line.startsWith('!')).map(line=>line.slice(1)));
+ for(const file of ['Dockerfile','deploy/Dockerfile.fly']){
+  const sources=read(file).split('\n').filter(line=>line.startsWith('COPY ')).flatMap(line=>line.split(/\s+/).slice(1,-1).filter(part=>!part.startsWith('--')));
+  assert.ok(sources.includes('clinic-web'),file);
+  for(const source of sources)assert.ok(allowed.has(source)||(allowed.has(source+'/')&&allowed.has(source+'/**')),`${file}: ${source}`);
+ }
 });
