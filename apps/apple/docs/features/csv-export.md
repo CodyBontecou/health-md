@@ -27,7 +27,7 @@ The complete generated CSV files and exhaustive row contract are in [Export form
 ```csv
 Date,Category,Metric,Value,Unit,Timestamp
 2026-07-15,Metadata,schema,healthmd.health_data,,
-2026-07-15,Metadata,schema_version,13,,
+2026-07-15,Metadata,schema_version,14,,
 2026-07-15,Raw HealthKit,Raw Capture Status,complete,status,
 2026-07-15,Raw HealthKit,Archive Manifest,"{""capture_status"":""complete"",...}",json,2026-07-15T07:00:00.000000000Z
 2026-07-15,Raw HealthKit,Raw HealthKit Record,"{""original_uuid"":""..."",...}",json,2026-07-15T15:04:12.125000000Z
