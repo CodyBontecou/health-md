@@ -31,6 +31,9 @@ test('about page opens with a clear category, outcome, and audience value propos
   );
   assert.match(about, /Founded<\/span><strong>2026<\/strong>/);
   assert.match(about, /Founder<\/span><strong>Cody Bontecou<\/strong>/);
+  assert.match(about, /operated by Isotech LLC under the isolated\.tech name/);
+  assert.match(about, /Company Name<\/dt><dd>Health\.md, operated by Isotech LLC under the isolated\.tech name/);
+  assert.doesNotMatch(about, /operated by Cody Bontecou/);
 });
 
 test('about page implements the service, differentiation, audience, team, and operating sections', () => {
