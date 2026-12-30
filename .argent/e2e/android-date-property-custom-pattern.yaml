@@ -9,9 +9,11 @@ requires:
 # Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
 # cleared app opens in UI test mode (synthetic, unlocked, onboarded). See
 # apps/android/docs/testing/argent-test-mode.md.
+# On a new emulator Gboard covers the first text field with its one-time "Try out your stylus" page;
+# the test cancels it.
 # Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
 # Side effects: changes the Default automation's date format inside the e2e app's own data only
-# (ISO 8601 restored at the end; the pattern stays stored but unused). Nothing is exported.
+# (pattern cleared and ISO 8601 restored at the end). Nothing is exported.
 steps:
   - echo: Launch the QA app and open the Default automation's Format page
   - launch: com.healthmd.android.e2e
@@ -48,27 +50,48 @@ steps:
   - echo: Build a pattern from chips and typing. Expect year.month in the preview
   - tap: { id: 'format.datePattern.{year}' }
   - await: { hidden: { id: format.datePattern.invalid } }
-  - type: { into: { id: format.datePattern }, text: '.', submit: false }
-  # The keyboard is open and may cover the chips: start the swipe above it.
-  - scroll-to: { target: { id: 'format.datePattern.{month}' }, from: { x: 0.5, y: 0.35 } }
+  # Enter is the field's Done action: it closes the keyboard and leaves the text alone.
+  - type: { into: { id: format.datePattern }, text: '.' }
+  # The stylus page swallows the typed text. Conditions can't see keyboard windows, so the unchanged
+  # field is the sign that it opened. Without it the text is there and this block is skipped.
+  - when: { text: { in: { id: format.datePattern }, equals: '{year}' } }
+    steps:
+      - tap: { id: 'android:id/closeButton' }
+      - await: { idle: true }
+      - type: { into: { id: format.datePattern }, text: '.' }
+  - await: { text: { in: { id: format.datePattern }, equals: '{year}.' } }
+  - await: { idle: true }
+  - scroll-to: { target: { id: 'format.datePattern.{month}' } }
   - tap: { id: 'format.datePattern.{month}' }
-  - scroll-to: { target: { id: format.datePattern.preview }, from: { x: 0.5, y: 0.35 } }
+  - scroll-to: { target: { id: format.datePattern.preview } }
   - await: { text: { in: { id: format.datePattern.preview }, matches: '^\d{4}\.\d{2}$' } }
 
-  - echo: Leave and reopen the page. Expect the pattern kept
-  - scroll-to: { target: { id: format.back }, direction: up, from: { x: 0.5, y: 0.25 } }
+  - echo: Leave and reopen the page. Expect Custom still selected with the same pattern and preview
+  - scroll-to: { target: { id: format.back }, direction: up }
   - tap: { id: format.back }
   - await: { visible: { text: Run now }, timeout: 5000 }
   - await: { idle: true }
   - tap: { text: Standard }
   - await: { visible: { id: format.date.ISO8601 }, timeout: 5000 }
+  - scroll-to: { target: { id: format.date.CUSTOM } }
+  - assert: { visible: { id: format.date.CUSTOM, checked: true } }
   - scroll-to: { target: { id: format.datePattern.preview } }
+  - assert: { text: { in: { id: format.datePattern }, equals: '{year}.{month}' } }
   - assert: { text: { in: { id: format.datePattern.preview }, matches: '^\d{4}\.\d{2}$' } }
 
 shutdown:
-  - echo: Restore ISO 8601
+  - echo: Clear the pattern and restore ISO 8601
   - when: { exists: { id: format.datePattern } }
     steps:
-      - scroll-to: { target: { id: format.date.ISO8601 }, direction: up, from: { x: 0.5, y: 0.25 } }
+      # Closes the keyboard if a failed step left it open.
+      - { tool: keyboard, args: { key: enter } }
+      - await: { idle: true }
+      - scroll-to: { target: { id: format.datePattern.preview } }
+      - when: { exists: { id: format.datePattern.clear } }
+        steps:
+          - scroll-to: { target: { id: format.datePattern.clear } }
+          - tap: { id: format.datePattern.clear }
+          - await: { visible: { id: format.datePattern.invalid } }
+      - scroll-to: { target: { id: format.date.ISO8601 }, direction: up }
       - tap: { id: format.date.ISO8601 }
       - await: { hidden: { id: format.datePattern } }
