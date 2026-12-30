@@ -752,6 +752,7 @@ class SharedSetupV2ProfileTransaction private constructor(
                 organizeByCategory = source.individualEntries.organizeByCategory,
                 filenameTemplate = source.individualEntries.filenameTemplate,
                 iphoneNaming = true,
+                iphoneCategoryNames = true,
             ),
             includeGranularData = source.export.compatibilityDetail == "selected_time_series",
             // Destination intent is carried by ExportProfile + sidecar. The snapshot remains an
