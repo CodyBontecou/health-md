@@ -313,6 +313,14 @@ for yesterday and today, and shows a "Sent to <clinic>" notification whose lock-
 says only "Health.md". With `refreshRequests` false the switch is hidden and the doorbell is
 unregistered.
 
+For the clinic's server, the switch arrives as a message on the upload endpoint, not as health data: tell it
+apart by the header `X-HealthMd-Message: clinic-sync-doorbell.v1`, keep the key it carries as a secret, and
+delete it on `revoke` ([message and ring format](contract.md#clinic-sync-requests-delegated-doorbell)). The example
+server does this and rings with `askForFreshData`. A successful ring means the phone was asked, not that data was
+sent. The data arrives as a normal upload: usually within seconds on Android, though the phone's push
+connection can delay it by minutes, and on iPhone only after the patient taps. Do not ring again just
+because nothing has arrived yet; each phone accepts at most 6 rings an hour.
+
 **This is an explicit revision-2 change to v1.** The v1 rule "a ring never uploads without that
 tap; silent background execution is not part of v1" (contract.md, Clinic sync requests) no longer
 holds on Android once revision 2 ships. The owner decided it on 2026-12-26 ("Android background
