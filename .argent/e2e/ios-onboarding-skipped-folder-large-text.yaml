@@ -1,0 +1,120 @@
+# ios-onboarding-skipped-folder-large-text: at the largest text size (accessibility XXXL), the
+# First note buttons "Choose a folder" and "Finish without saving", and the Make it daily dialog
+# "Where should your notes go?" with its two buttons, are present and hittable in the
+# accessibility tree (the tree VoiceOver reads). The labels and the dialog text are checked.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The launch forces
+# English, UI-test mode, synthetic Health records (real notes), no folder, and the XXXL text size.
+# Side effects: none persistent. Nothing is saved or bought. VoiceOver itself is not switched on
+# (it can't be from a launch argument); this checks the elements it would speak and focus.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Launch first-run setup in UI-test mode with Health authorized and no folder chosen
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+          - --uitesting
+          - -UITEST_SHOW_ONBOARDING
+          - "true"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "false"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_SYNTHETIC_HEALTH_RECORDS
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_ANALYTICS_TRANSPORT
+          - offline
+          - -UIPreferredContentSizeCategoryName
+          - UICTContentSizeCategoryAccessibilityXXXL
+  - scroll-to: { target: { text: Get started } }
+  - await:
+      visible:
+        text: Get started
+      timeout: 20000
+  - scroll-to: { target: { text: Get started } }
+  - tap:
+      text: Get started
+  - await:
+      visible:
+        id: onboarding.pack.sleep
+      timeout: 8000
+  - scroll-to: { target: { text: Connect Apple Health } }
+  - tap:
+      text: Connect Apple Health
+  - scroll-to: { target: { text: Continue } }
+  - await:
+      visible:
+        text: Continue
+      timeout: 8000
+  - scroll-to: { target: { text: Continue } }
+  - tap:
+      text: Continue
+  - echo: Folder step. Skip it
+  - scroll-to: { target: { text: Skip for now } }
+  - await:
+      visible:
+        text: Skip for now
+      timeout: 8000
+  - scroll-to: { target: { text: Skip for now } }
+  - tap:
+      text: Skip for now
+  - echo: First note shows real notes. Expect Choose a folder and Finish without saving, not Finish setup
+  - scroll-to: { target: { id: onboarding.firstNote.chooseFolder } }
+  - await:
+      visible:
+        id: onboarding.firstNote.chooseFolder
+      timeout: 20000
+  - scroll-to: { target: { id: onboarding.firstNote.finishWithoutSaving } }
+  - await:
+      visible:
+        id: onboarding.firstNote.finishWithoutSaving
+      timeout: 5000
+  - await:
+      hidden:
+        text: Finish setup
+      timeout: 2000
+  - scroll-to: { target: { id: onboarding.firstNote.finishWithoutSaving } }
+  - tap:
+      id: onboarding.firstNote.finishWithoutSaving
+  - echo: Make it daily. Tap the trial button. Expect the folder dialog
+  - await:
+      visible:
+        text: Make it daily?
+      timeout: 8000
+  - scroll-to: { target: { id: onboarding.daily.purchase } }
+  - tap:
+      id: onboarding.daily.purchase
+  - await:
+      visible:
+        text: Where should your notes go?
+      timeout: 5000
+  - await:
+      visible:
+        text: Health.md needs a folder before it can write a note each morning.
+      timeout: 2000
+  - echo: Cancel. Expect to stay on Make it daily with the trial button and no error
+  - tap:
+      text: Cancel
+  - await:
+      hidden:
+        text: Where should your notes go?
+      timeout: 5000
+  - await:
+      visible:
+        id: onboarding.daily.purchase
+      timeout: 5000
+  - await:
+      hidden:
+        id: onboarding.daily.error
+      timeout: 2000
