@@ -100,3 +100,26 @@ struct FolderPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+#if DEBUG
+/// UI-test stand-in for `FolderPicker` (`TestMode.stubsFolderPicker`): one button "picks" a folder
+/// in the app's temporary directory; Cancel dismisses like the system picker.
+struct StubFolderPicker: View {
+    let onFolderSelected: (URL) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Button("Use test folder") {
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("StubPickedFolder", isDirectory: true)
+                try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                onFolderSelected(url)
+                dismiss()
+            }
+            .accessibilityIdentifier("uitest.folderPicker.use")
+            Button("Cancel picker") { dismiss() }
+                .accessibilityIdentifier("uitest.folderPicker.cancel")
+        }
+    }
+}
+#endif

@@ -149,11 +149,23 @@ struct ContentView: View {
             )
             .environmentObject(healthKitManager)
             .sheet(isPresented: $showFolderPicker) {
+                #if DEBUG
+                if TestMode.stubsFolderPicker {
+                    StubFolderPicker { url in commitVaultFolderSelection(url) }
+                } else {
+                    FolderPicker { url in
+                        commitVaultFolderSelection(url)
+                    }
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                }
+                #else
                 FolderPicker { url in
                     commitVaultFolderSelection(url)
                 }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
+                #endif
             }
         } else {
         ZStack {
@@ -1165,10 +1177,19 @@ struct ContentView: View {
                 )
             },
             renewingSubscriptionProductID: { purchaseManager.renewingSubscriptionProductID },
+            savedDestination: {
+                OnboardingDestinationReadiness.destination(
+                    for: exportTargetSelection,
+                    driveAvailable: GoogleDriveConfiguration.from() != nil
+                )
+            },
+            destinationReady: { onboardingDestinationReady() },
             finish: { enableDailySchedule in
+                var scheduled = false
                 configurationProtection.performConfigurationChange {
-                    finishOnboardingAutomation(enableDailySchedule: enableDailySchedule)
+                    scheduled = finishOnboardingAutomation(enableDailySchedule: enableDailySchedule)
                 }
+                return scheduled
             },
             billingUnavailable: {
                 if !AppStore.canMakePayments { return true }
@@ -1188,6 +1209,21 @@ struct ContentView: View {
               let endpointID = coordinator.profileStore.profile(id: activeID)?.apiEndpointID,
               let endpoint = coordinator.destinationStore.apiEndpoint(id: endpointID) else { return nil }
         return OnboardingAPIEndpoint(id: endpoint.id, name: endpoint.name, endpointURLString: endpoint.endpointURLString)
+    }
+
+    /// Whether the saved target (not the option highlighted on screen) can receive a daily note.
+    private func onboardingDestinationReady() -> Bool {
+        let target = exportTargetSelection
+        return OnboardingDestinationReadiness.isReady(
+            target: target,
+            folderReady: OnboardingDestinationReadiness.folderReady(
+                hasFolder: vaultManager.vaultURL != nil,
+                requiresReselection: vaultManager.requiresVaultReselection
+            ),
+            apiReady: target == .apiEndpoint && onboardingAPIEndpoint() != nil && apiExportSettings.isConfigured,
+            driveAvailable: GoogleDriveConfiguration.from() != nil,
+            driveReady: target == .googleDrive && onboardingDriveFolder()?.isReady == true
+        )
     }
 
     private func onboardingVaultLabel() -> String? {
@@ -1410,29 +1446,28 @@ struct ContentView: View {
     /// Onboarding configures the existing Default automation instead of creating a
     /// second one: it is renamed "Daily note" and, when requested and paid access
     /// is active, scheduled every morning at 8:00 for yesterday.
-    private func finishOnboardingAutomation(enableDailySchedule: Bool) {
+    /// Returns true only when the daily schedule was really switched on.
+    @discardableResult
+    private func finishOnboardingAutomation(enableDailySchedule: Bool) -> Bool {
         let coordinator = ensureProfileCoordinator()
         coordinator.flushEdits()
         guard let profileID = coordinator.profileStore.activeProfileID,
-              let profile = coordinator.profileStore.profile(id: profileID) else { return }
+              let profile = coordinator.profileStore.profile(id: profileID) else { return false }
         if profile.isMigrationDefault && profile.name == ExportProfileStore.defaultProfileName {
             _ = coordinator.renameProfile(id: profileID, to: String(localized: "Daily note", comment: "Name of the automation onboarding configures"))
         }
-        guard enableDailySchedule, purchaseManager.isUnlocked else { return }
-        // An API destination without a URL could only fail every morning.
-        if exportTargetSelection == .apiEndpoint && (onboardingAPIEndpoint() == nil || !apiExportSettings.isConfigured) { return }
-        // A Drive automation without a ready folder could only fail every morning.
-        if exportTargetSelection == .googleDrive && onboardingDriveFolder()?.isReady != true { return }
         let entryStore = coordinator.scheduledEntryStore
-        var entry = entryStore.entry(profileID: profileID) ?? ScheduledExportEntry(profileID: profileID)
-        entry.isEnabled = true
-        entry.frequency = .daily
-        entry.preferredHour = 8
-        entry.preferredMinute = 0
-        entry.lookbackDays = 1
-        entry.includeToday = false
-        _ = entryStore.upsert(entry)
-        AutomationScheduleSwitch.didSwitch(isEnabled: true, entries: entryStore.entries, schedulingManager: schedulingManager)
+        vaultManager.refreshVaultAccess()
+        return OnboardingScheduleActivation.enableIfPossible(
+            enableDailySchedule: enableDailySchedule,
+            isUnlocked: purchaseManager.isUnlocked,
+            destinationReady: onboardingDestinationReady(),
+            profileID: profileID,
+            entryStore: entryStore,
+            didSwitch: { entries in
+                AutomationScheduleSwitch.didSwitch(isEnabled: true, entries: entries, schedulingManager: schedulingManager)
+            }
+        )
     }
 
     private func commitVaultFolderSelection(_ url: URL) {

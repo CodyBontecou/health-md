@@ -1,0 +1,106 @@
+# ios-onboarding-skipped-folder: skipping the folder in setup no longer lets the trial start without
+# somewhere to write. With real notes and no folder, First note offers "Choose a folder" and
+# "Finish without saving"; on Make it daily, the trial button first asks "Where should your notes
+# go?" and Cancel leaves the step as it was, with nothing purchased and no error.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The launch forces
+# English, UI-test mode, authorized Health with synthetic records (real notes) and no folder.
+# Side effects: none persistent. The folder picker is not opened; nothing is saved or bought.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Launch first-run setup in UI-test mode with Health authorized and no folder chosen
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - -AppleLanguages
+          - (en)
+          - -AppleLocale
+          - en_US
+          - --uitesting
+          - -UITEST_SHOW_ONBOARDING
+          - "true"
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "false"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_SYNTHETIC_HEALTH_RECORDS
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "false"
+          - -UITEST_SHOW_RELEASE_NOTES
+          - "false"
+          - -UITEST_ANALYTICS_TRANSPORT
+          - offline
+  - await:
+      visible:
+        text: Get started
+      timeout: 20000
+  - tap:
+      text: Get started
+  - await:
+      visible:
+        id: onboarding.pack.sleep
+      timeout: 8000
+  - tap:
+      text: Connect Apple Health
+  - await:
+      visible:
+        text: Continue
+      timeout: 8000
+  - tap:
+      text: Continue
+  - echo: Folder step. Skip it
+  - await:
+      visible:
+        text: Skip for now
+      timeout: 8000
+  - tap:
+      text: Skip for now
+  - echo: First note shows real notes. Expect Choose a folder and Finish without saving, not Finish setup
+  - await:
+      visible:
+        id: onboarding.firstNote.chooseFolder
+      timeout: 20000
+  - await:
+      visible:
+        id: onboarding.firstNote.finishWithoutSaving
+      timeout: 5000
+  - await:
+      hidden:
+        text: Finish setup
+      timeout: 2000
+  - tap:
+      id: onboarding.firstNote.finishWithoutSaving
+  - echo: Make it daily. Tap the trial button. Expect the folder dialog
+  - await:
+      visible:
+        text: Make it daily?
+      timeout: 8000
+  - tap:
+      id: onboarding.daily.purchase
+  - await:
+      visible:
+        text: Where should your notes go?
+      timeout: 5000
+  - await:
+      visible:
+        text: Health.md needs a folder before it can write a note each morning.
+      timeout: 2000
+  - echo: Cancel. Expect to stay on Make it daily with the trial button and no error
+  - tap:
+      text: Cancel
+  - await:
+      hidden:
+        text: Where should your notes go?
+      timeout: 5000
+  - await:
+      visible:
+        id: onboarding.daily.purchase
+      timeout: 5000
+  - await:
+      hidden:
+        id: onboarding.daily.error
+      timeout: 2000
