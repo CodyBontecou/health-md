@@ -244,6 +244,9 @@
     <string name="automation_overlap_body">이 프로필은 %1$s과(와) 같은 파일에 기록합니다. 나중에 실행된 작업이 이전 파일을 덮어씁니다. 서로 구분하려면 프로필마다 별도의 폴더나 파일 이름 템플릿을 지정하세요.</string>
     <string name="automation_use_in_automation_apps">자동화 앱에서 사용</string>
     <string name="automation_use_in_automation_apps_sub">Tasker 또는 adb: 이 프로필 ID를 PROFILE extra로 전달하세요</string>
+    <string name="automation_runs_overlap">실행이 겹칠 때</string>
+    <string name="automation_runs_overlap_queue">대기</string>
+    <string name="automation_runs_overlap_skip">건너뛰기</string>
     <string name="automation_delete">자동화 삭제</string>
     <string name="automation_delete_keep_one">자동화를 하나 이상 유지하세요.</string>
     <string name="automation_delete_keeps_files">삭제해도 이미 기록된 파일은 유지됩니다.</string>

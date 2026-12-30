@@ -53,7 +53,6 @@ class ProductCapabilityManifestTest {
                 "core.shared-rust-profile-engine",
                 "destination.google-drive",
                 "automation.api-recovery-authority",
-                "automation.run-overlap-policy",
                 "automation.watch-direct-api-sync",
                 "direct.cli_agent_push_wake",
                 "export.custom-date-property-pattern",
@@ -142,6 +141,40 @@ class ProductCapabilityManifestTest {
         assertTrue(id !in idsWithState(androidStates, "unavailable"))
         assertTrue(id in idsWithState(androidStates, "available"))
         assertTrue(id in sharedCapabilities)
+    }
+
+    @Test
+    fun runOverlapPolicyIsAvailableOnBothPlatformsWithExistingEvidence() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "automation.run-overlap-policy" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // The choice is device-local, so no export output profile may claim it.
+        assertTrue(capability.getValue("profiles").jsonArray.isEmpty())
+
+        val platforms = capability.getValue("platforms").jsonObject
+        assertEquals(setOf("apple", "android"), platforms.keys)
+        platforms.forEach { (platform, availability) ->
+            // Only the state: a leftover planned target or unavailable reason would contradict it.
+            assertEquals(platform, setOf("state"), availability.jsonObject.keys)
+            assertEquals(platform, "available", availability.jsonObject.getValue("state").jsonPrimitive.content)
+        }
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        val repository = manifest.parentFile.parentFile.parentFile
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+        val androidSources = "apps/android/app/src/main/java/com/healthmd"
+        assertTrue(
+            "Evidence must cover the Android setting, its scheduling and its screen: $evidence",
+            evidence.containsAll(
+                listOf(
+                    "$androidSources/data/scheduler/ProfileRunOverlapPolicy.kt",
+                    "$androidSources/data/scheduler/ScheduledProfileScheduler.kt",
+                    "$androidSources/presentation/schedule/AutomationDetailPane.kt",
+                ),
+            ),
+        )
     }
 
     @Test
@@ -234,6 +267,7 @@ class ProductCapabilityManifestTest {
             "automation.cancel-active-export",
             "automation.discard-pending-recovery",
             "automation.composer-field-checks",
+            "automation.run-overlap-policy",
             "automation.include-today",
             "direct.full_public_authorized_corpus",
             "direct-cli.shared-qr-pairing",
@@ -279,7 +313,6 @@ class ProductCapabilityManifestTest {
             "source.private-platform-database",
             "apple.ads-purchase-attribution",
             "automation.api-recovery-authority",
-            "automation.run-overlap-policy",
             "automation.watch-direct-api-sync",
             "direct.cli_agent_push_wake",
             "export.coverage-calendar",
