@@ -37,6 +37,8 @@ Alongside daily summary files, Individual Entry Tracking writes one timestamped 
 4. Set the **Filename Template** (default `{date}_{time}_{metric}`, the same as iPhone; tokens: `{date}` as `yyyy_MM_dd`, `{time}` as `HHmm`, `{metric}` as the metric id, `{category}` as the lowercased category with spaces as underscores). Installs that already had individual-tracking settings keep the earlier Android naming (`{metric}-{date}-{time}` with `yyyy-MM-dd`, `HH-mm` and a readable metric name) through a stored flag set once on upgrade, so no file is renamed.
 5. Optionally toggle **Organize by Category** ("Group entries into category subfolders") and set per-metric custom folders.
 
+Category folders and the `type` property use iPhone's names: the lowercased category with spaces as underscores, such as `body_measurements` and `reproductive_health`. Installs that already existed when this changed keep `body` and `reproductive` for both, through a second stored flag (`iphoneCategoryNames`), so an upgrade never splits a category into two folders. **Reset to Defaults** and Shared Setup imports keep the names the install already uses. A custom folder always replaces the category folder; `type` stays the category name.
+
 ## Example output
 
 ```text
@@ -57,7 +59,7 @@ When Health Connect returns a GPS route for a workout, the note keeps `route_poi
 
 ## Tips
 
-- Names are pinned to iPhone by `packages/contracts/individual-entry-filenames/path-matrix.json`, which both apps test.
+- Names, category folders and `type` values are pinned to iPhone by `packages/contracts/individual-entry-filenames/path-matrix.json`, which both apps test.
 - Files that would collide get a numeric suffix (`-2`, `-3`), so two same-minute readings never overwrite each other. This is the one naming difference left from iPhone: iPhone resolves a same-minute collision by appending the reading's seconds/milliseconds (`collisionResolvedFileURL`), and Android deliberately keeps its numeric suffix.
 - Keep per-metric tracking narrow — every reading becomes a file, so a continuous heart-rate source can generate many entries.
 - Suggested set is a good start: it tracks the commonly linked records without firehosing.

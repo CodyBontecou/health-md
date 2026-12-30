@@ -12,10 +12,13 @@ package com.healthmd.domain.model
  * Kept, because they describe where and when this automation runs rather than what it exports:
  * destinations and endpoints, the subfolder, the schedule and its pending retries, and the
  * operation-only authority (engine pin, sleep capture context, provider capture authority).
+ * Individual entries also keep this install's category folder names
+ * ([IndividualTrackingSettings.resetToDefaults]).
  * The profile's id, name and destination bindings live outside these settings and are
  * untouched by the caller's save path.
  */
 fun ExportSettings.resettingExportConfiguration(): ExportSettings = ExportSettings.newInstallDefaults().copy(
+    individualTracking = individualTracking.resetToDefaults(),
     exportTarget = exportTarget,
     scheduledExportTarget = scheduledExportTarget,
     apiEndpointUrl = apiEndpointUrl,

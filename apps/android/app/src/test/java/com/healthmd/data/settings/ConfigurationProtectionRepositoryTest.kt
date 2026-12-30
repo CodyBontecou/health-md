@@ -1,7 +1,11 @@
 package com.healthmd.data.settings
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.PendingScheduledExportRequest
@@ -25,12 +29,13 @@ class ConfigurationProtectionRepositoryTest {
 
     private lateinit var dataStoreScope: CoroutineScope
     private lateinit var repository: SettingsRepositoryImpl
+    private lateinit var dataStore: DataStore<Preferences>
 
     @Before
     fun setUp() {
         dataStoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val dataStoreFile = temporaryFolder.newFolder().resolve("settings.preferences_pb")
-        val dataStore = PreferenceDataStoreFactory.create(
+        dataStore = PreferenceDataStoreFactory.create(
             scope = dataStoreScope,
             produceFile = { dataStoreFile },
         )
@@ -68,6 +73,16 @@ class ConfigurationProtectionRepositoryTest {
         assertThat(updated.scheduleMinute).isEqualTo(45)
         assertThat(repository.getExportSettings().pendingScheduledExportRequests.single().date)
             .isEqualTo(residualDate)
+    }
+
+    @Test
+    fun `an edit over unreadable settings keeps an existing install's entry folders`() = runTest {
+        val fresh = repository.updateExportSettingsAtomically { it }
+        assertThat(fresh.individualTracking.iphoneCategoryNames).isTrue()
+
+        dataStore.edit { it[stringPreferencesKey("export_settings")] = "not json" }
+        val recovered = repository.updateExportSettingsAtomically { it }
+        assertThat(recovered.individualTracking.iphoneCategoryNames).isFalse()
     }
 
     @Test
