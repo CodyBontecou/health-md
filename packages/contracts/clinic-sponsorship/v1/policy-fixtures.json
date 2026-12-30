@@ -1,0 +1,185 @@
+{
+  "schema": "healthmd.clinic_policy_verification.fixtures",
+  "version": 2,
+  "issuer": "https://licensing.healthmd.example",
+  "audience": "healthmd-clinic-policy",
+  "key_id": "test-key",
+  "grant": {
+    "clinicID": "fictional-clinic",
+    "destinationID": "primary",
+    "policyVersion": 2
+  },
+  "public_key_der": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEK66RiYxXR/1fYxcOC8GLGAHoCDlW1+pISp6RUbiWqaPUpVV4lrk6eG6mAIka/bZQ+im89RGHyDixVJB3xfRA+g==",
+  "cases": [
+    {
+      "id": "valid",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWV9.LdYSluuPDBk034RbA41afti5-lDVOXOvKG7kZu3FGGw6p9xlwnSYfmBASMQqRJe7GNWtj84Q-FpKKuR9SLsz3Q",
+      "expected": {
+        "issuer": "https://licensing.healthmd.example",
+        "audience": "healthmd-clinic-policy",
+        "clinicID": "fictional-clinic",
+        "destinationID": "primary",
+        "policyVersion": 2,
+        "refreshRequests": true
+      }
+    },
+    {
+      "id": "valid-no-refresh",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOmZhbHNlfQ.jD9OplwODdO4kpbvSQ1c19iqX97JAG1APuDQ2kEqoYmM3guiJ9Ex5Suaq9eDOyVoa1fbpiHJ4J6EmcftdVOeVg",
+      "expected": {
+        "issuer": "https://licensing.healthmd.example",
+        "audience": "healthmd-clinic-policy",
+        "clinicID": "fictional-clinic",
+        "destinationID": "primary",
+        "policyVersion": 2,
+        "refreshRequests": false
+      }
+    },
+    {
+      "id": "valid-api",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsImFwaSI6Imh0dHBzOi8vaW50YWtlLmNsaW5pYy5leGFtcGxlL2hlYWx0aG1kLyJ9.oHKnG2-fywKzax_plFGCh8KxEaRDHaU7SaiBHBcALOth6gC6IJydNRLZ94GMoLvn448V_nmkEG1df79v9STDsw",
+      "expected": {
+        "issuer": "https://licensing.healthmd.example",
+        "audience": "healthmd-clinic-policy",
+        "clinicID": "fictional-clinic",
+        "destinationID": "primary",
+        "policyVersion": 2,
+        "refreshRequests": true,
+        "api": "https://intake.clinic.example/healthmd/"
+      }
+    },
+    {
+      "id": "valid-return-link",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsInJldHVyblVSTCI6Imh0dHBzOi8vcG9ydGFsLmNsaW5pYy5leGFtcGxlL3BhdGllbnRzIn0.Nu-Stf_3FS6FwKyDKygTEREs8xkqOUGdD_AvnAiNdUtGba1Vh5gNF8wO962Us6J6EBaZvyBh6ILRZpjxUszxtw",
+      "expected": {
+        "issuer": "https://licensing.healthmd.example",
+        "audience": "healthmd-clinic-policy",
+        "clinicID": "fictional-clinic",
+        "destinationID": "primary",
+        "policyVersion": 2,
+        "refreshRequests": true,
+        "returnURL": "https://portal.clinic.example/patients"
+      }
+    },
+    {
+      "id": "wrong-issuer",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL290aGVyLmV4YW1wbGUiLCJhdWRpZW5jZSI6ImhlYWx0aG1kLWNsaW5pYy1wb2xpY3kiLCJjbGluaWNJRCI6ImZpY3Rpb25hbC1jbGluaWMiLCJkZXN0aW5hdGlvbklEIjoicHJpbWFyeSIsInBvbGljeVZlcnNpb24iOjIsInJlZnJlc2hSZXF1ZXN0cyI6dHJ1ZX0.71I-u1sLt-4oNHNNbWofSZfCPp1SPxaa90tMVf1RBqRs4n5kUePqazxDK-0ESLdy_22aYJOxDY0ADhVBB2zsDQ",
+      "expected": null
+    },
+    {
+      "id": "grant-audience",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtYWNjZXNzIiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWV9.duNzQQMLxCXzFSMvr_PdmMqDq614KjkFmGFDWDmyN-Zs70mTqMXFDN-EbFYOWYY2Pzf0rQrMALfzUsgNOfCkEg",
+      "expected": null
+    },
+    {
+      "id": "other-clinic",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJvdGhlciIsImRlc3RpbmF0aW9uSUQiOiJwcmltYXJ5IiwicG9saWN5VmVyc2lvbiI6MiwicmVmcmVzaFJlcXVlc3RzIjp0cnVlfQ.1UQzthp4cJfMGyGMXxDH_QPb9D4D8d91a_PCU4V9hhWlpMALAx5PdweQb6YyoOpJYF4uhVkDv-D-oaj9Bsa0Fg",
+      "expected": null
+    },
+    {
+      "id": "other-destination",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6Im90aGVyIiwicG9saWN5VmVyc2lvbiI6MiwicmVmcmVzaFJlcXVlc3RzIjp0cnVlfQ.DNOnW8k4jv8AIA_i11kq-VQXcH3vIKmmJ_nQylSU-S2eZi-AXDvsp5aHElmaqONB7eTvXSYY0zbn4e1Q7jTVGg",
+      "expected": null
+    },
+    {
+      "id": "other-version",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjozLCJyZWZyZXNoUmVxdWVzdHMiOnRydWV9.d8bmtNL6FPBpKfzK7geVlOPteK985lNO8E7ujUyBw3H2gAVmdWteo3lVcLrvATAe4fn2RqpKtCnJ9NQECUSx4A",
+      "expected": null
+    },
+    {
+      "id": "string-flag",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOiJ0cnVlIn0.xel2DRmsTfnfE_rcED5OvJhksg3rYsWTviP37RsGW88p2KP2IAYUg96ZLy6B0YA6ws7KI3qGPwueCSHEqkBN2Q",
+      "expected": null
+    },
+    {
+      "id": "revision-2-data",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsImRhdGEiOlsic3RlcHMiXX0.VLJxd5lM6VCeOeKENmnuPTbdISg7bNoKTaFSuGOlURWRyUeUYMInvk5RjYuoCCn9-2H5mMBmUjQz5qNptTwLJQ",
+      "expected": null
+    },
+    {
+      "id": "http-api",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsImFwaSI6Imh0dHA6Ly9pbnRha2UuY2xpbmljLmV4YW1wbGUvaGVhbHRobWQvIn0.UlvTPh7SibAUJWdXucns7U6w0O51khQIgw8--vVpQlBHw-4Kb3iyjXiXTSGo3B8UMj4dcA0xqcZMjero0j4fRg",
+      "expected": null
+    },
+    {
+      "id": "api-without-slash",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsImFwaSI6Imh0dHBzOi8vaW50YWtlLmNsaW5pYy5leGFtcGxlL2hlYWx0aG1kIn0.oTYHdbDiui5u8YpBUiwMHSuCPxjPEu16pcUgy9EBvvFFhAN12BGp-thueOmiOkGLyMzGgZ8esW2p0RQ8TDlGCQ",
+      "expected": null
+    },
+    {
+      "id": "query-api",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsImFwaSI6Imh0dHBzOi8vaW50YWtlLmNsaW5pYy5leGFtcGxlL2hlYWx0aG1kLz94PTEifQ.1RnEnq55IJskHkQvS2fhnCj3cbLLnvVOKWp7dESRgW-gjZzAQ1_3lrZnyApRcpFzu8Q6HQuMkyivdAa8zDfiew",
+      "expected": null
+    },
+    {
+      "id": "userinfo-api",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsImFwaSI6Imh0dHBzOi8vdXNlckBpbnRha2UuY2xpbmljLmV4YW1wbGUvIn0.DdpGqdaN3dPFUsGIej-oI9ZrXnRFIWHoWFiefEmSB3_VKY316XT4lQQ1fTVFEi8U158Ks_25rc2vkNKIVYMDTw",
+      "expected": null
+    },
+    {
+      "id": "number-api",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsImFwaSI6N30.ATF98FobBis_WCkmKYYqNzI-_Q4y0GIshTA5XE9cVdMUJCKGPz0sSWuGpe5mlbsdDUXiYg0JCM3M9rg3UsZgGA",
+      "expected": null
+    },
+    {
+      "id": "unknown-field",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsInVuZXhwZWN0ZWQiOnRydWV9.KsCctsY3wvwahUfPV0zCUe2vmtpzHNsK4QvvQczxevDIz--6t-3IfliCxa7p8kweV7GCtJcqFI7eEuc-JBpERA",
+      "expected": null
+    },
+    {
+      "id": "http-return-link",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsInJldHVyblVSTCI6Imh0dHA6Ly9wb3J0YWwuY2xpbmljLmV4YW1wbGUvIn0.Wc6_YruTgMGJDhHlvwpXoUql6NhMAOrV86wqtORaq1tDlmg7_vdaxv46eWW7Zq2aAtcL-gRSNAr3IkTbGi0bkA",
+      "expected": null
+    },
+    {
+      "id": "userinfo-return-link",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsInJldHVyblVSTCI6Imh0dHBzOi8vdXNlckBwb3J0YWwuY2xpbmljLmV4YW1wbGUvIn0.Fw9zA1d9ShsaKyJ6wkuptnROHPTgjDV72fL7jXaxFQc1i1esqGlKLQ3rlfJc6NCpxtak1qadOa94aKU-bHZS0Q",
+      "expected": null
+    },
+    {
+      "id": "query-return-link",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsInJldHVyblVSTCI6Imh0dHBzOi8vcG9ydGFsLmNsaW5pYy5leGFtcGxlLz9uZXh0PXgifQ.p5rgFAmgUwyyQ2NKz5NB9_ZWvI_GPWYoFrkTzSOI1S5bYmBvakCRMyu4bM0EqgZcS-mN_jqcXDePbpudbZvfzg",
+      "expected": null
+    },
+    {
+      "id": "number-return-link",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsInJldHVyblVSTCI6N30.zsSUrvwsWKtO3bLno5oDI-jhNdIn90XbG0K7JKO3kM9FADSTw8vMbOx5EymnMEdtuiUJfdBS42rvV9lEp_ZJ-Q",
+      "expected": null
+    },
+    {
+      "id": "long-return-link",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWUsInJldHVyblVSTCI6Imh0dHBzOi8vcG9ydGFsLmNsaW5pYy5leGFtcGxlL2FhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIn0.5hiuhVREzxzH8VN3HxH-PgeB8SecMxGYSdus7xp1aaUPKQO-G4VO6Wby5wiJ2FH4hSMdNG_oFePURYWwiR4YNw",
+      "expected": null
+    },
+    {
+      "id": "missing-field",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyfQ.1mP5EN5FYXXK9DORzPgVbeQwGJJCF8vbCd31tGdZwD1VOSpc3FcmzxtnleedMtqlbzTzAfqMAdtlO-PjL0jlJA",
+      "expected": null
+    },
+    {
+      "id": "grant-envelope",
+      "token": "v1.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWV9.EiZXhqyth-ialRPsNBNfORWfD45ecDav3ho4iGXMquMEfLJZ4BluDLAgfXQx7xFWO0CKbbtAtozkxELeBYwPCQ",
+      "expected": null
+    },
+    {
+      "id": "revision-2-envelope",
+      "token": "p1.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWV9.k80AtZko22AfAb7v8GZfUyY5D9jgF2IwqfaQjXwNIFO1wcJOMCQdxaQo8s1wPvIiwSO5q0S3dUsdMHHXRaw7_w",
+      "expected": null
+    },
+    {
+      "id": "unknown-key",
+      "token": "p2.unknown.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOnRydWV9.TXl1z4y5kp2pDn3198GxuRhqex2Pm798KFaY_l4HgfhUb1gndVnnuo5_7JM8S05EGj3XogAxYiRTmbiUMWGfdw",
+      "expected": null
+    },
+    {
+      "id": "tampered-payload",
+      "token": "p2.test-key.eyJpc3N1ZXIiOiJodHRwczovL2xpY2Vuc2luZy5oZWFsdGhtZC5leGFtcGxlIiwiYXVkaWVuY2UiOiJoZWFsdGhtZC1jbGluaWMtcG9saWN5IiwiY2xpbmljSUQiOiJmaWN0aW9uYWwtY2xpbmljIiwiZGVzdGluYXRpb25JRCI6InByaW1hcnkiLCJwb2xpY3lWZXJzaW9uIjoyLCJyZWZyZXNoUmVxdWVzdHMiOmZhbHNlfQ.LdYSluuPDBk034RbA41afti5-lDVOXOvKG7kZu3FGGw6p9xlwnSYfmBASMQqRJe7GNWtj84Q-FpKKuR9SLsz3Q",
+      "expected": null
+    },
+    {
+      "id": "oversized",
+      "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expected": null
+    }
+  ]
+}

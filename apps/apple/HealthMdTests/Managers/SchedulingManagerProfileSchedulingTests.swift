@@ -1,4 +1,5 @@
 #if os(iOS)
+import UIKit
 import XCTest
 @testable import HealthMd
 
@@ -64,6 +65,9 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
         var adoptedProfiles: [String?] = []
         var apiDestination: APIExportDestinationSnapshot? = syntheticScheduledAPIDestination()
         var onAdopt: ((ExportProfile?) -> Void)?
+        /// Runs that currently hold background time, and how many asked for it.
+        var backgroundTimeHeld = 0
+        var backgroundTimeRequests = 0
         /// Optional per-run result override; nil returns full success. Used to
         /// simulate device-locked or partial outcomes (and suspend a run).
         var resultProvider: (@MainActor ([Date], ExportTargetSelection) async -> ExportOrchestrator.ExportResult)?
@@ -119,7 +123,12 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
                 },
                 isSharedSetupV2ProfileBlocked: isProfileBlocked,
                 scheduledAPIDestinationResolver: { _ in harness.apiDestination },
-                incrementalScheduledExport: incrementalRuntime
+                incrementalScheduledExport: incrementalRuntime,
+                beginBackgroundTime: {
+                    harness.backgroundTimeHeld += 1
+                    harness.backgroundTimeRequests += 1
+                    return { harness.backgroundTimeHeld -= 1 }
+                }
             )
             SchedulingManagerProfileSchedulingTests.retainedInstances.append(manager)
             return manager
@@ -496,6 +505,136 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
         XCTAssertNotNil(entry?.lastExportDate)
         await manager.runDueProfileOccurrences()
         XCTAssertEqual(harness.runnerDates.count, 1, "entry no longer due")
+    }
+
+    // MARK: - Runs cut off by iOS
+
+    /// iOS suspended the app midway through a clinic send: nothing had asked for time to finish,
+    /// and the reminder was already gone, so nobody was told.
+    func testScheduledRunHoldsBackgroundTimeAndItsReminderUntilItSucceeds() async throws {
+        let harness = ProfileSchedulingHarness()
+        let now = date(year: 2026, month: 8, day: 10, hour: 12)
+        _ = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now)
+        var heldDuringRun = 0
+        var remindersDuringRun = 0
+        harness.resultProvider = { dates, _ in
+            heldDuringRun = harness.backgroundTimeHeld
+            remindersDuringRun = harness.notificationScheduler.interruptedRunReminders.count
+            return ExportOrchestrator.ExportResult(successCount: dates.count, totalCount: dates.count,
+                failedDateDetails: [], completedDates: dates)
+        }
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now })
+
+        await manager.runDueProfileOccurrences()
+
+        XCTAssertGreaterThan(heldDuringRun, 0)
+        XCTAssertEqual(remindersDuringRun, 1)
+        XCTAssertEqual(harness.backgroundTimeHeld, 0, "time is given back")
+        XCTAssertTrue(harness.notificationScheduler.interruptedRunReminders.isEmpty)
+    }
+
+    func testFailedProfileRunKeepsItsReminderButLaterRetriesDoNotRepeatIt() async throws {
+        let harness = ProfileSchedulingHarness()
+        // The coordinator stamps attempts with the real clock, so this run uses it too. The slot is
+        // half a day away so the hour below never reaches the next occurrence.
+        var current = Date()
+        let slot = (calendar.component(.hour, from: current) + 12) % 24
+        _ = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: current) { $0.preferredHour = slot }
+        harness.resultProvider = { dates, _ in
+            ExportOrchestrator.ExportResult(successCount: 0, totalCount: dates.count,
+                failedDateDetails: dates.map { FailedDateDetail(date: $0, reason: .unknown) })
+        }
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { current })
+
+        await manager.runDueProfileOccurrences()
+        XCTAssertEqual(harness.notificationScheduler.interruptedRunReminders.count, 1)
+
+        current = current.addingTimeInterval(3_600)
+        await manager.runDueProfileOccurrences()
+        XCTAssertEqual(harness.runnerDates.count, 2, "the next wake-up retries")
+        XCTAssertTrue(harness.notificationScheduler.interruptedRunReminders.isEmpty)
+        XCTAssertTrue(harness.notificationScheduler.canceledRequestIDs.count == 1,
+            "a reminder already on the lock screen stays during a retry")
+    }
+
+    /// Two wake-ups at once: the second must not tell iOS it is done while the first still sends.
+    func testSilentPushWaitsForARunAnotherWakeUpStarted() async throws {
+        let harness = ProfileSchedulingHarness()
+        let now = date(year: 2026, month: 8, day: 10, hour: 12)
+        _ = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now)
+        var release: CheckedContinuation<Void, Never>?
+        harness.resultProvider = { dates, _ in
+            await withCheckedContinuation { release = $0 }
+            return ExportOrchestrator.ExportResult(successCount: dates.count, totalCount: dates.count,
+                failedDateDetails: [], completedDates: dates)
+        }
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now })
+        let first = Task { @MainActor in await manager.runDueProfileOccurrences() }
+        for _ in 0..<1_000 where release == nil { await Task.yield() }
+        let running = try XCTUnwrap(release)
+
+        var pushFinished = false
+        let push = Task { @MainActor in
+            await manager.performSilentPushExport(fireDate: nil, kind: .completedDay)
+            pushFinished = true
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertFalse(pushFinished)
+
+        running.resume()
+        await first.value
+        await push.value
+        XCTAssertTrue(pushFinished)
+        XCTAssertEqual(harness.runnerDates.count, 1, "the finished send is not repeated")
+    }
+
+    /// iOS never calls the app-delegate method in a scene-based app, so the retry on opening the app
+    /// has to come from the notification, and only from there.
+    func testAppDelegateHearsTheAppBecomeActiveOnce() {
+        let center = NotificationCenter()
+        let delegate = AppDelegate()
+        var opened = 0
+        delegate.observeAppBecomingActive(center: center) { opened += 1 }
+
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+
+        XCTAssertEqual(opened, 1)
+        XCTAssertFalse(delegate.responds(to: #selector(UIApplicationDelegate.applicationDidBecomeActive(_:))))
+    }
+
+    /// Opening the app resumes a suspended run, which then fails on its dead connection. The person
+    /// opened the app to retry, so the request must be sent again without another wake-up.
+    func testOpeningTheAppRetriesARunThatFailsAfterBeingSuspended() async throws {
+        let harness = ProfileSchedulingHarness()
+        let now = date(year: 2026, month: 8, day: 10, hour: 12)
+        _ = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now)
+        var release: CheckedContinuation<Void, Never>?
+        var runs = 0
+        harness.resultProvider = { dates, _ in
+            runs += 1
+            if runs == 1 {
+                await withCheckedContinuation { release = $0 }
+                return ExportOrchestrator.ExportResult(successCount: 0, totalCount: dates.count,
+                    failedDateDetails: dates.map { FailedDateDetail(date: $0, reason: .unknown) })
+            }
+            return ExportOrchestrator.ExportResult(successCount: dates.count, totalCount: dates.count,
+                failedDateDetails: [], completedDates: dates)
+        }
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now })
+        let suspended = Task { @MainActor in await manager.runDueProfileOccurrences() }
+        for _ in 0..<1_000 where release == nil { await Task.yield() }
+        let running = try XCTUnwrap(release)
+
+        let opened = Task { @MainActor in await manager.drainPendingExportsIfNeeded(trigger: .appActive) }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(runs, 1, "no second send while the first is unresolved")
+        running.resume()
+        await suspended.value
+        await opened.value
+
+        XCTAssertEqual(runs, 2)
+        XCTAssertTrue(try harness.pendingStore.loadAll().isEmpty)
+        XCTAssertTrue(harness.notificationScheduler.interruptedRunReminders.isEmpty)
     }
 
     func testMorningAPIProfileSendsFullLookbackAlongsideTodayRefresh() async throws {

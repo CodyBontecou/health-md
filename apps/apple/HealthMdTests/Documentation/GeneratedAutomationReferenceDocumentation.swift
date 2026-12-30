@@ -213,7 +213,7 @@ enum GeneratedAutomationReferenceDocumentation {
         )
         let agentSource = HealthMdSourceDescriptor(
             schema: "healthmd.health_data",
-            schemaVersion: HealthMdExportSchema.version,
+            schemaVersion: HealthMdExportSchema.appleV8Version,
             digest: String(repeating: "a", count: 64)
         )
         let agentEvidence = HealthMdEvidenceReference(

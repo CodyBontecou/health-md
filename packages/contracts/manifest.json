@@ -473,7 +473,7 @@
       "id": "healthmd.health_data.apple",
       "version": 8,
       "status": "inventory_only",
-      "summary": "Current Apple v8 daily export contract with optional typed WHOOP provider sections; intentionally distinct from Android v4/v5.",
+      "summary": "Shipped Apple v8 daily export contract with optional typed WHOOP provider sections; intentionally distinct from Android v4/v5.",
       "authorities": [
         "packages/healthmd-core-rust/crates/healthmd-core/registry/metric-registry-v1.json",
         "apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift",
@@ -506,7 +506,29 @@
         {
           "path": "apps/apple/HealthMdTests/Fixtures/Export/export_schema_signature_v8.json",
           "sha256": "d077deb20f8bcae121b9ac2da30b1f7f6bbf0ed2c1a7c4296076d882ca98374a",
-          "provenance": "Current Apple v8 signature generated and guarded by the Apple export schema signature tests.",
+          "provenance": "Shipped Apple v8 signature frozen and guarded by the Apple export schema signature tests.",
+          "mirrors": []
+        }
+      ]
+    },
+    {
+      "id": "healthmd.health_data.apple_workout_effort",
+      "version": 13,
+      "status": "inventory_only",
+      "summary": "Current Apple daily export contract: the apple-v8 grammar plus optional per-workout effortScore and estimatedEffortScore. Daily and scoped notes, strict raw results, roll-up sources, Watch records and the Rust Apple renderer stay on apple-v8.",
+      "authorities": [
+        "apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift",
+        "apps/apple/docs/features/export-schema.md"
+      ],
+      "consumers": [
+        "apps/apple/HealthMdTests/Export/ExportSchemaSignatureTests.swift",
+        "apps/website/docs-src/reference-source.json"
+      ],
+      "fixtures": [
+        {
+          "path": "apps/apple/HealthMdTests/Fixtures/Export/export_schema_signature_v13.json",
+          "sha256": "db8ccf112d2cb8c1c277c2aae77bd58464f072c7a4e691ef50a52652aa0e7d81",
+          "provenance": "Current Apple v13 signature generated from synthetic fixture days, including a workout with both effort fields, by the Apple export schema signature tests.",
           "mirrors": []
         }
       ]
@@ -839,7 +861,8 @@
       "summary": "Installation-bound clinic grants, proof-bound enrollment recovery and destination-aware admission with manual billing; no health payload schema changes.",
       "specification": "packages/contracts/clinic-sponsorship/v1/contract.md",
       "authorities": [
-        "packages/contracts/clinic-sponsorship/v1/contract.md"
+        "packages/contracts/clinic-sponsorship/v1/contract.md",
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md"
       ],
       "implementations": [
         "apps/licensing/src/service.mjs",
@@ -849,7 +872,9 @@
         "apps/android/app/src/main/java/com/healthmd/domain/billing/ClinicGrantVerifier.kt",
         "apps/wake/src/state.ts",
         "apps/apple/HealthMd/iOS/ClinicSyncDoorbellManager.swift",
-        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbell.kt"
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbell.kt",
+        "apps/website/c/join.js",
+        "apps/licensing/clinic-web/app.js"
       ],
       "consumers": [
         "scripts/tests/test_clinic_export_authorization.py",
@@ -859,7 +884,11 @@
         "apps/android/app/src/test/java/com/healthmd/domain/billing/ClinicSponsorshipRecoveryTest.kt",
         "apps/android/app/src/test/java/com/healthmd/data/clinicsync/ClinicSyncDoorbellManagerTest.kt",
         "apps/apple/HealthMdTests/Wake/ClinicSyncDoorbellManagerTests.swift",
-        "apps/wake/src/delegated-sync.test.ts"
+        "apps/wake/src/delegated-sync.test.ts",
+        "apps/licensing/test/daily-connection.test.mjs",
+        "apps/website/test/clinic-join-page.test.mjs",
+        "apps/licensing/test/clinic-host.test.mjs",
+        "apps/licensing/test/clinic-web-token.test.mjs"
       ],
       "documentation": [
         "apps/licensing/README.md"
@@ -882,6 +911,26 @@
           "sha256": "f7dc46a6a05839ca5d0407701a0d557d30fabd28b9f38b553b676ec0c8b30684",
           "provenance": "Synthetic clinic sync doorbell messages, RFC-0005 wake request HMAC vector and push payloads; fictional key and identifiers, no patient data.",
           "mirrors": []
+        },
+        {
+          "path": "packages/contracts/clinic-sponsorship/v1/policy-fixtures.json",
+          "sha256": "61b892d45b3f48c568a3b14679e1fdc30d23360179234ba14e32fed2aaf21fac",
+          "provenance": "Synthetic revision-3 signed clinic policy vectors from an ephemeral P-256 key (generate-policy-fixtures.mjs); fictional clinic identifiers, no private signing key or patient data.",
+          "mirrors": []
+        },
+        {
+          "path": "packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json",
+          "sha256": "c8228249fbf0a31ad43da9be3cd744c8cd558da840f291c81cfab6ca3c994f3b",
+          "provenance": "Deterministic revision-3 consent digests of synthetic policy content, and request and upload keys of made-up invitation codes (generate-policy-digest-fixtures.mjs); no patient data.",
+          "mirrors": []
+        },
+        {
+          "path": "packages/contracts/clinic-sponsorship/v1/data-types.json",
+          "sha256": "a5198a99b0278ce2f3dbe327258d2a29bbc999dd3b6eb52b804c0f996cfb2f46",
+          "provenance": "Data types a clinic may ask for, generated from the shared metric registry (generate-data-types.mjs).",
+          "mirrors": [
+            "apps/licensing/clinic-web/data-types.json"
+          ]
         }
       ]
     },

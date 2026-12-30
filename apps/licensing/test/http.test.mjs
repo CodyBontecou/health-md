@@ -18,6 +18,9 @@ test('fixed-path pilot HTTP journey authenticates roles and never accepts health
     assert.equal(provision.status,201);assert.equal(provision.headers.get('cache-control'),'no-store');
     const clinic=await provision.json();
     assert.equal((await post('/v1/admin/invitations',{},operatorToken)).status,401);
+    const noPolicy=await post('/v1/admin/invitations',{},clinic.adminToken);
+    assert.equal(noPolicy.status,409);assert.equal((await noPolicy.json()).error,'policy_required');
+    assert.equal((await post('/v1/admin/setup',{policy:{refreshRequests:false},usualRequest:{types:['steps'],sendAt:'07:00'}},clinic.adminToken)).status,200);
     const invite=await (await post('/v1/admin/invitations',{},clinic.adminToken)).json();
     const redemption={invitationCode:invite.invitationCode,installationID:'fictional-installation',enrollmentSecret:'s'.repeat(43)};
     assert.equal((await post('/v2/invitations/redeem',{...redemption,health:{steps:1}})).status,400);

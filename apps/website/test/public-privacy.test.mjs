@@ -62,34 +62,63 @@ test('local blog workflows and canonical CLI agent index do not deny optional He
   }
 });
 
-test('privacy policy carries the interim Health.md Cloud beta notice and no retired pilot wording', async () => {
+test('privacy policy keeps the Health.md Cloud retention, deletion, family, AI-provider, and analytics boundaries', async () => {
   const privacy = renderLegalPage(await read('privacy-policy.html'), 'privacy', defaultLocale);
   assertPublicPrivacyCopy(privacy, 'privacy');
   assertCloudBoundaries(privacy, 'privacy');
   assert.match(privacy, /No cloud copy is created by default/);
-  const notice = privacy.match(/<section id="cloud">([\s\S]*?)<\/section>/)?.[1];
-  assert.ok(notice, 'the Health.md Cloud (beta) section exists');
-  for (const fact of [
-    /Health\.md Cloud \(beta\)/,
-    /Updated: 2026-12-27/,
-    /under legal review/,
-    /beta period ends on 2027-01-31/,
-    /operated by Cody Bontecou under the isolated\.tech name/,
-    /Anyone can sign in with Apple or Google/,
-    /Access log:[\s\S]*deleted after one year/,
-    /held in the EU, for every account/,
-    /wherever Cloudflare places it, which may be outside the EU/,
-    /records no usage analytics/,
-    /does not send your data to an AI model/,
-    /an assistant cannot delete your account or downloads, pair or disconnect phones/,
-    /not change where exports go/,
-    /<strong>Delete account<\/strong>/,
-    /for a limited time in Cloudflare's logs and database backups/,
-    /session cookie[\s\S]*30 days after you last use it/,
-    /stores no data for a child below that age/,
-    /mailto:support@healthmd\.app/,
-  ]) assert.match(notice, fact);
-  assert.match(privacy, /Last updated: 2026-12-27/);
+  assert.doesNotMatch(privacy, /single-owner|cloud pilot|EXE\.dev/i);
+  assert.match(privacy, /On <code>cloud\.healthmd\.app<\/code> you sign in with Apple or Google/);
+  assert.doesNotMatch(privacy, /operated by Cody Bontecou/);
+  assert.match(privacy, /Each complete upload of a day is kept as a revision/);
+  assert.match(privacy, /partial upload[\s\S]*is not kept as a revision/);
+  assert.match(privacy, /clinic[\s\S]*reports no health values/);
+  assert.match(privacy, /EU or EEA country[\s\S]*your uploaded data, its index, and your day notes are kept in the EU/);
+  assert.match(privacy, /Eastern North America[\s\S]*your day notes are not pinned to a region[\s\S]*which may be outside the EU/);
+  assert.match(privacy, /sign-in sessions are kept in a database held in the EU, for every account/);
+  assert.doesNotMatch(privacy, /otherwise the US/);
+  assert.match(privacy, /Family, sharing, and the account directory[\s\S]*not pinned to a region[\s\S]*currently keeps them in Western Europe/);
+  assert.doesNotMatch(privacy, /stored in the EU for every account/);
+  assert.match(privacy, /under 13, or under the national age of digital consent in an EU or EEA country/);
+  assert.match(privacy, /16 in any other country/);
+  assert.match(privacy, /read-only on health data/);
+  assert.match(privacy, /cannot share more, edit your export profiles or schedules, change where your exports go, delete data or your account, connect or disconnect a phone or watch/);
+  assert.match(privacy, /Stripe runs in test mode/);
+  assert.match(privacy, /point-in-time recovery copies[\s\S]*about 30 days/);
+  assert.match(privacy, /stops accepting new uploads[\s\S]*your shares keep working/);
+  assert.match(privacy, /refresh tokens of connected apps and assistants only as hashes/);
+  assert.match(privacy, /Google Gmail/);
+  assert.match(privacy, /App Store Server API and Google Play’s Developer API/);
+  assert.match(privacy, /Anthropic’s Claude, but it is switched off/);
+  assert.match(privacy, /the day you joined[\s\S]*fresh data[\s\S]*free access ends[\s\S]*return link/);
+  assert.match(privacy, /<strong>Clinics:<\/strong>/);
+  assert.match(privacy, /Paired-computer notifications[\s\S]*push token[\s\S]*never receives health data/);
+  assert.match(privacy, /Clinic access:<\/strong>[\s\S]*Fly\.io in the United States[\s\S]*never receives your health data or name[\s\S]*deleted after 30 days/);
+  assert.match(privacy, /Firebase Cloud Messaging for clinic requests on Android/);
+  assert.match(privacy, /sign-in session cookie[\s\S]*short-lived cookies/);
+  assert.match(privacy, /Day notes:<\/strong>[\s\S]*never part of anything you share[\s\S]*can read them but cannot write/);
+  assert.match(privacy, /Day notes and pinned metrics need only a signed-in account/);
+  assert.match(privacy, /keeps your day notes; deleting everything removes them/);
+  assert.match(privacy, /Other users can’t see your uploads unless you share them/);
+  assert.doesNotMatch(privacy, /Only you see it|suggest export settings/);
+  assert.match(privacy, /January 31, 2027/);
+  assert.match(privacy, /notices about the child’s access go to the guardian/);
+  assert.match(privacy, /covered by that app’s own privacy policy/);
+  assert.match(privacy, /Effective: December 29, 2026/);
+  assert.doesNotMatch(privacy, /does not operate a health-data upload server|retained API exports|stores only hashes of credentials/);
+  assert.match(privacy, /may keep it in conversations, logs, or other storage under its own terms/);
+  assert.match(privacy, /nothing from the child’s apps is stored, no day notes can be saved, and nothing of theirs is shared until a guardian gives verified consent/);
+  assert.match(privacy, /stay until you delete them or delete your account/);
+  assert.match(privacy, /removes your account key at once[\s\S]*deletion status stays available for 7 days/);
+  assert.match(privacy, /not end-to-end encryption/);
+  assert.match(privacy, /support@healthmd\.app/);
+  assert.match(privacy, /view and download your cloud data[^.]*for at least 90 days[\s\S]*reminder before we delete it[\s\S]*no sooner than 90 days after your access ended/);
+  assert.doesNotMatch(privacy, /after the 90 days we delete/);
+  assert.match(privacy, /has no usage analytics/);
+  assert.match(privacy, /web sign-in session ends after 30 days without use/);
+  assert.match(privacy, /access log \(“Who looked at my data”\) is kept for 1 year/);
+  assert.match(privacy, /Isotech LLC/);
+  assert.match(privacy, /health records and exported content cannot be represented in an analytics payload/);
   const description = privacy.match(/<meta name="description" content="([^"]+)"/)[1];
   assert.match(description, /Optional Health\.md Cloud, in beta/);
 });

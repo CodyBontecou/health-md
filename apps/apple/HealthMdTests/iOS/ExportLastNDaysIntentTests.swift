@@ -142,7 +142,7 @@ final class ExportIntentRunnerTests: XCTestCase {
         guard case .pending(let reason) = outcome else {
             return XCTFail("Expected pending outcome, got \(outcome)")
         }
-        XCTAssertEqual(reason, ExportFailureReason.deviceLocked.shortDescription)
+        XCTAssertEqual(reason, "Health.md couldn't confirm your access in the background")
         XCTAssertFalse(ExportIntentRunner.dialog(for: outcome).contains("Free export limit"))
         XCTAssertEqual(harness.exportDatesCount, 0, "Nothing exports before access is confirmed")
         XCTAssertEqual(harness.recordExportUseCount, 0)

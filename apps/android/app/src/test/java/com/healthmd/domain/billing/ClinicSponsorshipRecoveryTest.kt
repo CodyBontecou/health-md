@@ -29,7 +29,7 @@ class ClinicSponsorshipRecoveryTest {
         var calls=0
         var originalSecret: String?=null
         val api=object: ClinicLicensingAPI {
-            override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply {
+            override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String, expectedPolicyVersion: Int?): ClinicLicensingReply {
                 val pending=Json.decodeFromString<ClinicSponsorshipRecord>(storage.value).pendingEnrollment!!
                 assertEquals(pending.enrollmentSecret,enrollmentSecret)
                 assertEquals(pending.invitationCode,code)
@@ -84,7 +84,7 @@ class ClinicSponsorshipRecoveryTest {
             val config=ClinicLicensingConfiguration("https://licensing.clinic.example/",text("issuer"),text("audience"),
                 mapOf(text("key_id") to Base64.getDecoder().decode(text("public_key_der"))))
             val api=object: ClinicLicensingAPI {
-                override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply =
+                override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String, expectedPolicyVersion: Int?): ClinicLicensingReply =
                     throw ClinicLicensingException(inactive)
                 override suspend fun refresh(token: String, installationID: String): ClinicLicensingReply = error("unexpected refresh")
                 override suspend fun disconnect(token: String, installationID: String) {}
@@ -108,7 +108,7 @@ class ClinicSponsorshipRecoveryTest {
         val release=kotlinx.coroutines.CompletableDeferred<Unit>()
         var revokedProof: String?=null
         val api=object: ClinicLicensingAPI {
-            override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String): ClinicLicensingReply {
+            override suspend fun redeem(code: String, installationID: String, enrollmentSecret: String, expectedPolicyVersion: Int?): ClinicLicensingReply {
                 started.complete(Unit); release.await()
                 return ClinicLicensingReply(token,"Synthetic clinic","synthetic-membership")
             }

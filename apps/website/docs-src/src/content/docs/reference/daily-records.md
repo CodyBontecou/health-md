@@ -12,7 +12,7 @@ Regenerate from apps/website: npm run reference:sync
 A Health.md daily record combines a readable Apple Health summary projection with optional typed provider data and source-level Apple Health records.
 
 ```text
-healthmd.health_data v8
+healthmd.health_data v13
 ├── identity, date, timezone, and units
 ├── optional Apple summary sections
 ├── optional providers.whoop (healthmd.provider.whoop_daily v1)
@@ -32,11 +32,11 @@ Use summaries for dashboards and journaling. Use the canonical archive for sourc
 | `date` | `YYYY-MM-DD` string | Normal successful document | Calendar day represented by the summary. |
 | `type` | string | Always | Normally `health-data`; serialization-error fallback documents use a distinct value. |
 | `time_context` | object | Always | Captured calendar timezone and machine timestamp timezone. |
-| `unit_system` | string | JSON | Structured v8 JSON currently reports `metric`; display preferences affect prose, not canonical structured values. |
+| `unit_system` | string | JSON | Structured v13 JSON currently reports `metric`; display preferences affect prose, not canonical structured values. |
 | `units` | object | JSON/frontmatter | Exported summary key to canonical unit. Empty/list-like fields are omitted. |
 | `raw_capture_status` | enum string | Always | `complete`, `partial`, `not_requested`, or `legacy_unavailable`. |
 | Summary sections | object/array | Conditional | Emitted only when the selected section has retained data. |
-| `providers` | object | Conditional | Typed provider namespace. Apple v8 currently permits `providers.whoop` v1. |
+| `providers` | object | Conditional | Typed provider namespace. Apple v13 currently permits `providers.whoop` v1. |
 | `healthkit_record_archive` | object | Conditional | Present when source capture was requested and available. |
 | `diagnostics` | object | Conditional | Export/fetch partial failures outside the archive query manifest. |
 
@@ -119,7 +119,7 @@ Structured output uses stable units. Examples include:
 - temperatures in degrees Celsius;
 - percentages either as documented ratios or explicit percent fields;
 - Stand Time in minutes and Stand Hours as a distinct hour count;
-- microgram summary nutrients as `µg`, matching the production v8 dictionary and CSV `Unit` cells;
+- microgram summary nutrients as `µg`, matching the production v13 dictionary and CSV `Unit` cells;
 - exact reviewed HealthKit query units inside source quantity payloads, including `mcg` for microgram source records.
 
 Markdown prose can use the selected Metric or Imperial display preference. Never infer a structured unit from rendered prose.

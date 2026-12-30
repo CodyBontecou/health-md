@@ -459,6 +459,14 @@ fn load_ca_certificates(
 ///
 /// # Errors
 ///
+/// The *ring* provider, kept on purpose so aws-lc-rs stays out of the graph (see Cargo.toml).
+/// rustls 0.23.48 deprecated it only for lacking post-quantum key exchange.
+#[cfg(feature = "object-store-tls")]
+#[allow(deprecated)]
+fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 /// Returns a stable health-free error when the optional CA configuration is unusable (before
 /// any network I/O) or the endpoint host cannot name a TLS server.
 #[cfg(feature = "object-store-tls")]
@@ -476,13 +484,13 @@ fn object_store_tls_parameters(
             })?;
         }
     }
-    let config = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .map_err(|_| DataStoreOpenError::new("the object store TLS client could not be initialized"))?
-    .with_root_certificates(roots)
-    .with_no_client_auth();
+    let config = rustls::ClientConfig::builder_with_provider(Arc::new(ring_provider()))
+        .with_safe_default_protocol_versions()
+        .map_err(|_| {
+            DataStoreOpenError::new("the object store TLS client could not be initialized")
+        })?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
     let server_name = object_store_server_name(&endpoint.connect_host).ok_or_else(|| {
         DataStoreOpenError::new("the object store TLS client could not be initialized")
     })?;
@@ -2136,13 +2144,11 @@ mod tests {
             let roots = rustls::RootCertStore {
                 roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
             };
-            let config = rustls::ClientConfig::builder_with_provider(Arc::new(
-                rustls::crypto::ring::default_provider(),
-            ))
-            .with_safe_default_protocol_versions()
-            .expect("safe versions")
-            .with_root_certificates(roots)
-            .with_no_client_auth();
+            let config = rustls::ClientConfig::builder_with_provider(Arc::new(ring_provider()))
+                .with_safe_default_protocol_versions()
+                .expect("safe versions")
+                .with_root_certificates(roots)
+                .with_no_client_auth();
             // The transport speaks plain HTTP/1.1: no ALPN protocols are offered.
             assert!(config.alpn_protocols.is_empty());
         }

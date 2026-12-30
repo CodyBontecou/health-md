@@ -8,6 +8,18 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.7] - 2026-12-29
+
+### Added
+- Workout exports from iPhone now include your Apple Fitness effort scores, both the ones you rate and Apple's estimates, in Markdown, CSV and JSON.
+
+### Changed
+- The Mac app now blocks websites open in your browser from reaching its local connection, helping keep your health data private.
+
+### Fixed
+- On iPhone and iPad, a scheduled export that iOS pauses midway now finishes or retries the next time Health.md wakes, and a reminder tells you if it couldn’t finish.
+- On iPhone and iPad, coming back to Health.md now always retries scheduled exports that didn’t finish and catches up on missed ones. Before, this could be skipped unless the app started fresh.
+
 ## [4.1.6] - 2026-12-26
 
 ### Added

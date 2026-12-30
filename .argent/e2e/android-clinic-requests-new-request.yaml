@@ -1,0 +1,84 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-requests-new-request: a clinic changes what it asks one patient for.
+# - Until the patient decides, the types already agreed keep going, a type the clinic no longer asks
+#   for stops, and nothing new is sent. "Decide later" leaves the request waiting.
+# - Approving with one type off sends the rest at the new time; the clinic hears what was declined.
+# - The same request on the clinic's own server works without Health.md's licensing service, and an
+#   unreachable clinic server changes nothing.
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
+# licensing and clinic server only (fictional "Example Clinic"); no network.
+# Side effects: ends connected to Example Clinic with its managed automation.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=editable" }
+  - await: { visible: { text: 'seeded: editable' }, timeout: 20000 }
+  - echo: The clinic asks for three more types at 08:00 and no longer for workouts
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=request&change=more" }
+  - await: { visible: { text: 'request: revision 2' }, timeout: 15000 }
+  - assert: { visible: { text: 'types=4 asked=3' } }
+  - tap: { text: Done }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tap: { text: Settings }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.newRequest }, timeout: 10000 }
+  - assert: { visible: { text: New request from Example Clinic } }
+  - assert: { visible: { text: 3 more types. Nothing changes until you decide. } }
+  - assert: { visible: { text: '4 types: Sleep, Activity, Heart' } }
+  - assert: { visible: { text: Every day at 7:00 AM } }
+
+  - echo: Decide later. Expect the request still waiting
+  - tap: { id: clinic.newRequest }
+  - await: { visible: { id: clinic.request }, timeout: 10000 }
+  - assert: { visible: { text: Example Clinic asks for 3 more types } }
+  - scroll-to: { target: { id: clinic.request.later } }
+  - tap: { id: clinic.request.later }
+  - await: { visible: { id: clinic.newRequest }, timeout: 10000 }
+
+  - echo: Approve without walking heart rate. Expect 6 types at 08:00 and the row gone
+  - tap: { id: clinic.newRequest }
+  - await: { visible: { id: clinic.request }, timeout: 10000 }
+  - tap: { id: clinic.type.walking_heart_rate }
+  - await: { visible: { id: clinic.type.walking_heart_rate, checked: false }, timeout: 5000 }
+  - assert: { visible: { text: Send at 8:00 AM } }
+  - assert: { visible: { text: Now at 7:00 AM } }
+  - scroll-to: { target: { id: clinic.request.approve } }
+  - tap: { id: clinic.request.approve }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { hidden: { id: clinic.newRequest } }
+  - assert: { visible: { text: '6 types: Sleep, Activity, Heart, Vitals' } }
+  - assert: { visible: { text: Every day at 8:00 AM } }
+  - wait: 3000
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=network&mode=online" }
+  - await: { visible: { text: 'types=6 asked=0 reported=revision 2, 6 on, 1 off, 08:00' }, timeout: 15000 }
+
+  - echo: A clinic whose own server keeps the request. Down, nothing changes; back up, the request shows
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=server" }
+  - await: { visible: { text: 'seeded: server' }, timeout: 20000 }
+  - assert: { visible: { text: 'types=5 asked=0' } }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=network&mode=clinic-offline" }
+  - await: { visible: { text: 'network: clinic-offline' }, timeout: 15000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=request&change=more" }
+  - await: { visible: { text: 'request: revision 1' }, timeout: 20000 }
+  - assert: { visible: { text: 'active=true sharing=true pending=false policy=1 profile=true ended=false types=5 asked=0' } }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=network&mode=online" }
+  - await: { visible: { text: 'network: online' }, timeout: 15000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=request&change=more" }
+  - await: { visible: { text: 'request: revision 2' }, timeout: 20000 }
+  - assert: { visible: { text: 'types=4 asked=3' } }

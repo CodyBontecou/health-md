@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Regenerates the committed export-schema signature fixtures: the current
-# HealthMdExportSchema.version (apple-v8) and the separately versioned apple-v12
+# HealthMdExportSchema.version (apple-v13) and the separately versioned apple-v12
 # successor profile. Once a schema version has shipped, bump the version (or
 # introduce a successor profile) before changing a fixture. For an unshipped
 # pre-production schema, set ALLOW_UNSHIPPED_SCHEMA_SIGNATURE_REWRITE=1 to
