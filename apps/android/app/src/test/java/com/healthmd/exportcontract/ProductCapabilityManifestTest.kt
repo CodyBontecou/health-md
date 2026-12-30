@@ -1,5 +1,8 @@
 package com.healthmd.exportcontract
 
+import com.healthmd.automation.AutomationReceiver
+import com.healthmd.data.scheduler.ScheduledProfileDateWindow
+import com.healthmd.data.scheduler.ScheduledProfileEntry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -139,6 +142,37 @@ class ProductCapabilityManifestTest {
         assertTrue(id !in idsWithState(androidStates, "unavailable"))
         assertTrue(id in idsWithState(androidStates, "available"))
         assertTrue(id in sharedCapabilities)
+    }
+
+    @Test
+    fun includeTodayIsSharedOffByDefaultAndNamesTheBroadcastExtra() {
+        val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "automation.include-today" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // Exactly "available": no leftover planned target or unavailable reason.
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject
+                    .mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        // The manifest states the default, and a new Android schedule follows it.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "default to ending yesterday" in summary)
+        assertEquals(ScheduledProfileDateWindow.PAST_COMPLETE_DAYS, ScheduledProfileEntry(profileId = "p", anchorEpochDay = 0).dateWindow)
+
+        // The extra the manifest names is the one the receiver reads.
+        assertEquals("com.healthmd.android.extra.INCLUDE_TODAY", AutomationReceiver.EXTRA_INCLUDE_TODAY)
+        val extra = AutomationReceiver.EXTRA_INCLUDE_TODAY.substringAfterLast('.')
+        assertTrue(summary, "EXPORT_LAST_DAYS with the $extra extra" in summary)
+
+        val repository = manifestFile().parentFile.parentFile.parentFile
+        capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }.forEach { path ->
+            assertTrue("Missing evidence $path", File(repository, path).isFile)
+        }
     }
 
     @Test
