@@ -102,6 +102,13 @@ adb shell am broadcast \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
   --ei com.healthmd.android.extra.DAYS 7
 
+# 仅今天：INCLUDE_TODAY（默认 false）让相同天数的范围在今天结束
+adb shell am broadcast \
+  -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
+  -a com.healthmd.android.action.EXPORT_LAST_DAYS \
+  --ei com.healthmd.android.extra.DAYS 1 \
+  --ez com.healthmd.android.extra.INCLUDE_TODAY true
+
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_RANGE \

@@ -1514,6 +1514,14 @@
     },
     {
       "source_type": "ScheduledProfileEntry",
+      "serialized_field": "includeToday",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Include Today is a local schedule preference; shared setups do not carry it, so imports default to off, as on iOS."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
       "serialized_field": "isEnabled",
       "coverage_kind": "descriptor",
       "disposition": "schedule_intent",
@@ -1703,6 +1711,14 @@
       "disposition": "prohibited",
       "contract_path": null,
       "evidence": "This value is nested frozen pending/retry state and must never enter a Shared Setup artifact."
+    },
+    {
+      "source_type": "ScheduledProfilePendingExport",
+      "serialized_field": "includesFireDay",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Marks a frozen Include Today window so a same-day retry keeps its last day; local recovery state only."
     },
     {
       "source_type": "ScheduledProfilePendingExport",

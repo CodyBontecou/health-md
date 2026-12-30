@@ -77,7 +77,7 @@ This is the simplest Shortcuts equivalent of an automation's schedule.
 
 For a morning API report, select an API Endpoint profile, set Number of Days to `1`, enable Include Today, and run the action from an “Alarm Is Stopped” automation while the phone is unlocked. A missing bound endpoint fails without falling back to another endpoint or writing local files. If HealthKit is locked during an API export, unlock and rerun the Shortcut; API uploads are not placed in the legacy folder-only pending Shortcut queue.
 
-Android automation already honors API profile destinations. Its Last Days action still ends yesterday; the matching `INCLUDE_TODAY` boolean extra (default false) is tracked as planned in the capability ledger. Neither change alters daily export schemas, API payload envelopes, or direct protocols.
+Android automation already honors API profile destinations. Its Last Days action ends yesterday by default; the matching `INCLUDE_TODAY` boolean extra (default false) ends the same N-day window today. Neither option alters daily export schemas, API payload envelopes, or direct protocols.
 
 ## Setup: build a health summary shortcut
 

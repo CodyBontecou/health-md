@@ -102,6 +102,13 @@ adb shell am broadcast \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
   --ei com.healthmd.android.extra.DAYS 7
 
+# Today only: INCLUDE_TODAY (default false) ends the same number of days today
+adb shell am broadcast \
+  -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
+  -a com.healthmd.android.action.EXPORT_LAST_DAYS \
+  --ei com.healthmd.android.extra.DAYS 1 \
+  --ez com.healthmd.android.extra.INCLUDE_TODAY true
+
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_RANGE \
