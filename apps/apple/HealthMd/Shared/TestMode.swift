@@ -236,6 +236,8 @@ enum TestMode {
     }
 
     /// Simulated export result ("success", "intermediate-success", "partial", "fail", or nil for default).
+    /// Debug builds also take "recorded-success" and "recorded-partial", which add a history entry
+    /// and so show the export-finished card or the result sheet.
     static var exportResult: String? {
         env("UITEST_EXPORT_RESULT")
     }
