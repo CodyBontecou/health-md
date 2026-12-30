@@ -97,10 +97,14 @@ class SettingsRepositoryImpl(
         return checkNotNull(updated) { "Export settings atomic update did not commit." }
     }
 
-    private fun storedExportSettings(prefs: Preferences): ExportSettings =
-        prefs[Keys.EXPORT_SETTINGS]
-            ?.let { runCatching { decodePersistedExportSettings(it).normalized() }.getOrNull() }
-            ?: ExportSettings.newInstallDefaults().normalized()
+    private fun storedExportSettings(prefs: Preferences): ExportSettings {
+        val defaults = ExportSettings.newInstallDefaults().normalized()
+        val raw = prefs[Keys.EXPORT_SETTINGS] ?: return defaults
+        return runCatching { decodePersistedExportSettings(raw).normalized() }.getOrElse {
+            // Unreadable settings still mean an existing install: keep its category folders.
+            defaults.copy(individualTracking = defaults.individualTracking.copy(iphoneCategoryNames = false))
+        }
+    }
 
     override val preventAccidentalChanges: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[Keys.PREVENT_ACCIDENTAL_CHANGES] ?: false
@@ -484,8 +488,10 @@ internal fun decodePersistedExportSettings(rawJson: String): ExportSettings {
     }
     // iPhone file naming is for new installs only. Settings saved with individual tracking keep
     // Android's names (the flag is absent); a save that never configured it has no entries to rename.
+    // New installs always save the key, so a save without it is an existing install, whose automations
+    // may already have files under the original category folders: iPhone category names stay off.
     if (!root.containsKey("individualTracking")) {
-        migrated = migrated.copy(individualTracking = IndividualTrackingSettings.iphoneDefaults())
+        migrated = migrated.copy(individualTracking = IndividualTrackingSettings.iphoneDefaults().copy(iphoneCategoryNames = false))
     }
     return migrated.normalized()
 }
