@@ -345,6 +345,7 @@ struct GlassAppShell: View {
                     afterSheetDismiss = { exportRequest = ExportNowRequest(startDate: start, endDate: end) }
                 },
                 onShowInFiles: showInFilesAction(for: entry),
+                onOpenInObsidian: openInObsidianAction(for: entry),
                 // ExportResultG's day links: a local run's file for that date.
                 dayFile: showInFilesAction(for: entry) == nil ? nil : { date in
                     guard let root = vaultManager.vaultURL,
@@ -421,6 +422,7 @@ struct GlassAppShell: View {
                     { onPreviewExport(target) }
                 },
                 onBrowseFolder: showInFilesAction(for: done),
+                onOpenInObsidian: openInObsidianAction(for: done),
                 onDismiss: { momentDone = nil }
             )
             .transition(.opacity)
@@ -448,6 +450,18 @@ struct GlassAppShell: View {
                 onBrowseExportFolder(ExportPresentationTarget(fileURL: vaultURL, securityScopedRootURL: vaultURL))
             }
         }
+    }
+
+    /// Opens the vault the run wrote to, when it wrote to a folder here and Obsidian is installed.
+    private func openInObsidianAction(for entry: ExportHistoryEntry) -> (() -> Void)? {
+        let folder = vaultManager.lastExportPresentationTarget?.securityScopedRootURL ?? vaultManager.vaultURL
+        guard ObsidianVaultLink.isOffered(
+            for: entry,
+            folder: folder,
+            obsidianInstalled: TestMode.simulatesObsidianInstalled
+                || UIApplication.shared.canOpenURL(ObsidianVaultLink.appURL)
+        ) else { return nil }
+        return { UIApplication.shared.open(ObsidianVaultLink.url(folder: folder)) }
     }
 
     private func runAfterSheetDismiss() {

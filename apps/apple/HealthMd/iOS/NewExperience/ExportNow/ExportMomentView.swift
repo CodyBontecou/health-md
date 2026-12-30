@@ -100,6 +100,7 @@ struct ExportMomentView: View {
     var destination: ExportMomentDestination?
     var onViewFile: (() -> Void)?
     var onBrowseFolder: (() -> Void)?
+    var onOpenInObsidian: (() -> Void)?
     var onDismiss: (() -> Void)?
 
     @Environment(\.glassPalette) private var palette
@@ -224,6 +225,11 @@ struct ExportMomentView: View {
                         .accessibilityLabel(String(localized: "Browse Export Folder"))
                         .accessibilityIdentifier("export.browse-folder")
                     }
+                }
+                if let onOpenInObsidian {
+                    Button(String(localized: "Open in Obsidian"), action: onOpenInObsidian)
+                        .buttonStyle(GlassSecondaryButtonStyle())
+                        .accessibilityIdentifier("export.done.openInObsidian")
                 }
             }
         }
@@ -403,6 +409,7 @@ struct ExportResultScreen: View {
     let entry: ExportHistoryEntry
     let onRetry: (Date, Date) -> Void
     var onShowInFiles: (() -> Void)?
+    var onOpenInObsidian: (() -> Void)?
     /// Finds a written day's file. Nil when the export has no local files to open.
     var dayFile: ((Date) -> ExportPresentationTarget?)?
 
@@ -582,21 +589,33 @@ struct ExportResultScreen: View {
                     dismiss()
                     onShowInFiles()
                 } label: {
-                    Text(String(localized: "Show in Files"))
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(palette.text)
-                        .frame(maxWidth: .infinity, minHeight: GlassMetrics.primaryButtonHeight)
-                        .background(Capsule().fill(palette.surface2))
-                        .overlay(Capsule().strokeBorder(palette.edge, lineWidth: 1))
-                        .contentShape(Capsule())
+                    secondaryLabel(String(localized: "Show in Files"))
                 }
                 .buttonStyle(.plain)
+            }
+            if let onOpenInObsidian {
+                // The sheet stays open, so the retry is still there on return.
+                Button(action: onOpenInObsidian) {
+                    secondaryLabel(String(localized: "Open in Obsidian"))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("export.result.openInObsidian")
             }
         }
         .padding(.horizontal, GlassMetrics.screenMargin)
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(palette.bg.opacity(0.9))
+    }
+
+    private func secondaryLabel(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(palette.text)
+            .frame(maxWidth: .infinity, minHeight: GlassMetrics.primaryButtonHeight)
+            .background(Capsule().fill(palette.surface2))
+            .overlay(Capsule().strokeBorder(palette.edge, lineWidth: 1))
+            .contentShape(Capsule())
     }
 }
 #endif
