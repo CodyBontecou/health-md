@@ -10,7 +10,11 @@ enum ClinicHealthAccess {
         guard !TestMode.isUITesting, !types.isEmpty else { return }
         let health = HealthKitManager.shared
         let separate = types.filter { ClinicDataCatalog.metric($0)?.category.requiresSeparateAuthorization == true }
-        if types != separate { _ = try? await health.requestAuthorization(forMetricIDs: types.subtracting(separate)) }
+        // Lab results go into the same request: Apple shows its Health Records sheet after the ordinary one.
+        // Asked for separately, that sheet opens while the first is closing, is dropped, and never answers.
+        var together = types.subtracting(separate)
+        if separate.contains(LabResults.metricID), health.canRequestLabResults { together.insert(LabResults.metricID) }
+        if !together.isEmpty { _ = try? await health.requestAuthorization(forMetricIDs: together) }
         let categories = Set(separate.compactMap { ClinicDataCatalog.metric($0)?.category })
         if categories.contains(.medications), health.isMedicationAuthorizationSupported,
            !health.isMedicationAuthorizationRequested {
@@ -19,7 +23,6 @@ enum ClinicHealthAccess {
         if categories.contains(.vision), health.isVisionAuthorizationSupported, !health.isVisionAuthorizationRequested {
             try? await health.requestVisionPrescriptionAuthorization()
         }
-        if separate.contains(LabResults.metricID) { await health.requestLabResultsAuthorization() }
     }
 }
 

@@ -192,6 +192,14 @@ final class ClinicLabResultsTests: XCTestCase {
         XCTAssertTrue(messages.isEmpty)
     }
 
+    /// Two requests in a row lose the second sheet on a real iPhone, and joining a clinic never finishes.
+    func testLabResultsShareOneRequestWithTheOtherTypes() async throws {
+        XCTAssertTrue(manager.canRequestLabResults)
+        _ = try await manager.requestAuthorization(forMetricIDs: ["steps", Self.labs])
+        let asked = Set(store.requestedReadTypes.map(\.identifier))
+        XCTAssertEqual(asked, [HealthKitRecordCatalog.clinicalLabResultIdentifier, HKQuantityTypeIdentifier.stepCount.rawValue])
+    }
+
     func testThePromptAsksForLabResultsOnly() async {
         await manager.requestLabResultsAuthorization()
         XCTAssertEqual(store.requestedReadTypes.map(\.identifier), [HealthKitRecordCatalog.clinicalLabResultIdentifier])

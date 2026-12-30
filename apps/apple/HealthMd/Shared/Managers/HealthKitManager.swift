@@ -712,8 +712,12 @@ final class HealthKitManager: ObservableObject {
     /// Apple's Health Records prompt for lab results only. Shown only when the person chose them; Apple
     /// shows it once, and never says whether reading was allowed.
     func requestLabResultsAuthorization() async {
-        guard ClinicalHealthRecordsBuildConfiguration.isEnabled, areClinicalHealthRecordsSupported else { return }
+        guard canRequestLabResults else { return }
         _ = try? await requestAuthorization(forMetricIDs: [LabResults.metricID])
+    }
+
+    var canRequestLabResults: Bool {
+        ClinicalHealthRecordsBuildConfiguration.isEnabled && areClinicalHealthRecordsSupported
     }
 
     enum LabRecordReadError: Error, Equatable {
