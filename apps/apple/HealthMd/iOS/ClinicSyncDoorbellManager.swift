@@ -65,6 +65,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
     private let requestNotificationAuthorization: @MainActor () async -> Bool
     private let registerForPushNotifications: @MainActor () async -> Void
     private let clinicStatus: @MainActor () -> ClinicSponsorshipStatus
+    private let renewClinic: @MainActor () async -> Void
     private let showsSyncScreens: Bool
     private let runClinicExport: @MainActor (_ endpoint: String) async -> ClinicSyncExportOutcome
     private let postResult: @MainActor (_ message: String) async -> Void
@@ -81,6 +82,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         requestNotificationAuthorization: (@MainActor () async -> Bool)? = nil,
         registerForPushNotifications: (@MainActor () async -> Void)? = nil,
         clinicStatus: (@MainActor () -> ClinicSponsorshipStatus)? = nil,
+        renewClinic: (@MainActor () async -> Void)? = nil,
         runClinicExport: (@MainActor (String) async -> ClinicSyncExportOutcome)? = nil,
         postResult: (@MainActor (String) async -> Void)? = nil,
         observeClinicStatus: Bool = false,
@@ -100,6 +102,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         self.registerForPushNotifications = registerForPushNotifications ?? {
             await push.registerForRemoteNotificationsIfNeeded()
         }
+        self.renewClinic = renewClinic ?? { await ClinicSponsorshipManager.shared.refresh() }
         self.clinicStatus = clinicStatus ?? { ClinicSponsorshipManager.shared.status }
         self.runClinicExport = runClinicExport ?? ClinicSyncDoorbellManager.exportClinicProfile
         self.postResult = postResult ?? ClinicSyncDoorbellManager.postLocalResult
@@ -215,6 +218,8 @@ final class ClinicSyncDoorbellManager: ObservableObject {
             return
         }
         let status = clinicStatus()
+        // The grant ran out but nothing was revoked: keep the switch on; a tap renews it first.
+        guard !status.grantLapsed else { return }
         guard Self.allowsRequests(status), status.endpoint == doorbell.endpoint else {
             await disable()
             return
@@ -246,7 +251,12 @@ final class ClinicSyncDoorbellManager: ObservableObject {
             logger.info("Ignored a sync request for a doorbell this phone no longer holds")
             return
         }
+        if clinicStatus().grantLapsed { await renewClinic() }
         let status = clinicStatus()
+        guard !status.grantLapsed else {
+            await postResult(String(localized: "Your clinic could not be reached. Try again later."))
+            return
+        }
         guard Self.allowsRequests(status), status.endpoint == doorbell.endpoint else {
             await disable()
             await postResult(String(localized: "Clinic sharing is off, so nothing was sent."))

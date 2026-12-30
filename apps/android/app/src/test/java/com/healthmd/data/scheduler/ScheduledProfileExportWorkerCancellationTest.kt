@@ -741,9 +741,27 @@ class ScheduledProfileExportWorkerCancellationTest {
         val history: CapturingSlot<ExportHistoryEntry>,
     )
 
+    @Test
+    fun `a clinic send whose grant could not be renewed retries and keeps the schedule`() = runTest {
+        for (lapsed in listOf(true, false)) {
+            val personal = FakeBillingRepository(initialUnlocked = true)
+            val harness = harness(checkpointPersists = true, entitlements = object :
+                com.healthmd.domain.repository.EntitlementRepository by personal {
+                override fun isClinicBound(profileId: String?, endpoint: String?) = true
+                override suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean) = false
+                override fun clinicGrantLapsed() = lapsed
+            })
+            val result = harness.worker.doWork()
+            assertThat(harness.exportStarted.isCompleted).isFalse()
+            assertThat(result).isEqualTo(if (lapsed) ListenableWorker.Result.retry() else ListenableWorker.Result.failure())
+            coVerify(exactly = if (lapsed) 0 else 1) { harness.entryStore.updateForGeneration(any(), any(), any()) }
+        }
+    }
+
     private fun harness(
         checkpointPersists: Boolean,
         foregroundUpdater: ForegroundUpdater? = null,
+        entitlements: com.healthmd.domain.repository.EntitlementRepository = FakeBillingRepository(initialUnlocked = true),
         finished: ((List<LocalDate>) -> ExportResult)? = null,
     ): CancellationHarness {
         val profileId = "profile-cancel"
@@ -840,6 +858,7 @@ class ScheduledProfileExportWorkerCancellationTest {
             snapshotFactory = snapshotFactory,
             profileScheduler = scheduler,
             foregroundUpdater = foregroundUpdater,
+            entitlements = entitlements,
         )
         return CancellationHarness(
             worker = worker,
@@ -871,6 +890,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         folderAdoption: ProfileFolderAdoptionScope = mockk(relaxed = true),
         recoveryGeneration: Long = 0L,
         foregroundUpdater: ForegroundUpdater? = null,
+        entitlements: com.healthmd.domain.repository.EntitlementRepository = FakeBillingRepository(initialUnlocked = true),
     ): ScheduledProfileExportWorker {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val factory = object : WorkerFactory() {
@@ -894,7 +914,7 @@ class ScheduledProfileExportWorkerCancellationTest {
                 folderAdoption = folderAdoption,
                 profileScheduler = Lazy { profileScheduler },
                 googleDriveExportOrchestrator = mockk(relaxed = true),
-                entitlementRepository = FakeBillingRepository(initialUnlocked = true),
+                entitlementRepository = entitlements,
                 distributionPolicy = DistributionPolicy.play(),
             )
         }

@@ -23,6 +23,16 @@ struct ClinicGrantVerifier {
     /// Versioned compact envelope: v1.keyID.base64url(JSON).base64url(P256 raw signature).
     /// The signature covers the first three components exactly. No key discovery from token input.
     func verify(_ token: String, installationID: String, nowMilliseconds: Int64) -> ClinicExportGrant? {
+        grant(token, installationID: installationID, nowMilliseconds: nowMilliseconds)
+    }
+
+    /// The signed grant without its validity window, so also one that has expired. Only to compare a
+    /// renewed grant with the one it replaces, never to authorize a send.
+    func signedGrant(_ token: String, installationID: String) -> ClinicExportGrant? {
+        grant(token, installationID: installationID, nowMilliseconds: nil)
+    }
+
+    private func grant(_ token: String, installationID: String, nowMilliseconds: Int64?) -> ClinicExportGrant? {
         guard !installationID.isEmpty, token.utf8.count <= 8_192 else { return nil }
         let parts = token.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 4, parts[0] == "v1",
@@ -47,7 +57,7 @@ struct ClinicGrantVerifier {
             destinationID: grant.destinationID, policyVersion: grant.policyVersion,
             endpoint: grant.endpoint, sharingAuthorized: true)
         guard ClinicExportAuthorization.decide(independentAccess: false, grant: grant,
-            request: probe, nowMilliseconds: nowMilliseconds) == .allowedClinicDestination else { return nil }
+            request: probe, nowMilliseconds: nowMilliseconds ?? grant.issuedAtMilliseconds) == .allowedClinicDestination else { return nil }
         return grant
     }
 
