@@ -98,6 +98,8 @@ data class AndroidExportSettingsSnapshot(
     val detailOverrides: Map<String, String>? = null,
     /** True only when "Format folders" is on; null otherwise so older snapshots keep their bytes. */
     val organizeFormatsIntoFolders: Boolean? = null,
+    /** Sanitized filename prefix; null when empty so older snapshots keep their bytes. */
+    val filenamePrefix: String? = null,
 ) {
     /**
      * Applies only frozen output choices. Current folder grants, endpoint URL/credentials, schedule
@@ -145,6 +147,7 @@ data class AndroidExportSettingsSnapshot(
             includeGranularData = frozen.includeGranularData,
             detailOverrides = frozen.detailOverrides.orEmpty(),
             organizeFormatsIntoFolders = frozen.organizeFormatsIntoFolders == true,
+            filenamePrefix = frozen.filenamePrefix.orEmpty(),
             exportTarget = frozen.exportTarget,
             scheduledExportTarget = frozen.scheduledExportTarget,
             subfolder = frozen.subfolder,
@@ -209,6 +212,8 @@ data class AndroidExportSettingsSnapshot(
                 detailOverrides = ExportDetailOverrides.normalized(settings.typedDetailOverrides())
                     .takeIf { it.isNotEmpty() },
                 organizeFormatsIntoFolders = settings.organizeFormatsIntoFolders.takeIf { it },
+                filenamePrefix = ExportSettings.sanitizedFilenamePrefix(settings.filenamePrefix)
+                    .takeIf { it.isNotEmpty() },
                 exportTarget = settings.exportTarget,
                 scheduledExportTarget = settings.scheduledExportTarget,
                 apiEndpointIdentitySha256 = if (
@@ -521,6 +526,7 @@ object AndroidExportSettingsSnapshotCodec {
             else -> return false
         }
         if (snapshot.organizeFormatsIntoFolders == false) return false
+        if (snapshot.filenamePrefix?.isEmpty() == true) return false
         snapshot.detailOverrides?.let { raw ->
             val typed = ExportDetailOverrides.validated(raw) ?: return false
             if (raw.isEmpty() || ExportDetailOverrides.normalized(typed) != raw) return false

@@ -909,6 +909,8 @@
     <string name="folder_structure_template_label">Теңшелетін қалта үлгісі</string>
     <string name="format_folders_title">Пішім қапшықтары</string>
     <string name="format_folders_description">Күн қапшықтарының алдында әр пішімді өз қапшығына (Markdown, Bases, JSON, CSV) салыңыз. Қолданыстағы плагиндер мен жылдам пәрмендер жұмысын жалғастыруы үшін әдепкіде өшірулі.</string>
+    <string name="filename_prefix_label">Файл атауының префиксі</string>
+    <string name="filename_prefix_description">Әр файл атауының басына қосылады.</string>
     <string name="path_preview_label">Жолды алдын ала қарау</string>
     <string name="frontmatter_customization_title">Frontmatter өрістері</string>
     <string name="frontmatter_customization_subtitle">Өрістердің атын өзгертіңіз, YAML мәндерін қосыңыз және frontmatter-ге қай өрістер кіретінін таңдаңыз.</string>

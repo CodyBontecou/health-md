@@ -1622,21 +1622,23 @@
     {
       "id": "export.filename-prefix",
       "name": "Optional filename prefix",
-      "classification": "planned",
-      "summary": "An optional, sanitised prefix is prepended to every exported file name; empty (the default) leaves names unchanged. Apple ships it in the export settings; it is not yet part of Shared Setup v2, and the date placeholder grammar is unchanged.",
+      "classification": "shared",
+      "summary": "An optional, sanitised prefix is prepended to every exported file name; empty (the default) leaves names unchanged. Both platforms use the same sanitiser. Frozen Shared Setup v2 does not carry it, so sharing a profile omits the prefix, and the date placeholder grammar is unchanged.",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Add the same optional filename prefix setting to Android export settings and the file-name builder, then carry it in a later Shared Setup version."
+          "state": "available"
         }
       },
       "evidence": [
         "apps/apple/HealthMd/Shared/Models/AdvancedExportSettings.swift",
-        "apps/apple/HealthMd/iOS/Components/ExportModal.swift"
+        "apps/apple/HealthMd/iOS/Components/ExportModal.swift",
+        "apps/android/app/src/main/java/com/healthmd/domain/model/ExportSettings.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationProfilePages.kt",
+        "packages/contracts/filename-prefix/cases.json"
       ]
     },
     {

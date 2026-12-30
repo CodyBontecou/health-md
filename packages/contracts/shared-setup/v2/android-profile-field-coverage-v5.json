@@ -114,6 +114,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "filenamePrefix",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "The optional filename prefix is not part of the portable v2 profile, matching Apple; exports omit it and imported profiles start without one."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "folderOrganization",
       "coverage_kind": "descriptor",
       "disposition": "platform_extension",
@@ -791,6 +799,14 @@
       "disposition": "portable",
       "contract_path": "profiles[].export.filename_template",
       "evidence": "The filename template is portable after common path validation."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "filenamePrefix",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "The optional filename prefix is not part of the portable v2 profile, matching Apple; exports omit it and imported profiles start without one."
     },
     {
       "source_type": "ExportSettings",

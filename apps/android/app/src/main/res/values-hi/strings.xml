@@ -947,6 +947,8 @@
     <string name="folder_structure_template_label">कस्टम फ़ोल्डर टेम्पलेट</string>
     <string name="format_folders_title">फ़ॉर्मैट फ़ोल्डर</string>
     <string name="format_folders_description">तारीख़ वाले फ़ोल्डरों से पहले हर फ़ॉर्मैट को उसके अपने फ़ोल्डर (Markdown, Bases, JSON, CSV) में रखें। मौजूदा प्लगइन और शॉर्टकट चलते रहें, इसलिए यह डिफ़ॉल्ट रूप से बंद है।</string>
+    <string name="filename_prefix_label">फ़ाइल नाम प्रीफ़िक्स</string>
+    <string name="filename_prefix_description">हर फ़ाइल नाम की शुरुआत में जोड़ा जाता है।</string>
     <string name="path_preview_label">पथ पूर्वावलोकन</string>
     <string name="frontmatter_customization_title">frontmatter फ़ील्ड</string>
     <string name="frontmatter_customization_subtitle">फ़ील्ड का नाम बदलें, YAML मान जोड़ें, और चुनें कि कौन से फ़ील्ड frontmatter में जाएँ।</string>

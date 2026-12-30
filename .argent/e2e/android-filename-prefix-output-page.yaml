@@ -1,0 +1,107 @@
+version: 2
+requires:
+  platform: android
+# android-filename-prefix-output-page (issue #1115, Android parity with iPhone "Filename prefix"):
+# the Output page of an automation has an empty "Filename prefix" field above the filename template.
+# Typing "h/p-" updates the path preview to hp-<date> (invalid characters are removed), the prefix is
+# stored clean and survives reopening the page, a real export writes hp-<date>.md, and Reset export
+# configuration clears it.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic Health Connect data, unlocked, onboarded, writable
+# folder "QA Notes" inside the app's own files). See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# the emulator's Files app (com.google.android.documentsui).
+# Side effects: writes yesterday's synthetic Markdown note into the e2e app's own QA Notes folder.
+# The Default automation's export settings are reset at the end.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Open Default, then Output. Expect the prefix field and unchanged names
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Writes to } }
+  - assert: { visible: { text: { matches: '^health/\d{4}-\d{2}-\d{2}\.md$' } } }
+
+  - echo: Type h/p- as the prefix. Expect the preview without the slash
+  - scroll-to: { target: { text: Filename prefix }, direction: up }
+  - tap: { text: Filename prefix }
+  - await: { idle: true }
+  - tool: keyboard
+    args: { text: "h/p-" }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Writes to } }
+  - await: { visible: { text: { matches: '^health/hp-\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 5000 }
+
+  - echo: Leave and reopen Output. Expect the clean prefix saved
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Filename prefix } }
+  - assert: { visible: { text: { matches: '^hp-.*' } } }
+  - scroll-to: { target: { text: Writes to } }
+  - await: { visible: { text: { matches: '^health/hp-\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 5000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday. Expect hp-<date>.md in the folder
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Show roots }, timeout: 15000 }
+  - tap: { text: Show roots }
+  - await: { visible: { text: QA Notes }, timeout: 8000 }
+  - tap: { text: QA Notes }
+  - await: { idle: true }
+  # The roots drawer sometimes stays open over the folder list; Back closes it then.
+  - when: { visible: { text: Videos } }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await: { hidden: { text: Videos }, timeout: 8000 }
+  - await: { visible: { text: { matches: '^health$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^hp-\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 8000 }
+
+  - echo: Back in the app, reset the configuration. Expect the prefix cleared
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: { matches: '^Reset export configuration$' } } }
+  - tap: { text: { matches: '^Reset export configuration$' } }
+  - await: { visible: { text: { matches: '^Reset to [Dd]efaults$' } }, timeout: 5000 }
+  - tap: { text: { matches: '^Reset to [Dd]efaults$' } }
+  - await: { idle: true }
+  - await: { visible: { text: { matches: '^health/\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 5000 }

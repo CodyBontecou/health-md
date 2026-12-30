@@ -88,7 +88,7 @@ class PreparedWakeDateDailyNote private constructor(
             val rendering = settings.copy(
                 exportFormats = setOf(ExportFormat.JSON, ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES),
                 includeMetadata = true, groupByCategory = true,
-                filenameFormat = "{date}", folderStructure = "", subfolder = "",
+                filenameFormat = "{date}", filenamePrefix = "", folderStructure = "", subfolder = "",
                 folderOrganization = FolderOrganization.FLAT, writeMode = WriteMode.OVERWRITE,
                 includeGranularData = settings.includeGranularData && injection.injectMarkdownSections,
                 detailOverrides = if (injection.injectMarkdownSections) settings.detailOverrides else emptyMap(),
