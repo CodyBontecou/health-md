@@ -1,5 +1,8 @@
 package com.healthmd.exportcontract
 
+import com.healthmd.automation.AutomationReceiver
+import com.healthmd.data.scheduler.ScheduledProfileDateWindow
+import com.healthmd.data.scheduler.ScheduledProfileEntry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -50,7 +53,6 @@ class ProductCapabilityManifestTest {
                 "core.shared-rust-profile-engine",
                 "destination.google-drive",
                 "automation.api-recovery-authority",
-                "automation.include-today",
                 "automation.run-overlap-policy",
                 "automation.watch-direct-api-sync",
                 "direct.cli_agent_push_wake",
@@ -143,6 +145,37 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun includeTodayIsSharedOffByDefaultAndNamesTheBroadcastExtra() {
+        val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "automation.include-today" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // Exactly "available": no leftover planned target or unavailable reason.
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject
+                    .mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        // The manifest states the default, and a new Android schedule follows it.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "default to ending yesterday" in summary)
+        assertEquals(ScheduledProfileDateWindow.PAST_COMPLETE_DAYS, ScheduledProfileEntry(profileId = "p", anchorEpochDay = 0).dateWindow)
+
+        // The extra the manifest names is the one the receiver reads.
+        assertEquals("com.healthmd.android.extra.INCLUDE_TODAY", AutomationReceiver.EXTRA_INCLUDE_TODAY)
+        val extra = AutomationReceiver.EXTRA_INCLUDE_TODAY.substringAfterLast('.')
+        assertTrue(summary, "EXPORT_LAST_DAYS with the $extra extra" in summary)
+
+        val repository = manifestFile().parentFile.parentFile.parentFile
+        capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }.forEach { path ->
+            assertTrue("Missing evidence $path", File(repository, path).isFile)
+        }
+    }
+
+    @Test
     fun productOnlyAutomationInventoryHasConcreteAndroidTargetWithoutMetricAuthority() {
         val supplemental = File(manifestFile().parentFile, "product-automation-capabilities-v1.json")
         val inventory = Json.parseToJsonElement(supplemental.readText()).jsonObject
@@ -201,6 +234,7 @@ class ProductCapabilityManifestTest {
             "automation.cancel-active-export",
             "automation.discard-pending-recovery",
             "automation.composer-field-checks",
+            "automation.include-today",
             "direct.full_public_authorized_corpus",
             "direct-cli.shared-qr-pairing",
             "direct.full_public_authorized_corpus",
@@ -245,7 +279,6 @@ class ProductCapabilityManifestTest {
             "source.private-platform-database",
             "apple.ads-purchase-attribution",
             "automation.api-recovery-authority",
-            "automation.include-today",
             "automation.run-overlap-policy",
             "automation.watch-direct-api-sync",
             "direct.cli_agent_push_wake",

@@ -295,6 +295,8 @@
     <string name="schedule_preferred_time">首选时间</string>
     <string name="schedule_look_back">回溯</string>
     <string name="schedule_look_back_sub">重新导出最近几天，以补上延迟到达的数据</string>
+    <string name="schedule_include_today">包含今天</string>
+    <string name="schedule_include_today_sub">每个范围以今天而非昨天结束</string>
     <string name="schedule_decrease">减少 %1$s</string>
     <string name="schedule_increase">增加 %1$s</string>
     <string name="schedule_today">今天</string>

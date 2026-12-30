@@ -28,6 +28,12 @@ enum class ScheduledProfileCadenceUnit {
 enum class ScheduledProfileDateWindow {
     /** Trailing N days ending yesterday (includes weekends; no ISO-week gaps). */
     PAST_COMPLETE_DAYS,
+
+    /**
+     * The same trailing N days plus the day of the run (iOS Include Today). The start stays put,
+     * so the next run still re-exports this run's partial day once that day has ended.
+     */
+    PAST_COMPLETE_DAYS_THROUGH_TODAY,
 }
 
 /**
@@ -61,6 +67,9 @@ data class ScheduledProfilePendingExport(
     /** Accepted Morning refresh scope; legacy residuals retain their completed-day-only behavior. */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val refreshSlotMillis: Long? = null,
+    /** The window ended on the day of the run, so a same-day retry keeps that day. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val includesFireDay: Boolean = false,
 ) {
     val ownerDates: List<LocalDate>
         get() = ownerEpochDays.distinct().sorted().map(LocalDate::ofEpochDay)
@@ -128,6 +137,17 @@ data class ScheduledProfileEntry(
         )
     }
 
+    /** Whether each range ends on the day of the run instead of the day before (iOS Include Today). */
+    val includeToday: Boolean get() = dateWindow == ScheduledProfileDateWindow.PAST_COMPLETE_DAYS_THROUGH_TODAY
+
+    fun withIncludeToday(include: Boolean): ScheduledProfileEntry = copy(
+        dateWindow = if (include) {
+            ScheduledProfileDateWindow.PAST_COMPLETE_DAYS_THROUGH_TODAY
+        } else {
+            ScheduledProfileDateWindow.PAST_COMPLETE_DAYS
+        },
+    )
+
     val zone: ZoneId get() = ZoneId.of(zoneId)
 
     /** A due, actionable occurrence for one entry. */
@@ -146,6 +166,8 @@ data class ScheduledProfileEntry(
          * completed-day catch-up frontier.
          */
         val refreshSlotMillis: Long? = null,
+        /** The window ends on the boundary's own day, which was incomplete when it fired. */
+        val includesFireDay: Boolean = false,
     )
 
     companion object {
@@ -195,6 +217,11 @@ private data class ScheduledProfileEntryV2Wire(
     val recoveryGeneration: Long = 0,
     val todayRefreshRequestedV2: Boolean? = null,
     val todayRefreshPersistenceVersion: Int = 0,
+    /**
+     * Include Today travels beside [dateWindow], never as a new value of it: an older app fails to
+     * read the whole list on an unknown window, but ignores this field and ends on yesterday.
+     */
+    val includeToday: Boolean = false,
 )
 
 object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
@@ -209,7 +236,6 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             minute = value.minute,
             cadenceValue = value.cadenceValue,
             cadenceUnit = value.cadenceUnit,
-            dateWindow = value.dateWindow,
             lookbackDays = value.lookbackDays,
             todayRefreshEnabled = if (value.todayRefreshIntervalMinutes == null) value.todayRefreshEnabled else false,
             todayRefreshIntervalHours = value.todayRefreshIntervalHours,
@@ -221,6 +247,7 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             recoveryGeneration = value.recoveryGeneration,
             todayRefreshRequestedV2 = value.todayRefreshEnabled.takeIf { value.todayRefreshIntervalMinutes != null },
             todayRefreshPersistenceVersion = 2,
+            includeToday = value.includeToday,
         ))
     }
     override fun deserialize(decoder: Decoder): ScheduledProfileEntry {
@@ -234,7 +261,11 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             minute = wire.minute,
             cadenceValue = wire.cadenceValue,
             cadenceUnit = wire.cadenceUnit,
-            dateWindow = wire.dateWindow,
+            dateWindow = if (wire.includeToday) {
+                ScheduledProfileDateWindow.PAST_COMPLETE_DAYS_THROUGH_TODAY
+            } else {
+                wire.dateWindow
+            },
             lookbackDays = wire.lookbackDays,
             todayRefreshEnabled = if (wire.todayRefreshIntervalMinutes == null) wire.todayRefreshEnabled else wire.todayRefreshPersistenceVersion == 2 && wire.todayRefreshRequestedV2 == true,
             todayRefreshIntervalHours = wire.todayRefreshIntervalHours,
@@ -314,7 +345,8 @@ object ScheduledProfileOccurrenceMath {
     /**
      * The latest unsatisfied boundary at or before [nowMillis], or a frozen residual / today slot.
      * A new completed-day occurrence always re-exports the full configured lookback ending the
-     * day before its scheduled boundary, even if execution starts after midnight.
+     * day before its scheduled boundary (or on that boundary's day with Include Today), even if
+     * execution starts after midnight.
      */
     fun dueOccurrence(
         entry: ScheduledProfileEntry,
@@ -329,8 +361,8 @@ object ScheduledProfileOccurrenceMath {
 
         // Finish one frozen residual group before admitting newer profile settings or
         // owner dates. Exact dates and durable operation identity therefore survive profile edits.
-        // Residual groups freeze completed-day owner dates only; a due refresh slot does not join
-        // them and simply waits for its next slot once the residual clears.
+        // A group without a refresh slot or an Include Today window holds completed days only; a
+        // due refresh slot does not join it and waits for its next slot once the residual clears.
         entry.pendingExports
             .sortedWith(
                 compareBy<ScheduledProfilePendingExport> { it.fireAtMillis }
@@ -338,7 +370,7 @@ object ScheduledProfileOccurrenceMath {
                     .thenBy { it.id },
             )
             .firstNotNullOfOrNull { pending ->
-                val dates = if (pending.refreshSlotMillis != null) pending.ownerDates
+                val dates = if (pending.refreshSlotMillis != null || pending.includesFireDay) pending.ownerDates
                     else pending.ownerDates.filterNot { it.isAfter(yesterday) }
                 dates.takeIf { it.isNotEmpty() }?.let {
                     ScheduledProfileEntry.DueOccurrence(
@@ -347,6 +379,7 @@ object ScheduledProfileOccurrenceMath {
                         exportDates = it,
                         pendingExport = pending,
                         refreshSlotMillis = pending.refreshSlotMillis,
+                        includesFireDay = pending.includesFireDay,
                     )
                 }
             }
@@ -356,7 +389,8 @@ object ScheduledProfileOccurrenceMath {
             (entry.lastSuccessEpochMillis == null || entry.lastSuccessEpochMillis < boundary.toEpochMilli())
         ) {
             val fireDay = boundary.atZone(zone).toLocalDate()
-            (entry.lookbackDays downTo 1).map { fireDay.minusDays(it.toLong()) }
+            val lastOffset = if (entry.includeToday) 0 else 1
+            (entry.lookbackDays downTo lastOffset).map { fireDay.minusDays(it.toLong()) }
         } else {
             emptyList()
         }
@@ -380,9 +414,10 @@ object ScheduledProfileOccurrenceMath {
             exportDates = if (refreshSlotMillis == null) {
                 completedDates
             } else {
-                completedDates + today
+                (completedDates + today).distinct()
             },
             refreshSlotMillis = refreshSlotMillis,
+            includesFireDay = entry.includeToday,
         )
     }
 

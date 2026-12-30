@@ -300,6 +300,8 @@
 <string name="schedule_preferred_time">ਪਸੰਦੀਦਾ ਸਮਾਂ</string>
 <string name="schedule_look_back">ਪਿੱਛੇ ਦੇ ਦਿਨ</string>
 <string name="schedule_look_back_sub">ਦੇਰ ਨਾਲ ਆਇਆ ਡਾਟਾ ਲੈਣ ਲਈ ਹਾਲੀਆ ਦਿਨ ਮੁੜ ਨਿਰਯਾਤ ਕਰਦਾ ਹੈ</string>
+<string name="schedule_include_today">ਅੱਜ ਸ਼ਾਮਲ ਕਰੋ</string>
+<string name="schedule_include_today_sub">ਹਰ ਰੇਂਜ ਕੱਲ੍ਹ ਦੀ ਬਜਾਏ ਅੱਜ ਖ਼ਤਮ ਕਰੋ</string>
 <string name="schedule_decrease">%1$s ਘਟਾਓ</string>
 <string name="schedule_increase">%1$s ਵਧਾਓ</string>
 <string name="schedule_today">ਅੱਜ</string>

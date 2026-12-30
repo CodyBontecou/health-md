@@ -104,10 +104,18 @@ adb shell am broadcast \
 
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
+  -a com.healthmd.android.action.EXPORT_LAST_DAYS \
+  --ei com.healthmd.android.extra.DAYS 1 \
+  --ez com.healthmd.android.extra.INCLUDE_TODAY true
+
+adb shell am broadcast \
+  -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_RANGE \
   --es com.healthmd.android.extra.START_DATE 2026-03-01 \
   --es com.healthmd.android.extra.END_DATE 2026-03-07
 ```
+
+Nur heute: `INCLUDE_TODAY` (Standard: `false`) lässt dieselbe Anzahl Tage heute enden.
 
 Die Automatisierung verwendet standardmäßig das aktive Profil, einschließlich seines eingefrorenen Ziels, seiner Formate, Metriken, Abrechnung und seines Verlaufs. Ein bereitgestelltes `PROFILE` Extra kann eine stabile Profil-ID oder einen stabilen Namen auswählen. Eine unbekannte Referenz schlägt fehl, anstatt die aktuellen Einstellungen zu verwenden. Auch geplante Läufe bleiben an ihr Profil gebunden. Siehe [Profile exportieren](/de/docs/export-profiles/).
 
