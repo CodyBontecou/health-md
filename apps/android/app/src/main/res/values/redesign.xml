@@ -337,6 +337,8 @@
     <string name="schedule_preferred_time">Preferred time</string>
     <string name="schedule_look_back">Look back</string>
     <string name="schedule_look_back_sub">Re-exports recent days to catch late data</string>
+    <string name="schedule_include_today">Include today</string>
+    <string name="schedule_include_today_sub">End each range on today instead of yesterday</string>
     <string name="schedule_decrease">Decrease %1$s</string>
     <string name="schedule_increase">Increase %1$s</string>
     <string name="schedule_today">Today</string>

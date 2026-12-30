@@ -541,6 +541,21 @@ class ScheduledProfileExportWorkerCancellationTest {
     }
 
     @Test
+    fun `failed include-today run keeps today for its retry`() = runTest {
+        val harness = rawHarness(entryTransform = { it.withIncludeToday(true) }) { dates ->
+            ExportResult(0, 1, listOf(FailedDateDetail(dates.first(), ExportFailureReason.UNKNOWN)),
+                target = ExportTarget.API_ENDPOINT, exportMode = ExportMode.RAW_SNAPSHOT)
+        }
+        assertThat(harness.worker.doWork()).isEqualTo(ListenableWorker.Result.retry())
+
+        val pending = harness.replacements.captured.single()
+        val today = LocalDate.now(ZoneId.of("UTC"))
+        assertThat(pending.ownerDates).containsExactly(today.minusDays(2), today.minusDays(1), today).inOrder()
+        assertThat(pending.includesFireDay).isTrue()
+        assertThat(pending.refreshSlotMillis).isNull()
+    }
+
+    @Test
     fun `raw refresh-only failure waits for the next slot without a historical checkpoint`() = runTest {
         val harness = rawHarness(todayRefresh = true, refreshOnly = true) { dates ->
             ExportResult(

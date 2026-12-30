@@ -347,6 +347,8 @@
     <string name="schedule_preferred_time">Предпочтительное время</string>
     <string name="schedule_look_back">Прошлые дни</string>
     <string name="schedule_look_back_sub">Повторно экспортирует недавние дни, чтобы учесть опоздавшие данные</string>
+    <string name="schedule_include_today">Включать сегодня</string>
+    <string name="schedule_include_today_sub">Завершать каждый диапазон сегодняшним днём, а не вчерашним</string>
     <string name="schedule_decrease">Уменьшить %1$s</string>
     <string name="schedule_increase">Увеличить %1$s</string>
     <string name="schedule_today">Сегодня</string>

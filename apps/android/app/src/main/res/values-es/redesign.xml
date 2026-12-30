@@ -334,6 +334,8 @@
     <string name="schedule_preferred_time">Hora preferida</string>
     <string name="schedule_look_back">Período retrospectivo</string>
     <string name="schedule_look_back_sub">Vuelve a exportar los días recientes para incluir datos que llegan tarde</string>
+    <string name="schedule_include_today">Incluir hoy</string>
+    <string name="schedule_include_today_sub">Cada intervalo termina hoy en lugar de ayer</string>
     <string name="schedule_decrease">Reducir %1$s</string>
     <string name="schedule_increase">Aumentar %1$s</string>
     <string name="schedule_today">Hoy</string>

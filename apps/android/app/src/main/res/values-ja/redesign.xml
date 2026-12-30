@@ -308,6 +308,8 @@
     <string name="schedule_preferred_time">希望時刻</string>
     <string name="schedule_look_back">さかのぼる期間</string>
     <string name="schedule_look_back_sub">遅れて届いたデータを取り込むため、直近の日をもう一度書き出します</string>
+    <string name="schedule_include_today">今日を含める</string>
+    <string name="schedule_include_today_sub">各期間を昨日ではなく今日で終える</string>
     <string name="schedule_decrease">%1$sを減らす</string>
     <string name="schedule_increase">%1$sを増やす</string>
     <string name="schedule_today">今日</string>
