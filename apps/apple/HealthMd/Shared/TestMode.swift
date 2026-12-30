@@ -46,6 +46,30 @@ enum TestMode {
         #endif
     }
 
+    /// Debug UI tests only: synthetic clinic daily connection (`-UITEST_CLINIC <scenario>`), with a
+    /// fake licensing service and a launch-generated signing key (`ClinicTestLicensing`). Turns
+    /// clinic access on for this launch. Scenarios: `on`, `joined`, `sharing-off`, `pending`,
+    /// `ended`, `left`, `no-policy`, `new-request` (the clinic asks for more), `no-data`. Release builds never read it.
+    static var clinicScenario: String? {
+        #if DEBUG
+        guard isUITesting, let value = env("UITEST_CLINIC"), !value.isEmpty else { return nil }
+        return value
+        #else
+        nil
+        #endif
+    }
+
+    /// Debug UI tests only: after the clinic scenario is seeded, act as if the patient tapped a
+    /// clinic refresh notification whose send ends `sent` or `failed` (`-UITEST_CLINIC_SYNC_TAP`).
+    static var clinicSyncTapResult: String? {
+        #if DEBUG
+        guard clinicScenario != nil, let value = env("UITEST_CLINIC_SYNC_TAP"), ["sent", "failed"].contains(value) else { return nil }
+        return value
+        #else
+        nil
+        #endif
+    }
+
     /// Whether the real first-run onboarding flow should remain visible in UI tests.
     static var showsOnboarding: Bool {
         env("UITEST_SHOW_ONBOARDING") == "true"
@@ -65,6 +89,16 @@ enum TestMode {
         return value == "true"
         #else
         nil
+        #endif
+    }
+
+    /// Debug builds only: act as if Obsidian is installed (`-UITEST_OBSIDIAN_INSTALLED true`), so UI
+    /// tests can reach "Open in Obsidian" on a simulator that has no app for its links.
+    static var simulatesObsidianInstalled: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_OBSIDIAN_INSTALLED") == "true"
+        #else
+        false
         #endif
     }
 
@@ -212,6 +246,8 @@ enum TestMode {
     }
 
     /// Simulated export result ("success", "intermediate-success", "partial", "fail", or nil for default).
+    /// Debug builds also take "recorded-success" and "recorded-partial", which add a history entry
+    /// and so show the export-finished card or the result sheet.
     static var exportResult: String? {
         env("UITEST_EXPORT_RESULT")
     }

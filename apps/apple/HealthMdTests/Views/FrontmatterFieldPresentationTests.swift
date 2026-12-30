@@ -104,7 +104,7 @@ nonisolated final class FrontmatterFieldPresentationTests: XCTestCase {
     func testGermanAndJapaneseStateCopyComesFromProductionTranslations() throws {
         for (language, enabledDetail, disabledDetail, enableHint) in [
             ("de", "In Frontmatter enthalten", "Nicht exportiert", "Doppeltippen, um dieses Feld zu aktivieren"),
-            ("ja", "フロントマターに含まれます", "書き出されません", "ダブルタップしてこのフィールドを有効にします")
+            ("ja", "frontmatterに含まれます", "書き出し対象外", "ダブルタップしてこのフィールドを有効にします")
         ] {
             let bundle = try resources(language)
             let on = FrontmatterFieldPresentation(originalKey: "Sleep", customKey: "Sleep", isEnabled: true, bundle: bundle, locale: Locale(identifier: language))

@@ -79,7 +79,7 @@ env:
   ASC_APP_ID: ${{ secrets.HEALTHMD_ASC_APP_ID }}
 
 jobs:
-  # Our Macs first (any runner labelled health-md-mac: the mini or the MacBook). GitHub-hosted
+  # Our Macs first (the mini or the MacBook). GitHub-hosted
   # macOS only for fork PRs and Dependabot runs (outside code never runs on our Macs) and as
   # a last resort when none of our runners is online. Without the CI_RUNNER_TOKEN secret it
   # can't see the runners and picks our Macs. The fork check is not the security boundary (a
@@ -101,7 +101,13 @@ jobs:
           FORCE_HOSTED: ${{ github.event_name == 'workflow_dispatch' && inputs.hosted || false }}
         run: |
           set -uo pipefail
-          label=health-md-mac
+          # Under isolated-tech the organization's shared runners take the jobs; under a personal
+          # account, which can't share runners, this repository's own do.
+          if [ "$GITHUB_REPOSITORY_OWNER" = isolated-tech ]; then
+            label=isolated-mac runners="orgs/$GITHUB_REPOSITORY_OWNER"
+          else
+            label=health-md-mac runners="repos/$GITHUB_REPOSITORY"
+          fi
           hosted='"macos-26"'
           mac="[\"self-hosted\",\"macOS\",\"$label\"]"
           pick() {
@@ -117,7 +123,7 @@ jobs:
           online=$(curl -fsS --max-time 20 \
             -H "Authorization: Bearer $RUNNER_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runners?per_page=100" |
+            "https://api.github.com/$runners/actions/runners?per_page=100" |
             jq --arg l "$label" '[.runners[] | select(.status == "online") | select(any(.labels[]; .name == $l))] | length') \
             || pick "$mac" mac "could not list runners, so our Macs by default"
           [ "${online:-0}" -gt 0 ] && pick "$mac" mac "$online runner(s) online"
@@ -429,6 +435,14 @@ jobs:
 
       - name: Verify qualified source after archive
         run: python3 "$RUNNER_TEMP/apple-release-source.py" verify
+
+      # Clinic access can be switched on from the build command line, so check the built app. The
+      # check and policy come from the workflow's commit: older tags don't have the script.
+      - name: Check the privacy policy covers clinic access if this build has it
+        run: |
+          git show "${GITHUB_SHA}:scripts/ci/check_clinic_privacy_notes.py" > "$RUNNER_TEMP/check_clinic_privacy_notes.py"
+          git show "${GITHUB_SHA}:apps/website/privacy-policy.html" > "$RUNNER_TEMP/privacy-policy.html"
+          python3 "$RUNNER_TEMP/check_clinic_privacy_notes.py" --app "$ARCHIVE_PATH" --policy "$RUNNER_TEMP/privacy-policy.html"
 
       - name: Export iOS .ipa (App Store)
         timeout-minutes: 30

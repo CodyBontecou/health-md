@@ -9,3 +9,5 @@ routes = [{ pattern = "practice-demo.healthmd.app", custom_domain = true }]
 
 [assets]
 directory = "../demo"
+# Every page has its own address, and they all start from index.html.
+not_found_handling = "single-page-application"

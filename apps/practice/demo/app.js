@@ -1,11 +1,13 @@
 import {
-  CLINIC, LENGTHS, NEWCOMER, REASONS, TIMES, YOU, acknowledgeReport, answerRequest, chooseType, chosenTypes, connectNewcomer, createDemo, daysAreOver, lastDay, measured, noteFor, openReport, patientsByNextStep, person, latestRequest,
-  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, reviewReport, sendReport, sendRequest, skipToEnd, everyType, startOfDay, toCsv, typesWithData, unavailableOn, undoAcknowledge, undoReview,
+  CLINIC, LENGTHS, NEWCOMER, REASONS, TIMES, YOU, chosenTypes, createDemo, daysAreOver, lastDay, measured, noteFor, patientsByNextStep, person, latestRequest,
+  reportOf, reportStatus, reportsNewestFirst, requestOf, requestStatus, everyType, playBack, startOfDay, take, toCsv, toTable, typesWithData, unavailableOn, written,
 } from "./model.js";
-import { GROUPS, TYPES, isPrivate, typeOf, typesIn, typesText, valueText } from "./catalog.js";
+import { GROUPS, TYPES, inOrder, isPrivate, typeOf, typesIn, typesText, valueText } from "./catalog.js";
 import { bullets, button, cards, clock, h, longDay, moment, period, plural, sentence, shortDay, subheading } from "./dom.js";
 import { picker } from "./picker.js";
 import { howMuch, reportSections } from "./report.js";
+import { explorer } from "./explore.js";
+import { fromOldHash, pageAt, pathOf, query } from "./routes.js";
 import { smallChart, threads } from "./welcome.js";
 
 const SITE = "https://healthmd.app";
@@ -13,9 +15,8 @@ const APP_STORE = "https://apps.apple.com/us/app/health-md/id6757763969";
 const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.healthmd.android";
 const EMAIL = "support@healthmd.app";
 const BOOKING = "https://cal.com/healthmd/practice";
-let demo = createDemo();
+let demo = playBack(history.state?.demo);
 let draft = blankDraft();
-let activityOf = "";
 const root = document.querySelector("#app");
 const announce = text => { document.querySelector("#announce").textContent = text; };
 
@@ -26,30 +27,47 @@ function ago(date) {
   return days === 0 ? `Today, ${clock(date)}` : days === 1 ? `Yesterday, ${clock(date)}` : moment(date);
 }
 
-// Page names only in the address. Which patient is open lives in the history entry, never in the link.
-const pages = new Map(Object.entries({ "": welcome, reports, report, patients, patient, invite, ask, phone, activity, privacy, contact }));
-const sitePages = new Set(["", "privacy", "contact"]);
-const titles = { "": "Welcome", reports: "Reports", report: "Report", patients: "Patients", patient: "Patient", invite: "Invite a patient", ask: "Ask for data", phone: "The patient's phone", activity: "Activity", privacy: "Privacy", contact: "Contact" };
-const here = () => location.hash.replace(/^#\/?/, "");
-function go(page, id = null) { history.pushState({ id }, "", `#/${page}`); show(); }
+const pages = { "": welcome, reports, report, table, patients, patient, invite, ask, phone, activity, privacy, contact };
+const sitePages = new Set(["", "privacy", "contact", "missing"]);
+const titles = { "": "Welcome", reports: "Reports", report: "Report", table: "Data table", patients: "Patients", patient: "Patient", invite: "Invite a patient", ask: "Ask for data", phone: "The patient's phone", activity: "Activity", privacy: "Privacy", contact: "Contact", missing: "Not found" };
+
+// What someone did travels in the tab's own history entry, so a refresh keeps it. It isn't in the address, and nothing is stored.
+const keep = (address = location.href) => history.replaceState({ demo: written(demo) }, "", address);
+/** Does something in the demo, and makes sure a refresh remembers it. */
+function act(name, ...details) { const result = take(demo, name, ...details); keep(); return result; }
+const chosen = name => new URLSearchParams(location.search).get(name);
+/** Writes a page's choices into its address, a moment later so a burst of them is one change. Skipped once someone has moved on. */
+function remember() {
+  const page = location.pathname; let timer = 0;
+  return choices => { clearTimeout(timer); timer = setTimeout(() => { const address = page + query(choices); if (location.pathname === page && page + location.search !== address) keep(address); }, 100); };
+}
+function go(page, id = null) { history.pushState(null, "", pathOf(page, id)); show(); }
 function show({ focus = true } = {}) {
-  const page = pages.has(here()) ? here() : "";
-  const draw = pages.get(page);
-  const content = typeof draw === "function" ? draw(history.state?.id ?? null) : null;
-  if (!content) { history.replaceState(null, "", "#/reports"); show(); return; }
+  const old = location.pathname === "/" ? fromOldHash(location.hash) : null;
+  if (old) keep(old);
+  let { page, id } = pageAt(location.pathname) ?? { page: "missing", id: null };
+  if (page === "invite" && person(demo, NEWCOMER.id)) { page = "patient"; id = NEWCOMER.id; keep(pathOf(page, id)); }
+  let content = page === "missing" ? null : pages[page](id);
+  if (!content) { page = "missing"; content = missing(); }
   root.replaceChildren(sitePages.has(page) ? sitePage(page, content) : shell(page, content));
+  keep();
   document.title = `${titles[page]} · Health.md Practice`;
   if (focus) { scrollTo(0, 0); root.querySelector("h1")?.focus({ preventScroll: true }); }
 }
-const link = (text, page, id = null, attributes = {}) => h("a", { href: `#/${page}`, ...attributes, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); go(page, id); } }, text);
+function missing() {
+  return [h("div", { class: "top" }, heading("Nothing at this address"),
+    h("p", { class: "lead" }, "If someone sent you this link, it may be for a request they made themselves. Those stay in their own browser."),
+    h("div", { class: "row" }, button("See the reports", () => go("reports"), { id: "missing-reports" })))];
+}
+const link = (text, page, id = null, attributes = {}) => h("a", { href: pathOf(page, id), ...attributes, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); go(page, id); } }, text);
 const heading = text => h("h1", { tabindex: -1 }, h("span", { class: "hash", "aria-hidden": "true" }, "#"), h("span", {}, text));
 
 const outside = (text, path, attributes = {}) => h("a", { href: path.startsWith("/") ? `${SITE}${path}` : path, target: "_blank", rel: "noopener", ...attributes }, text, h("span", { class: "sr" }, " (opens in a new tab)"));
 const QUESTIONS = ["How patients send you health data today", "Which data you need, and how often", "Roughly how many patients it would be for", "The software you keep patient records in"];
 const email = (text = EMAIL, attributes = {}, body = "") => h("a", { href: `mailto:${EMAIL}?subject=${encodeURIComponent("Health.md Practice for our clinic")}${body && `&body=${encodeURIComponent(body)}`}`, ...attributes }, text);
-const logo = () => link([h("img", { src: "brand/mark.png", alt: "", width: 40, height: 40 }), h("span", {}, h("b", {}, "Health.md"), " ", h("span", {}, "Practice"))], "", null, { class: "brand" });
+const logo = () => link([h("img", { src: "/brand/mark.png", alt: "", width: 40, height: 40 }), h("span", {}, h("b", {}, "Health.md"), " ", h("span", {}, "Practice"))], "", null, { class: "brand" });
 const footer = () => h("footer", { class: "foot" },
-  h("p", {}, h("b", {}, "Demo."), " Every patient and health value here is made up. Nothing is saved or sent."),
+  h("p", {}, h("b", {}, "Demo."), " Every patient and health value here is made up. Nothing you type is saved or sent."),
   h("nav", { "aria-label": "About Health.md" }, link("Contact", "contact"), link("Privacy", "privacy", null, { id: "footer-privacy" }), outside("Terms", "/terms-of-service.html"), outside("About Health.md", "/about/")));
 
 /** The pages around the demo: welcome, privacy and contact. */
@@ -60,10 +78,10 @@ function sitePage(page, content) {
     h("main", { class: page === "" ? "site-main wide" : "site-main" }, content), footer());
 }
 
-function startOver() { demo = createDemo(); draft = blankDraft(); activityOf = ""; go("reports"); announce("The demo started over."); }
+function startOver() { demo = createDemo(); draft = blankDraft(); go("reports"); announce("The demo started over."); }
 
 function shell(page, content) {
-  const section = { report: "reports", patient: "patients", invite: "patients", ask: "ask", phone: "patients" }[page] ?? page;
+  const section = { report: "reports", table: "reports", patient: "patients", invite: "patients", ask: "ask", phone: "patients" }[page] ?? page;
   const fresh = demo.reports.filter(item => !item.openedAt).length;
   const item = (name, text, count = 0) => link(count ? [h("span", {}, text), " ", h("span", { class: "count" }, `${count} new`)] : text, name, null, { "aria-current": section === name ? "page" : null });
   return h("div", { class: "page" }, h("div", { class: "shell" },
@@ -93,9 +111,9 @@ function welcome() {
         h("p", {}, "Health.md is on the App Store and Google Play today. People use it to take their own health data out of Apple Health and Health Connect."),
         h("ul", { class: "plain" }, bullets(["It only reads health data. It never changes it.", "It works without a Health.md account.", "Its clinician report turns their data into a PDF for an appointment, made on the phone. That's part of the paid app."])),
         h("p", { class: "band-note" }, "Requests from a clinic, as shown in this demo, are still in development."),
-        h("div", { class: "row" }, outside(h("img", { src: "brand/app-store.svg", width: 162, height: 54, alt: "Download Health.md on the App Store" }), APP_STORE, { class: "badge" }), outside(h("img", { src: "brand/google-play.png", width: 209, height: 81, alt: "Get Health.md on Google Play" }), GOOGLE_PLAY, { class: "badge google" }))),
-      h("figure", { class: "device" }, h("div", { class: "device-frame" }, h("img", { src: "brand/clinician-report.webp", width: 603, height: 1311, alt: "The clinician report screen in Health.md: a period of 30 days, with resting heart rate, blood pressure and weight turned on, and a Create PDF button." })), h("figcaption", { class: "sr" }, "Health.md on iPhone"))),
-    h("section", { class: "closing" }, h("img", { src: "brand/mark.png", alt: "", width: 72, height: 72 }), subheading("See if it fits your clinic"),
+        h("div", { class: "row" }, outside(h("img", { src: "/brand/app-store.svg", width: 162, height: 54, alt: "Download Health.md on the App Store" }), APP_STORE, { class: "badge" }), outside(h("img", { src: "/brand/google-play.png", width: 209, height: 81, alt: "Get Health.md on Google Play" }), GOOGLE_PLAY, { class: "badge google" }))),
+      h("figure", { class: "device" }, h("div", { class: "device-frame" }, h("img", { src: "/brand/clinician-report.webp", width: 603, height: 1311, alt: "The clinician report screen in Health.md: a period of 30 days, with resting heart rate, blood pressure and weight turned on, and a Create PDF button." })), h("figcaption", { class: "sr" }, "Health.md on iPhone"))),
+    h("section", { class: "closing" }, h("img", { src: "/brand/mark.png", alt: "", width: 72, height: 72 }), subheading("See if it fits your clinic"),
       h("p", {}, "Practice is still in development, and we're looking for clinics to try it first. Tell us how you collect patients' health data today, and what would make it easier."),
       h("div", { class: "row" }, button("Contact us", () => go("contact"), { id: "contact-us" })),
       h("p", { class: "small" }, "Practice shares documents. It doesn't monitor patients, send alerts or give medical advice.")),
@@ -107,7 +125,7 @@ function flow(item, request) {
   return h("div", { class: "flow" },
     h("ul", { class: "chips", "aria-label": "Some of the values" }, ids.map(id => h("li", {}, h("b", {}, valueText(typeOf(id), item.data[id].at(-1))), h("span", {}, typeOf(id).name)))),
     threads(ids.length), threads(3, true),
-    h("div", { class: "heart" }, h("img", { src: "brand/mark.png", alt: "", width: 84, height: 84 })),
+    h("div", { class: "heart" }, h("img", { src: "/brand/mark.png", alt: "", width: 84, height: 84 })),
     h("div", { class: "dots", "aria-hidden": "true" }),
     h("div", { class: "report-card" }, h("b", {}, person(demo, item.patientId).name), h("span", { class: "sub" }, `${plural(ids.length, "type")}, ${period(request)}`),
       h("ul", { class: "small-charts" }, ids.slice(0, 5).map(id => h("li", {}, h("span", {}, typeOf(id).name), smallChart(item.data[id])))), link("Read this report", "report", item.id, { id: "example-report" })));
@@ -132,16 +150,17 @@ function contact() {
 function privacy() {
   return [
     h("div", { class: "top" }, heading("Privacy in this demo"), h("p", { class: "small" }, "Last updated December 28, 2026"),
-      h("p", { class: "lead" }, h("mark", {}, "Nothing you do in the demo is saved or sent to us."), " It runs in your browser, and refreshing the page starts it over.")),
+      h("p", { class: "lead" }, h("mark", {}, "Nothing you type in the demo is saved or sent to us."), " It runs in your browser. The tab you have open remembers what you did, so you can refresh the page. Choose \"Start the demo over\" to clear it.")),
     h("section", {}, subheading("What's in the demo"), h("ul", { class: "plain" }, bullets([
       "Every patient, clinic and health value is made up.",
-      "Notes you type stay on the open page. Please don't type anything about a real patient.",
+      "Notes you type stay on the open page, and are gone when you refresh it. Please don't type anything about a real patient.",
+      "The address of a page says what you're looking at, like the made-up patient and your filters, so you can share the link. It doesn't include anything you type, or what you did, like marking a report as reviewed.",
       "If you download a report, the file is made on your device and stays there."]))),
     h("section", {}, subheading("What we collect"), h("ul", { class: "plain" }, bullets([
       "The demo has no account, no cookies, no ads and no analytics.",
-      "Cloudflare hosts the page. Like any web host, it handles technical details such as your IP address and browser type to deliver the page and keep it secure.",
+      "Cloudflare hosts the page. Like any web host, it handles technical details such as your IP address, your browser type and the address of the page you open to deliver the page and keep it secure.",
       "If you email us, we get your address and what you write, and use them to answer you.",
-      "If you book a call, that happens on Cal.com, not in the demo. Cal.com and we get the name, email address and clinic name you enter, and use them to arrange the call. Cal.com also hosts the video call, and its own privacy policy applies there."]))),
+      "If you book a call, that happens on Cal.com, not in the demo. Cal.com and we get the name, email address and clinic name you enter, and use them to arrange the call. Google gets them too, because the call goes in our Google Calendar and happens on Google Meet. Cal.com's and Google's own privacy policies apply there."]))),
     h("section", {}, subheading("The rest of Health.md"),
       h("p", {}, "This page covers the demo only. The Health.md apps, Health.md Cloud and healthmd.app work differently, and are covered by the ", outside("Health.md privacy policy", "/privacy-policy.html"), "."),
       h("p", {}, "If Practice becomes a live service for clinics, it will have its own privacy terms before it handles any patient data.")),
@@ -171,10 +190,10 @@ const status = text => (text === "New" ? h("mark", { class: "status" }, text) : 
 
 function report(id) {
   if (!id || !reportOf(demo, id)) return null;
-  const item = openReport(demo, id); const request = requestOf(demo, item.requestId); const who = person(demo, item.patientId);
+  const item = reportOf(demo, id); if (!item.openedAt) act("openReport", id); const request = requestOf(demo, item.requestId); const who = person(demo, item.patientId);
   const sent = typesWithData(item.data);
   /** A button that marks the report, and unmarks it when chosen again. */
-  const mark = (name, done, words, change, undo, attributes) => button(done ? words.on : words.off, () => { (done ? undo : change)(demo, id); show({ focus: false }); announce(done ? words.undone : `${words.on}.`); root.querySelector(`#${name}`)?.focus({ preventScroll: true }); }, { id: name, class: `btn ${attributes}${done ? " on" : ""}`, "aria-description": done ? "Choose again to undo" : null });
+  const mark = (name, done, words, change, undo, attributes) => button(done ? words.on : words.off, () => { act(done ? undo : change, id); show({ focus: false }); announce(done ? words.undone : `${words.on}.`); root.querySelector(`#${name}`)?.focus({ preventScroll: true }); }, { id: name, class: `btn ${attributes}${done ? " on" : ""}`, "aria-description": done ? "Choose again to undo" : null });
   const others = reportsNewestFirst(demo).filter(other => other.patientId === item.patientId && other.id !== id);
   return [
     h("div", { class: "top" }, link("Back to reports", "reports", null, { class: "back noprint" }), heading(who.name),
@@ -182,21 +201,35 @@ function report(id) {
       h("p", { class: "lead" }, h("mark", {}, sentence(typesText(sent))), ` from ${longDay(request.start)} to ${longDay(lastDay(request))}.`),
       h("ul", { class: "plain", id: "why-asked" }, h("li", {}, h("span", { class: "fact muted" }, "Why you asked"), h("span", { class: "grow" }, sentence(REASONS[request.reason]))), request.note ? h("li", {}, h("span", { class: "fact muted" }, "Your note"), h("span", { class: "grow" }, request.note)) : null),
       h("div", { class: "row noprint", id: "report-actions" },
-        mark("review", Boolean(item.reviewedAt), { on: "Reviewed", off: "Mark as reviewed", undone: "No longer marked as reviewed." }, reviewReport, undoReview, ""),
-        mark("acknowledge", Boolean(item.acknowledgedAt), { on: "Acknowledged", off: "Acknowledge", undone: "No longer acknowledged." }, acknowledgeReport, undoAcknowledge, "sec"),
+        mark("review", Boolean(item.reviewedAt), { on: "Reviewed", off: "Mark as reviewed", undone: "No longer marked as reviewed." }, "reviewReport", "undoReview", ""),
+        mark("acknowledge", Boolean(item.acknowledgedAt), { on: "Acknowledged", off: "Acknowledge", undone: "No longer acknowledged." }, "acknowledgeReport", "undoAcknowledge", "sec"),
+        link("See the data as a table", "table", id, { class: "linkbtn", id: "open-table" }),
         h("button", { type: "button", class: "linkbtn", onclick: () => print() }, "Print or save as PDF"),
-        h("button", { type: "button", class: "linkbtn", id: "download", onclick: () => download(toCsv(item), `demo-${who.name.toLowerCase().replaceAll(" ", "-")}-${fileDay(item.receivedAt)}.csv`) }, "Download a spreadsheet")),
-      h("p", { class: "small noprint" }, `The spreadsheet has everything in this report: ${typesText(sent)}. `, h("button", { type: "button", class: "linkbtn", id: "download-every", onclick: () => download(toCsv(everyType(demo.now)), "demo-every-type.csv") }, `Download an example with all ${TYPES.length} types`)),
+        h("button", { type: "button", class: "linkbtn", id: "download", onclick: () => download(toCsv(toTable(item)), fileName(item, who)) }, "Download a spreadsheet")),
+      h("p", { class: "small noprint" }, `The spreadsheet has everything in this report, with a column for each type: ${typesText(sent)}. `, h("button", { type: "button", class: "linkbtn", id: "download-every", onclick: () => download(toCsv(toTable(everyType(demo.now))), "demo-every-type.csv") }, `Download an example with all ${TYPES.length} types`)),
       h("p", { class: "small noprint" }, "Acknowledge means you received it. Reviewed means you read it. Each is recorded on its own, so marking one never marks the other. Tap either again to undo it. For the patient's record, save the PDF and attach it like any other document.")),
-    ...reportSections(item, request, who),
+    ...reportSections(item, request, who, { open: chosen("open"), remember: remember() }),
     h("section", {}, subheading("What happened"), h("ul", { class: "plain" }, [["Received", item.receivedAt], ["Opened", item.openedAt], ["Acknowledged", item.acknowledgedAt], ["Reviewed", item.reviewedAt]].map(([name, when]) => h("li", {}, h("span", { class: "fact" }, name), h("span", { class: when ? "" : "muted" }, when ? ago(when) : "Not yet"))))),
     others.length ? h("section", { class: "noprint" }, subheading("Other reports"), h("ul", { class: "plain" }, others.map(other => h("li", {}, h("span", { class: "dash", "aria-hidden": "true" }, "-"), link(period(requestOf(demo, other.requestId)), "report", other.id), h("span", { class: "muted" }, reportStatus(other)))))) : null,
     h("section", { class: "noprint" }, subheading("Would this help your clinic?"), h("p", {}, "Tell us what you'd want in a report like this one."), h("div", { class: "row" }, button("Talk to us", () => go("contact"), { id: "report-contact" }))),
   ];
 }
+/** Every value in one report, to look through on screen. */
+function table(id) {
+  const item = id && reportOf(demo, id);
+  if (!item) return null;
+  const request = requestOf(demo, item.requestId); const who = person(demo, item.patientId);
+  return [
+    h("div", { class: "top" }, link("Back to the report", "report", id, { class: "back noprint" }), heading(`${who.name}'s data`),
+      h("p", { class: "lead" }, `Every value they sent, from ${longDay(request.start)} to ${longDay(lastDay(request))}.`)),
+    explorer(item, request, { chosen, remember: remember() }, csv => download(csv, fileName(item, who))),
+  ];
+}
+const fileName = (item, who) => `demo-${who.name.toLowerCase().replaceAll(" ", "-")}-${fileDay(item.receivedAt)}.csv`;
 const fileDay = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, "0")).join("-");
+// The mark at the start tells Excel the file is UTF-8, so units like °F read correctly.
 function download(text, name) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const url = URL.createObjectURL(new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }));
   h("a", { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   announce("Spreadsheet downloaded.");
@@ -216,7 +249,7 @@ function invite() {
   if (person(demo, NEWCOMER.id)) return null;
   const first = NEWCOMER.name.split(" ")[0];
   const screen = [appName(), h("h2", {}, `${CLINIC} would like to connect with you`), h("p", {}, "They can then ask you for health data. You decide each time, and you can say no."), h("p", { class: "fine" }, "Connecting shares nothing by itself."),
-    button("Connect", () => { connectNewcomer(demo); draft = { ...blankDraft(), patientId: NEWCOMER.id }; go("ask"); announce(`${first} is connected. You can ask for data now.`); }, { id: "invite-connect" })];
+    button("Connect", () => { act("connectNewcomer"); draft = { ...blankDraft(), patientId: NEWCOMER.id }; go("ask"); announce(`${first} is connected. You can ask for data now.`); }, { id: "invite-connect" })];
   return [h("div", { class: "split" },
     h("div", { class: "top grow" }, link("Back to patients", "patients", null, { class: "back" }), heading("Invite a patient"),
       h("p", { class: "lead" }, `Give ${NEWCOMER.name} a link that works once. It opens Health.md on their phone, and says nothing about their health.`),
@@ -239,7 +272,18 @@ function patient(id) {
   ];
 }
 
+/** The request being written, from the address when it says. The note is never in there, so it starts from the usual one. */
+function draftFromAddress() {
+  const types = chosen("types"); const days = Number(chosen("days")); const patientId = chosen("patient");
+  if (patientId && person(demo, patientId)) draft.patientId = patientId;
+  if (types !== null) draft.types = inOrder(types.split(","));
+  if (LENGTHS.includes(days)) draft.days = days;
+  if (chosen("times") in TIMES) draft.times = chosen("times");
+  if (chosen("reason") in REASONS) draft.reason = chosen("reason");
+}
+
 function ask() {
+  draftFromAddress(); const write = remember();
   const preview = h("div", {}); const what = h("span", { class: "filled" }); const times = h("span", {}); const missing = h("p", { class: "small", id: "not-on-phone" }); const why = h("span", { class: "small", id: "send-why", role: "status" });
   const note = h("textarea", { id: "note", rows: 3, maxlength: 300, value: draft.note, oninput: event => { draft.note = event.target.value; draft.ownNote = true; refresh(); } });
   const send = h("button", { class: "btn", id: "send-request" }, "Send request");
@@ -256,6 +300,7 @@ function ask() {
     missing.hidden = absent.length === 0; missing.textContent = `${who.name.split(" ")[0]} uses ${who.phone === "iPhone" ? "an iPhone" : "an Android phone"}, which doesn't have ${typesText(absent)}. The rest is still asked for.`;
     send.disabled = absent.length === draft.types.length;
     why.textContent = !draft.types.length ? "Choose at least one type first." : send.disabled ? "Choose a type their phone has." : "In the demo, nothing is really sent.";
+    write({ patient: draft.patientId, days: draft.days, times: draft.times, reason: draft.reason, types: draft.types.join(",") || "none" });
     preview.replaceChildren(phoneFrame(invitation({ ...draft, declined: [], unavailable: absent }, { live: false })));
   }
   choices = picker(draft.types, person(demo, draft.patientId).phone, types => { draft.types = types; refresh(); });
@@ -263,7 +308,7 @@ function ask() {
   return [
     h("div", { class: "top" }, step(1), heading("Ask for data"), h("p", { class: "small" }, "Ask for anything Health.md reads. The patient sees exactly this, can turn any of it off, and can say no.")),
     h("div", { class: "split" },
-      h("form", { class: "grow", onsubmit: event => { event.preventDefault(); const request = sendRequest(demo, draft); draft = blankDraft(); go("phone", request.id); announce("Request sent. This is the patient's phone."); } },
+      h("form", { class: "grow", onsubmit: event => { event.preventDefault(); const request = act("sendRequest", { ...draft }); draft = blankDraft(); go("phone", request.id); announce("Request sent. This is the patient's phone."); } },
         h("p", { class: "sentence" }, "Ask ", pick("patientId", "Patient", demo.patients.map(item => [item.id, item.name])), " to share ", what, " for ", pick("days", "Number of days", LENGTHS.map(days => [days, `${days} days`])), ", ", pick("reason", "Reason", Object.entries(REASONS)), ".", times),
         missing, choices.node,
         h("label", { class: "field" }, "A note from you", note, h("span", { class: "small" }, "Optional. In the real product, your clinic approves this wording first.")),
@@ -274,7 +319,7 @@ function ask() {
 
 /** Where someone is in the walkthrough: ask, agree, collect, check, read. */
 const step = number => h("p", { class: "step" }, `Step ${number} of 5`);
-const appName = () => h("p", { class: "app-name" }, h("img", { src: "brand/mark.png", alt: "", width: 24, height: 24 }), "Health.md");
+const appName = () => h("p", { class: "app-name" }, h("img", { src: "/brand/mark.png", alt: "", width: 24, height: 24 }), "Health.md");
 const phoneFrame = content => h("div", { class: "phone" }, h("div", { class: "screen" }, content));
 /** What the patient is asked. Live, each type has a switch; private groups stand apart, as in the app. */
 function invitation(request, { live, onYes, onNo, onChoose }) {
@@ -303,14 +348,14 @@ function phone(id) {
   const request = id && requestOf(demo, id);
   if (!request) return null;
   const who = person(demo, request.patientId); const first = who.name.split(" ")[0];
-  const act = (change, message) => () => { change(); show({ focus: false }); announce(message); root.querySelector("#phone-next, .phone button")?.focus(); };
+  const then = (change, message) => () => { change(); show({ focus: false }); announce(message); root.querySelector("#phone-next, .phone button")?.focus(); };
   const app = appName();
   // The days can run out while another patient's request is being played.
-  if (request.status === "collecting" && !request.data && daysAreOver(demo, request)) skipToEnd(demo, id);
+  if (request.status === "collecting" && !request.data && daysAreOver(demo, request)) act("skipToEnd", id);
   let screen; let title; let text; let next = null; let number = 2;
   if (request.status === "invited") {
     title = `${first} gets your request`; text = `This is ${first}'s phone. They can turn any type off, and nothing is shared until they agree.`;
-    screen = invitation(request, { live: true, onChoose: (typeId, on) => { chooseType(demo, id, typeId, on); const none = chosenTypes(request).length === 0; root.querySelector("#phone-agree").disabled = none; root.querySelector("#phone-why").textContent = none ? "Turn on at least one type to agree, or say no." : ""; }, onYes: act(() => answerRequest(demo, id, true), `${first} agreed.`), onNo: act(() => answerRequest(demo, id, false), `${first} said no.`) });
+    screen = invitation(request, { live: true, onChoose: (typeId, on) => { act("chooseType", id, typeId, on); const none = chosenTypes(request).length === 0; root.querySelector("#phone-agree").disabled = none; root.querySelector("#phone-why").textContent = none ? "Turn on at least one type to agree, or say no." : ""; }, onYes: then(() => act("answerRequest", id, true), `${first} agreed.`), onNo: then(() => act("answerRequest", id, false), `${first} said no.`) });
   } else if (request.status === "declined") {
     title = `${first} said no`; text = "Nothing was shared. You'll see that they said no, and you can ask again another time.";
     screen = [app, h("h2", {}, "You said no"), h("p", {}, `${CLINIC} won't get any of your data.`)];
@@ -319,12 +364,12 @@ function phone(id) {
     const from = who.phone === "iPhone" ? "Apple Health" : "Health Connect"; const hand = measured(chosenTypes(request)); const rest = chosenTypes(request).filter(typeId => !hand.includes(typeId)); const { slots } = TIMES[request.times];
     number = 3; title = `${first} collects the data`; text = `They use their own phone, watch and devices, as usual. Health.md picks up the data from ${from}.`;
     screen = [app, h("h2", {}, requestStatus(demo, request)), h("dl", {}, (hand.length ? (slots.length ? slots : ["When you can"]).map(slot => [slot, `Measure ${typesText(hand)}`]) : []).concat(rest.length ? [[`From ${from}`, sentence(typesText(rest))]] : [], [["Ready to check", `After ${shortDay(lastDay(request))}`]]).map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value)))), h("p", { class: "fine" }, "Nothing has been sent yet. You check it all first.")];
-    next = button("Skip to the end", act(() => skipToEnd(demo, id), "Skipped ahead. The report is ready to check."), { id: "phone-next" });
+    next = button("Skip to the end", then(() => act("skipToEnd", id), "Skipped ahead. The report is ready to check."), { id: "phone-next" });
   } else if (request.status === "collecting") {
     number = 4; title = `${first} checks the report`; text = `It's now ${longDay(demo.now)}. ${first} looks through the data, then sends it. They can't change a value here, only in the app it came from.`;
     const ready = typesWithData(request.data);
     screen = [app, h("h2", {}, `${plural(ready.length, "type")} ready to send`), h("ul", { class: "phone-list", tabindex: 0, "aria-label": "What will be sent" }, ready.map(typeId => h("li", {}, h("span", {}, typeOf(typeId).name), h("b", {}, howMuch(typeOf(typeId), request.data[typeId], request))))),
-      button(`Send to ${CLINIC}`, act(() => sendReport(demo, id), "Sent. The clinic has a new report."), { id: "phone-send" })];
+      button(`Send to ${CLINIC}`, then(() => act("sendReport", id), "Sent. The clinic has a new report."), { id: "phone-send" })];
   } else {
     const done = demo.reports.find(item => item.requestId === id);
     number = 5; title = "The report has arrived"; text = `${first} is done. The report is waiting in the clinic.`;
@@ -336,14 +381,14 @@ function phone(id) {
 
 function activity() {
   const items = [...demo.activity].map((item, order) => ({ ...item, order })).sort((a, b) => b.at - a.at || b.order - a.order);
-  const holder = h("div", {});
+  const holder = h("div", {}); const write = remember(); let activityOf = person(demo, chosen("patient"))?.id ?? "";
   const list = () => holder.replaceChildren(cards("Activity", ["When", "Who", "What", "Patient"], items.filter(item => !activityOf || item.patientId === activityOf).map(item => h("tr", {}, h("td", { class: "nowrap" }, ago(item.at)), h("td", {}, item.who), h("td", {}, item.what), h("td", {}, person(demo, item.patientId).name)))));
   list();
   return [
     h("div", { class: "top" }, heading("Activity"), h("p", { class: "lead" }, "Who asked, sent, opened and reviewed, and when. No health data is shown here.")),
-    h("section", {}, h("label", { class: "pick" }, "Show ", h("select", { class: "fill", id: "activity-patient", onchange: event => { activityOf = event.target.value; list(); announce(`Showing ${activityOf ? person(demo, activityOf).name : "all patients"}.`); } }, [["", "all patients"], ...demo.patients.map(who => [who.id, who.name])].map(([value, text]) => h("option", { value, selected: value === activityOf }, text)))), holder),
+    h("section", {}, h("label", { class: "pick" }, "Show ", h("select", { class: "fill", id: "activity-patient", onchange: event => { activityOf = event.target.value; write({ patient: activityOf }); list(); announce(`Showing ${activityOf ? person(demo, activityOf).name : "all patients"}.`); } }, [["", "all patients"], ...demo.patients.map(who => [who.id, who.name])].map(([value, text]) => h("option", { value, selected: value === activityOf }, text)))), holder),
   ];
 }
 
-addEventListener("popstate", () => show());
+addEventListener("popstate", () => { if (pageAt(location.pathname)?.page === "ask") draft = { ...blankDraft(), note: draft.note, ownNote: draft.ownNote }; show(); });
 show({ focus: false });

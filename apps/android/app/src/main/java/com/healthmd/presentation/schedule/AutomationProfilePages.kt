@@ -68,6 +68,9 @@ import com.healthmd.domain.model.WriteMode
 import com.healthmd.presentation.common.LocalConfigurationProtection
 import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.SubScreen
+import com.healthmd.presentation.endpoints.APIEndpointSheet
+import com.healthmd.presentation.endpoints.APIEndpointsViewModel
+import com.healthmd.presentation.endpoints.SavedEndpointsPicker
 import com.healthmd.presentation.export.ExportProfileEditorDraft
 import com.healthmd.presentation.export.ExportProfilesViewModel
 import com.healthmd.presentation.i18n.localizedDisplayName
@@ -131,11 +134,15 @@ fun NavGraphBuilder.automationProfilePages(
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
     /** Whether scheduled exports are a paid feature in this build (Play); F-Droid includes them. */
     showsScheduleAccessNote: Boolean,
+    /** The connected clinic's endpoint, which the Output page never edits or deletes. */
+    clinicEndpointUrl: () -> String? = { null },
+    /** Shows the clinic's own page instead of [content] for the clinic-managed automation. */
+    managedGuard: @Composable (profileId: String, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
 ) {
     composable(AutomationRoutes.PAGE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         val page = AutomationPage.fromKey(entry.arguments?.getString("page")) ?: return@composable
-        AutomationProfilePage(
+        managedGuard(profileId) { AutomationProfilePage(
             profileId = profileId,
             page = page,
             onBack = { navController.popBackStack() },
@@ -152,20 +159,25 @@ fun NavGraphBuilder.automationProfilePages(
             },
             sleepDayAttribution = sleepDayAttribution(),
             onSleepDayAttributionChanged = onSleepDayAttributionChanged,
-        )
+            clinicEndpointUrl = clinicEndpointUrl(),
+        ) }
     }
     composable(AutomationRoutes.METRIC_FIELDS) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
         val metricId = entry.arguments?.getString("metricId") ?: return@composable
-        AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
+        managedGuard(profileId) {
+            AutomationMetricFieldsPage(profileId = profileId, metricId = metricId, onBack = { navController.popBackStack() })
+        }
     }
     composable(AutomationRoutes.SCHEDULE) { entry ->
         val profileId = entry.arguments?.getString("profileId") ?: return@composable
-        ProfileSchedulePage(
-            profileId = profileId,
-            onBack = { navController.popBackStack() },
-            showsAccessNote = showsScheduleAccessNote,
-        )
+        managedGuard(profileId) {
+            ProfileSchedulePage(
+                profileId = profileId,
+                onBack = { navController.popBackStack() },
+                showsAccessNote = showsScheduleAccessNote,
+            )
+        }
     }
 }
 
@@ -267,6 +279,7 @@ fun AutomationProfilePage(
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
     /** Opens "<Metric> fields" for one metric (#546). */
     onOpenFields: (String) -> Unit = {},
+    clinicEndpointUrl: String? = null,
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
 ) {
     val uiState by profilesViewModel.uiState.collectAsStateWithLifecycle()
@@ -371,6 +384,7 @@ fun AutomationProfilePage(
                 profilesViewModel.draftOverlapPreview(profileId, draft.target, draft.folderUri, draft.settings)
             },
             onBack = onBack,
+            clinicEndpointUrl = clinicEndpointUrl,
         )
     }
 }
@@ -633,6 +647,10 @@ private data class OutputDraft(
             ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.isConfigured(agentDataGatewayUrl)
         }
 
+    /** Follows a saved endpoint from [oldUrl] to [newUrl] ("" once deleted); any other URL stays. */
+    fun movingEndpoint(oldUrl: String, newUrl: String): OutputDraft =
+        if (APIExportEndpoint.normalizedOrNull(apiEndpointUrl) == oldUrl) copy(apiEndpointUrl = newUrl) else this
+
     fun applyTo(draft: ExportProfileEditorDraft): ExportProfileEditorDraft = draft.copy(
         target = target,
         folderUri = folderUri,
@@ -681,6 +699,8 @@ internal fun ProfileOutputPage(
     onSave: ((ExportProfileEditorDraft) -> ExportProfileEditorDraft) -> Unit,
     overlap: (ExportProfileEditorDraft) -> List<String>,
     onBack: () -> Unit,
+    clinicEndpointUrl: String? = null,
+    endpointsViewModel: APIEndpointsViewModel = hiltViewModel(),
 ) {
     val colors = LocalGeistColors.current
     val context = LocalContext.current
@@ -702,6 +722,36 @@ internal fun ProfileOutputPage(
         onSave { reset.applyTo(it).resettingExportConfiguration() }
     }
     val draft = state.value
+    val attemptChange: (() -> Unit) -> Unit = { change ->
+        if (protection.enabled) protection.onBlockedChange() else change()
+    }
+    val endpointSheet by endpointsViewModel.sheet.collectAsStateWithLifecycle()
+    endpointSheet?.let { sheet ->
+        APIEndpointSheet(
+            state = sheet,
+            onUpdate = endpointsViewModel::update,
+            onTest = endpointsViewModel::testConnection,
+            onSave = {
+                val previousUrl = endpointsViewModel.rows.value.firstOrNull { it.endpoint.id == sheet.editingId }?.endpoint?.url
+                endpointsViewModel.save { endpoint ->
+                    // Editing already moved every stored binding to the new URL, so the last saved
+                    // value follows it: discarding or resetting must not bring the old URL back.
+                    if (previousUrl != null) state.saved = state.saved.movingEndpoint(previousUrl, endpoint.url)
+                    // A new or edited endpoint becomes this automation's selection.
+                    state.value = state.value.copy(apiEndpointUrl = endpoint.url)
+                }
+            },
+            onDismiss = endpointsViewModel::dismiss,
+            onRequestDelete = endpointsViewModel::requestDelete,
+            onDelete = {
+                // Deleting already unbound the stored profile; clear both copies the same way.
+                endpointsViewModel.delete { removed ->
+                    state.saved = state.saved.movingEndpoint(removed.url, "")
+                    state.value = state.value.movingEndpoint(removed.url, "")
+                }
+            },
+        )
+    }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         val files = FileExportManager(context)
@@ -709,7 +759,11 @@ internal fun ProfileOutputPage(
         state.value = state.value.copy(folderUri = uri.toString(), folderDisplayName = files.getFolderDisplayName(uri.toString()))
     }
     val invalidReason = stringResource(
-        if (draft.hasValidPaths) R.string.output_endpoint_invalid else R.string.automation_output_path_invalid,
+        when {
+            !draft.hasValidPaths -> R.string.automation_output_path_invalid
+            draft.target == ExportTarget.API_ENDPOINT -> R.string.endpoint_not_configured
+            else -> R.string.output_endpoint_invalid
+        },
     )
     val back = guardedBack(
         holdsInvalidChange = state.isDirty && !draft.isValid,
@@ -767,12 +821,21 @@ internal fun ProfileOutputPage(
                             }
                         }
                         ExportTarget.GOOGLE_DRIVE -> Text(stringResource(R.string.google_drive_title), style = GeistType.copy14, color = colors.secondary)
-                        ExportTarget.API_ENDPOINT -> UrlField(
-                            value = draft.apiEndpointUrl,
-                            label = stringResource(R.string.api_export_endpoint_url_label),
-                            error = stringResource(R.string.output_endpoint_invalid).takeIf { !APIExportEndpoint.isConfigured(draft.apiEndpointUrl) },
-                            onValueChange = { state.value = draft.copy(apiEndpointUrl = it) },
-                        )
+                        ExportTarget.API_ENDPOINT -> {
+                            // Saved endpoints are shared: pick one, edit it in place, or add a new one.
+                            val endpointRows by endpointsViewModel.rows.collectAsStateWithLifecycle()
+                            SavedEndpointsPicker(
+                                rows = endpointRows,
+                                selectedUrl = draft.apiEndpointUrl,
+                                onSelect = { attemptChange { state.value = draft.copy(apiEndpointUrl = it.url) } },
+                                onEdit = { attemptChange { endpointsViewModel.openEdit(it.id) } },
+                                onNew = { attemptChange(endpointsViewModel::openNew) },
+                                readOnlyUrl = clinicEndpointUrl,
+                            )
+                            if (!APIExportEndpoint.isConfigured(draft.apiEndpointUrl)) {
+                                Text(stringResource(R.string.endpoint_not_configured), style = GeistType.copy13, color = colors.error)
+                            }
+                        }
                         ExportTarget.AGENT_DATA_GATEWAY -> UrlField(
                             value = draft.agentDataGatewayUrl,
                             label = stringResource(R.string.agent_data_gateway_url_label),

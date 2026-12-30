@@ -17,4 +17,7 @@ python3 packages/healthmd-core-rust/scripts/generate-registry-adapters.py --chec
     cargo fmt --all --check
     cargo test --workspace --all-features --locked
     python3 scripts/update-mcp-shared-assets.py --check
+    # Otherwise only a release tag runs these, so a stale release policy would surface there.
+    python3 scripts/test_verify_release.py
+    python3 scripts/verify-release.py
 )

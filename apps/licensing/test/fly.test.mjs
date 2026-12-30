@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import {createServer,request as httpRequest} from 'node:http';
 import {createFlyIngress} from '../src/fly-ingress.mjs';
 import {checkHealth,authorized} from '../ops-worker/src/worker.mjs';
 
@@ -50,4 +51,30 @@ test('monitor detects failed service/stale backup, deduplicates, reminds and rep
  await checkHealth(env,now,ok);await checkHealth(env,now,ok);assert.match(messages.at(-1).text,/backup_stale/);
  latest={uploadedAt:now+1,key:'archives/fictional.hmlb'};objectExists=true;
  assert.deepEqual(await checkHealth(env,now,ok),{ok:false});
+});
+
+test('every file the images copy is let through .dockerignore',()=>{
+ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+ const allowed=new Set(read('.dockerignore').split('\n').filter(line=>line.startsWith('!')).map(line=>line.slice(1)));
+ for(const file of ['Dockerfile','deploy/Dockerfile.fly']){
+  const sources=read(file).split('\n').filter(line=>line.startsWith('COPY ')).flatMap(line=>line.split(/\s+/).slice(1,-1).filter(part=>!part.startsWith('--')));
+  assert.ok(sources.includes('clinic-web'),file);
+  for(const source of sources)assert.ok(allowed.has(source)||(allowed.has(source+'/')&&allowed.has(source+'/**')),`${file}: ${source}`);
+ }
+});
+
+test('a browser request with the headers Fly Proxy adds reaches the clinic pages',async()=>{
+ let client;
+ const backend=createServer((req,res)=>{client=req.headers['x-licensing-client-ip'];res.end('page');});
+ await new Promise(resolve=>backend.listen(0,'127.0.0.1',resolve));
+ const ingress=createFlyIngress({issuer:'https://licensing.healthmd.app/',ingressKey:'s'.repeat(43),clinicHost:'clinics.healthmd.app',clinicBackendPort:backend.address().port});
+ await new Promise(resolve=>ingress.listen(0,'127.0.0.1',resolve));
+ const get=headers=>new Promise((resolve,reject)=>httpRequest({host:'127.0.0.1',port:ingress.address().port,path:'/clinic/',headers},res=>{res.resume();res.on('end',()=>resolve(res.statusCode));}).on('error',reject).end());
+ try{
+  // 16 browser headers, then the proxy's, with the client address last.
+  const many=Object.fromEntries(Array.from({length:32},(_,i)=>[`x-header-${i}`,'1']));
+  assert.equal(await get({Host:'clinics.healthmd.app',...many,'Fly-Client-IP':'203.0.113.7'}),200);
+  assert.equal(client,'203.0.113.7');
+  await assert.rejects(get({Host:'clinics.healthmd.app','Fly-Client-IP':'203.0.113.7','X-Large':'a'.repeat(9000)}));
+ }finally{await Promise.all([ingress,backend].map(server=>new Promise(resolve=>server.close(resolve))));}
 });

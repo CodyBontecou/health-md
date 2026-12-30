@@ -1,0 +1,42 @@
+# ios-clinic-requests-new-request: a clinic changes what it asks one patient for. Until the patient
+# decides, agreed types keep going, a type no longer asked for stops, and nothing new is sent.
+# "Decide later" leaves the request waiting; approving with one type off sends the rest at the new
+# time. packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. The launch forces
+# English, UI-test mode and `-UITEST_CLINIC new-request` (joined with 5 types at 07:00; then the
+# clinic asks for 3 more at 08:00 and no longer for workouts). No network.
+# Side effects: none persistent (in-memory clinic session). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Joined, and the clinic asks for more. Expect the new request on Clinic access; 4 types still sent at 7:00
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, new-request]
+  - await: { visible: { id: glass.tab.settings }, timeout: 20000 }
+  - tap: { id: glass.tab.settings }
+  - await: { visible: { id: glass.settings.clinic }, timeout: 8000 }
+  - tap: { id: glass.settings.clinic }
+  - await: { visible: { id: clinic.access.request, text: { matches: '3 more types' } }, timeout: 10000 }
+  - assert: { visible: { id: clinic.whatIsSent, text: { matches: '4 types: Sleep' } } }
+
+  - echo: Decide later. Expect the request still waiting
+  - tap: { id: clinic.access.request }
+  - await: { visible: { id: clinic.request, text: Example Clinic asks for 3 more types }, timeout: 8000 }
+  - tap: { id: clinic.request.later }
+  - await: { visible: { id: clinic.access.request }, timeout: 8000 }
+
+  - echo: Approve without walking heart rate. Expect 6 types and the row gone
+  - tap: { id: clinic.access.request }
+  - await: { visible: { id: clinic.request }, timeout: 8000 }
+  - tap: { id: clinic.type.walking_heart_rate }
+  - await: { visible: { id: clinic.type.walking_heart_rate, checked: false }, timeout: 5000 }
+  - scroll-to: { target: { id: clinic.request.time } }
+  - assert: { visible: { id: clinic.request.time, checked: true } }
+  - tap: { id: clinic.request.approve }
+  - await: { hidden: { id: clinic.request }, timeout: 8000 }
+  - await: { visible: { id: clinic.whatIsSent, text: { matches: '6 types: Sleep' } }, timeout: 8000 }
+  - assert: { hidden: { id: clinic.access.request } }

@@ -27,14 +27,14 @@
       "sha256" : "77e005fc07e7d6889613c1ba04e4b1a3af6e13612fad59eef3a16ab06ba3612d"
     },
     {
-      "bytes" : 2212,
+      "bytes" : 2214,
       "path" : "api-export-v1.json",
-      "sha256" : "b19dc00b38c0abe885a94d6f8a91a2860b4ea3f7bfb929c93daab2ab5dd21e8f"
+      "sha256" : "563afa2420c54ca99864557949a0a1a1ba026e79b9213a6774b94d9198103977"
     },
     {
-      "bytes" : 7619,
+      "bytes" : 7621,
       "path" : "api-export-v2-provider-sidecar.json",
-      "sha256" : "60318ab4f2a3d6598b956e0b2a04f501ab15f9ef7d54ba5758849ff53d86ef15"
+      "sha256" : "c9d1c0e410a1ea5cb9ad704f59018e6452dd337ac34f2f11251e5287d904816b"
     },
     {
       "bytes" : 1020,

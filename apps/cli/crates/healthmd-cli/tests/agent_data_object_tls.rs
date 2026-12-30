@@ -548,6 +548,8 @@ struct TlsS3Double {
 
 /// The synthetic test-only server identity: the leaf certificate and private key committed
 /// under `tests/fixtures/` (see the module header for the offline regeneration command).
+// Same provider as the client: see `ring_provider` in data_object.rs.
+#[allow(deprecated)]
 fn server_config() -> Arc<rustls::ServerConfig> {
     let server_pem = fixture("object-store-tls-server.pem");
     let certificates = CertificateDer::pem_file_iter(&server_pem)

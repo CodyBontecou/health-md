@@ -222,6 +222,43 @@ class ScheduledProfileExportWorkerCancellationTest {
     }
 
     @Test
+    fun `terminal failure does not fail the occurrence queued behind it`() = runTest {
+        for (queued in listOf(false, true)) {
+            val entry = ScheduledProfileEntry(
+                profileId = "blocked-profile",
+                isEnabled = true,
+                anchorEpochDay = LocalDate.now(ZoneId.of("UTC")).toEpochDay(),
+                hour = 0,
+                zoneId = "UTC",
+            )
+            val profileRepository = mockk<ExportProfileRepository>(relaxed = true)
+            coEvery { profileRepository.isSharedSetupV2Blocked(entry.profileId) } returns true
+            val entryStore = mockk<ScheduledProfileEntryStore>(relaxed = true)
+            coEvery { entryStore.entry(entry.profileId) } returns entry
+            val scheduler = mockk<ScheduledProfileScheduler>(relaxed = true)
+            coEvery { scheduler.hasQueuedExport(entry.profileId) } returns queued
+            val worker = worker(
+                profileId = entry.profileId,
+                settingsRepository = mockk(relaxed = true),
+                healthRepository = mockk(relaxed = true),
+                exportHistoryRepository = mockk(relaxed = true),
+                apiEndpointExportRunner = mockk(relaxed = true),
+                profileRepository = profileRepository,
+                entryStore = entryStore,
+                snapshotFactory = mockk(relaxed = true),
+                profileScheduler = scheduler,
+            )
+
+            val result = worker.doWork()
+
+            // WorkManager fails every request chained behind a failed one.
+            assertThat(result is ListenableWorker.Result.Success).isEqualTo(queued)
+            assertThat(result.outputData.getString(ScheduledProfileExportWorker.OUTPUT_PROFILE_ERROR))
+                .isEqualTo(ScheduledProfileExportWorker.PROFILE_REBIND_REQUIRED)
+        }
+    }
+
+    @Test
     fun `failed attempt freezes profile provenance before WorkManager backoff`() = runTest {
         val profileId = "profile-retry"
         val profile = ExportProfile(
@@ -501,6 +538,21 @@ class ScheduledProfileExportWorkerCancellationTest {
             .containsExactly(harness.rawStart.captured, harness.rawEnd.captured).inOrder()
         assertThat(harness.replacements.captured.single().durableOperationId).isNull()
         coVerify(exactly = 1) { harness.entryStore.recordCancellation(any(), any(), null, any(), 0L) }
+    }
+
+    @Test
+    fun `failed include-today run keeps today for its retry`() = runTest {
+        val harness = rawHarness(entryTransform = { it.withIncludeToday(true) }) { dates ->
+            ExportResult(0, 1, listOf(FailedDateDetail(dates.first(), ExportFailureReason.UNKNOWN)),
+                target = ExportTarget.API_ENDPOINT, exportMode = ExportMode.RAW_SNAPSHOT)
+        }
+        assertThat(harness.worker.doWork()).isEqualTo(ListenableWorker.Result.retry())
+
+        val pending = harness.replacements.captured.single()
+        val today = LocalDate.now(ZoneId.of("UTC"))
+        assertThat(pending.ownerDates).containsExactly(today.minusDays(2), today.minusDays(1), today).inOrder()
+        assertThat(pending.includesFireDay).isTrue()
+        assertThat(pending.refreshSlotMillis).isNull()
     }
 
     @Test

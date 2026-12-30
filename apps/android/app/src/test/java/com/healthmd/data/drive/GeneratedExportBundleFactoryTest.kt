@@ -67,6 +67,9 @@ class GeneratedExportBundleFactoryTest {
 
     @Test
     fun `daily notes only plans no aggregates or entries`() = runTest {
+        val library = System.getenv("HEALTHMD_HOST_CORE_LIBRARY")
+        org.junit.Assume.assumeTrue("Requires an explicit host core", !library.isNullOrBlank())
+        System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", library)
         val settings = ExportSettings(
             exportFormats = ExportFormat.entries.toSet(),
             exportTarget = ExportTarget.GOOGLE_DRIVE,

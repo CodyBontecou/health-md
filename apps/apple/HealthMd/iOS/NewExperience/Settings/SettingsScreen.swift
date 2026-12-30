@@ -522,6 +522,7 @@ struct SettingsScreen: View {
 
     /// SettingsGlass: "[Your plan] · restore or manage". iPadSettingsG shows the plan alone.
     private var planSubtitle: String {
+        // A clinic sponsorship is not a plan: it pays only for sending to the clinic.
         guard purchaseManager.isUnlocked else { return String(localized: "Unlock Health.md") }
         return usesTwoPanes
             ? purchaseManager.activePlanTitle

@@ -101,10 +101,12 @@ struct APIEndpointExportRunner {
         init(
             _ outcome: HealthKitDailyCapture.Outcome,
             settings: AdvancedExportSettings,
-            artifactDirectory: URL
+            artifactDirectory: URL,
+            matchesAppleV8Engine: Bool = false
         ) throws {
             sourceDate = outcome.sourceDate
-            record = outcome.record
+            // A pinned apple-v8 engine operation compares and sends apple-v8, not the native schema.
+            record = matchesAppleV8Engine ? outcome.record?.shippedReaderProjection() : outcome.record
             if settings.executionSleepCaptureContext?.sleepDayAttribution == .morningEnds {
                 if let record {
                     do { try AppleWakeDateMindfulnessProjection.validateCapture(record) }
@@ -112,7 +114,7 @@ struct APIEndpointExportRunner {
                 }
                 recordArtifact = nil
             } else {
-                recordArtifact = try outcome.record.map {
+                recordArtifact = try record.map {
                     // HealthKitDailyCapture already applied this exact selection.
                     // Stream compact canonical bytes once into an immutable spool.
                     try APIExportClient.makeSelectedRecordJSONArtifact(
@@ -165,19 +167,23 @@ struct APIEndpointExportRunner {
         let calendarTimeZone: TimeZone
         let artifactDirectory: URL
         let captureContext: AppleSleepCaptureContext?
+        /// Identity declared by a batch in which no day produced a record.
+        let emptyRecordIdentity: APIExportClient.DailyRecordIdentity
 
         init(
             exportedAt: Date = Date(),
             connectedAppsEnabled: Bool,
             calendarTimeZone: TimeZone = .current,
             artifactDirectory: URL,
-            captureContext: AppleSleepCaptureContext? = nil
+            captureContext: AppleSleepCaptureContext? = nil,
+            emptyRecordIdentity: APIExportClient.DailyRecordIdentity = .current
         ) {
             self.exportedAt = exportedAt
             self.connectedAppsEnabled = connectedAppsEnabled
             self.calendarTimeZone = calendarTimeZone
             self.artifactDirectory = artifactDirectory
             self.captureContext = captureContext
+            self.emptyRecordIdentity = emptyRecordIdentity
         }
 
         mutating func append(_ outcome: PreparedOutcome) {
@@ -207,7 +213,7 @@ struct APIEndpointExportRunner {
                 connectedAppsEnabled: connectedAppsEnabled,
                 calendarTimeZone: calendarTimeZone,
                 captureContext: captureContext,
-                dailyRecordsUseAppleV12: try APIExportClient.dailyRecordsUseAppleV12(records)
+                dailyRecordIdentity: try APIExportClient.dailyRecordIdentity(records, whenEmpty: emptyRecordIdentity)
             )
         }
 
@@ -226,7 +232,7 @@ struct APIEndpointExportRunner {
                 calendarTimeZone: calendarTimeZone,
                 directoryURL: artifactDirectory,
                 captureContext: captureContext,
-                dailyRecordsUseAppleV12: try APIExportClient.dailyRecordsUseAppleV12(records)
+                dailyRecordIdentity: try APIExportClient.dailyRecordIdentity(records, whenEmpty: emptyRecordIdentity)
             )
             return PreparedBatch(
                 requestedDates: requestedDates,
@@ -248,12 +254,32 @@ struct APIEndpointExportRunner {
     /// bodies. A single indivisible day may exceed this target and is sent alone.
     nonisolated static let defaultMaxBatchPayloadBytes = 8 * 1_024 * 1_024
 
+    /// What a send to an endpoint may carry (S4).
+    enum ClinicSendScope: Equatable {
+        /// Not a clinic endpoint: the person's own settings.
+        case personal
+        /// A clinic endpoint: limited to what the patient chose (nil for a v1 clinic, which has no
+        /// requests), never connected-app records.
+        case clinic(ClinicDataChoice?)
+        /// A clinic endpoint that may not be sent to now: refused before any capture or request.
+        case refused
+    }
+
+    static func productionClinicSendScope(_ destination: APIExportDestinationSnapshot) -> ClinicSendScope {
+        let clinic = ClinicSponsorshipManager.shared
+        let endpoint = destination.endpointURL.absoluteString
+        guard clinic.isClinicEndpoint(endpoint) else { return .personal }
+        if let choice = clinic.sendChoice(endpoint: endpoint) { return .clinic(choice) }
+        return clinic.status.revision2 || !clinic.status.active ? .refused : .clinic(nil)
+    }
+
     static func export(
         dates: [Date],
         healthKitManager: HealthKitManager,
         settings: AdvancedExportSettings,
         destination: APIExportDestinationSnapshot,
         externalIntegrations: ExternalIntegrationDailyRecordProviding? = nil,
+        clinicSendScope: (APIExportDestinationSnapshot) -> ClinicSendScope = APIEndpointExportRunner.productionClinicSendScope,
         policyResolver: AppleExportEnginePolicyResolver = AppleExportEnginePolicyResolver(),
         coreExecutor: any AppleLooseDailyCoreExecuting = SystemAppleLooseDailyCoreExecutor(),
         identitySource: AppleExportOperationIdentitySource = AppleExportOperationIdentitySource(),
@@ -277,12 +303,34 @@ struct APIEndpointExportRunner {
         var snapshot = ExportSettingsSnapshot.from(settings, appleExportEngineAuthorityIsFrozen: false,
             calendarTimeZoneIdentifier: captureContext.calendarTimeZoneIdentifier)
         snapshot.sleepCaptureContext = captureContext
+        // S4: a clinic send carries only the types the patient chose, whatever the profile or the person's
+        // own advanced settings say, and never connected-app records.
+        let scope = clinicSendScope(destination)
+        switch scope {
+        case .personal:
+            break
+        case .refused:
+            return failureResult(dates: dates, reason: .unknown,
+                message: APIExportClientError.accessDenied.localizedDescription)
+        case .clinic(let choice):
+            if let choice {
+                guard let restricted = choice.restrict(snapshot) else {
+                    return failureResult(dates: dates, reason: .unknown,
+                        message: APIExportClientError.accessDenied.localizedDescription)
+                }
+                snapshot = restricted
+            }
+            snapshot.externalProviderCaptureAuthority = ExternalProviderCaptureAuthority(connections: [:])
+        }
+        let isClinicSend = scope != .personal
         let providerAuthorityIsFrozen = settings.executionExternalProviderCaptureAuthorityIsFrozen
-        let connectedAppsEnabledForNewOperation = ConnectedAppsFeature.isEnabled
+        let connectedAppsEnabledForNewOperation = ConnectedAppsFeature.isEnabled && !isClinicSend
         let providers: (any ExternalIntegrationDailyRecordProviding)?
         let frozenSettings: AdvancedExportSettings
         do {
-            if let authority = snapshot.externalProviderCaptureAuthority {
+            if isClinicSend {
+                providers = nil
+            } else if let authority = snapshot.externalProviderCaptureAuthority {
                 if authority.connections.isEmpty { providers = nil }
                 else {
                     guard let externalIntegrations else { throw ExternalProviderCaptureAuthority.RecoveryError.unavailable }
@@ -854,7 +902,8 @@ struct APIEndpointExportRunner {
             try PreparedOutcome(
                 $0,
                 settings: frozenSettings,
-                artifactDirectory: artifactDirectory
+                artifactDirectory: artifactDirectory,
+                matchesAppleV8Engine: !wakeDate
             )
         }
         let nativeBatches: [PreparedBatch]
@@ -1014,7 +1063,8 @@ struct APIEndpointExportRunner {
                 connectedAppsEnabled: connectedAppsEnabled,
                 calendarTimeZone: calendarTimeZone,
                 artifactDirectory: artifactDirectory,
-                captureContext: captureContext
+                captureContext: captureContext,
+                emptyRecordIdentity: .appleV8
             )
             candidate.append(outcome)
             let exceedsDayLimit = candidate.requestedDates.count > maxBatchDaySpan
@@ -1026,7 +1076,8 @@ struct APIEndpointExportRunner {
                     connectedAppsEnabled: connectedAppsEnabled,
                     calendarTimeZone: calendarTimeZone,
                     artifactDirectory: artifactDirectory,
-                    captureContext: captureContext
+                    captureContext: captureContext,
+                    emptyRecordIdentity: .appleV8
                 )
                 singleton.append(outcome)
                 current = singleton

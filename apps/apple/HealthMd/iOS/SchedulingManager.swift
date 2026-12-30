@@ -196,6 +196,12 @@ class SchedulingManager: ObservableObject {
     @MainActor @Published private(set) var incrementalStatusRevision = 0
     @MainActor private var activeProfileRequests: [UUID: PendingExportRequest] = [:]
     @MainActor @Published private(set) var pendingRecoveryProfileIDs: Set<UUID> = []
+    private static let clinicSendRefusedMessage = String(localized: "Clinic sharing is off, so nothing was sent.")
+    /// S1 seam: is a scheduled send for this profile and endpoint clinic-bound?
+    private let clinicBoundSend: @MainActor (UUID?, String?) -> Bool
+    /// Asks iOS to keep the app running and returns the closure that gives the time back.
+    typealias BackgroundTime = @MainActor () -> (@MainActor () -> Void)
+    private let beginBackgroundTime: BackgroundTime
     private static let apiRecoveryDestinationChangedMessage = String(
         localized: "The original API recovery destination cannot be verified. Discard Pending Recovery, or disable and re-enable the legacy schedule, before exporting to the current endpoint.",
         comment: "Fail-closed scheduled API recovery after a destination or credential change"
@@ -306,8 +312,12 @@ class SchedulingManager: ObservableObject {
         scheduledProfileDestinationAdopter: (@MainActor (ExportProfile?) -> Void)? = nil,
         isSharedSetupV2ProfileBlocked: (@MainActor (UUID) -> Bool)? = nil,
         scheduledAPIDestinationResolver: (@MainActor (ExportProfile?) -> APIExportDestinationSnapshot?)? = nil,
-        incrementalScheduledExport: IncrementalScheduledExportRuntime? = nil
+        incrementalScheduledExport: IncrementalScheduledExportRuntime? = nil,
+        clinicBoundSend: (@MainActor (UUID?, String?) -> Bool)? = nil,
+        beginBackgroundTime: BackgroundTime? = nil
     ) {
+        self.beginBackgroundTime = beginBackgroundTime ?? Self.systemBackgroundTime
+        self.clinicBoundSend = clinicBoundSend ?? { ClinicManagedProfile.isClinicBound(profileID: $0, endpoint: $1) }
         self.incrementalScheduledExport = incrementalScheduledExport ?? (TestMode.isUnitTesting
             ? .unavailableForTests()
             : IncrementalScheduledExportRuntime())
@@ -549,9 +559,8 @@ class SchedulingManager: ObservableObject {
 
         // Set up callback to handle background delivery
         healthKitManager.onBackgroundDelivery = { [weak self] in
-            Task {
-                await self?.handleHealthKitBackgroundDelivery()
-            }
+            // HealthKitManager calls this on the main actor, before it tells iOS the delivery is done.
+            MainActor.assumeIsolated { self?.startHealthKitBackgroundDelivery() }
         }
 
         await healthKitManager.enableBackgroundDelivery()
@@ -566,6 +575,45 @@ class SchedulingManager: ObservableObject {
         healthKitManager.stopObserverQueries()
         await healthKitManager.disableBackgroundDelivery()
         logger.info("HealthKit background delivery disabled")
+    }
+
+    @MainActor private func startHealthKitBackgroundDelivery() {
+        let endBackgroundTime = beginBackgroundTime()
+        Task { @MainActor in
+            await handleHealthKitBackgroundDelivery()
+            endBackgroundTime()
+        }
+    }
+
+    /// Every scheduled run holds this, whichever wake-up started it, so iOS can't suspend the app
+    /// between two network requests. Running out of time doesn't cancel the run: a longer background
+    /// task may still cover it, and otherwise it resumes at the next wake-up with its reminder armed.
+    @MainActor private static func systemBackgroundTime() -> (@MainActor () -> Void) {
+        var identifier = UIBackgroundTaskIdentifier.invalid
+        let end: @MainActor () -> Void = {
+            guard identifier != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(identifier)
+            identifier = .invalid
+        }
+        identifier = UIApplication.shared.beginBackgroundTask(withName: "HealthMd-ScheduledExport") {
+            MainActor.assumeIsolated {
+                DiagnosticRecorder.shared.record(.backgroundExpired, fields: [.trigger: .text("background_task")])
+                end()
+            }
+        }
+        return end
+    }
+
+    /// Runs due profile occurrences for a wake-up that iOS is timing. When another wake-up is
+    /// already running one, waits for it instead of reporting "done", then retries it if it failed.
+    @MainActor private func runDueProfileOccurrencesToCompletion() async {
+        let wasInFlight = !inFlightProfileOccurrenceKeys.isEmpty
+        await runDueProfileOccurrences()
+        guard wasInFlight else { return }
+        while !inFlightProfileOccurrenceKeys.isEmpty, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        await runDueProfileOccurrences()
     }
 
     /// Handles background delivery notifications from HealthKit
@@ -837,6 +885,12 @@ class SchedulingManager: ObservableObject {
     ) async {
         guard await shouldAttemptPendingScheduledExport(request, trigger: trigger) else { return }
         guard shouldAttemptPendingScheduledExportTarget(request, trigger: trigger) else { return }
+        // Opening the app also resumes a run iOS suspended, and its connection is often gone. Wait
+        // for it to report, then start over with what is still pending: the reminder promised a retry.
+        if await waitForInFlightOccurrence(of: request) {
+            await runPendingExport(request, trigger: trigger)
+            return
+        }
         // Dedupe gate: profile requests use the per-profile occurrence key so
         // a retry never collides with another profile's run at the same fire
         // minute; legacy requests keep the shared fire-minute key.
@@ -846,6 +900,8 @@ class SchedulingManager: ObservableObject {
         defer { finishPendingExport(request) }
 
         guard isPendingExportRequestStillStored(request) else { return }
+        let endBackgroundTime = beginBackgroundTime()
+        defer { endBackgroundTime() }
 
         // Mark the request attempted before the run: if the process dies
         // mid-run, bulk fallback cancellation must still classify the stored
@@ -1157,6 +1213,18 @@ class SchedulingManager: ObservableObject {
             kind: request.scheduledKind,
             fireDate: fireDate
         )
+    }
+
+    /// Returns whether another run of this profile request was in progress, after it has finished.
+    @MainActor private func waitForInFlightOccurrence(of request: PendingExportRequest) async -> Bool {
+        guard let fireDate = request.scheduledFireDate, let profileID = request.profileID else { return false }
+        let key = profileOccurrenceKey(profileID: profileID, kind: request.scheduledKind, fireDate: fireDate)
+        guard inFlightProfileOccurrenceKeys.contains(key) else { return false }
+        while inFlightProfileOccurrenceKeys.contains(key) {
+            guard !Task.isCancelled else { return false }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return true
     }
 
     @MainActor private func finishOccurrenceExport(for request: PendingExportRequest) {
@@ -1797,7 +1865,8 @@ class SchedulingManager: ObservableObject {
                 originalCalendarTimeZoneIdentifier: originalCalendarTimeZoneIdentifier,
                 quotaJobID: quotaJobID, notificationOperationID: notificationOperationID,
                 resolvedAPIDestination: resolvedAPIDestination,
-                googleDriveDestinationSnapshot: googleDriveDestinationSnapshot)
+                googleDriveDestinationSnapshot: googleDriveDestinationSnapshot,
+                profileID: pending?.profileID)
         }
         if let (id, authority, binding) = coverageCheckpoint, let pending {
             do {
@@ -1824,7 +1893,8 @@ class SchedulingManager: ObservableObject {
         originalCalendarTimeZoneIdentifier: String?, quotaJobID: UUID?,
         notificationOperationID: UUID?,
         resolvedAPIDestination: APIExportDestinationSnapshot?,
-        googleDriveDestinationSnapshot: GoogleDriveDestinationSnapshot?
+        googleDriveDestinationSnapshot: GoogleDriveDestinationSnapshot?,
+        profileID: UUID? = nil
     ) async -> ExportOrchestrator.ExportResult {
         var diagnosticFields: [DiagnosticField: DiagnosticValue] = [.dayCount: .integer(Int64(dates.count))]
         if let quotaJobID { diagnosticFields[.operationId] = .text(quotaJobID.uuidString.lowercased()) }
@@ -1835,9 +1905,26 @@ class SchedulingManager: ObservableObject {
             return blockedResult
         }
 
-        let clinicAllowed = if let endpoint = resolvedAPIDestination?.endpointURL.absoluteString {
-            await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint)
-        } else { false }
+        // S1: a clinic-bound send (the managed profile, or any clinic endpoint) needs the clinic's
+        // grant, consent and sharing, whatever the person bought. Refused: no request at all, and
+        // the profile's schedule pauses. It never runs as a personal export.
+        let endpoint = resolvedAPIDestination?.endpointURL.absoluteString
+        let clinicBound = target == .apiEndpoint
+            && clinicBoundSend(profileID, endpoint)
+        let clinicAllowed: Bool
+        if clinicBound {
+            clinicAllowed = if let endpoint { await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint) }
+                else { false }
+            guard clinicAllowed else {
+                if let profileID { scheduledEntryStore.update(profileID: profileID) { $0.isEnabled = false } }
+                diagnosticFields[.reason] = .text("failure")
+                logger.notice("Scheduled clinic export refused — clinic access, consent or sharing missing")
+                return scheduledFailureResult(dates: dates, reason: .unknown,
+                    message: Self.clinicSendRefusedMessage, wasCancelled: true)
+            }
+        } else {
+            clinicAllowed = false
+        }
         let access: ScheduledExportAccessDecision = clinicAllowed
             ? .allowed : await scheduledExportQuotaAccess(quotaJobID)
         switch access {
@@ -1917,6 +2004,14 @@ class SchedulingManager: ObservableObject {
 
         diagnosticFields[.reason] = .text(result.didCompleteAllRequestedDates ? "success" : (result.successCount > 0 ? "partial" : "failure"))
         DiagnosticRecorder.shared.record(.exportResult, fields: diagnosticFields)
+        if clinicAllowed, let endpoint = resolvedAPIDestination?.endpointURL.absoluteString {
+            // Daily connection: "Last sent" and the fixed "Sent to" / "Couldn't reach" notices.
+            await ClinicSponsorshipManager.shared.recordClinicDelivery(
+                endpoint: endpoint, succeeded: result.successCount > 0,
+                foundNoData: result.successCount == 0 && !result.failedDateDetails.isEmpty
+                    && result.failedDateDetails.allSatisfy { $0.reason == .noHealthData },
+                notify: true)
+        }
         recordScheduledExportQuotaUseIfNeeded(for: result, jobID: quotaJobID)
         return result
     }
@@ -2907,7 +3002,7 @@ class SchedulingManager: ObservableObject {
         // does not starve profile occurrences (and vice versa), then fall
         // through to the legacy occurrence handling below.
         if hasEnabledProfileEntries {
-            await runDueProfileOccurrences()
+            await runDueProfileOccurrencesToCompletion()
         }
         guard schedule.isEnabled else { return }
         if schedule.frequency == .custom, kind == .completedDay, fireDate == nil {
@@ -2935,13 +3030,15 @@ class SchedulingManager: ObservableObject {
 
         guard beginScheduledOccurrenceExport(fireDate: resolvedFireDate) else { return }
         defer { finishScheduledOccurrenceExport(fireDate: resolvedFireDate) }
+        let endBackgroundTime = beginBackgroundTime()
+        defer { endBackgroundTime() }
 
         let pendingRequest = await preparePendingScheduledExport(fireDate: resolvedFireDate, kind: kind)
         guard pendingRequest != nil else { return }
         let range = pendingRequest.map(scheduledExportHistoryRange) ?? fallbackScheduledExportHistoryRange(kind: kind)
         let dates = pendingRequest?.dates ?? fallbackScheduledExportDates(kind: kind)
         let target = scheduledTarget(for: pendingRequest)
-        cancelPendingExportFallbackNotification(for: pendingRequest)
+        await armInterruptedRunReminder(for: pendingRequest)
         let result = await runScheduledExport(
             dates: dates,
             target: target,
@@ -3245,6 +3342,8 @@ class SchedulingManager: ObservableObject {
             }
         }
         guard !due.isEmpty else { return }
+        let endBackgroundTime = beginBackgroundTime()
+        defer { endBackgroundTime() }
 
         await withTaskGroup(of: Void.self) { group in
             for occurrence in due {
@@ -3315,13 +3414,15 @@ class SchedulingManager: ObservableObject {
 
         guard beginScheduledOccurrenceExport(fireDate: fireDate) else { return .skipped }
         defer { finishScheduledOccurrenceExport(fireDate: fireDate) }
+        let endBackgroundTime = beginBackgroundTime()
+        defer { endBackgroundTime() }
 
         let pendingRequest = await preparePendingScheduledExport(fireDate: fireDate, kind: kind)
         guard pendingRequest != nil else { return .skipped }
         let range = pendingRequest.map(scheduledExportHistoryRange) ?? fallbackScheduledExportHistoryRange(kind: kind)
         let dates = pendingRequest?.dates ?? fallbackScheduledExportDates(kind: kind)
         let target = scheduledTarget(for: pendingRequest)
-        cancelPendingExportFallbackNotification(for: pendingRequest)
+        await armInterruptedRunReminder(for: pendingRequest)
 
         // Schedule the next task without clearing the pending occurrence this
         // run is about to fulfill (preserved retries keep their fallbacks).
@@ -3649,11 +3750,11 @@ class SchedulingManager: ObservableObject {
             logger.error("Failed to prepare profile scheduled export: \(error.localizedDescription)")
             return
         }
-        cancelPendingExportFallbackNotification(for: preparedRequest)
         // Only a fresh occurrence is planned; a retry keeps its exact residual dates
         // and its staged incremental state.
         let isFreshOccurrence = preparedRequest.attemptedAt == nil
         markPendingExportRequestAttempted(preparedRequest)
+        await armInterruptedRunReminder(for: preparedRequest)
 
         var pendingRequest = preparedRequest
         var rollupDates = pendingRequest.originalRequestedDates
@@ -3685,6 +3786,10 @@ class SchedulingManager: ObservableObject {
         }
 
         let completion = await completePendingScheduledExport(pendingRequest, result: result)
+        // A failed run keeps its reminder: profile failures have no notification of their own.
+        if result.wasCancelled || isExportLimitResult(result) {
+            settleInterruptedRunReminder(for: pendingRequest, completion: completion)
+        }
         if completion == .clearedAfterSuccess, due.kind == .completedDay {
             // Anchors advance only after every planned day was written.
             if incrementalScheduledExport.commit(requestID: pendingRequest.id, profileID: profile.id) != nil {
@@ -3769,7 +3874,7 @@ class SchedulingManager: ObservableObject {
                     )
                 }
             }
-            await runDueProfileOccurrences()
+            await runDueProfileOccurrencesToCompletion()
         }
 
         let outcome = await runDueLegacyOccurrence { expirationHandler in
@@ -3962,6 +4067,33 @@ class SchedulingManager: ObservableObject {
         exportNotificationScheduler.cancelPendingExportNotification(id: request.id)
     }
 
+    /// Swaps the "tap to export" fallback for a reminder that appears if this run is cut off.
+    /// A profile that keeps failing is retried at every wake-up; only its first attempt arms a
+    /// reminder, and a copy already on the lock screen stays until a run succeeds.
+    @MainActor
+    private func armInterruptedRunReminder(for request: PendingExportRequest?) async {
+        guard let request else { return }
+        if let attemptedAt = request.attemptedAt, request.profileID != nil,
+           now().timeIntervalSince(attemptedAt) >= UserNotificationExportScheduler.interruptedRunDelay {
+            exportNotificationScheduler.cancelArmedPendingExportNotification(id: request.id)
+            return
+        }
+        exportNotificationScheduler.cancelPendingExportNotification(id: request.id)
+        // Best effort: iOS refuses reminders without notification permission.
+        try? await exportNotificationScheduler.scheduleInterruptedRunReminder(for: request)
+    }
+
+    /// Drops the reminder of a run that reported back. Completed, locked and partial runs already
+    /// removed or replaced it.
+    @MainActor
+    private func settleInterruptedRunReminder(
+        for request: PendingExportRequest?, completion: ScheduledExportCompletion?
+    ) {
+        guard let request, completion == nil || completion == .preservedFailure
+            || completion == .preservedWithoutAttempt else { return }
+        exportNotificationScheduler.cancelArmedPendingExportNotification(id: request.id)
+    }
+
     @MainActor
     private func completePendingScheduledExport(
         _ request: PendingExportRequest?,
@@ -4070,6 +4202,8 @@ class SchedulingManager: ObservableObject {
         scheduledFireDate: Date
     ) async {
         let completion = await completePendingScheduledExport(pendingRequest, result: result)
+        // This path posts its own failure notification below.
+        settleInterruptedRunReminder(for: pendingRequest, completion: completion)
         let targetLabel = scheduledTargetLabel(for: target)
         let hasActionablePendingNotification = completion == .preservedPartialSuccess
             || completion == .preservedDeviceLocked

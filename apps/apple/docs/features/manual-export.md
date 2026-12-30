@@ -24,6 +24,8 @@ New installs default to Summary. Choose Detailed Time-Series for selected timest
 7. Configure roll-ups, daily-note injection, individual entries, paths, write mode, and whether to write the data dictionary.
 8. Preview one day, then export.
 
+When an export to a folder on this iPhone finishes and Obsidian is installed, **Open in Obsidian** opens the vault it wrote to. It appears below **See in archive** and the folder button on the finished card, and below **Show in Files** when some days failed. If the chosen folder sits inside a vault that Obsidian stores itself (in iCloud Drive or on the iPhone), that vault opens; otherwise the folder's own name is used. Google Drive, API, Agent Data gateway and Mac exports don't show it.
+
 ## Output roles
 
 - Detailed Time-Series adds compatible timestamped arrays/rows/tables to JSON, CSV, and Markdown where supported.
@@ -41,7 +43,7 @@ MyVault/Health/2026-07-15.json
 MyVault/Health/2026-07-15.csv
 ```
 
-API target POSTs equivalent public v8 JSON records instead of writing daily files. For file destinations, **Write Data Dictionary** defaults on; turn it off to omit `_healthmd_data_dictionary.json` without suppressing selected Markdown or other aggregate formats.
+API target POSTs equivalent public v13 JSON records instead of writing daily files. For file destinations, **Write Data Dictionary** defaults on; turn it off to omit `_healthmd_data_dictionary.json` without suppressing selected Markdown or other aggregate formats.
 
 ## Capture outcomes
 
@@ -91,7 +93,7 @@ Lossless capture can include routes, waveforms, exact binary values, and attachm
 
 - Lock your configuration when you're happy with it: **Settings → Prevent Accidental Changes → Lock Configuration Changes** blocks edits to your saved export configuration on this device while leaving manual exports and syncs available (`ConfigurationProtection`).
 
-- Preview after schema v8 migration and before backfills.
+- Preview after schema v13 migration and before backfills.
 - Use JSON when source completeness matters.
 - Check `raw_capture_status` for every date.
 - Keep v5 files as historical; re-export rather than relabel.
@@ -100,5 +102,5 @@ Lossless capture can include routes, waveforms, exact binary values, and attachm
 
 - `ExportOrchestrator.exportDates(...)` processes the inclusive range.
 - `HealthKitManager.fetchHealthData(for:detailPolicy:metricSelection:)` independently controls compatible time-series queries and canonical archive capture.
-- Local export uses `VaultManager`; Connected Mac uses bounded `ConnectedTransfer`; API uses its independently versioned envelope containing schema-v8 daily records.
+- Local export uses `VaultManager`; Connected Mac uses bounded `ConnectedTransfer`; API uses its independently versioned envelope containing schema-v13 daily records.
 - `ExportResult` tracks file success/failure separately from source capture diagnostics.

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-expected_repo_slug=CodyBontecou/health-md
+expected_repo_slug=isolated-tech/health-md
 repo_slug=$(git config --get remote.origin.url 2>/dev/null | sed -E 's#^git@github.com:##; s#^https://github.com/##; s#\.git$##')
 [[ "$repo_slug" == "$expected_repo_slug" ]] \
   || { echo "GitHub repository identity mismatch: expected $expected_repo_slug" >&2; exit 65; }

@@ -1,0 +1,122 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-daily-day-to-day: living with a clinic connection.
+# - Turning sharing off shows the warning banner; turning it back on asks for consent again.
+# - The patient changes what is sent at any time; the clinic hears which types are on and off.
+# - Everything off: the screens say that nothing is sent. "Only what was asked" brings it back.
+# - Sends that find none of the chosen data show "isn't getting your data" with Allow access.
+# - Without a personal purchase, the Settings plan card shows the patient's own Free plan: a
+#   sponsorship pays only for sending to the clinic (owner decision 2026-12-27).
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
+# licensing only (fictional "Example Clinic"); healthmd-qa://clinic seeds states through the real
+# join path and switches the personal plan.
+# The emulator keyboard's one-time "Try out your stylus" page must have been closed before.
+# Side effects: ends connected; the personal plan is unlocked again.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - echo: Seed a connection with the editable policy
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=editable" }
+  - await: { visible: { text: 'seeded: editable' }, timeout: 20000 }
+  - assert: { visible: { text: 'status: active=true sharing=true pending=false policy=1 profile=true ended=false' } }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+
+  - echo: Open Clinic access from Settings
+  - tap: { text: Settings }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { id: clinic.sharing, checked: true } }
+  - assert: { hidden: { text: Cost to you } }
+  - assert: { hidden: { id: clinic.banner } }
+
+  - echo: Turn sharing off. Expect the sharing-off banner
+  - tap: { id: clinic.sharing }
+  - await: { visible: { id: clinic.banner }, timeout: 10000 }
+  - assert: { visible: { text: 'Sharing is off. Example Clinic gets nothing until you turn it back on.' } }
+  - assert: { visible: { id: clinic.sharing, checked: false } }
+
+  - echo: Turn it on again. Expect a consent dialog; agreeing clears the banner
+  - tap: { id: clinic.sharing }
+  - await: { visible: { text: { equals: Agree } }, timeout: 10000 }
+  - assert: { visible: { text: '5 types: Sleep, Activity, Heart, Workouts' } }
+  - tap: { text: { equals: Agree } }
+  - await: { hidden: { id: clinic.banner }, timeout: 10000 }
+  - assert: { visible: { id: clinic.sharing, checked: true } }
+
+  - echo: Change what is sent. Turn Workouts off; it leaves What is sent and the clinic hears it
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.choices }, timeout: 10000 }
+  - type: { into: { id: clinic.types.search }, text: workout, submit: false }
+  - await: { visible: { id: clinic.type.workouts, checked: true }, timeout: 10000 }
+  - assert: { visible: { text: Asked for } }
+  - tap: { id: clinic.type.workouts }
+  - await: { visible: { id: clinic.type.workouts, checked: false }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { text: '4 types: Sleep, Activity, Heart' } }
+  # The choice is reported about 2 s after the last change.
+  - wait: 3000
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=network&mode=online" }
+  - await: { visible: { text: 'types=4 asked=0 reported=revision 1, 4 on, 1 off, 07:00' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+
+  - echo: Turn everything off. Expect nothing is sent, said on both pages; Only what was asked brings it back
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.choices }, timeout: 10000 }
+  - tool: gesture-swipe
+    args: { fromX: 0.9, fromY: 0.444, toX: 0.2, toY: 0.444, durationMs: 400 } # chips row: a horizontal scroll has no id
+  - tap: { id: clinic.types.none }
+  - await: { visible: { text: 'Nothing is on, so nothing is sent to Example Clinic.' }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { text: 'Nothing is on, so nothing is sent to Example Clinic.' } }
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.choices }, timeout: 10000 }
+  - tap: { id: clinic.types.onlyAsked }
+  - await: { visible: { text: 5 types on }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { hidden: { text: Nothing is on } }
+
+  - echo: Without a personal purchase Settings shows the patient's own Free plan, not the clinic
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=purchase&unlocked=false" }
+  - await: { visible: { text: 'purchase: false' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - tap: { text: Back }
+  - scroll-to: { target: { text: 'Free plan · restore or manage' }, direction: up }
+  - assert: { visible: { text: 'Free plan · restore or manage' } }
+  - assert: { hidden: { text: 'Access from Example Clinic' } }
+  - echo: The API endpoint page is locked while the clinic pays ("Managed by Example Clinic")
+  - scroll-to: { target: { text: { equals: API endpoint } } }
+  - tap: { text: { equals: API endpoint } }
+  - await: { visible: { text: Managed by Example Clinic }, timeout: 10000 }
+  - assert: { visible: { text: 'https://intake.clinic.example/healthmd' } }
+  - tap: { text: Back }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=purchase&unlocked=true" }
+  - await: { visible: { text: 'purchase: true' }, timeout: 15000 }
+  - tap: { text: Done }
+
+  - echo: A daily send found none of the chosen data. Expect Example Clinic isn't getting your data, with Allow access
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=nodata" }
+  - await: { visible: { text: 'nodata: true' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.noData }, timeout: 10000 }
+  - assert: { visible: { text: "Example Clinic isn't getting your data." } }
+  - assert: { visible: { id: clinic.noData.allow } }

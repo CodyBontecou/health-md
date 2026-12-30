@@ -123,8 +123,9 @@ final class AppleV12DetailExpansionTests: XCTestCase {
         let config = FormatCustomization()
         // Captured samples without the profile marker (an unsanitized or v8 path) render the
         // apple-v8 projection byte-for-byte.
-        let v8 = ExportFixtures.appleV12DetailDay.withoutDetailExpansion()
+        let v8 = ExportFixtures.appleV12DetailDay.appleV8Projection()
         var unmarked = ExportFixtures.appleV12DetailDay
+        unmarked.usesAppleV8Projection = true
         unmarked.compatibilityDetailProfile = nil
         XCTAssertEqual(try unmarked.toJSONThrowing(customization: config), try v8.toJSONThrowing(customization: config))
         XCTAssertEqual(unmarked.toCSV(customization: config), v8.toCSV(customization: config))
@@ -244,7 +245,7 @@ final class AppleV12DetailExpansionTests: XCTestCase {
         XCTAssertTrue(stageRows[1].hasSuffix(",Withings"), stageRows[1])
         // Apart from the identity rows, the Source header and the stage Source cells, every
         // apple-v8 row is unchanged and precedes the samples.
-        let v8Lines = day.withoutDetailExpansion().toCSV(customization: config).components(separatedBy: "\n")
+        let v8Lines = day.appleV8Projection().toCSV(customization: config).components(separatedBy: "\n")
         let firstDetail = try XCTUnwrap(lines.firstIndex { $0.contains("Detail Sample,") })
         var successorPrefix = Array(lines[..<firstDetail])
         successorPrefix.removeAll { $0 == "\(date),Metadata,schema_profile,apple-v12,," }
@@ -473,9 +474,10 @@ final class AppleV12DetailExpansionTests: XCTestCase {
     }
 
     func testStrictReceiversAcceptAppleV12AndStillRejectUnknownIdentities() throws {
-        XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 8, schemaProfile: nil))
+        XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 13, schemaProfile: nil))
+        XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 8, schemaProfile: nil), "older apps still send v8")
         XCTAssertTrue(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: 12, schemaProfile: "apple-v12"))
-        for (version, profile) in [(12, nil), (8, "apple-v12"), (11, "apple-v11"), (13, "apple-v12"), (9, nil)] as [(Int, String?)] {
+        for (version, profile) in [(12, nil), (8, "apple-v12"), (11, "apple-v11"), (13, "apple-v12"), (13, "apple-v13"), (9, nil), (14, nil)] as [(Int, String?)] {
             XCTAssertFalse(AppleDetailExpansionSchema.isAcceptedNightBeginsDailyIdentity(schemaVersion: version, schemaProfile: profile))
         }
 
@@ -486,6 +488,12 @@ final class AppleV12DetailExpansionTests: XCTestCase {
         try Data(ExportFixtures.appleV12DetailDay.toJSONThrowing(customization: FormatCustomization()).utf8).write(to: v12URL)
         let compact = try CanonicalDailyJSONStream.compactValidated(sourceURL: v12URL, expectsLosslessArchive: false)
         compact.remove()
+
+        for (name, day) in [("current", ExportFixtures.fullDay), ("v8", ExportFixtures.fullDay.appleV8Projection())] {
+            let url = directory.appendingPathComponent("\(name).json")
+            try Data(day.toJSONThrowing(customization: FormatCustomization()).utf8).write(to: url)
+            try CanonicalDailyJSONStream.compactValidated(sourceURL: url, expectsLosslessArchive: false).remove()
+        }
 
         let unknownURL = directory.appendingPathComponent("v13.json")
         try Data(#"{"schema":"healthmd.health_data","schema_version":13,"schema_profile":"apple-v12"}"#.utf8).write(to: unknownURL)
@@ -514,13 +522,13 @@ final class AppleV12DetailExpansionTests: XCTestCase {
         let record = try XCTUnwrap((object["records"] as? [[String: Any]])?.first)
         XCTAssertEqual(record["schema_version"] as? Int, 12)
 
-        let v8Payload = try APIExportClient.makePayload(
+        let currentPayload = try APIExportClient.makePayload(
             records: [ExportFixtures.fullDay], failedDateDetails: [], settings: settings,
             dateRangeStart: day, dateRangeEnd: day, exportedAt: day, connectedAppsEnabled: false
         )
-        let v8 = try XCTUnwrap(JSONSerialization.jsonObject(with: v8Payload) as? [String: Any])
-        XCTAssertEqual(v8["daily_record_schema_version"] as? Int, 8)
-        XCTAssertNil(v8["daily_record_schema_profile"])
+        let current = try XCTUnwrap(JSONSerialization.jsonObject(with: currentPayload) as? [String: Any])
+        XCTAssertEqual(current["daily_record_schema_version"] as? Int, 13)
+        XCTAssertNil(current["daily_record_schema_profile"])
 
         XCTAssertThrowsError(try APIExportClient.makePayload(
             records: [ExportFixtures.appleV12DetailDay, ExportFixtures.fullDay], failedDateDetails: [],

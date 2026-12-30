@@ -12,7 +12,7 @@ The one public part is the fictional sales demo in `demo/`, hosted as static fil
 
 Practice v1 exchanges immutable documents. It does not provide monitoring, alerts, diagnosis, recommendations, messaging, emergency response, a clinician-response SLA, inferred acknowledgment/review, or measurement-value editing. Keep `opened`, explicit `acknowledged`, and explicit `reviewed` distinct.
 
-Do not add third-party analytics, session replay, remote fonts, public object URLs, remote clinical assets, unrestricted HTML/Markdown, PHI in URLs, wildcard CORS, or cacheable clinical responses. Client API calls are relative and same-origin. Resource selection must not add IDs to paths or query strings.
+Do not add third-party analytics, session replay, remote fonts, public object URLs, remote clinical assets, unrestricted HTML/Markdown, PHI in URLs, wildcard CORS, or cacheable clinical responses. Client API calls are relative and same-origin. Resource selection must not add IDs to paths or query strings. The sales demo in `demo/` is the one exception: its addresses name made-up patients (owner decision, 2026-12-28). Never carry that into the portal.
 
 The referenced product protocol `1.0-draft.4` and common instructions `practice-bp-common/1.0-draft.1` are unapproved drafts. Do not present them or any practice-specific clinical value as accepted.
 

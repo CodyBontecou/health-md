@@ -76,6 +76,11 @@ enum ExportIntentRunner {
         var clinicExportAccess: (String) async -> Bool = { endpoint in
             await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint)
         }
+        /// S1: the managed clinic profile or any clinic endpoint. Such a run needs the clinic's
+        /// grant, consent and sharing and never falls back to the person's own access.
+        var isClinicBound: (UUID?, String?) -> Bool = { profileID, endpoint in
+            ClinicManagedProfile.isClinicBound(profileID: profileID, endpoint: endpoint)
+        }
         var hasVaultAccess: () -> Bool
         var requiresVaultReselection: () -> Bool
         var refreshVaultAccess: () -> Void
@@ -344,9 +349,15 @@ enum ExportIntentRunner {
 
         await dependencies.refreshPurchaseStatus()
 
-        let clinicAllowed = if let endpoint = apiDestination?.endpointURL.absoluteString {
+        let endpoint = apiDestination?.endpointURL.absoluteString
+        let clinicBound = dependencies.isClinicBound(runProfile?.id, endpoint)
+        let clinicAllowed = if clinicBound, let endpoint {
             await dependencies.clinicExportAccess(endpoint)
         } else { false }
+        if clinicBound, !clinicAllowed {
+            // Refused before any request; never a personal export (S1).
+            return .failure(reason: String(localized: "Clinic sharing is off, so nothing was sent."))
+        }
         let access: ScheduledExportAccessDecision = clinicAllowed ? .allowed : dependencies.exportAccess()
         switch access {
         case .allowed:

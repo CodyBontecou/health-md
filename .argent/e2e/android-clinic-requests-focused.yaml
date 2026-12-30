@@ -1,0 +1,85 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-requests-focused: someone new to Health.md joins from a clinic link and sees only the
+# clinic (same app). Private types the clinic asks for start off, types this phone lacks are counted,
+# "Agree" needs at least one type. "Use Health.md for myself" opens the normal setup, once; the clinic
+# stays connected and the used link does not open again.
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
+# licensing only (fictional "Example Clinic"). healthmd-qa://clinic?op=setup puts the QA app before or
+# after Health.md's own setup and restarts its screens.
+# The emulator keyboard's one-time "Try out your stylus" page must have been closed before.
+# Side effects: the shutdown steps return the QA app to its onboarded, purchased state with no clinic.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { idle: true }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=setup&done=false" }
+  - await: { visible: { text: Get started }, timeout: 20000 }
+
+  - echo: A clinic link before any setup. Expect the review, not the setup
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eprivate_00000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - assert: { visible: { text: "1 type it asked for isn't available on this phone." } }
+  - assert: { visible: { id: clinic.type.menstrual_flow, checked: false } }
+  - assert: { visible: { id: clinic.type.mindful_minutes, checked: false } }
+
+  - echo: Not now goes to the normal setup and does not come back
+  - scroll-to: { target: { id: clinic.notNow } }
+  - tap: { id: clinic.notNow }
+  - await: { visible: { text: Get started }, timeout: 10000 }
+
+  - echo: Open it again. Turn everything off - Agree is disabled. Turn one private type on
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=e2eprivate_00000000000000000000000000000" }
+  - await: { visible: { id: clinic.join.review }, timeout: 15000 }
+  - tap: { id: clinic.review.choose }
+  - await: { visible: { id: clinic.join.choose }, timeout: 10000 }
+  - type: { into: { id: clinic.types.search }, text: Steps, submit: false }
+  - await: { visible: { id: clinic.type.steps, checked: true }, timeout: 10000 }
+  - tap: { id: clinic.type.steps }
+  - await: { visible: { text: 0 types on }, timeout: 5000 }
+  - tap: { text: Back }
+  - await: { visible: { text: Nothing is on }, timeout: 10000 }
+  - scroll-to: { target: { id: clinic.primary } }
+  - assert: { visible: { id: clinic.primary, disabled: true } }
+  - scroll-to: { target: { id: clinic.type.mindful_minutes }, direction: up }
+  - tap: { id: clinic.type.mindful_minutes }
+  - await: { visible: { id: clinic.type.mindful_minutes, checked: true }, timeout: 5000 }
+  - scroll-to: { target: { id: clinic.primary } }
+  - await: { idle: true }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.permission }, timeout: 15000 }
+  - assert: { visible: { id: clinic.permission.mindfulness } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { id: clinic.primary }
+
+  - echo: Expect only the clinic - no tabs, no exports, a way to use Health.md for yourself
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { hidden: { text: Automations } }
+  - assert: { visible: { text: '1 type: Mindfulness' } }
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.choices }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - scroll-to: { target: { id: clinic.focused.leave } }
+
+  - echo: Use Health.md for myself. Expect the normal setup; the clinic stays, the link stays closed
+  - tap: { id: clinic.focused.leave }
+  - await: { visible: { text: Get started }, timeout: 10000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=network&mode=online" }
+  - await: { visible: { text: 'active=true sharing=true pending=false policy=1 profile=true ended=false types=1' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Get started }, timeout: 10000 }
+shutdown:
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=setup&done=true" }
+  - await: { visible: { text: Settings }, timeout: 20000 }

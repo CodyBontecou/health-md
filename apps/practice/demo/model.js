@@ -1,4 +1,5 @@
-// The sales demo's made-up clinic. Pure state, no DOM, no network, no storage: a refresh starts over.
+// The sales demo's made-up clinic. Pure state, no DOM, no network, no storage. What someone did can be written down as a
+// list of steps and played back, which is how a refreshed page picks up where it was.
 // It covers every type Health.md can export (owner decision, 2026-12-27), which goes beyond the blood pressure pilot in
 // docs/product/practice/v1-pilot-protocol.md. The rest of that protocol still holds: every entry is kept, there are no
 // thresholds or alerts, and opened / acknowledged / reviewed stay separate facts. How a request and the patient's
@@ -149,7 +150,7 @@ export function coverage(request, readings) {
 
 export function createDemo(now = new Date()) {
   const today = startOfDay(now);
-  const state = { now: new Date(now), patients: [], requests: [], reports: [], activity: [], sequence: 0 };
+  const state = { now: new Date(now), patients: [], requests: [], reports: [], activity: [], sequence: 0, started: new Date(now), steps: [] };
   const patient = (id, name, born, ref, phone) => state.patients.push({ id, name, born, ref, phone });
   patient("avery", "Avery Testa", "March 14, 1961", "EX-10412", "iPhone");
   patient("morgan", "Morgan Sample", "September 2, 1974", "EX-10388", "Android");
@@ -160,9 +161,9 @@ export function createDemo(now = new Date()) {
 
   const past = ({ patientId, types, declined = [], endedDaysAgo, days, times, reason, note = "", values, received, opened, acknowledged, reviewed }) => {
     const start = addDays(today, -endedDaysAgo - days + 1);
-    const request = { id: `r${state.sequence += 1}`, patientId, types: inOrder(types), declined, unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note, status: "sent", sentAt: at(addDays(start, -1), 10, 20) };
+    const request = { id: nextId(state, patientId), patientId, types: inOrder(types), declined, unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note, status: "sent", sentAt: at(addDays(start, -1), 10, 20) };
     const moment = pair => (pair ? at(addDays(today, -pair[0]), pair[1], pair[2]) : null);
-    const report = { id: `p${state.sequence += 1}`, requestId: request.id, patientId, receivedAt: moment(received), openedAt: moment(opened), acknowledgedAt: moment(acknowledged), reviewedAt: moment(reviewed), data: collect(request, values) };
+    state.sequence += 1; const report = { id: request.id, requestId: request.id, patientId, receivedAt: moment(received), openedAt: moment(opened), acknowledgedAt: moment(acknowledged), reviewedAt: moment(reviewed), data: collect(request, values) };
     state.requests.push(request); state.reports.push(report);
     record(state, request.sentAt, YOU, "asked for health data", patientId);
     record(state, report.receivedAt, person(state, patientId).name, "sent a report", patientId);
@@ -179,12 +180,12 @@ export function createDemo(now = new Date()) {
     values: { seed: 37 }, received: [3, 8, 31], opened: [3, 9, 12] });
   past({ patientId: "rowan", types: ["blood_glucose", "weight", "dietary_energy", "dietary_carbs", "insulin_delivery"], endedDaysAgo: 8, days: 7, times: "morning_evening", reason: "medication_follow_up",
     values: { seed: 41, levels: { blood_glucose: 141, weight: 163.6 } }, received: [8, 20, 40], opened: [7, 9, 5], acknowledged: [7, 9, 6], reviewed: [7, 9, 18] });
-  past({ patientId: "rowan", types: ["blood_pressure"], endedDaysAgo: 43, days: 7, times: "morning_evening", reason: "pre_visit",
-    values: { seed: 43, pressure: { systolic: 146, diastolic: 90, pulse: 74, missing: ["6:Evening"] } }, received: [43, 20, 11], opened: [42, 11, 30], acknowledged: [42, 11, 31], reviewed: [42, 11, 44] });
+  past({ patientId: "rowan", types: ["blood_pressure", "resting_heart_rate", "weight"], endedDaysAgo: 43, days: 7, times: "morning_evening", reason: "pre_visit",
+    values: { seed: 43, pressure: { systolic: 146, diastolic: 90, pulse: 74, missing: ["6:Evening"] }, levels: { weight: 166.2 } }, received: [43, 20, 11], opened: [42, 11, 30], acknowledged: [42, 11, 31], reviewed: [42, 11, 44] });
 
   const open = (patientId, types, startedDaysAgo, days, times, reason, status) => {
     const start = addDays(today, -startedDaysAgo);
-    const request = { id: `r${state.sequence += 1}`, patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note: "", status, sentAt: at(addDays(today, -startedDaysAgo - (status === "invited" ? 0 : 1)), 8, 5) };
+    const request = { id: nextId(state, patientId), patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start, days, times, reason, note: "", status, sentAt: at(addDays(today, -startedDaysAgo - (status === "invited" ? 0 : 1)), 8, 5) };
     if (request.sentAt > now) request.sentAt = new Date(now);
     state.requests.push(request);
     record(state, request.sentAt, YOU, "asked for health data", patientId);
@@ -194,6 +195,9 @@ export function createDemo(now = new Date()) {
   open("noor", ["workouts", "heart_rate_avg", "blood_pressure"], 0, 7, "evening", "pre_visit", "invited");
   return state;
 }
+
+/** "morgan-1": the patient and which of their requests it is, so an address reads well and stays the same. A report goes by its request's id. */
+function nextId(state, patientId) { state.sequence += 1; return `${patientId}-${state.requests.filter(item => item.patientId === patientId).length + 1}`; }
 
 export const person = (state, id) => state.patients.find(item => item.id === id);
 export const requestOf = (state, id) => state.requests.find(item => item.id === id);
@@ -258,7 +262,7 @@ export function connectNewcomer(state) {
   record(state, new Date(state.now), NEWCOMER.name, "connected to the clinic", NEWCOMER.id);
 }
 export function sendRequest(state, { patientId, types, days, times, reason, note }) {
-  const request = { id: `r${state.sequence += 1}`, patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start: startOfDay(state.now), days, times, reason, note: note.trim(), status: "invited", sentAt: new Date(state.now) };
+  const request = { id: nextId(state, patientId), patientId, types: inOrder(types), declined: [], unavailable: unavailableOn(person(state, patientId).phone, types), start: startOfDay(state.now), days, times, reason, note: note.trim(), status: "invited", sentAt: new Date(state.now) };
   state.requests.push(request);
   record(state, request.sentAt, YOU, "asked for health data", patientId);
   return request;
@@ -289,10 +293,24 @@ export function sendReport(state, id) {
   const request = requestOf(state, id);
   if (request.status !== "collecting" || !request.data) return null;
   request.status = "sent";
-  const report = { id: `p${state.sequence += 1}`, requestId: id, patientId: request.patientId, receivedAt: new Date(state.now), openedAt: null, acknowledgedAt: null, reviewedAt: null, data: request.data };
+  state.sequence += 1; const report = { id, requestId: id, patientId: request.patientId, receivedAt: new Date(state.now), openedAt: null, acknowledgedAt: null, reviewedAt: null, data: request.data };
   state.reports.push(report);
   record(state, report.receivedAt, person(state, request.patientId).name, "sent a report", request.patientId);
   return report;
+}
+
+const STEPS = { openReport, acknowledgeReport, undoAcknowledge, reviewReport, undoReview, connectNewcomer, sendRequest, chooseType, answerRequest, skipToEnd, sendReport };
+/** Does one thing and remembers it, for `written` below. */
+export function take(state, name, ...details) { state.steps.push([name, ...details]); return STEPS[name](state, ...details); }
+/** What it takes to get back here: when the demo began and each step since. A note someone typed is left out on purpose. */
+export const written = state => ({
+  started: state.started.toISOString(),
+  steps: state.steps.map(([name, ...details]) => (name === "sendRequest" ? [name, { ...details[0], note: noteFor(details[0].types), ownNote: undefined }] : [name, ...details])),
+});
+/** The demo as it was, or a new one when there's nothing to go back to or it no longer fits. */
+export function playBack(saved) {
+  if (!saved?.started || !Array.isArray(saved.steps)) return createDemo();
+  try { const state = createDemo(new Date(saved.started)); for (const [name, ...details] of saved.steps) take(state, name, ...details); return state; } catch { return createDemo(); }
 }
 
 /** A week of made-up entries for every type on either phone, for the example spreadsheet. A rare type gets one entry, and one without made-up values says "Example entry". */
@@ -301,16 +319,42 @@ export function everyType(now = new Date()) {
   return { data: Object.fromEntries(TYPES.map(type => { const week = { start, days, times: "morning_evening", seed: 53 }; let entries = makeEntries(type, week); if (!entries.length) entries = makeEntries({ ...type, chance: 1 }, week).slice(0, 1); return [type.id, entries.length ? entries : [{ at: addDays(start, days - 1), timed: false, text: "Example entry" }]]; })) };
 }
 
+/** The columns one type takes. Blood pressure has three, because each reading is two numbers and sometimes a pulse. */
+const columnsOf = type => (type.form === "pressure"
+  ? [["systolic", "Blood pressure, systolic", "mmHg"], ["diastolic", "Blood pressure, diastolic", "mmHg"], ["pulse", "Pulse", "bpm"]].map(([field, name, unit]) => ({ key: `${type.id}.${field}`, type, name, unit, read: entry => entry[field] }))
+  : [{ key: type.id, type, name: type.name, unit: type.unit, read: entry => entry.text ?? entry.value }]);
+/**
+ * A report as a table: a column for every type and a row for every moment, the same on screen and in the spreadsheet.
+ * Values for a whole day share that day's first row. Two values of one type at the same moment get a row each.
+ */
+export function toTable(report, ids = typesWithData(report.data)) {
+  const types = inOrder(ids).filter(id => report.data[id]?.length).map(typeOf);
+  const columns = types.flatMap(columnsOf); const moments = new Map();
+  for (const type of types) {
+    const [first, ...others] = columns.filter(column => column.type === type);
+    for (const entry of report.data[type.id]) {
+      const when = entry.timed ? Math.floor(entry.at / MINUTE) * MINUTE : startOfDay(entry.at).getTime(); const key = `${when}:${entry.timed}`;
+      if (!moments.has(key)) moments.set(key, []);
+      const rows = moments.get(key); let row = rows.find(item => !(first.key in item.values));
+      if (!row) rows.push(row = { at: new Date(when), timed: entry.timed, values: {}, notes: [] });
+      for (const column of [first, ...others]) row.values[column.key] = column.read(entry) ?? null;
+      if (entry.manual) row.notes.push(`${type.name} typed in by hand`);
+    }
+  }
+  const rows = [...moments.values()].flat().sort((a, b) => startOfDay(a.at) - startOfDay(b.at) || a.timed - b.timed || a.at - b.at);
+  return { columns, rows };
+}
+/** The same rows by another column. Rows without a value there always come last, and equal ones stay in order of time. */
+export function sortRows(rows, key, down = false) {
+  const turn = down ? -1 : 1;
+  if (key === "when") return down ? [...rows].reverse() : rows;
+  const none = row => row.values[key] === undefined || row.values[key] === null;
+  return [...rows].sort((a, b) => none(a) - none(b) || (none(a) ? 0 : turn * (typeof a.values[key] === "number" ? a.values[key] - b.values[key] : String(a.values[key]).localeCompare(String(b.values[key])))));
+}
+
+const columnTitle = column => (column.unit ? `${column.name} (${column.unit})` : column.name);
 const cell = value => (/[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : String(value));
-/** One line per value, day by day, so every type shows up from the first day. Blood pressure takes two lines, and a third when it has a pulse. */
-export function toCsv(report) {
-  const entries = TYPES.flatMap(type => (report.data[type.id] ?? []).map(entry => ({ type, entry })));
-  entries.sort((a, b) => startOfDay(a.entry.at) - startOfDay(b.entry.at)); // keeps the type order within a day
-  const rows = entries.flatMap(({ type, entry }) => {
-    const when = [`${entry.at.getFullYear()}-${pad(entry.at.getMonth() + 1)}-${pad(entry.at.getDate())}`, entry.timed ? `${pad(entry.at.getHours())}:${pad(entry.at.getMinutes())}` : ""];
-    const note = entry.manual ? "typed in by hand" : "";
-    if (type.form !== "pressure") return [[...when, type.name, entry.text ?? entry.value, entry.text === undefined ? type.unit : "", note]];
-    return [["Blood pressure (systolic)", entry.systolic, "mmHg"], ["Blood pressure (diastolic)", entry.diastolic, "mmHg"], ...(entry.pulse === null ? [] : [["Pulse", entry.pulse, "bpm"]])].map(row => [...when, ...row, note]);
-  });
-  return [["date", "time", "type", "value", "unit", "note"], ...rows].map(row => row.map(cell).join(",")).join("\r\n") + "\r\n";
+export function toCsv({ columns, rows }) {
+  const lines = rows.map(({ at: when, timed, values, notes }) => [`${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`, timed ? `${pad(when.getHours())}:${pad(when.getMinutes())}` : "", ...columns.map(column => values[column.key] ?? ""), notes.join("; ")]);
+  return [["Date", "Time", ...columns.map(columnTitle), "Note"], ...lines].map(row => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }

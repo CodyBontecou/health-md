@@ -2,9 +2,9 @@
   "artifact_set" : "healthmd.generated_rollup_reference_docs",
   "artifacts" : [
     {
-      "bytes" : 104834,
+      "bytes" : 104835,
       "path" : "aggregation-behavior.md",
-      "sha256" : "22306a21388e4c6f75dc34128f817788bb96d9a6707e08e30b5f38e4e05c4e92"
+      "sha256" : "04b31cebe83869019ac3c952f9c9dc88181ad2a9a7642f762c1b7d278fb6657f"
     },
     {
       "bytes" : 11629,

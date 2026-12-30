@@ -92,7 +92,7 @@ private const val BACKGROUND_TIMING_URL = "https://healthmd.app/docs/android/#ba
 /**
  * An automation's schedule (iOS `GlassScheduleSheet`): a pushed page that saves as it
  * changes, with the same fields and save path as the profile schedule editor, plus the
- * pending-recovery discard. "Include today" is not offered: Android has it planned.
+ * pending-recovery discard.
  */
 @Composable
 fun ProfileSchedulePage(
@@ -306,6 +306,15 @@ private fun WhenRows(
                     onValue = { onChange(ProfileScheduleForm.withLookback(draft, it)) },
                 )
             }
+        }
+        add { shape ->
+            SettingsToggleRow(
+                shape = shape,
+                title = stringResource(R.string.schedule_include_today),
+                subtitle = stringResource(R.string.schedule_include_today_sub),
+                checked = draft.includeToday,
+                onCheckedChange = { onChange(draft.withIncludeToday(it)) },
+            )
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

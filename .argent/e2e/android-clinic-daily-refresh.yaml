@@ -1,0 +1,130 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-daily-refresh: clinic refresh requests (design screens sync_sending, sync_sent,
+# sync_failed and the Android background send).
+# - One switch, "Allow refresh requests" (off until the patient turns it on), registers the
+#   doorbell (synthetic push/wake service in the e2e build).
+# - With a clinic policy (revision 2), a ring sends yesterday and today in the background through
+#   WorkManager after re-checking the grant and consent, then posts "Sent to Example Clinic"; a
+#   failed send posts "Couldn't reach Example Clinic". No tap.
+# - A v1 clinic without a policy keeps tap-to-send: the ring posts a request notification; tapping
+#   it shows Sending, then Sent; a failed send shows Couldn't send yet with Try again.
+# The FCM message is simulated by healthmd-qa://clinic?op=ring (Argent cannot deliver FCM).
+# Sends are synthetic: they only record an export history entry, no health data leaves.
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e on an
+# Android 13+ emulator. The notification permission prompt is answered when it shows.
+# Side effects: connected to the v1 Example Clinic with refresh requests on; notification
+# permission granted to the QA app.
+steps:
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=editable" }
+  - await: { visible: { text: 'seeded: editable' }, timeout: 20000 }
+  - tap: { text: Done }
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tap: { text: Settings }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { id: clinic.refreshRequests, checked: false } }
+  - assert: { visible: { text: 'When Example Clinic asks, your latest data is sent in the background' } }
+  - assert: { hidden: { text: Refresh in the background } }
+
+  - echo: Allow refresh requests (answer the notification prompt). One switch, now on
+  - tap: { id: clinic.refreshRequests }
+  - when: { visible: { text: { equals: Allow } } }
+    steps:
+      - tap: { text: { equals: Allow } }
+  - await: { visible: { id: clinic.refreshRequests, checked: true }, timeout: 15000 }
+  - assert: { visible: { text: Not yet, within: { id: clinic.row.lastSent } } }
+
+  - echo: The clinic rings. Expect a background send and the "Sent to" notification, no tap
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=ring" }
+  - await: { visible: { text: 'ring: sent' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  # Coordinate swipe: the notification shade has no app element to target.
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.0, toX: 0.5, toY: 0.8, durationMs: 500 }
+  - await: { visible: { text: Sent to Example Clinic }, timeout: 20000 }
+  - assert: { visible: { text: Your latest data arrived. } }
+  - assert: { hidden: { text: Example Clinic is asking for your latest data } }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - await: { hidden: { text: Not yet, within: { id: clinic.row.lastSent } }, timeout: 10000 }
+
+  - echo: A background send that fails. Expect "Couldn't reach Example Clinic"
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=export&result=fail" }
+  - await: { visible: { text: 'export: fail' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=ring" }
+  - await: { visible: { text: 'ring: sent' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.0, toX: 0.5, toY: 0.8, durationMs: 500 }
+  - await: { visible: { text: "Couldn't reach Example Clinic" }, timeout: 20000 }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+
+  - echo: A v1 clinic without a policy keeps tap-to-send
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=v1" }
+  - await: { visible: { text: 'seeded: v1' }, timeout: 20000 }
+  - assert: { visible: { text: { matches: 'active=true .*policy=none' } } }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - assert: { visible: { text: 'Example Clinic asks; you tap to send' } }
+  - tap: { id: clinic.refreshRequests }
+  - when: { visible: { text: { equals: Allow } } }
+    steps:
+      - tap: { text: { equals: Allow } }
+  - await: { visible: { id: clinic.refreshRequests, checked: true }, timeout: 15000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=ring" }
+  - await: { visible: { text: 'ring: sent' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.0, toX: 0.5, toY: 0.8, durationMs: 500 }
+  - await: { visible: { text: Example Clinic is asking for your latest data }, timeout: 10000 }
+
+  - echo: Tap the notification. Expect Sending, then Sent
+  - tap: { text: Example Clinic is asking for your latest data }
+  - await: { visible: { id: clinic.sync.sending }, timeout: 10000 }
+  - assert: { visible: { text: Sending your latest data } }
+  - await: { visible: { id: clinic.sync.sent }, timeout: 15000 }
+  - assert: { visible: { text: Example Clinic has your latest data } }
+  - assert: { visible: { text: Yesterday and today } }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+
+  - echo: A tapped send that fails. Expect Couldn't send yet; Try again succeeds
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=export&result=fail" }
+  - await: { visible: { text: 'export: fail' }, timeout: 15000 }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=tap" }
+  - await: { visible: { id: clinic.sync.failed }, timeout: 15000 }
+  - assert: { visible: { text: "Couldn't send yet" } }
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=export&result=ok" }
+  - await: { visible: { text: 'export: ok' }, timeout: 15000 }
+  - tap: { text: Done }
+  - await: { visible: { id: clinic.sync.failed }, timeout: 10000 }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.sync.sent }, timeout: 15000 }
+  - tap: { id: clinic.primary }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }

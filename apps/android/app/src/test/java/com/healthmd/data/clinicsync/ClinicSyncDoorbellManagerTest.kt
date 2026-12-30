@@ -59,9 +59,10 @@ class ClinicSyncDoorbellManagerTest {
     private class Notifier(var allowed: Boolean = true) : ClinicSyncNotifier {
         val requests = mutableListOf<String>()
         val results = mutableListOf<ClinicSyncExportResult>()
+        val names = mutableListOf<String?>()
         override fun canPostNotifications() = allowed
-        override fun postRequest(wakeId: String) { requests += wakeId }
-        override fun postResult(result: ClinicSyncExportResult) { results += result }
+        override fun postRequest(wakeId: String, clinicName: String?) { requests += wakeId; names += clinicName }
+        override fun postResult(result: ClinicSyncExportResult, clinicName: String?) { results += result; names += clinicName }
     }
 
     private val storage = Storage()
@@ -70,17 +71,26 @@ class ClinicSyncDoorbellManagerTest {
     private val push = Push()
     private val notifier = Notifier()
     private val exports = mutableListOf<String>()
+    private val exportedProfiles = mutableListOf<String?>()
+    private val backgroundRuns = mutableListOf<String>()
+    private var exportResult = ClinicSyncExportResult.SENT
 
     private fun manager(available: Boolean = true) = ClinicSyncDoorbellManager(
         { status }, storage, wake, sender, if (available) push else Push(available = false),
         object : ClinicSyncExportLauncher {
-            override suspend fun exportClinicProfile(endpoint: String): ClinicSyncExportResult {
+            override suspend fun exportClinicProfile(endpoint: String, profileId: String?): ClinicSyncExportResult {
                 exports += endpoint
-                return ClinicSyncExportResult.SENT
+                exportedProfiles += profileId
+                return exportResult
             }
         }, notifier,
         { ByteArray(32) { 9 } },
+        { wakeId -> backgroundRuns += wakeId },
+        { 42L },
     )
+
+    private fun policy(refreshRequests: Boolean) = com.healthmd.domain.billing.ClinicPolicy("example-clinic", "primary", 1,
+        refreshRequests)
 
     private fun fixture(): JsonObject = Json.parseToJsonElement(
         generateSequence(File(requireNotNull(System.getProperty("user.dir")))) { it.parentFile }
@@ -195,5 +205,115 @@ class ClinicSyncDoorbellManagerTest {
         assertEquals(wakeId, ClinicSyncDoorbellMessages.requestedWakeId(data))
         assertNull(ClinicSyncDoorbellMessages.requestedWakeId(mapOf("kind" to "other", "wakeId" to wakeId)))
         assertEquals(key, Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { 9 }))
+    }
+
+    @Test fun allowedRefreshRequestsSendInTheBackgroundWhenThePolicyAllowsThem() = runTest {
+        val manager = manager()
+        manager.enable()
+        // A v1 clinic without a policy keeps tap-to-send.
+        manager.onSyncRequestReceived("wake-0123456789abcdef")
+        assertEquals(listOf("wake-0123456789abcdef"), notifier.requests)
+        assertTrue(backgroundRuns.isEmpty())
+
+        status = status.copy(policy = policy(refreshRequests = true), policyIssued = true, managedProfileId = "clinic-profile")
+        manager.onSyncRequestReceived("wake-0123456789abcdef")
+        assertEquals(listOf("wake-0123456789abcdef"), backgroundRuns)
+        assertEquals(1, notifier.requests.size)
+
+        assertEquals(ClinicSyncExportResult.SENT, manager.runBackgroundSync("wake-0123456789abcdef"))
+        assertEquals(listOf(endpoint), exports)
+        assertEquals(listOf<String?>("clinic-profile"), exportedProfiles)
+        assertEquals(listOf(ClinicSyncExportResult.SENT), notifier.results)
+        assertEquals("Example clinic", notifier.names.last())
+        // A background send never drives the foreground progress screens.
+        assertEquals(ClinicSyncProgress.Idle, manager.progress.value)
+    }
+
+    @Test fun backgroundRunReauthorizesLikeATap() = runTest {
+        val manager = manager()
+        manager.enable()
+        status = status.copy(policy = policy(refreshRequests = true), sharingAuthorized = false)
+        assertEquals(ClinicSyncExportResult.FAILED, manager.runBackgroundSync("wake-0123456789abcdef"))
+        assertTrue(exports.isEmpty())
+        assertNull(storage.doorbell)
+        // The policy lost refresh requests between ring and run: it falls back to the tap notification.
+        val other = manager()
+        status = status.copy(sharingAuthorized = true, policy = null)
+        other.enable()
+        assertEquals(ClinicSyncExportResult.FAILED, other.runBackgroundSync("wake-0123456789abcdef"))
+        assertTrue(exports.isEmpty())
+        assertEquals(listOf("wake-0123456789abcdef"), notifier.requests)
+    }
+
+    @Test fun policyWithoutRefreshRequestsRevokesTheDoorbell() = runTest {
+        val manager = manager()
+        manager.enable()
+        manager.reconcile(status.copy(policy = policy(refreshRequests = false)))
+        assertNull(storage.doorbell)
+        assertEquals(ClinicSyncState.Disabled, manager.state.value)
+    }
+
+    @Test fun tappedSendReportsProgressAndRetryRunsAgain() = runTest {
+        val manager = manager()
+        manager.enable()
+        exportResult = ClinicSyncExportResult.FAILED
+        manager.handleSyncRequestTap("wake-0123456789abcdef")
+        assertEquals(ClinicSyncProgress.Failed(ClinicSyncExportResult.FAILED), manager.progress.value)
+        exportResult = ClinicSyncExportResult.SENT
+        manager.retry()
+        assertEquals(ClinicSyncProgress.Sent(42L), manager.progress.value)
+        manager.clearProgress()
+        assertEquals(ClinicSyncProgress.Idle, manager.progress.value)
+    }
+
+    /** S3 (HIGH): with a policy, a refresh sends only the managed profile, never the first endpoint match. */
+    @Test fun refreshSendsOnlyTheManagedProfile() = runTest {
+        val manager = manager()
+        manager.enable()
+        status = status.copy(policy = policy(refreshRequests = true), policyIssued = true, managedProfileId = "clinic-profile")
+        manager.handleSyncRequestTap("wake-0123456789abcdef")
+        assertEquals(listOf<String?>("clinic-profile"), exportedProfiles)
+        // The managed profile is gone (e.g. left and rejoined mid-way): nothing is sent instead.
+        status = status.copy(managedProfileId = null)
+        manager.handleSyncRequestTap("wake-0123456789abcdef")
+        assertEquals(1, exports.size)
+        assertEquals(ClinicSyncProgress.Failed(ClinicSyncExportResult.PROFILE_MISSING), manager.progress.value)
+        // A revision-2 clinic whose policy no longer verifies sends nothing either.
+        status = status.copy(policy = null, managedProfileId = "clinic-profile")
+        manager.handleSyncRequestTap("wake-0123456789abcdef")
+        assertEquals(1, exports.size)
+
+        val personal = profile("personal", endpoint)
+        val managed = profile("clinic-profile", endpoint)
+        assertEquals("clinic-profile", clinicSyncProfile(listOf(personal, managed), endpoint, "clinic-profile")?.id)
+        // A managed profile whose clinic endpoint was cleared never falls back to another profile.
+        assertNull(clinicSyncProfile(listOf(personal, profile("clinic-profile", null)), endpoint, "clinic-profile"))
+        // A v1 clinic (no managed profile) keeps the patient's own profile for that endpoint.
+        assertEquals("personal", clinicSyncProfile(listOf(personal, managed), endpoint, null)?.id)
+    }
+
+    /** S6: refresh requests follow policy.refreshRequests in canEnable, enable and on tap. */
+    @Test fun refreshRequestsFollowThePolicyEverywhere() = runTest {
+        status = status.copy(policy = policy(refreshRequests = false), policyIssued = true, managedProfileId = "clinic-profile")
+        val manager = manager()
+        assertFalse(manager.canEnable())
+        manager.enable()
+        assertEquals(ClinicSyncState.Unavailable(ClinicSyncState.Reason.NOT_ALLOWED), manager.state.value)
+        assertNull(storage.doorbell)
+        // A doorbell held from before the policy changed: a ring is dropped and a tap sends nothing.
+        status = status.copy(policy = policy(refreshRequests = true))
+        manager.enable()
+        status = status.copy(policy = policy(refreshRequests = false))
+        manager.onSyncRequestReceived("wake-0123456789abcdef")
+        assertTrue(backgroundRuns.isEmpty() && notifier.requests.isEmpty())
+        manager.handleSyncRequestTap("wake-0123456789abcdef")
+        assertTrue(exports.isEmpty())
+        assertNull(storage.doorbell)
+    }
+
+    private fun profile(id: String, url: String?) = io.mockk.mockk<com.healthmd.domain.model.ExportProfile> {
+        io.mockk.every { this@mockk.id } returns id
+        io.mockk.every { target } returns com.healthmd.domain.model.ExportTarget.API_ENDPOINT
+        io.mockk.every { apiEndpointUrl } returns url
     }
 }

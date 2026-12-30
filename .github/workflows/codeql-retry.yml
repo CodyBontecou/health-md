@@ -1,11 +1,12 @@
-# Re-runs a scheduled or manual CodeQL run whose only failure was GitHub not finding
-# a hosted runner.
+# Re-runs a scheduled or manual CodeQL or Nightly run whose only failure was GitHub not
+# finding a hosted runner.
 #
 # The Swift leg needs GitHub-hosted macOS 26 (see codeql.yml). When macOS arm64
 # capacity is short, GitHub cancels the queued job with "The job was not acquired by
 # Runner of type hosted even after multiple attempts". Nothing was built or analyzed,
 # so that is not a result. Between 2026-12-18 and 2026-12-27 it cancelled the Swift
-# leg in 5 of 11 nightly/manual attempts.
+# leg in 5 of 11 nightly/manual attempts. Nightly's Mac job (nightly.yml) hits the same
+# shortage: 5 of 13 runs between 2026-12-19 and 2026-12-29.
 #
 # This workflow re-runs the failed jobs (`gh run rerun --failed`) only when every
 # failed job except "Report nightly result" was cancelled with that exact message,
@@ -13,11 +14,11 @@
 # error or a timeout, is never retried. Every attempt still reports to the ci-nightly
 # issue, and a green retry closes it.
 
-name: CodeQL runner retry
+name: Hosted runner retry
 
 on:
   workflow_run:
-    workflows: [CodeQL]
+    workflows: [CodeQL, Nightly]
     types: [completed]
 
 permissions: {}
@@ -41,6 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
@@ -48,7 +50,7 @@ jobs:
           jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" --paginate \
             --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .name != "Report nightly result") | "\(.id)\t\(.conclusion)\t\(.name)"')
           if [[ -z "$jobs" ]]; then
-            echo "No failed analysis job in attempt $ATTEMPT; nothing to retry."
+            echo "No failed job in attempt $ATTEMPT; nothing to retry."
             exit 0
           fi
           capacity=0
@@ -63,5 +65,5 @@ jobs:
             fi
           done <<<"$jobs"
           echo "Re-running $capacity runner-capacity cancellation(s) of run $RUN_ID (attempt $ATTEMPT of at most 3)."
-          echo "::notice::Re-running CodeQL run $RUN_ID: $capacity job(s) got no hosted runner"
+          echo "::notice::Re-running $WORKFLOW run $RUN_ID: $capacity job(s) got no hosted runner"
           gh run rerun "$RUN_ID" --failed

@@ -1,0 +1,53 @@
+# ios-clinic-requests-focused: someone new to Health.md joins from a clinic link and sees only the
+# clinic (same app). Private types the clinic asks for start off, types no iPhone has are counted,
+# Agree needs at least one type. "Use Health.md for myself" opens the normal setup; the clinic stays.
+# packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. The launch forces
+# English, UI-test mode, onboarding not completed, purchase locked and `-UITEST_CLINIC on` (synthetic
+# licensing, no network). Code `uitest-ok-private-…` asks for steps, two symptoms and an Android type.
+# Side effects: none persistent (the focused flag is reset at the next UI-test launch). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: A new install, then a clinic link before any setup. Expect the review
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'true', -UITEST_HAS_COMPLETED_ONBOARDING, 'false', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, 'on']
+  - await: { visible: { text: Get started }, timeout: 20000 }
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-ok-private-0000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.review }, timeout: 10000 }
+  - assert: { visible: { id: clinic.join.unavailable, text: 1 type it asked for isn’t available on this iPhone. } }
+  - assert: { visible: { id: clinic.type.symptom_headache, checked: false } }
+  - assert: { visible: { id: clinic.type.symptom_fatigue, checked: false } }
+
+  - echo: Turn everything off. Expect Agree disabled; one private type turned on is enough
+  - tap: { id: clinic.join.chooseTypes }
+  - await: { visible: { id: clinic.join.choose }, timeout: 8000 }
+  - type: { into: { id: clinic.types.search }, text: Steps, submit: false }
+  - await: { visible: { id: clinic.type.steps, checked: true }, timeout: 5000 }
+  - tap: { id: clinic.type.steps }
+  - await: { visible: { id: clinic.types.count, text: 0 types on }, timeout: 5000 }
+  - tap: { id: BackButton }
+  - await: { visible: { id: clinic.join.chooseTypes, text: { matches: Nothing is on } }, timeout: 8000 }
+  - scroll-to: { target: { id: clinic.join.agree } }
+  - assert: { visible: { id: clinic.join.agree, disabled: true } }
+  - scroll-to: { target: { id: clinic.type.symptom_headache }, direction: up }
+  - tap: { id: clinic.type.symptom_headache }
+  - await: { visible: { id: clinic.type.symptom_headache, checked: true }, timeout: 5000 }
+  - scroll-to: { target: { id: clinic.join.agree } }
+  - tap: { id: clinic.join.agree }
+  - await: { visible: { id: clinic.join.permission }, timeout: 10000 }
+  - tap: { id: clinic.join.continueHealth }
+  - await: { visible: { id: clinic.join.joined }, timeout: 10000 }
+  - tap: { id: clinic.join.done }
+
+  - echo: Expect only the clinic - no tabs, and a way to use Health.md for yourself
+  - await: { visible: { id: clinic.whatIsSent, text: { matches: '1 type: Symptoms' } }, timeout: 10000 }
+  - assert: { hidden: { id: glass.tab.automations } }
+  - scroll-to: { target: { id: clinic.focused.leave } }
+  - tap: { id: clinic.focused.leave }
+  - await: { visible: { text: Get started }, timeout: 10000 }

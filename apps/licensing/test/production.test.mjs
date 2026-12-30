@@ -10,11 +10,11 @@ function httpFetch(url,options={}) {
   });
 }
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,randomBytes} from 'node:crypto';
+import {generateKeyPairSync,randomBytes,createHash} from 'node:crypto';
 import {mkdtempSync,rmSync,writeFileSync,readFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {LicensingService} from '../src/service.mjs';
+import {LicensingService,downgradeSchemaToV1} from '../src/service.mjs';
 import {createHandler} from '../src/http.mjs';
 import {createRuntime} from '../src/runtime.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -28,6 +28,7 @@ function setup(databasePath=':memory:') {
   const options={databasePath,privateKey,keyID:'test',issuer:'https://license.clinic.example/',now:()=>now};
   const service=new LicensingService(options);
   const clinic=service.provisionClinic({name:'Synthetic clinic',endpoint:'https://intake.clinic.example/upload',paidThroughMilliseconds:now+3*86400000});
+  service.setup(clinic.adminToken,{policy:{refreshRequests:false},usualRequest:{types:['steps'],sendAt:'07:00'}});
   const {invitationCode}=service.createInvitation(clinic.adminToken);
   const request={invitationCode,installationID:'fictional-installation',enrollmentSecret:'p'.repeat(43)};
   return {service,clinic,request,options,setTime:value=>{now=value;}};
@@ -70,7 +71,7 @@ test('control plane is absent on public handler and operator/admin rotation pres
     assert.throws(()=>service.createInvitation(clinic.adminToken),/unauthorized/);
     assert.ok(service.createInvitation(rotated.adminToken).invitationCode);
     assert.equal((await post(control,'/v1/operator/suspend',{clinicID:clinic.clinicID},operator)).status,200);
-    assert.throws(()=>service.createInvitation(rotated.adminToken),/unauthorized/);
+    assert.throws(()=>service.createInvitation(rotated.adminToken),/clinic_suspended/);
     assert.equal((await post(control,'/v1/operator/erase',{clinicID:clinic.clinicID},operator)).status,200);
     assert.equal(service.db.prepare('SELECT count(*) AS n FROM clinics').get().n,0);
   } finally{service.close();}
@@ -153,16 +154,25 @@ test('legacy database migration preserves existing grants and refuses future for
   const {service,options,clinic,request}=setup(path);
   const first=service.redeem(request);service.close();
   const db=new DatabaseSync(path);
-  db.exec(`DROP INDEX sponsorship_invitation; DROP TABLE audit;
+  db.exec(`DROP TRIGGER policy_change_bumps_version; DROP INDEX sponsorship_invitation; DROP TABLE audit;
     ALTER TABLE sponsorships DROP COLUMN enrollment_invitation_hash;
     ALTER TABLE sponsorships DROP COLUMN recovery_until;
-    ALTER TABLE sponsorships DROP COLUMN revoked_at; PRAGMA user_version=0;`);db.close();
+    ALTER TABLE sponsorships DROP COLUMN revoked_at;
+    ALTER TABLE clinics DROP COLUMN policy_json; ALTER TABLE invitations DROP COLUMN handle;
+    ALTER TABLE invitations DROP COLUMN created_at; ALTER TABLE sponsorships DROP COLUMN handle;
+    ALTER TABLE sponsorships DROP COLUMN last_seen_day; ALTER TABLE sponsorships DROP COLUMN revoked_by;
+    ALTER TABLE clinics DROP COLUMN usual_request_json; ALTER TABLE clinics DROP COLUMN record_url;
+    ALTER TABLE invitations DROP COLUMN request_json; ALTER TABLE sponsorships DROP COLUMN request_json;
+    ALTER TABLE sponsorships DROP COLUMN selection_json;
+    PRAGMA user_version=0;`);db.close();
   let migrated;
   try {
     migrated=new LicensingService(options);
     assert.equal(migrated.refresh({refreshToken:request.enrollmentSecret,installationID:request.installationID}).sponsorshipID,first.sponsorshipID);
+    assert.throws(()=>migrated.createInvitation(clinic.adminToken),/policy_required/,'a migrated clinic chooses a policy before inviting');
+    migrated.setup(clinic.adminToken,{policy:{refreshRequests:false},usualRequest:{types:['steps'],sendAt:'07:00'}});
     assert.ok(migrated.createInvitation(clinic.adminToken).invitationCode);
-    assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,1);
+    assert.equal(migrated.db.prepare('PRAGMA user_version').get().user_version,3);
     migrated.db.exec('PRAGMA user_version=99');migrated.close();migrated=null;
     assert.throws(()=>new LicensingService(options),/unsupported_database_version/);
     const future=new DatabaseSync(path);assert.equal(future.prepare('PRAGMA user_version').get().user_version,99);future.close();
@@ -177,10 +187,85 @@ test('production configuration requires isolated file credentials, root HTTPS id
     const env={LICENSING_MODE:'production',LICENSING_DATABASE:join(dir,'db.sqlite'),LICENSING_ISSUER:'https://license.clinic.example/',
       LICENSING_PRIVATE_KEY_FILE:privatePath,LICENSING_OPERATOR_TOKENS_FILE:tokensPath,LICENSING_INGRESS_KEY_FILE:ingressPath,LICENSING_KEY_ID:'test'};
     assert.equal(readConfiguration(env).production,true);
+    assert.equal(readConfiguration(env).clinicHost,undefined,'no clinic host unless configured');
+    const withClinic=readConfiguration({...env,LICENSING_CLINIC_HOST:'clinics.clinic.example'});
+    assert.equal(withClinic.clinicHost,'clinics.clinic.example');assert.equal(withClinic.clinicPort,8794);
+    for(const patch of [{LICENSING_CLINIC_HOST:'https://clinics.clinic.example'},{LICENSING_CLINIC_HOST:'clinics.clinic.example:8443'},
+      {LICENSING_CLINIC_HOST:'Clinics.Clinic.example'},{LICENSING_CLINIC_HOST:'license.clinic.example'},{LICENSING_CLINIC_PORT:'8793'},{LICENSING_CLINIC_PORT:'8792'}]) {
+      assert.throws(()=>readConfiguration({...env,...patch}),undefined,JSON.stringify(patch));
+    }
     for(const patch of [{LICENSING_MODE:''},{LICENSING_DATABASE:'relative.sqlite'},{LICENSING_ISSUER:'http://license.clinic.example/'},
       {LICENSING_ISSUER:'https://license.clinic.example/nested/'},{LICENSING_KEY_ID:''},{LICENSING_INGRESS_KEY_FILE:''},
       {LICENSING_OPERATOR_TOKENS_FILE:'',LICENSING_OPERATOR_TOKEN:'o'.repeat(43)},{LICENSING_CONTROL_PORT:'8792'},{LICENSING_HOST:'::'}]) {
       assert.throws(()=>readConfiguration({...env,...patch}));
     }
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+// Schema 1 exactly as the previous (main) image creates it: the rollback target.
+const V1_SCHEMA=`PRAGMA foreign_keys=ON;
+  CREATE TABLE clinics (id TEXT PRIMARY KEY, name TEXT NOT NULL, endpoint TEXT NOT NULL,
+    destination_id TEXT NOT NULL, policy_version INTEGER NOT NULL, paid_through INTEGER NOT NULL,
+    revoked INTEGER NOT NULL DEFAULT 0, admin_hash TEXT NOT NULL UNIQUE);
+  CREATE TABLE invitations (token_hash TEXT PRIMARY KEY, clinic_id TEXT NOT NULL REFERENCES clinics(id),
+    expires_at INTEGER NOT NULL, redeemed INTEGER NOT NULL DEFAULT 0);
+  CREATE TABLE sponsorships (id TEXT PRIMARY KEY, clinic_id TEXT NOT NULL REFERENCES clinics(id),
+    installation_id TEXT NOT NULL, refresh_hash TEXT NOT NULL UNIQUE, revoked INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL);
+  CREATE INDEX sponsorship_clinic ON sponsorships(clinic_id);
+  ALTER TABLE sponsorships ADD COLUMN enrollment_invitation_hash TEXT;
+  ALTER TABLE sponsorships ADD COLUMN recovery_until INTEGER;
+  ALTER TABLE sponsorships ADD COLUMN revoked_at INTEGER;
+  CREATE UNIQUE INDEX sponsorship_invitation ON sponsorships(enrollment_invitation_hash);
+  CREATE TABLE audit (action TEXT NOT NULL, clinic_id TEXT NOT NULL, at INTEGER NOT NULL);
+  PRAGMA user_version=1;`;
+const shape=path=>{const db=new DatabaseSync(path);try{
+  const tables=db.prepare("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all().map(x=>x.name);
+  return {version:db.prepare('PRAGMA user_version').get().user_version,
+    triggers:db.prepare("SELECT name FROM sqlite_schema WHERE type='trigger'").all().map(x=>x.name),
+    indexes:db.prepare("SELECT name FROM sqlite_schema WHERE type='index' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(x=>x.name),
+    columns:Object.fromEntries(tables.map(t=>[t,db.prepare(`PRAGMA table_info(${t})`).all().map(c=>`${c.name} ${c.type} ${c.notnull} ${c.dflt_value} ${c.pk}`)]))};
+}finally{db.close();}};
+
+test('a schema-1 production database migrates to schema 3, and rolls back to schema 1 with credentials intact',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'licensing-v1-v2-'));
+  const path=join(dir,'v1.sqlite'),reference=join(dir,'reference.sqlite');
+  const privateKey=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'});
+  const now=50*86400000,DAY=86400000;
+  const options={databasePath:path,privateKey,keyID:'test',issuer:'https://license.clinic.example/',now:()=>now};
+  const sha=value=>createHash('sha256').update(value).digest('hex');
+  const admin='a'.repeat(43),pending='p'.repeat(43),refresh='r'.repeat(43);
+  try {
+    for(const file of [path,reference]){const db=new DatabaseSync(file);db.exec(V1_SCHEMA);db.close();}
+    const v1Shape=shape(reference);
+    const db=new DatabaseSync(path);
+    db.prepare('INSERT INTO clinics VALUES(?,?,?,?,?,?,?,?)').run('fictional-clinic','Example Clinic','https://intake.clinic.example/upload','fictional-destination',1,now+30*DAY,0,sha(admin));
+    db.prepare('INSERT INTO invitations VALUES(?,?,?,?)').run(sha(pending),'fictional-clinic',now+DAY/2,0);
+    db.prepare('INSERT INTO sponsorships VALUES(?,?,?,?,?,?,?,?,?)').run('fictional-sponsorship-1','fictional-clinic','fictional-installation-1',sha(refresh),0,now-10*DAY,null,null,null);
+    db.close();
+    let service=new LicensingService(options);
+    try {
+      assert.equal(service.db.prepare('PRAGMA user_version').get().user_version,3);
+      assert.equal(service.refresh({refreshToken:refresh,installationID:'fictional-installation-1'}).sponsorshipID,'fictional-sponsorship-1');
+      const [row]=service.memberships(admin).memberships;
+      assert.match(row.handle,/^[A-Z2-9]{4}-[A-Z2-9]{4}$/,'v1 memberships get a reference');assert.equal(row.status,'connected');
+      assert.equal(service.preview({invitationCode:pending}).policy,undefined,'a v1 invitation still previews, without a policy');
+      const joined=service.redeem({invitationCode:pending,installationID:'fictional-installation-2',enrollmentSecret:'s'.repeat(43)});
+      assert.match(service.memberships(admin).memberships.find(m=>m.sponsorshipID===joined.sponsorshipID).handle,/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+      service.setup(admin,{policy:{refreshRequests:false},usualRequest:{types:['steps'],sendAt:'07:00'}});
+      service.createInvitation(admin);
+    } finally {service.close();}
+    // Rollback: back to the exact schema-1 shape the previous image accepts, credentials kept.
+    downgradeSchemaToV1(path);
+    assert.deepEqual(shape(path),v1Shape);
+    const rolled=new DatabaseSync(path);
+    try {
+      assert.equal(rolled.prepare('SELECT COUNT(*) AS n FROM sponsorships WHERE revoked=0').get().n,2);
+      assert.equal(rolled.prepare('SELECT policy_version FROM clinics').get().policy_version,2,'version kept, so a re-upgrade asks for consent again');
+    } finally {rolled.close();}
+    assert.throws(()=>downgradeSchemaToV1(path),/unsupported_database_version/);
+    service=new LicensingService(options);
+    try {
+      assert.equal(service.refresh({refreshToken:refresh,installationID:'fictional-installation-1'}).sponsorshipID,'fictional-sponsorship-1','re-upgrade keeps working');
+    } finally {service.close();}
   } finally {rmSync(dir,{recursive:true,force:true});}
 });

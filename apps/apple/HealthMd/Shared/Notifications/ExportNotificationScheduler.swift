@@ -67,6 +67,9 @@ protocol ExportNotificationScheduling {
     /// already-delivered copy, which can remain the user's durable recovery
     /// surface while a run is in flight.
     func cancelArmedPendingExportNotification(id: PendingExportRequest.ID)
+    /// Replaces the request's reminder with one that appears only if its run never reports back,
+    /// for example because iOS suspended the app midway.
+    func scheduleInterruptedRunReminder(for request: PendingExportRequest) async throws
     /// The delay between a scheduled fire date and its fallback notification.
     /// Bulk cancellation uses it to classify pre-marker requests whose
     /// fallback window has not yet closed as still-armed.
@@ -77,6 +80,8 @@ extension ExportNotificationScheduling {
     func cancelArmedPendingExportNotification(id: PendingExportRequest.ID) {
         cancelPendingExportNotification(id: id)
     }
+
+    func scheduleInterruptedRunReminder(for request: PendingExportRequest) async throws {}
 }
 
 protocol UserNotificationCentering: AnyObject {
@@ -114,6 +119,10 @@ struct UserNotificationExportScheduler: ExportNotificationScheduling {
     /// preserved retry request whose fallback window already passed.
     static let standardFallbackDelay: TimeInterval = 60
 
+    /// How long a run may take before its person is told it couldn't finish. Success removes the
+    /// reminder, also when it was already shown.
+    static let interruptedRunDelay: TimeInterval = 5 * 60
+
     private let notificationCenter: UserNotificationCentering
     let fallbackDelay: TimeInterval
     private let now: () -> Date
@@ -135,6 +144,15 @@ struct UserNotificationExportScheduler: ExportNotificationScheduling {
             identifier: identifier,
             content: pendingExportContent(for: request),
             trigger: scheduledTrigger(for: request)
+        )
+        try await addNotification(notificationRequest, requestID: request.id)
+    }
+
+    func scheduleInterruptedRunReminder(for request: PendingExportRequest) async throws {
+        let notificationRequest = UNNotificationRequest(
+            identifier: ExportNotificationIdentifiers.pendingExport(for: request),
+            content: pendingExportContent(for: request),
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: Self.interruptedRunDelay, repeats: false)
         )
         try await addNotification(notificationRequest, requestID: request.id)
     }
@@ -218,7 +236,14 @@ final class InspectableExportNotificationScheduler: ExportNotificationScheduling
     /// read this instead of `scheduledRequests`.
     private(set) var allScheduledRequests: [PendingExportRequest] = []
 
+    /// Reminders still waiting to report an interrupted run.
+    private(set) var interruptedRunReminders: Set<PendingExportRequest.ID> = []
+
     var fallbackDelay: TimeInterval { UserNotificationExportScheduler.standardFallbackDelay }
+
+    func scheduleInterruptedRunReminder(for request: PendingExportRequest) async throws {
+        interruptedRunReminders.insert(request.id)
+    }
 
     func schedulePendingExportNotification(for request: PendingExportRequest) async throws {
         scheduledRequests[request.id] = request
@@ -231,15 +256,18 @@ final class InspectableExportNotificationScheduler: ExportNotificationScheduling
     func sendImmediatePendingExportNotification(for request: PendingExportRequest) async throws {
         if let immediateNotificationError { throw immediateNotificationError }
         immediateRequests[request.id] = request
+        interruptedRunReminders.remove(request.id)
     }
 
     func cancelPendingExportNotification(id: PendingExportRequest.ID) {
         scheduledRequests.removeValue(forKey: id)
         immediateRequests.removeValue(forKey: id)
+        interruptedRunReminders.remove(id)
         canceledRequestIDs.append(id)
     }
 
     func cancelArmedPendingExportNotification(id: PendingExportRequest.ID) {
         armedCanceledRequestIDs.append(id)
+        interruptedRunReminders.remove(id)
     }
 }

@@ -37,6 +37,16 @@
       "comparison": "byte_for_byte"
     },
     {
+      "id": "apple-v13",
+      "name": "Apple v13",
+      "platform": "apple",
+      "contract_id": "healthmd.health_data.apple_workout_effort",
+      "public_schema": "healthmd.health_data",
+      "public_schema_version": 13,
+      "compatibility": "additive",
+      "comparison": "byte_for_byte"
+    },
+    {
       "id": "apple-v12",
       "name": "Apple v12 compatibility detail",
       "platform": "apple",
@@ -62,7 +72,7 @@
       "id": "account.clinic-sponsored-access",
       "name": "Clinic-sponsored destination access",
       "classification": "shared",
-      "summary": "Build-configured manually activated flat clinic sponsorship, proof-bound recoverable enrollment, signed installation-bound access, separate patient sharing consent and endpoint-scoped credentials. Sponsorship permits only approved API delivery and never sets personal purchase flags. Includes a production deployment package; disabled in unconfigured builds, with the isolated licensing service deployed and native store qualification pending.",
+      "summary": "Build-configured manually activated flat clinic sponsorship, proof-bound recoverable enrollment, signed installation-bound access, separate patient sharing consent and endpoint-scoped credentials. Sponsorship pays only for approved API delivery to the clinic: it never sets personal purchase flags and never gives paid access to the patient's own exports, while active or after it ends (owner decision 2026-12-27). When the clinic ends access, the phone shows a wording-only notice for 14 days that the clinic connection ends on that date; it unlocks nothing. Revision 2 (daily connection: invitation links with a preview, a signed clinic policy, a managed daily clinic export and clinic admin pages) is tracked by the account.clinic-invitation-links, account.clinic-signed-policy, account.clinic-daily-connection and account.clinic-background-refresh capabilities. Includes a production deployment package; disabled in unconfigured builds, with the isolated licensing service deployed and native store qualification pending.",
       "profiles": [],
       "platforms": {
         "apple": {
@@ -74,6 +84,7 @@
       },
       "evidence": [
         "packages/contracts/clinic-sponsorship/v1/contract.md",
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
         "apps/licensing/src/service.mjs",
         "apps/apple/HealthMd/Shared/Managers/ClinicSponsorshipManager.swift",
         "apps/android/app/src/main/java/com/healthmd/data/billing/ClinicSponsorshipManager.kt"
@@ -83,7 +94,7 @@
       "id": "account.clinic-sync-requests",
       "name": "Clinic sync requests",
       "classification": "planned",
-      "summary": "A patient with clinic-sponsored sharing may separately allow the clinic to request a sync. The phone registers a delegated doorbell with the notification-only wake service and delivers its key only to the approved clinic endpoint; a ring shows fixed, device-localized copy and only the patient's tap runs a clinic export of yesterday and today. The wake service receives no clinic metadata. Implemented on both platforms; disabled until push credentials are configured, with physical-device notification QA pending.",
+      "summary": "A patient with clinic-sponsored sharing may separately allow the clinic to request a sync. The phone registers a delegated doorbell with the notification-only wake service and delivers its key only to the approved clinic endpoint; a ring shows fixed, device-localized copy and only the patient's tap runs a clinic export of yesterday and today (v1). Revision 2 changes Android only: once the patient turns on the single \"Allow refresh requests\" switch, a ring sends in the background without a tap (account.clinic-background-refresh); iPhone keeps tap-to-send. The wake service receives no clinic metadata. Implemented on both platforms; disabled until push credentials are configured, with physical-device notification QA pending.",
       "profiles": [],
       "platforms": {
         "apple": {
@@ -97,10 +108,127 @@
       },
       "evidence": [
         "packages/contracts/clinic-sponsorship/v1/contract.md",
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
         "packages/contracts/clinic-sponsorship/v1/sync-doorbell-fixtures.json",
         "apps/wake/src/wake.ts",
         "apps/apple/HealthMd/iOS/ClinicSyncDoorbellManager.swift",
         "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbellManager.kt"
+      ]
+    },
+    {
+      "id": "account.clinic-invitation-links",
+      "name": "Clinic invitation links and preview",
+      "classification": "planned",
+      "summary": "A clinic shares a one-time invitation as an https link (code in the fragment), QR code or typed code. The phone opens a preview of the clinic name, the data, the daily time and the endpoint host before anything is redeemed; declining creates nothing. Agreeing redeems with the previewed policy version (409 policy_changed asks again). The licensing preview route, the no-analytics healthmd.app/c/ page and the association files are live; the phone flows are merged but off in store builds.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Ship the iPhone join flow (universal link, custom scheme, typed code, preview and expectedPolicyVersion redeem) (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship the Android join flow (verified app link, package-pinned intent, typed code, preview and expectedPolicyVersion redeem) (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "apps/licensing/src/service.mjs",
+        "apps/website/c/join.js",
+        "apps/website/.well-known/apple-app-site-association",
+        "apps/website/.well-known/assetlinks.json"
+      ]
+    },
+    {
+      "id": "account.clinic-signed-policy",
+      "name": "Signed clinic policy",
+      "classification": "planned",
+      "summary": "The clinic's policy (its own patient server, refresh requests, optional return link) is signed by the licensing key and bound to the verified grant's clinic, destination and policy version. Any content change raises the version, and consent binds the version and a digest of the content, so every patient agrees again. What the clinic asks for is not in the policy (account.clinic-data-requests).",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Ship the iPhone policy verifier and consent store (merged, off in store builds) in a release with clinic access on."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship the Android policy verifier and consent store (merged, off in store builds) in a release with clinic access on."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "packages/contracts/clinic-sponsorship/v1/policy-fixtures.json",
+        "packages/contracts/clinic-sponsorship/v1/policy-digest-fixtures.json",
+        "apps/licensing/src/service.mjs"
+      ]
+    },
+    {
+      "id": "account.clinic-daily-connection",
+      "name": "Clinic daily connection",
+      "classification": "planned",
+      "summary": "After consent, one managed clinic export profile sends only the types the patient chose to the grant endpoint once a day at the patient's chosen time. Clinic-bound sends never fall back to personal access. The clinic sees a random handle and a derived connected / not checking in status, never patient names or check-in times.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup (merged, off in store builds) in a release with clinic access on, qualified on a pool simulator and a TestFlight build."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup (merged, off in store builds) in a release with clinic access on, qualified on the pool emulator and a Play internal build."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "apps/licensing/src/service.mjs",
+        "apps/licensing/clinic-web/app.js"
+      ]
+    },
+    {
+      "id": "account.clinic-data-requests",
+      "name": "Clinic data requests per patient",
+      "classification": "planned",
+      "summary": "Owner decision 2026-12-27 (revision 3): a clinic asks each patient for any of the data types in data-types.json and a daily time. The patient approves or edits the request at any point and can add any other type the app reads. Phones send only what the patient chose; a new request waits while approved types keep sending. The clinic sees which types are sent or turned off. Requests and names live on the clinic's own server when it runs one, otherwise requests stay in licensing under a random reference. The licensing service and clinic pages are implemented.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "planned",
+          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on iPhone (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship the type picker, request approval, selection reports and focused clinic mode on Android (merged, off in store builds) in a release with clinic access on, with Argent e2e QA."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "packages/contracts/clinic-sponsorship/v1/data-types.json",
+        "packages/contracts/clinic-sponsorship/v1/example-clinic-server.mjs",
+        "apps/licensing/src/service.mjs",
+        "apps/licensing/clinic-web/app.js"
+      ]
+    },
+    {
+      "id": "account.clinic-background-refresh",
+      "name": "Clinic refresh requests sent in the background",
+      "classification": "planned",
+      "summary": "Owner decision 2026-12-26 (revision 2): on Android, with the patient's single \"Allow refresh requests\" switch on and policy.refreshRequests true, a clinic ring sends yesterday and today in the background without a tap, re-authorizing the grant and consent like any clinic send and showing a \"Sent to <clinic>\" notification with generic lock-screen text. This overrides v1's tap-only rule for Android only.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "unavailable",
+          "reason": "iOS does not allow reading HealthKit data while the device is locked, so a ring cannot send in the background; iPhone keeps v1 tap-to-send (account.clinic-sync-requests)."
+        },
+        "android": {
+          "state": "planned",
+          "target": "Ship background refresh sending (merged, off in store builds) in a release with clinic access on, after FCM is configured for the Play build, with TalkBack and lock-screen notification QA."
+        }
+      },
+      "evidence": [
+        "packages/contracts/clinic-sponsorship/v1/daily-connection.md",
+        "packages/contracts/clinic-sponsorship/v1/contract.md",
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/ClinicSyncDoorbellManager.kt",
+        "apps/android/app/src/main/java/com/healthmd/data/clinicsync/AndroidClinicSync.kt"
       ]
     },
     {
@@ -586,6 +714,27 @@
       ]
     },
     {
+      "id": "apple.workout-effort-score",
+      "name": "HealthKit Workout Effort scores",
+      "classification": "apple_only",
+      "summary": "Export the user-entered Workout Effort rating and the Apple Watch estimated effort (both 1-10) per completed workout as optional detail fields; omitted when no sample exists.",
+      "profiles": [
+        "apple-v13"
+      ],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "unavailable",
+          "reason": "Health Connect has no Apple Workout Effort or estimated-effort sample; a Health Connect perceived-exertion rating is a different statistic and must keep its own identity."
+        }
+      },
+      "evidence": [
+        "apps/apple/docs/features/workout-details.md"
+      ]
+    },
+    {
       "id": "apple.state-of-mind",
       "name": "HealthKit State of Mind",
       "classification": "apple_only",
@@ -759,23 +908,26 @@
     {
       "id": "automation.include-today",
       "name": "Automation exports can include today",
-      "classification": "planned",
-      "summary": "Allow an automation to export N calendar days ending today when explicitly requested; default to ending yesterday. API-targeted profiles upload through the existing platform API runner. Current-day data remains incomplete and public daily schemas are unchanged.",
+      "classification": "shared",
+      "summary": "Allow an automation to include today when explicitly requested; default to ending yesterday. The on-demand last-days action (Apple Shortcuts, Android EXPORT_LAST_DAYS with the INCLUDE_TODAY extra) shifts the same N days to end today; a schedule adds the day of the run to its look-back days, so the next run re-exports that partial day. API-targeted profiles upload through the existing platform API runner. Current-day data remains incomplete and public daily schemas are unchanged.",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Follow up #252 in AutomationReceiver.ACTION_EXPORT_LAST_DAYS with an INCLUDE_TODAY boolean extra defaulting false, preserving N-day count and profile API routing, with date-window regression tests."
+          "state": "available"
         }
       },
       "evidence": [
         "apps/apple/HealthMd/iOS/AppIntents/ExportLastNDaysIntent.swift",
         "apps/apple/HealthMdTests/iOS/ExportLastNDaysIntentTests.swift",
         "apps/apple/HealthMdTests/iOS/ExportIntentProfileResolutionTests.swift",
-        "apps/android/app/src/main/java/com/healthmd/automation/AutomationReceiver.kt"
+        "apps/apple/HealthMdTests/Models/IncludeTodayScheduleTests.swift",
+        "apps/android/app/src/main/java/com/healthmd/automation/AutomationReceiver.kt",
+        "apps/android/app/src/main/java/com/healthmd/data/scheduler/ScheduledProfileEntry.kt",
+        "apps/android/app/src/test/java/com/healthmd/automation/AutomationLastDaysTest.kt",
+        "apps/android/app/src/test/java/com/healthmd/data/scheduler/ScheduledProfileIncludeTodayTest.kt"
       ]
     },
     {
@@ -951,23 +1103,24 @@
     {
       "id": "automation.run-overlap-policy",
       "name": "Choose what happens when an automation's runs overlap",
-      "classification": "planned",
-      "summary": "Per-automation choice between queueing a new scheduled occurrence behind the running one or skipping it while one is in progress. Skipped days remain eligible for the next due evaluation.",
+      "classification": "shared",
+      "summary": "Per-automation choice between queueing a new scheduled occurrence behind the running one or skipping it while one is in progress. Queue is the default. Skipped days remain eligible for the next due evaluation. The choice is stored per device and never travels in Shared Setup.",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Add a per-profile Queue/Skip choice to the Android automation detail and map it onto ScheduledProfileExportWorker's unique-work policy (APPEND_OR_REPLACE for Queue, KEEP for Skip) instead of the fixed REPLACE in ExportScheduler, with scheduler tests for both policies."
+          "state": "available"
         }
       },
       "evidence": [
         "apps/apple/HealthMd/Shared/Models/ProfileRunOverlapPolicy.swift",
         "apps/apple/HealthMd/iOS/SchedulingManager.swift",
         "apps/apple/HealthMd/iOS/NewExperience/Automations/AutomationsScreens.swift",
-        "apps/android/app/src/main/java/com/healthmd/data/scheduler/ExportScheduler.kt"
+        "apps/android/app/src/main/java/com/healthmd/data/scheduler/ProfileRunOverlapPolicy.kt",
+        "apps/android/app/src/main/java/com/healthmd/data/scheduler/ScheduledProfileScheduler.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationDetailPane.kt"
       ]
     },
     {

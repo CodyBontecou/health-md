@@ -67,10 +67,34 @@ internal fun resolveAutomationProfileReference(
     ?.let { ExportProfileResolution.Resolved(it) }
     ?: ExportProfileRules.resolve(profiles = profiles, id = null, name = reference)
 
+/**
+ * EXPORT_LAST_DAYS dates: N days ending yesterday, or the same N days ending today when asked
+ * (iOS `ExportLastNDaysIntent.exportDates`).
+ */
+internal fun automationLastDays(days: Int, includeToday: Boolean, today: LocalDate): List<LocalDate> {
+    val end = if (includeToday) today else today.minusDays(1)
+    return ExportOrchestrator.dateRange(end.minusDays(days.coerceIn(1, 365) - 1L), end)
+}
+
 internal fun hasInvalidAutomationProfileSnapshot(
     profile: ExportProfile?,
     restoredSettings: ExportSettings?,
 ): Boolean = profile != null && restoredSettings == null
+
+/**
+ * Applies the profile's own destination before restoring its snapshot. `restoreOnto` refuses a
+ * snapshot whose endpoint differs, and the live settings hold another endpoint, or none, for a
+ * clinic-managed profile. Null when the snapshot is undecodable or belongs to another endpoint.
+ */
+internal fun restoreAutomationProfileSettings(profile: ExportProfile, current: ExportSettings): ExportSettings? =
+    runCatching {
+        AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)?.restoreOnto(
+            current.copy(
+                apiEndpointUrl = profile.apiEndpointUrl ?: current.apiEndpointUrl,
+                agentDataGatewayUrl = profile.agentDataGatewayUrl ?: current.agentDataGatewayUrl,
+            ),
+        )
+    }.getOrNull()
 
 /**
  * Explicit automation entrypoint for Tasker/adb/launcher shortcuts.
@@ -108,10 +132,12 @@ class AutomationReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     ACTION_EXPORT_YESTERDAY -> runExport(context, listOf(LocalDate.now().minusDays(1)), profileReference(intent), publishResult)
                     ACTION_EXPORT_LAST_DAYS -> {
-                        val days = intent.getIntExtra(EXTRA_DAYS, 1).coerceIn(1, 365)
-                        val end = LocalDate.now().minusDays(1)
-                        val start = end.minusDays((days - 1).toLong())
-                        runExport(context, ExportOrchestrator.dateRange(start, end), profileReference(intent), publishResult)
+                        val dates = automationLastDays(
+                            days = intent.getIntExtra(EXTRA_DAYS, 1),
+                            includeToday = intent.getBooleanExtra(EXTRA_INCLUDE_TODAY, false),
+                            today = LocalDate.now(),
+                        )
+                        runExport(context, dates, profileReference(intent), publishResult)
                     }
                     ACTION_EXPORT_DATE -> {
                         val date = intent.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -221,13 +247,8 @@ class AutomationReceiver : BroadcastReceiver() {
     }
 
     /** Restores the profile's frozen snapshot onto current settings, or null when undecodable. */
-    private suspend fun resolveProfileSettings(profile: ExportProfile): ExportSettings? {
-        val current = settingsRepository.getExportSettings()
-        val snapshot = runCatching {
-            AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)
-        }.getOrNull() ?: return null
-        return runCatching { snapshot.restoreOnto(current) }.getOrNull()
-    }
+    private suspend fun resolveProfileSettings(profile: ExportProfile): ExportSettings? =
+        restoreAutomationProfileSettings(profile, settingsRepository.getExportSettings())
 
     private suspend fun runExportWhileAwake(
         context: Context,
@@ -301,6 +322,19 @@ class AutomationReceiver : BroadcastReceiver() {
             return
         }
         entitlementRepository.refresh()
+        // The clinic lock holds below the UI (fix spec S8): a clinic-bound run needs the clinic's
+        // grant, consent and sharing, whatever the person has purchased (S1).
+        val clinicEndpoint = settings.apiEndpointUrl.takeIf { target == ExportTarget.API_ENDPOINT }
+        if (entitlementRepository.isClinicBound(profile?.id, clinicEndpoint) &&
+            !entitlementRepository.verifyClinicBoundSend(clinicEndpoint)) {
+            val result = ExportResult(0, dates.size,
+                dates.map { FailedDateDetail(it, ExportFailureReason.ACCESS_DENIED, PROTOCOL_CLINIC_SHARING_REQUIRED) },
+                target = target)
+            recordHistory(context, dates, result, ExportFailureReason.ACCESS_DENIED,
+                PROTOCOL_CLINIC_SHARING_REQUIRED, settings, profile, target)
+            publishExportResult(result, PROTOCOL_CLINIC_SHARING_REQUIRED, publishResult)
+            return
+        }
         val isPurchased = distributionPolicy.fullAccessIncluded ||
             entitlementRepository.verifyExportAccess(target, settings.apiEndpointUrl.takeIf { settings.exportMode == com.healthmd.rawexport.ExportMode.COMPATIBILITY })
         val freeExportsRemaining = settingsRepository.getFreeExportsRemaining()
@@ -560,6 +594,8 @@ class AutomationReceiver : BroadcastReceiver() {
         const val ACTION_SET_SCHEDULE_ENABLED = "com.healthmd.android.action.SET_SCHEDULE_ENABLED"
 
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
+        /** Optional boolean for EXPORT_LAST_DAYS (default false): end the N days today, not yesterday. */
+        const val EXTRA_INCLUDE_TODAY = "com.healthmd.android.extra.INCLUDE_TODAY"
         const val EXTRA_DATE = "com.healthmd.android.extra.DATE"
         const val EXTRA_START_DATE = "com.healthmd.android.extra.START_DATE"
         const val EXTRA_END_DATE = "com.healthmd.android.extra.END_DATE"
@@ -599,5 +635,7 @@ class AutomationReceiver : BroadcastReceiver() {
         private const val PROTOCOL_PROFILE_NOT_FOUND = "profile_not_found"
         private const val PROTOCOL_PROFILE_SNAPSHOT_INVALID = "profile_snapshot_invalid"
         private const val PROTOCOL_PROFILE_REBIND_REQUIRED = "profile_rebind_required"
+        /** A clinic-bound run without the clinic's active grant, consent and sharing (S1/S8). */
+        private const val PROTOCOL_CLINIC_SHARING_REQUIRED = "clinic_sharing_required"
     }
 }

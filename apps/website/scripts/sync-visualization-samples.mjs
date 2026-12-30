@@ -130,11 +130,11 @@ try {
   const days = await Promise.all(filenames.map(async (filename) =>
     JSON.parse(await fs.readFile(path.join(tmpDir, filename), "utf8"))
   ));
-  if (days.some((day) => day.schema !== "healthmd.health_data" || day.schema_version !== 8)) {
-    throw new Error("Plugin mock-data generator must produce only healthmd.health_data v8 daily samples");
+  if (days.some((day) => day.schema !== "healthmd.health_data" || ![8, 13].includes(day.schema_version))) {
+    throw new Error("Plugin mock-data generator must produce only healthmd.health_data v8 or v13 daily samples");
   }
   if (days.some((day) => "healthkit_record_archive" in day || day.raw_capture_status !== "not_requested")) {
-    throw new Error("Archive-free plugin daily v8 samples must report raw_capture_status not_requested");
+    throw new Error("Archive-free plugin daily samples must report raw_capture_status not_requested");
   }
   const rawRollups = await Promise.all([historicalWeeklyFixture, rangeFixture].map(async (fixture) =>
     JSON.parse(await fs.readFile(fixture, "utf8"))

@@ -128,7 +128,9 @@ fun ApiEndpointScreen(
     ) {
         if (managedClinicEndpoint != null) {
             SettingsGroup(
-                title = stringResource(R.string.m3_schedule_clinic_destination_title),
+                title = clinicStatus.clinicName?.takeIf { com.healthmd.BuildConfig.CLINIC_ACCESS_ENABLED }
+                    ?.let { stringResource(R.string.clinic_connection_managed_locked_eyebrow, it) }
+                    ?: stringResource(R.string.m3_schedule_clinic_destination_title),
                 rows = listOf { shape ->
                     SettingsValueRow(shape, stringResource(R.string.api_page_endpoint), managedClinicEndpoint, mono = true)
                 },
