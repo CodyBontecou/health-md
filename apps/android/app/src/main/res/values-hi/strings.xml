@@ -694,6 +694,12 @@
     <string name="date_format_display_eu_long">EU दीर्घ (13 जनवरी 2026)</string>
     <string name="date_format_display_compact">संक्षिप्त (20260113)</string>
     <string name="date_format_display_friendly">सहज (सोम, जन॰ 13, 2026)</string>
+    <string name="date_format_display_custom">कस्टम पैटर्न</string>
+    <string name="custom_date_pattern_label">तारीख का पैटर्न</string>
+    <string name="custom_date_pattern_clear">पैटर्न साफ़ करें</string>
+    <string name="custom_date_pattern_preview">तारीख प्रॉपर्टी का प्रीव्यू</string>
+    <string name="custom_date_pattern_insert">%1$s प्लेसहोल्डर डालें</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">यह तारीख पैटर्न इस्तेमाल नहीं किया जा सकता, इसलिए एक्सपोर्ट में ISO 8601 (2026-01-13) लिखा जाता है। {day}-{month}-{year} जैसे प्लेसहोल्डर इस्तेमाल करें और उनके बीच अक्षर, अंक, स्पेस या - . / _ , रखें।</string>
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-घंटे (14:30)</string>
     <string name="time_format_display_24h_seconds">24-घंटे सेकंड के साथ (14:30:45)</string>

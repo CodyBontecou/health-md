@@ -416,6 +416,12 @@
     <string name="date_format_display_eu_long">UE largo (13 de enero de 2026)</string>
     <string name="date_format_display_compact">Compacto (20260113)</string>
     <string name="date_format_display_friendly">Legible (lun., 13 ene. 2026)</string>
+    <string name="date_format_display_custom">Patrón personalizado</string>
+    <string name="custom_date_pattern_label">Patrón de fecha</string>
+    <string name="custom_date_pattern_clear">Borrar patrón</string>
+    <string name="custom_date_pattern_preview">Vista previa de la propiedad de fecha</string>
+    <string name="custom_date_pattern_insert">Insertar marcador de posición %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Este patrón de fecha no se puede usar, así que las exportaciones escriben ISO 8601 (2026-01-13). Usa marcadores como {day}-{month}-{year} con letras, dígitos, espacios o - . / _ , entre ellos.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24 horas (14:30)</string>

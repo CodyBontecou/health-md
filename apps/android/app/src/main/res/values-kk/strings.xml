@@ -662,6 +662,12 @@
     <string name="date_format_display_eu_long">ЕО ұзын (13 қаңтар 2026)</string>
     <string name="date_format_display_compact">Ықшам (20260113)</string>
     <string name="date_format_display_friendly">Ыңғайлы (дс, қаң. 13, 2026)</string>
+    <string name="date_format_display_custom">Арнаулы үлгі</string>
+    <string name="custom_date_pattern_label">Күн үлгісі</string>
+    <string name="custom_date_pattern_clear">Үлгіні тазалау</string>
+    <string name="custom_date_pattern_preview">Күн сипатын алдын ала қарау</string>
+    <string name="custom_date_pattern_insert">%1$s толтырғышын кірістіру</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Бұл күн үлгісін пайдалану мүмкін емес, сондықтан экспорттар ISO 8601 (2026-01-13) пішімінде жазылады. {day}-{month}-{year} сияқты толтырғыштарды пайдаланып, араларына әріп, сан, бос орын немесе - . / _ , қойыңыз.</string>
     <string name="time_format_display_24h">24 сағаттық (14:30)</string>
     <string name="time_format_display_24h_seconds">24 сағаттық, секундтарымен (14:30:45)</string>
     <string name="time_format_display_12h">12 сағаттық (түстен кейін 2:30)</string>

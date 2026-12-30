@@ -408,6 +408,12 @@
     <string name="date_format_display_eu_long">EU lang (13 januari 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Leesbaar (ma, jan 13, 2026)</string>
+    <string name="date_format_display_custom">Aangepast patroon</string>
+    <string name="custom_date_pattern_label">Datumpatroon</string>
+    <string name="custom_date_pattern_clear">Patroon wissen</string>
+    <string name="custom_date_pattern_preview">Voorbeeld van datumeigenschap</string>
+    <string name="custom_date_pattern_insert">Variabele %1$s invoegen</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Dit datumpatroon kan niet worden gebruikt, dus exports schrijven ISO 8601 (2026-01-13). Gebruik variabelen zoals {day}-{month}-{year} met letters, cijfers, spaties of - . / _ , ertussen.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-uurs (14:30)</string>
