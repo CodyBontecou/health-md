@@ -6,8 +6,9 @@ import { LicensingService } from '../src/service.mjs';
 import { createHandler } from '../src/http.mjs';
 import { loadClinicWeb } from '../src/clinic-web.mjs';
 import { createFlyIngress, PATIENT_ROUTES, HEALTH_ROUTES, CLINIC_PAGES, CLINIC_ROUTES } from '../src/fly-ingress.mjs';
+import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { createClinicServer } from '../../../packages/contracts/clinic-sponsorship/v1/example-clinic-server.mjs';
+import { createClinicServer, wakeRequest } from '../../../packages/contracts/clinic-sponsorship/v1/example-clinic-server.mjs';
 
 const DAY = 86_400_000, HOUR = 3_600_000;
 const POLICY = { refreshRequests: true }, USUAL = { types: ['steps', 'sleep_total'], sendAt: '07:00' };
@@ -381,6 +382,42 @@ test('the example clinic server follows the contract: staff key, phone key, CORS
     assert.deepEqual(row.selection, { requestRevision: 2, types: ['weight', 'hrv'], declined: [], sendAt: '07:30', platform: 'ios' });
     assert.ok(row.lastReceivedAt);
   } finally { server.close(); }
+});
+
+test('the example clinic server keeps a phone’s doorbell, rings it and forgets it when revoked', async () => {
+  const read = name => JSON.parse(readFileSync(new URL(`../../../packages/contracts/clinic-sponsorship/v1/${name}`, import.meta.url)));
+  const doorbells = read('sync-doorbell-fixtures.json'), [uploader, stranger] = read('policy-digest-fixtures.json').upload_keys;
+  const { headers, body: enroll } = doorbells.enrollMessage, revoke = doorbells.revokeMessage.body, expected = doorbells.wakeRequest.body;
+  assert.deepEqual(wakeRequest(enroll, expected.nonce, expected.timestamp), expected, 'the contract’s signature vector');
+  const rings = []; let answer = 200;
+  const wake = createServer(async (req, res) => { let text = ''; for await (const c of req) text += c; rings.push([req.method, req.url, JSON.parse(text)]); res.writeHead(answer).end('{}'); });
+  await new Promise(r => wake.listen(0, '127.0.0.1', r));
+  const wakeService = `http://127.0.0.1:${wake.address().port}`, reference = 'K7Q2-M4XP';
+  const { server, save, patients, askForFreshData } = createClinicServer({ staffKey: 's'.repeat(43), wakeService });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const send = (body, key = uploader.uploadKey) => fetch(`http://127.0.0.1:${server.address().port}/upload`, { method: 'POST', headers: { ...headers, Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }).then(r => r.status);
+  const on = { ...enroll, wakeService };
+  try {
+    save(reference, { name: 'Avery Testa', uploadKeyHash: uploader.uploadKeyHash });
+    assert.equal(await askForFreshData(reference), false, 'requests start off');
+    assert.equal(await send(on, stranger.uploadKey), 401);
+    assert.equal(await send({ ...on, wakeService: 'https://evil.example' }), 400, 'never rings an address a message names');
+    assert.equal(await send(on), 200);
+    assert.equal(patients.get(reference).lastReceivedAt, null, 'a doorbell is not health data');
+    assert.equal(await askForFreshData(reference), true);
+    const [[method, path, { nonce, timestamp, ...rest }]] = rings;
+    assert.deepEqual([method, path], ['POST', '/wake/request']);
+    assert.deepEqual({ nonce, timestamp, ...rest }, wakeRequest(enroll, nonce, timestamp));
+    answer = 429; await assert.rejects(askForFreshData(reference), /429/);
+    assert.equal(await send({ ...revoke, wakeId: 'another' }), 200);
+    answer = 200; assert.equal(await askForFreshData(reference), true, 'revoking an older doorbell keeps this one');
+    assert.equal(await send(revoke), 200);
+    assert.equal(await askForFreshData(reference), false);
+    await send(on); answer = 404;
+    assert.equal(await askForFreshData(reference), false, 'the wake service no longer knows it');
+    const before = rings.length; await askForFreshData(reference);
+    assert.equal(rings.length, before, 'a forgotten doorbell is not rung again');
+  } finally { server.close(); wake.close(); }
 });
 
 test('the clinic page makes the same key hashes as the phones', async () => {
