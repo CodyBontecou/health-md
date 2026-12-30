@@ -63,13 +63,13 @@ enum ClinicManagedProfile {
         }
         guard let endpointID = coordinator.importAPIEndpointSelection(
             name: name, endpointURLString: endpoint, bearerToken: nil) else { return false }
-        let selection = MetricSelectionSnapshot(enabledMetricIDs: choice.typeSet,
-            enabledCategoryIDs: ClinicDataCatalog.categoryIDs(choice.typeSet))
+        let selection = MetricSelectionSnapshot(enabledMetricIDs: choice.dailyTypes,
+            enabledCategoryIDs: ClinicDataCatalog.categoryIDs(choice.dailyTypes))
         if let existing {
             var snapshot = existing.settings
             snapshot.setMetricSelection(selection)
             // Nothing beyond the choice, and none of the patient's own extras (S4).
-            snapshot = choice.restrict(snapshot) ?? snapshot
+            snapshot = choice.narrowed(snapshot)
             if snapshot != existing.settings || existing.apiEndpointID != endpointID || existing.target != .apiEndpoint {
                 _ = coordinator.updateProfile(id: existing.id, name: existing.name, target: .apiEndpoint,
                     folderVaultID: nil, apiEndpointID: endpointID, settings: snapshot)
@@ -81,7 +81,7 @@ enum ClinicManagedProfile {
         var snapshot = ExportSettingsSnapshot.from(settings)
         snapshot.setMetricSelection(selection)
         // The managed profile never inherits the patient's advanced settings (S4).
-        snapshot = choice.restrict(snapshot) ?? snapshot
+        snapshot = choice.narrowed(snapshot)
         let previousActive = store.activeProfileID
         guard let created = coordinator.createProfile(name: uniqueName(name, in: store), target: .apiEndpoint,
             apiEndpointID: endpointID, settings: snapshot) else { return false }
@@ -163,7 +163,8 @@ enum ClinicManagedProfile {
         ExportProfileStore.settingsGuard = { profileID, settings in
             guard isManaged(profileID) else { return settings }
             guard guardStatus?.policy != nil, let choice = guardStatus?.choice else { return nil }
-            return choice.restrict(settings)
+            return choice.dailyTypes.isEmpty && choice.includesLabResults
+                ? choice.narrowed(settings) : choice.restrict(settings)
         }
     }
 

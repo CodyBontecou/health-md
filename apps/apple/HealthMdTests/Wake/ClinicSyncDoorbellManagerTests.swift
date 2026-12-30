@@ -60,6 +60,8 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
     private var exports: [String] = []
     private var results: [String] = []
 
+    private var outcome = ClinicSyncExportOutcome.sent
+
     private func makeManager(store: MemoryStore, worker: FakeWorker, messenger: FakeMessenger,
                              notificationsAllowed: Bool = true,
                              showsSyncScreens: Bool = false) -> ClinicSyncDoorbellManager {
@@ -72,7 +74,7 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
             requestNotificationAuthorization: { notificationsAllowed },
             registerForPushNotifications: {},
             clinicStatus: { [unowned self] in self.status },
-            runClinicExport: { [unowned self] endpoint in self.exports.append(endpoint); return .sent },
+            runClinicExport: { [unowned self] endpoint in self.exports.append(endpoint); return self.outcome },
             postResult: { [unowned self] message in self.results.append(message) },
             showsSyncScreens: showsSyncScreens)
     }
@@ -190,6 +192,17 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
         XCTAssertTrue(results.isEmpty, "the in-app screen replaces the result notification")
         guard case .sent = manager.run?.phase else { return XCTFail("expected the sent screen") }
         XCTAssertEqual(manager.run?.clinicName, "Example clinic")
+    }
+
+    func testARefreshWithoutTheLabResultsIsNotShownAsSent() async {
+        outcome = .sentWithoutLabResults
+        let store = MemoryStore(), worker = FakeWorker(), messenger = FakeMessenger()
+        let manager = makeManager(store: store, worker: worker, messenger: messenger, showsSyncScreens: true)
+        await manager.enable()
+
+        await manager.handleSyncRequestTap(wakeID: "wake-0123456789abcdef")
+
+        XCTAssertEqual(manager.run?.phase, .failed(ClinicSponsorshipManager.missedLabResultsMessage))
     }
 
     func testTapAfterSharingWasRevokedSendsNothing() async {

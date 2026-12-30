@@ -709,6 +709,50 @@ final class HealthKitManager: ObservableObject {
         return .requested
     }
 
+    /// Apple's Health Records prompt for lab results only. Shown only when the person chose them; Apple
+    /// shows it once, and never says whether reading was allowed.
+    func requestLabResultsAuthorization() async {
+        guard ClinicalHealthRecordsBuildConfiguration.isEnabled, areClinicalHealthRecordsSupported else { return }
+        _ = try? await requestAuthorization(forMetricIDs: [LabResults.metricID])
+    }
+
+    enum LabRecordReadError: Error, Equatable {
+        case unavailable, deviceLocked, failed
+    }
+
+    /// Every readable lab record that can hold a result collected on or after `start`, and no other clinical
+    /// record. A record's own date is when it was downloaded, which is never before the test, so there is
+    /// no upper bound: `LabResults` picks the days from the record itself.
+    func fetchLabRecords(collectedSince start: Date) async throws -> [LabResults.Record] {
+        guard ClinicalHealthRecordsBuildConfiguration.isEnabled, areClinicalHealthRecordsSupported,
+              let entry = HealthKitRecordCatalog.attributedSelectionPlan(enabledMetricIDs: [LabResults.metricID])
+                .first(where: { $0.objectTypeIdentifier == HealthKitRecordCatalog.clinicalLabResultIdentifier })
+        else { throw LabRecordReadError.unavailable }
+        let result = await store.querySpecializedRecords(
+            predicate: HKQuery.predicateForSamples(withStart: start, end: nil),
+            entries: [entry],
+            interval: HealthKitQueryInterval(startDate: start, endDate: Date()),
+            limit: nil
+        )
+        try Task.checkCancellation()
+        for query in result.recordQueryResults where query.status != .success {
+            if query.status == .cancelled { throw CancellationError() }
+            let isLocked = query.error?.domain == HKError.errorDomain
+                && query.error?.code == Int64(HKError.Code.errorDatabaseInaccessible.rawValue)
+            throw isLocked ? LabRecordReadError.deviceLocked : LabRecordReadError.failed
+        }
+        return result.records.compactMap { record in
+            guard record.objectTypeIdentifier == HealthKitRecordCatalog.clinicalLabResultIdentifier,
+                  case .structured(_, let fields) = record.payload,
+                  case .dictionary(let resource)? = fields["fhirResource"],
+                  case .data(let json)? = resource["rawJSONData"] else { return nil }
+            guard case .string(let source)? = resource["sourceURLString"] else {
+                return LabResults.Record(source: "", json: json)
+            }
+            return LabResults.Record(source: source, json: json)
+        }
+    }
+
     /// Whether this runtime supports ordinary Health Records authorization.
     var areClinicalHealthRecordsSupported: Bool {
         isHealthDataAvailable && store.supportsHealthRecords

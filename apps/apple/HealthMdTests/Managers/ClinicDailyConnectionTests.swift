@@ -512,6 +512,9 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         await manager.recordClinicDelivery(endpoint: "https://intake.clinic.example/healthmd", succeeded: true, notify: true)
         XCTAssertNotNil(manager.status.lastSentAt)
         XCTAssertEqual(notifications, ["Health.md"], "S11: lock-screen safe, no clinic name")
+        await manager.recordClinicDelivery(endpoint: "https://intake.clinic.example/healthmd", succeeded: true,
+                                           missedLabResults: true, notify: true)
+        XCTAssertEqual(bodies.last, ClinicSponsorshipManager.missedLabResultsMessage, "never reported as everything sent")
 
         service.refreshError = .inactive
         await manager.refresh()
@@ -1109,6 +1112,23 @@ final class ClinicManagedProfileTests: XCTestCase {
         ClinicManagedProfile.reconcile(status: status(policy, choice: choice([])), coordinator: coordinator,
                                        settings: settings, defaults: defaults)
         XCTAssertEqual(coordinator.scheduledEntryStore.entry(profileID: id)?.isEnabled, false)
+    }
+
+    /// A choice of lab results only keeps the daily schedule and stores no daily types, so the profile
+    /// can never send the raw records or anything else.
+    func testLabResultsOnlyKeepsTheScheduleAndSelectsNoDailyTypes() throws {
+        let (coordinator, settings) = coordinator()
+        let policy = policy(), labs = choice([LabResults.metricID])
+        for choice in [labs, choice(["steps", LabResults.metricID]), labs] {
+            ClinicManagedProfile.reconcile(status: status(policy, choice: choice), coordinator: coordinator,
+                                           settings: settings, defaults: defaults)
+            let id = try XCTUnwrap(ClinicManagedProfile.profileID(defaults: defaults))
+            let profile = try XCTUnwrap(coordinator.profileStore.profile(id: id))
+            XCTAssertEqual(profile.settings.metricSelection.enabledMetricIDs, choice.dailyTypes)
+            XCTAssertTrue(profile.settings.metricSelection.nativeDetailMetricIDs.isEmpty)
+            XCTAssertEqual(profile.settings.detailPolicy, .summary)
+            XCTAssertEqual(coordinator.scheduledEntryStore.entry(profileID: id)?.isEnabled, true)
+        }
     }
 
     func testSharingOffPausesAndTheEndRemovesTheProfile() throws {

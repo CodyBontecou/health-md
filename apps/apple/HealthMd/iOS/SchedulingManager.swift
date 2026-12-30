@@ -2010,7 +2010,9 @@ class SchedulingManager: ObservableObject {
                 endpoint: endpoint, succeeded: result.successCount > 0,
                 foundNoData: result.successCount == 0 && !result.failedDateDetails.isEmpty
                     && result.failedDateDetails.allSatisfy { $0.reason == .noHealthData },
-                notify: true)
+                missedLabResults: result.missedLabResults,
+                // Someone who sends only lab results often has none in 90 days: nothing failed.
+                notify: result.successCount > 0 || !result.didCompleteAllRequestedDates)
         }
         recordScheduledExportQuotaUseIfNeeded(for: result, jobID: quotaJobID)
         return result

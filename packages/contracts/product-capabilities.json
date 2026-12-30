@@ -171,7 +171,7 @@
       "platforms": {
         "apple": {
           "state": "planned",
-          "target": "Ship the managed clinic profile, choice-limited payloads and leave/end cleanup (merged, off in store builds) in a release with clinic access on, qualified on a pool simulator and a TestFlight build."
+          "target": "Ship the managed clinic profile, choice-limited payloads, the separate lab results message and leave/end cleanup (merged, off in store builds) in a release with clinic access on, qualified on a pool simulator and a TestFlight build."
         },
         "android": {
           "state": "planned",

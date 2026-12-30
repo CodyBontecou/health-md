@@ -14,6 +14,8 @@ import UserNotifications
 /// Result of the clinic export a tapped refresh request runs.
 enum ClinicSyncExportOutcome: Equatable {
     case sent
+    /// The daily data arrived; the lab results did not.
+    case sentWithoutLabResults
     case failed(String)
 }
 
@@ -268,9 +270,10 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         else { run = ClinicSyncRun(wakeID: wakeID, clinicName: name, phase: .sending) }
         let outcome = await runClinicExport(endpoint)
         await ClinicSponsorshipManager.shared.recordClinicDelivery(endpoint: endpoint,
-            succeeded: outcome == .sent, notify: false)
+            succeeded: outcome == .sent || outcome == .sentWithoutLabResults, notify: false)
         switch outcome {
         case .sent: run?.phase = .sent(Date())
+        case .sentWithoutLabResults: run?.phase = .failed(ClinicSponsorshipManager.missedLabResultsMessage)
         case .failed(let message): run?.phase = .failed(message)
         }
         guard !showsSyncScreens else { return }
@@ -278,6 +281,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         run = nil
         switch outcome {
         case .sent: await postResult(String(localized: "Your latest data was sent to your clinic."))
+        case .sentWithoutLabResults: await postResult(ClinicSponsorshipManager.missedLabResultsMessage)
         case .failed(let message): await postResult(message)
         }
     }
@@ -303,8 +307,20 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let dates = [calendar.date(byAdding: .day, value: -1, to: today) ?? today, today]
-        let outcome = await ExportIntentRunner.run(dates: dates, source: .manual, profileName: profile.name)
+        var dependencies = ExportIntentRunner.Dependencies.live()
+        let export = dependencies.exportAPIEndpoint
+        var missedLabResults = false
+        dependencies.exportAPIEndpoint = { dates, settings, destination in
+            let result = await export(dates, settings, destination)
+            missedLabResults = result.missedLabResults
+            return result
+        }
+        let outcome = await ExportIntentRunner.run(dates: dates, source: .manual, profileName: profile.name,
+                                                   dependencies: dependencies)
         if case .success = outcome { return .sent }
+        if case .partial(let exported, let total, _, _, _, _) = outcome, exported == total, missedLabResults {
+            return .sentWithoutLabResults
+        }
         return .failed(ExportIntentRunner.dialog(for: outcome))
     }
 
