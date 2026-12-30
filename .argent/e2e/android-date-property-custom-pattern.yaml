@@ -49,14 +49,14 @@ steps:
   - tap: { id: 'format.datePattern.{year}' }
   - await: { hidden: { id: format.datePattern.invalid } }
   - type: { into: { id: format.datePattern }, text: '.', submit: false }
-  # The keyboard covers the chips; the page scrolls above it.
-  - scroll-to: { target: { id: 'format.datePattern.{month}' } }
+  # The keyboard is open and may cover the chips: start the swipe above it.
+  - scroll-to: { target: { id: 'format.datePattern.{month}' }, from: { x: 0.5, y: 0.35 } }
   - tap: { id: 'format.datePattern.{month}' }
-  - scroll-to: { target: { id: format.datePattern.preview } }
+  - scroll-to: { target: { id: format.datePattern.preview }, from: { x: 0.5, y: 0.35 } }
   - await: { text: { in: { id: format.datePattern.preview }, matches: '^\d{4}\.\d{2}$' } }
 
   - echo: Leave and reopen the page. Expect the pattern kept
-  - scroll-to: { target: { id: format.back }, direction: up }
+  - scroll-to: { target: { id: format.back }, direction: up, from: { x: 0.5, y: 0.25 } }
   - tap: { id: format.back }
   - await: { visible: { text: Run now }, timeout: 5000 }
   - await: { idle: true }
@@ -69,6 +69,6 @@ shutdown:
   - echo: Restore ISO 8601
   - when: { exists: { id: format.datePattern } }
     steps:
-      - scroll-to: { target: { id: format.date.ISO8601 }, direction: up }
+      - scroll-to: { target: { id: format.date.ISO8601 }, direction: up, from: { x: 0.5, y: 0.25 } }
       - tap: { id: format.date.ISO8601 }
       - await: { hidden: { id: format.datePattern } }
