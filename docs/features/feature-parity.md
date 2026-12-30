@@ -37,6 +37,7 @@
 | Export profiles | ✅ `export-profiles.md` | ✅ `export-profiles.md` | shared | Named configs, independent destinations/schedules; profiles never change the public schema. |
 | Multi-format single run | ✅ `multi-format-export.md` | ✅ `multi-format-export.md` | shared | MD + Bases + JSON + CSV counts as one export action on both. |
 | Zip archive toggle | 🟡 in `multi-format-export.md` | — | apple_only | iOS writes one DEFLATE zip per run; Android writes loose files (no zip writer). |
+| Open in Obsidian after an export | 🟡 in `manual-export.md` | 🟡 in `manual-export.md` | shared | With Obsidian installed, the export-finished view and the result sheet offer it when the run wrote to a folder on the device; never for Drive, API, gateway or Mac exports. Both open `obsidian://open?vault=<folder name>`. iOS also resolves a folder nested inside one of Obsidian's own vaults to that vault's name. |
 | Export history & retry | ✅ `export-history-retry.md` | ✅ `export-history-retry.md` | shared | Room-backed history on Android. |
 | Roll-up summaries | ✅ `rollup-summaries.md` | — | planned | Android adopts `rollup-summary` v9 range semantics in the first v9 writer; frozen v4 / analytical v5 stay byte-immutable (`export.range-summary`). |
 | Scheduled exports | ✅ `scheduled-exports.md` | ✅ `scheduled-exports.md` | platform-distinct | APNs-preflighted local notifications vs WorkManager + optional exact alarm, boot recovery, missed-date recovery. |

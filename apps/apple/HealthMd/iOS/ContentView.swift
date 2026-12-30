@@ -3393,6 +3393,10 @@ struct ContentView: View {
                 exportStatusMessage = "Exported 1 file with 1 warning"
                 vaultManager.lastExportStatus = "Partial export: 1 warning"
                 purchaseManager.recordExportUse(offerGuidance: false)
+            #if DEBUG
+            case "recorded-success", "recorded-partial":
+                recordTestExportHistory(isPartial: result == "recorded-partial")
+            #endif
             case "fail", "no-data":
                 exportStatusMessage = "No matching health data"
                 vaultManager.lastExportStatus = "No health data"
@@ -3423,6 +3427,27 @@ struct ContentView: View {
             }
         }
     }
+
+    #if DEBUG
+    /// Records the simulated run as a real one is, so journeys reach the export-finished card
+    /// (`recorded-success`) or, with one failed day, the result sheet (`recorded-partial`).
+    private func recordTestExportHistory(isPartial: Bool) {
+        guard let fileURL = createTestExportFile() else { return }
+        vaultManager.recordExportPresentationTarget(fileURL: fileURL, securityScopedRootURL: nil)
+        let written = Date(timeIntervalSince1970: 1_774_699_200) // 2026-03-28 12:00 UTC
+        let failed = written.addingTimeInterval(86_400)
+        ExportHistoryManager.shared.recordSuccess(
+            source: .manual,
+            dateRangeStart: written,
+            dateRangeEnd: isPartial ? failed : written,
+            successCount: 1,
+            totalCount: isPartial ? 2 : 1,
+            failedDateDetails: isPartial ? [FailedDateDetail(date: failed, reason: .noHealthData)] : [],
+            exportTarget: exportTargetSelection,
+            fileCount: 1
+        )
+    }
+    #endif
 
     /// The synthetic note's name for its fixed date, from the real file-name builder.
     private var testExportFilename: String {
