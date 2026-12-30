@@ -1505,6 +1505,16 @@
     <string name="clinician_report_availability_note">Nota sobre a disponibilidade dos dados</string>
     <string name="clinician_report_about">Sobre este relatório</string>
     <string name="clinician_report_page_footer">Health.md • Página %1$d</string>
+    <string name="clinician_report_metric_lab_results">Resultados de exames</string>
+    <string name="clinician_report_column_test">Exame</string>
+    <string name="clinician_report_column_result">Resultado</string>
+    <string name="clinician_report_column_reference_range">Intervalo de referência</string>
+    <string name="clinician_report_column_lab_flag">Sinalização do laboratório</string>
+    <string name="clinician_report_lab_value_omitted">Não exibido. Consulte o laudo original do laboratório.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (preliminar)</string>
+    <string name="clinician_report_lab_note">Copiado dos registros de exames deste celular. Os intervalos de referência e as sinalizações são do próprio laboratório. O Health.md não os verifica nem interpreta.</string>
+    <string name="clinician_report_warning_labs_unavailable">Os resultados de exames não foram incluídos. Este celular não oferece suporte a eles ou o Health.md não tem permissão para lê-los.</string>
+    <string name="clinician_report_warning_labs_failure">Não foi possível ler os resultados de exames, por isso este relatório não os inclui.</string>
     <string name="clinician_report_warning_read_failure">Não foi possível ler alguns dados de saúde selecionados. Seções vazias podem indicar acesso indisponível ou nenhum registro retornado.</string>
     <string name="clinician_report_warning_source_failure_date">Não foi possível ler algumas fontes de dados de saúde conectadas em %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Não foi possível ler alguns dados selecionados do Apple Health em %1$s. Seções vazias podem indicar acesso indisponível ou nenhum registro retornado.</string>

@@ -651,8 +651,10 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 )
                 return Result.retry()
             }
+            // A clinic that is only sent lab results, and there are none: nothing went wrong.
+            if (result.primaryFailureReason == ExportFailureReason.LAB_RESULTS_NONE) return Result.success()
             showFailureNotification(profile.name)
-            // Only skipped daily notes: another attempt would skip them again.
+            // Skipped daily notes, or lab results the next send carries anyway: nothing to repeat.
             if (remainingDates.isEmpty()) return Result.failure()
             if (result.requiresGoogleDriveReauthorization()) {
                 result.retryDriveOperationIds.values.firstOrNull()?.let { operationId ->

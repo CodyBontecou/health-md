@@ -52,7 +52,7 @@ class ClinicianReportViewModelTest {
         viewModel.preview()
         waitFor { viewModel.uiState.value.report != null || viewModel.uiState.value.errorMessage != null }
         assertThat(viewModel.uiState.value.report).isNotNull()
-        assertThat(viewModel.uiState.value.report!!.sections).hasSize(ReportMetric.entries.size)
+        assertThat(viewModel.uiState.value.report!!.sections).hasSize(ReportMetric.entries.size - 1) // Lab results are opt-in.
         viewModel.generatePdf()
         waitFor { viewModel.uiState.value.pdfFile != null || viewModel.uiState.value.errorMessage != null }
         val generated = viewModel.uiState.value.pdfFile!!

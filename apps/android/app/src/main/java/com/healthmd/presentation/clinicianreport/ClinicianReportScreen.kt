@@ -416,4 +416,5 @@ private fun ReportMetric.labelResource(): Int = when (this) {
     ReportMetric.SLEEP_DURATION -> R.string.clinician_report_metric_sleep_duration
     ReportMetric.STEPS -> R.string.clinician_report_metric_steps
     ReportMetric.WORKOUTS -> R.string.clinician_report_metric_workouts
+    ReportMetric.LAB_RESULTS -> R.string.clinician_report_metric_lab_results
 }

@@ -28,8 +28,10 @@ data class ExportResult(
     /** Per-artifact Agent Data gateway upload outcomes (health-free); empty for other targets. */
     val agentDataOutcomes: List<AgentDataArtifactOutcome> = emptyList(),
 ) {
-    val isFullSuccess: Boolean get() = successCount == totalCount && totalCount > 0 && !wasCancelled
-    val isPartialSuccess: Boolean get() = (successCount in 1 until totalCount) || (successCount > 0 && wasCancelled)
+    val isFullSuccess: Boolean get() = successCount == totalCount && totalCount > 0 && !wasCancelled &&
+        !failedDateDetails.missesLabResults
+    val isPartialSuccess: Boolean get() = (successCount in 1 until totalCount) || (successCount > 0 && wasCancelled) ||
+        (successCount > 0 && failedDateDetails.missesLabResults)
     val isFailure: Boolean get() = successCount == 0 && totalCount > 0
     val primaryFailureReason: ExportFailureReason?
         get() = failedDateDetails.firstOrNull { it.reason == ExportFailureReason.RATE_LIMITED }?.reason

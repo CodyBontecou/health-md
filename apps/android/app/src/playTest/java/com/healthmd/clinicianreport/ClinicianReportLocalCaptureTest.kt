@@ -112,6 +112,7 @@ class ClinicianReportLocalCaptureTest {
             healthConnect,
             ClinicianReportSourceLabelResolver(ApplicationProvider.getApplicationContext()),
             ClinicianReportDateProvider { day },
+            { error("lab results were not selected") },
         )
 
         val input = reportSource.load(

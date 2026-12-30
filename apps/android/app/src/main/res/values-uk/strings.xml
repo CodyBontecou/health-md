@@ -1568,6 +1568,16 @@
     <string name="clinician_report_availability_note">Примітка про доступність даних</string>
     <string name="clinician_report_about">Про цей звіт</string>
     <string name="clinician_report_page_footer">Health.md • Сторінка %1$d</string>
+    <string name="clinician_report_metric_lab_results">Результати аналізів</string>
+    <string name="clinician_report_column_test">Аналіз</string>
+    <string name="clinician_report_column_result">Результат</string>
+    <string name="clinician_report_column_reference_range">Референтний інтервал</string>
+    <string name="clinician_report_column_lab_flag">Позначка лабораторії</string>
+    <string name="clinician_report_lab_value_omitted">Не показано. Див. оригінальний звіт лабораторії.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (попередньо)</string>
+    <string name="clinician_report_lab_note">Скопійовано з лабораторних записів на цьому телефоні. Референтні інтервали й позначки вказала лабораторія. Health.md не перевіряє й не тлумачить їх.</string>
+    <string name="clinician_report_warning_labs_unavailable">Результати аналізів не включено. Цей телефон їх не підтримує, або Health.md не має дозволу їх читати.</string>
+    <string name="clinician_report_warning_labs_failure">Не вдалося прочитати результати аналізів, тому їх немає в цьому звіті.</string>
     <string name="clinician_report_warning_read_failure">Не вдалося прочитати деякі вибрані дані про здоров’я. Порожні розділи можуть означати відсутність доступу або отриманих записів.</string>
     <string name="clinician_report_warning_source_failure_date">Не вдалося прочитати деякі підключені джерела даних про здоров’я за %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Не вдалося прочитати деякі вибрані дані Apple Health за %1$s. Порожні розділи можуть означати відсутність доступу або отриманих записів.</string>

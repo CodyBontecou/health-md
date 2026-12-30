@@ -11,7 +11,10 @@ import com.healthmd.data.health.HealthConnectManager
 import com.healthmd.data.health.HealthProviderRegistry
 import com.healthmd.data.health.HealthRepositoryImpl
 import com.healthmd.domain.clinicianreport.*
+import com.healthmd.domain.labs.LabRecordsRead
+import com.healthmd.domain.labs.LabRecordsSource
 import com.healthmd.domain.model.*
+import com.healthmd.testing.TestModeHealthFixtures
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import io.mockk.coEvery
@@ -312,12 +315,33 @@ class ClinicianReportDataSourceTest {
         repository: HealthRepository,
         healthConnect: HealthConnectDataProvider,
         dateProvider: ClinicianReportDateProvider = SystemClinicianReportDateProvider(),
+        labs: LabRecordsSource = LabRecordsSource { error("lab results were not selected") },
     ) = DefaultClinicianReportDataSource(
         repository,
         healthConnect,
         ClinicianReportSourceLabelResolver(ApplicationProvider.getApplicationContext()),
         dateProvider,
+        labs,
     )
+
+    @Test fun labResultsHaveTheirOwnReadAndOnlyWhenSelected() = runTest {
+        val range = ReportDateRange(day.minusDays(120), day)
+        suspend fun load(metrics: Set<ReportMetric>, read: LabRecordsRead, repository: FakeHealthRepository = FakeHealthRepository()) =
+            source(repository, repository.localProvider, labs = LabRecordsSource { read })
+                .load(ReportConfiguration(range, metrics), ZoneId.of("UTC"))
+        val records = LabRecordsRead.Records(TestModeHealthFixtures.labRecords(day.minusDays(105)))
+
+        val labsOnly = FakeHealthRepository().also { it.permitted = false }
+        val input = load(setOf(ReportMetric.LAB_RESULTS), records, labsOnly)
+        assertThat(input.labResults).hasSize(3) // One is older than the period; the clinic's 90 days do not apply.
+        assertThat(input.warnings).isEmpty()
+        coVerify(exactly = 0) { labsOnly.localProvider.hasPermissions() }
+
+        assertThat(load(setOf(ReportMetric.LAB_RESULTS), LabRecordsRead.Unavailable).warnings)
+            .containsExactly(ClinicianReportWarning.LabResultsUnavailable)
+        assertThat(load(setOf(ReportMetric.LAB_RESULTS), LabRecordsRead.Failed).warnings)
+            .containsExactly(ClinicianReportWarning.LabResultsFailure)
+    }
 
     private class FakeHealthRepository(
         private val data: List<HealthData> = emptyList(),

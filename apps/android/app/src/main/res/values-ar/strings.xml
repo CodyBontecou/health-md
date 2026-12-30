@@ -1677,6 +1677,16 @@
     <string name="clinician_report_availability_note">ملاحظة حول توفر البيانات</string>
     <string name="clinician_report_about">حول هذا التقرير</string>
     <string name="clinician_report_page_footer">Health.md • الصفحة %1$d</string>
+    <string name="clinician_report_metric_lab_results">نتائج المختبر</string>
+    <string name="clinician_report_column_test">الفحص</string>
+    <string name="clinician_report_column_result">النتيجة</string>
+    <string name="clinician_report_column_reference_range">النطاق المرجعي</string>
+    <string name="clinician_report_column_lab_flag">علامة المختبر</string>
+    <string name="clinician_report_lab_value_omitted">غير معروضة. راجع تقرير المختبر الأصلي.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (أولية)</string>
+    <string name="clinician_report_lab_note">منسوخة من سجلات المختبر على هذا الهاتف. النطاقات المرجعية والعلامات صادرة عن المختبر نفسه. لا يتحقق Health.md منها ولا يفسرها.</string>
+    <string name="clinician_report_warning_labs_unavailable">لم تُدرج نتائج المختبر. هذا الهاتف لا يدعمها، أو لا يُسمح لتطبيق Health.md بقراءتها.</string>
+    <string name="clinician_report_warning_labs_failure">تعذرت قراءة نتائج المختبر، لذلك لا يتضمنها هذا التقرير.</string>
     <string name="clinician_report_warning_read_failure">تعذرت قراءة بعض البيانات الصحية المحددة. قد تعكس الأقسام الفارغة عدم توفر الوصول أو عدم إرجاع أي سجلات.</string>
     <string name="clinician_report_warning_source_failure_date">تعذرت قراءة بعض مصادر البيانات الصحية المتصلة لـ %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">تعذرت قراءة بعض بيانات Apple Health المحددة لـ %1$s. قد تعكس الأقسام الفارغة عدم توفر الوصول أو عدم إرجاع أي سجلات.</string>

@@ -39,6 +39,10 @@ enum class ExportFailureReason {
     RAW_CANCELLED,
     /** Daily notes only: the note was missing with creation off, or there was nothing to add to it. */
     DAILY_NOTE_SKIPPED,
+    /** Clinic sends only: the lab results message failed. The daily upload has its own outcome. */
+    LAB_RESULTS_NOT_SENT,
+    /** Clinic sends of lab results only: the phone holds none, or may not read them. */
+    LAB_RESULTS_NONE,
     UNKNOWN,
 }
 
@@ -49,11 +53,21 @@ data class FailedDateDetail(
     val reason: ExportFailureReason,
     val errorDetails: String? = null,
 ) {
-    /** A skipped daily note is the user's setting, not a fault: like iOS, the day is finished and never retried. */
-    val needsRetry: Boolean get() = reason != ExportFailureReason.DAILY_NOTE_SKIPPED
+    /**
+     * A skipped daily note is the user's setting, not a fault: like iOS, the day is finished and never
+     * retried. Lab results aren't either: the next clinic send carries the same 90 days.
+     */
+    val needsRetry: Boolean get() = reason !in NEVER_RETRIED
 }
 
-/** Days whose only outcome is a skipped daily note, so no scheduler keeps them pending. */
+private val NEVER_RETRIED = setOf(ExportFailureReason.DAILY_NOTE_SKIPPED, ExportFailureReason.LAB_RESULTS_NOT_SENT,
+    ExportFailureReason.LAB_RESULTS_NONE)
+
+/** Every day may have been uploaded and the run still isn't a full success. */
+internal val List<FailedDateDetail>.missesLabResults: Boolean
+    get() = any { it.reason == ExportFailureReason.LAB_RESULTS_NOT_SENT }
+
+/** Days with nothing left to retry, so no scheduler keeps them pending. */
 internal fun List<FailedDateDetail>.finishedDates(): Set<java.time.LocalDate> =
     filterNot { it.needsRetry }.mapTo(hashSetOf()) { it.date }
 
@@ -82,6 +96,7 @@ data class ExportHistoryEntry(
 ) {
     val isFullSuccess: Boolean get() = successCount == totalCount && totalCount > 0 &&
         failedDateDetails.isEmpty() && failureReason == null
-    val isPartialSuccess: Boolean get() = successCount in 1 until totalCount
+    val isPartialSuccess: Boolean get() = successCount in 1 until totalCount ||
+        (successCount > 0 && failedDateDetails.missesLabResults)
     val isFailure: Boolean get() = successCount == 0 && totalCount > 0
 }

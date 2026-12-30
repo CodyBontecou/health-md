@@ -153,9 +153,10 @@ class APIExportClient @Inject constructor(
     }
 
     /**
-     * Sends a clinic control message (never health data) to the approved clinic endpoint with
-     * the same binding, credential and redirect rejection as clinic uploads. Personal
-     * destinations never receive control messages.
+     * Sends a clinic message of its own type to the approved clinic endpoint with the same grant,
+     * consent, credential and redirect rejection as clinic uploads. Most carry no health data; the
+     * lab results message does, without identity ([com.healthmd.domain.labs.LabResults]). Personal
+     * destinations never receive one.
      */
     suspend fun sendClinicControlMessage(
         endpointUrl: String,

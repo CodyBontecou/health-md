@@ -1389,6 +1389,16 @@
     <string name="clinician_report_availability_note">Деректердің қолжетімділігі туралы ескертпе</string>
     <string name="clinician_report_about">Осы есеп туралы</string>
     <string name="clinician_report_page_footer">Health.md • %1$d-бет</string>
+    <string name="clinician_report_metric_lab_results">Зертхана нәтижелері</string>
+    <string name="clinician_report_column_test">Талдау</string>
+    <string name="clinician_report_column_result">Нәтиже</string>
+    <string name="clinician_report_column_reference_range">Референстік аралық</string>
+    <string name="clinician_report_column_lab_flag">Зертхана белгісі</string>
+    <string name="clinician_report_lab_value_omitted">Көрсетілмеген. Зертхананың түпнұсқа есебін қараңыз.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (алдын ала)</string>
+    <string name="clinician_report_lab_note">Осы телефондағы зертхана жазбаларынан көшірілген. Референстік аралықтар мен белгілерді зертхана қойған. Health.md оларды тексермейді және түсіндірмейді.</string>
+    <string name="clinician_report_warning_labs_unavailable">Зертхана нәтижелері қосылмаған. Бұл телефон оларды қолдамайды немесе Health.md қолданбасына оларды оқуға рұқсат жоқ.</string>
+    <string name="clinician_report_warning_labs_failure">Зертхана нәтижелерін оқу мүмкін болмады, сондықтан олар бұл есепке кірмейді.</string>
     <string name="clinician_report_warning_read_failure">Таңдалған денсаулық деректерінің кейбірін оқу мүмкін болмады. Бос бөлімдер қол жеткізудің болмауын немесе жазбалардың қайтарылмағанын көрсетуі мүмкін.</string>
     <string name="clinician_report_warning_source_failure_date">%1$s үшін қосылған кейбір денсаулық дереккөздерін оқу мүмкін болмады.</string>
     <string name="clinician_report_warning_apple_read_failure_date">%1$s үшін таңдалған кейбір Apple Health деректерін оқу мүмкін болмады. Бос бөлімдер қол жеткізудің болмауын немесе жазбалардың қайтарылмағанын көрсетуі мүмкін.</string>

@@ -35,7 +35,15 @@ interface ClinicSyncExportLauncher {
     suspend fun exportClinicProfile(endpoint: String, profileId: String?): ClinicSyncExportResult
 }
 
-enum class ClinicSyncExportResult { SENT, FAILED, PROFILE_MISSING }
+enum class ClinicSyncExportResult {
+    SENT,
+    /** The daily data arrived and the lab results did not. */
+    SENT_WITHOUT_LABS,
+    /** The patient sends only lab results and the phone has none it may send. */
+    NO_LAB_RESULTS,
+    FAILED,
+    PROFILE_MISSING,
+}
 
 /**
  * Fixed, localized notifications. The only variable text is the clinic name the licensing service

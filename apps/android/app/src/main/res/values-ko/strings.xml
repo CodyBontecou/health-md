@@ -1197,6 +1197,16 @@
     <string name="clinician_report_availability_note">데이터 가용성 안내</string>
     <string name="clinician_report_about">이 보고서 정보</string>
     <string name="clinician_report_page_footer">Health.md • %1$d페이지</string>
+    <string name="clinician_report_metric_lab_results">검사 결과</string>
+    <string name="clinician_report_column_test">검사 항목</string>
+    <string name="clinician_report_column_result">결과</string>
+    <string name="clinician_report_column_reference_range">참고 범위</string>
+    <string name="clinician_report_column_lab_flag">검사실 표시</string>
+    <string name="clinician_report_lab_value_omitted">표시되지 않습니다. 원본 검사 보고서를 확인하세요.</string>
+    <string name="clinician_report_lab_preliminary">%1$s(예비)</string>
+    <string name="clinician_report_lab_note">이 휴대전화의 검사 기록에서 옮긴 내용입니다. 참고 범위와 표시는 검사실에서 정한 것입니다. Health.md는 이를 확인하거나 해석하지 않습니다.</string>
+    <string name="clinician_report_warning_labs_unavailable">검사 결과가 포함되지 않았습니다. 이 휴대전화에서 지원하지 않거나 Health.md에 읽기 권한이 없습니다.</string>
+    <string name="clinician_report_warning_labs_failure">검사 결과를 읽을 수 없어 이 보고서에 포함되지 않았습니다.</string>
     <string name="clinician_report_warning_read_failure">선택한 일부 건강 데이터를 읽을 수 없었습니다. 비어 있는 섹션은 접근 불가 또는 반환된 기록 없음을 의미할 수 있습니다.</string>
     <string name="clinician_report_warning_source_failure_date">%1$s에 연결된 일부 건강 소스를 읽을 수 없었습니다.</string>
     <string name="clinician_report_warning_apple_read_failure_date">%1$s에 선택한 일부 Apple Health 데이터를 읽을 수 없었습니다. 비어 있는 섹션은 접근 불가 또는 반환된 기록 없음을 의미할 수 있습니다.</string>

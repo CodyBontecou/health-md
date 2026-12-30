@@ -105,8 +105,15 @@ class ClinicSponsorshipSession(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val json = Json { ignoreUnknownKeys = false }
-    private var record = storage.read()?.let { json.decodeFromString<ClinicSponsorshipRecord>(it) }
+    private var record = storage.read()?.let { json.decodeFromString<ClinicSponsorshipRecord>(it).withoutRetiredTypes() }
         ?: ClinicSponsorshipRecord(UUID.randomUUID().toString()).also(::persist)
+
+    /** A choice stored before the contract withdrew a type: it stops, and the clinic is told. */
+    private fun ClinicSponsorshipRecord.withoutRetiredTypes(): ClinicSponsorshipRecord {
+        val kept = choice?.withoutRetired()
+        return copy(choice = kept, selectionReportPending = selectionReportPending || kept != choice,
+            pendingEnrollment = pendingEnrollment?.copy(agreedChoice = pendingEnrollment.agreedChoice?.withoutRetired()))
+    }
 
     val installationID: String get() = record.installationID
     val refreshToken: String? get() = record.refreshToken

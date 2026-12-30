@@ -2,6 +2,7 @@ package com.healthmd.clinicianreport
 
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.domain.clinicianreport.*
+import com.healthmd.domain.labs.LabResult
 import com.healthmd.domain.model.UnitPreference
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,32 @@ class ClinicianReportGeneratorTest {
         assertThat(fall.endExclusive.epochSecond - fall.startInclusive.epochSecond).isEqualTo(25 * 3600)
         assertThat(spring.contains(spring.startInclusive)).isTrue()
         assertThat(spring.contains(spring.endExclusive)).isFalse()
+    }
+
+    @Test fun labResultsAreOptInAndCopiedWithoutJudgementEvenInSummary() {
+        assertThat(ReportConfiguration().selectedMetrics).doesNotContain(ReportMetric.LAB_RESULTS)
+        fun result(id: String, day: Int, status: String = "final") =
+            LabResult(id, status, "2026-03-0$day", Instant.parse("2026-03-0${day}T00:00:00Z"), LocalDate.of(2026, 3, day), name = "Test $id")
+        val report = generator.generate(baseInput(setOf(ReportMetric.LAB_RESULTS)).copy(labResults = listOf(
+            result("a", 9).copy(value = 1310.0, unit = "mg/dL", referenceHigh = 99.0, flag = "H"),
+            result("b", 8, "preliminary").copy(value = 0.004, comparator = "<", referenceLow = 0.4, referenceHigh = 4.0),
+            result("c", 7).copy(text = "negative", referenceLow = 60.0),
+            result("d", 6).copy(valueOmitted = true),
+            result("e", 5, "entered-in-error").copy(name = null),
+            result("f", 4).copy(day = range.startDate.minusDays(1), value = 1.0),
+        )))
+        val section = report.sections.single()
+        assertThat(section.facts.map { it.value }).containsExactly("4")
+        assertThat(section.coverageDisclosure).contains("does not check or interpret")
+        val table = requireNotNull(section.table)
+        assertThat(table.columns).containsExactly("Date", "Test", "Result", "Reference Range", "Lab Flag").inOrder()
+        assertThat(table.rows.map { it.drop(1) }).containsExactly(
+            listOf("Test a", "1310 mg/dL", "≤ 99", "H"),
+            listOf("Test b", "< 0.004 (preliminary)", "0.4 – 4", ""),
+            listOf("Test c", "negative", "≥ 60", ""),
+            listOf("Test d", "Not shown. See the original lab report.", "", ""),
+        ).inOrder()
+        assertThat(report.completeness).isEqualTo(ReportCompleteness.COMPLETE)
     }
 
     @Test fun emptySelectionProducesNoDataSection() {
