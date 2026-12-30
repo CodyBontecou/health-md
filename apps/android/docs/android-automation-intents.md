@@ -36,7 +36,7 @@ com.healthmd.android/com.healthmd.automation.AutomationReceiver
 | Action | Extras | Behavior |
 |---|---|---|
 | `com.healthmd.android.action.EXPORT_YESTERDAY` | Optional `com.healthmd.android.extra.PROFILE` ID or name | Exports yesterday. |
-| `com.healthmd.android.action.EXPORT_LAST_DAYS` | `com.healthmd.android.extra.DAYS` int; optional `PROFILE` | Exports the last N complete days ending yesterday; DAYS defaults to 1 and is clamped to 1–365. |
+| `com.healthmd.android.action.EXPORT_LAST_DAYS` | `com.healthmd.android.extra.DAYS` int; optional boolean `com.healthmd.android.extra.INCLUDE_TODAY`; optional `PROFILE` | Exports the last N complete days ending yesterday; DAYS defaults to 1 and is clamped to 1–365. With `INCLUDE_TODAY` true (default false) the same N days end today, so `DAYS` 1 exports today alone. Today is still incomplete: export it again later for the full day. |
 | `com.healthmd.android.action.EXPORT_DATE` | `com.healthmd.android.extra.DATE` ISO date; optional `PROFILE` | Exports one date. Defaults to yesterday if omitted or malformed. |
 | `com.healthmd.android.action.EXPORT_RANGE` | `START_DATE`, `END_DATE` ISO dates; optional `PROFILE` | Exports an inclusive date range. |
 | `com.healthmd.android.action.GET_LAST_STATUS` | — | Returns latest export-history status when called as an ordered broadcast. |
@@ -64,6 +64,13 @@ adb shell am broadcast \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
   --ei com.healthmd.android.extra.DAYS 7 \
   --es com.healthmd.android.extra.PROFILE "Weekly Archive"
+
+# Today only, for example from a morning routine
+adb shell am broadcast \
+  -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
+  -a com.healthmd.android.action.EXPORT_LAST_DAYS \
+  --ei com.healthmd.android.extra.DAYS 1 \
+  --ez com.healthmd.android.extra.INCLUDE_TODAY true
 
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \

@@ -370,6 +370,8 @@
 <string name="schedule_preferred_time">الوقت المفضل</string>
 <string name="schedule_look_back">فترة الرجوع</string>
 <string name="schedule_look_back_sub">يعيد تصدير الأيام الأخيرة لالتقاط البيانات المتأخرة</string>
+<string name="schedule_include_today">تضمين اليوم</string>
+<string name="schedule_include_today_sub">إنهاء كل نطاق عند اليوم بدلًا من أمس</string>
 <string name="schedule_decrease">تقليل %1$s</string>
 <string name="schedule_increase">زيادة %1$s</string>
 <string name="schedule_today">اليوم</string>

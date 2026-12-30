@@ -331,6 +331,8 @@
     <string name="schedule_preferred_time">Ora preferată</string>
     <string name="schedule_look_back">Zile în urmă</string>
     <string name="schedule_look_back_sub">Exportă din nou zilele recente pentru a include datele întârziate</string>
+    <string name="schedule_include_today">Include ziua de azi</string>
+    <string name="schedule_include_today_sub">Încheie fiecare interval cu ziua de azi în loc de ieri</string>
     <string name="schedule_decrease">Redu %1$s</string>
     <string name="schedule_increase">Mărește %1$s</string>
     <string name="schedule_today">Astăzi</string>

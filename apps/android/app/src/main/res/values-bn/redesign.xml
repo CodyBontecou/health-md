@@ -300,6 +300,8 @@
 <string name="schedule_preferred_time">পছন্দের সময়</string>
 <string name="schedule_look_back">লুকব্যাক</string>
 <string name="schedule_look_back_sub">দেরিতে আসা ডেটা ধরতে সাম্প্রতিক দিনগুলো আবার রপ্তানি করে</string>
+<string name="schedule_include_today">আজ অন্তর্ভুক্ত করুন</string>
+<string name="schedule_include_today_sub">প্রতিটি সীমা গতকালের বদলে আজ শেষ করুন</string>
 <string name="schedule_decrease">%1$s কমান</string>
 <string name="schedule_increase">%1$s বাড়ান</string>
 <string name="schedule_today">আজ</string>

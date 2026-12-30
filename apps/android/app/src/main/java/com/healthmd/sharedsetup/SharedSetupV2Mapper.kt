@@ -426,7 +426,11 @@ class SharedSetupV2Mapper(
             weekday = weekdayIso,
             lookbackDays = lookbackDays,
             dateWindow = when (dateWindow) {
-                ScheduledProfileDateWindow.PAST_COMPLETE_DAYS -> "past_complete_days"
+                // Include Today is a local preference: the frozen v2 format has no value for it,
+                // so setups never carry it and imports default to off, as on iOS.
+                ScheduledProfileDateWindow.PAST_COMPLETE_DAYS,
+                ScheduledProfileDateWindow.PAST_COMPLETE_DAYS_THROUGH_TODAY,
+                -> "past_complete_days"
             },
         )
 
