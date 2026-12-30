@@ -84,15 +84,6 @@ internal fun shouldRequireExistingProfileFolderJournal(
     (runAttemptCount > 0 && !isPendingResidual)
 
 /**
- * Executes one due occurrence for one scheduled export profile (Android phase-6 runtime).
- *
- * Deliberately simpler than the single-schedule [ExportWorker] admission machine: WorkManager
- * unique-work identity (`profile-export-<profileId>`) is the in-flight guard, backoff retries the
- * same durable operation ids, and catch-up math derives uncovered dates from the entry's
- * `lastSuccessEpochMillis`. Frozen output settings and fail-closed destination validation come
- * from the same [com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot] lifecycle.
- */
-/**
  * Dates to send when a receiver plan chose the completed days. The plan covers days before the
  * boundary and Today Refresh; an Include Today run's own [fireDay] was incomplete when it fired,
  * so it is always sent, whatever the receiver already holds.
@@ -108,6 +99,15 @@ internal fun receiverSelectedDates(
     return (planned + listOfNotNull(ownDay)).distinct().sorted()
 }
 
+/**
+ * Executes one due occurrence for one scheduled export profile (Android phase-6 runtime).
+ *
+ * Deliberately simpler than the single-schedule [ExportWorker] admission machine: WorkManager
+ * unique-work identity (`profile-export-<profileId>`) is the in-flight guard, backoff retries the
+ * same durable operation ids, and catch-up math derives uncovered dates from the entry's
+ * `lastSuccessEpochMillis`. Frozen output settings and fail-closed destination validation come
+ * from the same [com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot] lifecycle.
+ */
 @HiltWorker
 class ScheduledProfileExportWorker @AssistedInject constructor(
     @Assisted appContext: Context,
