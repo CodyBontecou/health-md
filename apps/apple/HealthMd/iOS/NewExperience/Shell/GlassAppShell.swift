@@ -458,7 +458,8 @@ struct GlassAppShell: View {
         guard ObsidianVaultLink.isOffered(
             for: entry,
             folder: folder,
-            obsidianInstalled: UIApplication.shared.canOpenURL(ObsidianVaultLink.appURL)
+            obsidianInstalled: TestMode.simulatesObsidianInstalled
+                || UIApplication.shared.canOpenURL(ObsidianVaultLink.appURL)
         ) else { return nil }
         return { UIApplication.shared.open(ObsidianVaultLink.url(folder: folder)) }
     }

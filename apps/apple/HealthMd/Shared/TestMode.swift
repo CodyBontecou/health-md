@@ -92,6 +92,16 @@ enum TestMode {
         #endif
     }
 
+    /// Debug builds only: act as if Obsidian is installed (`-UITEST_OBSIDIAN_INSTALLED true`), so UI
+    /// tests can reach "Open in Obsidian" on a simulator that has no app for its links.
+    static var simulatesObsidianInstalled: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_OBSIDIAN_INSTALLED") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Debug builds only: start the synthetic UI-test vault empty (`-UITEST_RESET_TEST_VAULT true`),
     /// so a journey never inherits files written by an earlier run.
     static var resetsTestVault: Bool {
