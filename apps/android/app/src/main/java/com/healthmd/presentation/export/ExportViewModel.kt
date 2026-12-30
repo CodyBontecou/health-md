@@ -499,6 +499,7 @@ class ExportViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.updateExportSettingsAtomically { current ->
                 ExportSettings.newInstallDefaults().copy(
+                    individualTracking = current.individualTracking.resetToDefaults(),
                     exportTarget = current.exportTarget,
                     scheduledExportTarget = current.scheduledExportTarget,
                     apiEndpointUrl = current.apiEndpointUrl,

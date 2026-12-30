@@ -136,6 +136,31 @@ class SharedSetupV2ProfileTransactionTest {
     }
 
     @Test
+    fun `imports use the category folders this install already writes`() = runTest {
+        val newInstall = baseSettings().copy(individualTracking = IndividualTrackingSettings.iphoneDefaults())
+        val clinic = nativeProfile(EXISTING_TWO_ID, "Clinic")
+        val cases = listOf(
+            listOf(nativeProfile(EXISTING_ONE_ID, "Upgraded")) to false,
+            listOf(nativeProfile(EXISTING_ONE_ID, "New", settings = newInstall), clinic) to true,
+        )
+        for ((existing, expected) in cases) {
+            for (mode in SharedSetupV2ProfileImportMode.entries) {
+                seed(existing, EXISTING_ONE_ID, emptyList())
+                val transaction = transaction(GENERATED_ONE_ID, GENERATED_TWO_ID)
+                transaction.apply(importPlan(), listOf("profile-001", "profile-002"), mode).getOrThrow()
+                val imported = storedProfiles().filter { it.id in setOf(GENERATED_ONE_ID, GENERATED_TWO_ID) }
+                assertThat(
+                    imported.map {
+                        AndroidExportSettingsSnapshotCodec.decode(it.settingsSnapshotJson)
+                            .individualTracking.iphoneCategoryNames
+                    },
+                ).containsExactly(expected, expected)
+                transaction.undo().getOrThrow()
+            }
+        }
+    }
+
+    @Test
     fun `EU Dash is never substituted into frozen shared setup v2`() {
         val base = baseSettings()
         val profile = nativeProfile(
