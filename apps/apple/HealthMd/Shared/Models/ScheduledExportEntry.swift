@@ -56,6 +56,10 @@ struct ScheduledExportEntry: Codable, Identifiable, Equatable {
     /// existed decode as off and keep re-exporting the whole look-back window.
     var onlyUpdateChangedDays: Bool
 
+    /// Hours of the day this automation exports; nil is All day. Stored only when set, so an
+    /// All day entry encodes exactly as before. Not read by any export yet (#1104).
+    var hours: ExportHours?
+
     /// Logical occurrence of the most recent successful completed-day run.
     var lastExportDate: Date?
     /// Scheduled fire date of the most recent successful Today Refresh.
@@ -84,8 +88,10 @@ struct ScheduledExportEntry: Codable, Identifiable, Equatable {
         onlyUpdateChangedDays: Bool = true,
         lastExportDate: Date? = nil,
         lastTodayRefreshDate: Date? = nil,
-        enabledAt: Date? = nil
+        enabledAt: Date? = nil,
+        hours: ExportHours? = nil
     ) {
+        self.hours = hours
         self.id = id
         self.profileID = profileID
         self.isEnabled = isEnabled
@@ -140,6 +146,7 @@ struct ScheduledExportEntry: Codable, Identifiable, Equatable {
         case todayRefreshRequestedV2
         case todayRefreshPersistenceVersion
         case onlyUpdateChangedDays
+        case hours
     }
 
     func encode(to encoder: Encoder) throws {
@@ -163,6 +170,7 @@ struct ScheduledExportEntry: Codable, Identifiable, Equatable {
         try c.encode(recoveryGeneration, forKey: .recoveryGeneration)
         try c.encode(recoveryDiscardedAt, forKey: .recoveryDiscardedAt)
         try c.encode(onlyUpdateChangedDays, forKey: .onlyUpdateChangedDays)
+        try c.encodeIfPresent(hours, forKey: .hours)
         try c.encode(2, forKey: .todayRefreshPersistenceVersion)
         try c.encode(todayRefreshIntervalMinutes == nil ? todayRefreshEnabled : false, forKey: .todayRefreshEnabled)
         try c.encode(todayRefreshIntervalMinutes, forKey: .todayRefreshIntervalMinutes)
@@ -199,6 +207,7 @@ struct ScheduledExportEntry: Codable, Identifiable, Equatable {
         recoveryGeneration = try c.decodeIfPresent(Int.self, forKey: .recoveryGeneration) ?? 0
         recoveryDiscardedAt = try c.decodeIfPresent(Date.self, forKey: .recoveryDiscardedAt)
         onlyUpdateChangedDays = try c.decodeIfPresent(Bool.self, forKey: .onlyUpdateChangedDays) ?? false
+        hours = try c.decodeIfPresent(ExportHours.self, forKey: .hours)
     }
 
     /// Projects this entry onto the legacy schedule shape so every shipped

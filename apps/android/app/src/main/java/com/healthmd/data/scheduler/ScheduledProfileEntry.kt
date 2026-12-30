@@ -1,5 +1,6 @@
 package com.healthmd.data.scheduler
 
+import com.healthmd.domain.model.ExportHours
 import com.healthmd.domain.model.ExportTarget
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.KSerializer
@@ -103,6 +104,8 @@ data class ScheduledProfileEntry(
     val pendingExports: List<ScheduledProfilePendingExport> = emptyList(),
     /** Invalidates admitted work and its checkpoints after an explicit recovery discard. */
     val recoveryGeneration: Long = 0,
+    /** Hours of the day this automation exports; null is All day. Not read by any export yet. */
+    val hours: ExportHours? = null,
 ) {
     init {
         require(lookbackDays in 1..30) { "Lookback must stay within 1..30." }
@@ -163,6 +166,7 @@ data class ScheduledProfileEntry(
 
 
 /** Local wire v2 disables refresh for older readers while preserving every frozen residual. */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 private data class ScheduledProfileEntryV2Wire(
     val profileId: String,
@@ -193,6 +197,8 @@ private data class ScheduledProfileEntryV2Wire(
     val pendingExports: List<ScheduledProfilePendingExport> = emptyList(),
     /** Invalidates admitted work and its checkpoints after an explicit recovery discard. */
     val recoveryGeneration: Long = 0,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val hours: ExportHours? = null,
     val todayRefreshRequestedV2: Boolean? = null,
     val todayRefreshPersistenceVersion: Int = 0,
 )
@@ -219,6 +225,7 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             lastRefreshSuccessEpochMillis = value.lastRefreshSuccessEpochMillis,
             pendingExports = value.pendingExports,
             recoveryGeneration = value.recoveryGeneration,
+            hours = value.hours,
             todayRefreshRequestedV2 = value.todayRefreshEnabled.takeIf { value.todayRefreshIntervalMinutes != null },
             todayRefreshPersistenceVersion = 2,
         ))
@@ -244,6 +251,7 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             lastRefreshSuccessEpochMillis = wire.lastRefreshSuccessEpochMillis,
             pendingExports = wire.pendingExports,
             recoveryGeneration = wire.recoveryGeneration,
+            hours = wire.hours,
         )
     }
 }
