@@ -1,0 +1,3 @@
+{
+  "whatsNew": "Cette mise à jour sécurise davantage la connexion entre votre iPhone et votre Mac.\n\n• La synchronisation à proximité vérifie désormais que votre iPhone et votre Mac sont jumelés avant de partager des données de santé. Installez Health.md 4.1.7 sur les deux appareils.\n• Si vous ne les avez pas encore jumelés, faites-le une fois : sur le Mac, ouvrez Destination Mac, activez les connexions IP manuelles et générez un code de jumelage, puis saisissez-le sur l’iPhone.\n• Les sites web ouverts dans votre navigateur ne peuvent plus accéder à la connexion locale de l’app Mac.\n• Les résumés de plusieurs jours calculent correctement l’heure moyenne de coucher lorsque certaines nuits commencent avant minuit et d’autres après."
+}

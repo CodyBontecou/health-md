@@ -1,0 +1,3 @@
+{
+  "whatsNew": "Esta atualização deixa a conexão entre o iPhone e o Mac mais segura.\n\n• A sincronização por perto agora confirma que o iPhone e o Mac estão emparelhados antes de compartilhar dados de saúde. Atualize o Health.md para a versão 4.1.7 nos dois.\n• Se você ainda não emparelhou os dois, faça isso uma vez: no Mac, abra Destino no Mac, ative Conexões IP manuais e gere um código de emparelhamento; depois, digite-o no iPhone.\n• Sites abertos no navegador não conseguem mais acessar a conexão local do app para Mac.\n• Os resumos de vários dias agora calculam corretamente a média dos horários de dormir quando algumas noites começam antes da meia-noite e outras depois."
+}
