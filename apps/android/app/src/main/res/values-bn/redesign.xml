@@ -281,6 +281,9 @@
 <string name="automation_overlap_body">এই প্রোফাইলটি %1$s-এর মতো একই ফাইল লেখে। পরের রান আগেরটি প্রতিস্থাপন করে। আলাদা রাখতে প্রতিটি প্রোফাইলকে নিজস্ব ফোল্ডার বা ফাইলনাম টেমপ্লেট দিন।</string>
 <string name="automation_use_in_automation_apps">অটোমেশন অ্যাপে ব্যবহার করুন</string>
 <string name="automation_use_in_automation_apps_sub">Tasker বা adb: এই প্রোফাইল ID-টি PROFILE extra হিসেবে পাঠান</string>
+<string name="automation_runs_overlap">রান একসঙ্গে পড়লে</string>
+<string name="automation_runs_overlap_queue">সারিতে রাখুন</string>
+<string name="automation_runs_overlap_skip">এড়িয়ে যান</string>
 <string name="automation_delete">অটোমেশন মুছুন</string>
 <string name="automation_delete_keep_one">অন্তত একটি অটোমেশন রাখুন।</string>
 <string name="automation_delete_keeps_files">মুছে ফেললেও ইতিমধ্যে লেখা ফাইলগুলো থাকবে।</string>

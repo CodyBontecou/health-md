@@ -312,6 +312,9 @@
     <string name="automation_overlap_body">Ce profil écrit les mêmes fichiers que %1$s. La dernière exécution écrase la précédente. Donnez à chaque profil son propre dossier ou modèle de nom de fichier pour les garder séparés.</string>
     <string name="automation_use_in_automation_apps">Utiliser dans les apps d’automatisation</string>
     <string name="automation_use_in_automation_apps_sub">Tasker ou adb : transmettre cet ID de profil comme extra PROFILE</string>
+    <string name="automation_runs_overlap">Si des exécutions se chevauchent</string>
+    <string name="automation_runs_overlap_queue">Mettre en attente</string>
+    <string name="automation_runs_overlap_skip">Ignorer</string>
     <string name="automation_delete">Supprimer l’automatisation</string>
     <string name="automation_delete_keep_one">Conservez au moins une automatisation.</string>
     <string name="automation_delete_keeps_files">La suppression conserve les fichiers déjà écrits.</string>

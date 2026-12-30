@@ -276,6 +276,9 @@
     <string name="automation_overlap_body">此配置与 %1$s 写入相同的文件。后运行的导出会覆盖先前的文件。为每个配置设置独立的文件夹或文件名模板，即可将它们分开。</string>
     <string name="automation_use_in_automation_apps">在自动化应用中使用</string>
     <string name="automation_use_in_automation_apps_sub">Tasker 或 adb：将此配置 ID 作为 PROFILE 附加参数传入</string>
+    <string name="automation_runs_overlap">运行重叠时</string>
+    <string name="automation_runs_overlap_queue">排队</string>
+    <string name="automation_runs_overlap_skip">跳过</string>
     <string name="automation_delete">删除自动化</string>
     <string name="automation_delete_keep_one">至少保留一个自动化。</string>
     <string name="automation_delete_keeps_files">删除后会保留已写入的文件。</string>

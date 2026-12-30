@@ -312,6 +312,12 @@
     <string name="automation_overlap_body">This profile writes the same files as %1$s. The later run overwrites the earlier one. Give each profile its own folder or filename template to keep them separate.</string>
     <string name="automation_use_in_automation_apps">Use in automation apps</string>
     <string name="automation_use_in_automation_apps_sub">Tasker or adb: pass this profile ID as the PROFILE extra</string>
+    <!-- Automation detail row choosing what happens when a scheduled run starts while the previous one is still running -->
+    <string name="automation_runs_overlap">If runs overlap</string>
+    <!-- Overlap choice: wait for the running export, then run -->
+    <string name="automation_runs_overlap_queue">Queue</string>
+    <!-- Overlap choice: skip the new run while one is running -->
+    <string name="automation_runs_overlap_skip">Skip</string>
     <string name="automation_delete">Delete automation</string>
     <string name="automation_delete_keep_one">Keep at least one automation.</string>
     <string name="automation_delete_keeps_files">Deleting keeps files already written.</string>

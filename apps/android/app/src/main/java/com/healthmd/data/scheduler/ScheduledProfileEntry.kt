@@ -311,6 +311,13 @@ object ScheduledProfileOccurrenceMath {
         return latest?.takeIf { slot -> lastSuccess == null || slot > lastSuccess }
     }
 
+    /** Latest cadence boundary or same-day refresh slot at or before [nowMillis], satisfied or not. */
+    fun latestOccurrence(entry: ScheduledProfileEntry, nowMillis: Long): Instant? = listOfNotNull(
+        cadenceBoundary(entry, nowMillis, next = false),
+        dueRefreshSlotMillis(entry.copy(lastRefreshSuccessEpochMillis = null), nowMillis)
+            ?.let(Instant::ofEpochMilli),
+    ).maxOrNull()
+
     /**
      * The latest unsatisfied boundary at or before [nowMillis], or a frozen residual / today slot.
      * A new completed-day occurrence always re-exports the full configured lookback ending the
