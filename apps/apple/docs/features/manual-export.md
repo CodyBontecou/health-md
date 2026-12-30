@@ -24,6 +24,8 @@ New installs default to Summary. Choose Detailed Time-Series for selected timest
 7. Configure roll-ups, daily-note injection, individual entries, paths, write mode, and whether to write the data dictionary.
 8. Preview one day, then export.
 
+When an export to a folder on this iPhone finishes and Obsidian is installed, **Open in Obsidian** opens the vault it wrote to. It appears below **See in archive** and the folder button on the finished card, and below **Show in Files** when some days failed. If the chosen folder sits inside a vault that Obsidian stores itself (in iCloud Drive or on the iPhone), that vault opens; otherwise the folder's own name is used. Google Drive, API, Agent Data gateway and Mac exports don't show it.
+
 ## Output roles
 
 - Detailed Time-Series adds compatible timestamped arrays/rows/tables to JSON, CSV, and Markdown where supported.
