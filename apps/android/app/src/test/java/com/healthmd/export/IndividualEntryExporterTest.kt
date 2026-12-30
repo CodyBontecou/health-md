@@ -278,6 +278,72 @@ class IndividualEntryExporterTest {
 
         assertThat(settings.iphoneNaming).isTrue()
         assertThat(settings.filenameTemplate).isEqualTo("{date}_{time}_{metric}")
+        // Still an existing install: another automation may have files under the old folders.
+        assertThat(settings.iphoneCategoryNames).isFalse()
+    }
+
+    private val bodyAndReproductive = HealthData(
+        date = date,
+        body = BodyData(weight = 75.0),
+        reproductiveHealth = ReproductiveHealthData(
+            menstruationPeriods = listOf(MenstruationPeriodEntry(t6, t6.plusDays(4), (4 * 24 * 60).minutes)),
+        ),
+    )
+
+    private fun IndividualTrackingSettings.trackingBodyAndReproductive() =
+        copy(globalEnabled = true).enableAll(listOf("weight", "menstruation_periods"))
+
+    private fun List<Pair<String, String>>.pathsAndTypes() = associate { (path, content) ->
+        path to content.lines().single { it.startsWith("type: ") }
+    }
+
+    @Test
+    fun newInstall_usesIphoneCategoryFoldersAndTypes() {
+        val settings = ExportSettings.newInstallDefaults().individualTracking.trackingBodyAndReproductive()
+
+        assertThat(exporter.exportEntries(bodyAndReproductive, settings).pathsAndTypes()).containsExactly(
+            "entries/body_measurements/2026_03_15_0000_weight.md", "type: body_measurements",
+            "entries/reproductive_health/2026_03_15_0600_menstruation_periods.md", "type: reproductive_health",
+        )
+    }
+
+    @Test
+    fun settingsSavedBeforeCategoryNames_keepFoldersAndTypesAcrossReexports() {
+        val metrics = """"globalEnabled":true,"enabledMetrics":["weight","menstruation_periods"]"""
+        val iphoneNames = """{"individualTracking":{$metrics,"filenameTemplate":"{date}_{time}_{metric}","iphoneNaming":true}}"""
+        val legacyNames = """{"individualTracking":{$metrics}}"""
+        val expected = mapOf(
+            iphoneNames to mapOf(
+                "entries/body/2026_03_15_0000_weight.md" to "type: body",
+                "entries/reproductive/2026_03_15_0600_menstruation_periods.md" to "type: reproductive",
+            ),
+            legacyNames to mapOf(
+                "entries/body/weight-2026-03-15-00-00.md" to "type: body",
+                "entries/reproductive/menstruation-period-2026-03-15-06-00.md" to "type: reproductive",
+            ),
+        )
+        expected.forEach { (stored, entries) ->
+            val upgraded = decodePersistedExportSettings(stored)
+            // What the upgraded app saves back must still mean the same folders on the next export.
+            val resaved = decodePersistedExportSettings(
+                Json { ignoreUnknownKeys = true }.encodeToString(ExportSettings.serializer(), upgraded),
+            )
+            listOf(upgraded, resaved).forEach { settings ->
+                assertThat(exporter.exportEntries(bodyAndReproductive, settings.individualTracking).pathsAndTypes())
+                    .isEqualTo(entries)
+            }
+        }
+    }
+
+    @Test
+    fun customFolderWinsOverIphoneCategoryFolder() {
+        val tracked = IndividualTrackingSettings.iphoneDefaults().copy(globalEnabled = true).enableAll(listOf("weight"))
+        val settings = tracked.copy(
+            metricConfigs = mapOf("weight" to MetricTrackingConfig(trackIndividually = true, customFolder = "scale")),
+        )
+
+        assertThat(exporter.exportEntries(bodyAndReproductive, settings).pathsAndTypes())
+            .containsExactly("entries/scale/2026_03_15_0000_weight.md", "type: body_measurements")
     }
 
     @Test
@@ -287,6 +353,7 @@ class IndividualEntryExporterTest {
         val decoded = decodePersistedExportSettings(encoded)
 
         assertThat(decoded.individualTracking.iphoneNaming).isTrue()
+        assertThat(decoded.individualTracking.iphoneCategoryNames).isTrue()
         assertThat(decoded.individualTracking.filenameTemplate).isEqualTo("{date}_{time}_{metric}")
     }
 
@@ -301,14 +368,20 @@ class IndividualEntryExporterTest {
         matrix.forEach { element ->
             val case = element.jsonObject
             fun text(key: String) = case.getValue(key).jsonPrimitive.content
-            val settings = IndividualTrackingSettings(filenameTemplate = text("template"), iphoneNaming = true)
+            val settings = IndividualTrackingSettings.iphoneDefaults().copy(filenameTemplate = text("template"))
+            val category = HealthMetricCategory.valueOf(text("androidCategory"))
             val path = settings.relativePathFor(
                 metricId = text("androidMetricId"),
                 metricSlug = "ignored-slug",
-                category = HealthMetricCategory.valueOf(text("androidCategory")),
+                category = category,
                 timestamp = LocalDateTime.parse(text("localDateTime")),
             )
             assertThat(path.substringAfterLast('/')).isEqualTo(text("expectedFileName"))
+            assertThat(path.substringBeforeLast('/')).isEqualTo(text("expectedFolder"))
+            // Absent only for workout notes, whose type still differs between the platforms.
+            if (text("androidCategory") != "WORKOUTS") {
+                assertThat(settings.categoryName(category)).isEqualTo(text("expectedType"))
+            }
         }
     }
 

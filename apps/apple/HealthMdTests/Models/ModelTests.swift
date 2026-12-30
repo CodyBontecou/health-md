@@ -1634,6 +1634,19 @@ final class IndividualTrackingSettingsTests: XCTestCase {
                 settings.filename(for: metric, date: date, time: date, calendarTimeZone: calendar.timeZone),
                 entry["expectedFileName"]
             )
+            XCTAssertEqual(settings.folderPath(for: metric), entry["expectedFolder"])
+            // Absent only for workout notes, whose type still differs between the platforms.
+            if let expectedType = entry["expectedType"] {
+                let sample = IndividualHealthSample(
+                    metricId: metric.id, metricName: "", category: category, timestamp: date, value: 1.0, unit: ""
+                )
+                let content = IndividualEntryExporter().previewEntryContent(
+                    for: sample, formatSettings: FormatCustomization(), calendarTimeZone: calendar.timeZone
+                )
+                XCTAssertTrue(content.components(separatedBy: "\n").contains("type: \(expectedType)"), content)
+            } else {
+                XCTAssertEqual(metric.id, "workouts")
+            }
         }
     }
 

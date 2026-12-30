@@ -32,6 +32,13 @@ data class IndividualTrackingSettings(
      * which therefore keeps the original Android naming.
      */
     val iphoneNaming: Boolean = false,
+    /**
+     * Use iPhone's category names (`body_measurements`, `reproductive_health`) for the category
+     * folder and the `type` property. Separate from [iphoneNaming] because installs that already
+     * had that flag wrote files under `body` and `reproductive`; absent in their saved settings,
+     * so those files stay where they are.
+     */
+    val iphoneCategoryNames: Boolean = false,
 ) {
     val trackedMetricIds: Set<String>
         get() = migratedMetricIds(rawTrackedMetricIds)
@@ -122,13 +129,24 @@ data class IndividualTrackingSettings(
         return total > 0 && enabled in 1 until total
     }
 
+    /**
+     * New-install defaults for an explicit reset. [iphoneCategoryNames] records which folders this
+     * install already writes, not a choice, so it stays: a reset never starts a second folder.
+     */
+    fun resetToDefaults(): IndividualTrackingSettings =
+        iphoneDefaults().copy(iphoneCategoryNames = iphoneCategoryNames)
+
+    /** The category folder and the `type` property of an entry note. */
+    fun categoryName(category: HealthMetricCategory): String =
+        if (iphoneCategoryNames) category.templateName() else category.folderName()
+
     fun relativePathFor(
         metricId: String,
         metricSlug: String,
         category: HealthMetricCategory,
         timestamp: LocalDateTime,
     ): String {
-        val categoryFolder = category.folderName()
+        val categoryFolder = categoryName(category)
         val rawName = if (!iphoneNaming) {
             filenameTemplate
                 .replace("{metric}", metricSlug.toPathSegment())
@@ -171,9 +189,13 @@ data class IndividualTrackingSettings(
         const val DEFAULT_FILENAME_TEMPLATE = "{date}_{time}_{metric}"
         const val LEGACY_FILENAME_TEMPLATE = "{metric}-{date}-{time}"
 
-        /** Settings for a new install: iPhone's default template and token meaning. */
+        /** Settings for a new install: iPhone's default template, token meaning and category names. */
         fun iphoneDefaults(): IndividualTrackingSettings =
-            IndividualTrackingSettings(filenameTemplate = DEFAULT_FILENAME_TEMPLATE, iphoneNaming = true)
+            IndividualTrackingSettings(
+                filenameTemplate = DEFAULT_FILENAME_TEMPLATE,
+                iphoneNaming = true,
+                iphoneCategoryNames = true,
+            )
 
         private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy_MM_dd")
         private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HHmm")
@@ -195,7 +217,7 @@ data class IndividualTrackingSettings(
         internal fun appleMetricId(androidMetricId: String): String =
             APPLE_METRIC_IDS[androidMetricId] ?: androidMetricId
 
-        /** Apple's `{category}`: the display name lowercased with spaces as underscores. */
+        /** Apple's category folder, `type` and `{category}`: the display name lowercased with spaces as underscores. */
         private fun HealthMetricCategory.templateName(): String = when (this) {
             HealthMetricCategory.BODY -> "body_measurements"
             HealthMetricCategory.REPRODUCTIVE -> "reproductive_health"
@@ -261,7 +283,8 @@ data class IndividualTrackingSettings(
     }
 }
 
-fun HealthMetricCategory.folderName(): String = when (this) {
+/** Android's original category names, kept for installs without [IndividualTrackingSettings.iphoneCategoryNames]. */
+private fun HealthMetricCategory.folderName(): String = when (this) {
     HealthMetricCategory.SLEEP -> "sleep"
     HealthMetricCategory.ACTIVITY -> "activity"
     HealthMetricCategory.HEART -> "heart"
