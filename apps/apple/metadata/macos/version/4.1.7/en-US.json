@@ -1,0 +1,3 @@
+{
+  "whatsNew": "This update makes the connection between your iPhone and Mac more secure.\n\n• Nearby sync now confirms that your iPhone and Mac are paired before any health data is shared. Update Health.md to 4.1.7 on both.\n• If you haven't paired them yet, do it once: on your Mac, open Mac Destination, turn on Manual IP Connections and generate a pairing code, then enter it on your iPhone.\n• Websites open in your browser can no longer reach the Mac app's local connection.\n• Summaries covering several days now average bedtimes correctly when some nights start before midnight and others after."
+}
