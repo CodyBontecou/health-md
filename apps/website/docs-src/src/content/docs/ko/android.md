@@ -103,7 +103,6 @@ adb shell am broadcast \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
   --ei com.healthmd.android.extra.DAYS 7
 
-# 오늘만: INCLUDE_TODAY(기본값 false)를 켜면 같은 일수의 범위가 오늘 끝납니다
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
@@ -116,6 +115,8 @@ adb shell am broadcast \
   --es com.healthmd.android.extra.START_DATE 2026-03-01 \
   --es com.healthmd.android.extra.END_DATE 2026-03-07
 ```
+
+오늘만: `INCLUDE_TODAY`(기본값 `false`)를 켜면 같은 일수의 범위가 오늘 끝납니다.
 
 자동화는 고정된 대상, 형식, 지표, 회계 및 기록을 포함하여 기본적으로 활성 프로필을 사용합니다. 제공된 `PROFILE` extra는 안정적인 프로필 ID 또는 이름을 선택할 수 있습니다. 현재 설정을 사용하는 대신 알 수 없는 참조가 실패하여 닫혔습니다. 예약된 실행도 해당 프로필에 바인딩되어 있습니다. [프로필 내보내기](/ko/docs/export-profiles/)를 참조하세요.
 

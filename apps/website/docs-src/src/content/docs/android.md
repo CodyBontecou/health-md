@@ -102,7 +102,6 @@ adb shell am broadcast \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
   --ei com.healthmd.android.extra.DAYS 7
 
-# Today only: INCLUDE_TODAY (default false) ends the same number of days today
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
@@ -115,6 +114,8 @@ adb shell am broadcast \
   --es com.healthmd.android.extra.START_DATE 2026-03-01 \
   --es com.healthmd.android.extra.END_DATE 2026-03-07
 ```
+
+Today only: `INCLUDE_TODAY` (default `false`) ends the same number of days today.
 
 Automation uses the active profile by default, including its frozen destination, formats, metrics, accounting, and history. A supplied `PROFILE` extra can select a stable profile ID or name. An unknown reference fails closed instead of using current settings. Scheduled runs also stay bound to their profile. See [Export profiles](/docs/export-profiles/).
 

@@ -102,7 +102,6 @@ adb shell am broadcast \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
   --ei com.healthmd.android.extra.DAYS 7
 
-# Solo oggi: INCLUDE_TODAY (false per impostazione predefinita) fa terminare oggi lo stesso numero di giorni
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
@@ -115,6 +114,8 @@ adb shell am broadcast \
   --es com.healthmd.android.extra.START_DATE 2026-03-01 \
   --es com.healthmd.android.extra.END_DATE 2026-03-07
 ```
+
+Solo oggi: `INCLUDE_TODAY` (`false` per impostazione predefinita) fa terminare oggi lo stesso numero di giorni.
 
 L'automazione utilizza il profilo attivo per impostazione predefinita, inclusa la destinazione bloccata, i formati, le metriche, la contabilità e la cronologia. Un `PROFILE` extra fornito può selezionare un ID o un nome di profilo stabile. Un riferimento sconosciuto non riesce a chiudersi invece di utilizzare le impostazioni correnti. Anche le corse pianificate rimangono legate al loro profilo. Vedere [Esporta profili](/it/docs/export-profiles/).
 

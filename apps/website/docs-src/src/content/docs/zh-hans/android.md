@@ -102,7 +102,6 @@ adb shell am broadcast \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
   --ei com.healthmd.android.extra.DAYS 7
 
-# 仅今天：INCLUDE_TODAY（默认 false）让相同天数的范围在今天结束
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_LAST_DAYS \
@@ -115,6 +114,8 @@ adb shell am broadcast \
   --es com.healthmd.android.extra.START_DATE 2026-03-01 \
   --es com.healthmd.android.extra.END_DATE 2026-03-07
 ```
+
+仅今天：`INCLUDE_TODAY`（默认 `false`）让相同天数的范围在今天结束。
 
 自动化默认使用活动配置文件，包括其冻结目的地、格式、指标、会计和历史记录。提供的`PROFILE` extra 可以选择稳定的配置文件 ID 或名称。未知参考无法关闭，而不是使用当前设置。预定的跑步也与他们的个人资料绑定。请参阅[导出配置文件](/zh-hans/docs/export-profiles/)。
 

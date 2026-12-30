@@ -318,6 +318,8 @@
     <string name="schedule_preferred_time">Қалаған уақыт</string>
     <string name="schedule_look_back">Өткен күндер</string>
     <string name="schedule_look_back_sub">Кеш түскен деректерді қамту үшін соңғы күндерді қайта экспорттайды</string>
+    <string name="schedule_include_today">Бүгінді қосу</string>
+    <string name="schedule_include_today_sub">Әр аралықты кешемен емес, бүгінмен аяқтау</string>
     <string name="schedule_decrease">%1$s азайту</string>
     <string name="schedule_increase">%1$s арттыру</string>
     <string name="schedule_today">Бүгін</string>

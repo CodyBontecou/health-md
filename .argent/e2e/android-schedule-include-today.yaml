@@ -1,0 +1,48 @@
+version: 3
+requires:
+  platform: android
+# android-schedule-include-today: an automation's schedule can end each range on today (iOS
+# "Include today", #1111). Off by default; turning it on is saved, survives leaving the page, and
+# the automation's sentence then covers the look-back days plus today.
+#
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e build) just
+# started in UI test mode on a fresh install, so the "Default" automation exists:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity
+# Side effects: Default keeps a daily schedule with a 1-day or longer look-back; the test turns
+# Include today off again at the end.
+executionPrerequisite: QA app com.healthmd.android.e2e just started in UI test mode, on Archive,
+  with an automation named Default whose schedule has Include today off or no schedule yet.
+steps:
+  - echo: Open Default's schedule from Automations
+  - await: { visible: { text: Automations }, timeout: 15000 }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Default }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: { matches: '^Schedule' } } }
+  - tap: { text: { matches: '^Schedule' } }
+  - await: { visible: { text: Look back }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Include today sits under Look back and is off. Turn it on
+  - assert: { visible: { text: End each range on today instead of yesterday, checked: false } }
+  - tap: { text: End each range on today instead of yesterday }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: true }, timeout: 3000 }
+
+  - echo: Leave the page. The sentence covers the look-back days plus today
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: { matches: 'the last \d+ days' } }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Reopen the schedule. The choice was saved. Turn it off again
+  - scroll-to: { target: { text: { matches: '^Schedule' } } }
+  - tap: { text: { matches: '^Schedule' } }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: true }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: End each range on today instead of yesterday }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: false }, timeout: 3000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }

@@ -263,6 +263,8 @@
     <string name="schedule_preferred_time">원하는 시간</string>
     <string name="schedule_look_back">조회 기간</string>
     <string name="schedule_look_back_sub">늦게 들어온 데이터를 반영하도록 최근 며칠을 다시 내보냅니다</string>
+    <string name="schedule_include_today">오늘 포함</string>
+    <string name="schedule_include_today_sub">각 기간을 어제 대신 오늘로 끝내기</string>
     <string name="schedule_decrease">%1$s 줄이기</string>
     <string name="schedule_increase">%1$s 늘리기</string>
     <string name="schedule_today">오늘</string>
