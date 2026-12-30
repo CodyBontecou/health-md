@@ -19,8 +19,12 @@ import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.model.resettingExportConfiguration
 import com.healthmd.presentation.common.ConfigurationProtectionUi
 import com.healthmd.presentation.common.LocalConfigurationProtection
+import com.healthmd.presentation.endpoints.APIEndpointsViewModel
 import com.healthmd.presentation.export.ExportProfileEditorDraft
 import com.healthmd.presentation.theme.HealthMdTheme
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +61,10 @@ class ProfileOutputPageResetTest {
         ),
     )
 
+    private val endpointsViewModel = mockk<APIEndpointsViewModel> {
+        every { sheet } returns MutableStateFlow(null)
+    }
+
     private fun setPage(saved: () -> ExportProfileEditorDraft, onSave: (ExportProfileEditorDraft) -> Unit, protection: ConfigurationProtectionUi = ConfigurationProtectionUi()) {
         compose.setContent {
             CompositionLocalProvider(LocalConfigurationProtection provides protection) {
@@ -67,6 +75,7 @@ class ProfileOutputPageResetTest {
                         onSave = { change -> onSave(change(saved())) },
                         overlap = { emptyList() },
                         onBack = {},
+                        endpointsViewModel = endpointsViewModel,
                     )
                 }
             }
