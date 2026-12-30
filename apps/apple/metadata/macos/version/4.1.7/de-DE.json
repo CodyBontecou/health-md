@@ -1,0 +1,3 @@
+{
+  "whatsNew": "Dieses Update macht die Verbindung zwischen iPhone und Mac sicherer.\n\n• Die Synchronisierung in der Nähe prüft jetzt, ob iPhone und Mac gekoppelt sind, bevor Gesundheitsdaten geteilt werden. Aktualisiere Health.md auf beiden Geräten auf 4.1.7.\n• Falls du sie noch nicht gekoppelt hast, geht das einmalig so: Öffne auf dem Mac „Mac-Ziel“, aktiviere „Manuelle IP-Verbindungen“, erzeuge einen Kopplungscode und gib ihn auf dem iPhone ein.\n• Im Browser geöffnete Websites können die lokale Verbindung der Mac-App nicht mehr erreichen.\n• Zusammenfassungen über mehrere Tage berechnen die durchschnittliche Schlafenszeit jetzt richtig, wenn manche Nächte vor und andere nach Mitternacht beginnen."
+}
