@@ -97,10 +97,14 @@ class SettingsRepositoryImpl(
         return checkNotNull(updated) { "Export settings atomic update did not commit." }
     }
 
-    private fun storedExportSettings(prefs: Preferences): ExportSettings =
-        prefs[Keys.EXPORT_SETTINGS]
-            ?.let { runCatching { decodePersistedExportSettings(it).normalized() }.getOrNull() }
-            ?: ExportSettings.newInstallDefaults().normalized()
+    private fun storedExportSettings(prefs: Preferences): ExportSettings {
+        val defaults = ExportSettings.newInstallDefaults().normalized()
+        val raw = prefs[Keys.EXPORT_SETTINGS] ?: return defaults
+        return runCatching { decodePersistedExportSettings(raw).normalized() }.getOrElse {
+            // Unreadable settings still mean an existing install: keep its category folders.
+            defaults.copy(individualTracking = defaults.individualTracking.copy(iphoneCategoryNames = false))
+        }
+    }
 
     override val preventAccidentalChanges: Flow<Boolean> = dataStore.data.map { prefs ->
         prefs[Keys.PREVENT_ACCIDENTAL_CHANGES] ?: false

@@ -37,7 +37,7 @@ Alongside daily summary files, Individual Entry Tracking writes one timestamped 
 4. Set the **Filename Template** (default `{date}_{time}_{metric}`, the same as iPhone; tokens: `{date}` as `yyyy_MM_dd`, `{time}` as `HHmm`, `{metric}` as the metric id, `{category}` as the lowercased category with spaces as underscores). Installs that already had individual-tracking settings keep the earlier Android naming (`{metric}-{date}-{time}` with `yyyy-MM-dd`, `HH-mm` and a readable metric name) through a stored flag set once on upgrade, so no file is renamed.
 5. Optionally toggle **Organize by Category** ("Group entries into category subfolders") and set per-metric custom folders.
 
-Category folders and the `type` property use iPhone's names: the lowercased category with spaces as underscores, such as `body_measurements` and `reproductive_health`. Installs that already existed when this changed keep `body` and `reproductive` for both, through a second stored flag (`iphoneCategoryNames`), so an upgrade never splits a category into two folders. **Reset to Defaults** and Shared Setup imports use the new-install names. A custom folder always replaces the category folder; `type` stays the category name.
+Category folders and the `type` property use iPhone's names: the lowercased category with spaces as underscores, such as `body_measurements` and `reproductive_health`. Installs that already existed when this changed keep `body` and `reproductive` for both, through a second stored flag (`iphoneCategoryNames`), so an upgrade never splits a category into two folders. **Reset to Defaults** and Shared Setup imports keep the names the install already uses. A custom folder always replaces the category folder; `type` stays the category name.
 
 ## Example output
 

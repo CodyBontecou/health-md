@@ -240,7 +240,11 @@ class SettingsViewModel @Inject constructor(
 
     fun resetSettings() {
         viewModelScope.launch {
-            settingsRepository.updateExportSettings(ExportSettings.newInstallDefaults())
+            settingsRepository.updateExportSettingsAtomically { current ->
+                ExportSettings.newInstallDefaults().copy(
+                    individualTracking = current.individualTracking.resetToDefaults(),
+                )
+            }
         }
     }
 

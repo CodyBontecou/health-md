@@ -129,6 +129,13 @@ data class IndividualTrackingSettings(
         return total > 0 && enabled in 1 until total
     }
 
+    /**
+     * New-install defaults for an explicit reset. [iphoneCategoryNames] records which folders this
+     * install already writes, not a choice, so it stays: a reset never starts a second folder.
+     */
+    fun resetToDefaults(): IndividualTrackingSettings =
+        iphoneDefaults().copy(iphoneCategoryNames = iphoneCategoryNames)
+
     /** The category folder and the `type` property of an entry note. */
     fun categoryName(category: HealthMetricCategory): String =
         if (iphoneCategoryNames) category.templateName() else category.folderName()

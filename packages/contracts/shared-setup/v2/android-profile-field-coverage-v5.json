@@ -1198,7 +1198,7 @@
       "coverage_kind": "descriptor",
       "disposition": "derived_or_legacy",
       "contract_path": null,
-      "evidence": "Shared Setup imports always use the iPhone category names; the flag only keeps pre-existing Android installs on their original category folders and type values."
+      "evidence": "Records which category folders and type values this install already writes: iPhone names on new installs, the original Android names on pre-existing ones. Shared Setup imports follow the receiving install."
     },
     {
       "source_type": "IndividualTrackingSettings",
