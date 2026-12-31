@@ -11,6 +11,7 @@ Enter these answers, and publish the matching privacy policy, before the first s
 | Data | Goes to | Kept by us |
 | --- | --- | --- |
 | Health data types the patient chose | The clinic's own server, directly | Never received |
+| Lab results from the last 90 days, only if the patient turns them on: test, date, status, result, unit, reference range, flag. No name, record number, clinician or lab name | The clinic's own server, directly | Never received |
 | Random installation ID and membership reference; clinic, join and end dates; last check-in day | Clinic service (Fly.io, US) | Until 30 days after the membership ends, or 90 days after the clinic stops paying; backups 7 days |
 | Data types and send time the clinic asked for and the patient chose, only when the clinic doesn't keep them itself | Clinic service | Removed when the membership ends; backups 7 days |
 | Push token, only if the patient allows requests for fresh data | Wake service (Cloudflare), then Apple or Google | Until turned off or disconnected |
@@ -21,7 +22,7 @@ All entries: linked to the user, not used for tracking, purpose **App Functional
 
 | Type | Today's label | Answer |
 | --- | --- | --- |
-| Health & Fitness › Health | Not listed | Add |
+| Health & Fitness › Health (includes lab results) | Not listed | Add |
 | Health & Fitness › Fitness | Not listed | Add |
 | Identifiers › User ID, Device ID | Listed for App Functionality | No change |
 | Usage Data › Other Usage Data (join and check-in dates) | Listed as not linked, Analytics | Add, linked |
@@ -38,7 +39,7 @@ All entries: purpose **App functionality**, optional (joining a clinic is the us
 
 | Type | Today's listing | Collected | Shared |
 | --- | --- | --- | --- |
-| Health and fitness › Health info | Not listed | Yes | Yes, with the clinic |
+| Health and fitness › Health info (includes lab results) | Not listed | Yes | Yes, with the clinic |
 | Health and fitness › Fitness info | Not listed | Yes | Yes, with the clinic |
 | Device or other IDs (installation ID, push token) | Analytics, Advertising or marketing | Yes, add App functionality | No |
 | Personal info › User IDs (membership reference) | Not listed | Yes | Yes, the clinic sees the reference |
@@ -50,7 +51,8 @@ All entries: purpose **App functionality**, optional (joining a clinic is the us
 - Encrypted in transit: yes, unchanged.
 - Deletion: today's answer is that data can't be deleted. Before changing it, confirm that it holds for everything the app
   collects, not only clinic memberships.
-- Re-check the Health apps declaration, which covers why the app reads Health Connect data.
+- Re-check the Health apps declaration, which covers why the app reads Health Connect data. It must name both uses of
+  lab results: the Clinician Report, which ships before clinic access, and clinic sends.
 
 Sources: [Apple App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/),
 [Google Play Data safety](https://support.google.com/googleplay/android-developer/answer/10787469), and both public
