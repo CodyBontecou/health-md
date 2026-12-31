@@ -513,10 +513,13 @@ class SharedSetupV2Mapper(
     }
 
     private fun dateWire(value: DateFormatPreference): String {
-        // The frozen v2 contract has no `eu_dash` preset; substituting another
-        // format would silently change the receiver's notes.
+        // The frozen v2 contract has no `eu_dash` preset and no custom pattern; substituting
+        // another format would silently change the receiver's notes.
         require(value != DateFormatPreference.EU_DASH) {
             "Shared Setup v2 cannot represent the EU Dash date format. Choose another date format before sharing this profile."
+        }
+        require(value != DateFormatPreference.CUSTOM) {
+            "Shared Setup v2 cannot represent a custom date pattern. Choose another date format before sharing this profile."
         }
         return value.name.lowercase()
     }

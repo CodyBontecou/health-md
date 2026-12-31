@@ -60,7 +60,7 @@
 | Filename templates | ✅ `filename-templates.md` | ✅ `filename-templates.md` | shared | Same placeholder vocabulary, including `{YR}`. |
 | Folder organization | ✅ `folder-organization.md` | ✅ `folder-organization.md` | shared | `{year}/{month}`, `{year}/{quarter}`. "Format folders" (`organizeFormatsIntoFolders`, default off) puts each aggregate format under `Markdown/`, `Bases/`, `JSON/` or `CSV/` before the date folders and drops the Bases `-bases` suffix on both apps; pinned by `ExportSettingsPathTest`. |
 | Frontmatter customization | ✅ `frontmatter-customization.md` | ✅ `frontmatter-customization.md` | shared | |
-| Date/time/unit preferences | ✅ `date-time-units.md` | ✅ `date-time-units.md` | shared | Date, clock, and display-unit preferences; Android JSON stays frozen v4/analytical v5 with canonical numerics while Apple documents the v8 time-context and structured-unit contract. |
+| Date/time/unit preferences | ✅ `date-time-units.md` | ✅ `date-time-units.md` | shared | Date, clock, and display-unit preferences. The date property can use a Custom pattern (default `{day}-{month}-{year}`) with the same placeholders, validation and ISO 8601 fallback on both apps, pinned by `packages/contracts/date-property-patterns/cases.json`; Shared Setup v2 refuses it, as it does EU Dash. Android JSON stays frozen v4/analytical v5 with canonical numerics while Apple documents the v8 time-context and structured-unit contract. |
 | Markdown template customization | ✅ `markdown-template-customization.md` | 🟡 in `markdown-export.md` | shared | |
 | Write modes | ✅ `write-modes.md` | ✅ `write-modes.md` | shared | Overwrite / append / update-merge. |
 | Daily note injection | ✅ `daily-note-injection.md` | ✅ `daily-note-injection.md` | shared | |

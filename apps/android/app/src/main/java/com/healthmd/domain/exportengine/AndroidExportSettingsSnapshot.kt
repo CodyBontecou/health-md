@@ -287,6 +287,8 @@ private data class SnapshotFormatCustomizationPayload(
     @SerialName("p") val compatibilitySchemaProfile: CompatibilitySchemaProfile,
     @SerialName("f") val frontmatter: SnapshotFrontmatterPayload,
     @SerialName("m") val markdown: SnapshotMarkdownPayload,
+    /** Omitted when empty, so snapshots saved before custom patterns keep their exact bytes. */
+    @SerialName("dp") val customDatePattern: String? = null,
 ) {
     @Suppress("DEPRECATION")
     fun restore(): FormatCustomization = FormatCustomization(
@@ -299,6 +301,7 @@ private data class SnapshotFormatCustomizationPayload(
         compatibilitySchemaProfile = compatibilitySchemaProfile,
         frontmatterConfig = frontmatter.restore(),
         markdownTemplate = markdown.restore(),
+        customDatePattern = customDatePattern.orEmpty(),
     )
 
     companion object {
@@ -314,6 +317,7 @@ private data class SnapshotFormatCustomizationPayload(
                 compatibilitySchemaProfile = value.compatibilitySchemaProfile,
                 frontmatter = SnapshotFrontmatterPayload.capture(value.frontmatterConfig),
                 markdown = SnapshotMarkdownPayload.capture(value.markdownTemplate),
+                customDatePattern = value.customDatePattern.ifEmpty { null },
             )
     }
 }

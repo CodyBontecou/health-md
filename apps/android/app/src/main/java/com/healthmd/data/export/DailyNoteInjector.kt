@@ -45,7 +45,7 @@ class DailyNoteInjector {
                 captureContext, detail)
         }
 
-        val dateString = customization.dateFormat.format(data.date)
+        val dateString = customization.formatDate(data.date)
         val injectionContent = try {
             buildInjectionFragment(data, settings, customization)
         } catch (_: IllegalArgumentException) {
@@ -136,7 +136,7 @@ class DailyNoteInjector {
         settings: DailyNoteInjectionSettings,
         customization: FormatCustomization = FormatCustomization(),
     ): String {
-        val dateString = customization.dateFormat.format(data.date)
+        val dateString = customization.formatDate(data.date)
         return buildString {
             val frontmatterValues = buildFrontmatterValues(data, dateString, customization)
             if (frontmatterValues.isNotEmpty()) {
