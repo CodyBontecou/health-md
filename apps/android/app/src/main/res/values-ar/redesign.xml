@@ -413,6 +413,9 @@
 <string name="formats_daily_notes_only">الملاحظات اليومية فقط</string>
 <string name="formats_daily_notes_only_sub">تخطَّ الملفات المجمّعة والملخصات والإدخالات والملفات الجانبية — تبقى الإعدادات محفوظة</string>
 <string name="formats_packaging">التحزيم</string>
+    <string name="formats_zip">ضغط ملفات التصدير بصيغة ZIP</string>
+    <string name="formats_zip_sub">أرشيف واحد بدلًا من ملفات منفصلة</string>
+    <string name="export_preview_zip_file">ملف ZIP</string>
 <string name="formats_data_dictionary">كتابة قاموس البيانات</string>
 <string name="formats_data_dictionary_sub">يضيف %1$s</string>
 <string name="export_failure_daily_note_skipped_label">الملاحظة اليومية غير موجودة أو لا يوجد ما يُضاف</string>

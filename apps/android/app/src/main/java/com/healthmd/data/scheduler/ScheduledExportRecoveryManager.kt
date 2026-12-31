@@ -396,7 +396,7 @@ class ScheduledExportRecoveryManager @Inject constructor(
                     )
                     targetDates.map { failure.copy(date = it) }
                 } else {
-                    targetResult.failedDateDetails
+                    targetResult.retryDetails(targetDates)
                 }
                 latestSettings = settingsRepository.updateExportSettingsAtomically { currentSettings ->
                     ScheduledExportPendingRequests.applyAttemptResult(
@@ -664,12 +664,12 @@ class ScheduledExportRecoveryManager @Inject constructor(
         failureReason = result.primaryFailureReason,
         failedDateDetails = result.failedDateDetails,
         target = target,
-        targetLabel = targetLabel(settings, target),
+        targetLabel = result.archiveRelativePath ?: targetLabel(settings, target),
         fileCount = when (target) {
             ExportTarget.DEVICE_FOLDER -> when {
                 settings.exportMode == ExportMode.RAW_SNAPSHOT -> result.artifactCount
                 result.usesDurableFolderJournal -> result.artifactCount
-                else -> result.successCount * settings.outputPlan.estimatedFilesPerDay
+                else -> result.folderFileCount(settings)
             }
             ExportTarget.GOOGLE_DRIVE -> result.artifactCount
             ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0

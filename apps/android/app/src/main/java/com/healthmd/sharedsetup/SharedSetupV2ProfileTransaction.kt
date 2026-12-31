@@ -721,6 +721,8 @@ class SharedSetupV2ProfileTransaction private constructor(
                 ?: baseline.organizeFormatsIntoFolders,
             includeDataDictionary = source.platformExtensions.apple?.export?.includeDataDictionary
                 ?: baseline.includeDataDictionary,
+            archiveExportFiles = source.platformExtensions.apple?.export?.archiveFiles
+                ?: baseline.archiveExportFiles,
             writeMode = WriteMode.valueOf(source.export.writeMode.uppercase()),
             formatCustomization = FormatCustomization(
                 dateFormat = DateFormatPreference.valueOf(presentation.dateFormat.uppercase()),

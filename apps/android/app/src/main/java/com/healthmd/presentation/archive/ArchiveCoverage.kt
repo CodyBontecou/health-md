@@ -300,10 +300,10 @@ object ArchiveCoverage {
 
     /**
      * The date's file relative to its folder, built the way the exporter names it, or null when
-     * the output has no per-date file (raw snapshots, no file format).
+     * the output has no per-date file (raw snapshots, zip files, no file format).
      */
     fun relativeFilePath(settings: ExportSettings, date: LocalDate): String? {
-        if (settings.exportMode == ExportMode.RAW_SNAPSHOT) return null
+        if (settings.exportMode == ExportMode.RAW_SNAPSHOT || settings.outputPlan.archive) return null
         if (settings.outputPlan.dailyNotesOnly) return settings.dailyNoteInjection.resolvedPath(date)
         val formats = settings.outputPlan.aggregateFormats
         val format = ExportFormat.entries.firstOrNull { it in formats } ?: return null

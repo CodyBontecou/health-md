@@ -380,6 +380,9 @@
     <string name="formats_daily_notes_only">Solo notas diarias</string>
     <string name="formats_daily_notes_only_sub">Omite archivos agregados, resúmenes, entradas y archivos auxiliares; los ajustes se conservan</string>
     <string name="formats_packaging">Empaquetado</string>
+    <string name="formats_zip">Comprimir archivos de exportación</string>
+    <string name="formats_zip_sub">Un archivo comprimido en lugar de archivos sueltos</string>
+    <string name="export_preview_zip_file">Archivo ZIP</string>
     <string name="formats_data_dictionary">Escribir diccionario de datos</string>
     <string name="formats_data_dictionary_sub">Añade %1$s</string>
     <string name="export_failure_daily_note_skipped_label">Nota diaria no encontrada o nada que añadir</string>

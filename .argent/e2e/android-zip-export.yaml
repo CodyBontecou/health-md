@@ -1,0 +1,98 @@
+version: 3
+requires:
+  platform: android
+# android-zip-export (issue #1113, Android parity with iPhone "Zip export files"): the switch in the
+# Packaging group of an automation's Formats page is off by default. With it on, an export writes one
+# zip in the health subfolder and no loose note. Daily notes only disables the switch and keeps its
+# value.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic Health Connect data, unlocked, onboarded, writable
+# folder "QA Notes" inside the app's own files). See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# the emulator's Files app (com.google.android.documentsui).
+# Side effects: writes yesterday's synthetic zip into the e2e app's own QA Notes folder and one
+# History entry. The Default automation's switch is turned off again at the end.
+steps:
+  - echo: Launch the QA app and open the Default automation's Formats page. Expect zip off
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Zip export files } }
+  - assert: { visible: { text: Packaging } }
+  - assert: { visible: { text: Zip export files, checked: false } }
+
+  - echo: Turn it on, then Daily notes only. Expect the switch disabled but still on
+  - tap: { text: Zip export files }
+  - await: { visible: { text: Zip export files, checked: true }, timeout: 5000 }
+  - scroll-to: { target: { text: Daily notes only }, direction: up }
+  - tap: { text: Daily notes only }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Zip export files } }
+  - tap: { text: Zip export files }
+  - await: { idle: true }
+  - assert: { visible: { text: Zip export files, checked: true } }
+  - scroll-to: { target: { text: Daily notes only }, direction: up }
+  - tap: { text: Daily notes only }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday. Expect one zip in Files and no loose note from this run
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Show roots }, timeout: 15000 }
+  - tap: { text: Show roots }
+  - await: { visible: { text: QA Notes }, timeout: 8000 }
+  - tap: { text: QA Notes }
+  - await: { idle: true }
+  # The roots drawer sometimes stays open over the folder list; Back closes it then.
+  - when: { visible: { text: Videos } }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await: { hidden: { text: Videos }, timeout: 8000 }
+  - await: { visible: { text: { matches: '^health$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^Health\.md Export \d{4}-\d{2}-\d{2}\.zip$' } }, timeout: 8000 }
+  - assert: { hidden: { text: { matches: '^\d{4}-\d{2}-\d{2}\.md$' } } }
+  - assert: { hidden: { text: { matches: '\.pending\.' } } }
+
+  - echo: Restore the Default automation (zip off)
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Zip export files } }
+  - tap: { text: Zip export files }
+  - await: { visible: { text: Zip export files, checked: false }, timeout: 5000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }

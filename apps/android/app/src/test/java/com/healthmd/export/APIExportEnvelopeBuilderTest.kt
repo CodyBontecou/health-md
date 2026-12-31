@@ -62,7 +62,7 @@ class APIExportEnvelopeBuilderTest {
     }
 
     @Test
-    fun theDataDictionarySettingNeverChangesTheUpload() {
+    fun packagingSettingsNeverChangeTheUpload() {
         val day = LocalDate.of(2026, 7, 10)
         fun payload(settings: ExportSettings) = APIExportEnvelopeBuilder(JsonExporter()).buildBatches(
             requestedDates = listOf(day),
@@ -76,6 +76,7 @@ class APIExportEnvelopeBuilderTest {
         val settings = ExportSettings.newInstallDefaults()
         assertThat(settings.includeDataDictionary).isTrue()
         assertThat(payload(settings)).isEqualTo(payload(settings.copy(includeDataDictionary = false)))
+        assertThat(payload(settings)).isEqualTo(payload(settings.copy(archiveExportFiles = true)))
     }
 
     @Test

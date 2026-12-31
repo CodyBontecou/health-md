@@ -277,6 +277,35 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun zipExportIsSharedOffByDefaultAndNamesTheFileAsAndroidDoes() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.zip-archive" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject.mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "Off by default" in summary)
+        assertEquals(false, ExportSettings.newInstallDefaults().archiveExportFiles)
+        assertEquals(false, Json.decodeFromString(ExportSettings.serializer(), "{}").archiveExportFiles)
+        val days = listOf(java.time.LocalDate.parse("2026-05-12"), java.time.LocalDate.parse("2026-05-14"))
+        for (dates in listOf(days.take(1), days)) {
+            val name = ExportSettings(subfolder = "").exportArchiveRelativePath(dates)
+            assertTrue(name, name.replace(Regex("\\d{4}-\\d{2}-\\d{2}"), "yyyy-MM-dd") + " for" in summary)
+        }
+
+        val repository = manifest.parentFile.parentFile.parentFile
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+    }
+
+    @Test
     fun customDatePropertyPatternIsSharedPinnedByTheCaseTableAndNotPortableInSharedSetupV2() {
         val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
             .getValue("capabilities").jsonArray.map { it.jsonObject }
@@ -355,6 +384,7 @@ class ProductCapabilityManifestTest {
             "export.iso-week-paths",
             "export.filename-prefix",
             "export.data-dictionary",
+            "export.zip-archive",
             "export.sleep-summary",
             "export.activity-basics",
             "export.cardiorespiratory-summary",

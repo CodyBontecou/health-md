@@ -337,6 +337,9 @@
 <string name="formats_daily_notes_only">শুধু দৈনিক নোট</string>
 <string name="formats_daily_notes_only_sub">অ্যাগ্রিগেট ফাইল, রোল-আপ, এন্ট্রি ও সাইডকার বাদ দিন — সেটিং থাকবে</string>
 <string name="formats_packaging">প্যাকেজিং</string>
+    <string name="formats_zip">রপ্তানি ফাইল Zip করুন</string>
+    <string name="formats_zip_sub">আলাদা ফাইলের বদলে একটি আর্কাইভ</string>
+    <string name="export_preview_zip_file">ZIP ফাইল</string>
 <string name="formats_data_dictionary">ডেটা অভিধান লিখুন</string>
 <string name="formats_data_dictionary_sub">%1$s যোগ করে</string>
     <string name="export_failure_daily_note_skipped_label">দৈনিক নোট পাওয়া যায়নি, বা যোগ করার কিছু নেই</string>

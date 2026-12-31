@@ -36,7 +36,7 @@
 | Export preview | ✅ `export-preview.md` | ✅ `export-preview.md` | shared | Android raw-snapshot preview additionally runs provider-native reads with no upload. |
 | Export profiles | ✅ `export-profiles.md` | ✅ `export-profiles.md` | shared | Named configs, independent destinations/schedules; profiles never change the public schema. |
 | Multi-format single run | ✅ `multi-format-export.md` | ✅ `multi-format-export.md` | shared | MD + Bases + JSON + CSV counts as one export action on both. |
-| Zip archive toggle | 🟡 in `multi-format-export.md` | — | apple_only | iOS writes one DEFLATE zip per run; Android writes loose files (no zip writer). |
+| Zip archive toggle | 🟡 in `multi-format-export.md` | ✅ `zip-export.md` | shared | One DEFLATE zip per folder run with the loose export's files, same file names on both. Off by default. Shared Setup v2 imports `platform_extensions.apple.export.archive_files` and re-exports it only when an Apple extension was preserved. |
 | Open in Obsidian after an export | 🟡 in `manual-export.md` | 🟡 in `manual-export.md` | shared | With Obsidian installed, the export-finished view and the result sheet offer it when the run wrote to a folder on the device; never for Drive, API, gateway or Mac exports. Both open `obsidian://open?vault=<folder name>`. iOS also resolves a folder nested inside one of Obsidian's own vaults to that vault's name. |
 | Export history & retry | ✅ `export-history-retry.md` | ✅ `export-history-retry.md` | shared | Room-backed history on Android. |
 | Roll-up summaries | ✅ `rollup-summaries.md` | — | planned | Android adopts `rollup-summary` v9 range semantics in the first v9 writer; frozen v4 / analytical v5 stay byte-immutable (`export.range-summary`). |
@@ -112,7 +112,7 @@
 - Share My Setup guides exist on both platforms, but the capability remains planned until the [v2 physical-device matrix](../qa/shared-setup-v2.md) is qualified. Page existence and a v2-only writer are not availability approval.
 - Android Wear has separate maintainer and public guides because implementation, distribution, and physical qualification are distinct. Follow its completion audit and release scope, not historical emulator receipts alone.
 - Android roll-up guidance remains absent until its planned v9 writer exists; frozen v4/analytical-v5 behavior is not silently upgraded.
-- Revisit zip-export guidance if Android adds an implementation. Track work and completion in the issue tracker, not another completed-task list here.
+- Track work and completion in the issue tracker, not another completed-task list here.
 
 ## Maintenance
 

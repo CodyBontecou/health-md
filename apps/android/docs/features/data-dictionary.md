@@ -16,7 +16,7 @@ health/
   2026-05-12.json
 ```
 
-It stays at the root of the health subfolder, outside format and date folders. Folder and Google Drive exports write it once per run, and leave it alone when its content has not changed. Turning it off never deletes an existing file.
+It stays at the root of the health subfolder, outside format and date folders. Folder and Google Drive exports write it once per run, and leave it alone when its content has not changed. Turning it off never deletes an existing file. With [Zip export files](./zip-export.md) on, it goes inside the zip.
 
 ## Default
 

@@ -186,6 +186,8 @@ data class ExportSettings(
      * saved before it existed decode as off, so an update never adds a file to someone's vault.
      */
     val includeDataDictionary: Boolean = false,
+    /** Folder exports write one zip file per run instead of loose files. Off by default, as on Apple. */
+    val archiveExportFiles: Boolean = false,
     val writeMode: WriteMode = WriteMode.OVERWRITE,
     val formatCustomization: FormatCustomization = FormatCustomization(),
     val metricSelection: MetricSelectionState = MetricSelectionState(),
@@ -354,6 +356,14 @@ data class ExportSettings(
     /** The data dictionary sits at the root of the health subfolder, outside format and date folders. */
     fun dataDictionaryRelativePath(): String =
         listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, DATA_DICTIONARY_FILENAME).joinToString("/")
+
+    /** The run's zip file, in the health subfolder and named after the requested [dates], as on Apple. */
+    fun exportArchiveRelativePath(dates: Collection<LocalDate>): String {
+        val first = dates.min()
+        val last = dates.max()
+        val range = if (first == last) "$first" else "${first}_to_$last"
+        return listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, "Health.md Export $range.zip").joinToString("/")
+    }
 
     companion object {
         const val DEFAULT_FILENAME_FORMAT = "{date}"

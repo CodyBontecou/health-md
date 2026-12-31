@@ -27,6 +27,10 @@ data class ExportResult(
     val remainingDates: Set<LocalDate> = emptySet(),
     /** Per-artifact Agent Data gateway upload outcomes (health-free); empty for other targets. */
     val agentDataOutcomes: List<AgentDataArtifactOutcome> = emptyList(),
+    /** The run's days go into one zip file, so a retry has to cover every one of them again. */
+    val isArchive: Boolean = false,
+    /** The written zip file, relative to the export folder; null when none was written. */
+    val archiveRelativePath: String? = null,
 ) {
     val isFullSuccess: Boolean get() = successCount == totalCount && totalCount > 0 && !wasCancelled
     val isPartialSuccess: Boolean get() = (successCount in 1 until totalCount) || (successCount > 0 && wasCancelled)
@@ -34,4 +38,23 @@ data class ExportResult(
     val primaryFailureReason: ExportFailureReason?
         get() = failedDateDetails.firstOrNull { it.reason == ExportFailureReason.RATE_LIMITED }?.reason
             ?: failedDateDetails.firstOrNull()?.reason
+
+    /** Files a folder run left behind, for history. */
+    fun folderFileCount(settings: ExportSettings): Int =
+        if (isArchive) artifactCount else successCount * settings.outputPlan.estimatedFilesPerDay
+
+    /** The dates a scheduler keeps pending. An incomplete archive keeps all of them, so it is rewritten whole. */
+    fun retryDetails(dates: List<LocalDate>): List<FailedDateDetail> {
+        if (!isArchive || isFullSuccess) return failedDateDetails
+        val fallback = failedDateDetails.firstOrNull { it.needsRetry } ?: return failedDateDetails
+        val byDate = failedDateDetails.associateBy { it.date }
+        return dates.map { byDate[it] ?: fallback.copy(date = it) }
+    }
+
+    /** History's destination line names the zip file after the folder it is in. */
+    fun historyTargetLabel(folderLabel: String?): String? = when {
+        archiveRelativePath == null -> folderLabel
+        folderLabel.isNullOrBlank() -> archiveRelativePath
+        else -> "$folderLabel/$archiveRelativePath"
+    }
 }
