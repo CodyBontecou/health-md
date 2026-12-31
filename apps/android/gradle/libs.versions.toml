@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 composeBom = "2024.12.01"
 healthConnect = "1.2.0-alpha06"
 hilt = "2.61"
