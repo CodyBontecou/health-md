@@ -265,7 +265,8 @@ A clinic's server will receive some days more than once, and must treat that as 
 
 - the phone's connection is cut off after the server stored the data but before the phone saw the answer, so the
   phone sends that day again;
-- a [refresh](#fresh-data-on-request) sends yesterday and today, and the next daily send covers the same day.
+- a [refresh](#fresh-data-on-request) sends yesterday and today, and the next daily send covers the same day;
+- a daily send [catches up on missed days](#what-the-phone-does), some of which had already arrived.
 
 Each upload has one `exported_at`, and each entry in `records` has a `date` (the patient's calendar day). For each
 patient (found by the [upload key](#which-patient-an-upload-is-from)) keep one record per `date`:
@@ -289,6 +290,11 @@ patient (found by the [upload key](#which-patient-an-upload-is-from)) keep one r
    At least one type is needed to join.
 3. The patient changes types and time in the app at any time. The endpoint never changes.
 4. Turning sharing off pauses the profile; turning it on asks for consent again.
+   When the phone was off or offline at the daily time, its next daily send also carries the days missed since
+   the last successful one, at most 30. It never reaches back before the day sharing was last turned on. If the
+   grant ran out meanwhile (seven days), the schedule stays, the phone renews the grant in the background before
+   that send, and nothing is sent until the renewal succeeds. Clinic servers should therefore expect up to 30
+   days in the `records` of one upload.
 5. A phone set up from a clinic link opens in a **focused** version of the same app: what is sent, when, and
    the clinic, without exports to other places. Someone who already used Health.md, or has their own access,
    keeps the full app with the clinic added.

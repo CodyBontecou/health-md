@@ -45,6 +45,9 @@ data class ClinicSponsorshipStatus(
     /** The service issued a signed policy for this membership (revision 2), verified or not. */
     val policyIssued: Boolean = false,
 ) {
+    /** Still a member, but the grant ran out before a refresh renewed it. Not an end of access. */
+    val grantLapsed: Boolean get() = hasMembership && !active && !enrollmentPending
+
     /** The daily send may run: sharing on, a verified policy and at least one chosen type. */
     val mayBeSent: Boolean get() = active && sharingAuthorized && policy != null && !choice?.types.isNullOrEmpty()
 }

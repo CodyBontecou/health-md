@@ -304,6 +304,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         var redeemVersion: Int?
         var clinicName = "Example Clinic"
         var endpoint = "https://intake.clinic.example/healthmd"
+        var issuedAt: Int64 = 1_000_000
         private(set) var redeemCount = 0
         private(set) var expectedVersions: [Int?] = []
 
@@ -341,7 +342,7 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
                 "installationID": installationID, "sponsorshipID": "s1", "clinicID": "example-clinic",
                 "destinationID": "primary", "policyVersion": policyVersion,
                 "endpoint": endpoint,
-                "issuedAtMilliseconds": 1_000_000, "expiresAtMilliseconds": 1_000_000 + 6 * 86_400_000,
+                "issuedAtMilliseconds": issuedAt, "expiresAtMilliseconds": issuedAt + 6 * 86_400_000,
             ]), clinicName: clinicName, sponsorshipID: "s1", refreshToken: nil,
                 policy: sendsPolicy ? policy(api: redeemedAPI) : nil, request: sendsPolicy ? request : nil)
         }
@@ -769,6 +770,38 @@ final class ClinicDailyConnectionManagerTests: XCTestCase {
         XCTAssertTrue(manager.status.sharingAuthorized)
     }
 
+    /// The phone was off for longer than a grant lasts: nothing goes out until it is renewed, and the
+    /// renewal is the same connection, so consent and a typed clinic token stay. A new policy asks again.
+    func testARenewalAfterALapseKeepsConsentOnlyForTheSameBinding() async throws {
+        let service = Service()
+        let manager = try make(service)
+        await join(manager, code)
+        try manager.setUploadAuthorization("Bearer clinic-issued")
+        let endpoint = service.endpoint
+
+        now += 8 * 86_400_000
+        service.refreshError = .unavailable
+        await manager.refresh()
+        XCTAssertTrue(manager.status.grantLapsed)
+        let offline = await manager.authorizeExport(endpoint: endpoint)
+        XCTAssertFalse(offline)
+
+        service.refreshError = nil
+        service.issuedAt = now - 500
+        let renewed = await manager.authorizeExport(endpoint: endpoint)
+        XCTAssertTrue(renewed)
+        XCTAssertTrue(manager.status.managedProfileMaySend)
+        XCTAssertEqual(manager.uploadAuthorization(endpoint: endpoint), "Bearer clinic-issued")
+
+        now += 8 * 86_400_000
+        service.issuedAt = now - 500
+        service.policyVersion = 2
+        await manager.refresh()
+        XCTAssertTrue(manager.status.active)
+        XCTAssertFalse(manager.status.sharingAuthorized, "a new policy needs fresh consent")
+        XCTAssertFalse(manager.status.grantLapsed)
+    }
+
     // MARK: Requests (revision 3)
 
     func testPatientSendsExactlyWhatTheyChose() async throws {
@@ -1168,8 +1201,9 @@ final class ClinicManagedProfileTests: XCTestCase {
             destinationStore: fresh, legacyDestination: nil))
     }
 
-    /// S2: an expired grant with a live membership pauses but keeps the endpoint; it resumes.
-    func testAnExpiredGrantPausesAndTheRefreshResumes() throws {
+    /// An expired grant with a live membership keeps the schedule: pausing it would cancel the
+    /// background wake-up whose send renews the grant. (Sends without a grant are refused.)
+    func testAnExpiredGrantKeepsTheScheduleAndItsEnabledPeriod() throws {
         let (coordinator, settings) = coordinator()
         let policy = policy()
         ClinicManagedProfile.reconcile(status: status(policy), coordinator: coordinator, settings: settings, defaults: defaults)
@@ -1177,16 +1211,25 @@ final class ClinicManagedProfileTests: XCTestCase {
         let (profiles, entries, destinations) = stores()
         var expired = ClinicSponsorshipStatus(configured: true, active: false, clinicName: "Example Clinic")
         expired.hasMembership = true
+        let before = try XCTUnwrap(entries.entry(profileID: id))
+        XCTAssertTrue(before.isEnabled && before.catchUpMissedDays)
         ClinicManagedProfile.applyOutsideViews(expired, defaults: defaults, profiles: profiles,
                                                entries: entries, destinations: destinations)
-        XCTAssertEqual(entries.entry(profileID: id)?.isEnabled, false)
         XCTAssertNotNil(destinations.apiEndpoint(id: profiles.profile(id: id)?.apiEndpointID))
-        ClinicManagedProfile.applyOutsideViews(status(policy), defaults: defaults, profiles: profiles,
-                                               entries: entries, destinations: destinations)
-        XCTAssertEqual(entries.entry(profileID: id)?.isEnabled, true)
-        // The foreground reconcile pauses too and never removes a member's profile.
+        // The foreground reconcile keeps it too and never removes a member's profile.
         ClinicManagedProfile.reconcile(status: expired, coordinator: coordinator, settings: settings, defaults: defaults)
         XCTAssertNotNil(coordinator.profileStore.profile(id: id))
+        ClinicManagedProfile.applyOutsideViews(status(policy), defaults: defaults, profiles: profiles,
+                                               entries: entries, destinations: destinations)
+        XCTAssertEqual(entries.entry(profileID: id), before, "same enabled period, so missed days stay due")
+
+        // Sharing off still pauses, and turning it on again starts a new period.
+        ClinicManagedProfile.applyOutsideViews(status(policy, sharing: false), defaults: defaults, profiles: profiles,
+                                               entries: entries, destinations: destinations)
+        XCTAssertEqual(entries.entry(profileID: id)?.isEnabled, false)
+        ClinicManagedProfile.applyOutsideViews(status(policy), defaults: defaults, profiles: profiles,
+                                               entries: entries, destinations: destinations)
+        XCTAssertNotEqual(entries.entry(profileID: id)?.enabledAt, before.enabledAt)
     }
 
     /// S4: the managed profile never inherits the patient's advanced settings, and a clinic send
