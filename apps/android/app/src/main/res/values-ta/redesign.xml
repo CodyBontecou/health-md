@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">இந்த விளக்கப்படத்துக்கு Health.md தொகுப்புச் சுருக்கங்கள் தேவை.</string>
     <string name="obsidian_preview_multi_day_only">இந்த விளக்கப்படம் பல நாட்களை ஒப்பிடுகிறது; இந்தக் குறிப்பில் ஒரு நாள் மட்டுமே உள்ளது.</string>
     <string name="obsidian_preview_needs_samples">இந்த விளக்கப்படத்துக்கு மாதிரி வரிசைகள் தேவை; இந்தக் குறிப்பில் அவை இல்லை.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>
