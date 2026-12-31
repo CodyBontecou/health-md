@@ -10,6 +10,19 @@ Notes for the next release go straight under `## [X.Y.Z]` (date optional, no `[U
 section): the app hides entries newer than its own version. CI requires an entry for the current
 `versionName` with at least one note that is not Play only (`scripts/ci/check_changelog_versions.py`).
 
+## [3.5.12] - 2026-12-31
+
+### Added
+- Automations can now include today's data, both on a schedule and when started from apps like Tasker; it's off until you turn it on.
+- Choose what happens when an automation's runs overlap: queue the next one or skip it.
+
+### Changed
+- Pick, add or edit your saved API endpoints right on an automation's Output page instead of typing a URL.
+- New installs now use the same folder names as iPhone for body measurements and reproductive health entries, while existing installs keep the folders they have.
+
+### Fixed
+- Automations started from apps like Tasker now send to their own API endpoint, even when it isn't your current export destination.
+
 ## [3.5.11]
 
 ### Changed
