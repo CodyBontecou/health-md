@@ -8,6 +8,7 @@ import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.await
 import androidx.work.workDataOf
@@ -110,6 +111,7 @@ class ScheduledProfileScheduler @Inject constructor(
     private val profileRepository: ExportProfileRepository,
     private val legacySettings: com.healthmd.domain.repository.SettingsRepository,
     private val legacyScheduler: ExportScheduler,
+    private val overlapPolicies: ProfileRunOverlapPolicyStore,
 ) {
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
     private val mutex = Mutex()
@@ -156,7 +158,11 @@ class ScheduledProfileScheduler @Inject constructor(
         refreshArchiveWidgets()
     }
 
-    /** Called by the alarm receiver: enqueue this entry's durable export work immediately. */
+    /**
+     * Called by the alarm receiver and the fallback trigger: enqueue this entry's durable export
+     * work immediately, then arm the following occurrence. Arming here, not only when the export
+     * ends, is what lets an occurrence come due while this one is still running.
+     */
     suspend fun handleAlarm(profileId: String, recoveryGeneration: Long = 0L) {
         mutex.withLock {
             Timber.i("Profile schedule alarm delivered profileId=%s", profileId)
@@ -171,9 +177,20 @@ class ScheduledProfileScheduler @Inject constructor(
             }
             // A delivered alarm/fallback may already be waiting on this mutex when discarded.
             if (entry.recoveryGeneration != recoveryGeneration) return@withLock
-            enqueueExportWork(entry, expedited = true)
+            // Re-arming replaces the fallback trigger, which may be the very worker calling this.
+            withContext(NonCancellable) {
+                enqueueExportWork(entry, expedited = true)
+                ScheduledProfileOccurrenceMath.nextOccurrence(entry, System.currentTimeMillis())?.let {
+                    armEntry(entry, it, force = false)
+                }
+            }
         }
     }
+
+    /** Whether a queued occurrence waits for this profile's current export work to finish. */
+    suspend fun hasQueuedExport(profileId: String): Boolean =
+        workManager.getWorkInfosForUniqueWorkFlow(exportWorkName(profileId))
+            .first().any { it.state == WorkInfo.State.BLOCKED }
 
     /** Re-arms one entry after its worker finished; safe to call repeatedly. */
     suspend fun reconcileEntry(profileId: String) {
@@ -337,6 +354,9 @@ class ScheduledProfileScheduler @Inject constructor(
     }
 
     private suspend fun enqueueExportWork(entry: ScheduledProfileEntry, expedited: Boolean) {
+        val occurrenceTag = ScheduledProfileOccurrenceMath
+            .latestOccurrence(entry, System.currentTimeMillis())
+            ?.let { exportOccurrenceTag(entry.profileId, it) }
         val constraints = Constraints.Builder().apply {
             // Conservative: run when any network exists; folder exports tolerate none but API needs it.
             setRequiredNetworkType(NetworkType.CONNECTED)
@@ -351,6 +371,7 @@ class ScheduledProfileScheduler @Inject constructor(
             .setConstraints(constraints)
             .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
             .addTag(EXPORT_WORK_TAG)
+        occurrenceTag?.let(request::addTag)
         if (expedited) {
             request.setExpedited(
                 androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST,
@@ -358,9 +379,31 @@ class ScheduledProfileScheduler @Inject constructor(
         }
         workManager.enqueueUniqueWork(
             exportWorkName(entry.profileId),
-            ExistingWorkPolicy.KEEP,
+            existingExportWorkPolicy(entry.profileId, occurrenceTag),
             request.build(),
         ).await()
+    }
+
+    /**
+     * Skip keeps the unfinished work and drops the new request. Queue chains one request behind
+     * it, unless one already waits or the unfinished work was admitted for this same occurrence
+     * (the exact alarm and its fallback both deliver it, and a backoff retry still owns it). The
+     * waiting run re-evaluates what is due when it starts, so a single one covers every
+     * occurrence that comes due in the meantime.
+     */
+    private suspend fun existingExportWorkPolicy(
+        profileId: String,
+        occurrenceTag: String?,
+    ): ExistingWorkPolicy {
+        val unfinished = workManager.getWorkInfosForUniqueWorkFlow(exportWorkName(profileId))
+            .first().filterNot { it.state.isFinished }
+        val canQueue = occurrenceTag != null && unfinished.isNotEmpty() &&
+            unfinished.none { it.state == WorkInfo.State.BLOCKED || occurrenceTag in it.tags }
+        return if (canQueue && overlapPolicies.policy(profileId) == ProfileRunOverlapPolicy.QUEUE) {
+            ExistingWorkPolicy.APPEND_OR_REPLACE
+        } else {
+            ExistingWorkPolicy.KEEP
+        }
     }
 
     private fun entryAlarmPendingIntent(
@@ -470,6 +513,10 @@ class ScheduledProfileScheduler @Inject constructor(
         fun fallbackName(profileId: String) = "scheduled_profile_trigger_work_$profileId"
 
         fun exportWorkName(profileId: String) = "profile-export-$profileId"
+
+        /** Identifies the occurrence that admitted an export, so its duplicate triggers never queue. */
+        fun exportOccurrenceTag(profileId: String, occurrence: Instant) =
+            "scheduled_profile_export_occurrence_${profileId}_${occurrence.toEpochMilli()}"
 
         fun reconcileWorkName(profileId: String) = "profile-schedule-reconcile-$profileId"
     }

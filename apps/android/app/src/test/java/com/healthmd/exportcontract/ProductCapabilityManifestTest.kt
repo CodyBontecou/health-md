@@ -1,5 +1,12 @@
 package com.healthmd.exportcontract
 
+import com.healthmd.automation.AutomationReceiver
+import com.healthmd.data.scheduler.ScheduledProfileDateWindow
+import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.domain.model.CustomDatePattern
+import com.healthmd.domain.model.DateFormatPreference
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -8,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
 
 /**
  * Keeps Android product capability decisions aligned with the language-neutral
@@ -50,12 +58,8 @@ class ProductCapabilityManifestTest {
                 "core.shared-rust-profile-engine",
                 "destination.google-drive",
                 "automation.api-recovery-authority",
-                "automation.include-today",
-                "automation.run-overlap-policy",
                 "automation.watch-direct-api-sync",
                 "direct.cli_agent_push_wake",
-                "export.custom-date-property-pattern",
-                "export.filename-prefix",
                 "export.range-summary",
                 "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
@@ -143,6 +147,145 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun runOverlapPolicyIsAvailableOnBothPlatformsWithExistingEvidence() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "automation.run-overlap-policy" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // The choice is device-local, so no export output profile may claim it.
+        assertTrue(capability.getValue("profiles").jsonArray.isEmpty())
+
+        val platforms = capability.getValue("platforms").jsonObject
+        assertEquals(setOf("apple", "android"), platforms.keys)
+        platforms.forEach { (platform, availability) ->
+            // Only the state: a leftover planned target or unavailable reason would contradict it.
+            assertEquals(platform, setOf("state"), availability.jsonObject.keys)
+            assertEquals(platform, "available", availability.jsonObject.getValue("state").jsonPrimitive.content)
+        }
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        val repository = manifest.parentFile.parentFile.parentFile
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+        val androidSources = "apps/android/app/src/main/java/com/healthmd"
+        assertTrue(
+            "Evidence must cover the Android setting, its scheduling and its screen: $evidence",
+            evidence.containsAll(
+                listOf(
+                    "$androidSources/data/scheduler/ProfileRunOverlapPolicy.kt",
+                    "$androidSources/data/scheduler/ScheduledProfileScheduler.kt",
+                    "$androidSources/presentation/schedule/AutomationDetailPane.kt",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun includeTodayIsSharedOffByDefaultAndNamesTheBroadcastExtra() {
+        val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "automation.include-today" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // Exactly "available": no leftover planned target or unavailable reason.
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject
+                    .mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        // The manifest states the default, and a new Android schedule follows it.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "default to ending yesterday" in summary)
+        assertEquals(ScheduledProfileDateWindow.PAST_COMPLETE_DAYS, ScheduledProfileEntry(profileId = "p", anchorEpochDay = 0).dateWindow)
+
+        // The extra the manifest names is the one the receiver reads.
+        assertEquals("com.healthmd.android.extra.INCLUDE_TODAY", AutomationReceiver.EXTRA_INCLUDE_TODAY)
+        val extra = AutomationReceiver.EXTRA_INCLUDE_TODAY.substringAfterLast('.')
+        assertTrue(summary, "EXPORT_LAST_DAYS with the $extra extra" in summary)
+
+        val repository = manifestFile().parentFile.parentFile.parentFile
+        capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }.forEach { path ->
+            assertTrue("Missing evidence $path", File(repository, path).isFile)
+        }
+    }
+
+    @Test
+    fun filenamePrefixIsSharedEmptyByDefaultAndBackedByTheSharedSanitizerCases() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.filename-prefix" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // File names are not part of any export output profile.
+        assertTrue(capability.getValue("profiles").jsonArray.isEmpty())
+        // Android's entry equals Apple's: "available" only, no leftover planned target.
+        val platforms = capability.getValue("platforms").jsonObject
+        assertEquals(setOf("apple", "android"), platforms.keys)
+        assertEquals(mapOf("state" to "available"), platforms.getValue("android").jsonObject.mapValues { it.value.jsonPrimitive.content })
+        assertEquals(platforms.getValue("apple"), platforms.getValue("android"))
+
+        // The manifest states the default, and Android's settings and file names follow it.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "empty (the default) leaves names unchanged" in summary)
+        assertEquals("", ExportSettings().filenamePrefix)
+        assertEquals(
+            "health/2026-12-09.md",
+            ExportSettings().aggregateRelativePath(LocalDate.of(2026, 12, 9), ExportFormat.MARKDOWN),
+        )
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        val repository = manifest.parentFile.parentFile.parentFile
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+        assertTrue(
+            "Evidence must cover the Android setting, its screen and the shared sanitizer cases: $evidence",
+            evidence.containsAll(
+                listOf(
+                    "apps/android/app/src/main/java/com/healthmd/domain/model/ExportSettings.kt",
+                    "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationProfilePages.kt",
+                    "packages/contracts/filename-prefix/cases.json",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun customDatePropertyPatternIsSharedPinnedByTheCaseTableAndNotPortableInSharedSetupV2() {
+        val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.custom-date-property-pattern" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // Exactly "available": Android's planned target is gone and Apple is unchanged.
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject
+                    .mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        // The formats and the fallback the manifest names are the ones Android writes.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        val date = LocalDate.of(2026, 1, 13)
+        val euDash = DateFormatPreference.EU_DASH
+        assertTrue(summary, "EU Dash preset (${euDash.pattern}, ${euDash.format(date)})" in summary)
+        assertTrue(summary, "Custom pattern built from the filename date placeholders (${CustomDatePattern.DEFAULT}) on both platforms" in summary)
+        assertTrue(summary, "an empty or invalid pattern writes ISO 8601" in summary)
+        for (unusable in listOf("", "{day}: {month}")) {
+            assertEquals("2026-01-13", DateFormatPreference.CUSTOM.format(date, unusable))
+        }
+
+        // Frozen Shared Setup v2 still cannot carry either format.
+        assertTrue(summary, "Frozen Shared Setup v2 carries neither EU Dash nor custom patterns, so both platforms refuse to share" in summary)
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        assertTrue("packages/contracts/date-property-patterns/cases.json" in evidence)
+        val repository = manifestFile().parentFile.parentFile.parentFile
+        evidence.forEach { path -> assertTrue("Missing evidence $path", File(repository, path).isFile) }
+    }
+
+    @Test
     fun productOnlyAutomationInventoryHasConcreteAndroidTargetWithoutMetricAuthority() {
         val supplemental = File(manifestFile().parentFile, "product-automation-capabilities-v1.json")
         val inventory = Json.parseToJsonElement(supplemental.readText()).jsonObject
@@ -181,8 +324,10 @@ class ProductCapabilityManifestTest {
             "viewer.obsidian-plugin-preview",
             "purchase.free-export-journey",
             "account.myself_lifetime_claim",
+            "export.custom-date-property-pattern",
             "export.daily-files",
             "export.iso-week-paths",
+            "export.filename-prefix",
             "export.sleep-summary",
             "export.activity-basics",
             "export.cardiorespiratory-summary",
@@ -201,6 +346,8 @@ class ProductCapabilityManifestTest {
             "automation.cancel-active-export",
             "automation.discard-pending-recovery",
             "automation.composer-field-checks",
+            "automation.run-overlap-policy",
+            "automation.include-today",
             "direct.full_public_authorized_corpus",
             "direct-cli.shared-qr-pairing",
             "direct.full_public_authorized_corpus",
@@ -245,13 +392,9 @@ class ProductCapabilityManifestTest {
             "source.private-platform-database",
             "apple.ads-purchase-attribution",
             "automation.api-recovery-authority",
-            "automation.include-today",
-            "automation.run-overlap-policy",
             "automation.watch-direct-api-sync",
             "direct.cli_agent_push_wake",
             "export.coverage-calendar",
-            "export.custom-date-property-pattern",
-            "export.filename-prefix",
             "export.scheduled-incremental-days",
             "export.range-summary",
             "setup.share-portable-configuration",

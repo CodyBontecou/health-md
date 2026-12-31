@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.healthmd.R
 import com.healthmd.domain.model.ExportFormat
@@ -24,8 +25,10 @@ import com.healthmd.presentation.export.ExportProfileEditorDraft
 import com.healthmd.presentation.theme.HealthMdTheme
 import io.mockk.every
 import io.mockk.mockk
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +55,7 @@ class ProfileOutputPageResetTest {
             exportFormats = setOf(ExportFormat.JSON, ExportFormat.CSV),
             includeMetadata = false,
             filenameFormat = "{year}-{month}-{day} health",
+            filenamePrefix = "hp-",
             folderStructure = "{year}",
             folderOrganization = FolderOrganization.BY_YEAR,
             writeMode = WriteMode.APPEND,
@@ -101,9 +105,30 @@ class ProfileOutputPageResetTest {
         assertEquals(21, saved.settings.scheduleHour)
         assertEquals(setOf(ExportFormat.MARKDOWN), saved.settings.exportFormats)
         assertEquals(ExportSettings.DEFAULT_FILENAME_FORMAT, saved.settings.filenameFormat)
+        assertEquals("", saved.settings.filenamePrefix)
         assertEquals(WriteMode.OVERWRITE, saved.settings.writeMode)
         // The page shows the reset file name instead of the old template.
         compose.onNodeWithText(ExportSettings.DEFAULT_FILENAME_FORMAT).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun filenamePrefixUpdatesThePreviewAndSavesSanitized() {
+        var saved = customized
+        setPage(saved = { saved }, onSave = { saved = it })
+        val yesterday = LocalDate.now().minusDays(1)
+
+        // The field keeps what was typed (a space between words can be typed); names use the clean prefix.
+        compose.onNodeWithText("hp-").performScrollTo().performTextReplacement("My /log: ")
+        compose.waitForIdle()
+        compose.onNodeWithText("My /log: ").assertIsDisplayed()
+        val expected = saved.settings.copy(filenamePrefix = "My log").aggregateRelativePath(yesterday, ExportFormat.JSON)
+        assertTrue(expected, expected.contains("/My log" + yesterday.year))
+        compose.onNodeWithText(expected).performScrollTo().assertIsDisplayed()
+
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertEquals("My log", saved.settings.filenamePrefix)
+        assertEquals("{year}-{month}-{day} health", saved.settings.filenameFormat)
     }
 
     @Test

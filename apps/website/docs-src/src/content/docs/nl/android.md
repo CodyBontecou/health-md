@@ -104,10 +104,18 @@ adb shell am broadcast \
 
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
+  -a com.healthmd.android.action.EXPORT_LAST_DAYS \
+  --ei com.healthmd.android.extra.DAYS 1 \
+  --ez com.healthmd.android.extra.INCLUDE_TODAY true
+
+adb shell am broadcast \
+  -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_RANGE \
   --es com.healthmd.android.extra.START_DATE 2026-03-01 \
   --es com.healthmd.android.extra.END_DATE 2026-03-07
 ```
+
+Alleen vandaag: `INCLUDE_TODAY` (standaard `false`) laat hetzelfde aantal dagen vandaag eindigen.
 
 Automatisering gebruikt standaard het actieve profiel, inclusief de bevroren bestemming, indelingen, statistieken, boekhouding en geschiedenis. Een meegeleverde `PROFILE` extra kan een stabiele profiel-ID of naam selecteren. Een onbekende referentie mislukt. Het sluiten mislukt in plaats van de huidige instellingen te gebruiken. Geplande runs blijven ook gebonden aan hun profiel. Zie [Profielen exporteren](/nl/docs/export-profiles/).
 

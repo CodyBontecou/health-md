@@ -650,6 +650,12 @@
     <string name="date_format_display_eu_long">EU長形式（13 January 2026）</string>
     <string name="date_format_display_compact">コンパクト（20260113）</string>
     <string name="date_format_display_friendly">フレンドリー（Mon, Jan 13, 2026）</string>
+    <string name="date_format_display_custom">カスタムパターン</string>
+    <string name="custom_date_pattern_label">日付パターン</string>
+    <string name="custom_date_pattern_clear">パターンを消去</string>
+    <string name="custom_date_pattern_preview">日付プロパティのプレビュー</string>
+    <string name="custom_date_pattern_insert">%1$sプレースホルダーを挿入</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">この日付パターンは使用できないため、エクスポートではISO 8601（2026-01-13）で書き込まれます。{day}-{month}-{year}のようなプレースホルダーを使い、間には文字、数字、スペース、または - . / _ , を入れてください。</string>
     <string name="time_format_display_24h">24時間形式（14:30）</string>
     <string name="time_format_display_24h_seconds">24時間形式・秒付き（14:30:45）</string>
     <string name="time_format_display_12h">12時間形式（2:30 PM）</string>
@@ -886,6 +892,8 @@
     <string name="folder_structure_template_label">カスタムフォルダテンプレート</string>
     <string name="format_folders_title">フォーマットフォルダ</string>
     <string name="format_folders_description">日付フォルダの前に、各フォーマットを専用フォルダ（Markdown、Bases、JSON、CSV）に入れます。既存のプラグインやショートカットが動き続けるよう、初期設定ではオフです。</string>
+    <string name="filename_prefix_label">ファイル名の接頭辞</string>
+    <string name="filename_prefix_description">すべてのファイル名の先頭に追加されます。</string>
     <string name="path_preview_label">パスのプレビュー</string>
     <string name="frontmatter_customization_title">frontmatterフィールド</string>
     <string name="frontmatter_customization_subtitle">フィールドの名前を変更し、YAML値を追加し、frontmatterに入れるフィールドを選択します。</string>

@@ -84,11 +84,27 @@ internal fun shouldRequireExistingProfileFolderJournal(
     (runAttemptCount > 0 && !isPendingResidual)
 
 /**
+ * Dates to send when a receiver plan chose the completed days. The plan covers days before the
+ * boundary and Today Refresh; an Include Today run's own [fireDay] was incomplete when it fired,
+ * so it is always sent, whatever the receiver already holds.
+ */
+internal fun receiverSelectedDates(
+    due: ScheduledProfileEntry.DueOccurrence,
+    residual: List<LocalDate>,
+    planToday: LocalDate,
+    fireDay: LocalDate,
+): List<LocalDate> {
+    val planned = residual.filter { it in due.exportDates || (due.refreshSlotMillis != null && it == planToday) }
+    val ownDay = fireDay.takeIf { due.includesFireDay && it in due.exportDates }
+    return (planned + listOfNotNull(ownDay)).distinct().sorted()
+}
+
+/**
  * Executes one due occurrence for one scheduled export profile (Android phase-6 runtime).
  *
  * Deliberately simpler than the single-schedule [ExportWorker] admission machine: WorkManager
- * unique-work identity (`profile-export-<profileId>`) is the in-flight guard, backoff retries the
- * same durable operation ids, and catch-up math derives uncovered dates from the entry's
+ * unique-work identity (`profile-export-<profileId>`) is the in-flight guard (a second occurrence
+ * waits or is dropped per [ProfileRunOverlapPolicy]), backoff retries the same durable operation ids, and catch-up math derives uncovered dates from the entry's
  * `lastSuccessEpochMillis`. Frozen output settings and fail-closed destination validation come
  * from the same [com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot] lifecycle.
  */
@@ -124,7 +140,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 doWorkManaged()
             }
             Diagnostics.record(DiagnosticEventID.WORKER_RESULT, identity + (DiagnosticField.REASON to DiagnosticValue.Text(result.diagnosticOutcome())))
-            result
+            releaseQueuedOccurrence(result)
         } finally {
             Diagnostics.record(DiagnosticEventID.ATTEMPT_FINISHED, identity)
             ScheduledExportCancellationCoordinator.finish(id)
@@ -143,6 +159,19 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         // catch-up math covers the gap via lastSuccessEpochMillis.
         runCatchingCancellable { profileScheduler.get().reconcile() }
         return outcome
+    }
+
+    /**
+     * WorkManager fails everything chained behind failed work. An occurrence queued behind this
+     * one still has to run, as on iOS, so a terminal failure (already recorded in history) then
+     * ends the attempt without failing the chain.
+     */
+    private suspend fun releaseQueuedOccurrence(result: Result): Result {
+        if (result !is Result.Failure) return result
+        val profileId = inputData.getString(INPUT_PROFILE_ID)?.takeIf { it.isNotBlank() } ?: return result
+        val queued = runCatchingCancellable { profileScheduler.get().hasQueuedExport(profileId) }
+            .getOrDefault(false)
+        return if (queued) Result.success(result.outputData) else result
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
@@ -240,6 +269,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                             agentDataGatewayUrl = profile.agentDataGatewayUrl, folderUri = profile.folderUri,
                             folderDisplayName = profile.folderDisplayName, destinationId = profile.destinationId,
                             refreshSlotMillis = due.refreshSlotMillis,
+                            includesFireDay = due.includesFireDay,
                             receiverCoverageJson = receiverConfiguration,
                             receiverDestinationBinding = receiverDestination?.preflight?.destinationBinding,
                             receiverDestinationFingerprint = receiverDestination?.fingerprint,
@@ -288,6 +318,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         val clinicEndpoint = settings.apiEndpointUrl.takeIf { profile.target == ExportTarget.API_ENDPOINT }
         if (entitlementRepository.isClinicBound(profile.id, clinicEndpoint) &&
             !entitlementRepository.verifyClinicBoundSend(clinicEndpoint)) {
+            // Only the renewal failed: keep the schedule, so a later run renews and catches up.
+            if (entitlementRepository.clinicGrantLapsed()) return boundedRetry()
             recordHistory(
                 profile = profile,
                 dates = dates,
@@ -349,7 +381,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                             entryStore.entry(profileId)?.let { it.isEnabled && it.recoveryGeneration == entry.recoveryGeneration } == true
                         })
                     receiverLease = lease
-                    dates = lease.plan.residual.map(LocalDate::parse).filter { it in due.exportDates || (refreshSlotMillis != null && it.toString() == lease.plan.today) }
+                    dates = receiverSelectedDates(due, lease.plan.residual.map(LocalDate::parse),
+                        LocalDate.parse(lease.plan.today), boundary)
                     due = due.copy(exportDates = dates)
                     if (dates.isEmpty()) {
                         entryStore.recordSuccess(profileId, due.fireAtMillis.takeIf { hasCompletedDayWork }, due.pendingExport?.id, entry.recoveryGeneration)
@@ -529,7 +562,9 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             // acknowledgement leaves a larger residual, which only causes a conservative re-export.
             try {
                 val remaining = cancellationRemainingDates(dates, target, settings.exportMode, result)
-                receiverRuntime.acknowledge(receiverLease, dates.filterNot { it in remaining })
+                // An Include Today run day can sit outside the plan, which rejects unknown dates.
+                receiverRuntime.acknowledge(receiverLease,
+                    dates.filterNot { it in remaining }.filter { it.toString() in receiverLease.plan.selected })
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (_: Exception) { Timber.w("Receiver plan acknowledgement failed; residual kept for re-export") }
         }
@@ -815,6 +850,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 receiverDestinationBinding = due.pendingExport?.receiverDestinationBinding,
                 receiverDestinationFingerprint = due.pendingExport?.receiverDestinationFingerprint,
                 refreshSlotMillis = due.refreshSlotMillis?.takeIf { refreshDate in dates },
+                includesFireDay = due.includesFireDay,
             )
         }
     }

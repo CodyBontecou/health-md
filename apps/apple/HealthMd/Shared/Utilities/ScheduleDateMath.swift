@@ -271,11 +271,17 @@ enum ScheduleDateMath {
 
         // Include Today adds the fire day to the window. The start stays put, so the next
         // run still re-exports this run's partial day once that day has ended.
-        guard let startDate = calendar.date(byAdding: .day, value: -lookbackDays, to: fireDay),
+        guard let lookbackStart = calendar.date(byAdding: .day, value: -lookbackDays, to: fireDay),
+              let earliest = calendar.date(byAdding: .day, value: -ExportSchedule.maximumLookbackDays, to: fireDay),
               let endDate = calendar.date(byAdding: .day, value: schedule.includeToday ? 0 : -1, to: fireDay)
         else {
             return []
         }
+
+        // Days missed since the last success (phone off, no network), within the look-back limit.
+        let startDate = schedule.catchUpFrom.map {
+            min(lookbackStart, max(earliest, calendar.startOfDay(for: $0)))
+        } ?? lookbackStart
 
         var dates: [Date] = []
         var current = startDate
