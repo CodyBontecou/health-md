@@ -694,6 +694,12 @@
     <string name="date_format_display_eu_long">EU দীর্ঘ (13 জানুয়ারি 2026)</string>
     <string name="date_format_display_compact">কম্প্যাক্ট (20260113)</string>
     <string name="date_format_display_friendly">সহজপাঠ্য (সোম, জানু 13, 2026)</string>
+    <string name="date_format_display_custom">কাস্টম প্যাটার্ন</string>
+    <string name="custom_date_pattern_label">তারিখের প্যাটার্ন</string>
+    <string name="custom_date_pattern_clear">প্যাটার্ন মুছুন</string>
+    <string name="custom_date_pattern_preview">তারিখ প্রপার্টির প্রিভিউ</string>
+    <string name="custom_date_pattern_insert">%1$s প্লেসহোল্ডার যোগ করুন</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">এই তারিখের প্যাটার্নটি ব্যবহার করা যায় না, তাই এক্সপোর্টে ISO 8601 (2026-01-13) লেখা হয়। {day}-{month}-{year}-এর মতো প্লেসহোল্ডার ব্যবহার করুন, মাঝে অক্ষর, সংখ্যা, স্পেস বা - . / _ , দিন।</string>
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">২৪ ঘণ্টা (১৪:৩০)</string>
     <string name="time_format_display_24h_seconds">সেকেন্ডসহ ২৪ ঘণ্টা (১৪:৩০:৪৫)</string>

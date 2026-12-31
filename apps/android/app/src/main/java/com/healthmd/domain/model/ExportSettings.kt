@@ -40,9 +40,24 @@ data class FormatCustomization(
     val compatibilitySchemaProfile: CompatibilitySchemaProfile = CompatibilitySchemaProfile.IOS_V4_FROZEN,
     val frontmatterConfig: FrontmatterConfiguration = FrontmatterConfiguration(),
     val markdownTemplate: MarkdownTemplateConfig = MarkdownTemplateConfig(),
+    /** Used only by [DateFormatPreference.CUSTOM]; kept when a preset is chosen (iOS parity). */
+    val customDatePattern: String = "",
 ) {
     val unitConverter: UnitConverter
         get() = UnitConverter(unitPreference)
+
+    /** The `date` value every exporter writes, including the custom pattern. */
+    fun formatDate(date: LocalDate): String = dateFormat.format(date, customDatePattern)
+
+    /** Choosing Custom for the first time seeds a working DD-MM-YYYY pattern. */
+    fun withDateFormat(format: DateFormatPreference): FormatCustomization = copy(
+        dateFormat = format,
+        customDatePattern = if (format == DateFormatPreference.CUSTOM && customDatePattern.isEmpty()) {
+            CustomDatePattern.DEFAULT
+        } else {
+            customDatePattern
+        },
+    )
 
     /** API v1 embeds frozen daily-record schema v4 regardless of local analytical settings. */
     fun forFrozenApiV4(): FormatCustomization = copy(

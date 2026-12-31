@@ -55,6 +55,23 @@ class AndroidExportSettingsSnapshotTest {
     }
 
     @Test
+    fun customDatePatternSurvivesFrozenProfilePersistenceWithoutChangingOtherSnapshots() {
+        fun encode(customization: FormatCustomization) = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+            AndroidExportSettingsSnapshot.capture(
+                ExportSettings(formatCustomization = customization), syntheticExportEnginePin(zoneId = "UTC"), ZoneId.of("UTC"),
+            ),
+        )
+        val custom = FormatCustomization().withDateFormat(DateFormatPreference.CUSTOM)
+        val encoded = encode(custom)
+        val restored = AndroidExportSettingsSnapshotCodec.decode(encoded).restoreOnto(ExportSettings()).formatCustomization
+        assertThat(restored.dateFormat).isEqualTo(DateFormatPreference.CUSTOM)
+        assertThat(restored.formatDate(LocalDate.of(2026, 1, 13))).isEqualTo("13-01-2026")
+        // Snapshots without a pattern keep the exact bytes (and fingerprints) of earlier builds.
+        assertThat(encoded).contains("\"dp\":")
+        assertThat(encode(FormatCustomization())).doesNotContain("\"dp\"")
+    }
+
+    @Test
     fun euDotSurvivesFrozenProfilePersistenceAndFormatsCalendarDates() {
         val settings = ExportSettings().let { it.copy(
             formatCustomization = it.formatCustomization.copy(dateFormat = DateFormatPreference.EU_DOT),

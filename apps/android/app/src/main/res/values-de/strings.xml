@@ -408,6 +408,12 @@
     <string name="date_format_display_eu_long">EU Lang (13 Januar 2026)</string>
     <string name="date_format_display_compact">Kompakt (20260113)</string>
     <string name="date_format_display_friendly">Lesbar (Mo., Jan. 13, 2026)</string>
+    <string name="date_format_display_custom">Eigenes Muster</string>
+    <string name="custom_date_pattern_label">Datumsmuster</string>
+    <string name="custom_date_pattern_clear">Muster löschen</string>
+    <string name="custom_date_pattern_preview">Vorschau der Datumseigenschaft</string>
+    <string name="custom_date_pattern_insert">Platzhalter %1$s einfügen</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Dieses Datumsmuster kann nicht verwendet werden, daher schreiben Exporte ISO 8601 (2026-01-13). Verwende Platzhalter wie {day}-{month}-{year} mit Buchstaben, Ziffern, Leerzeichen oder - . / _ , dazwischen.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-Stunden (14:30)</string>

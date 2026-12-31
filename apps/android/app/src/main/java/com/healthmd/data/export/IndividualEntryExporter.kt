@@ -558,7 +558,7 @@ class IndividualEntryExporter {
     ) {
         fun render(customization: FormatCustomization, settings: IndividualTrackingSettings): String = buildString {
             append("---\n")
-            append("date: ${customization.dateFormat.format(timestamp.toLocalDate())}\n")
+            append("date: ${customization.formatDate(timestamp.toLocalDate())}\n")
             append("time: ${customization.timeFormat.format(timestamp)}\n")
             append("type: ${settings.categoryName(category)}\n")
             append("metric: $metricId\n")

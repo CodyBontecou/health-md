@@ -416,6 +416,12 @@
     <string name="date_format_display_eu_long">UE long (13 janvier 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Lisible (lun. 13 janv. 2026)</string>
+    <string name="date_format_display_custom">Modèle personnalisé</string>
+    <string name="custom_date_pattern_label">Modèle de date</string>
+    <string name="custom_date_pattern_clear">Effacer le modèle</string>
+    <string name="custom_date_pattern_preview">Aperçu de la propriété de date</string>
+    <string name="custom_date_pattern_insert">Insérer la variable %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Ce modèle de date est inutilisable : les exports écrivent donc la date au format ISO 8601 (2026-01-13). Utilisez des variables comme {day}-{month}-{year}, séparées par des lettres, des chiffres, des espaces ou - . / _ ,</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24 heures (14:30)</string>

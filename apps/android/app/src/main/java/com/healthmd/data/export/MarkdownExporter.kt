@@ -15,7 +15,7 @@ class MarkdownExporter {
         includeGranularData: Boolean = false,
         detail: ExportDetailSelection = ExportDetailSelection.uniform(includeGranularData),
     ): String {
-        val dateString = customization.dateFormat.format(data.date)
+        val dateString = customization.formatDate(data.date)
         val converter = customization.unitConverter
         val template = customization.markdownTemplate
         val bullet = template.bulletStyle.symbol
@@ -351,7 +351,7 @@ class MarkdownExporter {
      */
     private fun sleepSessionsTable(sessions: List<SleepSessionEntry>, customization: FormatCustomization): String = buildString {
         fun stamp(local: java.time.LocalDateTime, exact: ExactSourceTimestamp?): String {
-            val text = "${customization.dateFormat.format(local.toLocalDate())} ${customization.timeFormat.format(local)}"
+            val text = "${customization.formatDate(local.toLocalDate())} ${customization.timeFormat.format(local)}"
             val offset = exact?.offset ?: return text
             return "$text (UTC${if (offset == "Z") "+00:00" else offset})"
         }

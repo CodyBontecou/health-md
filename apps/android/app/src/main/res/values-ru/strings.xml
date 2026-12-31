@@ -332,6 +332,12 @@
     <string name="date_format_display_eu_long">Длинный формат Европы (13 января 2026 г.)</string>
     <string name="date_format_display_compact">Компактный (20260113)</string>
     <string name="date_format_display_friendly">Удобный (Mon, Jan 13, 2026)</string>
+    <string name="date_format_display_custom">Свой шаблон</string>
+    <string name="custom_date_pattern_label">Шаблон даты</string>
+    <string name="custom_date_pattern_clear">Очистить шаблон</string>
+    <string name="custom_date_pattern_preview">Предпросмотр свойства даты</string>
+    <string name="custom_date_pattern_insert">Вставить заполнитель %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Этот шаблон даты нельзя использовать, поэтому в экспорт записывается дата ISO 8601 (2026-01-13). Используйте заполнители, например {day}-{month}-{year}, а между ними — буквы, цифры, пробелы или - . / _ ,</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-часовой (14:30)</string>

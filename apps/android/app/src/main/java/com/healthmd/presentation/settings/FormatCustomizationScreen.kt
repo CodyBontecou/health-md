@@ -4,13 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dataset
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,9 +25,16 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import com.healthmd.BuildConfig
 import com.healthmd.R
 import com.healthmd.domain.model.*
 import com.healthmd.presentation.common.SecondaryButton
@@ -28,6 +42,7 @@ import com.healthmd.presentation.common.SubScreenTopBar
 import com.healthmd.presentation.i18n.localizedDescription
 import com.healthmd.presentation.i18n.localizedDisplayName
 import com.healthmd.presentation.theme.*
+import java.time.LocalDate
 
 @Composable
 fun FormatCustomizationScreen(
@@ -36,7 +51,11 @@ fun FormatCustomizationScreen(
     onNavigateToFrontmatter: () -> Unit = {},
     onBack: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().imePadding()
+            .then(if (BuildConfig.DEBUG) Modifier.semantics { testTagsAsResourceId = true } else Modifier),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         // Allocate space, never change the font size/scale. The editor scrolls internally
         // after at most half the available height, including when the IME is showing.
         val lineHeight = with(LocalDensity.current) { GeistType.copy13Mono.lineHeight.toDp() }
@@ -70,11 +89,24 @@ private fun FormatCustomizationBody(
     fun updateTemplate(transform: (MarkdownTemplateConfig) -> MarkdownTemplateConfig) =
         onCustomizationChanged(customization.copy(markdownTemplate = transform(customization.markdownTemplate)))
 
+    val datePattern: List<@Composable (Shape) -> Unit> = if (customization.dateFormat == DateFormatPreference.CUSTOM) {
+        listOf { shape ->
+            FormatCustomizationDatePatternEditor(
+                pattern = customization.customDatePattern,
+                preview = customization.formatDate(LocalDate.now()),
+                shape = shape,
+                onPatternChanged = { onCustomizationChanged(customization.copy(customDatePattern = it)) },
+            )
+        }
+    } else {
+        emptyList()
+    }
     FormatCustomizationChoiceGroup(
         title = stringResource(R.string.section_date_format),
         options = DateFormatPreference.entries, selected = customization.dateFormat,
-        onSelected = { onCustomizationChanged(customization.copy(dateFormat = it)) },
+        onSelected = { onCustomizationChanged(customization.withDateFormat(it)) },
         group = FormatCustomizationTags.DATE, label = { it.localizedDisplayName() },
+        extra = datePattern,
     )
     FormatCustomizationChoiceGroup(
         title = stringResource(R.string.section_time_format),
@@ -177,6 +209,99 @@ private fun FormatCustomizationBody(
             },
         ),
     )
+}
+
+/** The custom date pattern editor: field, placeholder chips and live preview, after the date choices. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FormatCustomizationDatePatternEditor(
+    pattern: String,
+    preview: String,
+    shape: Shape,
+    onPatternChanged: (String) -> Unit,
+) {
+    val colors = LocalGeistColors.current
+    val label = stringResource(R.string.custom_date_pattern_label)
+    val invalid = !CustomDatePattern.isValid(pattern)
+    // [pattern] stays the truth; the edit only adds the cursor. A chip puts it after the new
+    // placeholder, so typing goes on from there.
+    var edit by remember { mutableStateOf(TextFieldValue()) }
+    val shown = if (edit.text == pattern) edit else TextFieldValue(pattern, TextRange(pattern.length))
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(colors.background200).padding(GeistSpacing.space4),
+        verticalArrangement = Arrangement.spacedBy(GeistSpacing.space2),
+    ) {
+        Text(label, style = GeistType.label16, color = colors.primary, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = shown,
+            onValueChange = {
+                edit = it
+                if (it.text != pattern) onPatternChanged(it.text)
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = GeistSizes.minimumTouchTarget)
+                .testTag(FormatCustomizationTags.DATE_PATTERN).semantics { contentDescription = label },
+            placeholder = { Text(CustomDatePattern.DEFAULT, style = GeistType.copy13Mono, color = colors.secondary) },
+            isError = invalid,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+            ),
+            textStyle = GeistType.copy13Mono,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = colors.brandPrimary,
+                unfocusedBorderColor = colors.gray.c700,
+                focusedTextColor = colors.primary,
+                unfocusedTextColor = colors.primary,
+                cursorColor = colors.brandPrimary,
+            ),
+            shape = RoundedCornerShape(GeistRadii.extraSmall),
+        )
+        if (invalid) {
+            Text(
+                stringResource(R.string.custom_date_pattern_invalid),
+                style = GeistType.copy13,
+                color = colors.error,
+                modifier = Modifier.fillMaxWidth().testTag(FormatCustomizationTags.DATE_PATTERN_INVALID)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        // Chips keep a 48dp touch target around a 32dp surface, which already spaces the lines.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2)) {
+            CustomDatePattern.tokens.forEach { token ->
+                val insert = stringResource(R.string.custom_date_pattern_insert, token)
+                SuggestionChip(
+                    onClick = {
+                        val text = pattern + token
+                        edit = TextFieldValue(text, TextRange(text.length))
+                        onPatternChanged(text)
+                    },
+                    label = { Text(token, style = GeistType.copy13Mono) },
+                    shape = RoundedCornerShape(GeistRadii.small),
+                    colors = SuggestionChipDefaults.suggestionChipColors(labelColor = colors.secondary),
+                    border = SuggestionChipDefaults.suggestionChipBorder(enabled = true, borderColor = colors.gray.c500),
+                    modifier = Modifier.testTag(FormatCustomizationTags.choice(FormatCustomizationTags.DATE_PATTERN, token))
+                        .semantics { contentDescription = insert },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.custom_date_pattern_preview),
+            style = GeistType.label14, color = colors.secondary, modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            preview,
+            style = GeistType.copy13Mono, color = colors.primary,
+            modifier = Modifier.fillMaxWidth().testTag(FormatCustomizationTags.DATE_PATTERN_PREVIEW),
+        )
+        if (pattern.isNotEmpty()) {
+            SecondaryButton(
+                text = stringResource(R.string.custom_date_pattern_clear),
+                onClick = { onPatternChanged("") },
+                modifier = Modifier.fillMaxWidth().testTag(FormatCustomizationTags.DATE_PATTERN_CLEAR),
+            )
+        }
+    }
 }
 
 /** The custom template editor: one tonal list-group row that follows the template choices. */

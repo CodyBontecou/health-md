@@ -160,6 +160,25 @@ class SharedSetupV2ProfileTransactionTest {
     }
 
     @Test
+    fun `a custom date pattern is never substituted into frozen shared setup v2`() {
+        val base = baseSettings()
+        fun export(format: DateFormatPreference) = runCatching {
+            val profile = nativeProfile(
+                EXISTING_ONE_ID, "Custom date",
+                settings = base.copy(
+                    formatCustomization = base.formatCustomization.copy(dateFormat = format, customDatePattern = "{year}"),
+                ),
+            )
+            SharedSetupV2Mapper(EmptyRegistry).export(listOf(profile), profile.id, emptyList(), "test")
+        }
+        val error = export(DateFormatPreference.CUSTOM).exceptionOrNull()
+        assertThat(error).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(error!!.message).contains("custom date pattern")
+        // A pattern left over from an earlier choice does not block sharing a preset.
+        assertThat(export(DateFormatPreference.ISO8601).exceptionOrNull()).isNull()
+    }
+
+    @Test
     fun `add normalizes selection preserves existing order schedules and active then materializes blocked profiles`() = runTest {
         val existing = listOf(
             nativeProfile(EXISTING_ONE_ID, "Daily"),
