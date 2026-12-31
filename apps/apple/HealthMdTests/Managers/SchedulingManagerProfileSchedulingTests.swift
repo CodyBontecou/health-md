@@ -81,6 +81,7 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
             pendingStoreOverride: PendingExportStoring? = nil,
             notificationSchedulerOverride: ExportNotificationScheduling? = nil,
             isProfileBlocked: @escaping @MainActor (UUID) -> Bool = { _ in false },
+            clinicGrantLapsed: (@MainActor () -> Bool)? = nil,
             incrementalRuntime: IncrementalScheduledExportRuntime? = nil
         ) -> SchedulingManager {
             let harness = self
@@ -124,6 +125,8 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
                 isSharedSetupV2ProfileBlocked: isProfileBlocked,
                 scheduledAPIDestinationResolver: { _ in harness.apiDestination },
                 incrementalScheduledExport: incrementalRuntime,
+                clinicBoundSend: clinicGrantLapsed.map { _ in { _, _ in true } },
+                clinicGrantLapsed: clinicGrantLapsed,
                 beginBackgroundTime: {
                     harness.backgroundTimeHeld += 1
                     harness.backgroundTimeRequests += 1
@@ -693,6 +696,47 @@ final class SchedulingManagerProfileSchedulingTests: XCTestCase {
         XCTAssertTrue(try harness.pendingStore.loadAll().isEmpty)
         await manager.runDueProfileOccurrences()
         XCTAssertEqual(harness.runnerDates.count, 2, "a completed residual satisfies the original occurrence")
+    }
+
+    /// A clinic send whose grant could not be renewed keeps its schedule and its days; a refusal
+    /// for any other reason (sharing off, access ended) still pauses it.
+    func testClinicSendWaitsForRenewalButPausesWhenRefused() async throws {
+        for lapsed in [true, false] {
+            let suite = "\(try XCTUnwrap(defaultsSuiteName)).\(lapsed)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let harness = ProfileSchedulingHarness()
+            let now = date(year: 2026, month: 8, day: 10, hour: 9)
+            let id = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now) { $0.catchUpMissedDays = true }
+            let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now },
+                                              clinicGrantLapsed: { lapsed })
+            await manager.runDueProfileOccurrences()
+            XCTAssertTrue(harness.runnerDates.isEmpty, "nothing is sent without a grant")
+            XCTAssertEqual(ScheduledExportEntryStore(userDefaults: defaults).entry(profileID: id)?.isEnabled, lapsed)
+            if lapsed { XCTAssertEqual(try harness.pendingStore.loadAll().first?.dates.count, 9) }
+        }
+    }
+
+    /// Failed days wait in their own retry, so the next day's catch-up does not send them twice.
+    func testCatchUpLeavesDaysThatAlreadyWaitForARetry() async throws {
+        let harness = ProfileSchedulingHarness()
+        nonisolated(unsafe) var now = date(year: 2026, month: 8, day: 10, hour: 9)
+        _ = seedDueDailyProfile(defaults: defaults, keychain: keychain, now: now) {
+            $0.catchUpMissedDays = true
+            $0.lastExportDate = self.date(year: 2026, month: 8, day: 7, hour: 8)
+        }
+        harness.resultProvider = { dates, _ in
+            ExportOrchestrator.ExportResult(successCount: 0, totalCount: dates.count,
+                failedDateDetails: dates.map { FailedDateDetail(date: $0, reason: .apiUploadFailed) })
+        }
+        let manager = harness.makeManager(defaults: defaults, keychain: keychain, now: { now })
+        await manager.runDueProfileOccurrences()
+        XCTAssertEqual(harness.runnerDates.map(\.count), [3], "7, 8 and 9 August")
+
+        now = date(year: 2026, month: 8, day: 11, hour: 9)
+        await manager.runDueProfileOccurrences()
+        XCTAssertEqual(harness.runnerDates.last, [date(year: 2026, month: 8, day: 10)])
+        XCTAssertEqual(Set(try harness.pendingStore.loadAll().flatMap(\.dates)).count, 4)
     }
 
     private struct UnavailablePendingStore: PendingExportStoring {

@@ -2,6 +2,8 @@ package com.healthmd.presentation.schedule
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.healthmd.data.scheduler.ProfileRunOverlapPolicy
+import com.healthmd.data.scheduler.ProfileRunOverlapPolicyStore
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
@@ -37,7 +39,12 @@ data class ProfileSchedulesUiState(
     /** Whether Alarms & reminders (SCHEDULE_EXACT_ALARM) lets schedules fire on time. */
     val exactTimingAvailable: Boolean = true,
     val requiresHealthConnectBackgroundAccess: Boolean = false,
-)
+    /** Non-default Queue/Skip choices by profile id. */
+    val overlapPolicies: Map<String, ProfileRunOverlapPolicy> = emptyMap(),
+) {
+    fun overlapPolicy(profileId: String): ProfileRunOverlapPolicy =
+        overlapPolicies[profileId] ?: ProfileRunOverlapPolicy.DEFAULT
+}
 
 /**
  * Phase-6 QA slice: per-profile schedule management on the Schedule screen. Profile creation
@@ -52,6 +59,7 @@ class ProfileSchedulesViewModel @Inject constructor(
     private val snapshotFactory: ScheduledProfileSnapshotFactory,
     private val settingsRepository: SettingsRepository,
     private val profileCoordinator: ExportProfileCoordinator,
+    private val overlapPolicyStore: ProfileRunOverlapPolicyStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileSchedulesUiState())
@@ -81,6 +89,11 @@ class ProfileSchedulesViewModel @Inject constructor(
                 requiresHealthConnectBackgroundAccess(selectedProviderId, connectedProviderIds)
             }.collect { required ->
                 _uiState.update { it.copy(requiresHealthConnectBackgroundAccess = required) }
+            }
+        }
+        viewModelScope.launch {
+            overlapPolicyStore.policies.collect { policies ->
+                _uiState.update { it.copy(overlapPolicies = policies) }
             }
         }
         refreshSchedulingState()
@@ -150,6 +163,11 @@ class ProfileSchedulesViewModel @Inject constructor(
             }
             profileScheduler.reconcile()
         }
+    }
+
+    /** Applies from the next occurrence that comes due; work already queued keeps its place. */
+    fun setOverlapPolicy(profileId: String, policy: ProfileRunOverlapPolicy) {
+        viewModelScope.launch { overlapPolicyStore.setPolicy(profileId, policy) }
     }
 
     fun saveEntry(entry: ScheduledProfileEntry) {

@@ -255,7 +255,7 @@ class GeneratedExportBundleFactory private constructor(
             if (morning) "android-sleep-v6" else if (settings.formatCustomization.compatibilitySchemaProfile ==
                 com.healthmd.domain.model.CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5)
                 "android-analytical-v5" else "android-frozen-v4", injection.injectMarkdownSections, patch)
-        val dateString = settings.formatCustomization.dateFormat.format(data.date)
+        val dateString = settings.formatCustomization.formatDate(data.date)
         return listOf(
             artifact(
                 operationId = operationId,

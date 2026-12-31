@@ -143,6 +143,24 @@ class ExportProfileOverlapDetectorTest {
     }
 
     @Test
+    fun `profiles that differ only by filename prefix do not overlap`() {
+        val plain = identity("a", "Alpha", root = "content://tree/health", settings = settings())
+        val prefixed = identity(
+            "b", "Beta", root = "content://tree/health",
+            settings = settings().copy(filenamePrefix = "hp-"),
+        )
+        val samePrefix = identity(
+            "c", "Gamma", root = "content://tree/health",
+            // Sanitized to the same prefix, so it writes the same files as Beta.
+            settings = settings().copy(filenamePrefix = " h/p-"),
+        )
+        val all = listOf(plain, prefixed, samePrefix)
+
+        assertTrue(ExportProfileOverlapDetector.overlappingProfileNames("a", all).isEmpty())
+        assertEquals(listOf("Gamma"), ExportProfileOverlapDetector.overlappingProfileNames("b", all))
+    }
+
+    @Test
     fun `date equivalent templates overlap`() {
         // "{year}-{month}-{day}" renders identically to "{date}"; rendered sample
         // dates catch what a raw template comparison misses.

@@ -49,8 +49,9 @@ enum ClinicManagedProfile {
                 if !status.hasMembership { defaults.removeObject(forKey: profileIDKey) }
                 return false
             }
-            // A membership whose grant expired (offline, say) is paused, not removed: the next
-            // refresh resumes it. Only the end of the membership removes the profile.
+            // A grant that ran out keeps the schedule: each send renews it first, and pausing would
+            // cancel the background wake-up that does so. Only the end of the membership removes it.
+            if status.grantLapsed { return false }
             if status.hasMembership || status.storageUnavailable {
                 return coordinator.scheduledEntryStore.update(profileID: existing.id) { $0.isEnabled = false }
             }
@@ -105,6 +106,7 @@ enum ClinicManagedProfile {
     /// background launch with no view (S2). Uses plain stores: no coordinator, no UI.
     /// - Access ended or the patient left: pause it, clear its clinic endpoint (even when it is the
     ///   only profile), drop its pending recovery, and turn refresh requests off.
+    /// - The grant ran out while still a member: keep it. The next send renews the grant first.
     /// - Sharing off, nothing chosen or no applied policy: pause it. All clear again: resume it.
     /// The foreground reconcile (`reconcile`) still creates, updates and finally removes it.
     static func applyOutsideViews(_ status: ClinicSponsorshipStatus) {
@@ -128,6 +130,7 @@ enum ClinicManagedProfile {
                                   profiles: ExportProfileStore, entries: ScheduledExportEntryStore,
                                   destinations: ProfileDestinationStore) -> Bool {
         guardStatus = status
+        guard !status.grantLapsed else { return false }
         guard let id = profileID(defaults: defaults), let profile = profiles.profile(id: id) else { return false }
         var changed = false
         let maySend = status.managedProfileMaySend
@@ -177,17 +180,20 @@ enum ClinicManagedProfile {
         let entries = coordinator.scheduledEntryStore
         if let entry = entries.entry(profileID: profileID) {
             let hour = choice.sendHour, minute = choice.sendMinute
-            guard entry.isEnabled != enabled || entry.frequency != .daily
+            guard entry.isEnabled != enabled || entry.frequency != .daily || !entry.catchUpMissedDays
                     || entry.preferredHour != hour || entry.preferredMinute != minute else { return false }
             return entries.update(profileID: profileID) {
                 $0.isEnabled = enabled
                 $0.frequency = .daily
                 $0.preferredHour = hour
                 $0.preferredMinute = minute
+                $0.catchUpMissedDays = true
             }
         }
-        return entries.upsert(ScheduledExportEntry(profileID: profileID, isEnabled: enabled, frequency: .daily,
-            preferredHour: choice.sendHour, preferredMinute: choice.sendMinute))
+        var entry = ScheduledExportEntry(profileID: profileID, isEnabled: enabled, frequency: .daily,
+            preferredHour: choice.sendHour, preferredMinute: choice.sendMinute)
+        entry.catchUpMissedDays = true
+        return entries.upsert(entry)
     }
 
     private static func remove(_ profile: ExportProfile, coordinator: ExportProfileCoordinator,
