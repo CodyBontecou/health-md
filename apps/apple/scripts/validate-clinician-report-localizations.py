@@ -29,7 +29,7 @@ APPLE_LOCALES = {
     "uk",
 }
 PLACEHOLDER = re.compile(r"%\d+\$[@d]")
-EXPECTED_KEY_COUNT = 207
+EXPECTED_KEY_COUNT = 216
 LEGACY_UNREVIEWED_KEYS = {
     "%lld individual readings will be included in the PDF.",
     "Blood Glucose",

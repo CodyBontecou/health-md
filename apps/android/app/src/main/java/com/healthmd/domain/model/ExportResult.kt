@@ -32,8 +32,10 @@ data class ExportResult(
     /** The written zip file, relative to the export folder; null when none was written. */
     val archiveRelativePath: String? = null,
 ) {
-    val isFullSuccess: Boolean get() = successCount == totalCount && totalCount > 0 && !wasCancelled
-    val isPartialSuccess: Boolean get() = (successCount in 1 until totalCount) || (successCount > 0 && wasCancelled)
+    val isFullSuccess: Boolean get() = successCount == totalCount && totalCount > 0 && !wasCancelled &&
+        !failedDateDetails.missesLabResults
+    val isPartialSuccess: Boolean get() = (successCount in 1 until totalCount) || (successCount > 0 && wasCancelled) ||
+        (successCount > 0 && failedDateDetails.missesLabResults)
     val isFailure: Boolean get() = successCount == 0 && totalCount > 0
     val primaryFailureReason: ExportFailureReason?
         get() = failedDateDetails.firstOrNull { it.reason == ExportFailureReason.RATE_LIMITED }?.reason

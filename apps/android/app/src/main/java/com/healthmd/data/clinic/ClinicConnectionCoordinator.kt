@@ -1,5 +1,7 @@
 package com.healthmd.data.clinic
 
+import androidx.health.connect.client.feature.ExperimentalPersonalHealthRecordApi
+import androidx.health.connect.client.permission.HealthPermission.Companion.PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS
 import com.healthmd.data.billing.ClinicSponsorshipManager
 import com.healthmd.data.billing.ClinicSponsorshipStatus
 import com.healthmd.data.clinicsync.ClinicSyncNotifier
@@ -36,6 +38,7 @@ import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 
 /** The Health Connect read permissions behind the contract's data types. */
+@OptIn(ExperimentalPersonalHealthRecordApi::class)
 object ClinicHealthPermissions {
     /**
      * Only the chosen [types], limited to what this phone's Health Connect can grant ([plan]);
@@ -44,9 +47,8 @@ object ClinicHealthPermissions {
     fun forTypes(types: Collection<String>, plan: HealthConnectPermissionPlan): Set<String> {
         val metricIds = ClinicDataCatalog.metricIds(types)
         val records = HealthConnectRecordCatalog.selected(metricIds).mapTo(linkedSetOf()) { it.readPermission }
-        // Medical records are not Health Connect records: they have their own permissions.
-        val medical = if ("medical_resources" in metricIds) plan.foregroundPermissions - HealthConnectRecordCatalog.readPermissions
-            else emptySet()
+        // Lab results are a medical category with its own permission; no other category is asked for.
+        val medical = if (ClinicDataCatalog.LAB_RESULTS in types) setOf(PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS) else emptySet()
         return (records + medical).filterTo(linkedSetOf()) { it in plan.foregroundPermissions } + plan.backgroundReadPermissions
     }
 }
@@ -80,6 +82,7 @@ class ClinicConnectionCoordinator @Inject constructor(
     private val history: ExportHistoryRepository,
 ) {
     private val mutex = Mutex()
+    private val NOTHING_FOUND = setOf(ExportFailureReason.NO_HEALTH_DATA, ExportFailureReason.LAB_RESULTS_NONE)
 
     fun start(scope: CoroutineScope) {
         manager.onNewRequest = notifier::postNewRequest
@@ -117,7 +120,7 @@ class ClinicConnectionCoordinator @Inject constructor(
 
     /** Every send since then found none of the chosen data; null once one had some. */
     val noDataSince: Flow<Long?> = sends.map { all ->
-        all.takeWhile { it.successCount == 0 && it.failureReason == ExportFailureReason.NO_HEALTH_DATA }.lastOrNull()?.timestamp
+        all.takeWhile { it.successCount == 0 && it.failureReason in NOTHING_FOUND }.lastOrNull()?.timestamp
     }
 
     @Suppress("UNUSED_PARAMETER")

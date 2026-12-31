@@ -114,6 +114,7 @@ private class AndroidClinicianReportVocabulary(
         ClinicianReportText.METRIC_SLEEP_DURATION -> R.string.clinician_report_metric_sleep_duration
         ClinicianReportText.METRIC_STEPS -> R.string.clinician_report_metric_steps
         ClinicianReportText.METRIC_WORKOUTS -> R.string.clinician_report_metric_workouts
+        ClinicianReportText.METRIC_LAB_RESULTS -> R.string.clinician_report_metric_lab_results
         ClinicianReportText.DOCUMENT_TITLE -> R.string.clinician_report_document_title
         ClinicianReportText.NO_DATA -> R.string.clinician_report_no_data
         ClinicianReportText.DISCLAIMER -> R.string.clinician_report_disclaimer
@@ -153,6 +154,13 @@ private class AndroidClinicianReportVocabulary(
         ClinicianReportText.COLUMN_NIGHT -> R.string.clinician_report_column_night
         ClinicianReportText.COLUMN_DURATION -> R.string.clinician_report_column_duration
         ClinicianReportText.COLUMN_TYPE -> R.string.clinician_report_column_type
+        ClinicianReportText.COLUMN_TEST -> R.string.clinician_report_column_test
+        ClinicianReportText.COLUMN_RESULT -> R.string.clinician_report_column_result
+        ClinicianReportText.COLUMN_REFERENCE_RANGE -> R.string.clinician_report_column_reference_range
+        ClinicianReportText.COLUMN_LAB_FLAG -> R.string.clinician_report_column_lab_flag
+        ClinicianReportText.LAB_VALUE_OMITTED -> R.string.clinician_report_lab_value_omitted
+        ClinicianReportText.LAB_PRELIMINARY -> R.string.clinician_report_lab_preliminary
+        ClinicianReportText.LAB_NOTE -> R.string.clinician_report_lab_note
         ClinicianReportText.VALUE_ON_DATE -> R.string.clinician_report_value_on_date
         ClinicianReportText.COVERAGE -> R.string.clinician_report_coverage
         ClinicianReportText.SOURCES -> R.string.clinician_report_sources
@@ -171,6 +179,8 @@ private class AndroidClinicianReportVocabulary(
         ClinicianReportText.ABOUT -> R.string.clinician_report_about
         ClinicianReportText.PAGE_FOOTER -> R.string.clinician_report_page_footer
         ClinicianReportText.WARNING_READ_FAILURE -> R.string.clinician_report_warning_read_failure
+        ClinicianReportText.WARNING_LABS_UNAVAILABLE -> R.string.clinician_report_warning_labs_unavailable
+        ClinicianReportText.WARNING_LABS_FAILURE -> R.string.clinician_report_warning_labs_failure
         ClinicianReportText.WARNING_SOURCE_FAILURE_DATE -> R.string.clinician_report_warning_source_failure_date
         ClinicianReportText.WARNING_APPLE_READ_FAILURE_DATE -> R.string.clinician_report_warning_apple_read_failure_date
         ClinicianReportText.WARNING_APPLE_SOURCE_FAILURE_DATE -> R.string.clinician_report_warning_apple_source_failure_date

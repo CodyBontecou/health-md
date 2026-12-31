@@ -10,12 +10,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.healthmd.R
 import com.healthmd.automation.AutomationReceiver
 import com.healthmd.data.settings.ExportProfileRepository
+import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.presentation.MainActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,15 +43,26 @@ class AutomationClinicSyncExportLauncher @Inject constructor(
             .putExtra(AutomationReceiver.EXTRA_START_DATE, today.minusDays(1).toString())
             .putExtra(AutomationReceiver.EXTRA_END_DATE, today.toString())
             .putExtra(AutomationReceiver.EXTRA_PROFILE, profile.id)
-        val code = suspendCancellableCoroutine { continuation ->
+        return suspendCancellableCoroutine { continuation ->
             context.sendOrderedBroadcast(intent, null, object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    if (continuation.isActive) continuation.resume(resultCode)
+                    if (continuation.isActive) continuation.resume(clinicSyncResult(resultCode, getResultExtras(false)))
                 }
             }, null, Activity.RESULT_CANCELED, null, null)
         }
-        return if (code == AutomationReceiver.RESULT_SUCCESS) ClinicSyncExportResult.SENT else ClinicSyncExportResult.FAILED
     }
+}
+
+private fun clinicSyncResult(code: Int, extras: Bundle?) = clinicSyncResult(code,
+    extras?.getString(AutomationReceiver.EXTRA_FAILURE_REASON),
+    extras?.getBoolean(AutomationReceiver.EXTRA_LAB_RESULTS_NOT_SENT) == true)
+
+/** What a refresh did. Missing lab results are never reported as a full send. */
+internal fun clinicSyncResult(code: Int, failureReason: String?, labResultsNotSent: Boolean): ClinicSyncExportResult = when {
+    failureReason == ExportFailureReason.LAB_RESULTS_NONE.name -> ClinicSyncExportResult.NO_LAB_RESULTS
+    code != AutomationReceiver.RESULT_SUCCESS -> ClinicSyncExportResult.FAILED
+    labResultsNotSent -> ClinicSyncExportResult.SENT_WITHOUT_LABS
+    else -> ClinicSyncExportResult.SENT
 }
 
 /**
@@ -96,6 +109,8 @@ class AndroidClinicSyncNotifier @Inject constructor(
         if (clinicName == null) {
             val body = when (result) {
                 ClinicSyncExportResult.SENT -> R.string.clinic_sync_result_sent
+                ClinicSyncExportResult.SENT_WITHOUT_LABS -> R.string.clinic_connection_labs_not_sent
+                ClinicSyncExportResult.NO_LAB_RESULTS -> R.string.clinic_connection_labs_none
                 ClinicSyncExportResult.FAILED -> R.string.clinic_sync_result_failed
                 ClinicSyncExportResult.PROFILE_MISSING -> R.string.clinic_sync_result_profile_missing
             }
@@ -104,6 +119,10 @@ class AndroidClinicSyncNotifier @Inject constructor(
         }
         val (title, body) = when (result) {
             ClinicSyncExportResult.SENT -> R.string.clinic_connection_notify_sent_title to R.string.clinic_connection_notify_sent_body
+            ClinicSyncExportResult.SENT_WITHOUT_LABS ->
+                R.string.clinic_connection_notify_sent_title to R.string.clinic_connection_notify_labs_not_sent_body
+            ClinicSyncExportResult.NO_LAB_RESULTS ->
+                R.string.clinic_connection_notify_labs_none_title to R.string.clinic_connection_labs_none
             else -> R.string.clinic_connection_notify_failed_title to R.string.clinic_connection_notify_failed_body
         }
         post(RESULT_NOTIFICATION_ID, context.getString(title, clinicName), context.getString(body), openApp())

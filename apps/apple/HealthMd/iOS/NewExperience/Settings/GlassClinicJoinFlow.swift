@@ -207,7 +207,7 @@ struct GlassClinicJoinFlow: View {
             GlassPanel {
                 let on = ClinicDataCatalog.metrics.map(\.id).filter { types.contains($0) && !personal.contains($0) }
                 ForEach(on.prefix(Self.listed), id: \.self) { id in
-                    GlassRow(title: ClinicDataCatalog.metric(id)?.localizedDisplayName ?? id) {
+                    GlassRow(title: ClinicDataCatalog.name(id)) {
                         Image(systemName: "checkmark").foregroundStyle(palette.ok).accessibilityHidden(true)
                     }
                     .accessibilityElement(children: .combine)
@@ -282,7 +282,7 @@ struct GlassClinicJoinFlow: View {
             id: "clinic.join.permission")
         ClinicKeyValueGroup(rows: ClinicDataCatalog.categories.compactMap { category in
             let count = choice.types.count { ClinicDataCatalog.metric($0)?.category == category }
-            return count == 0 ? nil : ClinicKeyValue(key: category.displayName, value: String(localized: "\(count) types"))
+            return count == 0 ? nil : ClinicKeyValue(key: ClinicDataCatalog.groupName(category), value: String(localized: "\(count) types"))
         }, id: "clinic.join.permission.row")
         ClinicFootnote(text: String(localized: "Health.md only reads these. It never writes to Apple Health."))
     }

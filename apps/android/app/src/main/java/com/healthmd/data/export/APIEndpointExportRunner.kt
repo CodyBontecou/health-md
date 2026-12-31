@@ -1,7 +1,10 @@
 package com.healthmd.data.export
 
+import com.healthmd.data.clinic.ClinicLabOutcome
+import com.healthmd.data.clinic.ClinicLabResultsSender
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.data.isHealthConnectRateLimit
+import com.healthmd.domain.billing.ClinicDataCatalog
 import com.healthmd.domain.exportengine.APIExportEnginePolicyResolver
 import com.healthmd.domain.exportengine.APIExportIdSource
 import com.healthmd.domain.exportengine.APIExportNativePlanBuilder
@@ -202,6 +205,9 @@ class APIEndpointExportRunner private constructor(
      */
     internal var clinicChosenTypes: ((String) -> Set<String>?)? = null
 
+    /** Sends the lab results message to a clinic endpoint. Set in production with [clinicChosenTypes]. */
+    internal var clinicLabResults: (suspend (String) -> ClinicLabOutcome)? = null
+
     /** Production/Dagger constructor adds the app-private durable scheduled-operation store. */
     @Inject
     internal constructor(
@@ -214,6 +220,7 @@ class APIEndpointExportRunner private constructor(
         diagnosticSink: ShadowExportDiagnosticSink,
         rawSnapshotService: RawSnapshotService,
         entitlements: com.healthmd.domain.repository.EntitlementRepository,
+        labResults: ClinicLabResultsSender,
     ) : this(
         captureSource = HealthRepositoryAPIExportCaptureSource(healthRepository),
         envelopeBuilder = envelopeBuilder,
@@ -235,6 +242,7 @@ class APIEndpointExportRunner private constructor(
     ) {
         nativeDetailService = rawSnapshotService
         clinicChosenTypes = entitlements::clinicChosenTypes
+        clinicLabResults = labResults::send
     }
 
     /** Focused JVM-test seam; credentials remain separate from every planner input. */
@@ -286,17 +294,69 @@ class APIEndpointExportRunner private constructor(
         requireExistingDurableOperation: Boolean = false,
     ): ExportResult = clinicScoped(settings).let { scoped ->
         if (scoped == null) return configurationFailure(dates.distinct().sorted(), ExportFailureReason.ACCESS_DENIED)
+        if (clinicTypes(settings).orEmpty().let { it.isNotEmpty() && ClinicDataCatalog.metricIds(it).isEmpty() }) {
+            return exportLabResultsOnly(dates.distinct().sorted(), scoped, expectedDestinationFingerprint)
+        }
         exportDatesScoped(dates, scoped, onProgress, expectedDestinationFingerprint, durableOperationId,
-            durableSettingsSnapshotJson, requireExistingDurableOperation)
+            durableSettingsSnapshotJson, requireExistingDurableOperation).withLabResults(dates, settings)
     }
+
+    /** The clinic's endpoint, when this run goes there and the patient sends lab results right now. */
+    private fun labResultsEndpoint(settings: ExportSettings): String? =
+        APIExportEndpoint.normalizedOrNull(settings.apiEndpointUrl)
+            ?.takeIf { ClinicDataCatalog.LAB_RESULTS in clinicTypes(settings).orEmpty() }
+
+    /**
+     * After the daily upload, whatever became of it. A failure marks the last uploaded day without
+     * counting it as failed, so nothing is uploaded twice and the run isn't a full success.
+     */
+    private suspend fun ExportResult.withLabResults(dates: List<LocalDate>, settings: ExportSettings): ExportResult {
+        if (dates.isEmpty() || wasCancelled || (successCount == 0 && primaryFailureReason in SEND_REFUSED)) return this
+        val endpoint = labResultsEndpoint(settings) ?: return this
+        val outcome = try {
+            clinicLabResults?.invoke(endpoint)
+        } catch (_: CancellationException) {
+            // The days are already uploaded: their outcome is kept, or a retry would upload them again.
+            ClinicLabOutcome.FAILED
+        }
+        if (outcome != ClinicLabOutcome.FAILED) return this
+        val unresolved = failedDateDetails.mapTo(mutableSetOf()) { it.date } + remainingDates
+        val uploaded = dates.filter { it !in unresolved }.maxOrNull() ?: return this
+        return copy(failedDateDetails = failedDateDetails + FailedDateDetail(uploaded, ExportFailureReason.LAB_RESULTS_NOT_SENT))
+    }
+
+    /** The patient sends nothing but lab results: there is no daily upload. */
+    private suspend fun exportLabResultsOnly(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        expectedDestinationFingerprint: String?,
+    ): ExportResult {
+        if (dates.isEmpty()) return ExportResult(0, 0, target = ExportTarget.API_ENDPOINT)
+        val endpoint = labResultsEndpoint(settings)
+            ?: return configurationFailure(dates, ExportFailureReason.ACCESS_DENIED)
+        if (expectedDestinationFingerprint != null &&
+            credentialStore.requestConfiguration(endpoint)?.destinationFingerprint != expectedDestinationFingerprint
+        ) {
+            return configurationFailure(dates, ExportFailureReason.INVALID_API_ENDPOINT)
+        }
+        return when (clinicLabResults?.invoke(endpoint) ?: ClinicLabOutcome.FAILED) {
+            ClinicLabOutcome.SENT -> ExportResult(dates.size, dates.size, target = ExportTarget.API_ENDPOINT, artifactCount = 1)
+            ClinicLabOutcome.NOTHING_TO_SEND -> configurationFailure(dates, ExportFailureReason.LAB_RESULTS_NONE)
+            ClinicLabOutcome.FAILED -> configurationFailure(dates, ExportFailureReason.LAB_RESULTS_NOT_SENT)
+        }
+    }
+
+    /** What the patient sends to the clinic behind this run's endpoint; null for a personal destination. */
+    private fun clinicTypes(settings: ExportSettings): Set<String>? =
+        APIExportEndpoint.normalizedOrNull(settings.apiEndpointUrl)?.let { clinicChosenTypes?.invoke(it) }
+            ?.let { ClinicDataCatalog.available(it).toSet() }
 
     /**
      * A clinic-bound send carries only the data the patient chose from Health Connect, with no inherited
      * advanced settings (S4). Null: a revision-2 clinic without a verified policy or a choice, so nothing goes.
      */
     internal fun clinicScoped(settings: ExportSettings): ExportSettings? {
-        val endpoint = APIExportEndpoint.normalizedOrNull(settings.apiEndpointUrl) ?: return settings
-        val types = clinicChosenTypes?.invoke(endpoint) ?: return settings
+        val types = clinicTypes(settings) ?: return settings
         if (types.isEmpty()) return null
         return com.healthmd.domain.billing.ClinicSendScope.restrict(settings, types)
     }
@@ -1356,3 +1416,7 @@ private fun Throwable.toShadowFailureCode(): ShadowRustFailureCode = when (this)
 private fun rethrowCancellationOrFatal(error: Throwable) {
     if (error is CancellationException || error.isFatalExportEngineFailure()) throw error
 }
+
+/** The clinic send was not allowed or has nowhere to go, so its lab results are not tried either. */
+private val SEND_REFUSED = setOf(ExportFailureReason.ACCESS_DENIED, ExportFailureReason.PAYWALL_REQUIRED,
+    ExportFailureReason.INVALID_API_ENDPOINT)

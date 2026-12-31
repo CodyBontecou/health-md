@@ -160,4 +160,11 @@
         <item quantity="many">Você já envia %1$d tipos. A %2$s vê quais tipos você envia e quais desativou. Você pode mudar isso a qualquer momento.</item>
         <item quantity="other">Você já envia %1$d tipos. A %2$s vê quais tipos você envia e quais desativou. Você pode mudar isso a qualquer momento.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Resultados de exames</string>
+    <string name="clinic_connection_labs_not_sent">Resultados de exames não enviados</string>
+    <string name="clinic_connection_labs_none">Nenhum resultado de exame para enviar</string>
+    <string name="clinic_connection_labs_guidance">Os resultados de exames são enviados de novo na próxima atualização. Verifique se eles estão no Conexão Saúde e se o Health.md pode lê-los.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">A %1$s recebeu seus dados diários mais recentes, mas não seus resultados de exames. Eles são enviados de novo na próxima atualização, ou você pode tentar agora.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Seus dados diários chegaram. Seus resultados de exames, não.</string>
+    <string name="clinic_connection_notify_labs_none_title">Nada para enviar</string>
 </resources>
