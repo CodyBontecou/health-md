@@ -518,6 +518,8 @@ class AutomationReceiver : BroadcastReceiver() {
                     ExportTarget.GOOGLE_DRIVE -> "Google Drive"
                     ExportTarget.DEVICE_FOLDER ->
                         profile?.folderDisplayName?.trim()?.takeIf { it.isNotEmpty() }
+                            ?.let(result::historyTargetLabel)
+                            ?: result.archiveRelativePath
                             ?: targetLabel(settings)
                     ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(
                         profile?.apiEndpointUrl ?: settings.apiEndpointUrl,
@@ -528,7 +530,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
-                    result.successCount * settings.outputPlan.estimatedFilesPerDay
+                    result.folderFileCount(settings)
                 } else {
                     0
                 },

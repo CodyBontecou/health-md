@@ -318,6 +318,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         val clinicEndpoint = settings.apiEndpointUrl.takeIf { profile.target == ExportTarget.API_ENDPOINT }
         if (entitlementRepository.isClinicBound(profile.id, clinicEndpoint) &&
             !entitlementRepository.verifyClinicBoundSend(clinicEndpoint)) {
+            // Only the renewal failed: keep the schedule, so a later run renews and catches up.
+            if (entitlementRepository.clinicGrantLapsed()) return boundedRetry()
             recordHistory(
                 profile = profile,
                 dates = dates,
@@ -874,7 +876,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                     failureReason = failureReason,
                     failedDateDetails = result.failedDateDetails,
                     target = profile.target,
-                    targetLabel = scheduledProfileHistoryTargetLabel(profile),
+                    targetLabel = result.historyTargetLabel(scheduledProfileHistoryTargetLabel(profile)),
                     fileCount = result.artifactCount,
                     warningSummary = warning,
                     exportMode = result.exportMode,

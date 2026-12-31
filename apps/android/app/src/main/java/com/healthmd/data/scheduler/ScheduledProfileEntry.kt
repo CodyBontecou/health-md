@@ -115,6 +115,11 @@ data class ScheduledProfileEntry(
     val recoveryGeneration: Long = 0,
     /** Hours of the day this automation exports; null is All day. Not read by any export yet. */
     val hours: ExportHours? = null,
+    /**
+     * Clinic-managed entries only: a run also covers the days missed since the last success (phone
+     * off, no network), never one before this day. Null keeps the plain [lookbackDays] window.
+     */
+    val catchUpFromEpochDay: Long? = null,
 ) {
     init {
         require(lookbackDays in 1..30) { "Lookback must stay within 1..30." }
@@ -178,6 +183,8 @@ data class ScheduledProfileEntry(
         val TODAY_REFRESH_MINUTE_OPTIONS = listOf(30, 60, 180, 360, 720)
         val TODAY_REFRESH_INTERVAL_OPTIONS: List<Int> = listOf(3, 6, 12)
         const val DEFAULT_TODAY_REFRESH_INTERVAL_HOURS = 3
+        /** Same limit as iPhone, and one admitted run holds at most 31 days. */
+        const val MAX_CATCH_UP_DAYS = 30
 
         /** Nearest supported interval to [hours]; used by legacy-schedule migration. */
         fun clampTodayRefreshInterval(hours: Int): Int =
@@ -221,6 +228,7 @@ private data class ScheduledProfileEntryV2Wire(
     val recoveryGeneration: Long = 0,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val hours: ExportHours? = null,
+    val catchUpFromEpochDay: Long? = null,
     val todayRefreshRequestedV2: Boolean? = null,
     val todayRefreshPersistenceVersion: Int = 0,
     /**
@@ -252,6 +260,7 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             pendingExports = value.pendingExports,
             recoveryGeneration = value.recoveryGeneration,
             hours = value.hours,
+            catchUpFromEpochDay = value.catchUpFromEpochDay,
             todayRefreshRequestedV2 = value.todayRefreshEnabled.takeIf { value.todayRefreshIntervalMinutes != null },
             todayRefreshPersistenceVersion = 2,
             includeToday = value.includeToday,
@@ -283,6 +292,7 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             pendingExports = wire.pendingExports,
             recoveryGeneration = wire.recoveryGeneration,
             hours = wire.hours,
+            catchUpFromEpochDay = wire.catchUpFromEpochDay,
         )
     }
 }
@@ -405,7 +415,7 @@ object ScheduledProfileOccurrenceMath {
         ) {
             val fireDay = boundary.atZone(zone).toLocalDate()
             val lastOffset = if (entry.includeToday) 0 else 1
-            (entry.lookbackDays downTo lastOffset).map { fireDay.minusDays(it.toLong()) }
+            (windowDays(entry, fireDay) downTo lastOffset).map { fireDay.minusDays(it.toLong()) }
         } else {
             emptyList()
         }
@@ -434,6 +444,15 @@ object ScheduledProfileOccurrenceMath {
             refreshSlotMillis = refreshSlotMillis,
             includesFireDay = entry.includeToday,
         )
+    }
+
+    /** The lookback, or for a catch-up entry every day since the last success's own boundary day. */
+    private fun windowDays(entry: ScheduledProfileEntry, fireDay: LocalDate): Int {
+        val floor = entry.catchUpFromEpochDay ?: return entry.lookbackDays
+        val covered = entry.lastSuccessEpochMillis
+            ?.let { Instant.ofEpochMilli(it).atZone(entry.zone).toLocalDate().toEpochDay() } ?: floor
+        return (fireDay.toEpochDay() - maxOf(floor, covered))
+            .coerceIn(entry.lookbackDays.toLong(), ScheduledProfileEntry.MAX_CATCH_UP_DAYS.toLong()).toInt()
     }
 
     /**

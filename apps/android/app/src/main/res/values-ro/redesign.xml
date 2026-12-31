@@ -379,6 +379,12 @@
     <string name="formats_group_by_category_sub">Organizează datele de sănătate sub antete de categorie</string>
     <string name="formats_daily_notes_only">Doar note zilnice</string>
     <string name="formats_daily_notes_only_sub">Omite fișierele agregate, rezumatele, înregistrările și fișierele auxiliare – setările se păstrează</string>
+    <string name="formats_packaging">Împachetare</string>
+    <string name="formats_zip">Arhivează ZIP fișierele de export</string>
+    <string name="formats_zip_sub">O singură arhivă în loc de fișiere separate</string>
+    <string name="export_preview_zip_file">Fișier ZIP</string>
+    <string name="formats_data_dictionary">Scrie dicționarul de date</string>
+    <string name="formats_data_dictionary_sub">Adaugă %1$s</string>
     <string name="export_failure_daily_note_skipped_label">Nota zilnică nu a fost găsită sau nu e nimic de adăugat</string>
     <string name="export_guidance_daily_note">Activează crearea notelor lipsă în setările notei zilnice sau creează chiar tu nota, apoi exportă din nou. Zilele fără nimic de adăugat sunt omise.</string>
     <string name="formats_need_one">Selectează cel puțin un format de export.</string>

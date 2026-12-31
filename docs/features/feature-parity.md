@@ -36,7 +36,7 @@
 | Export preview | ✅ `export-preview.md` | ✅ `export-preview.md` | shared | Android raw-snapshot preview additionally runs provider-native reads with no upload. |
 | Export profiles | ✅ `export-profiles.md` | ✅ `export-profiles.md` | shared | Named configs, independent destinations/schedules; profiles never change the public schema. |
 | Multi-format single run | ✅ `multi-format-export.md` | ✅ `multi-format-export.md` | shared | MD + Bases + JSON + CSV counts as one export action on both. |
-| Zip archive toggle | 🟡 in `multi-format-export.md` | — | apple_only | iOS writes one DEFLATE zip per run; Android writes loose files (no zip writer). |
+| Zip archive toggle | 🟡 in `multi-format-export.md` | ✅ `zip-export.md` | shared | One DEFLATE zip per folder run with the loose export's files, same file names on both. Off by default. Shared Setup v2 imports `platform_extensions.apple.export.archive_files` and re-exports it only when an Apple extension was preserved. |
 | Open in Obsidian after an export | 🟡 in `manual-export.md` | 🟡 in `manual-export.md` | shared | With Obsidian installed, the export-finished view and the result sheet offer it when the run wrote to a folder on the device; never for Drive, API, gateway or Mac exports. Both open `obsidian://open?vault=<folder name>`. iOS also resolves a folder nested inside one of Obsidian's own vaults to that vault's name. |
 | Export history & retry | ✅ `export-history-retry.md` | ✅ `export-history-retry.md` | shared | Room-backed history on Android. |
 | Roll-up summaries | ✅ `rollup-summaries.md` | — | planned | Android adopts `rollup-summary` v9 range semantics in the first v9 writer; frozen v4 / analytical v5 stay byte-immutable (`export.range-summary`). |
@@ -65,7 +65,7 @@
 | Write modes | ✅ `write-modes.md` | ✅ `write-modes.md` | shared | Overwrite / append / update-merge. |
 | Daily note injection | ✅ `daily-note-injection.md` | ✅ `daily-note-injection.md` | shared | |
 | Daily notes only (no aggregate files) | ✅ `daily-note-injection.md` | 🟡 device-folder exports and previews (manual, scheduled and automation runs, with either sleep-day setting) and direct CLI generated files write only the daily note; Google Drive, API-endpoint and Agent Data gateway exports are unsupported and fail before any health read or upload. Every path reads `ExportSettings.outputPlan` | shared | History counts one file per day in this mode. A day whose note is skipped (missing with creation off, or nothing to add) is recorded as failed and not retried, as on iPhone. Shared Setup v2 imports `platform_extensions.apple.daily_notes.only` and re-exports it only when an Apple extension was preserved for the profile (Android does not fabricate Apple-only fields). |
-| Data dictionary | ✅ `data-dictionary.md` + generated reference | 🔧 `docs/export-contract/` ledgers | platform-distinct | Generated field catalogs (Apple) vs mapping/parity ledgers (Android); shared registry is the cross-language spine. |
+| Data dictionary | ✅ `data-dictionary.md` + generated reference | ✅ `data-dictionary.md` | shared | Same file (`_healthmd_data_dictionary.json`), location and layout; keys, units, metric ids and schema version are each platform's own, Android's generated from the shared registry. On for new installs on both; Android installs from before it stay off. Android writes it for folder and Google Drive exports, not yet for direct CLI exports. Shared Setup v2 imports `platform_extensions.apple.export.include_data_dictionary` and re-exports it only when an Apple extension was preserved. |
 
 ## Advanced data
 
@@ -112,7 +112,7 @@
 - Share My Setup guides exist on both platforms, but the capability remains planned until the [v2 physical-device matrix](../qa/shared-setup-v2.md) is qualified. Page existence and a v2-only writer are not availability approval.
 - Android Wear has separate maintainer and public guides because implementation, distribution, and physical qualification are distinct. Follow its completion audit and release scope, not historical emulator receipts alone.
 - Android roll-up guidance remains absent until its planned v9 writer exists; frozen v4/analytical-v5 behavior is not silently upgraded.
-- Revisit zip-export guidance if Android adds an implementation. Track work and completion in the issue tracker, not another completed-task list here.
+- Track work and completion in the issue tracker, not another completed-task list here.
 
 ## Maintenance
 

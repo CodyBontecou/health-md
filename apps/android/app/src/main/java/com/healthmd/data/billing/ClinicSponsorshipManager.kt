@@ -45,6 +45,9 @@ data class ClinicSponsorshipStatus(
     /** The service issued a signed policy for this membership (revision 2), verified or not. */
     val policyIssued: Boolean = false,
 ) {
+    /** Still a member, but the grant ran out before a refresh renewed it. Not an end of access. */
+    val grantLapsed: Boolean get() = hasMembership && !active && !enrollmentPending
+
     /** The daily send may run: sharing on, a verified policy and at least one chosen type. */
     val mayBeSent: Boolean get() = active && sharingAuthorized && policy != null && !choice?.types.isNullOrEmpty()
 }
@@ -219,7 +222,7 @@ class ClinicSponsorshipManager internal constructor(
      * Tells the clinic which types the patient sends and turned off. Carries no health data and
      * never blocks or changes sending.
      */
-    suspend fun reportSelection() = reportMutex.withLock {
+    suspend fun reportSelection(): Unit = reportMutex.withLock {
         // At most twice: once more when the patient changed something while the first was on its way.
         repeat(2) {
             val api = client ?: return

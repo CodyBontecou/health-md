@@ -398,6 +398,8 @@ internal data class FormatsDraft(
     val includeGranularData: Boolean,
     val detailOverrides: Map<String, String>,
     val dailyNotesOnly: Boolean,
+    val archiveExportFiles: Boolean,
+    val includeDataDictionary: Boolean,
 ) {
     fun applyTo(settings: ExportSettings): ExportSettings = settings.copy(
         dailyNoteInjection = settings.dailyNoteInjection.copy(
@@ -409,6 +411,8 @@ internal data class FormatsDraft(
         groupByCategory = groupByCategory,
         includeGranularData = includeGranularData,
         detailOverrides = detailOverrides,
+        archiveExportFiles = archiveExportFiles,
+        includeDataDictionary = includeDataDictionary,
     )
 
     companion object {
@@ -421,12 +425,14 @@ internal data class FormatsDraft(
             // Only while injection is on, whatever the export type: a saved flag left over from before
             // must not show the mode as on, nor turn injection back on in [applyTo].
             dailyNotesOnly = settings.dailyNoteInjection.run { enabled && dailyNotesOnly },
+            archiveExportFiles = settings.archiveExportFiles,
+            includeDataDictionary = settings.includeDataDictionary,
         )
     }
 }
 
 /**
- * Formats & detail (iOS `GlassFormatsScreen`), without the packaging options Android lacks.
+ * Formats & detail (iOS `GlassFormatsScreen`).
  *
  * The page leads with the export type: Export now has no options of its own, so this is where an
  * automation chooses a raw Health Connect snapshot (JSON or NDJSON) over compatibility files.
@@ -617,6 +623,26 @@ private fun CompatibilityFormatsPage(
                     ) + " " + stringResource(R.string.formats_sleep_day_note),
                     style = GeistType.copy14,
                     color = colors.secondary,
+                )
+            }
+
+            SettingsGroupHeading(stringResource(R.string.formats_packaging))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsToggleRow(
+                    shape = groupRowShape(0, 2),
+                    title = stringResource(R.string.formats_zip),
+                    subtitle = stringResource(R.string.formats_zip_sub),
+                    checked = draft.archiveExportFiles,
+                    enabled = !draft.dailyNotesOnly,
+                    onCheckedChange = { state.value = draft.copy(archiveExportFiles = it) },
+                )
+                SettingsToggleRow(
+                    shape = groupRowShape(1, 2),
+                    title = stringResource(R.string.formats_data_dictionary),
+                    subtitle = stringResource(R.string.formats_data_dictionary_sub, ExportSettings.DATA_DICTIONARY_FILENAME),
+                    checked = draft.includeDataDictionary,
+                    enabled = !draft.dailyNotesOnly,
+                    onCheckedChange = { state.value = draft.copy(includeDataDictionary = it) },
                 )
             }
         }
@@ -934,6 +960,7 @@ internal fun ProfileOutputPage(
             val yesterday = LocalDate.now().minusDays(1)
             val plan = preview.settings.outputPlan
             val paths = if (plan.dailyNotesOnly) listOf(preview.settings.dailyNoteInjection.resolvedPath(yesterday))
+            else if (plan.archive) listOf(preview.settings.exportArchiveRelativePath(listOf(yesterday)))
             else ExportFormat.entries.filter { it in plan.aggregateFormats }
                 .map { preview.settings.aggregateRelativePath(yesterday, it) }
             if (draft.target == ExportTarget.DEVICE_FOLDER && paths.isNotEmpty()) {

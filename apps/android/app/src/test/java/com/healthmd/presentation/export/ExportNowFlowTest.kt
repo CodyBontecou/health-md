@@ -104,5 +104,9 @@ class ExportNowFlowTest {
         )
         assertThat(ExportResultDays.retryRange(result)).isEqualTo(day(4) to day(6))
         assertThat(ExportResultDays.retryRange(ExportResult(successCount = 1, totalCount = 1))).isNull()
+        // One zip file: a single failed day retries the whole run.
+        val archive = result.copy(isArchive = true, remainingDates = emptySet(), wasCancelled = false,
+            freshCaptureRetryDates = (1..6).map(::day).toSet())
+        assertThat(ExportResultDays.retryRange(archive)).isEqualTo(day(1) to day(6))
     }
 }
