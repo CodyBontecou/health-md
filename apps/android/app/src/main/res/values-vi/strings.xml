@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Bản dùng thử Health.md sắp hết hạn</string>
     <string name="trial_reminder_body">Bản dùng thử miễn phí của bạn kết thúc %1$s. Bạn sẽ bị tính %2$s trừ khi hủy trong Google Play trước đó.</string>
     <string name="trial_reminder_body_no_price">Bản dùng thử miễn phí của bạn kết thúc %1$s. Gói đăng ký sẽ bắt đầu khi đó trừ khi bạn hủy trong Google Play trước đó.</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>

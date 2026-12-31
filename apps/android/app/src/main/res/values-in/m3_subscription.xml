@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Ekspor tanpa batas · catatan harian terjadwal dan otomatisasi · laporan klinisi · ekspor healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Jadwal tetap aktif, sehingga setiap eksekusi terjadwal dicatat sebagai memerlukan akses. Matikan di Otomatisasi jika Anda tidak ingin melihat pemberitahuan tersebut.</string>
     <string name="m3_subscription_play_subscriptions">Langganan Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Beralih ke Seumur Hidup</string>
 </resources>

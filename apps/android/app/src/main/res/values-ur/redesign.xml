@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">اس چارٹ کے لیے Health.md کے مجموعی خلاصے درکار ہیں۔</string>
     <string name="obsidian_preview_multi_day_only">یہ چارٹ کئی دنوں کا موازنہ کرتا ہے؛ اس نوٹ میں ایک ہی دن ہے۔</string>
     <string name="obsidian_preview_needs_samples">اس چارٹ کے لیے نمونہ قطاریں درکار ہیں جو اس نوٹ میں شامل نہیں ہیں۔</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>
