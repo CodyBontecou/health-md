@@ -1671,6 +1671,31 @@
       ]
     },
     {
+      "id": "export.zip-archive",
+      "name": "Zip export files",
+      "classification": "shared",
+      "summary": "With Zip export files on, a folder export writes one ZIP file in the health subfolder instead of loose files: Health.md Export yyyy-MM-dd.zip for one day, Health.md Export yyyy-MM-dd_to_yyyy-MM-dd.zip for a range. Paths inside are relative to the health subfolder and every file has the bytes the loose export would write, including individual entries, sidecars and the data dictionary. Daily notes are still updated in place. A cancelled run leaves no partial file, and exporting the same range again replaces the file. Off by default. Unavailable in daily notes only mode; API endpoint and Agent Data gateway payloads never change.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "available"
+        }
+      },
+      "evidence": [
+        "apps/apple/HealthMd/Shared/Managers/ExportOrchestrator.swift",
+        "apps/apple/HealthMd/Shared/Managers/VaultManager.swift",
+        "apps/apple/docs/features/multi-format-export.md",
+        "apps/android/app/src/main/java/com/healthmd/data/storage/ExportArchiveBuilder.kt",
+        "apps/android/app/src/main/java/com/healthmd/data/export/ExportOrchestrator.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationProfilePages.kt",
+        "apps/android/app/src/test/java/com/healthmd/export/ZipExportTest.kt",
+        "apps/android/docs/features/zip-export.md"
+      ]
+    },
+    {
       "id": "automation.composer-field-checks",
       "name": "Composer field checks match the daily note",
       "classification": "shared",

@@ -174,13 +174,13 @@ class AgentDataGatewayExportRunnerTest {
     }
 
     @Test
-    fun theDataDictionaryIsNeverUploaded() = runTest {
+    fun packagingSettingsNeverChangeTheUpload() = runTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))
         server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))
         val data = HealthData(day, activity = ActivityData(steps = 100))
 
         val result = runner(mapOf(day to data))
-            .exportDates(listOf(day), localSettings().copy(includeDataDictionary = true))
+            .exportDates(listOf(day), localSettings().copy(includeDataDictionary = true, archiveExportFiles = true))
 
         assertThat(result.isFullSuccess).isTrue()
         assertThat(result.agentDataOutcomes).hasSize(1)

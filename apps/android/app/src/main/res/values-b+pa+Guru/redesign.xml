@@ -337,6 +337,9 @@
 <string name="formats_daily_notes_only">ਸਿਰਫ਼ ਰੋਜ਼ਾਨਾ ਨੋਟ</string>
 <string name="formats_daily_notes_only_sub">ਇਕੱਠੀਆਂ ਫ਼ਾਈਲਾਂ, ਰੋਲ-ਅੱਪ, ਐਂਟਰੀਆਂ ਅਤੇ ਸਾਈਡਕਾਰ ਛੱਡੋ — ਸੈਟਿੰਗਾਂ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ</string>
 <string name="formats_packaging">ਪੈਕੇਜਿੰਗ</string>
+    <string name="formats_zip">ਨਿਰਯਾਤ ਫ਼ਾਈਲਾਂ Zip ਕਰੋ</string>
+    <string name="formats_zip_sub">ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਬਜਾਏ ਇੱਕ ਆਰਕਾਈਵ</string>
+    <string name="export_preview_zip_file">ZIP ਫ਼ਾਈਲ</string>
 <string name="formats_data_dictionary">ਡਾਟਾ ਡਿਕਸ਼ਨਰੀ ਲਿਖੋ</string>
 <string name="formats_data_dictionary_sub">%1$s ਸ਼ਾਮਲ ਕਰਦਾ ਹੈ</string>
     <string name="export_failure_daily_note_skipped_label">ਰੋਜ਼ਾਨਾ ਨੋਟ ਨਹੀਂ ਮਿਲਿਆ, ਜਾਂ ਜੋੜਨ ਲਈ ਕੁਝ ਨਹੀਂ</string>

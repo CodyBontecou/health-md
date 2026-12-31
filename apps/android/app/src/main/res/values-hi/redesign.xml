@@ -364,6 +364,9 @@
     <string name="formats_daily_notes_only">केवल दैनिक नोट्स</string>
     <string name="formats_daily_notes_only_sub">समग्र फ़ाइलें, रोल-अप, प्रविष्टियाँ और साइडकार छोड़ें — सेटिंग्स बनी रहती हैं</string>
     <string name="formats_packaging">पैकेजिंग</string>
+    <string name="formats_zip">निर्यात फ़ाइलें Zip करें</string>
+    <string name="formats_zip_sub">अलग-अलग फ़ाइलों के बजाय एक आर्काइव</string>
+    <string name="export_preview_zip_file">ZIP फ़ाइल</string>
     <string name="formats_data_dictionary">डेटा डिक्शनरी लिखें</string>
     <string name="formats_data_dictionary_sub">%1$s जोड़ता है</string>
     <string name="export_failure_daily_note_skipped_label">दैनिक नोट नहीं मिला, या जोड़ने के लिए कुछ नहीं है</string>

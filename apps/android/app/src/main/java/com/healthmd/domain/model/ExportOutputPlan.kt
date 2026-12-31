@@ -21,6 +21,8 @@ data class ExportOutputPlan(
     val nativeDetailMetricIds: Set<String>,
     /** One data dictionary file per run, for folder and Google Drive destinations only. */
     val dataDictionary: Boolean = false,
+    /** Folder exports go into one zip file per run. Other destinations take the same files as ever. */
+    val archive: Boolean = false,
 ) {
     /** A run needs at least one aggregate format, unless it writes daily notes only. */
     val hasOutput: Boolean
@@ -47,8 +49,14 @@ val ExportSettings.outputPlan: ExportOutputPlan
             else metricSelection.effectiveNativeDetailMetricIds,
             dataDictionary = includeDataDictionary && !notesOnly && exportMode == ExportMode.COMPATIBILITY &&
                 exportFormats.isNotEmpty(),
+            archive = archiveExportFiles && !notesOnly && exportMode == ExportMode.COMPATIBILITY &&
+                exportFormats.isNotEmpty(),
         )
     }
+
+/** The chosen destination is a folder and its files go into a zip. */
+val ExportSettings.archivesFolderExport: Boolean
+    get() = exportTarget == ExportTarget.DEVICE_FOLDER && outputPlan.archive
 
 private const val UNSUPPORTED_DESTINATION_DETAILS =
     "Daily notes only writes to the export folder. Turn it off to export to this destination."

@@ -364,6 +364,9 @@
     <string name="formats_daily_notes_only">Nur Tagesnotizen</string>
     <string name="formats_daily_notes_only_sub">Überspringt Sammeldateien, Roll-ups, Einträge und Begleitdateien – Einstellungen bleiben erhalten</string>
     <string name="formats_packaging">Paketierung</string>
+    <string name="formats_zip">Exportdateien als ZIP komprimieren</string>
+    <string name="formats_zip_sub">Ein Archiv statt einzelner Dateien</string>
+    <string name="export_preview_zip_file">ZIP-Datei</string>
     <string name="formats_data_dictionary">Datenwörterbuch schreiben</string>
     <string name="formats_data_dictionary_sub">Fügt %1$s hinzu</string>
     <string name="export_failure_daily_note_skipped_label">Tagesnotiz nicht gefunden oder nichts hinzuzufügen</string>

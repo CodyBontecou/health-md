@@ -876,7 +876,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                     failureReason = failureReason,
                     failedDateDetails = result.failedDateDetails,
                     target = profile.target,
-                    targetLabel = scheduledProfileHistoryTargetLabel(profile),
+                    targetLabel = result.historyTargetLabel(scheduledProfileHistoryTargetLabel(profile)),
                     fileCount = result.artifactCount,
                     warningSummary = warning,
                     exportMode = result.exportMode,

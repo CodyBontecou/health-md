@@ -55,6 +55,7 @@ class ExportConfigurationResetTest {
         "folderStructure",
         "organizeFormatsIntoFolders",
         "includeDataDictionary",
+        "archiveExportFiles",
         "writeMode",
         "formatCustomization",
         "metricSelection",
@@ -83,6 +84,7 @@ class ExportConfigurationResetTest {
         folderStructure = "{weekYear}/Week {week}",
         organizeFormatsIntoFolders = true,
         includeDataDictionary = false,
+        archiveExportFiles = true,
         writeMode = WriteMode.UPDATE,
         formatCustomization = FormatCustomization(
             dateFormat = DateFormatPreference.US_SHORT,

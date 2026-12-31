@@ -34,6 +34,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "archiveExportFiles",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.archive_files, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "dailyNoteInjection",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -695,6 +703,14 @@
       "disposition": "destination_intent",
       "contract_path": "profiles[].destination.api_endpoint",
       "evidence": "Only a validated safe inert endpoint hint may be reconstructed from this URL."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "archiveExportFiles",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.archive_files, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "ExportSettings",

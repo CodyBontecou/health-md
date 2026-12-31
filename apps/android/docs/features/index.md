@@ -24,6 +24,7 @@ All new pages below are first-pass drafts written from source. The next editoria
 | Export | [Export profiles](./export-profiles.md) | Save named configurations with independent settings, destinations, and schedules. | Draft | Medium | `presentation/export/ExportProfilesScreen.kt` |
 | Export | [Multi-format export](./multi-format-export.md) | Write Markdown, Bases, JSON, and CSV in one export action. | Draft | High | `domain/model/` export settings, `ExportScreen.kt` |
 | Export | [Data dictionary](./data-dictionary.md) | Write a file that explains every exported field and its unit. | Draft | Low | `data/export/HealthDataDictionary.kt` |
+| Export | [Zip export](./zip-export.md) | Package a folder export as one zip file. | Draft | Medium | `data/storage/ExportArchiveBuilder.kt` |
 | Export formats | [Markdown export](./markdown-export.md) | Readable daily summaries with template choices. | Draft | High | `data/export/MarkdownExporter.kt` |
 | Export formats | [JSON export](./json-export.md) | `healthmd.health_data` daily payloads compatible with the Obsidian plugin. | Draft | High | `data/export/JsonExporter.kt`, `HealthMdExportSchema.kt` |
 | Export formats | [CSV export](./csv-export.md) | One row per metric or timestamped sample for spreadsheets. | Draft | Medium | `data/export/CsvExporter.kt` |

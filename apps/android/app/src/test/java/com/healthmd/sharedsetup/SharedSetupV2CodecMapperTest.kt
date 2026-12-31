@@ -569,8 +569,9 @@ class SharedSetupV2CodecMapperTest {
         )
         assertEquals(true, exported.profiles.single().platformExtensions.apple?.dailyNotes?.only)
         assertEquals(true, exported.profiles.single().platformExtensions.apple?.export?.includeDataDictionary)
+        assertEquals(false, exported.profiles.single().platformExtensions.apple?.export?.archiveFiles)
         val withoutDictionary = profile(PROFILE_ALPHA_ID, "Notes only",
-            settings.copy(includeDataDictionary = false), ExportTarget.DEVICE_FOLDER)
+            settings.copy(includeDataDictionary = false, archiveExportFiles = true), ExportTarget.DEVICE_FOLDER)
         val turnedOff = mapper.export(
             profiles = listOf(withoutDictionary),
             activeProfileId = withoutDictionary.id,
@@ -579,6 +580,7 @@ class SharedSetupV2CodecMapperTest {
             preservedAppleExtensionsByProfileId = mapOf(withoutDictionary.id to APPLE_ARCHIVE_EXTENSION),
         )
         assertEquals(false, turnedOff.profiles.single().platformExtensions.apple?.export?.includeDataDictionary)
+        assertEquals(true, turnedOff.profiles.single().platformExtensions.apple?.export?.archiveFiles)
         // Without a preserved Apple extension nothing is fabricated: Apple-only fields are unknown.
         val bare = mapper.export(
             profiles = listOf(notesOnly),
