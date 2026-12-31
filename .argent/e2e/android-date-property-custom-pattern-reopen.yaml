@@ -1,0 +1,74 @@
+version: 3
+requires:
+  platform: android
+# android-date-property-custom-pattern-reopen (issue #1116): after leaving an automation's Format
+# page and reopening it, Custom pattern is still selected and the edited pattern and its preview are
+# unchanged.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic, unlocked, onboarded). See
+# apps/android/docs/testing/argent-test-mode.md. The pattern is edited with chips only, so no keyboard
+# opens.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: changes the Default automation's date format inside the e2e app's own data only
+# (pattern cleared and ISO 8601 restored at the end). Nothing is exported.
+steps:
+  - echo: Launch the QA app and open the Default automation's Format page
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Standard }
+  - await: { visible: { id: format.date.ISO8601 }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Choose Custom pattern and replace the default with year then month. Expect YYYYMM
+  - scroll-to: { target: { id: format.date.CUSTOM } }
+  - tap: { id: format.date.CUSTOM }
+  - scroll-to: { target: { id: format.datePattern.clear } }
+  - await: { idle: true }
+  - tap: { id: format.datePattern.clear }
+  - await: { visible: { id: format.datePattern.invalid } }
+  - await: { idle: true }
+  - tap: { id: 'format.datePattern.{year}' }
+  - await: { hidden: { id: format.datePattern.invalid } }
+  - await: { idle: true }
+  - tap: { id: 'format.datePattern.{month}' }
+  - await: { text: { in: { id: format.datePattern }, equals: '{year}{month}' } }
+  - scroll-to: { target: { id: format.datePattern.preview } }
+  - await: { text: { in: { id: format.datePattern.preview }, matches: '^\d{6}$' } }
+
+  - echo: Leave and reopen the page. Expect Custom still selected with the same pattern and preview
+  - scroll-to: { target: { id: format.back }, direction: up }
+  - tap: { id: format.back }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Standard }
+  - await: { visible: { id: format.date.ISO8601 }, timeout: 5000 }
+  - scroll-to: { target: { id: format.date.CUSTOM } }
+  - assert: { visible: { id: format.date.CUSTOM, checked: true } }
+  - scroll-to: { target: { id: format.datePattern.preview } }
+  - assert: { text: { in: { id: format.datePattern }, equals: '{year}{month}' } }
+  - assert: { text: { in: { id: format.datePattern.preview }, matches: '^\d{6}$' } }
+
+shutdown:
+  - echo: Clear the pattern and restore ISO 8601
+  - when: { exists: { id: format.datePattern } }
+    steps:
+      - scroll-to: { target: { id: format.datePattern.preview } }
+      - when: { exists: { id: format.datePattern.clear } }
+        steps:
+          - scroll-to: { target: { id: format.datePattern.clear } }
+          - tap: { id: format.datePattern.clear }
+          - await: { visible: { id: format.datePattern.invalid } }
+      - scroll-to: { target: { id: format.date.ISO8601 }, direction: up }
+      - tap: { id: format.date.ISO8601 }
+      - await: { hidden: { id: format.datePattern } }

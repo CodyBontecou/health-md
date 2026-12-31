@@ -3,8 +3,9 @@ requires:
   platform: android
 # android-date-property-custom-pattern (issue #1116, Android parity with iPhone's custom date
 # pattern): Format > Date Format > Custom pattern seeds {day}-{month}-{year}, shows a live preview,
-# explains the ISO 8601 fallback for an empty or invalid pattern, inserts placeholders from chips,
-# and keeps the pattern after leaving the page.
+# explains the ISO 8601 fallback for an empty or invalid pattern, and after typing in the field the
+# placeholder chips can still be reached and used. android-date-property-custom-pattern-reopen
+# covers keeping the pattern.
 #
 # Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
 # cleared app opens in UI test mode (synthetic, unlocked, onboarded). See
@@ -65,19 +66,6 @@ steps:
   - tap: { id: 'format.datePattern.{month}' }
   - scroll-to: { target: { id: format.datePattern.preview } }
   - await: { text: { in: { id: format.datePattern.preview }, matches: '^\d{4}\.\d{2}$' } }
-
-  - echo: Leave and reopen the page. Expect Custom still selected with the same pattern and preview
-  - scroll-to: { target: { id: format.back }, direction: up }
-  - tap: { id: format.back }
-  - await: { visible: { text: Run now }, timeout: 5000 }
-  - await: { idle: true }
-  - tap: { text: Standard }
-  - await: { visible: { id: format.date.ISO8601 }, timeout: 5000 }
-  - scroll-to: { target: { id: format.date.CUSTOM } }
-  - assert: { visible: { id: format.date.CUSTOM, checked: true } }
-  - scroll-to: { target: { id: format.datePattern.preview } }
-  - assert: { text: { in: { id: format.datePattern }, equals: '{year}.{month}' } }
-  - assert: { text: { in: { id: format.datePattern.preview }, matches: '^\d{4}\.\d{2}$' } }
 
 shutdown:
   - echo: Clear the pattern and restore ISO 8601
