@@ -95,6 +95,10 @@ steps:
     args: { url: "healthmd://clinic/join?code=uitest-ok-editable-000000000000000000", bundleId: com.codybontecou.obsidianhealth }
   - await: { visible: { id: clinic.join.alreadyConnected, text: Leave Example Clinic first }, timeout: 10000 }
   - assert: { hidden: { id: clinic.join.agree } }
+  - tap: { id: clinic.join.openAccess }
+  - await: { visible: { id: clinic.access.title }, timeout: 8000 }
+  - tap: { id: BackButton }
+  - await: { visible: { id: clinic.join.alreadyConnected }, timeout: 8000 }
   - tap: { id: clinic.join.done }
   - await: { hidden: { id: clinic.join }, timeout: 8000 }
   # The flow returns to Clinic access: still connected to the first clinic.
