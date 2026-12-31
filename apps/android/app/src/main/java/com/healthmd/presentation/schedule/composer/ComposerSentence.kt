@@ -140,8 +140,12 @@ object ComposerSentence {
         else -> ComposerWhenKind.MONTHLY
     }
 
-    /** Days one run writes. Today Refresh runs keep today's partial file fresh instead. */
-    fun rangeDays(entry: ScheduledProfileEntry?): Int = (entry?.lookbackDays ?: 1).coerceAtLeast(1)
+    /**
+     * Days one run writes: Include Today adds today to the look-back days. Today Refresh runs
+     * keep today's partial file fresh instead.
+     */
+    fun rangeDays(entry: ScheduledProfileEntry?): Int =
+        (entry?.lookbackDays ?: 1).coerceAtLeast(1) + if (entry?.includeToday == true) 1 else 0
 
     fun isMultiDay(entry: ScheduledProfileEntry?): Boolean = rangeDays(entry) > 1
 

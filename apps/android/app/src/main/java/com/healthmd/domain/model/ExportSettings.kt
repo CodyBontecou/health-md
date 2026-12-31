@@ -40,9 +40,24 @@ data class FormatCustomization(
     val compatibilitySchemaProfile: CompatibilitySchemaProfile = CompatibilitySchemaProfile.IOS_V4_FROZEN,
     val frontmatterConfig: FrontmatterConfiguration = FrontmatterConfiguration(),
     val markdownTemplate: MarkdownTemplateConfig = MarkdownTemplateConfig(),
+    /** Used only by [DateFormatPreference.CUSTOM]; kept when a preset is chosen (iOS parity). */
+    val customDatePattern: String = "",
 ) {
     val unitConverter: UnitConverter
         get() = UnitConverter(unitPreference)
+
+    /** The `date` value every exporter writes, including the custom pattern. */
+    fun formatDate(date: LocalDate): String = dateFormat.format(date, customDatePattern)
+
+    /** Choosing Custom for the first time seeds a working DD-MM-YYYY pattern. */
+    fun withDateFormat(format: DateFormatPreference): FormatCustomization = copy(
+        dateFormat = format,
+        customDatePattern = if (format == DateFormatPreference.CUSTOM && customDatePattern.isEmpty()) {
+            CustomDatePattern.DEFAULT
+        } else {
+            customDatePattern
+        },
+    )
 
     /** API v1 embeds frozen daily-record schema v4 regardless of local analytical settings. */
     fun forFrozenApiV4(): FormatCustomization = copy(
@@ -158,6 +173,8 @@ data class ExportSettings(
     val includeMetadata: Boolean = true,
     val groupByCategory: Boolean = true,
     val filenameFormat: String = DEFAULT_FILENAME_FORMAT,
+    /** Fixed text before every aggregate file name; empty keeps names unchanged. Matches Apple. */
+    val filenamePrefix: String = "",
     val folderStructure: String = "", // empty = flat
     /**
      * Puts each aggregate format under its own fixed folder (Markdown/, Bases/, JSON/, CSV/)
@@ -290,7 +307,7 @@ data class ExportSettings(
     }
 
     fun formatFilename(date: LocalDate): String =
-        applyDatePlaceholders(filenameFormat, date)
+        applyDatePlaceholders(sanitizedFilenamePrefix(filenamePrefix) + filenameFormat, date)
 
     fun formatFolderPath(date: LocalDate): String? {
         val template = folderStructure.ifBlank {
@@ -339,6 +356,38 @@ data class ExportSettings(
             formatCustomization = FormatCustomization.analyticalDefault(),
             individualTracking = IndividualTrackingSettings.iphoneDefaults(),
         )
+
+        const val MAX_FILENAME_PREFIX_CHARACTERS = 64
+        private const val INVALID_FILENAME_PREFIX_CHARACTERS = "/\\:*?\"<>|{}%"
+        private val GRAPHEME_CLUSTER = Regex("\\X")
+
+        /**
+         * Apple `AdvancedExportSettings.sanitizedFilenamePrefix`: drops characters invalid in file
+         * names, template braces, `%`, control/format characters and line breaks, trims whitespace,
+         * then keeps 64 user-visible characters. Shared cases:
+         * packages/contracts/filename-prefix/cases.json.
+         */
+        fun sanitizedFilenamePrefix(raw: String): String {
+            if (raw.isEmpty()) return raw
+            val cleaned = buildString {
+                raw.codePoints().forEach { if (!isInvalidInFilenamePrefix(it)) appendCodePoint(it) }
+            }
+            return GRAPHEME_CLUSTER.findAll(cleaned.trim(::isSpace))
+                .take(MAX_FILENAME_PREFIX_CHARACTERS)
+                .joinToString("") { it.value }
+                // The cut can expose a space; Apple sanitises again when it builds the file name.
+                .trimEnd(::isSpace)
+        }
+
+        private fun isInvalidInFilenamePrefix(codePoint: Int): Boolean =
+            (codePoint <= 0x7F && codePoint.toChar() in INVALID_FILENAME_PREFIX_CHARACTERS) ||
+                when (Character.getType(codePoint).toByte()) {
+                    Character.CONTROL, Character.FORMAT,
+                    Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> true
+                    else -> false
+                }
+
+        private fun isSpace(character: Char): Boolean = character.category == CharCategory.SPACE_SEPARATOR
 
         fun applyDatePlaceholders(template: String, date: LocalDate): String {
             var result = template

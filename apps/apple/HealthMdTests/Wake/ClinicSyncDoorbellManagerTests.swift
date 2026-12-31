@@ -57,6 +57,8 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
                                                  endpoint: "https://intake.clinic.example/upload",
                                                  sharingAuthorized: true)
     private var token: String? = "aa11"
+    /// What a renewal answers; nil while the phone is offline.
+    private var renewed: ClinicSponsorshipStatus?
     private var exports: [String] = []
     private var results: [String] = []
 
@@ -72,6 +74,7 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
             requestNotificationAuthorization: { notificationsAllowed },
             registerForPushNotifications: {},
             clinicStatus: { [unowned self] in self.status },
+            renewClinic: { [unowned self] in if let renewed = self.renewed { self.status = renewed } },
             runClinicExport: { [unowned self] endpoint in self.exports.append(endpoint); return .sent },
             postResult: { [unowned self] message in self.results.append(message) },
             showsSyncScreens: showsSyncScreens)
@@ -202,6 +205,29 @@ final class ClinicSyncDoorbellManagerTests: XCTestCase {
 
         XCTAssertTrue(exports.isEmpty)
         XCTAssertNil(store.load())
+    }
+
+    /// The phone was off for days: the switch stays on, and a tap renews the grant before sending.
+    func testALapsedGrantKeepsTheDoorbellAndATapRenewsIt() async throws {
+        let store = MemoryStore(), worker = FakeWorker(), messenger = FakeMessenger()
+        let manager = makeManager(store: store, worker: worker, messenger: messenger)
+        await manager.enable()
+        let wakeID = try XCTUnwrap(store.load()?.wakeID)
+        var active = status
+        active.hasMembership = true
+        status = ClinicSponsorshipStatus(configured: true, active: false, clinicName: "Example clinic")
+        status.hasMembership = true
+
+        await manager.reconcile()
+        await manager.handleSyncRequestTap(wakeID: wakeID)
+        XCTAssertTrue(exports.isEmpty, "nothing is sent without a grant")
+        XCTAssertEqual(results.count, 1)
+        XCTAssertNotNil(store.load())
+        XCTAssertTrue(worker.unregistered.isEmpty)
+
+        renewed = active
+        await manager.handleSyncRequestTap(wakeID: wakeID)
+        XCTAssertEqual(exports, [endpoint])
     }
 
     func testParsesOnlyClinicSyncRequestPayloads() {

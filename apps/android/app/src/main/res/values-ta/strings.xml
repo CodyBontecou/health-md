@@ -1359,7 +1359,7 @@
     <string name="post_export_first_title">உங்கள் முதல் ஏற்றுமதி முடிந்தது</string>
     <string name="post_export_first_body">அடுத்த ஏற்றுமதியை எளிதாக்குங்கள். இந்தப் படிகளை மீண்டும் செய்யாமல் புதிய உடல்நலக் குறிப்புகளைச் சேமிக்க தினசரி அட்டவணையைப் பாருங்கள். அட்டவணையிட்ட ஏற்றுமதிகளுக்கு ஆயுட்கால அணுகல் தேவை; கைமுறை ஏற்றுமதிகள் உங்கள் இலவச அளவைப் பயன்படுத்தும்.</string>
     <string name="post_export_third_title">உங்கள் உடல்நலக் குறிப்புகளைத் தொடருங்கள்</string>
-    <string name="post_export_third_body">மூன்று ஏற்றுமதிகளை முடித்துவிட்டீர்கள். வரம்பற்ற கைமுறை ஏற்றுமதிகளுக்கும் அட்டவணைக்கும் ஒருமுறை திறக்கவும். சந்தா இல்லை. ஏற்றுமதி செய்த கோப்புகள் உங்களுடையவையே.</string>
+    <string name="post_export_third_body">மூன்று ஏற்றுமதிகளை முடித்துவிட்டீர்கள். வரம்பற்ற கைமுறை ஏற்றுமதிகளுக்கும் அட்டவணைக்கும் ஒருமுறை திறக்கவும். ஏற்றுமதி செய்த கோப்புகள் உங்களுடையவையே.</string>
     <string name="post_export_schedule_action">தினசரி ஏற்றுமதிகளைப் பார்</string>
     <string name="post_export_upgrade_action">ஆயுட்கால அணுகலைப் பார்</string>
     <string name="post_export_manual_action">கைமுறையாக ஏற்றுமதி செய்</string>
@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Health.md சோதனை விரைவில் முடிகிறது</string>
     <string name="trial_reminder_body">உங்கள் இலவச சோதனை %1$s முடிகிறது. அதற்கு முன் Google Play இல் ரத்துசெய்யாவிட்டால் %2$s கட்டணம் வசூலிக்கப்படும்.</string>
     <string name="trial_reminder_body_no_price">உங்கள் இலவச சோதனை %1$s முடிகிறது. அதற்கு முன் Google Play இல் ரத்துசெய்யாவிட்டால் அப்போது உங்கள் சந்தா தொடங்கும்.</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>

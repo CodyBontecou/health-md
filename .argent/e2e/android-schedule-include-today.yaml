@@ -1,0 +1,100 @@
+version: 3
+requires:
+  platform: android
+# android-schedule-include-today (#1111, Android parity with iPhone "Include today"): an
+# automation's Schedule page has an Include today switch with Look back, off by default. Turning it
+# on is saved: the automation's sentence counts one more day than the look-back (1 day -> "the last
+# 2 days"), and the switch is still on after reopening the page and after relaunching the app.
+# Turning it off is saved too: the sentence reads "yesterday" again, also after a relaunch.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic, unlocked, onboarded, folder "QA Notes"), no system
+# folder picker. See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Waits: a cold start normally takes 1-2 s, but took over 40 s to show the Archive on an emulator
+# starved of CPU, so each launch waits up to 90 s for the first screen before anything else.
+# Side effects: Default keeps a daily schedule with a 1-day look-back and Include today off, inside
+# the e2e app's own data only.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - await: { visible: { text: { matches: 'Next run|Not now' } }, timeout: 90000 }
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 30000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Open Default's schedule. Expect a 1-day look-back and Include today off
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: { matches: '^Schedule$' } } }
+  - tap: { text: { matches: '^Schedule$' } }
+  - await: { visible: { text: Look back }, timeout: 20000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: '^1 day$' } } }
+  - assert: { visible: { text: End each range on today instead of yesterday, checked: false } }
+
+  - echo: Turn Include today on and leave. Expect the sentence to count today as well
+  - tap: { text: End each range on today instead of yesterday }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: true }, timeout: 20000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 20000 }
+  - await: { visible: { text: the last 2 days }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Reopen the schedule. Expect Include today still on and the look-back unchanged
+  - scroll-to: { target: { text: { matches: '^Schedule$' } } }
+  - tap: { text: { matches: '^Schedule$' } }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: true }, timeout: 20000 }
+  - assert: { visible: { text: { matches: '^1 day$' } } }
+
+  - echo: Relaunch the app. Expect the sentence and the switch as saved
+  - launch: com.healthmd.android.e2e
+  - await: { visible: { text: { matches: 'Next run|Not now' } }, timeout: 90000 }
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 30000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 20000 }
+  - await: { visible: { text: the last 2 days }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: { matches: '^Schedule$' } } }
+  - tap: { text: { matches: '^Schedule$' } }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: true }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Turn Include today off and leave. Expect the sentence to say yesterday
+  - tap: { text: End each range on today instead of yesterday }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: false }, timeout: 20000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 20000 }
+  - await: { visible: { text: write yesterday to }, timeout: 20000 }
+  - await: { hidden: { text: the last 2 days }, timeout: 20000 }
+
+  - echo: Relaunch again. Expect Include today still off
+  - launch: com.healthmd.android.e2e
+  - await: { visible: { text: { matches: 'Next run|Not now' } }, timeout: 90000 }
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 30000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 20000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: { matches: '^Schedule$' } } }
+  - tap: { text: { matches: '^Schedule$' } }
+  - await: { visible: { text: End each range on today instead of yesterday, checked: false }, timeout: 20000 }

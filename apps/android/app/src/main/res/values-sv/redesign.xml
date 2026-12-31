@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">Det här diagrammet kräver sammanfattningar från Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Det här diagrammet jämför flera dagar, men anteckningen har bara en.</string>
     <string name="obsidian_preview_needs_samples">Det här diagrammet kräver provrader som den här anteckningen inte innehåller.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>

@@ -44,6 +44,7 @@ fun DateFormatPreference.localizedDisplayName(): String = when (this) {
     DateFormatPreference.EU_LONG -> stringResource(R.string.date_format_display_eu_long)
     DateFormatPreference.COMPACT -> stringResource(R.string.date_format_display_compact)
     DateFormatPreference.FRIENDLY -> stringResource(R.string.date_format_display_friendly)
+    DateFormatPreference.CUSTOM -> stringResource(R.string.date_format_display_custom)
 }
 
 @Composable

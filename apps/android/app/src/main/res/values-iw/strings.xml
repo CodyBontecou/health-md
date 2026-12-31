@@ -1352,7 +1352,7 @@
     <string name="post_export_first_title">הייצוא הראשון שלכם הושלם</string>
     <string name="post_export_first_body">הקלו על הייצוא הבא. בדקו לוח זמנים יומי כדי להמשיך לשמור הערות בריאות חדשות בלי לחזור על השלבים האלה. ייצוא מתוזמן דורש גישה לכל החיים; ייצוא ידני משתמש במכסה החינמית שלכם.</string>
     <string name="post_export_third_title">המשיכו לשמור הערות בריאות</string>
-    <string name="post_export_third_body">השלמתם שלושה ייצואים. שחררו פעם אחת ייצוא ידני ללא הגבלה ותזמון. ללא מנוי. הקבצים שייצאתם נשארים שלכם.</string>
+    <string name="post_export_third_body">השלמתם שלושה ייצואים. שחררו פעם אחת ייצוא ידני ללא הגבלה ותזמון. הקבצים שייצאתם נשארים שלכם.</string>
     <string name="post_export_schedule_action">גילוי ייצוא יומי</string>
     <string name="post_export_upgrade_action">הצגת גישה לכל החיים</string>
     <string name="post_export_manual_action">המשך ייצוא ידני</string>
@@ -1397,4 +1397,310 @@
     <string name="onboarding_daily_own_it">לקנות ולהחזיק</string>
     <string name="onboarding_daily_timeline_lifetime">היום · חיוב חד-פעמי דרך Google Play, ואז הערות יומיות מופעלות</string>
     <string name="onboarding_daily_buy_lifetime">רכישת גישה לכל החיים · %1$s</string>
+    <string name="health_access_category_separator">", "</string>
+    <string name="date_format_display_custom">תבנית מותאמת אישית</string>
+    <string name="custom_date_pattern_label">תבנית תאריך</string>
+    <string name="custom_date_pattern_clear">ניקוי התבנית</string>
+    <string name="custom_date_pattern_preview">תצוגה מקדימה של מאפיין התאריך</string>
+    <string name="custom_date_pattern_insert">הוספת מציין המיקום %1$s</string>
+    <string name="custom_date_pattern_invalid">לא ניתן להשתמש בתבנית התאריך הזו, ולכן הייצוא כותב בתקן ISO 8601 (2026-01-13). השתמשו במצייני מיקום כמו {day}-{month}-{year}, וביניהם אותיות, ספרות, רווחים או - . / _ ,</string>
+    <string name="format_folders_title">תיקיות לפי פורמט</string>
+    <string name="format_folders_description">כל פורמט (Markdown, Bases, JSON, CSV) נשמר בתיקייה משלו לפני תיקיות התאריכים. כבוי כברירת מחדל כדי שתוספים וקיצורי דרך קיימים ימשיכו לפעול.</string>
+    <string name="filename_prefix_label">קידומת לשם הקובץ</string>
+    <string name="filename_prefix_description">מתווספת לתחילת כל שם קובץ.</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">בארכיון יש %1$d פער השבוע. הקישו להשלמה.</item>
+        <item quantity="two">בארכיון יש %1$d פערים השבוע. הקישו להשלמה.</item>
+        <item quantity="other">בארכיון יש %1$d פערים השבוע. הקישו להשלמה.</item>
+    </plurals>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">עודכן לפני %1$s דקה</item>
+        <item quantity="two">עודכן לפני %1$s דקות</item>
+        <item quantity="other">עודכן לפני %1$s דקות</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">עודכן לפני %1$s שעה</item>
+        <item quantity="two">עודכן לפני %1$s שעות</item>
+        <item quantity="other">עודכן לפני %1$s שעות</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">%1$s ווידג׳ט מותקן</item>
+        <item quantity="two">%1$s ווידג׳טים מותקנים</item>
+        <item quantity="other">%1$s ווידג׳טים מותקנים</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">נותר %1$d ייצוא בחינם</item>
+        <item quantity="two">נותרו %1$d ייצואים בחינם</item>
+        <item quantity="other">נותרו %1$d ייצואים בחינם</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">%1$d יום לא יוצא</item>
+        <item quantity="two">%1$d ימים לא יוצאו</item>
+        <item quantity="other">%1$d ימים לא יוצאו</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d יום</item>
+        <item quantity="two">%1$s: %2$d ימים</item>
+        <item quantity="other">%1$s: %2$d ימים</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">%1$d/%2$d מדד מופעל</item>
+        <item quantity="two">%1$d/%2$d מדדים מופעלים</item>
+        <item quantity="other">%1$d/%2$d מדדים מופעלים</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">מופעל • %1$d מדד</item>
+        <item quantity="two">מופעל • %1$d מדדים</item>
+        <item quantity="other">מופעל • %1$d מדדים</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">%1$d מדד נבחר</item>
+        <item quantity="two">%1$d מדדים נבחרו</item>
+        <item quantity="other">%1$d מדדים נבחרו</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">Health.md מצא %1$d תאריך מתוזמן ממתין: %2$s. אם ייצוא מתוזמן הוחמץ כי הטלפון היה נעול לאחר הפעלה מחדש, כי חסרה גישה ברקע או כי Health Connect לא היה זמין, Health.md יכול לנסות שוב את אותו תאריך עכשיו, בזמן שהאפליקציה פתוחה והמכשיר לא נעול. אשרו גישה ברקע כדי למנוע החמצות בעתיד.</item>
+        <item quantity="two">Health.md מצא %1$d תאריכים מתוזמנים ממתינים: %2$s. אם ייצואים מתוזמנים הוחמצו כי הטלפון היה נעול לאחר הפעלה מחדש, כי חסרה גישה ברקע או כי Health Connect לא היה זמין, Health.md יכול לנסות שוב את אותם תאריכים עכשיו, בזמן שהאפליקציה פתוחה והמכשיר לא נעול. אשרו גישה ברקע כדי למנוע החמצות בעתיד.</item>
+        <item quantity="other">Health.md מצא %1$d תאריכים מתוזמנים ממתינים: %2$s. אם ייצואים מתוזמנים הוחמצו כי הטלפון היה נעול לאחר הפעלה מחדש, כי חסרה גישה ברקע או כי Health Connect לא היה זמין, Health.md יכול לנסות שוב את אותם תאריכים עכשיו, בזמן שהאפליקציה פתוחה והמכשיר לא נעול. אשרו גישה ברקע כדי למנוע החמצות בעתיד.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d פעולה</item>
+        <item quantity="two">%1$s: %2$d פעולות</item>
+        <item quantity="other">%1$s: %2$d פעולות</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d מתוך %2$d חבילה</item>
+        <item quantity="two">%1$d מתוך %2$d חבילות</item>
+        <item quantity="other">%1$d מתוך %2$d חבילות</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d סוג</item>
+        <item quantity="two">%d סוגים</item>
+        <item quantity="other">%d סוגים</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">%d מדד נבחר</item>
+        <item quantity="two">%d מדדים נבחרו</item>
+        <item quantity="other">%d מדדים נבחרו</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… עוד %1$d</item>
+        <item quantity="two">… עוד %1$d</item>
+        <item quantity="other">… עוד %1$d</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d הערה מוכנה. הקישו על יום לתצוגה מקדימה.</item>
+        <item quantity="two">%d הערות מוכנות. הקישו על יום לתצוגה מקדימה.</item>
+        <item quantity="other">%d הערות מוכנות. הקישו על יום לתצוגה מקדימה.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">שמירת %1$d הערה אל %2$s</item>
+        <item quantity="two">שמירת %1$d הערות אל %2$s</item>
+        <item quantity="other">שמירת %1$d הערות אל %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">שליחת %1$d יום אל %2$s</item>
+        <item quantity="two">שליחת %1$d ימים אל %2$s</item>
+        <item quantity="other">שליחת %1$d ימים אל %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">%1$d הערה נשמרה אל %2$s</item>
+        <item quantity="two">%1$d הערות נשמרו אל %2$s</item>
+        <item quantity="other">%1$d הערות נשמרו אל %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">בשימוש על ידי %1$s</item>
+        <item quantity="two">בשימוש על ידי %1$s</item>
+        <item quantity="other">בשימוש על ידי %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… %d מדד ביום</item>
+        <item quantity="two">… %d מדדים ביום</item>
+        <item quantity="other">… %d מדדים ביום</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">כתיבת %1$d מדד אל %2$s</item>
+        <item quantity="two">כתיבת %1$d מדדים אל %2$s</item>
+        <item quantity="other">כתיבת %1$d מדדים אל %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">אפשר להגדיר לכל היותר %1$d כותרת בקשה.</item>
+        <item quantity="two">אפשר להגדיר לכל היותר %1$d כותרות בקשה.</item>
+        <item quantity="other">אפשר להגדיר לכל היותר %1$d כותרות בקשה.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">%1$d/%2$d יום יוצא עבור %3$s</item>
+        <item quantity="two">%1$d/%2$d ימים יוצאו עבור %3$s</item>
+        <item quantity="other">%1$d/%2$d ימים יוצאו עבור %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d יום</item>
+        <item quantity="two">%1$d/%2$d ימים</item>
+        <item quantity="other">%1$d/%2$d ימים</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d קובץ</item>
+        <item quantity="two">%1$d קבצים</item>
+        <item quantity="other">%1$d קבצים</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">תאריכים שנכשלו: %1$s, ועוד %2$d</item>
+        <item quantity="two">תאריכים שנכשלו: %1$s, ועוד %2$d</item>
+        <item quantity="other">תאריכים שנכשלו: %1$s, ועוד %2$d</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">ועוד %1$d</item>
+        <item quantity="two">ועוד %1$d</item>
+        <item quantity="other">ועוד %1$d</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">הניסיון החוזר הסתיים עם %1$d תאריך שנכשל.</item>
+        <item quantity="two">הניסיון החוזר הסתיים עם %1$d תאריכים שנכשלו.</item>
+        <item quantity="other">הניסיון החוזר הסתיים עם %1$d תאריכים שנכשלו.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d תאריך נכשל</item>
+        <item quantity="two">%1$d תאריכים נכשלו</item>
+        <item quantity="other">%1$d תאריכים נכשלו</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d פעולת תמונת מצב שלא הושלמה</item>
+        <item quantity="two">%1$d פעולות תמונת מצב שלא הושלמו</item>
+        <item quantity="other">%1$d פעולות תמונת מצב שלא הושלמו</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">יום</item>
+        <item quantity="two">ימים</item>
+        <item quantity="other">ימים</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">שעה</item>
+        <item quantity="two">שעות</item>
+        <item quantity="other">שעות</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">דקה</item>
+        <item quantity="two">דקות</item>
+        <item quantity="other">דקות</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">שבוע</item>
+        <item quantity="two">שבועות</item>
+        <item quantity="other">שבועות</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">כל הרצה מייצאת את %1$d היום האחרון, עד אתמול.</item>
+        <item quantity="two">כל הרצה מייצאת את %1$d הימים האחרונים, עד אתמול.</item>
+        <item quantity="other">כל הרצה מייצאת את %1$d הימים האחרונים, עד אתמול.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">השחזור ייצא %1$d/%2$d תאריך.</item>
+        <item quantity="two">השחזור ייצא %1$d/%2$d תאריכים.</item>
+        <item quantity="other">השחזור ייצא %1$d/%2$d תאריכים.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d תאריך עדיין ממתין.</item>
+        <item quantity="two">%1$d תאריכים עדיין ממתינים.</item>
+        <item quantity="other">%1$d תאריכים עדיין ממתינים.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">%1$d מתוך %2$d יום יוצא</item>
+        <item quantity="two">%1$d מתוך %2$d ימים יוצאו</item>
+        <item quantity="other">%1$d מתוך %2$d ימים יוצאו</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">%1$d מתוך %2$d יום יוצא. תאריך נוכחי: %3$s</item>
+        <item quantity="two">%1$d מתוך %2$d ימים יוצאו. תאריך נוכחי: %3$s</item>
+        <item quantity="other">%1$d מתוך %2$d ימים יוצאו. תאריך נוכחי: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">%1$d מתוך %2$d פעולת תמונת מצב גולמית הושלמה עבור %3$s עד %4$s</item>
+        <item quantity="two">%1$d מתוך %2$d פעולות תמונת מצב גולמית הושלמו עבור %3$s עד %4$s</item>
+        <item quantity="other">%1$d מתוך %2$d פעולות תמונת מצב גולמית הושלמו עבור %3$s עד %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">תאריכים שנכשלו: %1$s, ועוד %2$d תאריך</item>
+        <item quantity="two">תאריכים שנכשלו: %1$s, ועוד %2$d תאריכים</item>
+        <item quantity="other">תאריכים שנכשלו: %1$s, ועוד %2$d תאריכים</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">%1$d יום לא יוצא</item>
+        <item quantity="two">%1$d ימים לא יוצאו</item>
+        <item quantity="other">%1$d ימים לא יוצאו</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d יום</item>
+        <item quantity="two">%1$s: %2$d ימים</item>
+        <item quantity="other">%1$s: %2$d ימים</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d תוצר</item>
+        <item quantity="two">%1$d תוצרים</item>
+        <item quantity="other">%1$d תוצרים</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d יום</item>
+        <item quantity="two">%1$d ימים</item>
+        <item quantity="other">%1$d ימים</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d יום</item>
+        <item quantity="two">%1$d/%2$d ימים</item>
+        <item quantity="other">%1$d/%2$d ימים</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d קובץ</item>
+        <item quantity="two">%1$d קבצים</item>
+        <item quantity="other">%1$d קבצים</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">בתצוגה המקדימה מוצג %1$d היום האחרון עם נתונים. הייצוא המלא יפעל על כל התאריכים שנבחרו.</item>
+        <item quantity="two">בתצוגה המקדימה מוצגים %1$d הימים האחרונים עם נתונים. הייצוא המלא יפעל על כל התאריכים שנבחרו.</item>
+        <item quantity="other">בתצוגה המקדימה מוצגים %1$d הימים האחרונים עם נתונים. הייצוא המלא יפעל על כל התאריכים שנבחרו.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d יום</item>
+        <item quantity="two">%1$d / %2$d ימים</item>
+        <item quantity="other">%1$d / %2$d ימים</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">%1$d/%2$d יום יוצא</item>
+        <item quantity="two">%1$d/%2$d ימים יוצאו</item>
+        <item quantity="other">%1$d/%2$d ימים יוצאו</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">%1$d/%2$d יום הועלה</item>
+        <item quantity="two">%1$d/%2$d ימים הועלו</item>
+        <item quantity="other">%1$d/%2$d ימים הועלו</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">פעולת תמונת מצב שלא הושלמה: %1$d</item>
+        <item quantity="two">פעולות תמונת מצב שלא הושלמו: %1$d</item>
+        <item quantity="other">פעולות תמונת מצב שלא הושלמו: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d פעולה</item>
+        <item quantity="two">%1$s: %2$d פעולות</item>
+        <item quantity="other">%1$s: %2$d פעולות</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">פעולות תמונת מצב: %1$d / %2$d פעולה</item>
+        <item quantity="two">פעולות תמונת מצב: %1$d / %2$d פעולות</item>
+        <item quantity="other">פעולות תמונת מצב: %1$d / %2$d פעולות</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">פעולת תמונת מצב שהושלמה: %1$d/%2$d</item>
+        <item quantity="two">פעולות תמונת מצב שהושלמו: %1$d/%2$d</item>
+        <item quantity="other">פעולות תמונת מצב שהושלמו: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s פער</item>
+        <item quantity="two">%1$s פערים</item>
+        <item quantity="other">%1$s פערים</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">יום ב%1$s</item>
+        <item quantity="two">ימים ב%1$s</item>
+        <item quantity="other">ימים ב%1$s</item>
+    </plurals>
 </resources>

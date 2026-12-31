@@ -177,7 +177,7 @@ nonisolated final class FeedbackReporterTests: XCTestCase {
     @MainActor func testGermanAndJapaneseRecoveryInstructionsAndCopyConfirmation() throws {
         let expected = [
             ("de", "Feedback konnte nicht gesendet werden",
-             "Bearbeiten Sie den Bericht und kopieren Sie ihn, bevor Sie das Fenster schließen. Es wird nichts automatisch gesendet. Vermeiden Sie es, private Gesundheitsdaten einzufügen.",
+             "Bearbeite den Bericht und kopiere ihn, bevor du das Fenster schließt. Es wird nichts automatisch gesendet. Füge möglichst keine privaten Gesundheitsdaten ein.",
              "Berichtstext", "Bericht kopieren", "Kopiert", "Bericht kopiert"),
             ("ja", "フィードバックを送信できませんでした",
              "レポートを編集し、閉じる前にコピーしてください。自動的に送信されることはありません。個人の健康データを含めないでください。",

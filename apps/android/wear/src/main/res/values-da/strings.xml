@@ -48,4 +48,14 @@
     <string name="wear_short_average_hr">Gns. puls</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="one">Opdateret for %1$d minut siden</item>
+        <item quantity="other">Opdateret for %1$d minutter siden</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="one">Opdateret for %1$d time siden</item>
+        <item quantity="other">Opdateret for %1$d timer siden</item>
+    </plurals>
 </resources>

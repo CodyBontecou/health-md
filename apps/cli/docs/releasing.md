@@ -21,7 +21,7 @@ manifests have been accepted. crates.io publication is a separate staged process
 3. Add a write-enabled SSH deploy key scoped only to that tap, and store its private key as the
    `HOMEBREW_TAP_DEPLOY_KEY` Actions secret in `health-md`.
 4. Protect the `cli-release` GitHub environment with required reviewers. Approval is the final evidence gate after exact-candidate CI, native archive smoke tests, checksums, and SBOMs have passed.
-5. Protect the `crates-io` environment and restrict its deployment branch policy to `main`. Configure crates.io Trusted Publishing for all five crates with workflow `cli-publish-crates.yml` and this environment. A short-lived `CARGO_REGISTRY_TOKEN` is allowed only for the first `bootstrap-token` publication; remove it afterward.
+5. Protect the `crates-io` environment and restrict its deployment branch policy to `main`. Configure crates.io Trusted Publishing for all six crates with repository `isolated-tech/health-md`, workflow `cli-publish-crates.yml` and this environment. crates.io accepts that only for a crate that already exists, so `healthmd-core`, not published yet, needs one `bootstrap-token` run first. A short-lived `CARGO_REGISTRY_TOKEN` is allowed only for the first `bootstrap-token` publication; remove it afterward.
 6. Create a protected `cli-signing` environment and configure the Apple identity in the next
    section. Add the Azure identity before changing the Windows signing ledger to `qualified`.
    Ledger-required signing is mandatory on release tags; missing or invalid required credentials
