@@ -133,24 +133,25 @@ enum ArchiveNextRun {
         return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
     }
 
-    /// What the card says: a schedule without paid access never runs, so it names no run.
+    /// What the card says: a schedule nobody pays for never runs, so it names no run.
     enum Line: Equatable {
         case scheduled
         case nothingScheduled
         case needsSubscription
     }
 
-    static func line(hasScheduledRun: Bool, hasPaidAccess: Bool) -> Line {
+    static func line(hasScheduledRun: Bool, hasRunnableRun: Bool) -> Line {
         guard hasScheduledRun else { return .nothingScheduled }
-        return hasPaidAccess ? .scheduled : .needsSubscription
+        return hasRunnableRun ? .scheduled : .needsSubscription
     }
 }
 
 extension ArchiveModel {
     /// The earliest scheduled run among running automations, or the filtered automation's
-    /// own next run, so the card agrees with the gaps beside it.
-    func nextRun(filter: UUID? = nil) -> (profile: ArchiveProfile, date: Date)? {
-        profiles.filter { filter == nil || $0.id == filter }.compactMap { profile -> (ArchiveProfile, Date)? in
+    /// own next run, so the card agrees with the gaps beside it. `canRun` leaves out automations
+    /// that need a subscription the patient does not have.
+    func nextRun(filter: UUID? = nil, canRun: (UUID) -> Bool = { _ in true }) -> (profile: ArchiveProfile, date: Date)? {
+        profiles.filter { (filter == nil || $0.id == filter) && canRun($0.id) }.compactMap { profile -> (ArchiveProfile, Date)? in
             guard let entry = profile.entry, entry.isEnabled,
                   let date = ScheduleDateMath.nextAnyRunDate(
                     schedule: entry.dateMathProjection, now: now, calendar: calendar

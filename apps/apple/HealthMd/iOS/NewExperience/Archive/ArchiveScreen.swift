@@ -693,7 +693,11 @@ struct ArchiveScreen: View {
     /// "Next run · Daily · tomorrow at 7:30", with the gap count.
     private var nextRunCard: some View {
         let stats = model.stats(month: month, filter: filter)
-        let next = model.nextRun(filter: filter)
+        // The clinic pays for its own automation; the others need the patient's plan.
+        let next = model.nextRun(filter: filter) { id in
+            ClinicManagedProfile.isManaged(id)
+                ? ClinicSponsorshipManager.shared.status.managedProfileMaySend : purchaseManager.isUnlocked
+        }
         return HStack(spacing: 14) {
             Image(systemName: "clock")
                 .font(.system(size: 20, weight: .medium))
@@ -706,7 +710,7 @@ struct ArchiveScreen: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(palette.muted)
                 Group {
-                    switch ArchiveNextRun.line(hasScheduledRun: next != nil, hasPaidAccess: purchaseManager.isUnlocked) {
+                    switch ArchiveNextRun.line(hasScheduledRun: model.nextRun(filter: filter) != nil, hasRunnableRun: next != nil) {
                     case .scheduled:
                         if let next {
                             Text(verbatim: "\(next.profile.name) · \(ArchiveNextRun.whenText(next.date, now: model.now, calendar: calendar))")
