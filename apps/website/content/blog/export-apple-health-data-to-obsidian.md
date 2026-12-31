@@ -205,7 +205,7 @@ If the daily note already has frontmatter, Health.md preserves your keys and upd
 
 ## Decide which metrics belong in your vault
 
-The production-generated Health.md catalog documents hundreds of summary and source-record definitions. Availability depends on the app build, operating system, permissions, and records actually returned. A registry entry is not a promise that every source is readable: current Apple App Store builds do not request historical clinical records. You can select a few properties or include sleep stages, heart-rate samples, workouts, vitals, nutrition, symptoms, and supported source archives; inspect capture status and warnings when completeness matters.
+The production-generated Health.md catalog documents hundreds of summary and source-record definitions. Availability depends on the app build, operating system, permissions, and records actually returned. A registry entry is not a promise that every source is readable: clinical records, for example, are read only on iPhone and iPad, after you turn them on and approve Apple's separate Health Records prompt. You can select a few properties or include sleep stages, heart-rate samples, workouts, vitals, nutrition, symptoms, and supported source archives; inspect capture status and warnings when completeness matters.
 
 A good starting set for Obsidian is:
 

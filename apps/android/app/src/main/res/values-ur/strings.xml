@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Health.md ٹرائل جلد ختم ہو رہا ہے</string>
     <string name="trial_reminder_body">آپ کا مفت ٹرائل %1$s ختم ہو رہا ہے۔ اگر آپ اس سے پہلے Google Play میں منسوخ نہیں کرتے تو %2$s بل کیا جائے گا۔</string>
     <string name="trial_reminder_body_no_price">آپ کا مفت ٹرائل %1$s ختم ہو رہا ہے۔ اگر آپ اس سے پہلے Google Play میں منسوخ نہیں کرتے تو آپ کی سبسکرپشن تب شروع ہو جائے گی۔</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>

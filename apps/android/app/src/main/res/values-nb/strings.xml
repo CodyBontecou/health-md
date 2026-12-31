@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Health.md-prøveperioden utløper snart</string>
     <string name="trial_reminder_body">Den gratis prøveperioden din utløper %1$s. Du faktureres %2$s med mindre du sier opp i Google Play før det.</string>
     <string name="trial_reminder_body_no_price">Den gratis prøveperioden din utløper %1$s. Abonnementet starter da med mindre du sier opp i Google Play før det.</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>

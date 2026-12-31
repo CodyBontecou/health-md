@@ -37,6 +37,10 @@ struct ClinicSponsorshipStatus: Equatable {
     /// clinics are reached only through the managed profile; "Use clinic destination" is v1 only.
     var revision2 = false
 
+    /// Still a member, but the grant ran out before a refresh renewed it (phone off or offline for
+    /// days). Not an end of access: the next send renews it first, and sends nothing without it.
+    var grantLapsed: Bool { hasMembership && !active && !storageUnavailable }
+
     /// The managed profile may send: an active grant, consent to the applied policy, sharing on, and
     /// at least one type the patient chose.
     var managedProfileMaySend: Bool {

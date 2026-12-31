@@ -1,0 +1,70 @@
+version: 3
+requires:
+  platform: android
+# android-automation-runs-overlap: an automation's detail page has an "If runs overlap" Queue / Skip
+# choice in Automation & CLI. Queue is selected by default; choosing Skip survives leaving and
+# reopening the page and restarting the app; Queue can be chosen again.
+#
+# Self-contained: the app launches itself. A plain launch of the freshly installed e2e app opens in
+# UI test mode, onboarded and unlocked, with the synthetic folder "QA Notes" and one automation
+# named Default (apps/android/docs/testing/argent-test-mode.md). No system picker, no real data.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: none left behind; Queue is chosen again (after a failed check too, if the page is open).
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  # The tab, by role: a card on the Archive can carry the same Automations text.
+  - await: { visible: { role: View, text: { equals: Automations } }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { role: View, text: { equals: Automations } }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+
+  - echo: Expect If runs overlap with Queue selected by default
+  - scroll-to: { target: { text: Delete automation } }
+  - assert: { visible: { text: { equals: If runs overlap } } }
+  - await: { visible: { text: { equals: Queue }, checked: true } }
+  - assert: { visible: { text: { equals: Skip }, checked: false } }
+
+  - echo: Choose Skip, leave the page and reopen it. Expect Skip still selected
+  - tap: { text: { equals: Skip } }
+  - await: { visible: { text: { equals: Skip }, checked: true } }
+  - assert: { visible: { text: { equals: Queue }, checked: false } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: New automation }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - scroll-to: { target: { text: Delete automation } }
+  - await: { visible: { text: { equals: Skip }, checked: true } }
+  - assert: { visible: { text: { equals: Queue }, checked: false } }
+
+  - echo: Restart the app. Expect Skip still selected, so it was stored and not only held in memory
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { role: View, text: { equals: Automations } }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { role: View, text: { equals: Automations } }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - scroll-to: { target: { text: Delete automation } }
+  - await: { visible: { text: { equals: Skip }, checked: true } }
+
+  - echo: Choose Queue again. Expect Queue selected
+  - tap: { text: { equals: Queue } }
+  - await: { visible: { text: { equals: Queue }, checked: true } }
+  - assert: { visible: { text: { equals: Skip }, checked: false } }
+shutdown:
+  - when: { visible: { text: { equals: Skip }, checked: true } }
+    steps:
+      - tap: { text: { equals: Queue } }
+      - await: { visible: { text: { equals: Queue }, checked: true } }

@@ -199,7 +199,8 @@ class ScheduledProfileEntryStore @Inject constructor(
             val index = entries.indexOfFirst { it.profileId == expected.profileId }
             if (index < 0 || entries[index] != expected || !expected.isEnabled || expected.pendingExports.isNotEmpty() ||
                 expected.profileId in prefs[SharedSetupV2ProfilePersistence.blockedProfileIdsKey].orEmpty()) return@edit
-            require(pending.ownerEpochDays.size in 1..31 && pending.ownerEpochDays == pending.ownerEpochDays.distinct().sorted())
+            // 30 look-back days, the boundary's own day (Include Today) and a later refresh day.
+            require(pending.ownerEpochDays.size in 1..32 && pending.ownerEpochDays == pending.ownerEpochDays.distinct().sorted())
             val snapshot = com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec.decodeScheduled(pending.settingsSnapshotJson)
             // v5 Night begins authority may be admitted without selection when a new occurrence
             // falls back to full lookback (scope rebound); it still carries frozen source authority.

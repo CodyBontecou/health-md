@@ -274,6 +274,7 @@ fun BoundEndpointRow(endpoint: SavedAPIEndpoint, onEdit: () -> Unit, modifier: M
 /**
  * AE3: saved endpoints as a radio list with a visible edit button per row, plus New endpoint.
  * [selectedUrl] is the automation's current binding; an unsaved legacy URL is shown as its own row.
+ * The endpoint at [readOnlyUrl] (a clinic's) can be selected but has no edit button.
  */
 @Composable
 fun SavedEndpointsPicker(
@@ -282,9 +283,11 @@ fun SavedEndpointsPicker(
     onSelect: (SavedAPIEndpoint) -> Unit,
     onEdit: (SavedAPIEndpoint) -> Unit,
     onNew: () -> Unit,
+    readOnlyUrl: String? = null,
 ) {
     val colors = LocalGeistColors.current
     val selected = SavedAPIEndpointRules.byUrl(rows.map { it.endpoint }, selectedUrl)
+    val readOnly = SavedAPIEndpointRules.byUrl(rows.map { it.endpoint }, readOnlyUrl)
     val legacy = selectedUrl?.takeIf { it.isNotBlank() && selected == null }
     Column(verticalArrangement = Arrangement.spacedBy(GeistSpacing.space2)) {
         Text(stringResource(R.string.endpoint_saved_title), style = GeistType.label14, color = colors.secondary)
@@ -312,8 +315,10 @@ fun SavedEndpointsPicker(
                             color = colors.secondary,
                         )
                     }
-                    IconButton(onClick = { onEdit(row.endpoint) }, modifier = Modifier.testTag(EndpointTestTags.EDIT)) {
-                        Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.endpoint_edit_named, row.endpoint.name), tint = colors.brandPrimary)
+                    if (row.endpoint.id != readOnly?.id) {
+                        IconButton(onClick = { onEdit(row.endpoint) }, modifier = Modifier.testTag(EndpointTestTags.EDIT)) {
+                            Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.endpoint_edit_named, row.endpoint.name), tint = colors.brandPrimary)
+                        }
                     }
                 }
             }

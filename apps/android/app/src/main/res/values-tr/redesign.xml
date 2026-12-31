@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">Bu grafik için Health.md özet toplamları gerekir.</string>
     <string name="obsidian_preview_multi_day_only">Bu grafik birkaç günü karşılaştırır; bu notta yalnızca bir gün var.</string>
     <string name="obsidian_preview_needs_samples">Bu grafik için bu notta bulunmayan örnek satırlar gerekir.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>

@@ -635,6 +635,8 @@ class ExportViewModelTest {
         assertThat(exportReset.formatCustomization.includeAndroidNativeFields).isTrue()
         assertThat(exportReset.exportTarget).isEqualTo(ExportTarget.API_ENDPOINT)
         assertThat(exportReset.apiEndpointUrl).isEqualTo("https://example.test/raw")
+        // An existing install keeps its entry folders (#1117).
+        assertThat(exportReset.individualTracking.iphoneCategoryNames).isFalse()
 
         val settingsRepository = FakeSettingsRepository(initialSettings = frozen)
         val settingsViewModel = SettingsViewModel(
@@ -652,6 +654,7 @@ class ExportViewModelTest {
         assertThat(settingsReset.formatCustomization.compatibilitySchemaProfile)
             .isEqualTo(CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5)
         assertThat(settingsReset.formatCustomization.includeAndroidNativeFields).isTrue()
+        assertThat(settingsReset.individualTracking.iphoneCategoryNames).isFalse()
     }
 
     /** Two earlier full successes on an earlier day: the next one meets the 3-on-2-days threshold. */
