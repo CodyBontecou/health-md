@@ -50,6 +50,7 @@ class DefaultClinicianReportDataSource @Inject constructor(
             is LabRecordsRead.Records ->
                 measurements.copy(labResults = LabResults.between(read.records, range.startDate, range.endDate, zoneId))
             LabRecordsRead.Unavailable -> measurements.copy(warnings = measurements.warnings + ClinicianReportWarning.LabResultsUnavailable)
+            LabRecordsRead.NotAllowed -> measurements.copy(warnings = measurements.warnings + ClinicianReportWarning.LabResultsNotAllowed)
             LabRecordsRead.Failed -> measurements.copy(warnings = measurements.warnings + ClinicianReportWarning.LabResultsFailure)
         }
     }

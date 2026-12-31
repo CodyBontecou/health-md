@@ -69,6 +69,29 @@ class ClinicianReportViewModelTest {
         generated.delete()
     }
 
+    @Test fun onlyMissingLabAccessOffersToAllowItAndAllowingClearsIt() = runTest(dispatcherRule.testDispatcher) {
+        var warnings = listOf<ClinicianReportWarning>(ClinicianReportWarning.LabResultsNotAllowed)
+        val viewModel = viewModel(ClinicianReportDataSource { configuration, zoneId ->
+            ClinicianReportInput(configuration, zoneId, Instant.parse("2026-08-08T12:00:00Z"), warnings = warnings)
+        })
+        advanceUntilIdle()
+        viewModel.preview()
+        waitFor { viewModel.uiState.value.report != null }
+        assertThat(viewModel.uiState.value.labAccessMissing).isTrue()
+
+        // A phone without support has nothing to allow.
+        warnings = listOf(ClinicianReportWarning.LabResultsUnavailable)
+        viewModel.preview()
+        waitFor { viewModel.uiState.value.report != null }
+        assertThat(viewModel.uiState.value.labAccessMissing).isFalse()
+
+        warnings = listOf(ClinicianReportWarning.LabResultsNotAllowed)
+        viewModel.preview()
+        waitFor { viewModel.uiState.value.report != null }
+        viewModel.toggleMetric(ReportMetric.STEPS)
+        assertThat(viewModel.uiState.value.labAccessMissing).isFalse()
+    }
+
     @Test fun normalizedEffectiveRangeIsPublishedAndUsedForPdfFilename() = runTest(dispatcherRule.testDispatcher) {
         val effectiveRange = ReportDateRange(LocalDate.of(2026, 2, 2), LocalDate.of(2026, 2, 3))
         val dataSource = ClinicianReportDataSource { configuration, zoneId ->

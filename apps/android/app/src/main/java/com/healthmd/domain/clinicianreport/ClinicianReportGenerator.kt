@@ -28,7 +28,8 @@ class ClinicianReportGenerator(
                     ClinicianReportText.WARNING_SOURCE_FAILURE_DATE,
                     date(warning.date),
                 )
-                ClinicianReportWarning.LabResultsUnavailable -> vocabulary.text(ClinicianReportText.WARNING_LABS_UNAVAILABLE)
+                ClinicianReportWarning.LabResultsUnavailable,
+                ClinicianReportWarning.LabResultsNotAllowed -> vocabulary.text(ClinicianReportText.WARNING_LABS_UNAVAILABLE)
                 ClinicianReportWarning.LabResultsFailure -> vocabulary.text(ClinicianReportText.WARNING_LABS_FAILURE)
             }
         }

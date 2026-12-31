@@ -67,7 +67,7 @@ class HealthConnectLabRecordsSourceTest {
         assertEquals(LabRecordsRead.Unavailable, HealthConnectLabRecordsSource({ false }) { error("not reached") }.read())
         coEvery { client.permissionController.getGrantedPermissions() } returns
             setOf(HealthPermission.PERMISSION_READ_MEDICAL_DATA_VACCINES)
-        assertEquals(LabRecordsRead.Unavailable, source.read())
+        assertEquals(LabRecordsRead.NotAllowed, source.read())
         every { client.features.getFeatureStatus(any()) } returns HealthConnectFeatures.FEATURE_STATUS_UNAVAILABLE
         assertEquals(LabRecordsRead.Unavailable, source.read())
         coVerify(exactly = 0) { client.readMedicalResources(any<ReadMedicalResourcesRequest>()) }

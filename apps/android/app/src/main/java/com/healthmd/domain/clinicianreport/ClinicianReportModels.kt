@@ -121,8 +121,10 @@ data class WorkoutReportObservation(
 sealed interface ClinicianReportWarning {
     data object ReadFailure : ClinicianReportWarning
     data class SourceFailure(val date: LocalDate) : ClinicianReportWarning
-    /** Not supported by this phone or not allowed, which is not the same as having none. */
+    /** Not supported by this phone, which is not the same as having none. */
     data object LabResultsUnavailable : ClinicianReportWarning
+    /** Supported but not allowed; the preview offers to allow it. */
+    data object LabResultsNotAllowed : ClinicianReportWarning
     data object LabResultsFailure : ClinicianReportWarning
 }
 

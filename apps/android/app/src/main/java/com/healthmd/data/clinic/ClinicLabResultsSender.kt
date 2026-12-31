@@ -30,7 +30,7 @@ class ClinicLabResultsSender internal constructor(
     suspend fun send(endpoint: String): ClinicLabOutcome = try {
         when (val read = source.read()) {
             LabRecordsRead.Failed -> ClinicLabOutcome.FAILED
-            LabRecordsRead.Unavailable -> ClinicLabOutcome.NOTHING_TO_SEND
+            LabRecordsRead.Unavailable, LabRecordsRead.NotAllowed -> ClinicLabOutcome.NOTHING_TO_SEND
             is LabRecordsRead.Records -> {
                 val now = clock()
                 val zone = zone()

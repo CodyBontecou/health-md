@@ -82,6 +82,7 @@ class ClinicLabResultsTest {
     @Test fun nothingToSendIsNotAFailureAndFailuresAreNotHidden() = runTest {
         assertEquals(ClinicLabOutcome.NOTHING_TO_SEND, sender(LabRecordsRead.Records(emptyList())).send("e"))
         assertEquals(ClinicLabOutcome.NOTHING_TO_SEND, sender(LabRecordsRead.Unavailable).send("e"))
+        assertEquals(ClinicLabOutcome.NOTHING_TO_SEND, sender(LabRecordsRead.NotAllowed).send("e"))
         assertEquals(ClinicLabOutcome.FAILED, sender(LabRecordsRead.Failed).send("e"))
         assertTrue(sent.isEmpty())
         val records = LabRecordsRead.Records(TestModeHealthFixtures.labRecords(today))

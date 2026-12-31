@@ -34,14 +34,14 @@ class HealthConnectLabRecordsSource internal constructor(
     override suspend fun read(): LabRecordsRead {
         // UI test mode never touches Health Connect.
         if (TestMode.isActive) return if (TestMode.healthAuthorized && !TestMode.healthPartiallyAuthorized)
-            LabRecordsRead.Records(TestModeHealthFixtures.labRecords()) else LabRecordsRead.Unavailable
+            LabRecordsRead.Records(TestModeHealthFixtures.labRecords()) else LabRecordsRead.NotAllowed
         return try {
             if (!isAvailable()) return LabRecordsRead.Unavailable
             val client = client()
             if (client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_PERSONAL_HEALTH_RECORD) !=
                 HealthConnectFeatures.FEATURE_STATUS_AVAILABLE) return LabRecordsRead.Unavailable
             if (PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS !in client.permissionController.getGrantedPermissions())
-                return LabRecordsRead.Unavailable
+                return LabRecordsRead.NotAllowed
             val records = mutableListOf<LabRecord>()
             var request: ReadMedicalResourcesRequest =
                 ReadMedicalResourcesInitialRequest(MedicalResource.MEDICAL_RESOURCE_TYPE_LABORATORY_RESULTS, emptySet(), PAGE_SIZE)

@@ -339,6 +339,8 @@ class ClinicianReportDataSourceTest {
 
         assertThat(load(setOf(ReportMetric.LAB_RESULTS), LabRecordsRead.Unavailable).warnings)
             .containsExactly(ClinicianReportWarning.LabResultsUnavailable)
+        assertThat(load(setOf(ReportMetric.LAB_RESULTS), LabRecordsRead.NotAllowed).warnings)
+            .containsExactly(ClinicianReportWarning.LabResultsNotAllowed)
         assertThat(load(setOf(ReportMetric.LAB_RESULTS), LabRecordsRead.Failed).warnings)
             .containsExactly(ClinicianReportWarning.LabResultsFailure)
     }

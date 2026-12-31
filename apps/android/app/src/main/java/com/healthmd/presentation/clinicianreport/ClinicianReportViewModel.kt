@@ -28,6 +28,8 @@ data class ClinicianReportUiState(
     val configuration: ReportConfiguration = ReportConfiguration(),
     val selectedPreset: ReportDateRangePreset = ReportDateRangePreset.DAYS_30,
     val report: ClinicianReportData? = null,
+    /** [report] leaves out lab results that the person has not allowed Health.md to read. */
+    val labAccessMissing: Boolean = false,
     val pdfFile: File? = null,
     val isConfigurationReady: Boolean = false,
     val isLoading: Boolean = false,
@@ -110,7 +112,7 @@ class ClinicianReportViewModel @Inject constructor(
         val vocabulary = vocabularyFactory.current()
         val request = beginRequest()
         clearPublishedPdf()
-        _uiState.update { it.copy(isLoading = true, isRendering = false, errorMessage = null, savedMessage = null, report = null, pdfFile = null) }
+        _uiState.update { it.copy(isLoading = true, isRendering = false, errorMessage = null, savedMessage = null, report = null, labAccessMissing = false, pdfFile = null) }
         activeJob = viewModelScope.launch {
             try {
                 val input = dataSource.load(configuration, zoneId)
@@ -118,7 +120,12 @@ class ClinicianReportViewModel @Inject constructor(
                 // Publish the normalized effective range as the configuration source of truth so
                 // the later PDF filename uses exactly the range represented by the report.
                 publish(request) {
-                    it.copy(isLoading = false, configuration = input.configuration, report = report)
+                    it.copy(
+                        isLoading = false,
+                        configuration = input.configuration,
+                        report = report,
+                        labAccessMissing = ClinicianReportWarning.LabResultsNotAllowed in input.warnings,
+                    )
                 }
             } catch (cancelled: CancellationException) {
                 publish(request) { it.copy(isLoading = false) }
@@ -197,6 +204,7 @@ class ClinicianReportViewModel @Inject constructor(
                 configuration = transform(it.configuration),
                 selectedPreset = selectedPreset ?: it.selectedPreset,
                 report = null,
+                labAccessMissing = false,
                 pdfFile = null,
                 isLoading = false,
                 isRendering = false,
