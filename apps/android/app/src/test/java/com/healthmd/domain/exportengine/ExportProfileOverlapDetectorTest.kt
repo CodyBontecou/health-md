@@ -404,4 +404,17 @@ class ExportProfileOverlapDetectorTest {
             ).isEmpty(),
         )
     }
+
+    @Test
+    fun zipAutomationsOverlapOnTheirZipFileAndNotOnLooseFiles() {
+        val root = "content://vault"
+        val zip = settings().copy(archiveExportFiles = true)
+        val identities = listOf(
+            identity("a", "Zip", root = root, settings = zip),
+            identity("b", "Other zip", root = root, settings = zip.copy(exportFormats = setOf(ExportFormat.CSV))),
+            identity("c", "Loose", root = root, settings = settings()),
+        )
+        assertEquals(listOf("Other zip"), ExportProfileOverlapDetector.overlappingProfileNames("a", identities))
+        assertEquals(emptyList<String>(), ExportProfileOverlapDetector.overlappingProfileNames("c", identities))
+    }
 }

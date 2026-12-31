@@ -7,8 +7,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const REGISTRY = new URL('../../../healthmd-core-rust/crates/healthmd-core/registry/metric-registry-v3.json', import.meta.url);
 // The second copy ships in the licensing image: the clinic pages' picker and the service's own check.
 const OUT = ['./data-types.json', '../../../../apps/licensing/clinic-web/data-types.json'].map(x => new URL(x, import.meta.url));
-// Hospital records need Apple's separate approval and are off in the normal build (HEALTHMD_HEALTH_RECORDS_ACCESS).
-const EXCLUDED = new Set(['Clinical Records', 'Clinical Documents']);
+// Raw hospital records name the patient and their clinicians, so no clinic can ask for them.
+const EXCLUDED = new Set(['Clinical Records', 'Clinical Documents']), EXCLUDED_IDS = new Set(['android.medical_resources']);
+// Lab results are the exception: sent as their own message without identity (lab-results.mjs), never as raw records.
+// The platform ids name where the phone reads them; on Android only the laboratory category is read.
+const LABS = { id: 'clinical_lab_result_records', name: 'Lab results', group: 'labs', ios: 'clinical_lab_result_records', android: 'medical_resources' };
 // One plain-language group list for both platforms. `private` groups are shown apart and never preselected.
 const GROUPS = [
   ['sleep', 'Sleep', ['Sleep']], ['activity', 'Activity', ['Activity']], ['heart', 'Heart', ['Heart']],
@@ -18,7 +21,7 @@ const GROUPS = [
   ['minerals', 'Minerals', ['Minerals']], ['hearing', 'Hearing', ['Hearing']], ['vision', 'Vision', ['Vision']],
   ['mindfulness', 'Mindfulness and mood', ['Mindfulness'], true],
   ['reproductive', 'Reproductive health', ['Reproductive Health', 'Reproductive'], true], ['symptoms', 'Symptoms', ['Symptoms'], true],
-  ['medications', 'Medications', ['Medications'], true], ['other', 'Other, like alcohol and insulin', ['Other'], true],
+  ['labs', 'Lab results', [], true], ['medications', 'Medications', ['Medications'], true], ['other', 'Other, like alcohol and insulin', ['Other'], true],
 ];
 const groupOf = new Map(GROUPS.flatMap(([id, , categories]) => categories.map(c => [c, id])));
 const registry = JSON.parse(readFileSync(REGISTRY, 'utf8'));
@@ -28,11 +31,12 @@ for (const m of registry.metrics) {
   const ios = usable(m.apple) ? m.apple : null, android = usable(m.android) ? m.android : null;
   if (!ios && !android) continue;
   const category = (ios ?? android).category_id;
-  if (EXCLUDED.has(category)) continue;
+  if (EXCLUDED.has(category) || EXCLUDED_IDS.has(m.semantic_id)) continue;
   const group = groupOf.get(category);
   if (!group) { unknown.add(category); continue; }
   types.push({ id: m.semantic_id, name: m.reference_name, group, ios: ios?.selection_id ?? null, android: android?.selection_id ?? null });
 }
+types.push(LABS);
 if (unknown.size) throw new Error(`Metric categories without a group: ${[...unknown].join(', ')}`);
 for (const t of types) if (!/^[a-z0-9_.]{1,64}$/.test(t.id)) throw new Error(`Bad id ${t.id}`);
 if (new Set(types.map(t => t.id)).size !== types.length) throw new Error('Duplicate ids');

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -448,4 +449,35 @@ test('the clinic page shows the UTC day a connection ended, not the local day be
 test('the data type list matches the shared metric registry', () => {
   const run = spawnSync(process.execPath, [new URL('../../../packages/contracts/clinic-sponsorship/v1/generate-data-types.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
+});
+
+test('lab results: the fixtures match the reference, and nothing that names a person is sent', () => {
+  const run = spawnSync(process.execPath, [new URL('../../../packages/contracts/clinic-sponsorship/v1/lab-results.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const { cases } = JSON.parse(readFileSync(new URL('../../../packages/contracts/clinic-sponsorship/v1/lab-results-fixtures.json', import.meta.url)));
+  assert.doesNotMatch(JSON.stringify(cases.map(x => x.expected)), /Alex|Sample|MRN|Patient|fhir\.example/);
+});
+
+test('a clinic can ask for lab results but never for raw medical records', () => {
+  const { types, groups } = JSON.parse(readFileSync(new URL('../clinic-web/data-types.json', import.meta.url)));
+  assert.deepEqual(types.filter(x => /clinical_|medical_resources|cda_|verifiable/.test(x.id)).map(x => x.id), ['clinical_lab_result_records']);
+  assert.equal(groups.find(x => x.id === 'labs').private, true);
+});
+
+test('the example server keeps one lab result per id, the newest message winning', async () => {
+  const { server, save, labs } = createClinicServer({ staffKey: 's'.repeat(43) });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  try {
+    const key = 'u'.repeat(43), id = 'r'.repeat(22);
+    save('K7Q2-M4XP', { uploadKeyHash: createHash('sha256').update(key).digest('hex') });
+    const send = (exported_at, results, bearer = key) => fetch(`http://127.0.0.1:${server.address().port}/upload`, { method: 'POST',
+      headers: { Authorization: `Bearer ${bearer}`, 'X-HealthMd-Message': 'clinic-lab-results.v1' },
+      body: JSON.stringify({ type: 'healthmd.clinic_lab_results', version: 1, exported_at, results }) }).then(r => r.status);
+    assert.equal(await send('2026-12-30T12:00:00Z', [{ id, value: 2 }]), 200);
+    assert.equal(await send('2026-12-29T12:00:00Z', [{ id, value: 1 }]), 200, 'a late older message');
+    assert.equal(await send('2026-12-31T12:00:00Z', []), 200, 'absence');
+    assert.deepEqual(labs.get('K7Q2-M4XP').get(id).result, { id, value: 2 });
+    assert.equal(await send('2026-12-31T12:00:00Z', [{ id: 'short' }]), 400);
+    assert.equal(await send('2026-12-31T12:00:00Z', [], 'x'.repeat(43)), 401);
+  } finally { server.close(); }
 });

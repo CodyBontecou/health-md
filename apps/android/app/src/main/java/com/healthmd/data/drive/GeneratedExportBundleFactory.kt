@@ -2,6 +2,7 @@ package com.healthmd.data.drive
 
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.DailyNoteInjector
+import com.healthmd.data.export.HealthDataDictionary
 import com.healthmd.data.export.IndividualEntryExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
@@ -97,6 +98,15 @@ class GeneratedExportBundleFactory private constructor(
             rendererAuthorities += aggregate.rendererAuthority
             artifacts += dailyNoteArtifact(operationId, healthData, settings)
             artifacts += individualArtifacts(operationId, healthData, settings)
+        }
+        if (settings.outputPlan.dataDictionary) {
+            artifacts += artifact(
+                operationId = operationId,
+                path = settings.dataDictionaryRelativePath(),
+                mediaType = "application/json",
+                intent = GeneratedArtifactWriteIntent.OVERWRITE,
+                bytes = HealthDataDictionary.render(settings).encodeToByteArray(),
+            )
         }
         require(rendererAuthorities.size == 1) { "daily bundle mixed renderer authorities" }
         return GeneratedExportBundle(

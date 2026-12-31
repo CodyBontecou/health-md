@@ -213,7 +213,7 @@ class SafRawExportStorage(
         require(findChild(parent, receipt.displayName)?.toString() == artifact.toString()) {
             "Promoted artifact is no longer bound to its immutable name."
         }
-        val sidecarName = "${receipt.displayName}.sha256"
+        val sidecarName = receipt.displayName + CHECKSUM_SUFFIX
         check(findChild(parent, sidecarName) == null) { "Raw snapshot checksum already exists and is immutable." }
         val sidecar = requireNotNull(
             DocumentsContract.createDocument(resolver, parent, CHECKSUM_MIME_TYPE, sidecarName),
@@ -221,7 +221,7 @@ class SafRawExportStorage(
         try {
             check(displayName(sidecar) == sidecarName) { "SAF provider changed the raw snapshot checksum name." }
             requireNotNull(resolver.openOutputStream(sidecar, "wt")).bufferedWriter(Charsets.UTF_8).use {
-                it.write("$checksumSha256  ${receipt.displayName}\n")
+                it.write(checksumLine(checksumSha256, receipt.displayName))
             }
         } catch (error: Throwable) {
             runCatching { DocumentsContract.deleteDocument(resolver, sidecar) }
@@ -311,6 +311,11 @@ class SafRawExportStorage(
         private const val CHECKSUM_MIME_TYPE = "application/vnd.healthmd.sha256"
         private val partialLock = Any()
         private val activeSafPartials = mutableSetOf<String>()
+
+        const val CHECKSUM_SUFFIX = ".sha256"
+
+        /** `sha256sum` format, so standard tools can verify the file beside it. */
+        fun checksumLine(checksumSha256: String, fileName: String): String = "$checksumSha256  $fileName\n"
 
         fun stableFileName(prefix: String?, snapshotId: String, format: RawExportFormat): String {
             val extension = if (format == RawExportFormat.JSON) "json" else "ndjson"

@@ -4,6 +4,7 @@ import com.healthmd.data.health.isLikelyHealthConnectRateLimit
 import com.healthmd.domain.model.*
 import com.healthmd.domain.repository.DailyNoteSkippedException
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
+import com.healthmd.domain.repository.ExportArchive
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.forCaptureOperation
@@ -25,12 +26,74 @@ class ExportOrchestrator(
         dates: List<LocalDate>,
         settings: ExportSettings,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
-    ): ExportResult = exportDatesInternal(
-        dates = dates,
-        settings = settings,
-        onProgress = onProgress,
-    ).withNativeMetricDetails(dates, settings, nativeDetailService)
+    ): ExportResult = if (settings.outputPlan.archive) {
+        exportArchive(dates, settings, onProgress)
+    } else {
+        exportDatesInternal(
+            dates = dates,
+            settings = settings,
+            onProgress = onProgress,
+        ).withNativeMetricDetails(dates, settings, nativeDetailService)
+    }
 
+    /** One zip for the whole run. The folder sees it only when every day has been handled. */
+    private suspend fun exportArchive(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+    ): ExportResult {
+        val archive = exportRepository.beginExportArchive(dates, settings) ?: return ExportResult(
+            successCount = 0,
+            totalCount = dates.size,
+            failedDateDetails = dates.map { FailedDateDetail(it, ExportFailureReason.FILE_WRITE_ERROR) },
+            isArchive = true,
+        )
+        return try {
+            exportDatesInternal(dates, settings, archive = archive, onProgress = onProgress)
+                .withNativeMetricDetails(dates, settings, nativeDetailService, archive = archive)
+                .publishing(archive, dates)
+        } finally {
+            withContext(NonCancellable) { archive.discard() }
+        }
+    }
+
+    private suspend fun ExportResult.publishing(archive: ExportArchive, dates: List<LocalDate>): ExportResult {
+        val published = if (wasCancelled || successCount == 0) false else try {
+            archive.publish()
+        } catch (_: CancellationException) {
+            null
+        }
+        return when {
+            wasCancelled || published == null -> copy(
+                successCount = 0,
+                wasCancelled = true,
+                artifactCount = 0,
+                isArchive = true,
+                remainingDates = dates.toSet(),
+                freshCaptureRetryDates = dates.toSet(),
+            )
+            published -> copy(
+                artifactCount = 1,
+                isArchive = true,
+                archiveRelativePath = archive.relativePath,
+                // The zip is one file: retrying only the failed days would replace it with less.
+                freshCaptureRetryDates = if (isFullSuccess) emptySet() else dates.toSet(),
+            )
+            else -> {
+                val failed = failedDateDetails.mapTo(hashSetOf()) { it.date }
+                copy(
+                    successCount = 0,
+                    artifactCount = 0,
+                    isArchive = true,
+                    failedDateDetails = (failedDateDetails + dates.filter { it !in failed }
+                        .map { FailedDateDetail(it, ExportFailureReason.FILE_WRITE_ERROR) }).sortedBy { it.date },
+                    freshCaptureRetryDates = dates.toSet(),
+                )
+            }
+        }
+    }
+
+    /** A zip run has no journal: it writes one file at the end, so a retry simply builds it again. */
     suspend fun exportDatesDurably(
         dates: List<LocalDate>,
         settings: ExportSettings,
@@ -38,7 +101,7 @@ class ExportOrchestrator(
         durableSettingsSnapshotJson: String,
         requireExistingJournal: Boolean = false,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
-    ): ExportResult = exportDatesInternal(
+    ): ExportResult = if (settings.outputPlan.archive) exportDates(dates, settings, onProgress) else exportDatesInternal(
         dates = dates,
         settings = settings,
         durableFolderOperationId = durableFolderOperationId,
@@ -53,6 +116,7 @@ class ExportOrchestrator(
         durableFolderOperationId: String? = null,
         durableSettingsSnapshotJson: String? = null,
         requireExistingJournal: Boolean = false,
+        archive: ExportArchive? = null,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
     ): ExportResult {
         val totalDays = dates.size
@@ -70,10 +134,15 @@ class ExportOrchestrator(
             )) {
                 DurableScheduledFolderOperationStart.Failed ->
                     return folderFailure(dates, durableFolderOperationId)
-                is DurableScheduledFolderOperationStart.Resumed -> return start.result
+                is DurableScheduledFolderOperationStart.Resumed ->
+                    return start.result.withDataDictionary(dates, settings, durableFolderOperationId)
                 DurableScheduledFolderOperationStart.New -> Unit
             }
         }
+
+        // As on Apple, the dictionary is written once per run, with the first exported day.
+        var dataDictionaryPending = settings.outputPlan.dataDictionary
+        var dictionarySettings = settings
 
         suspend fun finalizeResult(result: ExportResult): ExportResult {
             if (durableFolderOperationId == null) return result
@@ -82,7 +151,7 @@ class ExportOrchestrator(
                 dates = dates,
                 failedDateDetails = result.failedDateDetails,
                 wasCancelled = result.wasCancelled,
-            )
+            ).withDataDictionary(dates, dictionarySettings, durableFolderOperationId)
         }
 
         var successCount = 0
@@ -129,6 +198,7 @@ class ExportOrchestrator(
         }
 
         val operationSettings = settings.withCaptureAuthority(captureContext)
+        dictionarySettings = operationSettings
 
         // Manual interactive runs select route-consent candidates across the complete date scope
         // before canonical chunk capture. The repository is a no-op for every noninteractive path.
@@ -256,7 +326,11 @@ class ExportOrchestrator(
 
                 val success = if (durableFolderOperationId == null) {
                     try {
-                        exportRepository.exportHealthData(filteredData, operationSettings)
+                        (archive?.addDay(filteredData, operationSettings)
+                            ?: exportRepository.exportHealthData(filteredData, operationSettings)) &&
+                            (!dataDictionaryPending || archive?.addDataDictionary(operationSettings)
+                                ?: exportRepository.writeDataDictionary(operationSettings))
+                                .also { written -> if (written) dataDictionaryPending = false }
                     } catch (skipped: DailyNoteSkippedException) {
                         failedDateDetails.add(
                             FailedDateDetail(date, ExportFailureReason.DAILY_NOTE_SKIPPED, skipped.message),
@@ -287,6 +361,27 @@ class ExportOrchestrator(
                 totalCount = totalDays,
                 failedDateDetails = failedDateDetails,
             ),
+        )
+    }
+
+    /**
+     * A journaled run writes the dictionary after its days are committed. When that fails, the first
+     * exported day keeps its journal, so the retry only verifies that day and writes the dictionary.
+     */
+    private suspend fun ExportResult.withDataDictionary(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        operationId: String,
+    ): ExportResult {
+        if (wasCancelled || successCount == 0 || !settings.outputPlan.dataDictionary) return this
+        val failed = failedDateDetails.mapTo(mutableSetOf()) { it.date }
+        val date = dates.sorted().firstOrNull { it !in failed } ?: return this
+        if (exportRepository.writeDataDictionary(settings)) return this
+        return copy(
+            successCount = successCount - 1,
+            failedDateDetails = (failedDateDetails + FailedDateDetail(date, ExportFailureReason.FILE_WRITE_ERROR))
+                .sortedBy { it.date },
+            retryFolderOperationIds = retryFolderOperationIds + (date to operationId),
         )
     }
 
@@ -362,12 +457,28 @@ class ExportOrchestrator(
             }
         }
 
+        val archivePath = if (settings.archivesFolderExport && days.any { it.files.isNotEmpty() }) {
+            settings.exportArchiveRelativePath(normalizedDates)
+        } else null
         return ExportPreview(
             requestedDateCount = normalizedDates.size,
             previewedDateCount = days.count { it.hasOutput },
             isTruncated = normalizedDates.size > attemptedDateCount,
-            days = days,
+            days = if (archivePath == null) days else days.map { it.insideArchive(archivePath, settings.subfolder) },
+            archiveRelativePath = archivePath,
             sleepWindow = ExportPreviewSleepWindow.capture(normalizedDates, operationSettings, captureContext),
+        )
+    }
+
+    /** Shows each file where it will be: in the zip. Daily notes stay in the folder. */
+    private fun ExportPreviewDay.insideArchive(archivePath: String, subfolder: String): ExportPreviewDay {
+        val prefix = subfolder.trim('/').let { if (it.isBlank()) "" else "$it/" }
+        fun inside(path: String) = "$archivePath/${path.removePrefix(prefix)}"
+        return copy(
+            files = files.map { it.copy(relativePath = inside(it.relativePath)) },
+            sideEffects = sideEffects.map {
+                if (it.type == ExportPreviewSideEffectType.INDIVIDUAL_ENTRY) it.copy(relativePath = inside(it.relativePath)) else it
+            },
         )
     }
 

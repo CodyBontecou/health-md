@@ -395,6 +395,12 @@
     <string name="formats_group_by_category_sub">Розміщує дані про здоров’я під заголовками категорій</string>
     <string name="formats_daily_notes_only">Лише щоденні нотатки</string>
     <string name="formats_daily_notes_only_sub">Пропускати зведені файли, зведення, записи й супровідні файли — налаштування зберігаються</string>
+    <string name="formats_packaging">Пакування</string>
+    <string name="formats_zip">ZIP-архів файлів експорту</string>
+    <string name="formats_zip_sub">Один архів замість окремих файлів</string>
+    <string name="export_preview_zip_file">ZIP-файл</string>
+    <string name="formats_data_dictionary">Записувати словник даних</string>
+    <string name="formats_data_dictionary_sub">Додає %1$s</string>
     <string name="export_failure_daily_note_skipped_label">Щоденну нотатку не знайдено або нічого додати</string>
     <string name="export_guidance_daily_note">Увімкніть створення відсутніх нотаток у налаштуваннях щоденної нотатки або створіть нотатку самостійно, а потім експортуйте знову. Дні, для яких нічого додати, пропускаються.</string>
     <string name="formats_need_one">Виберіть принаймні один формат експорту.</string>

@@ -150,5 +150,15 @@
   "clinician_report_workout_type_jump_rope": "Jump Rope",
   "clinician_report_workout_type_flexibility": "Flexibility",
   "clinician_report_workout_type_other": "Other",
-  "clinician_report_unit_respiratory_rate": "breaths/min"
+  "clinician_report_unit_respiratory_rate": "breaths/min",
+  "clinician_report_metric_lab_results": "Lab Results",
+  "clinician_report_column_test": "Test",
+  "clinician_report_column_result": "Result",
+  "clinician_report_column_reference_range": "Reference Range",
+  "clinician_report_column_lab_flag": "Lab Flag",
+  "clinician_report_lab_value_omitted": "Not shown. See the original lab report.",
+  "clinician_report_lab_preliminary": "%1$s (preliminary)",
+  "clinician_report_lab_note": "Copied from the lab records on this phone. Reference ranges and flags are the lab's own. Health.md does not check or interpret them.",
+  "clinician_report_warning_labs_unavailable": "Lab results are not included. This phone does not support them, or Health.md is not allowed to read them.",
+  "clinician_report_warning_labs_failure": "Lab results could not be read, so this report does not include them."
 }

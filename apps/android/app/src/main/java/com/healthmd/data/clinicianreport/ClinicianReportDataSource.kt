@@ -2,6 +2,9 @@ package com.healthmd.data.clinicianreport
 
 import com.healthmd.data.health.HealthConnectDataProvider
 import com.healthmd.domain.clinicianreport.*
+import com.healthmd.domain.labs.LabRecordsRead
+import com.healthmd.domain.labs.LabRecordsSource
+import com.healthmd.domain.labs.LabResults
 import com.healthmd.domain.model.*
 import com.healthmd.domain.repository.HealthRepository
 import kotlinx.coroutines.CancellationException
@@ -29,6 +32,7 @@ class DefaultClinicianReportDataSource @Inject constructor(
     private val healthConnect: HealthConnectDataProvider,
     private val sourceLabelResolver: ClinicianReportSourceLabelResolver,
     private val dateProvider: ClinicianReportDateProvider,
+    private val labRecords: LabRecordsSource,
 ) : ClinicianReportDataSource {
     override suspend fun load(configuration: ReportConfiguration, zoneId: ZoneId): ClinicianReportInput {
         // The operation's pinned zone is the only authority for "today" after capture begins.
@@ -38,6 +42,21 @@ class DefaultClinicianReportDataSource @Inject constructor(
             today = dateProvider.today(zoneId),
         )
         val normalized = configuration.copy(dateRange = range)
+        // Lab results have their own read, so neither can hide a problem with the other.
+        val measurements = if (normalized.selectedMetrics.any { it != ReportMetric.LAB_RESULTS }) loadMeasurements(normalized, zoneId)
+            else ClinicianReportInput(normalized, zoneId, Instant.now())
+        if (ReportMetric.LAB_RESULTS !in normalized.selectedMetrics) return measurements
+        return when (val read = labRecords.read()) {
+            is LabRecordsRead.Records ->
+                measurements.copy(labResults = LabResults.between(read.records, range.startDate, range.endDate, zoneId))
+            LabRecordsRead.Unavailable -> measurements.copy(warnings = measurements.warnings + ClinicianReportWarning.LabResultsUnavailable)
+            LabRecordsRead.NotAllowed -> measurements.copy(warnings = measurements.warnings + ClinicianReportWarning.LabResultsNotAllowed)
+            LabRecordsRead.Failed -> measurements.copy(warnings = measurements.warnings + ClinicianReportWarning.LabResultsFailure)
+        }
+    }
+
+    private suspend fun loadMeasurements(normalized: ReportConfiguration, zoneId: ZoneId): ClinicianReportInput {
+        val range = normalized.dateRange
         val selected = normalized.selectedMetrics
         val dataTypes = DataTypeSelection(
             sleep = ReportMetric.SLEEP_DURATION in selected,

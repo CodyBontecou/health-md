@@ -1430,6 +1430,16 @@
     <string name="clinician_report_availability_note">ਡਾਟਾ ਉਪਲਬਧਤਾ ਨੋਟ</string>
     <string name="clinician_report_about">ਇਸ ਰਿਪੋਰਟ ਬਾਰੇ</string>
     <string name="clinician_report_page_footer">Health.md • ਪੰਨਾ %1$d</string>
+    <string name="clinician_report_metric_lab_results">ਲੈਬ ਨਤੀਜੇ</string>
+    <string name="clinician_report_column_test">ਟੈਸਟ</string>
+    <string name="clinician_report_column_result">ਨਤੀਜਾ</string>
+    <string name="clinician_report_column_reference_range">ਹਵਾਲਾ ਸੀਮਾ</string>
+    <string name="clinician_report_column_lab_flag">ਲੈਬ ਦਾ ਨਿਸ਼ਾਨ</string>
+    <string name="clinician_report_lab_value_omitted">ਨਹੀਂ ਦਿਖਾਇਆ ਗਿਆ। ਅਸਲ ਲੈਬ ਰਿਪੋਰਟ ਵੇਖੋ।</string>
+    <string name="clinician_report_lab_preliminary">%1$s (ਮੁੱਢਲਾ)</string>
+    <string name="clinician_report_lab_note">ਇਸ ਫ਼ੋਨ ਦੇ ਲੈਬ ਰਿਕਾਰਡਾਂ ਤੋਂ ਲਿਆ ਗਿਆ। ਹਵਾਲਾ ਸੀਮਾਵਾਂ ਅਤੇ ਨਿਸ਼ਾਨ ਲੈਬ ਦੇ ਆਪਣੇ ਹਨ। Health.md ਇਹਨਾਂ ਦੀ ਜਾਂਚ ਜਾਂ ਵਿਆਖਿਆ ਨਹੀਂ ਕਰਦਾ।</string>
+    <string name="clinician_report_warning_labs_unavailable">ਲੈਬ ਨਤੀਜੇ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ। ਇਹ ਫ਼ੋਨ ਇਹਨਾਂ ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ, ਜਾਂ Health.md ਨੂੰ ਇਹਨਾਂ ਨੂੰ ਪੜ੍ਹਨ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ।</string>
+    <string name="clinician_report_warning_labs_failure">ਲੈਬ ਨਤੀਜੇ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ, ਇਸ ਲਈ ਇਹ ਰਿਪੋਰਟ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ।</string>
     <string name="clinician_report_warning_read_failure">ਕੁਝ ਚੁਣਿਆ ਹੋਇਆ ਸਿਹਤ ਡਾਟਾ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਖਾਲੀ ਭਾਗ ਅਣਉਪਲਬਧ ਪਹੁੰਚ ਜਾਂ ਕੋਈ ਰਿਕਾਰਡ ਨਾ ਮਿਲਣ ਨੂੰ ਦਰਸਾ ਸਕਦੇ ਹਨ।</string>
     <string name="clinician_report_warning_source_failure_date">%1$s ਲਈ ਕਨੈਕਟ ਕੀਤੇ ਕੁਝ ਸਿਹਤ ਸਰੋਤ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ।</string>
     <string name="clinician_report_warning_apple_read_failure_date">%1$s ਲਈ ਕੁਝ ਚੁਣਿਆ ਹੋਇਆ Apple Health ਡਾਟਾ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਖਾਲੀ ਭਾਗ ਅਣਉਪਲਬਧ ਪਹੁੰਚ ਜਾਂ ਕੋਈ ਰਿਕਾਰਡ ਨਾ ਮਿਲਣ ਨੂੰ ਦਰਸਾ ਸਕਦੇ ਹਨ।</string>

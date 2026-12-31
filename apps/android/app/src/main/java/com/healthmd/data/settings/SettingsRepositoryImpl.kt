@@ -73,7 +73,18 @@ class SettingsRepositoryImpl(
             } catch (_: Exception) {
                 ExportSettings()
             }
-        } ?: ExportSettings.newInstallDefaults()
+        } ?: unsavedExportSettings(prefs)
+    }
+
+    /**
+     * Settings nobody has saved yet. A new install saves them on its first launch, so finished setup or
+     * a chosen folder without them means the app was used before: an update must not add files there.
+     */
+    private fun unsavedExportSettings(prefs: Preferences): ExportSettings {
+        val usedBefore = prefs[Keys.HAS_COMPLETED_ONBOARDING] == true || prefs[Keys.EXPORT_FOLDER_URI] != null
+        return ExportSettings.newInstallDefaults().run {
+            if (usedBefore) copy(includeDataDictionary = false) else this
+        }
     }
 
     override suspend fun updateExportSettings(settings: ExportSettings) {
@@ -98,11 +109,14 @@ class SettingsRepositoryImpl(
     }
 
     private fun storedExportSettings(prefs: Preferences): ExportSettings {
-        val defaults = ExportSettings.newInstallDefaults().normalized()
-        val raw = prefs[Keys.EXPORT_SETTINGS] ?: return defaults
+        val raw = prefs[Keys.EXPORT_SETTINGS] ?: return unsavedExportSettings(prefs).normalized()
         return runCatching { decodePersistedExportSettings(raw).normalized() }.getOrElse {
-            // Unreadable settings still mean an existing install: keep its category folders.
-            defaults.copy(individualTracking = defaults.individualTracking.copy(iphoneCategoryNames = false))
+            // Unreadable settings still mean an existing install: keep its category folders and files.
+            val defaults = ExportSettings.newInstallDefaults().normalized()
+            defaults.copy(
+                individualTracking = defaults.individualTracking.copy(iphoneCategoryNames = false),
+                includeDataDictionary = false,
+            )
         }
     }
 

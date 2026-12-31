@@ -52,7 +52,7 @@ class ClinicianReportDense90DayBenchmarkTest {
         }.sorted()
 
         val heart = report.sections.single { it.metric == ReportMetric.HEART_RATE }
-        assertThat(report.sections).hasSize(ReportMetric.entries.size)
+        assertThat(report.sections).hasSize(ReportMetric.entries.size - 1)
         assertThat(heart.table!!.rows).hasSize(HEART_READING_COUNT)
         assertThat(report.sections.sumOf { it.table?.rows?.size ?: 0 }).isEqualTo(EXPECTED_TABLE_ROWS)
         assertThat(report.dateRangeLabel).contains("Jan 1, 2026")
@@ -167,7 +167,7 @@ class ClinicianReportDense90DayBenchmarkTest {
         return ClinicianReportInput(
             configuration = ReportConfiguration(
                 dateRange = range,
-                selectedMetrics = ReportMetric.entries.toSet(),
+                selectedMetrics = ReportMetric.entries.toSet() - ReportMetric.LAB_RESULTS,
                 detailLevel = ReportDetailLevel.SUMMARY_AND_READINGS,
             ),
             zoneId = zoneId,

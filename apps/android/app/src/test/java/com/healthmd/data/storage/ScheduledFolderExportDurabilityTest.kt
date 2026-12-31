@@ -212,6 +212,39 @@ class ScheduledFolderExportDurabilityTest {
     }
 
     @Test
+    fun dataDictionaryIsWrittenAfterTheJournalAndItsRetryNeverRecaptures() = runTest {
+        val directory = temporaryDirectory("folder-journal-dictionary")
+        val store = ScheduledFolderExportJournalStore(directory)
+        val destination = InMemoryDurableDestination()
+        val dictionary = "health/_healthmd_data_dictionary.json"
+        every { destination.manager.readFileAtRelativePath(any(), any()) } returns null
+        every { destination.manager.writeFileAtRelativePath(any(), dictionary, any(), any()) } returnsMany listOf(false, true)
+        val pin = testPin(ExportEngineMode.rust)
+        val settings = durableSettings(pin).copy(includeDataDictionary = true)
+        val snapshotJson = AndroidExportSettingsSnapshotCodec.encodeCanonical(
+            AndroidExportSettingsSnapshot.capture(settings = settings, pin = pin, zone = ZoneId.of(pin.ianaTimeZone)),
+        )
+        val dates = listOf(LocalDate.of(2026, 3, 15), LocalDate.of(2026, 3, 16))
+        val first = ExportOrchestrator(
+            healthRepository(dates),
+            repository(destination.manager, settingsRepository(), store) { data, _ -> plannedDay(data.date) },
+        ).exportDatesDurably(dates, settings, OPERATION_ID, snapshotJson)
+        assertThat(first.successCount).isEqualTo(1)
+        assertThat(first.failedDateDetails.map { it.date to it.reason })
+            .containsExactly(dates[0] to ExportFailureReason.FILE_WRITE_ERROR)
+        assertThat(first.retryFolderOperationIds).containsExactly(dates[0], OPERATION_ID)
+
+        val retried = ExportOrchestrator(
+            mockk<HealthRepository>(),
+            repository(destination.manager, settingsRepository(), store) { _, _ -> error("resume must not render") },
+        ).exportDatesDurably(listOf(dates[0]), settings, OPERATION_ID, snapshotJson, requireExistingJournal = true)
+        assertThat(retried.isFullSuccess).isTrue()
+        assertThat(destination.successfulWriteCount("health/2026-03-15.json")).isEqualTo(1)
+        verify(exactly = 2) { destination.manager.writeFileAtRelativePath(any(), dictionary, any(), any()) }
+        directory.deleteRecursively()
+    }
+
+    @Test
     fun stagingIntentRecoversCreateBeforeCheckpointWithoutRecapture() = runTest {
         val directory = temporaryDirectory("folder-journal-create-crash")
         val store = ScheduledFolderExportJournalStore(directory)

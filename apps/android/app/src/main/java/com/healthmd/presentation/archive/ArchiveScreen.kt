@@ -120,6 +120,8 @@ fun ArchiveScreen(
     onChooseFolder: () -> Unit = {},
     /** Opens the schedule paywall: the next-run card when schedules need a subscription. */
     onOpenPaywall: () -> Unit = {},
+    /** The clinic-managed automation, which runs without the patient's subscription. */
+    clinicManagedId: String? = null,
     viewModel: ArchiveViewModel = hiltViewModel(),
     scheduleViewModel: ScheduleViewModel = hiltViewModel(),
 ) {
@@ -168,7 +170,10 @@ fun ArchiveScreen(
         )
     }
     val nextRunCard: @Composable () -> Unit = {
-        ArchiveNextRunCard(state, hasScheduleAccess, onShowGap = viewModel::jumpToGap, onOpenPaywall = onOpenPaywall)
+        ArchiveNextRunCard(
+            state, hasScheduleAccess, onShowGap = viewModel::jumpToGap, onOpenPaywall = onOpenPaywall,
+            clinicManagedId = clinicManagedId,
+        )
     }
     CompositionLocalProvider(LocalCurrentSettingsName provides state.currentSettingsName) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
