@@ -21,6 +21,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -145,6 +146,7 @@ class ScheduledProfileSchedulerWorkManagerTest {
             profileRepository = profileRepository,
             legacySettings = settingsRepository,
             legacyScheduler = legacyScheduler,
+            overlapPolicies = mockk { coEvery { policy(any()) } returns ProfileRunOverlapPolicy.QUEUE },
         )
 
         scheduler.reconcile()
@@ -206,6 +208,7 @@ class ScheduledProfileSchedulerWorkManagerTest {
             profileRepository = profileRepository,
             legacySettings = settingsRepository,
             legacyScheduler = legacyScheduler,
+            overlapPolicies = mockk { coEvery { policy(any()) } returns ProfileRunOverlapPolicy.QUEUE },
         )
 
         scheduler.reconcile()
@@ -246,7 +249,11 @@ class ScheduledProfileSchedulerWorkManagerTest {
         val finishedExportId = UUID.randomUUID()
         every { manager.getWorkInfosForUniqueWorkFlow(ScheduledProfileScheduler.exportWorkName("alpha")) } returns flowOf(
             listOf(
-                mockk<WorkInfo> { every { id } returns oldExportId; every { state } returns WorkInfo.State.ENQUEUED },
+                mockk<WorkInfo> {
+                    every { id } returns oldExportId
+                    every { state } returns WorkInfo.State.ENQUEUED
+                    every { tags } returns emptySet()
+                },
                 mockk<WorkInfo> { every { id } returns finishedExportId; every { state } returns WorkInfo.State.SUCCEEDED },
             ),
         )
@@ -291,10 +298,13 @@ class ScheduledProfileSchedulerWorkManagerTest {
 
         scheduler.handleAlarm("alpha", current.recoveryGeneration)
 
-        assertThat(requests.last().workSpec.input.getLong(ScheduledProfileExportWorker.INPUT_RECOVERY_GENERATION, -1L))
+        // The alarm admits the export, then arms the following occurrence.
+        val export = requests.single { it.workSpec.workerClassName == ScheduledProfileExportWorker::class.java.name }
+        assertThat(export.workSpec.input.getLong(ScheduledProfileExportWorker.INPUT_RECOVERY_GENERATION, -1L))
             .isEqualTo(1L)
-        assertThat(requests.last().workSpec.input.getString(ScheduledProfileExportWorker.INPUT_PROFILE_ID))
+        assertThat(export.workSpec.input.getString(ScheduledProfileExportWorker.INPUT_PROFILE_ID))
             .isEqualTo("alpha")
+        assertThat(requests.last().workSpec.workerClassName).isEqualTo(ScheduledProfileTriggerWorker::class.java.name)
     }
 
     @Test
@@ -388,13 +398,17 @@ class ScheduledProfileSchedulerWorkManagerTest {
 
         scheduler.handleAlarm("alpha", recoveryGeneration = 1L)
         val newExportId = freshExports.single().id
+        // The alarm armed the following occurrence itself; count only what the repair arms.
+        verify(exactly = 1) {
+            manager.enqueueUniqueWork(ScheduledProfileScheduler.fallbackName("alpha"), ExistingWorkPolicy.REPLACE, any<OneTimeWorkRequest>())
+        }
         scheduler.finishRecoveryDiscard("alpha", 1L, listOf(oldExportId))
 
         verify(exactly = 1) { manager.cancelWorkById(oldExportId) }
         verify(exactly = 0) { manager.cancelWorkById(newExportId) }
         // The unique chain may now contain a fresh occurrence; cancel it only by the old UUID.
         verify(exactly = 0) { manager.cancelUniqueWork(ScheduledProfileScheduler.exportWorkName("alpha")) }
-        verify(exactly = 1) {
+        verify(exactly = 2) {
             manager.enqueueUniqueWork(ScheduledProfileScheduler.fallbackName("alpha"), ExistingWorkPolicy.REPLACE, any<OneTimeWorkRequest>())
         }
         verify(exactly = 1) {
@@ -444,7 +458,12 @@ class ScheduledProfileSchedulerWorkManagerTest {
 
         verify(exactly = 1) { manager.cancelWorkById(oldExportId) }
         verify(exactly = 0) { manager.cancelUniqueWork(any()) }
-        verify(exactly = 0) {
+        // Only the trigger replaces its own unique work, and only after its export was admitted.
+        verify(exactly = 1) {
+            manager.enqueueUniqueWork(ScheduledProfileScheduler.fallbackName("alpha"), any(), any<OneTimeWorkRequest>())
+        }
+        verifyOrder {
+            manager.enqueueUniqueWork(ScheduledProfileScheduler.exportWorkName("alpha"), any(), any<OneTimeWorkRequest>())
             manager.enqueueUniqueWork(ScheduledProfileScheduler.fallbackName("alpha"), any(), any<OneTimeWorkRequest>())
         }
         assertThat(exports).hasSize(1)
@@ -637,6 +656,7 @@ class ScheduledProfileSchedulerWorkManagerTest {
             profileRepository = profileRepository,
             legacySettings = settingsRepository,
             legacyScheduler = mockk(relaxed = true),
+            overlapPolicies = mockk { coEvery { policy(any()) } returns ProfileRunOverlapPolicy.QUEUE },
         )
     }
 

@@ -60,8 +60,9 @@ object ClinicHealthPermissions {
  * - every status change re-derives the profile from that choice, so an edit elsewhere can never add
  *   a type or move the endpoint;
  * - sharing off, or nothing chosen, pauses it; no verified policy pauses it ("the clinic must update its setup");
- * - a membership whose grant is no longer active (expired, offline) pauses it and clears its
- *   clinic endpoint until a refresh renews the grant (fix spec S2);
+ * - a membership whose grant has run out (phone off or offline for days) keeps it as it is: every
+ *   send renews the grant first and refuses without one, and pausing here would cancel the alarm
+ *   that renews it. The next send covers the missed days;
  * - disconnecting or the clinic ending access removes it; if it cannot be removed (the only
  *   profile), it is paused and its clinic endpoint cleared. Local files and history stay.
  *
@@ -134,9 +135,7 @@ class ClinicConnectionCoordinator @Inject constructor(
                 remove(managedId)
                 status.ended?.let { notifier.postEnded(it.clinicName) }
             }
-            // A membership without an active grant (expired, refresh not yet answered): stop
-            // sending at once; a renewed grant re-derives the endpoint and schedule (S2).
-            !status.active && status.hasMembership -> if (managedId != null) pauseAndDetach(managedId)
+            status.grantLapsed -> Unit
             status.active && policy != null && endpoint != null && choice != null -> {
                 val metricIds = ClinicDataCatalog.metricIds(choice.types)
                 var profile = managedId?.let { profiles.profileById(it) }
@@ -174,21 +173,19 @@ class ClinicConnectionCoordinator @Inject constructor(
         return snapshots.captureFromCurrent(settings, ExportTarget.API_ENDPOINT, endpoint)
     }
 
-    /** Pause the managed profile, cancel its alarms and work, and drop its clinic endpoint. */
-    private suspend fun pauseAndDetach(profileId: String) {
-        entries.entry(profileId)?.let { entry ->
-            if (entry.isEnabled) schedule(profileId, enabled = false, hour = entry.hour, minute = entry.minute)
-        }
-        if (profiles.profileById(profileId)?.apiEndpointUrl != null) profiles.clearApiEndpoint(profileId)
-    }
-
     private suspend fun schedule(profileId: String, enabled: Boolean, hour: Int, minute: Int) {
         val existing = entries.entry(profileId)
-        if (existing != null && existing.isEnabled == enabled && existing.hour == hour && existing.minute == minute) return
+        // Missed days are caught up only from the day sending was (last) turned on, never from the
+        // days while sharing was off.
+        val catchUpFrom = if (!enabled) null else existing?.catchUpFromEpochDay?.takeIf { existing.isEnabled }
+            ?: LocalDate.now().toEpochDay()
+        if (existing != null && existing.isEnabled == enabled && existing.hour == hour && existing.minute == minute &&
+            existing.catchUpFromEpochDay == catchUpFrom) return
         val zone = ZoneId.systemDefault().id
-        val entry = existing?.copy(isEnabled = enabled, hour = hour, minute = minute)
+        val entry = existing?.copy(isEnabled = enabled, hour = hour, minute = minute, catchUpFromEpochDay = catchUpFrom)
             ?: ScheduledProfileEntry(profileId = profileId, isEnabled = enabled,
-                anchorEpochDay = LocalDate.now().toEpochDay(), hour = hour, minute = minute, zoneId = zone)
+                anchorEpochDay = LocalDate.now().toEpochDay(), hour = hour, minute = minute, zoneId = zone,
+                catchUpFromEpochDay = catchUpFrom)
         entries.upsert(entry)
         // A UI test launch arms no alarms (TestMode); the entry is still stored and shown.
         if (!TestMode.isActive) scheduler.reconcileEntry(profileId)

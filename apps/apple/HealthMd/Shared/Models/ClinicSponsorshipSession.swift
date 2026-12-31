@@ -217,7 +217,9 @@ final class ClinicSponsorshipSession {
         guard let credential = refreshToken ?? record.refreshToken,
               credential.range(of: #"^[A-Za-z0-9_-]{32,128}$"#, options: .regularExpression) != nil
         else { throw ClinicSponsorshipError.invalidCredential }
-        let old = try grant()
+        // Also once it has expired: a renewal after days offline is the same connection, so consent
+        // and a typed clinic token stay (contract.md: only a changed binding clears them).
+        let old = record.grantToken.flatMap { verifier.signedGrant($0, installationID: installationID) }
         var updated = record
         updated.grantToken = grantToken; updated.refreshToken = credential; updated.clinicName = clinicName
         // The choice belongs to one clinic, destination and endpoint: another starts from nothing.

@@ -1,5 +1,7 @@
 package com.healthmd.domain.exportengine
 
+import com.healthmd.domain.model.HealthMetricCategory
+import com.healthmd.domain.model.IndividualTrackingSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,10 +33,12 @@ class UpgradedProfileSnapshotTest {
         val original = Json.parseToJsonElement(stored).jsonObject
         assertEquals(original.keys, canonical.keys)
         for (key in original.keys - "metricSelection" - "individualTracking" - "dailyNoteInjection") assertEquals(key, original[key], canonical[key])
-        // 4.x added individualTracking.iphoneNaming; absent means false, i.e. the names it always had.
+        // iphoneNaming and iphoneCategoryNames were added later; absent means false, i.e. the file
+        // names, category folders and type values it always had.
         val tracking = canonical["individualTracking"]!!.jsonObject
-        assertEquals(original["individualTracking"]!!.jsonObject, JsonObject(tracking - "iphoneNaming"))
+        assertEquals(original["individualTracking"]!!.jsonObject, JsonObject(tracking - "iphoneNaming" - "iphoneCategoryNames"))
         assertEquals("false", tracking["iphoneNaming"].toString())
+        assertEquals("false", tracking["iphoneCategoryNames"].toString())
         // dailyNotesOnly was added later; absent means false, so an upgrade never turns the mode on.
         val notes = canonical["dailyNoteInjection"]!!.jsonObject
         assertEquals(original["dailyNoteInjection"]!!.jsonObject, JsonObject(notes - "dailyNotesOnly"))
@@ -42,6 +46,26 @@ class UpgradedProfileSnapshotTest {
         val metrics = canonical["metricSelection"]!!.jsonObject
         assertEquals(original["metricSelection"]!!.jsonObject["enabledMetrics"], metrics["enabledMetrics"])
         assertEquals("[]", metrics["nativeDetailMetricIds"].toString())
+    }
+
+    /** #1117: profiles saved with iPhone file names already have entries under body and reproductive. */
+    @Test
+    fun `a snapshot with iPhone file names but no category flag keeps its folders`() {
+        val current = AndroidExportSettingsSnapshotCodec.decodeOrNull(stored)!!
+        val root = Json.parseToJsonElement(
+            AndroidExportSettingsSnapshotCodec.encodeCanonical(
+                current.copy(individualTracking = IndividualTrackingSettings.iphoneDefaults()),
+            ),
+        ).jsonObject
+        val beforeCategoryNames = JsonObject(
+            root + ("individualTracking" to JsonObject(root["individualTracking"]!!.jsonObject - "iphoneCategoryNames")),
+        ).toString()
+
+        val tracking = AndroidExportSettingsSnapshotCodec.decodeOrNull(beforeCategoryNames)!!.individualTracking
+        assertTrue(tracking.iphoneNaming)
+        assertFalse(tracking.iphoneCategoryNames)
+        assertEquals("body", tracking.categoryName(HealthMetricCategory.BODY))
+        assertEquals("reproductive", tracking.categoryName(HealthMetricCategory.REPRODUCTIVE))
     }
 
     @Test

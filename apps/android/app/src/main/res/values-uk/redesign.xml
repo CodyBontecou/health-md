@@ -325,6 +325,9 @@
     <string name="automation_overlap_body">Цей профіль записує ті самі файли, що й %1$s. Пізніший запуск перезапише результат попереднього. Задайте кожному профілю власну папку або шаблон імені файлу, щоб розділити їх.</string>
     <string name="automation_use_in_automation_apps">Використовувати в застосунках автоматизації</string>
     <string name="automation_use_in_automation_apps_sub">Tasker або adb: передайте ID цього профілю в параметрі PROFILE</string>
+    <string name="automation_runs_overlap">Якщо запуски перетинаються</string>
+    <string name="automation_runs_overlap_queue">У чергу</string>
+    <string name="automation_runs_overlap_skip">Пропустити</string>
     <string name="automation_delete">Видалити автоматизацію</string>
     <string name="automation_delete_keep_one">Залиште принаймні одну автоматизацію.</string>
     <string name="automation_delete_keeps_files">Уже записані файли залишаться після видалення.</string>
@@ -344,6 +347,8 @@
     <string name="schedule_preferred_time">Бажаний час</string>
     <string name="schedule_look_back">Минулі дні</string>
     <string name="schedule_look_back_sub">Повторно експортує недавні дні, щоб урахувати запізнілі дані</string>
+    <string name="schedule_include_today">Включати сьогодні</string>
+    <string name="schedule_include_today_sub">Завершувати кожен діапазон сьогоднішнім днем замість учорашнього</string>
     <string name="schedule_decrease">Зменшити %1$s</string>
     <string name="schedule_increase">Збільшити %1$s</string>
     <string name="schedule_today">Сьогодні</string>

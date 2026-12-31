@@ -312,6 +312,9 @@
     <string name="automation_overlap_body">Este perfil grava os mesmos arquivos que %1$s. A execução mais recente substitui a anterior. Dê a cada perfil uma pasta ou um modelo de nome de arquivo próprio para mantê-los separados.</string>
     <string name="automation_use_in_automation_apps">Usar em apps de automação</string>
     <string name="automation_use_in_automation_apps_sub">Tasker ou adb: passe este ID de perfil como o extra PROFILE</string>
+    <string name="automation_runs_overlap">Se as execuções se sobrepuserem</string>
+    <string name="automation_runs_overlap_queue">Enfileirar</string>
+    <string name="automation_runs_overlap_skip">Pular</string>
     <string name="automation_delete">Excluir automação</string>
     <string name="automation_delete_keep_one">Mantenha pelo menos uma automação.</string>
     <string name="automation_delete_keeps_files">Excluir mantém os arquivos já gravados.</string>
@@ -331,6 +334,8 @@
     <string name="schedule_preferred_time">Horário preferido</string>
     <string name="schedule_look_back">Período retroativo</string>
     <string name="schedule_look_back_sub">Exporta novamente dias recentes para incluir dados que chegam depois</string>
+    <string name="schedule_include_today">Incluir hoje</string>
+    <string name="schedule_include_today_sub">Cada intervalo termina hoje em vez de ontem</string>
     <string name="schedule_decrease">Diminuir %1$s</string>
     <string name="schedule_increase">Aumentar %1$s</string>
     <string name="schedule_today">Hoje</string>

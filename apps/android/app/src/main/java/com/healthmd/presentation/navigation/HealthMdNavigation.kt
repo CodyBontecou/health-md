@@ -877,6 +877,7 @@ fun HealthMdNavigation(
                     settingsViewModel.performConfigurationChange { settingsViewModel.updateSleepDayAttribution(mode) }
                 },
                 showsScheduleAccessNote = settingsViewModel.distributionPolicy.purchasesAvailable,
+                clinicEndpointUrl = { clinicStatus.clinicEndpoint ?: clinicStatus.endpoint },
                 managedGuard = { id, content -> clinicManagedGuard(id, content) },
             )
             composable(SubRoutes.SCHEDULE_SETTINGS) {

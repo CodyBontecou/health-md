@@ -241,7 +241,7 @@ class JsonExporter {
         includeSleepRecords: Boolean = true,
         includeWorkoutRecords: Boolean = true,
     ): JsonObject {
-        val dateString = customization.dateFormat.format(data.date)
+        val dateString = customization.formatDate(data.date)
         val converter = customization.unitConverter
         val includeLegacyAliases = customization.includeLegacyAndroidAliases
         val includeAndroidNativeFields = customization.includeAndroidNativeFields

@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Okres próbny Health.md wkrótce się kończy</string>
     <string name="trial_reminder_body">Twój bezpłatny okres próbny kończy się %1$s. Zostanie naliczona opłata %2$s, chyba że wcześniej anulujesz w Google Play.</string>
     <string name="trial_reminder_body_no_price">Twój bezpłatny okres próbny kończy się %1$s. Subskrypcja rozpocznie się wtedy, chyba że wcześniej anulujesz w Google Play.</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>

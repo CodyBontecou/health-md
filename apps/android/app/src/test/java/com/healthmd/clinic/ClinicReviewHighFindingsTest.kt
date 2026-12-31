@@ -56,7 +56,8 @@ class ClinicReviewHighFindingsTest {
             .dns(object : Dns { override fun lookup(hostname: String) = listOf(InetAddress.getLoopbackAddress()) }).build()
         try {
             val fixtures = ClinicTestFixtures(endpoint = "https://$host:${server.port}/upload")
-            val manager = fixtures.manager(backgroundScope)
+            val licensing = fixtures.API()
+            val manager = fixtures.manager(backgroundScope, licensing)
             fixtures.join(manager)
             assertTrue(manager.status.value.active)
             assertFalse(manager.status.value.sharingAuthorized)
@@ -80,10 +81,17 @@ class ClinicReviewHighFindingsTest {
 
             // The grant expires (offline, no refresh): a paying patient still sends nothing.
             fixtures.now += 2 * 86_400_000L
+            licensing.offline = true
             try { upload(); fail("Expired grant: nothing may be sent") }
             catch (error: APIExportClientException) { assertEquals(ExportFailureReason.PAYWALL_REQUIRED, error.failureReason) }
             assertFalse(entitlements.verifyExportAccess(ExportTarget.API_ENDPOINT, fixtures.endpoint))
             assertEquals(1, server.requestCount)
+
+            // Back online: the renewed grant is the same connection, so consent still stands.
+            licensing.offline = false
+            server.enqueue(MockResponse().setResponseCode(202))
+            upload()
+            assertEquals(2, server.requestCount)
         } finally {
             server.shutdown()
             transport.dispatcher.executorService.shutdown()

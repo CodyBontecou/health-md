@@ -82,7 +82,7 @@ The archive can include:
 - full workout graphs, routes, events, activities, statistics, associated samples, effort edges, and WorkoutKit plans;
 - ECG, audiogram, heartbeat, scored-assessment, State of Mind, medication, activity-summary, and characteristic records;
 - vision and attachment data;
-- historical or future-compatible clinical/FHIR, CDA, and verifiable variants. Default builds do not request or capture clinical data; the retained schema is not availability evidence.
+- clinical/FHIR, CDA, and verifiable clinical records, on iPhone and iPad only, after you turn on their metrics and approve Apple's separate prompt. They can contain names and record numbers.
 
 Public values without an `HKObject` UUID appear in `external_records`. They intentionally have no fabricated UUID, source revision, or device. Binary values use base64. Available attachments include SHA-256 checksums; unavailable bytes do not get a fake value. Source URLs are preserved but never fetched.
 
