@@ -70,10 +70,15 @@ class ExportOrchestrator(
             )) {
                 DurableScheduledFolderOperationStart.Failed ->
                     return folderFailure(dates, durableFolderOperationId)
-                is DurableScheduledFolderOperationStart.Resumed -> return start.result
+                is DurableScheduledFolderOperationStart.Resumed ->
+                    return start.result.withDataDictionary(dates, settings, durableFolderOperationId)
                 DurableScheduledFolderOperationStart.New -> Unit
             }
         }
+
+        // As on Apple, the dictionary is written once per run, with the first exported day.
+        var dataDictionaryPending = settings.outputPlan.dataDictionary
+        var dictionarySettings = settings
 
         suspend fun finalizeResult(result: ExportResult): ExportResult {
             if (durableFolderOperationId == null) return result
@@ -82,7 +87,7 @@ class ExportOrchestrator(
                 dates = dates,
                 failedDateDetails = result.failedDateDetails,
                 wasCancelled = result.wasCancelled,
-            )
+            ).withDataDictionary(dates, dictionarySettings, durableFolderOperationId)
         }
 
         var successCount = 0
@@ -129,6 +134,7 @@ class ExportOrchestrator(
         }
 
         val operationSettings = settings.withCaptureAuthority(captureContext)
+        dictionarySettings = operationSettings
 
         // Manual interactive runs select route-consent candidates across the complete date scope
         // before canonical chunk capture. The repository is a no-op for every noninteractive path.
@@ -256,7 +262,9 @@ class ExportOrchestrator(
 
                 val success = if (durableFolderOperationId == null) {
                     try {
-                        exportRepository.exportHealthData(filteredData, operationSettings)
+                        exportRepository.exportHealthData(filteredData, operationSettings) &&
+                            (!dataDictionaryPending || exportRepository.writeDataDictionary(operationSettings))
+                                .also { written -> if (written) dataDictionaryPending = false }
                     } catch (skipped: DailyNoteSkippedException) {
                         failedDateDetails.add(
                             FailedDateDetail(date, ExportFailureReason.DAILY_NOTE_SKIPPED, skipped.message),
@@ -287,6 +295,27 @@ class ExportOrchestrator(
                 totalCount = totalDays,
                 failedDateDetails = failedDateDetails,
             ),
+        )
+    }
+
+    /**
+     * A journaled run writes the dictionary after its days are committed. When that fails, the first
+     * exported day keeps its journal, so the retry only verifies that day and writes the dictionary.
+     */
+    private suspend fun ExportResult.withDataDictionary(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        operationId: String,
+    ): ExportResult {
+        if (wasCancelled || successCount == 0 || !settings.outputPlan.dataDictionary) return this
+        val failed = failedDateDetails.mapTo(mutableSetOf()) { it.date }
+        val date = dates.sorted().firstOrNull { it !in failed } ?: return this
+        if (exportRepository.writeDataDictionary(settings)) return this
+        return copy(
+            successCount = successCount - 1,
+            failedDateDetails = (failedDateDetails + FailedDateDetail(date, ExportFailureReason.FILE_WRITE_ERROR))
+                .sortedBy { it.date },
+            retryFolderOperationIds = retryFolderOperationIds + (date to operationId),
         )
     }
 

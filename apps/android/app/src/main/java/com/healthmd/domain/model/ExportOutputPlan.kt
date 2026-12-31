@@ -19,6 +19,8 @@ data class ExportOutputPlan(
     val individualEntries: Boolean,
     /** Metrics that also get a native-detail raw snapshot file. */
     val nativeDetailMetricIds: Set<String>,
+    /** One data dictionary file per run, for folder and Google Drive destinations only. */
+    val dataDictionary: Boolean = false,
 ) {
     /** A run needs at least one aggregate format, unless it writes daily notes only. */
     val hasOutput: Boolean
@@ -43,6 +45,8 @@ val ExportSettings.outputPlan: ExportOutputPlan
             individualEntries = !notesOnly && individualTracking.globalEnabled,
             nativeDetailMetricIds = if (notesOnly || exportMode != ExportMode.COMPATIBILITY) emptySet()
             else metricSelection.effectiveNativeDetailMetricIds,
+            dataDictionary = includeDataDictionary && !notesOnly && exportMode == ExportMode.COMPATIBILITY &&
+                exportFormats.isNotEmpty(),
         )
     }
 

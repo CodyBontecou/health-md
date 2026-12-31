@@ -305,6 +305,29 @@ class GoogleDrivePartialCaptureRecoveryTest {
         assertThat(api.commits["$first.json"]).isEqualTo(1)
     }
 
+    @Test fun `data dictionary is uploaded once and left alone while unchanged`() = runTest {
+        seed()
+        val name = "_healthmd_data_dictionary.json"
+        api.seed("file-dictionary", name, "old".encodeToByteArray())
+        managed.put(GoogleDriveManagedObject(
+            destinationId = destination.id, relativePathHash = relativePathHash(destination.id, name),
+            objectId = "file-dictionary", parentId = destination.folderId, expectedName = name, mimeType = "application/json",
+        ))
+        health.fetchBehavior = ::data
+        val withDictionary = settings.copy(includeDataDictionary = true, writeMode = WriteMode.OVERWRITE)
+
+        val one = orchestrator().exportDates(listOf(first, second), withDictionary, destination.id, operationId = "one")
+        assertThat(one.isFullSuccess).isTrue()
+        assertThat(api.commits[name]).isEqualTo(1)
+        assertThat(api.bytes(name).decodeToString())
+            .isEqualTo(com.healthmd.data.export.HealthDataDictionary.render(withDictionary))
+
+        val two = orchestrator().exportDates(listOf(first), withDictionary, destination.id, operationId = "two")
+        assertThat(two.isFullSuccess).isTrue()
+        assertThat(api.commits["$first.json"]).isEqualTo(2)
+        assertThat(api.commits[name]).isEqualTo(1)
+    }
+
     private suspend fun seed() {
         destinations.save(destination, "synthetic-account")
         listOf(first, second).forEach { date ->

@@ -347,6 +347,9 @@
     <string name="formats_group_by_category_sub">カテゴリの見出しの下に健康データをまとめます</string>
     <string name="formats_daily_notes_only">デイリーノートのみ</string>
     <string name="formats_daily_notes_only_sub">集計ファイル、ロールアップ、エントリ、サイドカーをスキップします（設定は保持されます）</string>
+    <string name="formats_packaging">パッケージング</string>
+    <string name="formats_data_dictionary">データ辞書を書き出す</string>
+    <string name="formats_data_dictionary_sub">%1$sを追加します</string>
     <string name="export_failure_daily_note_skipped_label">デイリーノートが見つからないか、追加する内容がありません</string>
     <string name="export_guidance_daily_note">デイリーノートの設定で、存在しないノートの作成をオンにするか、自分でノートを作成してから、もう一度エクスポートしてください。追加する内容がない日はスキップされます。</string>
     <string name="formats_need_one">書き出し形式を1つ以上選択してください。</string>

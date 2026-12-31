@@ -1,0 +1,99 @@
+version: 2
+requires:
+  platform: android
+# android-data-dictionary-export (issue #1120, Android parity with iPhone "Write data dictionary"):
+# a new install has the switch on in the Packaging group of an automation's Formats page, an export
+# writes _healthmd_data_dictionary.json beside the note, Daily notes only disables the switch and
+# keeps its value, and turning it off is saved.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic Health Connect data, unlocked, onboarded, writable
+# folder "QA Notes" inside the app's own files). See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# the emulator's Files app (com.google.android.documentsui).
+# Side effects: writes yesterday's synthetic note and the data dictionary into the e2e app's own
+# QA Notes folder. The Default automation's switch is turned on again at the end.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday with the defaults of a new install. Expect the dictionary beside the note
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Show roots }, timeout: 15000 }
+  - tap: { text: Show roots }
+  - await: { visible: { text: QA Notes }, timeout: 8000 }
+  - tap: { text: QA Notes }
+  - await: { idle: true }
+  # The roots drawer sometimes stays open over the folder list; Back closes it then.
+  - when: { visible: { text: Videos } }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await: { hidden: { text: Videos }, timeout: 8000 }
+  - await: { visible: { text: { matches: '^health$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^health$' } }
+  - await: { visible: { text: { matches: '^_healthmd_data_dictionary\.json$' } }, timeout: 8000 }
+  - assert: { visible: { text: { matches: '^\d{4}-\d{2}-\d{2}\.md$' } } }
+
+  - echo: Back in the app, open Formats. Turn the switch off, leave and reopen. Expect it saved off
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Write data dictionary } }
+  - assert: { visible: { text: Packaging } }
+  - assert: { checked: { text: Write data dictionary } }
+  - tap: { text: Write data dictionary }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Write data dictionary } }
+  - assert: { unchecked: { text: Write data dictionary } }
+
+  - echo: Turn it on again, then Daily notes only. Expect the switch disabled but still on
+  - tap: { text: Write data dictionary }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Daily notes only }, direction: up }
+  - tap: { text: Daily notes only }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Write data dictionary } }
+  - tap: { text: Write data dictionary }
+  - await: { idle: true }
+  - assert: { checked: { text: Write data dictionary } }
+
+  - echo: Restore the Default automation (Daily notes only off, dictionary on)
+  - scroll-to: { target: { text: Daily notes only }, direction: up }
+  - tap: { text: Daily notes only }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }

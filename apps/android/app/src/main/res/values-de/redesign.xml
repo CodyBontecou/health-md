@@ -363,6 +363,9 @@
     <string name="formats_group_by_category_sub">Ordnet Gesundheitsdaten unter Kategorieüberschriften an</string>
     <string name="formats_daily_notes_only">Nur Tagesnotizen</string>
     <string name="formats_daily_notes_only_sub">Überspringt Sammeldateien, Roll-ups, Einträge und Begleitdateien – Einstellungen bleiben erhalten</string>
+    <string name="formats_packaging">Paketierung</string>
+    <string name="formats_data_dictionary">Datenwörterbuch schreiben</string>
+    <string name="formats_data_dictionary_sub">Fügt %1$s hinzu</string>
     <string name="export_failure_daily_note_skipped_label">Tagesnotiz nicht gefunden oder nichts hinzuzufügen</string>
     <string name="export_guidance_daily_note">Aktiviere in den Einstellungen für Tagesnotizen das Erstellen fehlender Notizen oder erstelle die Notiz selbst und exportiere dann erneut. Tage ohne hinzuzufügende Daten werden übersprungen.</string>
     <string name="formats_need_one">Wähle mindestens ein Exportformat aus.</string>

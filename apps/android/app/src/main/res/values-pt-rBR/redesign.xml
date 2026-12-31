@@ -379,6 +379,9 @@
     <string name="formats_group_by_category_sub">Organiza dados de saúde sob cabeçalhos de categorias</string>
     <string name="formats_daily_notes_only">Somente notas diárias</string>
     <string name="formats_daily_notes_only_sub">Ignora arquivos agregados, resumos, entradas e arquivos auxiliares; os ajustes são mantidos</string>
+    <string name="formats_packaging">Empacotamento</string>
+    <string name="formats_data_dictionary">Gravar dicionário de dados</string>
+    <string name="formats_data_dictionary_sub">Adiciona %1$s</string>
     <string name="export_failure_daily_note_skipped_label">Nota diária não encontrada ou nada a adicionar</string>
     <string name="export_guidance_daily_note">Ative a criação de notas ausentes nas configurações da nota diária, ou crie a nota você mesmo, e exporte novamente. Dias sem nada a adicionar são ignorados.</string>
     <string name="formats_need_one">Selecione pelo menos um formato de exportação.</string>

@@ -412,6 +412,9 @@
 <string name="formats_group_by_category_sub">ينظّم البيانات الصحية تحت عناوين الفئات</string>
 <string name="formats_daily_notes_only">الملاحظات اليومية فقط</string>
 <string name="formats_daily_notes_only_sub">تخطَّ الملفات المجمّعة والملخصات والإدخالات والملفات الجانبية — تبقى الإعدادات محفوظة</string>
+<string name="formats_packaging">التحزيم</string>
+<string name="formats_data_dictionary">كتابة قاموس البيانات</string>
+<string name="formats_data_dictionary_sub">يضيف %1$s</string>
 <string name="export_failure_daily_note_skipped_label">الملاحظة اليومية غير موجودة أو لا يوجد ما يُضاف</string>
 <string name="export_guidance_daily_note">فعّل إنشاء الملاحظات غير الموجودة في إعدادات الملاحظة اليومية، أو أنشئ الملاحظة بنفسك، ثم صدّر مرة أخرى. يتم تخطي الأيام التي لا يوجد ما يُضاف إليها.</string>
 <string name="formats_need_one">اختر صيغة تصدير واحدة على الأقل.</string>
