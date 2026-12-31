@@ -42,6 +42,9 @@ steps:
   - await: { idle: true }
   - tool: keyboard
     args: { text: "h/p-" }
+  # Done closes the on-screen keyboard, which otherwise covers the page being scrolled.
+  - tool: keyboard
+    args: { key: enter }
   - await: { idle: true }
   - scroll-to: { target: { text: Writes to } }
   - await: { visible: { text: { matches: '^health/hp-\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 5000 }
