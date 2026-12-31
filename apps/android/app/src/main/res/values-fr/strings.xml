@@ -416,6 +416,12 @@
     <string name="date_format_display_eu_long">UE long (13 janvier 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Lisible (lun. 13 janv. 2026)</string>
+    <string name="date_format_display_custom">Modèle personnalisé</string>
+    <string name="custom_date_pattern_label">Modèle de date</string>
+    <string name="custom_date_pattern_clear">Effacer le modèle</string>
+    <string name="custom_date_pattern_preview">Aperçu de la propriété de date</string>
+    <string name="custom_date_pattern_insert">Insérer la variable %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Ce modèle de date est inutilisable : les exports écrivent donc la date au format ISO 8601 (2026-01-13). Utilisez des variables comme {day}-{month}-{year}, séparées par des lettres, des chiffres, des espaces ou - . / _ ,</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24 heures (14:30)</string>
@@ -997,6 +1003,8 @@
     <string name="folder_structure_template_label">Modèle de dossier personnalisé</string>
     <string name="format_folders_title">Dossiers par format</string>
     <string name="format_folders_description">Place chaque format dans son propre dossier (Markdown, Bases, JSON, CSV) avant les dossiers de date. Désactivé par défaut pour que les plugins et raccourcis existants continuent de fonctionner.</string>
+    <string name="filename_prefix_label">Préfixe du nom de fichier</string>
+    <string name="filename_prefix_description">Ajouté au début de chaque nom de fichier.</string>
     <string name="path_preview_label">Aperçu du chemin</string>
     <string name="frontmatter_customization_title">Champs du frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renommez les champs, ajoutez des valeurs YAML et choisissez ceux qui vont dans le frontmatter.</string>
@@ -1505,6 +1513,16 @@
     <string name="clinician_report_availability_note">Note sur la disponibilité des données</string>
     <string name="clinician_report_about">À propos de ce rapport</string>
     <string name="clinician_report_page_footer">Health.md • Page %1$d</string>
+    <string name="clinician_report_metric_lab_results">Résultats de laboratoire</string>
+    <string name="clinician_report_column_test">Analyse</string>
+    <string name="clinician_report_column_result">Résultat</string>
+    <string name="clinician_report_column_reference_range">Intervalle de référence</string>
+    <string name="clinician_report_column_lab_flag">Indicateur du laboratoire</string>
+    <string name="clinician_report_lab_value_omitted">Non affiché. Voir le compte rendu original du laboratoire.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (préliminaire)</string>
+    <string name="clinician_report_lab_note">Copié à partir des dossiers de laboratoire de ce téléphone. Les intervalles de référence et les indicateurs sont ceux du laboratoire. Health.md ne les vérifie pas et ne les interprète pas.</string>
+    <string name="clinician_report_warning_labs_unavailable">Les résultats de laboratoire ne sont pas inclus. Ce téléphone ne les prend pas en charge ou Health.md n’est pas autorisé à les lire.</string>
+    <string name="clinician_report_warning_labs_failure">Les résultats de laboratoire n’ont pas pu être lus ; ce rapport ne les inclut donc pas.</string>
     <string name="clinician_report_warning_read_failure">Certaines données de santé sélectionnées n’ont pas pu être lues. Les sections vides peuvent indiquer un accès indisponible ou l’absence d’enregistrements renvoyés.</string>
     <string name="clinician_report_warning_source_failure_date">Certaines sources de données de santé connectées n’ont pas pu être lues pour le %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Certaines données Apple Health sélectionnées n’ont pas pu être lues pour le %1$s. Les sections vides peuvent indiquer un accès indisponible ou l’absence d’enregistrements renvoyés.</string>

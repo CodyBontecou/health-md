@@ -642,7 +642,7 @@ fun ExportScreen(
             ExportTarget.DEVICE_FOLDER -> R.string.export_preview_device_destination
         }
     )
-    val previewFormatsPerDay = willWriteFileCount(uiState, 1)
+    val previewFormatsPerDay = filesPerDay(uiState)
     val previewExport: () -> Unit = {
         if (hitExportLimit) viewModel.dismissPreview()
         exportButtonClick()
@@ -660,7 +660,7 @@ fun ExportScreen(
                     ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
                 }
             ),
-            formatsPerDay = willWriteFileCount(uiState, 1),
+            formatsPerDay = previewFormatsPerDay,
             canExport = canExportAction,
             hitExportLimit = hitExportLimit,
             onExport = {
@@ -1742,10 +1742,15 @@ fun ExportScreen(
     }
 }
 
-/** Files one export writes: one per day and format, or one per day for raw snapshots and Daily notes only. */
+/** Files one export writes to its destination: a zip file is one, whatever it holds. */
 internal fun willWriteFileCount(state: ExportUiState, days: Int): Int =
-    if (state.settings.exportMode == ExportMode.RAW_SNAPSHOT || state.settings.outputPlan.dailyNotesOnly) days
-    else days * state.exportFormats.size.coerceAtLeast(1)
+    if (state.selectedTarget == ExportTarget.DEVICE_FOLDER && state.settings.outputPlan.archive) 1
+    else days * filesPerDay(state)
+
+/** One file per format, or one for raw snapshots and Daily notes only. */
+private fun filesPerDay(state: ExportUiState): Int =
+    if (state.settings.exportMode == ExportMode.RAW_SNAPSHOT || state.settings.outputPlan.dailyNotesOnly) 1
+    else state.exportFormats.size.coerceAtLeast(1)
 
 /** The destination line: the folder path, `POST host/path`, or the gateway host. */
 @Composable
@@ -2299,6 +2304,8 @@ internal fun ExportFailureReason.localizedFailureLabel(): String =
         ExportFailureReason.RAW_PARTIAL -> stringResource(R.string.raw_snapshot_partial_label)
         ExportFailureReason.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_cancelled_label)
         ExportFailureReason.DAILY_NOTE_SKIPPED -> stringResource(R.string.export_failure_daily_note_skipped_label)
+        ExportFailureReason.LAB_RESULTS_NOT_SENT -> stringResource(R.string.clinic_connection_labs_not_sent)
+        ExportFailureReason.LAB_RESULTS_NONE -> stringResource(R.string.clinic_connection_labs_none)
         ExportFailureReason.UNKNOWN -> stringResource(R.string.export_failure_unknown_label)
     }
 
@@ -2321,6 +2328,7 @@ fun ExportFailureDiagnosticGroup.guidanceText(): String =
         ExportDiagnosticGuidance.RAW_PROVIDER -> stringResource(R.string.raw_snapshot_guidance_provider)
         ExportDiagnosticGuidance.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_guidance_cancelled)
         ExportDiagnosticGuidance.DAILY_NOTE -> stringResource(R.string.export_guidance_daily_note)
+        ExportDiagnosticGuidance.LAB_RESULTS -> stringResource(R.string.clinic_connection_labs_guidance)
         ExportDiagnosticGuidance.UNKNOWN -> stringResource(R.string.export_guidance_unknown)
     }
 
@@ -2622,6 +2630,7 @@ private fun ExportPreviewFileList(
             requestedDayCount = preview.requestedDateCount,
             formatsPerDay = formatsPerDay,
             destinationLabel = destinationLabel,
+            archiveName = preview.archiveRelativePath?.substringAfterLast('/'),
             isRangeArtifact = preview.isRangeArtifact,
             artifactCount = preview.totalFileCount,
             totals = if (preview.isRangeArtifact) {
@@ -2750,6 +2759,7 @@ private fun PreviewSummaryCard(
     requestedDayCount: Int,
     formatsPerDay: Int,
     destinationLabel: String?,
+    archiveName: String?,
     isRangeArtifact: Boolean,
     artifactCount: Int,
     totals: String,
@@ -2777,6 +2787,7 @@ private fun PreviewSummaryCard(
             destinationLabel ?: stringResource(R.string.export_preview_selected_folder),
             mono = true,
         )
+        archiveName?.let { PreviewSummaryRow(stringResource(R.string.export_preview_zip_file), it, mono = true) }
         Text(
             totals,
             style = GeistType.copy14,

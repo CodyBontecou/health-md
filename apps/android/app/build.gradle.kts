@@ -108,8 +108,8 @@ android {
         applicationId = "com.healthmd.android"
         minSdk = 28
         targetSdk = 36
-        versionCode = 56
-        versionName = "3.5.10"
+        versionCode = 58
+        versionName = "3.5.11"
         // Play release dispatch override; see playReleaseCode above.
         playReleaseCode?.let { versionCode = it }
         playReleaseName?.let { versionName = it }
@@ -389,6 +389,12 @@ tasks.withType<Test>().configureEach {
     hostCoreLibrary.orNull?.takeIf { it.isNotBlank() }?.let {
         inputs.file(it).withPropertyName("healthmdHostCoreLibraryBytes")
     }
+}
+
+// Hilt 2.61, the newest release, brings a kotlin-metadata-jvm that can't read Kotlin 2.5 classes.
+// Its processor gets the one matching our Kotlin; drop this once Hilt ships a compatible version.
+configurations.matching { it.name.startsWith("hiltAnnotationProcessor") }.configureEach {
+    resolutionStrategy.force(libs.kotlin.metadata.jvm)
 }
 
 dependencies {

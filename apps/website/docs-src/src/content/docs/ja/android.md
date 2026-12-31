@@ -104,10 +104,18 @@ adb shell am broadcast \
 
 adb shell am broadcast \
   -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
+  -a com.healthmd.android.action.EXPORT_LAST_DAYS \
+  --ei com.healthmd.android.extra.DAYS 1 \
+  --ez com.healthmd.android.extra.INCLUDE_TODAY true
+
+adb shell am broadcast \
+  -n com.healthmd.android/com.healthmd.automation.AutomationReceiver \
   -a com.healthmd.android.action.EXPORT_RANGE \
   --es com.healthmd.android.extra.START_DATE 2026-03-01 \
   --es com.healthmd.android.extra.END_DATE 2026-03-07
 ```
+
+今日のみ: `INCLUDE_TODAY`（既定は `false`）を指定すると、同じ日数の期間が今日で終わります。
 
 オートメーションは、凍結された宛先、形式、メトリック、アカウンティング、履歴を含むアクティブなプロファイルをデフォルトで使用します。提供された`PROFILE`エクストラでは、安定したプロファイル ID または名前を選択できます。不明な参照は、現在の設定を使用せずにフェールクローズされます。スケジュールされた実行もプロファイルにバインドされたままになります。 [プロファイルのエクスポート](/ja/docs/export-profiles/)を参照してください。
 

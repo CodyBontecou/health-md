@@ -1,0 +1,46 @@
+# ios-clinic-daily-reinstall: someone connected to a clinic deletes Health.md and installs it again.
+# The connection is still in the Keychain but setup starts over. Opening an invitation says to leave
+# the first clinic, and "Clinic access" there must reach it (it used to be a dead end behind setup).
+# packages/contracts/clinic-sponsorship/v1/daily-connection.md. Fictional clinic only.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. The launch forces
+# English, UI-test mode, onboarding not completed, purchase locked and `-UITEST_CLINIC joined`
+# (synthetic licensing, no network), which is the state after a reinstall.
+# Side effects: none persistent (the focused flag is reset at the next UI-test launch). Nothing is sent.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Connected, but setup starts over. Expect the welcome, not the clinic
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'true', -UITEST_HAS_COMPLETED_ONBOARDING, 'false', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_CLINIC, 'joined']
+  - await: { visible: { text: Get started }, timeout: 20000 }
+  # The synthetic connection takes about 1.5 s to seed, and nothing on the welcome shows it.
+  - wait: 5000
+
+  - echo: Open an invitation. Expect to be told to leave the first clinic, with a way to get there
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-ok-private-0000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.alreadyConnected, text: Leave Example Clinic first }, timeout: 10000 }
+  - assert: { visible: { id: clinic.join.done } }
+  - tap: { id: clinic.join.openAccess }
+
+  - echo: Expect Clinic access for the first clinic, and nothing lost
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }
+  - await: { visible: { id: clinic.whatIsSent }, timeout: 10000 }
+
+  - echo: Disconnect. Expect the clinic gone
+  - scroll-to: { target: { id: clinic-disconnect } }
+  - tap: { id: clinic-disconnect }
+  - await: { visible: { id: clinic.disconnect.confirm }, timeout: 5000 }
+  - tap: { id: clinic.disconnect.confirm }
+  - await: { visible: { id: clinic.access.disconnected, text: Disconnected from Example Clinic }, timeout: 10000 }
+
+  - echo: Open the invitation again. Expect the review this time
+  - tool: open-url
+    args: { url: "healthmd://clinic/join?code=uitest-ok-private-0000000000000000000", bundleId: com.codybontecou.obsidianhealth }
+  - await: { visible: { id: clinic.join.review }, timeout: 10000 }
+  - tap: { id: clinic.join.notNow }
+  - await: { hidden: { id: clinic.join }, timeout: 8000 }

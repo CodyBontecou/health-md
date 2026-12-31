@@ -299,6 +299,9 @@
     <string name="automation_overlap_body">Dit profiel schrijft dezelfde bestanden als %1$s. De latere uitvoering overschrijft de eerdere. Geef elk profiel een eigen map of bestandsnaamsjabloon om ze gescheiden te houden.</string>
     <string name="automation_use_in_automation_apps">Gebruiken in automatiseringsapps</string>
     <string name="automation_use_in_automation_apps_sub">Tasker of adb: geef deze profiel-ID mee als PROFILE-extra</string>
+    <string name="automation_runs_overlap">Als uitvoeringen overlappen</string>
+    <string name="automation_runs_overlap_queue">In wachtrij</string>
+    <string name="automation_runs_overlap_skip">Overslaan</string>
     <string name="automation_delete">Automatisering verwijderen</string>
     <string name="automation_delete_keep_one">Houd minstens één automatisering over.</string>
     <string name="automation_delete_keeps_files">Al geschreven bestanden blijven behouden bij het verwijderen.</string>
@@ -318,6 +321,8 @@
     <string name="schedule_preferred_time">Voorkeurstijd</string>
     <string name="schedule_look_back">Terugblik</string>
     <string name="schedule_look_back_sub">Exporteert recente dagen opnieuw om late gegevens mee te nemen</string>
+    <string name="schedule_include_today">Vandaag opnemen</string>
+    <string name="schedule_include_today_sub">Elke periode op vandaag laten eindigen in plaats van gisteren</string>
     <string name="schedule_decrease">%1$s verlagen</string>
     <string name="schedule_increase">%1$s verhogen</string>
     <string name="schedule_today">Vandaag</string>
@@ -358,6 +363,12 @@
     <string name="formats_group_by_category_sub">Ordent gezondheidsgegevens onder categoriekoppen</string>
     <string name="formats_daily_notes_only">Alleen dagelijkse notities</string>
     <string name="formats_daily_notes_only_sub">Slaat verzamelbestanden, samenvattingen, items en sidecars over; instellingen blijven bewaard</string>
+    <string name="formats_packaging">Verpakking</string>
+    <string name="formats_zip">Exportbestanden zippen</string>
+    <string name="formats_zip_sub">Eén archief in plaats van losse bestanden</string>
+    <string name="export_preview_zip_file">ZIP-bestand</string>
+    <string name="formats_data_dictionary">Gegevenswoordenboek schrijven</string>
+    <string name="formats_data_dictionary_sub">Voegt %1$s toe</string>
     <string name="export_failure_daily_note_skipped_label">Dagelijkse notitie niet gevonden of niets toe te voegen</string>
     <string name="export_guidance_daily_note">Schakel het aanmaken van ontbrekende notities in bij de instellingen voor de dagelijkse notitie, of maak de notitie zelf aan, en exporteer opnieuw. Dagen zonder iets om toe te voegen worden overgeslagen.</string>
     <string name="formats_need_one">Selecteer minstens één exportindeling.</string>

@@ -30,11 +30,11 @@ class IndividualEntryExporter {
             // named after the note's unique filename (matches Apple). Previews omit it.
             if (includeRouteFiles && entry.route.isNotEmpty()) {
                 val sidecarName = path.substringAfterLast('/').removeSuffix(".md") + ROUTE_SIDECAR_SUFFIX
-                entries.add(path to entry.copy(routeFile = sidecarName).render(customization))
+                entries.add(path to entry.copy(routeFile = sidecarName).render(customization, settings))
                 entries.add(path.substringBeforeLast('/', "").let { if (it.isEmpty()) sidecarName else "$it/$sidecarName" } to
                     routeSidecarJson(entry.route))
             } else {
-                entries.add(path to entry.render(customization))
+                entries.add(path to entry.render(customization, settings))
             }
         }
 
@@ -556,11 +556,11 @@ class IndividualEntryExporter {
         val route: List<WorkoutRoutePointData> = emptyList(),
         val routeFile: String? = null,
     ) {
-        fun render(customization: FormatCustomization): String = buildString {
+        fun render(customization: FormatCustomization, settings: IndividualTrackingSettings): String = buildString {
             append("---\n")
-            append("date: ${customization.dateFormat.format(timestamp.toLocalDate())}\n")
+            append("date: ${customization.formatDate(timestamp.toLocalDate())}\n")
             append("time: ${customization.timeFormat.format(timestamp)}\n")
-            append("type: ${category.folderName()}\n")
+            append("type: ${settings.categoryName(category)}\n")
             append("metric: $metricId\n")
             append("metric_name: ${EntryValue.Text(metricName).renderYaml()}\n")
             append("value: ${value.renderYaml()}\n")

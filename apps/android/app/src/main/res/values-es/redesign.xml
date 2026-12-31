@@ -312,6 +312,9 @@
     <string name="automation_overlap_body">Este perfil escribe los mismos archivos que %1$s. La última ejecución sobrescribe la anterior. Usa una carpeta o plantilla de nombre de archivo distinta para cada perfil para mantenerlos separados.</string>
     <string name="automation_use_in_automation_apps">Usar en apps de automatización</string>
     <string name="automation_use_in_automation_apps_sub">Tasker o adb: pasa este ID de perfil como extra PROFILE</string>
+    <string name="automation_runs_overlap">Si coinciden ejecuciones</string>
+    <string name="automation_runs_overlap_queue">Poner en cola</string>
+    <string name="automation_runs_overlap_skip">Omitir</string>
     <string name="automation_delete">Eliminar automatización</string>
     <string name="automation_delete_keep_one">Conserva al menos una automatización.</string>
     <string name="automation_delete_keeps_files">Los archivos ya escritos se conservan al eliminarla.</string>
@@ -331,6 +334,8 @@
     <string name="schedule_preferred_time">Hora preferida</string>
     <string name="schedule_look_back">Período retrospectivo</string>
     <string name="schedule_look_back_sub">Vuelve a exportar los días recientes para incluir datos que llegan tarde</string>
+    <string name="schedule_include_today">Incluir hoy</string>
+    <string name="schedule_include_today_sub">Cada intervalo termina hoy en lugar de ayer</string>
     <string name="schedule_decrease">Reducir %1$s</string>
     <string name="schedule_increase">Aumentar %1$s</string>
     <string name="schedule_today">Hoy</string>
@@ -374,6 +379,12 @@
     <string name="formats_group_by_category_sub">Organiza los datos de salud bajo encabezados de categoría</string>
     <string name="formats_daily_notes_only">Solo notas diarias</string>
     <string name="formats_daily_notes_only_sub">Omite archivos agregados, resúmenes, entradas y archivos auxiliares; los ajustes se conservan</string>
+    <string name="formats_packaging">Empaquetado</string>
+    <string name="formats_zip">Comprimir archivos de exportación</string>
+    <string name="formats_zip_sub">Un archivo comprimido en lugar de archivos sueltos</string>
+    <string name="export_preview_zip_file">Archivo ZIP</string>
+    <string name="formats_data_dictionary">Escribir diccionario de datos</string>
+    <string name="formats_data_dictionary_sub">Añade %1$s</string>
     <string name="export_failure_daily_note_skipped_label">Nota diaria no encontrada o nada que añadir</string>
     <string name="export_guidance_daily_note">Activa la creación de notas inexistentes en los ajustes de la nota diaria, o crea la nota tú mismo, y vuelve a exportar. Los días sin nada que añadir se omiten.</string>
     <string name="formats_need_one">Selecciona al menos un formato de exportación.</string>

@@ -1,0 +1,679 @@
+{
+  "description": "Lab records a phone reads and what it sends a clinic. Fictional values only. Written by lab-results.mjs.",
+  "message_type": "clinic-lab-results.v1",
+  "window_days": 90,
+  "max_results": 2000,
+  "context": {
+    "today": "2026-12-30",
+    "timeZone": "America/New_York"
+  },
+  "cases": [
+    {
+      "name": "quantity with range and flag, no identity",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "a1",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "13457-7",
+                  "display": "LDL Cholesterol"
+                }
+              ]
+            },
+            "subject": {
+              "reference": "Patient/123",
+              "display": "Alex Example"
+            },
+            "performer": [
+              {
+                "display": "Dr. Sam Sample"
+              }
+            ],
+            "identifier": [
+              {
+                "system": "urn:mrn",
+                "value": "MRN-0001"
+              }
+            ],
+            "note": [
+              {
+                "text": "Discussed with Alex Example"
+              }
+            ],
+            "valueQuantity": {
+              "value": 131,
+              "unit": "mg/dL"
+            },
+            "referenceRange": [
+              {
+                "low": {
+                  "value": 0
+                },
+                "high": {
+                  "value": 99
+                },
+                "text": "Per Dr. Sample"
+              }
+            ],
+            "interpretation": [
+              {
+                "coding": [
+                  {
+                    "code": "H"
+                  }
+                ],
+                "text": "High, call Alex"
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [
+          {
+            "id": "XPCv7lto7pUPE8vmPS8SOt",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "LDL Cholesterol",
+            "loinc": "13457-7",
+            "value": 131,
+            "unit": "mg/dL",
+            "reference_range": {
+              "low": 0,
+              "high": 99
+            },
+            "flag": "H"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "DSTU2 single interpretation and comparator",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "a2",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://loinc.org",
+                  "code": "30522-7",
+                  "display": "hs-CRP"
+                }
+              ]
+            },
+            "valueQuantity": {
+              "value": 0.3,
+              "comparator": "<",
+              "code": "mg/L"
+            },
+            "interpretation": {
+              "coding": [
+                {
+                  "code": "N"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [
+          {
+            "id": "t8bGN0JQTvjV4xaZ6lpPwk",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "hs-CRP",
+            "loinc": "30522-7",
+            "value": 0.3,
+            "comparator": "<",
+            "unit": "mg/L",
+            "flag": "N"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "free text is reduced to a number or a known word",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "b1",
+            "code": {
+              "text": "Hepatitis C antibody"
+            },
+            "valueString": " Non-Reactive "
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "b2",
+            "code": {
+              "text": "Ferritin"
+            },
+            "valueString": ">= 12.5"
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "b3",
+            "code": {
+              "text": "Culture"
+            },
+            "valueString": "Reported to Dr. Sample by phone"
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "b4",
+            "code": {
+              "text": "Blood type"
+            },
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "system": "http://snomed.info/sct",
+                  "code": "278147001",
+                  "display": "O positive"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "b5",
+            "code": {
+              "text": "Comment"
+            },
+            "valueCodeableConcept": {
+              "coding": [
+                {
+                  "display": "Ask Dr. Sample"
+                }
+              ],
+              "text": "Ask Dr. Sample"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [
+          {
+            "id": "2Uh0LZUBUoIa9OBMEJOylp",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Comment",
+            "value_omitted": true
+          },
+          {
+            "id": "FJK5RtMDG4TKnaF6L44MPd",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Ferritin",
+            "value": 12.5,
+            "comparator": ">="
+          },
+          {
+            "id": "S2gORqQwK5CEEZ37i5D6b8",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Culture",
+            "value_omitted": true
+          },
+          {
+            "id": "b2nV2LoB3poLJp-RzDiPGf",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Hepatitis C antibody",
+            "text": "non-reactive"
+          },
+          {
+            "id": "lP94o8Spt_cNy-oxJPKewp",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Blood type",
+            "text": "O positive"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "components become their own results",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "c1",
+            "code": {
+              "text": "Panel"
+            },
+            "component": [
+              {
+                "code": {
+                  "coding": [
+                    {
+                      "system": "http://loinc.org",
+                      "code": "2951-2",
+                      "display": "Sodium"
+                    }
+                  ]
+                },
+                "valueQuantity": {
+                  "value": 140,
+                  "unit": "mmol/L"
+                }
+              },
+              {
+                "code": {
+                  "coding": [
+                    {
+                      "system": "http://loinc.org",
+                      "code": "2823-3",
+                      "display": "Potassium"
+                    }
+                  ]
+                },
+                "valueQuantity": {
+                  "value": 4.1,
+                  "unit": "mmol/L"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [
+          {
+            "id": "1LCiFCA1-dFl2p5IO4ApEv",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Sodium",
+            "loinc": "2951-2",
+            "value": 140,
+            "unit": "mmol/L"
+          },
+          {
+            "id": "5SYhY2Fq2KsVF1gZGxKLSI",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Potassium",
+            "loinc": "2823-3",
+            "value": 4.1,
+            "unit": "mmol/L"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "withdrawn results carry no values; other statuses are skipped",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "entered-in-error",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "d1",
+            "code": {
+              "text": "Glucose"
+            },
+            "valueQuantity": {
+              "value": 90,
+              "unit": "mg/dL"
+            }
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "registered",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "d2",
+            "code": {
+              "text": "Glucose"
+            },
+            "valueQuantity": {
+              "value": 90,
+              "unit": "mg/dL"
+            }
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "corrected",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "d3",
+            "code": {
+              "text": "Glucose"
+            },
+            "valueQuantity": {
+              "value": 91,
+              "unit": "mg/dL"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [
+          {
+            "id": "Uzx2ap3-8S3uj6BLi0ElX8",
+            "status": "corrected",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "Glucose",
+            "value": 91,
+            "unit": "mg/dL"
+          },
+          {
+            "id": "X6LkD-oNn73tutzyqqMbEl",
+            "status": "entered-in-error",
+            "collected": "2026-12-20T08:30:00-05:00"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "the window uses the patient’s day; date-only and period dates work",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-10-02",
+            "id": "e1",
+            "code": {
+              "text": "Oldest day"
+            },
+            "valueInteger": 1
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-10-01",
+            "id": "e2",
+            "code": {
+              "text": "Too old"
+            },
+            "valueInteger": 1
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-31T03:00:00Z",
+            "id": "e3",
+            "code": {
+              "text": "Still today"
+            },
+            "valueInteger": 1
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-31T06:00:00Z",
+            "id": "e4",
+            "code": {
+              "text": "Tomorrow"
+            },
+            "valueInteger": 1
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "id": "e5",
+            "effectivePeriod": {
+              "start": "2026-12-01T10:00:00Z"
+            },
+            "code": {
+              "text": "Period"
+            },
+            "valueInteger": 1
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "id": "e6",
+            "code": {
+              "text": "No date"
+            },
+            "valueInteger": 1
+          }
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [
+          {
+            "id": "quGaH6aPQ3TTJR4BW9a6D9",
+            "status": "final",
+            "collected": "2026-12-31T03:00:00Z",
+            "name": "Still today",
+            "value": 1
+          },
+          {
+            "id": "QtPRxuGW4M4DaKKa-_mDP9",
+            "status": "final",
+            "collected": "2026-12-01T10:00:00Z",
+            "name": "Period",
+            "value": 1
+          },
+          {
+            "id": "MHrRE2psDPnTZrV-A_1sQe",
+            "status": "final",
+            "collected": "2026-10-02",
+            "name": "Oldest day",
+            "value": 1
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "the same record twice is one result; another source is another",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "f1",
+            "code": {
+              "text": "TSH"
+            },
+            "valueQuantity": {
+              "value": 2,
+              "unit": "mIU/L"
+            }
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "f1",
+            "code": {
+              "text": "TSH"
+            },
+            "valueQuantity": {
+              "value": 2,
+              "unit": "mIU/L"
+            }
+          }
+        },
+        {
+          "source": "",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "f1",
+            "code": {
+              "text": "TSH"
+            },
+            "valueQuantity": {
+              "value": 2,
+              "unit": "mIU/L"
+            }
+          }
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [
+          {
+            "id": "5CZhxOpNyFCYfkQOC6XKAM",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "TSH",
+            "value": 2,
+            "unit": "mIU/L"
+          },
+          {
+            "id": "cnDNnKACva_CM4F1oyqS3o",
+            "status": "final",
+            "collected": "2026-12-20T08:30:00-05:00",
+            "name": "TSH",
+            "value": 2,
+            "unit": "mIU/L"
+          }
+        ],
+        "truncated": false
+      }
+    },
+    {
+      "name": "other resources and unusable records are skipped",
+      "records": [
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "DiagnosticReport",
+            "id": "g1",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20"
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "g2",
+            "valueInteger": 1
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": {
+            "resourceType": "Observation",
+            "status": "final",
+            "effectiveDateTime": "2026-12-20T08:30:00-05:00",
+            "id": "g3",
+            "code": {
+              "text": "No value"
+            }
+          }
+        },
+        {
+          "source": "https://fhir.example.test/r4",
+          "resource": null
+        }
+      ],
+      "expected": {
+        "window": {
+          "start": "2026-10-02",
+          "end": "2026-12-30"
+        },
+        "results": [],
+        "truncated": false
+      }
+    }
+  ]
+}

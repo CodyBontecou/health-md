@@ -412,6 +412,7 @@ class SharedSetupV2ProfileTransaction private constructor(
             profile.bundleId to generatedIds[index]
         }.toMap(LinkedHashMap())
 
+        val iphoneCategoryNames = usesIphoneCategoryNames(existing.profiles)
         val importedProfiles = mutableListOf<ExportProfile>()
         selected.forEachIndexed { index, profilePlan ->
             val id = generatedIds[index]
@@ -423,7 +424,7 @@ class SharedSetupV2ProfileTransaction private constructor(
             } else {
                 profilePlan.name
             }
-            importedProfiles += materializeProfile(profilePlan, id, name, now, zone)
+            importedProfiles += materializeProfile(profilePlan, id, name, now, zone, iphoneCategoryNames)
         }
 
         val importedSchedules = selected.mapIndexedNotNull { index, profile ->
@@ -623,12 +624,24 @@ class SharedSetupV2ProfileTransaction private constructor(
         }
     }
 
+    /**
+     * An import follows the entry folders this install already writes, so it never starts a second
+     * folder for a category. Only new installs have the flag on; one profile with it is enough,
+     * because the managed clinic profile is built without it.
+     */
+    private fun usesIphoneCategoryNames(existing: List<ExportProfile>): Boolean =
+        existing.isEmpty() || existing.any { profile ->
+            AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)
+                ?.individualTracking?.iphoneCategoryNames == true
+        }
+
     private fun materializeProfile(
         plan: SharedSetupV2ProfileImportPlan,
         profileId: String,
         name: String,
         now: Long,
         zone: ZoneId,
+        iphoneCategoryNames: Boolean,
     ): ExportProfile {
         val source = plan.source
         val baseline = ExportSettings()
@@ -701,9 +714,15 @@ class SharedSetupV2ProfileTransaction private constructor(
             includeMetadata = source.export.includeMetadata,
             groupByCategory = source.export.groupByCategory,
             filenameFormat = source.export.filenameTemplate,
+            // Shared Setup v2 has no prefix field; like Apple, an imported profile starts without one.
+            filenamePrefix = "",
             folderStructure = source.export.folderTemplate,
             organizeFormatsIntoFolders = source.platformExtensions.apple?.export?.organizeFormatsIntoFolders
                 ?: baseline.organizeFormatsIntoFolders,
+            includeDataDictionary = source.platformExtensions.apple?.export?.includeDataDictionary
+                ?: baseline.includeDataDictionary,
+            archiveExportFiles = source.platformExtensions.apple?.export?.archiveFiles
+                ?: baseline.archiveExportFiles,
             writeMode = WriteMode.valueOf(source.export.writeMode.uppercase()),
             formatCustomization = FormatCustomization(
                 dateFormat = DateFormatPreference.valueOf(presentation.dateFormat.uppercase()),
@@ -752,6 +771,7 @@ class SharedSetupV2ProfileTransaction private constructor(
                 organizeByCategory = source.individualEntries.organizeByCategory,
                 filenameTemplate = source.individualEntries.filenameTemplate,
                 iphoneNaming = true,
+                iphoneCategoryNames = iphoneCategoryNames,
             ),
             includeGranularData = source.export.compatibilityDetail == "selected_time_series",
             // Destination intent is carried by ExportProfile + sidecar. The snapshot remains an

@@ -8,6 +8,20 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.9]
+
+### Added
+- On iPhone, the clinician report can now list your lab results from Apple Health: date, test, result, reference range and the lab's own flag. Turn on Lab results when you make the report.
+
+## [4.1.8] - 2026-12-30
+
+### Added
+- On iPhone, tap Open in Obsidian after exporting to a folder on your device to go straight to your notes.
+
+### Changed
+- On Android, you can now pick, add or edit saved API endpoints right on an automation's Output page instead of typing a URL.
+- New Android installs now use the same body measurement and reproductive health folder names as iPhone, while existing installs keep their current folders.
+
 ## [4.1.7] - 2026-12-29
 
 ### Added

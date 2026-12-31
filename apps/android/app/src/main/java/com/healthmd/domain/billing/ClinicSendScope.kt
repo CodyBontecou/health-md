@@ -15,6 +15,7 @@ import com.healthmd.rawexport.ExportMode
  * the run restored, so no editor, inherited setting or stale snapshot can widen it:
  *
  * - the metric selection is intersected with the types the patient chose (never widened);
+ * - medical records are never in it: lab results go as their own message without identity;
  * - only Health Connect is read: connected apps (WHOOP and other external providers) are excluded;
  * - the patient's own advanced settings (metadata, individual tracking, granular detail, detail
  *   overrides, daily-note injection, native fields, format customizations) are not inherited;

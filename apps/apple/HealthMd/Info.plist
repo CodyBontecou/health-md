@@ -101,6 +101,10 @@
 	<string>$(GOOGLE_DRIVE_REDIRECT_URI)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>obsidian</string>
+	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSBonjourServices</key>
@@ -113,7 +117,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Health.md uses the camera only to scan a Direct CLI pairing QR code you choose.</string>
 	<key>NSHealthClinicalHealthRecordsShareUsageDescription</key>
-	<string>Health.md reads only the clinical records you choose so it can save them to your own notes and export files on this device.</string>
+	<string>Health.md reads only the clinical records you choose, to save them to your own files, show them in reports you make, and send them only where you choose.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Health.md reads only the health data you select to create exports or answer requests from commands you explicitly pair.</string>
 	<key>NSHealthUpdateUsageDescription</key>

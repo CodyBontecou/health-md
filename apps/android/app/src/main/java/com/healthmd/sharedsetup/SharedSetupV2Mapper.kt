@@ -328,8 +328,13 @@ class SharedSetupV2Mapper(
             },
             schedule = schedule?.toSharedSetupV2Schedule(),
             platformExtensions = SharedSetupV2PlatformExtensions(
-                // Android's Daily notes only maps to the Apple extension's `daily_notes.only`.
+                // Android's Daily notes only maps to the Apple extension's `daily_notes.only`, and its
+                // data dictionary and zip file to `export.include_data_dictionary` and `export.archive_files`.
                 apple = preservedAppleExtension?.copy(
+                    export = preservedAppleExtension.export.copy(
+                        includeDataDictionary = snapshot.includeDataDictionary == true,
+                        archiveFiles = snapshot.archiveExportFiles == true,
+                    ),
                     dailyNotes = SharedSetupV2AppleDailyNotes(only = snapshot.dailyNoteInjection.dailyNotesOnly),
                 ),
                 android = SharedSetupV2AndroidExtension(
@@ -426,7 +431,11 @@ class SharedSetupV2Mapper(
             weekday = weekdayIso,
             lookbackDays = lookbackDays,
             dateWindow = when (dateWindow) {
-                ScheduledProfileDateWindow.PAST_COMPLETE_DAYS -> "past_complete_days"
+                // Include Today is a local preference: the frozen v2 format has no value for it,
+                // so setups never carry it and imports default to off, as on iOS.
+                ScheduledProfileDateWindow.PAST_COMPLETE_DAYS,
+                ScheduledProfileDateWindow.PAST_COMPLETE_DAYS_THROUGH_TODAY,
+                -> "past_complete_days"
             },
         )
 
@@ -509,10 +518,13 @@ class SharedSetupV2Mapper(
     }
 
     private fun dateWire(value: DateFormatPreference): String {
-        // The frozen v2 contract has no `eu_dash` preset; substituting another
-        // format would silently change the receiver's notes.
+        // The frozen v2 contract has no `eu_dash` preset and no custom pattern; substituting
+        // another format would silently change the receiver's notes.
         require(value != DateFormatPreference.EU_DASH) {
             "Shared Setup v2 cannot represent the EU Dash date format. Choose another date format before sharing this profile."
+        }
+        require(value != DateFormatPreference.CUSTOM) {
+            "Shared Setup v2 cannot represent a custom date pattern. Choose another date format before sharing this profile."
         }
         return value.name.lowercase()
     }

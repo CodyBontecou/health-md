@@ -749,7 +749,7 @@ class ExportWorker @AssistedInject constructor(
                 )
                 dates.map { failure.copy(date = it) }
             } else {
-                result.failedDateDetails
+                result.retryDetails(dates)
             }
             persistPendingRetryDates(
                 dates,
@@ -1016,12 +1016,12 @@ class ExportWorker @AssistedInject constructor(
         failureReason = failureReason,
         failedDateDetails = result.failedDateDetails,
         target = settings.scheduledExportTarget,
-        targetLabel = targetLabel(settings, dates.last()),
+        targetLabel = result.archiveRelativePath ?: targetLabel(settings, dates.last()),
         fileCount = when (settings.scheduledExportTarget) {
             ExportTarget.DEVICE_FOLDER -> when {
                 settings.exportMode == ExportMode.RAW_SNAPSHOT -> result.artifactCount
                 result.usesDurableFolderJournal -> result.artifactCount
-                else -> result.successCount * settings.outputPlan.estimatedFilesPerDay
+                else -> result.folderFileCount(settings)
             }
             ExportTarget.GOOGLE_DRIVE -> result.artifactCount
             ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0

@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">此圖表需要 Health.md 彙總摘要。</string>
     <string name="obsidian_preview_multi_day_only">此圖表會比較多天的資料,但這則筆記只有一天。</string>
     <string name="obsidian_preview_needs_samples">此圖表需要樣本資料列,但這則筆記未包含。</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>

@@ -147,7 +147,7 @@ final class ClinicianReportGeneratorTests: XCTestCase {
     }
 
     func testLocaleIsPinnedAcrossModelVocabularyAndPlaceholderFormatting() {
-        XCTAssertEqual(ClinicianReportCopy.Key.allCases.count, 207)
+        XCTAssertEqual(ClinicianReportCopy.Key.allCases.count, 216)
         let range = ReportDateRange(startDate: date(2026, 3, 1), endDate: date(2026, 3, 3))
         let input = ClinicianReportInput(
             configuration: ReportConfiguration(dateRange: range, selectedMetrics: [.steps]),
@@ -235,6 +235,50 @@ final class ClinicianReportGeneratorTests: XCTestCase {
         let workouts = try! XCTUnwrap(report.sections.first { $0.metric == .workouts })
         XCTAssertTrue(workouts.facts.contains { $0.value.contains("Laufen") })
         XCTAssertEqual(workouts.table?.rows.first?[2], "Laufen")
+    }
+
+    func testLabResultsAreListedAsTheLabWroteThemAlsoInSummaryMode() throws {
+        let range = ReportDateRange(startDate: date(2026, 3, 1), endDate: date(2026, 3, 30))
+        func result(_ id: String, _ collected: String, status: String = "final", _ change: (inout LabResult) -> Void) -> LabResult {
+            var value = LabResult(id: id, status: status, collected: collected)
+            change(&value)
+            return value
+        }
+        func report(_ level: ReportDetailLevel, _ locale: String, _ results: [LabResult]) throws -> MetricReportSummary {
+            let input = ClinicianReportInput(
+                configuration: ReportConfiguration(dateRange: range, selectedMetrics: [.labResults], detailLevel: level),
+                calendar: calendar, generatedAt: date(2026, 3, 31), labResults: results)
+            return try XCTUnwrap(ClinicianReportGenerator(locale: Locale(identifier: locale)).generate(input).sections.first)
+        }
+        let results = [
+            // 03:00 UTC is still the evening before in New York.
+            result("a", "2026-03-12T03:00:00Z") {
+                $0.name = "LDL Cholesterol"; $0.value = 131.25; $0.unit = "mg/dL"
+                $0.referenceRange = .init(low: 0, high: 99.5); $0.flag = "H"
+            },
+            result("b", "2026-03-10", status: "preliminary") {
+                $0.name = "hs-CRP"; $0.value = 0.3; $0.comparator = "<"; $0.unit = "mg/L"; $0.referenceRange = .init(high: 3)
+            },
+            result("c", "2026-03-10") { $0.name = "Culture"; $0.valueOmitted = true },
+            result("d", "2026-03-09") { $0.name = "HCV antibody"; $0.text = "non-reactive"; $0.referenceRange = .init(low: 1) },
+            result("e", "2026-03-08", status: "entered-in-error") { _ in },
+        ]
+        for level in ReportDetailLevel.allCases {
+            let section = try report(level, "en_US", results)
+            XCTAssertNil(section.noDataMessage)
+            XCTAssertEqual(section.table?.columns, ["Date", "Test", "Result", "Reference range", "Lab flag"])
+            XCTAssertEqual(section.table?.rows, [
+                ["Mar 11, 2026", "LDL Cholesterol", "131.25 mg/dL", "0–99.5", "H"],
+                ["Mar 10, 2026", "hs-CRP", "<0.3 mg/L (preliminary)", "≤ 3", ""],
+                ["Mar 10, 2026", "Culture", "Not shown. See the lab’s report.", "", ""],
+                ["Mar 9, 2026", "HCV antibody", "non-reactive", "≥ 1", ""],
+            ])
+            XCTAssertEqual(section.facts, [ReportFact(label: "Results", value: "4"),
+                                           ReportFact(label: "Most recent", value: "Mar 11, 2026")])
+        }
+        XCTAssertEqual(try report(.summary, "de_DE", results).table?.rows.first?[2], "131,25 mg/dL")
+        XCTAssertNotNil(try report(.summary, "en_US", [results[4]]).noDataMessage, "a withdrawn result is not a result")
+        XCTAssertFalse(ReportMetric.recommended.contains(.labResults))
     }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) -> Date {

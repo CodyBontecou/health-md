@@ -40,9 +40,24 @@ data class FormatCustomization(
     val compatibilitySchemaProfile: CompatibilitySchemaProfile = CompatibilitySchemaProfile.IOS_V4_FROZEN,
     val frontmatterConfig: FrontmatterConfiguration = FrontmatterConfiguration(),
     val markdownTemplate: MarkdownTemplateConfig = MarkdownTemplateConfig(),
+    /** Used only by [DateFormatPreference.CUSTOM]; kept when a preset is chosen (iOS parity). */
+    val customDatePattern: String = "",
 ) {
     val unitConverter: UnitConverter
         get() = UnitConverter(unitPreference)
+
+    /** The `date` value every exporter writes, including the custom pattern. */
+    fun formatDate(date: LocalDate): String = dateFormat.format(date, customDatePattern)
+
+    /** Choosing Custom for the first time seeds a working DD-MM-YYYY pattern. */
+    fun withDateFormat(format: DateFormatPreference): FormatCustomization = copy(
+        dateFormat = format,
+        customDatePattern = if (format == DateFormatPreference.CUSTOM && customDatePattern.isEmpty()) {
+            CustomDatePattern.DEFAULT
+        } else {
+            customDatePattern
+        },
+    )
 
     /** API v1 embeds frozen daily-record schema v4 regardless of local analytical settings. */
     fun forFrozenApiV4(): FormatCustomization = copy(
@@ -158,12 +173,21 @@ data class ExportSettings(
     val includeMetadata: Boolean = true,
     val groupByCategory: Boolean = true,
     val filenameFormat: String = DEFAULT_FILENAME_FORMAT,
+    /** Fixed text before every aggregate file name; empty keeps names unchanged. Matches Apple. */
+    val filenamePrefix: String = "",
     val folderStructure: String = "", // empty = flat
     /**
      * Puts each aggregate format under its own fixed folder (Markdown/, Bases/, JSON/, CSV/)
      * before the date folders; Bases then keeps the plain base name. Matches Apple.
      */
     val organizeFormatsIntoFolders: Boolean = false,
+    /**
+     * Writes [DATA_DICTIONARY_FILENAME] beside the exports. On for new installs, as on Apple. Settings
+     * saved before it existed decode as off, so an update never adds a file to someone's vault.
+     */
+    val includeDataDictionary: Boolean = false,
+    /** Folder exports write one zip file per run instead of loose files. Off by default, as on Apple. */
+    val archiveExportFiles: Boolean = false,
     val writeMode: WriteMode = WriteMode.OVERWRITE,
     val formatCustomization: FormatCustomization = FormatCustomization(),
     val metricSelection: MetricSelectionState = MetricSelectionState(),
@@ -290,7 +314,7 @@ data class ExportSettings(
     }
 
     fun formatFilename(date: LocalDate): String =
-        applyDatePlaceholders(filenameFormat, date)
+        applyDatePlaceholders(sanitizedFilenamePrefix(filenamePrefix) + filenameFormat, date)
 
     fun formatFolderPath(date: LocalDate): String? {
         val template = folderStructure.ifBlank {
@@ -329,8 +353,22 @@ data class ExportSettings(
         return listOfNotNull(aggregateSubfolderPath(date, format), fileName).joinToString("/")
     }
 
+    /** The data dictionary sits at the root of the health subfolder, outside format and date folders. */
+    fun dataDictionaryRelativePath(): String =
+        listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, DATA_DICTIONARY_FILENAME).joinToString("/")
+
+    /** The run's zip file, in the health subfolder and named after the requested [dates], as on Apple. */
+    fun exportArchiveRelativePath(dates: Collection<LocalDate>): String {
+        val first = dates.min()
+        val last = dates.max()
+        val range = if (first == last) "$first" else "${first}_to_$last"
+        return listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, "Health.md Export $range.zip").joinToString("/")
+    }
+
     companion object {
         const val DEFAULT_FILENAME_FORMAT = "{date}"
+        /** Same file as Apple (`HealthMdExportSchema.dataDictionaryFilename`). */
+        const val DATA_DICTIONARY_FILENAME = "_healthmd_data_dictionary.json"
         // Template preset: keep the frozen Shared Setup folder enum unchanged.
         const val YEAR_WEEK_FOLDER_TEMPLATE = "{weekYear}/Week {week}"
 
@@ -338,7 +376,40 @@ data class ExportSettings(
         fun newInstallDefaults(): ExportSettings = ExportSettings(
             formatCustomization = FormatCustomization.analyticalDefault(),
             individualTracking = IndividualTrackingSettings.iphoneDefaults(),
+            includeDataDictionary = true,
         )
+
+        const val MAX_FILENAME_PREFIX_CHARACTERS = 64
+        private const val INVALID_FILENAME_PREFIX_CHARACTERS = "/\\:*?\"<>|{}%"
+        private val GRAPHEME_CLUSTER = Regex("\\X")
+
+        /**
+         * Apple `AdvancedExportSettings.sanitizedFilenamePrefix`: drops characters invalid in file
+         * names, template braces, `%`, control/format characters and line breaks, trims whitespace,
+         * then keeps 64 user-visible characters. Shared cases:
+         * packages/contracts/filename-prefix/cases.json.
+         */
+        fun sanitizedFilenamePrefix(raw: String): String {
+            if (raw.isEmpty()) return raw
+            val cleaned = buildString {
+                raw.codePoints().forEach { if (!isInvalidInFilenamePrefix(it)) appendCodePoint(it) }
+            }
+            return GRAPHEME_CLUSTER.findAll(cleaned.trim(::isSpace))
+                .take(MAX_FILENAME_PREFIX_CHARACTERS)
+                .joinToString("") { it.value }
+                // The cut can expose a space; Apple sanitises again when it builds the file name.
+                .trimEnd(::isSpace)
+        }
+
+        private fun isInvalidInFilenamePrefix(codePoint: Int): Boolean =
+            (codePoint <= 0x7F && codePoint.toChar() in INVALID_FILENAME_PREFIX_CHARACTERS) ||
+                when (Character.getType(codePoint).toByte()) {
+                    Character.CONTROL, Character.FORMAT,
+                    Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR -> true
+                    else -> false
+                }
+
+        private fun isSpace(character: Char): Boolean = character.category == CharCategory.SPACE_SEPARATOR
 
         fun applyDatePlaceholders(template: String, date: LocalDate): String {
             var result = template

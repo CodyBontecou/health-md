@@ -428,21 +428,29 @@ class AndroidClinicianReportPdfRenderer @Inject constructor(
                 val columnWidth = contentWidth / columns
                 table.rows.forEach { row ->
                     cancellation.check()
-                    if (y + 16f > contentBottom) {
+                    val cells = List(columns) { index ->
+                        val text = row.getOrNull(index).orEmpty()
+                        if (table.wrapsCells) wrap(text, tableStyle, columnWidth - 6f)
+                        else listOf(ellipsis(text, tableStyle, columnWidth - 6f))
+                    }
+                    val rowHeight = 16f + (cells.maxOf { it.size } - 1) * TABLE_LINE_HEIGHT
+                    if (y + rowHeight > contentBottom) {
                         startPage()
                         tableHeader(table.columns)
                     }
                     scope("TR") {
                         repeat(columns) { logicalIndex ->
                             val fullText = row.getOrNull(logicalIndex).orEmpty()
-                            val visible = ellipsis(fullText, tableStyle, columnWidth - 6f)
                             semantic("TD", fullText) {
                                 val visualIndex = if (isRtl) columns - 1 - logicalIndex else logicalIndex
-                                drawText(visible, margin + visualIndex * columnWidth + 3f, y + 2f, columnWidth - 6f, tableStyle)
+                                cells[logicalIndex].forEachIndexed { line, visible ->
+                                    drawText(visible, margin + visualIndex * columnWidth + 3f, y + 2f + line * TABLE_LINE_HEIGHT,
+                                        columnWidth - 6f, tableStyle)
+                                }
                             }
                         }
                     }
-                    y += 16f
+                    y += rowHeight
                     divider(y)
                 }
             }
@@ -643,6 +651,7 @@ class AndroidClinicianReportPdfRenderer @Inject constructor(
 
         companion object {
             internal const val FOOTER_DIVIDER_BOTTOM = 38f
+            private const val TABLE_LINE_HEIGHT = 10f
             private const val RASTER_SCALE = 3f
             private const val MAX_RASTER_CACHE_ENTRIES = 1024
         }

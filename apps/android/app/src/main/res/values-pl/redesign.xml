@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">Ten wykres wymaga zbiorczych podsumowań Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Ten wykres porównuje kilka dni, a ta notatka obejmuje jeden.</string>
     <string name="obsidian_preview_needs_samples">Ten wykres wymaga wierszy z próbkami, których ta notatka nie zawiera.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>

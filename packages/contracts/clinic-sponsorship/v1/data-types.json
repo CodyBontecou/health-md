@@ -89,6 +89,11 @@
    "private": true
   },
   {
+   "id": "labs",
+   "name": "Lab results",
+   "private": true
+  },
+  {
    "id": "medications",
    "name": "Medications",
    "private": true
@@ -1683,18 +1688,18 @@
    "android": null
   },
   {
+   "id": "clinical_lab_result_records",
+   "name": "Lab results",
+   "group": "labs",
+   "ios": "clinical_lab_result_records",
+   "android": "medical_resources"
+  },
+  {
    "id": "medications",
    "name": "Medications",
    "group": "medications",
    "ios": "medications",
    "android": null
-  },
-  {
-   "id": "android.medical_resources",
-   "name": "Medical Resources",
-   "group": "medications",
-   "ios": null,
-   "android": "medical_resources"
   },
   {
    "id": "uv_exposure",

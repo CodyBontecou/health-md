@@ -39,6 +39,36 @@ final class ScheduledExportEntryStoreTests: XCTestCase {
     }
 
 
+    /// The clinic entry sends the days missed while the phone was off; other entries never do.
+    func testCatchUpEntryCoversEveryDayMissedSinceTheLastSuccess() throws {
+        func dates(last: Date?, enabled: Date, now: Date, catchUp: Bool = true) -> [Date] {
+            var entry = ScheduledExportEntry(profileID: UUID(), isEnabled: true, preferredHour: 7,
+                lastExportDate: last, enabledAt: enabled)
+            entry.catchUpMissedDays = catchUp
+            return ScheduledExportEntryStore.dueOccurrences(for: entry, now: now, calendar: calendar).first?.exportDates ?? []
+        }
+        func august(_ day: Int, _ hour: Int = 0) -> Date { makeDate(year: 2026, month: 8, day: day, hour: hour) }
+        func days(_ range: ClosedRange<Int>) -> [Date] { range.map { august($0) } }
+        XCTAssertEqual(dates(last: august(9, 7), enabled: august(1, 9), now: august(10, 9)), days(9...9), "an ordinary day")
+        XCTAssertEqual(dates(last: august(6, 7), enabled: august(1, 9), now: august(10, 9)), days(6...9), "off for days")
+        XCTAssertEqual(dates(last: nil, enabled: august(4, 9), now: august(10, 9)), days(4...9), "never sent")
+        XCTAssertEqual(dates(last: august(3, 7), enabled: august(8, 9), now: august(10, 9)), days(8...9),
+                       "not the days sharing was off")
+        XCTAssertEqual(dates(last: august(6, 7), enabled: august(1, 9), now: august(10, 9), catchUp: false), days(9...9))
+        let limited = dates(last: august(1, 7), enabled: august(1, 6), now: makeDate(year: 2026, month: 10, day: 10, hour: 9))
+        XCTAssertEqual(limited.count, ExportSchedule.maximumLookbackDays)
+        XCTAssertEqual(limited.last, makeDate(year: 2026, month: 10, day: 9))
+    }
+
+    func testCatchUpFlagSurvivesSavingAndOlderEntriesReadAsOff() throws {
+        let store = makeStore(), clinic = UUID(), own = UUID()
+        var entry = ScheduledExportEntry(profileID: clinic, isEnabled: true)
+        entry.catchUpMissedDays = true
+        XCTAssertTrue(store.upsert(entry) && store.upsert(ScheduledExportEntry(profileID: own, isEnabled: true)))
+        XCTAssertEqual(makeStore().entry(profileID: clinic)?.catchUpMissedDays, true)
+        XCTAssertEqual(makeStore().entry(profileID: own)?.catchUpMissedDays, false)
+    }
+
     // STATIC RETENTION JUSTIFICATION: MainActor-isolated deinits take the
     // back-deployed task path on older runtimes (CI's iOS 26.2 simulator)
     // where nested store release aborts; retain for the process lifetime.

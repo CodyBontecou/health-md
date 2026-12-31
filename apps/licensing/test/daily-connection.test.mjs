@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,8 +7,9 @@ import { LicensingService } from '../src/service.mjs';
 import { createHandler } from '../src/http.mjs';
 import { loadClinicWeb } from '../src/clinic-web.mjs';
 import { createFlyIngress, PATIENT_ROUTES, HEALTH_ROUTES, CLINIC_PAGES, CLINIC_ROUTES } from '../src/fly-ingress.mjs';
+import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { createClinicServer } from '../../../packages/contracts/clinic-sponsorship/v1/example-clinic-server.mjs';
+import { createClinicServer, wakeRequest } from '../../../packages/contracts/clinic-sponsorship/v1/example-clinic-server.mjs';
 
 const DAY = 86_400_000, HOUR = 3_600_000;
 const POLICY = { refreshRequests: true }, USUAL = { types: ['steps', 'sleep_total'], sendAt: '07:00' };
@@ -383,6 +385,42 @@ test('the example clinic server follows the contract: staff key, phone key, CORS
   } finally { server.close(); }
 });
 
+test('the example clinic server keeps a phone’s doorbell, rings it and forgets it when revoked', async () => {
+  const read = name => JSON.parse(readFileSync(new URL(`../../../packages/contracts/clinic-sponsorship/v1/${name}`, import.meta.url)));
+  const doorbells = read('sync-doorbell-fixtures.json'), [uploader, stranger] = read('policy-digest-fixtures.json').upload_keys;
+  const { headers, body: enroll } = doorbells.enrollMessage, revoke = doorbells.revokeMessage.body, expected = doorbells.wakeRequest.body;
+  assert.deepEqual(wakeRequest(enroll, expected.nonce, expected.timestamp), expected, 'the contract’s signature vector');
+  const rings = []; let answer = 200;
+  const wake = createServer(async (req, res) => { let text = ''; for await (const c of req) text += c; rings.push([req.method, req.url, JSON.parse(text)]); res.writeHead(answer).end('{}'); });
+  await new Promise(r => wake.listen(0, '127.0.0.1', r));
+  const wakeService = `http://127.0.0.1:${wake.address().port}`, reference = 'K7Q2-M4XP';
+  const { server, save, patients, askForFreshData } = createClinicServer({ staffKey: 's'.repeat(43), wakeService });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const send = (body, key = uploader.uploadKey) => fetch(`http://127.0.0.1:${server.address().port}/upload`, { method: 'POST', headers: { ...headers, Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }).then(r => r.status);
+  const on = { ...enroll, wakeService };
+  try {
+    save(reference, { name: 'Avery Testa', uploadKeyHash: uploader.uploadKeyHash });
+    assert.equal(await askForFreshData(reference), false, 'requests start off');
+    assert.equal(await send(on, stranger.uploadKey), 401);
+    assert.equal(await send({ ...on, wakeService: 'https://evil.example' }), 400, 'never rings an address a message names');
+    assert.equal(await send(on), 200);
+    assert.equal(patients.get(reference).lastReceivedAt, null, 'a doorbell is not health data');
+    assert.equal(await askForFreshData(reference), true);
+    const [[method, path, { nonce, timestamp, ...rest }]] = rings;
+    assert.deepEqual([method, path], ['POST', '/wake/request']);
+    assert.deepEqual({ nonce, timestamp, ...rest }, wakeRequest(enroll, nonce, timestamp));
+    answer = 429; await assert.rejects(askForFreshData(reference), /429/);
+    assert.equal(await send({ ...revoke, wakeId: 'another' }), 200);
+    answer = 200; assert.equal(await askForFreshData(reference), true, 'revoking an older doorbell keeps this one');
+    assert.equal(await send(revoke), 200);
+    assert.equal(await askForFreshData(reference), false);
+    await send(on); answer = 404;
+    assert.equal(await askForFreshData(reference), false, 'the wake service no longer knows it');
+    const before = rings.length; await askForFreshData(reference);
+    assert.equal(rings.length, before, 'a forgotten doorbell is not rung again');
+  } finally { server.close(); wake.close(); }
+});
+
 test('the clinic page makes the same key hashes as the phones', async () => {
   const page = readFileSync(new URL('../clinic-web/app.js', import.meta.url), 'utf8');
   const source = /const sha256 = [\s\S]*?const requestKeyHash = .*\n/.exec(page)[0];
@@ -411,4 +449,35 @@ test('the clinic page shows the UTC day a connection ended, not the local day be
 test('the data type list matches the shared metric registry', () => {
   const run = spawnSync(process.execPath, [new URL('../../../packages/contracts/clinic-sponsorship/v1/generate-data-types.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
+});
+
+test('lab results: the fixtures match the reference, and nothing that names a person is sent', () => {
+  const run = spawnSync(process.execPath, [new URL('../../../packages/contracts/clinic-sponsorship/v1/lab-results.mjs', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const { cases } = JSON.parse(readFileSync(new URL('../../../packages/contracts/clinic-sponsorship/v1/lab-results-fixtures.json', import.meta.url)));
+  assert.doesNotMatch(JSON.stringify(cases.map(x => x.expected)), /Alex|Sample|MRN|Patient|fhir\.example/);
+});
+
+test('a clinic can ask for lab results but never for raw medical records', () => {
+  const { types, groups } = JSON.parse(readFileSync(new URL('../clinic-web/data-types.json', import.meta.url)));
+  assert.deepEqual(types.filter(x => /clinical_|medical_resources|cda_|verifiable/.test(x.id)).map(x => x.id), ['clinical_lab_result_records']);
+  assert.equal(groups.find(x => x.id === 'labs').private, true);
+});
+
+test('the example server keeps one lab result per id, the newest message winning', async () => {
+  const { server, save, labs } = createClinicServer({ staffKey: 's'.repeat(43) });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  try {
+    const key = 'u'.repeat(43), id = 'r'.repeat(22);
+    save('K7Q2-M4XP', { uploadKeyHash: createHash('sha256').update(key).digest('hex') });
+    const send = (exported_at, results, bearer = key) => fetch(`http://127.0.0.1:${server.address().port}/upload`, { method: 'POST',
+      headers: { Authorization: `Bearer ${bearer}`, 'X-HealthMd-Message': 'clinic-lab-results.v1' },
+      body: JSON.stringify({ type: 'healthmd.clinic_lab_results', version: 1, exported_at, results }) }).then(r => r.status);
+    assert.equal(await send('2026-12-30T12:00:00Z', [{ id, value: 2 }]), 200);
+    assert.equal(await send('2026-12-29T12:00:00Z', [{ id, value: 1 }]), 200, 'a late older message');
+    assert.equal(await send('2026-12-31T12:00:00Z', []), 200, 'absence');
+    assert.deepEqual(labs.get('K7Q2-M4XP').get(id).result, { id, value: 2 });
+    assert.equal(await send('2026-12-31T12:00:00Z', [{ id: 'short' }]), 400);
+    assert.equal(await send('2026-12-31T12:00:00Z', [], 'x'.repeat(43)), 401);
+  } finally { server.close(); }
 });

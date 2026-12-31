@@ -22,7 +22,7 @@ The retained compatibility catalog includes ordinary quantities/categories, repr
 
 ## Categories
 
-See the [source-generated metric catalog](../reference/data-dictionary-and-rollups.md#metric-catalog) for category membership. Clinical Records and Clinical Documents retain compatibility definitions, but default builds exclude them through `ClinicalHealthRecordsBuildConfiguration`. The catalog alone is not evidence of selectable or captured clinical data.
+See the [source-generated metric catalog](../reference/data-dictionary-and-rollups.md#metric-catalog) for category membership. Clinical Records and Clinical Documents are off until you turn them on, and are available on iPhone and iPad only, where Apple supports Health Records. Builds without the `ClinicalHealthRecordsBuildConfiguration` gate leave them out.
 
 Some definitions are **archive-only**: they produce exact canonical JSON/CSV records and diagnostics but may not add a daily summary field. Markdown/Bases can therefore show counts/status without displaying each selected source object.
 
@@ -43,7 +43,7 @@ Standard “select all” excludes separate-access categories:
 
 - Medications use Apple's per-medication selector (iOS 26+).
 - Vision prescriptions use Apple's per-object selector on supported runtimes.
-- CDA/verifiable clinical record variants remain in the contract, but default builds do not expose their access flows or capture. Restoring them requires the explicit clinical build gate plus managed entitlements/privacy qualification.
+- Clinical Records use Apple's separate Health Records prompt, and CDA/verifiable clinical records use Apple's one-time selector. Neither is part of the general Apple Health permission request.
 - WorkoutKit schedules use a separate read-only capability path without ordinary HealthKit authorization.
 
 Unsupported APIs appear `unsupported`; intentionally unavailable/ungranted special flows appear `skipped`. They are not reported as a false successful-empty query.

@@ -110,9 +110,9 @@ final class ArchiveDayFileTests: XCTestCase {
     }
 
     func testNextRunNamesNoRunWithoutPaidAccess() {
-        XCTAssertEqual(ArchiveNextRun.line(hasScheduledRun: true, hasPaidAccess: true), .scheduled)
-        XCTAssertEqual(ArchiveNextRun.line(hasScheduledRun: true, hasPaidAccess: false), .needsSubscription)
-        XCTAssertEqual(ArchiveNextRun.line(hasScheduledRun: false, hasPaidAccess: false), .nothingScheduled)
+        XCTAssertEqual(ArchiveNextRun.line(hasScheduledRun: true, hasRunnableRun: true), .scheduled)
+        XCTAssertEqual(ArchiveNextRun.line(hasScheduledRun: true, hasRunnableRun: false), .needsSubscription)
+        XCTAssertEqual(ArchiveNextRun.line(hasScheduledRun: false, hasRunnableRun: false), .nothingScheduled)
     }
 
     func testNextRunFollowsTheArchiveFilter() {
@@ -132,6 +132,9 @@ final class ArchiveDayFileTests: XCTestCase {
         XCTAssertEqual(model.nextRun()?.profile.id, early)
         // Filtered to Daily, the card names Daily's run, not the earliest of all.
         XCTAssertEqual(model.nextRun(filter: late)?.profile.id, late)
+        // Without a plan only the clinic's own automation runs, even behind an earlier one.
+        XCTAssertEqual(model.nextRun(canRun: { $0 == late })?.profile.id, late)
+        XCTAssertNil(model.nextRun(filter: early, canRun: { $0 == late }))
     }
 
     private func date(_ day: Int, hour: Int = 12) -> Date {

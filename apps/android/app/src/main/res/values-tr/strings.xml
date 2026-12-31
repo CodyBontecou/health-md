@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Health.md denemesi yakında bitiyor</string>
     <string name="trial_reminder_body">Ücretsiz denemeniz %1$s sona eriyor. O zamana kadar Google Play’de iptal etmezseniz %2$s ücretlendirileceksiniz.</string>
     <string name="trial_reminder_body_no_price">Ücretsiz denemeniz %1$s sona eriyor. O zamana kadar Google Play’de iptal etmezseniz aboneliğiniz o zaman başlar.</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>

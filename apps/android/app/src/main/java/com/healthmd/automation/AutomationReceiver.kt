@@ -29,6 +29,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.missesLabResults
 import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
@@ -67,10 +68,34 @@ internal fun resolveAutomationProfileReference(
     ?.let { ExportProfileResolution.Resolved(it) }
     ?: ExportProfileRules.resolve(profiles = profiles, id = null, name = reference)
 
+/**
+ * EXPORT_LAST_DAYS dates: N days ending yesterday, or the same N days ending today when asked
+ * (iOS `ExportLastNDaysIntent.exportDates`).
+ */
+internal fun automationLastDays(days: Int, includeToday: Boolean, today: LocalDate): List<LocalDate> {
+    val end = if (includeToday) today else today.minusDays(1)
+    return ExportOrchestrator.dateRange(end.minusDays(days.coerceIn(1, 365) - 1L), end)
+}
+
 internal fun hasInvalidAutomationProfileSnapshot(
     profile: ExportProfile?,
     restoredSettings: ExportSettings?,
 ): Boolean = profile != null && restoredSettings == null
+
+/**
+ * Applies the profile's own destination before restoring its snapshot. `restoreOnto` refuses a
+ * snapshot whose endpoint differs, and the live settings hold another endpoint, or none, for a
+ * clinic-managed profile. Null when the snapshot is undecodable or belongs to another endpoint.
+ */
+internal fun restoreAutomationProfileSettings(profile: ExportProfile, current: ExportSettings): ExportSettings? =
+    runCatching {
+        AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)?.restoreOnto(
+            current.copy(
+                apiEndpointUrl = profile.apiEndpointUrl ?: current.apiEndpointUrl,
+                agentDataGatewayUrl = profile.agentDataGatewayUrl ?: current.agentDataGatewayUrl,
+            ),
+        )
+    }.getOrNull()
 
 /**
  * Explicit automation entrypoint for Tasker/adb/launcher shortcuts.
@@ -108,10 +133,12 @@ class AutomationReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     ACTION_EXPORT_YESTERDAY -> runExport(context, listOf(LocalDate.now().minusDays(1)), profileReference(intent), publishResult)
                     ACTION_EXPORT_LAST_DAYS -> {
-                        val days = intent.getIntExtra(EXTRA_DAYS, 1).coerceIn(1, 365)
-                        val end = LocalDate.now().minusDays(1)
-                        val start = end.minusDays((days - 1).toLong())
-                        runExport(context, ExportOrchestrator.dateRange(start, end), profileReference(intent), publishResult)
+                        val dates = automationLastDays(
+                            days = intent.getIntExtra(EXTRA_DAYS, 1),
+                            includeToday = intent.getBooleanExtra(EXTRA_INCLUDE_TODAY, false),
+                            today = LocalDate.now(),
+                        )
+                        runExport(context, dates, profileReference(intent), publishResult)
                     }
                     ACTION_EXPORT_DATE -> {
                         val date = intent.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -221,13 +248,8 @@ class AutomationReceiver : BroadcastReceiver() {
     }
 
     /** Restores the profile's frozen snapshot onto current settings, or null when undecodable. */
-    private suspend fun resolveProfileSettings(profile: ExportProfile): ExportSettings? {
-        val current = settingsRepository.getExportSettings()
-        val snapshot = runCatching {
-            AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)
-        }.getOrNull() ?: return null
-        return runCatching { snapshot.restoreOnto(current) }.getOrNull()
-    }
+    private suspend fun resolveProfileSettings(profile: ExportProfile): ExportSettings? =
+        restoreAutomationProfileSettings(profile, settingsRepository.getExportSettings())
 
     private suspend fun runExportWhileAwake(
         context: Context,
@@ -497,6 +519,8 @@ class AutomationReceiver : BroadcastReceiver() {
                     ExportTarget.GOOGLE_DRIVE -> "Google Drive"
                     ExportTarget.DEVICE_FOLDER ->
                         profile?.folderDisplayName?.trim()?.takeIf { it.isNotEmpty() }
+                            ?.let(result::historyTargetLabel)
+                            ?: result.archiveRelativePath
                             ?: targetLabel(settings)
                     ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(
                         profile?.apiEndpointUrl ?: settings.apiEndpointUrl,
@@ -507,7 +531,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
-                    result.successCount * settings.outputPlan.estimatedFilesPerDay
+                    result.folderFileCount(settings)
                 } else {
                     0
                 },
@@ -549,6 +573,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 putInt(EXTRA_TOTAL_COUNT, result.totalCount)
                 putString(EXTRA_FAILURE_REASON, result.primaryFailureReason?.name)
                 putStringArray(EXTRA_FAILED_DATES, result.failedDateDetails.map { it.date.toString() }.toTypedArray())
+                putBoolean(EXTRA_LAB_RESULTS_NOT_SENT, result.failedDateDetails.missesLabResults)
             },
         )
     }
@@ -572,7 +597,11 @@ class AutomationReceiver : BroadcastReceiver() {
         const val ACTION_GET_HEALTH_SUMMARY = "com.healthmd.android.action.GET_HEALTH_SUMMARY"
         const val ACTION_SET_SCHEDULE_ENABLED = "com.healthmd.android.action.SET_SCHEDULE_ENABLED"
 
+        /** For the clinic refresh in this app: the daily upload can succeed without its lab results. */
+        internal const val EXTRA_LAB_RESULTS_NOT_SENT = "com.healthmd.android.extra.LAB_RESULTS_NOT_SENT"
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
+        /** Optional boolean for EXPORT_LAST_DAYS (default false): end the N days today, not yesterday. */
+        const val EXTRA_INCLUDE_TODAY = "com.healthmd.android.extra.INCLUDE_TODAY"
         const val EXTRA_DATE = "com.healthmd.android.extra.DATE"
         const val EXTRA_START_DATE = "com.healthmd.android.extra.START_DATE"
         const val EXTRA_END_DATE = "com.healthmd.android.extra.END_DATE"

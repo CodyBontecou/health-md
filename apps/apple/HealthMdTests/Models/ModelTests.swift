@@ -1114,6 +1114,31 @@ final class AdvancedExportSettingsNestedPersistenceTests: XCTestCase {
         XCTAssertEqual(settings.filenamePrefix, "")
     }
 
+    /// Shared with Android: packages/contracts/filename-prefix/cases.json.
+    func testFilenamePrefixMatchesSharedCases() throws {
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("packages/contracts").path), directory.path != "/" {
+            directory.deleteLastPathComponent()
+        }
+        let url = directory.appendingPathComponent("packages/contracts/filename-prefix/cases.json")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let cases = try XCTUnwrap(root["cases"] as? [[String: String]])
+        XCTAssertFalse(cases.isEmpty)
+        let suiteName = "healthmd.tests.filename-prefix-cases.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = LifecycleHarness.retain(AdvancedExportSettings(userDefaults: defaults))
+        let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 9))!
+        for entry in cases {
+            settings.filenamePrefix = try XCTUnwrap(entry["raw"])
+            XCTAssertEqual(
+                settings.filename(for: date, format: .markdown),
+                try XCTUnwrap(entry["expected"]) + "2026-12-09.md",
+                entry["name"] ?? ""
+            )
+        }
+    }
+
     func testTwoDigitYearPlaceholderFormatsFilenameAndFolderPath() throws {
         let suiteName = "healthmd.tests.two-digit-year-placeholder.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
@@ -1634,6 +1659,19 @@ final class IndividualTrackingSettingsTests: XCTestCase {
                 settings.filename(for: metric, date: date, time: date, calendarTimeZone: calendar.timeZone),
                 entry["expectedFileName"]
             )
+            XCTAssertEqual(settings.folderPath(for: metric), entry["expectedFolder"])
+            // Absent only for workout notes, whose type still differs between the platforms.
+            if let expectedType = entry["expectedType"] {
+                let sample = IndividualHealthSample(
+                    metricId: metric.id, metricName: "", category: category, timestamp: date, value: 1.0, unit: ""
+                )
+                let content = IndividualEntryExporter().previewEntryContent(
+                    for: sample, formatSettings: FormatCustomization(), calendarTimeZone: calendar.timeZone
+                )
+                XCTAssertTrue(content.components(separatedBy: "\n").contains("type: \(expectedType)"), content)
+            } else {
+                XCTAssertEqual(metric.id, "workouts")
+            }
         }
     }
 

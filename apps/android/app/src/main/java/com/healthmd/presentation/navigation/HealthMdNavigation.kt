@@ -450,6 +450,7 @@ fun HealthMdNavigation(
 
             composable(NavDestination.ARCHIVE.route) {
                 ArchiveScreen(
+                    clinicManagedId = clinicStatus.managedProfileId?.takeIf { BuildConfig.CLINIC_ACCESS_ENABLED },
                     onExportNow = { navController.navigate(SubRoutes.EXPORT_NOW) { launchSingleTop = true } },
                     onBackfill = { date, profileId -> navController.navigate(SubRoutes.exportBackfill(date, profileId)) },
                     onOpenDay = { date, lane ->
@@ -877,6 +878,7 @@ fun HealthMdNavigation(
                     settingsViewModel.performConfigurationChange { settingsViewModel.updateSleepDayAttribution(mode) }
                 },
                 showsScheduleAccessNote = settingsViewModel.distributionPolicy.purchasesAvailable,
+                clinicEndpointUrl = { clinicStatus.clinicEndpoint ?: clinicStatus.endpoint },
                 managedGuard = { id, content -> clinicManagedGuard(id, content) },
             )
             composable(SubRoutes.SCHEDULE_SETTINGS) {

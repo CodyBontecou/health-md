@@ -91,12 +91,14 @@ fun ClinicJoinScreen(
             is ClinicJoinState.Permission -> ClinicPage("clinic.join.permission") {
                 ClinicHeadline(stringResource(R.string.clinic_connection_permission_title),
                     body = stringResource(R.string.clinic_connection_permission_body))
-                val groups = current.types.groupingBy { ClinicDataCatalog.metrics.getValue(it).category }.eachCount()
-                ClinicGroup(null, stringResource(R.string.clinic_connection_permission_footer), groups.map { (category, count) ->
+                val labs = ClinicDataCatalog.LAB_RESULTS in current.types
+                val groups = (current.types - ClinicDataCatalog.LAB_RESULTS).groupingBy { ClinicDataCatalog.metrics.getValue(it).category }.eachCount()
+                ClinicGroup(null, stringResource(R.string.clinic_connection_permission_footer), groups.map<_, _, @Composable (Shape) -> Unit> { (category, count) ->
                     { shape -> ClinicValueRow(shape, category.localizedDisplayName(),
                         pluralStringResource(R.plurals.clinic_connection_types_count, count, count),
                         "clinic.permission.${category.name.lowercase()}") }
-                })
+                } + if (labs) listOf<@Composable (Shape) -> Unit>({ shape -> ClinicValueRow(shape, clinicTypeName(ClinicDataCatalog.LAB_RESULTS),
+                    pluralStringResource(R.plurals.clinic_connection_types_count, 1, 1), "clinic.permission.labs") }) else emptyList())
                 PrimaryButton(stringResource(R.string.clinic_connection_permission_continue),
                     onClick = { askPermissions(viewModel.requestedPermissions()) },
                     modifier = Modifier.padding(top = GeistSpacing.space8).testTag("clinic.primary"))

@@ -49,8 +49,9 @@ enum ClinicManagedProfile {
                 if !status.hasMembership { defaults.removeObject(forKey: profileIDKey) }
                 return false
             }
-            // A membership whose grant expired (offline, say) is paused, not removed: the next
-            // refresh resumes it. Only the end of the membership removes the profile.
+            // A grant that ran out keeps the schedule: each send renews it first, and pausing would
+            // cancel the background wake-up that does so. Only the end of the membership removes it.
+            if status.grantLapsed { return false }
             if status.hasMembership || status.storageUnavailable {
                 return coordinator.scheduledEntryStore.update(profileID: existing.id) { $0.isEnabled = false }
             }
@@ -63,13 +64,13 @@ enum ClinicManagedProfile {
         }
         guard let endpointID = coordinator.importAPIEndpointSelection(
             name: name, endpointURLString: endpoint, bearerToken: nil) else { return false }
-        let selection = MetricSelectionSnapshot(enabledMetricIDs: choice.typeSet,
-            enabledCategoryIDs: ClinicDataCatalog.categoryIDs(choice.typeSet))
+        let selection = MetricSelectionSnapshot(enabledMetricIDs: choice.dailyTypes,
+            enabledCategoryIDs: ClinicDataCatalog.categoryIDs(choice.dailyTypes))
         if let existing {
             var snapshot = existing.settings
             snapshot.setMetricSelection(selection)
             // Nothing beyond the choice, and none of the patient's own extras (S4).
-            snapshot = choice.restrict(snapshot) ?? snapshot
+            snapshot = choice.narrowed(snapshot)
             if snapshot != existing.settings || existing.apiEndpointID != endpointID || existing.target != .apiEndpoint {
                 _ = coordinator.updateProfile(id: existing.id, name: existing.name, target: .apiEndpoint,
                     folderVaultID: nil, apiEndpointID: endpointID, settings: snapshot)
@@ -81,7 +82,7 @@ enum ClinicManagedProfile {
         var snapshot = ExportSettingsSnapshot.from(settings)
         snapshot.setMetricSelection(selection)
         // The managed profile never inherits the patient's advanced settings (S4).
-        snapshot = choice.restrict(snapshot) ?? snapshot
+        snapshot = choice.narrowed(snapshot)
         let previousActive = store.activeProfileID
         guard let created = coordinator.createProfile(name: uniqueName(name, in: store), target: .apiEndpoint,
             apiEndpointID: endpointID, settings: snapshot) else { return false }
@@ -105,6 +106,7 @@ enum ClinicManagedProfile {
     /// background launch with no view (S2). Uses plain stores: no coordinator, no UI.
     /// - Access ended or the patient left: pause it, clear its clinic endpoint (even when it is the
     ///   only profile), drop its pending recovery, and turn refresh requests off.
+    /// - The grant ran out while still a member: keep it. The next send renews the grant first.
     /// - Sharing off, nothing chosen or no applied policy: pause it. All clear again: resume it.
     /// The foreground reconcile (`reconcile`) still creates, updates and finally removes it.
     static func applyOutsideViews(_ status: ClinicSponsorshipStatus) {
@@ -128,6 +130,7 @@ enum ClinicManagedProfile {
                                   profiles: ExportProfileStore, entries: ScheduledExportEntryStore,
                                   destinations: ProfileDestinationStore) -> Bool {
         guardStatus = status
+        guard !status.grantLapsed else { return false }
         guard let id = profileID(defaults: defaults), let profile = profiles.profile(id: id) else { return false }
         var changed = false
         let maySend = status.managedProfileMaySend
@@ -163,7 +166,8 @@ enum ClinicManagedProfile {
         ExportProfileStore.settingsGuard = { profileID, settings in
             guard isManaged(profileID) else { return settings }
             guard guardStatus?.policy != nil, let choice = guardStatus?.choice else { return nil }
-            return choice.restrict(settings)
+            return choice.dailyTypes.isEmpty && choice.includesLabResults
+                ? choice.narrowed(settings) : choice.restrict(settings)
         }
     }
 
@@ -177,17 +181,20 @@ enum ClinicManagedProfile {
         let entries = coordinator.scheduledEntryStore
         if let entry = entries.entry(profileID: profileID) {
             let hour = choice.sendHour, minute = choice.sendMinute
-            guard entry.isEnabled != enabled || entry.frequency != .daily
+            guard entry.isEnabled != enabled || entry.frequency != .daily || !entry.catchUpMissedDays
                     || entry.preferredHour != hour || entry.preferredMinute != minute else { return false }
             return entries.update(profileID: profileID) {
                 $0.isEnabled = enabled
                 $0.frequency = .daily
                 $0.preferredHour = hour
                 $0.preferredMinute = minute
+                $0.catchUpMissedDays = true
             }
         }
-        return entries.upsert(ScheduledExportEntry(profileID: profileID, isEnabled: enabled, frequency: .daily,
-            preferredHour: choice.sendHour, preferredMinute: choice.sendMinute))
+        var entry = ScheduledExportEntry(profileID: profileID, isEnabled: enabled, frequency: .daily,
+            preferredHour: choice.sendHour, preferredMinute: choice.sendMinute)
+        entry.catchUpMissedDays = true
+        return entries.upsert(entry)
     }
 
     private static func remove(_ profile: ExportProfile, coordinator: ExportProfileCoordinator,

@@ -1,0 +1,66 @@
+version: 3
+requires:
+  platform: android
+# android-clinician-report-lab-results: Lab Results is off by default. Turned on, a summary-only
+# report counts the four fictional results, says the flags are the lab's own, and makes the PDF.
+#
+# Prerequisites: the isolated QA app com.healthmd.android.e2e (playE2e build) with its data cleared
+# (adb shell pm clear com.healthmd.android.e2e). A plain launch then opens the synthetic test mode:
+# health authorized, purchase unlocked, no Health Connect and no real data (TestModeHealthFixtures).
+# Side effects: one synthetic PDF in the QA app's private cache. Nothing is shared, saved or sent.
+steps:
+  - launch: com.healthmd.android.e2e
+  - await:
+      visible:
+        text: Settings
+      timeout: 15000
+  - tap:
+      text: Settings
+  - scroll-to:
+      target:
+        text: Clinician Report
+      direction: down
+  - tap:
+      text: Clinician Report
+  - scroll-to:
+      target:
+        text: Lab Results
+      direction: down
+  - assert:
+      visible:
+        text: Lab Results
+        checked: false
+  - tap:
+      text: Lab Results
+  - await:
+      visible:
+        text: Lab Results
+        checked: true
+  - scroll-to:
+      target:
+        text: Preview Report
+      direction: down
+  - tap:
+      text: Preview Report
+  - await:
+      exists:
+        text: Report Preview
+      timeout: 15000
+  - scroll-to:
+      target:
+        text: 4 individual readings will be included in the PDF.
+      direction: down
+  - scroll-to:
+      target:
+        text: Generate PDF
+      direction: down
+  - tap:
+      text: Generate PDF
+  - await:
+      visible:
+        text: Share PDF
+      timeout: 20000
+  - assert:
+      visible:
+        text: Copied from the lab records on this phone. Reference ranges and flags are
+          the lab's own. Health.md does not check or interpret them.

@@ -127,6 +127,8 @@ nonisolated enum ReportMetric: String, CaseIterable, Identifiable, Hashable, Sen
     case sleepDuration
     case steps
     case workouts
+    /// Opt-in: reading it needs Apple's separate Health Records permission.
+    case labResults
 
     var id: String { rawValue }
 
@@ -155,6 +157,7 @@ nonisolated enum ReportMetric: String, CaseIterable, Identifiable, Hashable, Sen
         case .sleepDuration: return copy.string(.metric_sleep_duration)
         case .steps: return copy.string(.metric_steps)
         case .workouts: return copy.string(.metric_workouts)
+        case .labResults: return copy.string(.metric_lab_results)
         }
     }
 
@@ -246,6 +249,7 @@ nonisolated struct ClinicianReportInput: Equatable {
     var dailyValues: [DailyReportValue] = []
     var sleepObservations: [SleepReportObservation] = []
     var workoutObservations: [WorkoutReportObservation] = []
+    var labResults: [LabResult] = []
     var warnings: [String] = []
 }
 

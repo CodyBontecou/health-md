@@ -157,7 +157,7 @@ A request is what a clinic asks one patient for:
 
 - `types`: 1 or more unique ids from [`data-types.json`](data-types.json), which
   `generate-data-types.mjs` builds from the shared metric registry: every type either app can export,
-  except hospital records. Each entry names its iPhone and Android metric, or `null` where that platform has none. Heart rate
+  except hospital records. Lab results are the one exception, sent [without identity](#lab-results). Each entry names its iPhone and Android metric, or `null` where that platform has none. Heart rate
   variability keeps its two platform identities (`hrv` is SDNN, `android.hrv_rmssd` is RMSSD), so a
   clinic that wants it from both kinds of phone asks for both.
 - `sendAt`: suggested 24-hour time in the patient's local time.
@@ -168,7 +168,7 @@ A request is what a clinic asks one patient for:
 for anything. Only the patient's choice does:
 
 1. The patient sees the requested types, can turn any off, and can add any other type the app reads on
-   that phone. Private groups (`"private": true`: mood, reproductive health, symptoms, medications, other)
+   that phone. Private groups (`"private": true`: mood, reproductive health, symptoms, lab results, medications, other)
    are shown apart, and nothing is added for the patient. A type the phone does not have, or does not
    know, is shown as not available and left out.
 2. When a new request arrives, everything already approved keeps sending. The phone shows what is new; those
@@ -265,7 +265,8 @@ A clinic's server will receive some days more than once, and must treat that as 
 
 - the phone's connection is cut off after the server stored the data but before the phone saw the answer, so the
   phone sends that day again;
-- a [refresh](#fresh-data-on-request) sends yesterday and today, and the next daily send covers the same day.
+- a [refresh](#fresh-data-on-request) sends yesterday and today, and the next daily send covers the same day;
+- a daily send [catches up on missed days](#what-the-phone-does), some of which had already arrived.
 
 Each upload has one `exported_at`, and each entry in `records` has a `date` (the patient's calendar day). For each
 patient (found by the [upload key](#which-patient-an-upload-is-from)) keep one record per `date`:
@@ -276,6 +277,39 @@ patient (found by the [upload key](#which-patient-an-upload-is-from)) keep one r
   Compare them as times, not as text. If they are equal, either copy will do.
 - Keep the stored record when a later upload has no record for that day, or lists the day in `failed_date_details`.
 - Answer `2xx` in all of these cases. Any other answer tells the phone that sending failed.
+
+## Lab results
+
+`clinical_lab_result_records` is a private type: off until the patient turns it on, and read only after the phone's
+own medical-records permission (Apple's Health Records prompt; Health Connect's laboratory permission, no other
+medical category). Lab records hold the patient's name, record numbers and clinicians, and an upload must
+[name nobody](#which-patient-an-upload-is-from). So the raw record is **never** sent. The phone sends what it can read
+out of it, as a message of its own on the upload endpoint, with the same key and checks as an upload:
+
+```
+X-HealthMd-Message: clinic-lab-results.v1
+
+{"type":"healthmd.clinic_lab_results","version":1,"exported_at":"2026-12-30T12:00:00Z","source":"ios",
+ "window":{"start":"2026-10-02","end":"2026-12-30"},"truncated":false,
+ "results":[{"id":"XPCv7lto7pUPE8vmPS8SOt","status":"final","collected":"2026-12-20T08:30:00-05:00",
+   "name":"LDL Cholesterol","loinc":"13457-7","value":131,"unit":"mg/dL","reference_range":{"low":0,"high":99},"flag":"H"}]}
+```
+
+- **Window.** Every daily send and refresh carries all results collected in the last 90 days, because a result often
+  reaches the phone days after the test. One that arrives more than 90 days late is not sent.
+- **Storing.** Keep one result per patient and `id`, the one with the latest `exported_at`. A result missing from a later
+  message is not deleted: the phone can't tell "gone" from "no longer allowed to read". `entered-in-error` means the lab
+  withdrew it: it has no value, so remove yours.
+- **Values.** `value` (a number, with `comparator` such as `<` and `unit` when known) or `text` (a coded answer or a known
+  word such as `negative`). `value_omitted` means the record holds something else, usually free text, which could name
+  someone; look it up at the lab. `collected` is as the lab wrote it and may be only a date. `flag` is the lab's own.
+- **Never sent:** names, record numbers, clinicians, the lab's name, notes, specimen details, or any text beyond the above.
+  The `id` is a hash. A result is still health data and the clinic knows whose it is.
+- Nothing is sent when there are no results. A failed message is not retried by itself: the next send carries the
+  same window. Lab records never appear in the daily upload (`records`).
+
+[`lab-results.mjs`](lab-results.mjs) is the reference, and both phones must match
+[`lab-results-fixtures.json`](lab-results-fixtures.json) exactly. The phone neither interprets results nor compares them.
 
 ## What the phone does
 
@@ -289,6 +323,11 @@ patient (found by the [upload key](#which-patient-an-upload-is-from)) keep one r
    At least one type is needed to join.
 3. The patient changes types and time in the app at any time. The endpoint never changes.
 4. Turning sharing off pauses the profile; turning it on asks for consent again.
+   When the phone was off or offline at the daily time, its next daily send also carries the days missed since
+   the last successful one, at most 30. It never reaches back before the day sharing was last turned on. If the
+   grant ran out meanwhile (seven days), the schedule stays, the phone renews the grant in the background before
+   that send, and nothing is sent until the renewal succeeds. Clinic servers should therefore expect up to 30
+   days in the `records` of one upload.
 5. A phone set up from a clinic link opens in a **focused** version of the same app: what is sent, when, and
    the clinic, without exports to other places. Someone who already used Health.md, or has their own access,
    keeps the full app with the clinic added.
@@ -312,6 +351,14 @@ re-authorizes the grant and consent exactly like a tapped send, sends only the t
 for yesterday and today, and shows a "Sent to <clinic>" notification whose lock-screen version
 says only "Health.md". With `refreshRequests` false the switch is hidden and the doorbell is
 unregistered.
+
+For the clinic's server, the switch arrives as a message on the upload endpoint, not as health data: tell it
+apart by the header `X-HealthMd-Message: clinic-sync-doorbell.v1`, keep the key it carries as a secret, and
+delete it on `revoke` ([message and ring format](contract.md#clinic-sync-requests-delegated-doorbell)). The example
+server does this and rings with `askForFreshData`. A successful ring means the phone was asked, not that data was
+sent. The data arrives as a normal upload: usually within seconds on Android, though the phone's push
+connection can delay it by minutes, and on iPhone only after the patient taps. Do not ring again just
+because nothing has arrived yet; each phone accepts at most 6 rings an hour.
 
 **This is an explicit revision-2 change to v1.** The v1 rule "a ring never uploads without that
 tap; silent background execution is not part of v1" (contract.md, Clinic sync requests) no longer

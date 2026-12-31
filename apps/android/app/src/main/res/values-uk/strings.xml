@@ -332,6 +332,12 @@
     <string name="date_format_display_eu_long">Довгий формат ЄС (13 січня 2026)</string>
     <string name="date_format_display_compact">Компактний (20260113)</string>
     <string name="date_format_display_friendly">Зручний (Mon, Jan 13, 2026)</string>
+    <string name="date_format_display_custom">Власний шаблон</string>
+    <string name="custom_date_pattern_label">Шаблон дати</string>
+    <string name="custom_date_pattern_clear">Очистити шаблон</string>
+    <string name="custom_date_pattern_preview">Попередній перегляд властивості дати</string>
+    <string name="custom_date_pattern_insert">Вставити заповнювач %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Цей шаблон дати не можна використати, тому в експорт записується дата ISO 8601 (2026-01-13). Використовуйте заповнювачі, наприклад {day}-{month}-{year}, а між ними — літери, цифри, пробіли або - . / _ ,</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-годинний (14:30)</string>
@@ -1020,6 +1026,8 @@
     <string name="folder_structure_template_label">Власний шаблон структури папок</string>
     <string name="format_folders_title">Папки форматів</string>
     <string name="format_folders_description">Розміщує кожен формат у власній папці (Markdown, Bases, JSON, CSV) перед папками з датами. Типово вимкнено, щоб наявні плагіни та команди продовжували працювати.</string>
+    <string name="filename_prefix_label">Префікс імені файлу</string>
+    <string name="filename_prefix_description">Додається на початок кожного імені файлу.</string>
     <string name="path_preview_label">Попередній перегляд шляху</string>
     <string name="frontmatter_customization_title">Поля frontmatter</string>
     <string name="frontmatter_customization_subtitle">Перейменуйте поля, додайте значення YAML і виберіть, які з них потраплять у frontmatter.</string>
@@ -1568,6 +1576,16 @@
     <string name="clinician_report_availability_note">Примітка про доступність даних</string>
     <string name="clinician_report_about">Про цей звіт</string>
     <string name="clinician_report_page_footer">Health.md • Сторінка %1$d</string>
+    <string name="clinician_report_metric_lab_results">Результати аналізів</string>
+    <string name="clinician_report_column_test">Аналіз</string>
+    <string name="clinician_report_column_result">Результат</string>
+    <string name="clinician_report_column_reference_range">Референтний інтервал</string>
+    <string name="clinician_report_column_lab_flag">Позначка лабораторії</string>
+    <string name="clinician_report_lab_value_omitted">Не показано. Див. оригінальний звіт лабораторії.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (попередньо)</string>
+    <string name="clinician_report_lab_note">Скопійовано з лабораторних записів на цьому телефоні. Референтні інтервали й позначки вказала лабораторія. Health.md не перевіряє й не тлумачить їх.</string>
+    <string name="clinician_report_warning_labs_unavailable">Результати аналізів не включено. Цей телефон їх не підтримує, або Health.md не має дозволу їх читати.</string>
+    <string name="clinician_report_warning_labs_failure">Не вдалося прочитати результати аналізів, тому їх немає в цьому звіті.</string>
     <string name="clinician_report_warning_read_failure">Не вдалося прочитати деякі вибрані дані про здоров’я. Порожні розділи можуть означати відсутність доступу або отриманих записів.</string>
     <string name="clinician_report_warning_source_failure_date">Не вдалося прочитати деякі підключені джерела даних про здоров’я за %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Не вдалося прочитати деякі вибрані дані Apple Health за %1$s. Порожні розділи можуть означати відсутність доступу або отриманих записів.</string>

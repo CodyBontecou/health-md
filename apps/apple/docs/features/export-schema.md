@@ -131,7 +131,7 @@ The archive also includes:
 - medication inventory records;
 - UUID-free `external_records` for public values that are not `HKObject`s.
 
-Health.md never fabricates an HKObject UUID, source revision, or device for an external value. Activity summaries, profile characteristics, attachments, and WorkoutKit schedules use only their public external identity. For historical or future compatible clinical records, the schema preserves the public `HKClinicalRecord` UUID but labels its documented instability; when FHIR identity fields are available, a separate stable content identity is included and does not disguise the unstable UUID.
+Health.md never fabricates an HKObject UUID, source revision, or device for an external value. Activity summaries, profile characteristics, attachments, and WorkoutKit schedules use only their public external identity. For clinical records, the schema preserves the public `HKClinicalRecord` UUID but labels its documented instability; when FHIR identity fields are available, a separate stable content identity is included and does not disguise the unstable UUID.
 
 ## Capture and query completeness
 
@@ -183,7 +183,7 @@ Subject to the selected metrics, runtime API availability, and authorization, v8
 - vision prescriptions;
 - attachment metadata and exact available attachment bytes.
 
-The schema also retains clinical/FHIR, CDA, and verifiable clinical record variants for historical and future compatible producers, but current App Store builds do not request or capture those types.
+The schema also carries clinical/FHIR, CDA, and verifiable clinical records. The iOS/iPadOS app captures them only after you turn on their metrics and approve Apple's separate prompt; see [HealthKit permissions](./healthkit-permissions.md).
 
 This is public-API completeness, not access to Apple's private database. Health.md does not infer unavailable sleep schedules, alarms, ECG leads, measurement sessions, or other private fields.
 

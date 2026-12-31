@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 composeBom = "2024.12.01"
 healthConnect = "1.2.0-alpha06"
 hilt = "2.61"
@@ -41,7 +41,7 @@ wearTiles = "1.6.2"
 protoLayoutMaterial3 = "1.4.2"
 wearComplications = "1.3.0"
 playServicesWearable = "20.0.1"
-playServicesAuth = "21.6.0"
+playServicesAuth = "22.0.0"
 firebaseMessaging = "24.1.0"
 zxing = "3.6.0"
 
@@ -91,6 +91,7 @@ hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.r
 hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hiltWork" }
 hilt-work-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltWork" }
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 
 # WorkManager
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workManager" }

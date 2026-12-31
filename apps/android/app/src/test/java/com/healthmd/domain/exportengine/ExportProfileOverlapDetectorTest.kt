@@ -143,6 +143,24 @@ class ExportProfileOverlapDetectorTest {
     }
 
     @Test
+    fun `profiles that differ only by filename prefix do not overlap`() {
+        val plain = identity("a", "Alpha", root = "content://tree/health", settings = settings())
+        val prefixed = identity(
+            "b", "Beta", root = "content://tree/health",
+            settings = settings().copy(filenamePrefix = "hp-"),
+        )
+        val samePrefix = identity(
+            "c", "Gamma", root = "content://tree/health",
+            // Sanitized to the same prefix, so it writes the same files as Beta.
+            settings = settings().copy(filenamePrefix = " h/p-"),
+        )
+        val all = listOf(plain, prefixed, samePrefix)
+
+        assertTrue(ExportProfileOverlapDetector.overlappingProfileNames("a", all).isEmpty())
+        assertEquals(listOf("Gamma"), ExportProfileOverlapDetector.overlappingProfileNames("b", all))
+    }
+
+    @Test
     fun `date equivalent templates overlap`() {
         // "{year}-{month}-{day}" renders identically to "{date}"; rendered sample
         // dates catch what a raw template comparison misses.
@@ -385,5 +403,18 @@ class ExportProfileOverlapDetectorTest {
                 candidateSettings = settings(filenameFormat = "unique-{date}"),
             ).isEmpty(),
         )
+    }
+
+    @Test
+    fun zipAutomationsOverlapOnTheirZipFileAndNotOnLooseFiles() {
+        val root = "content://vault"
+        val zip = settings().copy(archiveExportFiles = true)
+        val identities = listOf(
+            identity("a", "Zip", root = root, settings = zip),
+            identity("b", "Other zip", root = root, settings = zip.copy(exportFormats = setOf(ExportFormat.CSV))),
+            identity("c", "Loose", root = root, settings = settings()),
+        )
+        assertEquals(listOf("Other zip"), ExportProfileOverlapDetector.overlappingProfileNames("a", identities))
+        assertEquals(emptyList<String>(), ExportProfileOverlapDetector.overlappingProfileNames("c", identities))
     }
 }

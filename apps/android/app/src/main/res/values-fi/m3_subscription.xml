@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Rajattomat viennit · ajastetut päivämuistiinpanot ja automaatiot · lääkäriraportit · healthmd CLI -viennit</string>
     <string name="m3_subscription_paused_schedule_note">Aikataulut pysyvät päällä, joten jokainen ajastettu ajo kirjataan käyttöoikeutta vaativaksi. Poista ne käytöstä Automaatioissa, jos et halua nähdä näitä ilmoituksia.</string>
     <string name="m3_subscription_play_subscriptions">Google Play -tilaukset</string>
+    <string name="m3_subscription_switch_to_lifetime">Vaihda elinikäiseen</string>
 </resources>

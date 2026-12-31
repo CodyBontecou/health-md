@@ -157,4 +157,11 @@
         <item quantity="one">You already send %1$d type. %2$s sees which types you send and which you turned off. You can change this at any time.</item>
         <item quantity="other">You already send %1$d types. %2$s sees which types you send and which you turned off. You can change this at any time.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Lab results</string>
+    <string name="clinic_connection_labs_not_sent">Lab results not sent</string>
+    <string name="clinic_connection_labs_none">No lab results to send</string>
+    <string name="clinic_connection_labs_guidance">Lab results are sent again with the next update. Check that Health Connect holds your lab results and lets Health.md read them.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s has your latest daily data, but not your lab results. They are sent again with the next update, or you can try again now.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Your daily data arrived. Your lab results did not.</string>
+    <string name="clinic_connection_notify_labs_none_title">Nothing to send</string>
 </resources>

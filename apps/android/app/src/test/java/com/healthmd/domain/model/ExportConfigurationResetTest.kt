@@ -51,8 +51,11 @@ class ExportConfigurationResetTest {
         "includeMetadata",
         "groupByCategory",
         "filenameFormat",
+        "filenamePrefix",
         "folderStructure",
         "organizeFormatsIntoFolders",
+        "includeDataDictionary",
+        "archiveExportFiles",
         "writeMode",
         "formatCustomization",
         "metricSelection",
@@ -77,8 +80,11 @@ class ExportConfigurationResetTest {
         includeMetadata = false,
         groupByCategory = false,
         filenameFormat = "{year}-{month}-{day} health",
+        filenamePrefix = "hp-",
         folderStructure = "{weekYear}/Week {week}",
         organizeFormatsIntoFolders = true,
+        includeDataDictionary = false,
+        archiveExportFiles = true,
         writeMode = WriteMode.UPDATE,
         formatCustomization = FormatCustomization(
             dateFormat = DateFormatPreference.US_SHORT,
@@ -143,7 +149,8 @@ class ExportConfigurationResetTest {
     @Test
     fun exportChoicesReturnToTheNewInstallDefaults() {
         val reset = customized.resettingExportConfiguration()
-        fields.filter { it.name in resetFields }.forEach { field ->
+        // Individual entries reset too, but keep this install's category folders (asserted below).
+        fields.filter { it.name in resetFields - "individualTracking" }.forEach { field ->
             assertWithMessage("reset ${field.name}").that(field.get(reset)).isEqualTo(field.get(defaults))
         }
         assertThat(reset.exportMode).isEqualTo(ExportMode.COMPATIBILITY)
@@ -157,7 +164,7 @@ class ExportConfigurationResetTest {
         assertThat(reset.formatCustomization).isEqualTo(FormatCustomization.analyticalDefault())
         assertThat(reset.metricSelection).isEqualTo(MetricSelectionState())
         assertThat(reset.dailyNoteInjection).isEqualTo(DailyNoteInjectionSettings())
-        assertThat(reset.individualTracking).isEqualTo(IndividualTrackingSettings.iphoneDefaults())
+        assertThat(reset.individualTracking).isEqualTo(IndividualTrackingSettings.iphoneDefaults().copy(iphoneCategoryNames = false))
         assertThat(reset.includeGranularData).isFalse()
         assertThat(reset.detailOverrides).isEmpty()
     }
@@ -168,6 +175,16 @@ class ExportConfigurationResetTest {
         fields.filter { it.name in keptFields }.forEach { field ->
             assertWithMessage("kept ${field.name}").that(field.get(reset)).isEqualTo(field.get(customized))
         }
+    }
+
+    @Test
+    fun resetKeepsTheCategoryFoldersThisInstallAlreadyWrites() {
+        val newInstall = customized.copy(individualTracking = customized.individualTracking.copy(iphoneCategoryNames = true))
+
+        assertThat(customized.resettingExportConfiguration().individualTracking.categoryName(HealthMetricCategory.BODY))
+            .isEqualTo("body")
+        assertThat(newInstall.resettingExportConfiguration().individualTracking.categoryName(HealthMetricCategory.BODY))
+            .isEqualTo("body_measurements")
     }
 
     @Test

@@ -36,7 +36,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.feature.ExperimentalPersonalHealthRecordApi
+import androidx.health.connect.client.permission.HealthPermission.Companion.PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS
 import com.healthmd.R
+import com.healthmd.data.health.HealthConnectIntentLauncher
+import com.healthmd.testing.TestMode
 import com.healthmd.presentation.common.HealthDatePicker
 import com.healthmd.domain.clinicianreport.*
 import com.healthmd.presentation.common.GeistCard
@@ -66,7 +71,7 @@ internal fun clinicianReportBusyDescription(
 internal fun clinicianReportConfigurationControlsEnabled(state: ClinicianReportUiState): Boolean =
     state.isConfigurationEditable
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalPersonalHealthRecordApi::class)
 @Composable
 fun ClinicianReportScreen(
     onBack: () -> Unit,
@@ -90,6 +95,23 @@ fun ClinicianReportScreen(
     var pickingEnd by rememberSaveable { mutableStateOf(false) }
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         uri?.let(viewModel::savePdf)
+    }
+
+    // Health Connect stops asking after repeated refusals, so a later tap opens its settings.
+    var labAccessDeclined by rememberSaveable { mutableStateOf(false) }
+    val labPermission = rememberLauncherForActivityResult(
+        remember { PermissionController.createRequestPermissionResultContract() },
+    ) { granted ->
+        if (PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS in granted) viewModel.preview() else labAccessDeclined = true
+    }
+    val allowLabs = {
+        when {
+            TestMode.isActive -> viewModel.preview() // Test mode never touches Health Connect.
+            labAccessDeclined -> { HealthConnectIntentLauncher(context).openSettings() }
+            else -> runCatching { labPermission.launch(setOf(PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS)) }
+                .onFailure { HealthConnectIntentLauncher(context).openSettings() }
+        }
+        Unit
     }
 
     if (pickingStart || pickingEnd) {
@@ -278,7 +300,7 @@ fun ClinicianReportScreen(
             }
 
             state.report?.let { report ->
-                ReportPreview(report)
+                ReportPreview(report, onAllowLabs = allowLabs.takeIf { state.labAccessMissing })
                 val generateBusyDescription = clinicianReportBusyDescription(
                     ClinicianReportBusyAction.GENERATE,
                     state.isRendering,
@@ -375,13 +397,21 @@ private fun StatusCard(text: String, background: androidx.compose.ui.graphics.Co
 }
 
 @Composable
-private fun ReportPreview(report: ClinicianReportData) {
+internal fun ReportPreview(report: ClinicianReportData, onAllowLabs: (() -> Unit)? = null) {
     SectionLabel(stringResource(R.string.clinician_report_preview_heading))
     GeistCard(modifier = Modifier.testTag("clinician_report_preview_content")) {
         Text(report.title, style = GeistType.heading24, color = AppColors.textPrimary, modifier = Modifier.semantics { heading() })
         Text(report.dateRangeLabel, style = GeistType.copy14Mono, color = AppColors.textSecondary)
         report.displayName?.let { Text(it, style = GeistType.copy14, color = AppColors.textSecondary) }
         report.warnings.forEach { Text(it, style = GeistType.copy13, color = AppColors.warning) }
+        onAllowLabs?.let {
+            Spacer(Modifier.height(Spacing.sm))
+            SecondaryButton(
+                text = stringResource(R.string.clinic_connection_allow_access),
+                onClick = it,
+                modifier = Modifier.fillMaxWidth().testTag("clinician_report_allow_labs"),
+            )
+        }
         report.sections.forEach { section ->
             Spacer(Modifier.height(Spacing.md))
             Text(section.localizedTitle, style = GeistType.heading16, color = AppColors.accent, modifier = Modifier.semantics { heading() })
@@ -416,4 +446,5 @@ private fun ReportMetric.labelResource(): Int = when (this) {
     ReportMetric.SLEEP_DURATION -> R.string.clinician_report_metric_sleep_duration
     ReportMetric.STEPS -> R.string.clinician_report_metric_steps
     ReportMetric.WORKOUTS -> R.string.clinician_report_metric_workouts
+    ReportMetric.LAB_RESULTS -> R.string.clinician_report_metric_lab_results
 }

@@ -37,6 +37,10 @@ struct ClinicSponsorshipStatus: Equatable {
     /// clinics are reached only through the managed profile; "Use clinic destination" is v1 only.
     var revision2 = false
 
+    /// Still a member, but the grant ran out before a refresh renewed it (phone off or offline for
+    /// days). Not an end of access: the next send renews it first, and sends nothing without it.
+    var grantLapsed: Bool { hasMembership && !active && !storageUnavailable }
+
     /// The managed profile may send: an active grant, consent to the applied policy, sharing on, and
     /// at least one type the patient chose.
     var managedProfileMaySend: Bool {
@@ -483,7 +487,9 @@ final class ClinicSponsorshipManager: ObservableObject {
 
     /// Records a delivery to the approved endpoint and tells the patient (fixed, localized copy).
     /// `foundNoData`: nothing was sent because none of the chosen data could be read.
-    func recordClinicDelivery(endpoint: String, succeeded: Bool, foundNoData: Bool = false, notify: Bool) async {
+    /// `missedLabResults`: the daily data arrived without the lab results the patient also sends.
+    func recordClinicDelivery(endpoint: String, succeeded: Bool, foundNoData: Bool = false,
+                              missedLabResults: Bool = false, notify: Bool) async {
         guard status.clinicName != nil, let approved = status.endpoint,
               ClinicExportAuthorization.canonicalClinicEndpoint(approved)
                 == ClinicExportAuthorization.canonicalClinicEndpoint(endpoint) else { return }
@@ -497,12 +503,16 @@ final class ClinicSponsorshipManager: ObservableObject {
         guard notify else { return }
         // Lock-screen safe (S11): the notification never names the clinic. Clinic access shows it.
         if succeeded {
-            await postNotification(Self.notificationTitle,
-                String(localized: "Your daily data arrived."), "clinic-delivery")
+            await postNotification(Self.notificationTitle, missedLabResults
+                ? Self.missedLabResultsMessage : String(localized: "Your daily data arrived."), "clinic-delivery")
         } else {
             await postNotification(Self.notificationTitle,
                 String(localized: "Health.md tries again by itself. Open it to check."), "clinic-delivery")
         }
+    }
+
+    static var missedLabResultsMessage: String {
+        String(localized: "Your daily data arrived, but your lab results didn’t. They go with the next send.")
     }
 
     /// Generic title for clinic notifications: the app name, never the clinic's.

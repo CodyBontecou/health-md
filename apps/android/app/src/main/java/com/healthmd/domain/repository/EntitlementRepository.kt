@@ -28,6 +28,12 @@ interface EntitlementRepository {
     suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean = true): Boolean = false
 
     /**
+     * The patient is still a member, but the clinic's grant has run out (phone off or offline for
+     * days). Sends wait for the next renewal; nothing was revoked.
+     */
+    fun clinicGrantLapsed(): Boolean = false
+
+    /**
      * The data types the patient chose for a clinic-bound send to [endpoint] (contract ids, S4), or
      * null when there is no revision-2 clinic to limit it for.
      */

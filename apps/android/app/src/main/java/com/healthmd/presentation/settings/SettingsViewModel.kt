@@ -211,7 +211,7 @@ class SettingsViewModel @Inject constructor(
     fun updateScheduleMinute(minute: Int) = update { it.copy(scheduleMinute = minute) }
 
     fun updateDateFormat(format: DateFormatPreference) = updateCustomization {
-        it.copy(dateFormat = format)
+        it.withDateFormat(format)
     }
 
     fun updateTimeFormat(format: TimeFormatPreference) = updateCustomization {
@@ -240,7 +240,11 @@ class SettingsViewModel @Inject constructor(
 
     fun resetSettings() {
         viewModelScope.launch {
-            settingsRepository.updateExportSettings(ExportSettings.newInstallDefaults())
+            settingsRepository.updateExportSettingsAtomically { current ->
+                ExportSettings.newInstallDefaults().copy(
+                    individualTracking = current.individualTracking.resetToDefaults(),
+                )
+            }
         }
     }
 

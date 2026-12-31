@@ -41,6 +41,46 @@ final class AppleClinicianReportDataSourceTests: XCTestCase {
         XCTAssertEqual(input.bloodPressureObservations[0].stableID, "healthkit:\(correlationID.uuidString)")
     }
 
+    /// Lab results come from their own read, over the report's range; a report of nothing else reads no daily data.
+    func testLabResultsAreReadApartOverTheReportsRange() async throws {
+        let day = Date(timeIntervalSince1970: 1_767_225_600)
+        let start = day.addingTimeInterval(-119 * 86_400)
+        func record(_ id: String, _ collected: String) -> LabResults.Record {
+            LabResults.Record(source: "", json: Data("""
+                {"resourceType":"Observation","id":"\(id)","status":"final","effectiveDateTime":"\(collected)",
+                 "code":{"text":"\(id)"},"valueInteger":1}
+                """.utf8))
+        }
+        var starts: [Date] = []
+        var fails = false
+        let source = AppleClinicianReportDataSource(fetch: { _, _, _ in
+            XCTFail("no daily data was chosen")
+            return HealthData(date: day)
+        }, fetchLabRecords: { start in
+            starts.append(start)
+            if fails { throw HealthKitManager.LabRecordReadError.failed }
+            return [record("first", "2025-09-04"), record("before", "2025-09-03"), record("last", "2026-01-01"),
+                    record("after", "2026-01-02")]
+        }, now: { day })
+        let configuration = ReportConfiguration(dateRange: ReportDateRange(startDate: start, endDate: day),
+                                                selectedMetrics: [.labResults])
+        let zone = TimeZone(secondsFromGMT: 0)!
+        let input = try await source.load(configuration: configuration, timeZone: zone)
+        XCTAssertEqual(input.labResults.compactMap(\.name), ["last", "first"], "more than 90 days when the report asks")
+        XCTAssertEqual(starts, [start])
+        XCTAssertTrue(input.warnings.isEmpty)
+
+        fails = true
+        let failed = try await source.load(configuration: configuration, timeZone: zone, locale: Locale(identifier: "en"))
+        XCTAssertTrue(failed.labResults.isEmpty)
+        XCTAssertEqual(failed.warnings, ["Lab results could not be read, so none are included in this report."])
+
+        let other = AppleClinicianReportDataSource(fetch: { date, _, _ in HealthData(date: date) },
+            fetchLabRecords: { _ in XCTFail("labs were not chosen"); return [] }, now: { day })
+        _ = try await other.load(configuration: ReportConfiguration(
+            dateRange: ReportDateRange(startDate: day, endDate: day), selectedMetrics: ReportMetric.recommended), timeZone: zone)
+    }
+
     func testCanonicalScalarKeepsIdentityManualEntryAndSource() async throws {
         let day = Date(timeIntervalSince1970: 1_767_225_600)
         let id = UUID()
