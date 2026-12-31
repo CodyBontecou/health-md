@@ -3,7 +3,7 @@
 - **Primary output:** `Health.md Export 2026-05-12.zip`, or `Health.md Export 2026-05-12_to_2026-05-18.zip` for a range
 - **Where:** an automation → **Formats → Packaging → Zip export files**
 - **Source:** `data/storage/ExportArchiveBuilder.kt`, `data/export/ExportOrchestrator.kt` (`exportArchive`), `data/storage/FileExportManager.kt` (`publishFile`)
-- **Tests:** `ZipExportTest`, `.argent/e2e/android-zip-export.yaml`
+- **Tests:** `ZipExportTest`, `.argent/e2e/android-zip-export.yaml`, `.argent/e2e/android-zip-export-real-folder.yaml`
 
 ## What it does
 
