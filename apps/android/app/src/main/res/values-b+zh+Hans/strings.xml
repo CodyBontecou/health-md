@@ -650,6 +650,12 @@
     <string name="date_format_display_eu_long">欧式长日期（13 January 2026）</string>
     <string name="date_format_display_compact">紧凑格式（20260113）</string>
     <string name="date_format_display_friendly">易读格式（Mon, Jan 13, 2026）</string>
+    <string name="date_format_display_custom">自定义模式</string>
+    <string name="custom_date_pattern_label">日期模式</string>
+    <string name="custom_date_pattern_clear">清除模式</string>
+    <string name="custom_date_pattern_preview">日期属性预览</string>
+    <string name="custom_date_pattern_insert">插入 %1$s 占位符</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">此日期模式无法使用，因此导出时会写入 ISO 8601（2026-01-13）。请使用 {day}-{month}-{year} 之类的占位符，占位符之间可使用字母、数字、空格或 - . / _ ,</string>
     <string name="time_format_display_24h">24 小时制（14:30）</string>
     <string name="time_format_display_24h_seconds">24 小时制含秒（14:30:45）</string>
     <string name="time_format_display_12h">12 小时制（2:30 PM）</string>

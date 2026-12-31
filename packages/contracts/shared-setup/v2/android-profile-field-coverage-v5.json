@@ -1002,6 +1002,14 @@
     },
     {
       "source_type": "FormatCustomization",
+      "serialized_field": "customDatePattern",
+      "coverage_kind": "descriptor",
+      "disposition": "prohibited",
+      "contract_path": null,
+      "evidence": "Frozen Shared Setup v2 date_format has no custom pattern; exporting a profile that uses one fails instead of substituting a preset."
+    },
+    {
+      "source_type": "FormatCustomization",
       "serialized_field": "dateFormat",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -1839,6 +1847,14 @@
       "disposition": "portable",
       "contract_path": "profiles[].presentation.date_format",
       "evidence": "Compact snapshot field for FormatCustomization.dateFormat."
+    },
+    {
+      "source_type": "SnapshotFormatCustomizationPayload",
+      "serialized_field": "dp",
+      "coverage_kind": "descriptor",
+      "disposition": "prohibited",
+      "contract_path": null,
+      "evidence": "Compact snapshot field for FormatCustomization.customDatePattern. Frozen Shared Setup v2 date_format has no custom pattern; exporting a profile that uses one fails instead of substituting a preset."
     },
     {
       "source_type": "SnapshotFormatCustomizationPayload",

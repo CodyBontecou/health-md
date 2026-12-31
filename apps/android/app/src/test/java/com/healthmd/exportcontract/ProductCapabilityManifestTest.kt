@@ -3,6 +3,8 @@ package com.healthmd.exportcontract
 import com.healthmd.automation.AutomationReceiver
 import com.healthmd.data.scheduler.ScheduledProfileDateWindow
 import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.domain.model.CustomDatePattern
+import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import kotlinx.serialization.json.Json
@@ -58,7 +60,6 @@ class ProductCapabilityManifestTest {
                 "automation.api-recovery-authority",
                 "automation.watch-direct-api-sync",
                 "direct.cli_agent_push_wake",
-                "export.custom-date-property-pattern",
                 "export.range-summary",
                 "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
@@ -250,6 +251,41 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun customDatePropertyPatternIsSharedPinnedByTheCaseTableAndNotPortableInSharedSetupV2() {
+        val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.custom-date-property-pattern" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // Exactly "available": Android's planned target is gone and Apple is unchanged.
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject
+                    .mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        // The formats and the fallback the manifest names are the ones Android writes.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        val date = LocalDate.of(2026, 1, 13)
+        val euDash = DateFormatPreference.EU_DASH
+        assertTrue(summary, "EU Dash preset (${euDash.pattern}, ${euDash.format(date)})" in summary)
+        assertTrue(summary, "Custom pattern built from the filename date placeholders (${CustomDatePattern.DEFAULT}) on both platforms" in summary)
+        assertTrue(summary, "an empty or invalid pattern writes ISO 8601" in summary)
+        for (unusable in listOf("", "{day}: {month}")) {
+            assertEquals("2026-01-13", DateFormatPreference.CUSTOM.format(date, unusable))
+        }
+
+        // Frozen Shared Setup v2 still cannot carry either format.
+        assertTrue(summary, "Frozen Shared Setup v2 carries neither EU Dash nor custom patterns, so both platforms refuse to share" in summary)
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        assertTrue("packages/contracts/date-property-patterns/cases.json" in evidence)
+        val repository = manifestFile().parentFile.parentFile.parentFile
+        evidence.forEach { path -> assertTrue("Missing evidence $path", File(repository, path).isFile) }
+    }
+
+    @Test
     fun productOnlyAutomationInventoryHasConcreteAndroidTargetWithoutMetricAuthority() {
         val supplemental = File(manifestFile().parentFile, "product-automation-capabilities-v1.json")
         val inventory = Json.parseToJsonElement(supplemental.readText()).jsonObject
@@ -288,6 +324,7 @@ class ProductCapabilityManifestTest {
             "viewer.obsidian-plugin-preview",
             "purchase.free-export-journey",
             "account.myself_lifetime_claim",
+            "export.custom-date-property-pattern",
             "export.daily-files",
             "export.iso-week-paths",
             "export.filename-prefix",
@@ -358,7 +395,6 @@ class ProductCapabilityManifestTest {
             "automation.watch-direct-api-sync",
             "direct.cli_agent_push_wake",
             "export.coverage-calendar",
-            "export.custom-date-property-pattern",
             "export.scheduled-incremental-days",
             "export.range-summary",
             "setup.share-portable-configuration",

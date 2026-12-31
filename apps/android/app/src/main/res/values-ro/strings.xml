@@ -328,6 +328,12 @@
     <string name="date_format_display_eu_long">Format lung UE (13 ianuarie 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Ușor de citit (Mon, Jan 13, 2026)</string>
+    <string name="date_format_display_custom">Model personalizat</string>
+    <string name="custom_date_pattern_label">Model de dată</string>
+    <string name="custom_date_pattern_clear">Șterge modelul</string>
+    <string name="custom_date_pattern_preview">Previzualizarea proprietății de dată</string>
+    <string name="custom_date_pattern_insert">Inserează substituentul %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Acest model de dată nu poate fi folosit, așa că exporturile scriu ISO 8601 (2026-01-13). Folosește substituenți precum {day}-{month}-{year} cu litere, cifre, spații sau - . / _ , între ei.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24 ore (14:30)</string>

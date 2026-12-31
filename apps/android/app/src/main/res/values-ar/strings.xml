@@ -340,6 +340,12 @@
     <string name="date_format_display_eu_long">أوروبي طويل (13 يناير 2026)</string>
     <string name="date_format_display_compact">مضغوط (20260113)</string>
     <string name="date_format_display_friendly">سهل القراءة (الاثنين، يناير 13، 2026)</string>
+    <string name="date_format_display_custom">نمط مخصص</string>
+    <string name="custom_date_pattern_label">نمط التاريخ</string>
+    <string name="custom_date_pattern_clear">مسح النمط</string>
+    <string name="custom_date_pattern_preview">معاينة خاصية التاريخ</string>
+    <string name="custom_date_pattern_insert">إدراج العنصر النائب %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">لا يمكن استخدام نمط التاريخ هذا، لذلك تُكتب التواريخ في ملفات التصدير بتنسيق ISO 8601 (2026-01-13). استخدم عناصر نائبة مثل {day}-{month}-{year} مع حروف أو أرقام أو مسافات أو - . / _ , بينها.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">نظام 24 ساعة (14:30)</string>

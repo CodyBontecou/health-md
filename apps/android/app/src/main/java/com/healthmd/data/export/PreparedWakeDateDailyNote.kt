@@ -83,7 +83,7 @@ class PreparedWakeDateDailyNote private constructor(
             val path = injection.resolvedPath(data.date)
             validateRelativePath(path)
             val presentation = settings.formatCustomization.frozenCopy()
-            val preamble = "# ${presentation.dateFormat.format(data.date)}\n"
+            val preamble = "# ${presentation.formatDate(data.date)}\n"
             // These transient formats are projected privately, never emitted as additional files.
             val rendering = settings.copy(
                 exportFormats = setOf(ExportFormat.JSON, ExportFormat.MARKDOWN, ExportFormat.OBSIDIAN_BASES),
