@@ -363,6 +363,9 @@
     <string name="formats_group_by_category_sub">Ordent gezondheidsgegevens onder categoriekoppen</string>
     <string name="formats_daily_notes_only">Alleen dagelijkse notities</string>
     <string name="formats_daily_notes_only_sub">Slaat verzamelbestanden, samenvattingen, items en sidecars over; instellingen blijven bewaard</string>
+    <string name="formats_packaging">Verpakking</string>
+    <string name="formats_data_dictionary">Gegevenswoordenboek schrijven</string>
+    <string name="formats_data_dictionary_sub">Voegt %1$s toe</string>
     <string name="export_failure_daily_note_skipped_label">Dagelijkse notitie niet gevonden of niets toe te voegen</string>
     <string name="export_guidance_daily_note">Schakel het aanmaken van ontbrekende notities in bij de instellingen voor de dagelijkse notitie, of maak de notitie zelf aan, en exporteer opnieuw. Dagen zonder iets om toe te voegen worden overgeslagen.</string>
     <string name="formats_need_one">Selecteer minstens één exportindeling.</string>

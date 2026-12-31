@@ -46,6 +46,8 @@ interface ExportRepository {
         settingsSnapshotJson: String,
     ): Boolean = false
     suspend fun discardDurableScheduledFolderOperation(operationId: String) = Unit
+    /** Writes the run's data dictionary beside the exports, unless the same file is already there. */
+    suspend fun writeDataDictionary(settings: ExportSettings): Boolean = true
     suspend fun previewHealthData(data: HealthData, settings: ExportSettings): ExportPreviewDay =
         ExportPreviewDay(date = data.date)
     suspend fun hasExportFolder(): Boolean

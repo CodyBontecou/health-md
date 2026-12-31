@@ -648,6 +648,18 @@ object HealthDataFields {
             (includeAndroidNativeFields || field.key !in androidNativeFieldKeys)
     }
 
+    /** Keys [extract] (or [extractForWakeDate]) can return with these switches, whatever the data holds. */
+    fun writtenKeys(
+        isWakeDate: Boolean,
+        includeLegacyAndroidAliases: Boolean,
+        includeAndroidNativeFields: Boolean,
+    ): Set<String> = allKeys.filterTo(linkedSetOf()) { key ->
+        val aliasIsWritten = includeLegacyAndroidAliases || key !in legacyAndroidAliasKeys ||
+            (isWakeDate && key == "sleep_light_hours")
+        aliasIsWritten && (includeAndroidNativeFields || key !in androidNativeFieldKeys) &&
+            !(isWakeDate && key == "sleep_core_hours")
+    }
+
     /**
      * Successor v6 projection: Light is a native value, not the historical opt-in Core alias.
      * Keep [extract] and its default/legacy ordering frozen for existing public writers.

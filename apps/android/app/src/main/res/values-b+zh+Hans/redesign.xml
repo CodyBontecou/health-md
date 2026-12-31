@@ -331,6 +331,9 @@
     <string name="formats_group_by_category_sub">在类别标题下组织健康数据</string>
     <string name="formats_daily_notes_only">仅每日笔记</string>
     <string name="formats_daily_notes_only_sub">跳过聚合文件、汇总、条目和附属文件；设置会保留</string>
+    <string name="formats_packaging">打包</string>
+    <string name="formats_data_dictionary">写入数据字典</string>
+    <string name="formats_data_dictionary_sub">添加 %1$s</string>
     <string name="export_failure_daily_note_skipped_label">找不到每日笔记，或没有可添加的内容</string>
     <string name="export_guidance_daily_note">请在每日笔记设置中开启创建不存在的笔记，或自行创建笔记，然后重新导出。没有可添加内容的日期会被跳过。</string>
     <string name="formats_need_one">至少选择一种导出格式。</string>

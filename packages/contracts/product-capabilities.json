@@ -1646,6 +1646,31 @@
       ]
     },
     {
+      "id": "export.data-dictionary",
+      "name": "Data dictionary beside exports",
+      "classification": "shared",
+      "summary": "Folder exports can write _healthmd_data_dictionary.json once per run at the root of the health subfolder, in one JSON layout: key, unit, metric, daily aggregation and roll-up rule of every summary field. On by default for new installs; Android installs that predate it stay off until the user turns it on. Rows, metric IDs, units and schemaVersion describe what each platform writes; only Apple lists HealthKit identifiers. Daily notes only, API and Agent Data gateway exports never carry it. Android also writes it to Google Drive, but not yet for direct CLI exports. Shared Setup v2 carries the choice in platform_extensions.apple.export.include_data_dictionary only: Android imports it, and exports it when an Apple extension was preserved.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "available"
+        }
+      },
+      "evidence": [
+        "apps/apple/HealthMd/Shared/Export/HealthMetricsDictionary.swift",
+        "apps/apple/HealthMd/Shared/Managers/VaultManager.swift",
+        "apps/apple/docs/features/data-dictionary.md",
+        "apps/android/app/src/main/java/com/healthmd/data/export/HealthDataDictionary.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationProfilePages.kt",
+        "apps/android/app/src/test/java/com/healthmd/export/HealthDataDictionaryTest.kt",
+        "apps/android/docs/features/data-dictionary.md",
+        "packages/healthmd-core-rust/scripts/generate-registry-adapters.py"
+      ]
+    },
+    {
       "id": "automation.composer-field-checks",
       "name": "Composer field checks match the daily note",
       "classification": "shared",

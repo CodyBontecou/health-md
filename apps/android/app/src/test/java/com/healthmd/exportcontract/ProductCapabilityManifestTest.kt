@@ -251,6 +251,32 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun dataDictionaryIsSharedOnForNewInstallsAndOffForExistingOnes() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.data-dictionary" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject.mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        // The manifest names the file and the defaults, and Android's settings follow both.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, ExportSettings.DATA_DICTIONARY_FILENAME in summary)
+        assertTrue(summary, "On by default for new installs" in summary)
+        assertTrue(ExportSettings.newInstallDefaults().includeDataDictionary)
+        assertEquals(false, Json.decodeFromString(ExportSettings.serializer(), "{}").includeDataDictionary)
+
+        val repository = manifest.parentFile.parentFile.parentFile
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+    }
+
+    @Test
     fun customDatePropertyPatternIsSharedPinnedByTheCaseTableAndNotPortableInSharedSetupV2() {
         val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
             .getValue("capabilities").jsonArray.map { it.jsonObject }
@@ -328,6 +354,7 @@ class ProductCapabilityManifestTest {
             "export.daily-files",
             "export.iso-week-paths",
             "export.filename-prefix",
+            "export.data-dictionary",
             "export.sleep-summary",
             "export.activity-basics",
             "export.cardiorespiratory-summary",

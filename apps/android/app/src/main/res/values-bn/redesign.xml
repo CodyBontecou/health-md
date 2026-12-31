@@ -336,6 +336,9 @@
 <string name="formats_group_by_category_sub">বিভাগের শিরোনামের নিচে স্বাস্থ্য ডেটা সাজায়</string>
 <string name="formats_daily_notes_only">শুধু দৈনিক নোট</string>
 <string name="formats_daily_notes_only_sub">অ্যাগ্রিগেট ফাইল, রোল-আপ, এন্ট্রি ও সাইডকার বাদ দিন — সেটিং থাকবে</string>
+<string name="formats_packaging">প্যাকেজিং</string>
+<string name="formats_data_dictionary">ডেটা অভিধান লিখুন</string>
+<string name="formats_data_dictionary_sub">%1$s যোগ করে</string>
     <string name="export_failure_daily_note_skipped_label">দৈনিক নোট পাওয়া যায়নি, বা যোগ করার কিছু নেই</string>
     <string name="export_guidance_daily_note">দৈনিক নোটের সেটিংসে অনুপস্থিত নোট তৈরি করা চালু করুন, অথবা নিজে নোটটি তৈরি করে আবার এক্সপোর্ট করুন। যোগ করার কিছু না থাকলে সেই দিনগুলি বাদ দেওয়া হয়।</string>
 <string name="formats_need_one">অন্তত একটি রপ্তানি ফরম্যাট বেছে নিন।</string>

@@ -398,6 +398,7 @@ internal data class FormatsDraft(
     val includeGranularData: Boolean,
     val detailOverrides: Map<String, String>,
     val dailyNotesOnly: Boolean,
+    val includeDataDictionary: Boolean,
 ) {
     fun applyTo(settings: ExportSettings): ExportSettings = settings.copy(
         dailyNoteInjection = settings.dailyNoteInjection.copy(
@@ -409,6 +410,7 @@ internal data class FormatsDraft(
         groupByCategory = groupByCategory,
         includeGranularData = includeGranularData,
         detailOverrides = detailOverrides,
+        includeDataDictionary = includeDataDictionary,
     )
 
     companion object {
@@ -421,12 +423,13 @@ internal data class FormatsDraft(
             // Only while injection is on, whatever the export type: a saved flag left over from before
             // must not show the mode as on, nor turn injection back on in [applyTo].
             dailyNotesOnly = settings.dailyNoteInjection.run { enabled && dailyNotesOnly },
+            includeDataDictionary = settings.includeDataDictionary,
         )
     }
 }
 
 /**
- * Formats & detail (iOS `GlassFormatsScreen`), without the packaging options Android lacks.
+ * Formats & detail (iOS `GlassFormatsScreen`). Of its packaging options, Android has the data dictionary.
  *
  * The page leads with the export type: Export now has no options of its own, so this is where an
  * automation chooses a raw Health Connect snapshot (JSON or NDJSON) over compatibility files.
@@ -619,6 +622,16 @@ private fun CompatibilityFormatsPage(
                     color = colors.secondary,
                 )
             }
+
+            SettingsGroupHeading(stringResource(R.string.formats_packaging))
+            SettingsToggleRow(
+                shape = groupRowShape(0, 1),
+                title = stringResource(R.string.formats_data_dictionary),
+                subtitle = stringResource(R.string.formats_data_dictionary_sub, ExportSettings.DATA_DICTIONARY_FILENAME),
+                checked = draft.includeDataDictionary,
+                enabled = !draft.dailyNotesOnly,
+                onCheckedChange = { state.value = draft.copy(includeDataDictionary = it) },
+            )
         }
     }
 }

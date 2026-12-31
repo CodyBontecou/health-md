@@ -181,6 +181,11 @@ data class ExportSettings(
      * before the date folders; Bases then keeps the plain base name. Matches Apple.
      */
     val organizeFormatsIntoFolders: Boolean = false,
+    /**
+     * Writes [DATA_DICTIONARY_FILENAME] beside the exports. On for new installs, as on Apple. Settings
+     * saved before it existed decode as off, so an update never adds a file to someone's vault.
+     */
+    val includeDataDictionary: Boolean = false,
     val writeMode: WriteMode = WriteMode.OVERWRITE,
     val formatCustomization: FormatCustomization = FormatCustomization(),
     val metricSelection: MetricSelectionState = MetricSelectionState(),
@@ -346,8 +351,14 @@ data class ExportSettings(
         return listOfNotNull(aggregateSubfolderPath(date, format), fileName).joinToString("/")
     }
 
+    /** The data dictionary sits at the root of the health subfolder, outside format and date folders. */
+    fun dataDictionaryRelativePath(): String =
+        listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, DATA_DICTIONARY_FILENAME).joinToString("/")
+
     companion object {
         const val DEFAULT_FILENAME_FORMAT = "{date}"
+        /** Same file as Apple (`HealthMdExportSchema.dataDictionaryFilename`). */
+        const val DATA_DICTIONARY_FILENAME = "_healthmd_data_dictionary.json"
         // Template preset: keep the frozen Shared Setup folder enum unchanged.
         const val YEAR_WEEK_FOLDER_TEMPLATE = "{weekYear}/Week {week}"
 
@@ -355,6 +366,7 @@ data class ExportSettings(
         fun newInstallDefaults(): ExportSettings = ExportSettings(
             formatCustomization = FormatCustomization.analyticalDefault(),
             individualTracking = IndividualTrackingSettings.iphoneDefaults(),
+            includeDataDictionary = true,
         )
 
         const val MAX_FILENAME_PREFIX_CHARACTERS = 64

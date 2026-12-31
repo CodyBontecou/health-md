@@ -363,6 +363,9 @@
     <string name="formats_group_by_category_sub">स्वास्थ्य डेटा को श्रेणी शीर्षकों के अंतर्गत व्यवस्थित करता है</string>
     <string name="formats_daily_notes_only">केवल दैनिक नोट्स</string>
     <string name="formats_daily_notes_only_sub">समग्र फ़ाइलें, रोल-अप, प्रविष्टियाँ और साइडकार छोड़ें — सेटिंग्स बनी रहती हैं</string>
+    <string name="formats_packaging">पैकेजिंग</string>
+    <string name="formats_data_dictionary">डेटा डिक्शनरी लिखें</string>
+    <string name="formats_data_dictionary_sub">%1$s जोड़ता है</string>
     <string name="export_failure_daily_note_skipped_label">दैनिक नोट नहीं मिला, या जोड़ने के लिए कुछ नहीं है</string>
     <string name="export_guidance_daily_note">दैनिक नोट सेटिंग में अनुपलब्ध नोट बनाना चालू करें, या नोट खुद बनाएँ, फिर दोबारा एक्सपोर्ट करें। जिन दिनों में जोड़ने के लिए कुछ नहीं होता, उन्हें छोड़ दिया जाता है।</string>
     <string name="formats_need_one">कम से कम एक निर्यात फ़ॉर्मैट चुनें।</string>

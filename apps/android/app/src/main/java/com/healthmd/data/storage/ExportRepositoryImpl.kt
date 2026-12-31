@@ -3,6 +3,7 @@ package com.healthmd.data.storage
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.DailyNoteInjector
 import com.healthmd.data.export.PreparedWakeDateDailyNote
+import com.healthmd.data.export.HealthDataDictionary
 import com.healthmd.data.export.IndividualEntryExporter
 import com.healthmd.data.export.InjectionResult
 import com.healthmd.data.export.JsonExporter
@@ -111,7 +112,30 @@ class ExportRepositoryImpl(
             }
         }
 
+    override suspend fun writeDataDictionary(settings: ExportSettings): Boolean = withContext(ioDispatcher) {
+        try {
+            val folderUri = settingsRepository.getExportFolderUri() ?: return@withContext false
+            val path = settings.dataDictionaryRelativePath()
+            validateRelativePath(path)
+            val content = HealthDataDictionary.render(settings)
+            // An unchanged file is left alone, so sync tools don't see a change on every run.
+            fileExportManager.readFileAtRelativePath(folderUri, path) == content ||
+                fileExportManager.writeFileAtRelativePath(folderUri, path, content, FileExportManager.WriteMode.OVERWRITE)
+        } catch (error: Exception) {
+            rethrowCancellationOrFatal(error)
+            false
+        }
+    }
+
+    /** As on Apple, a day whose own file would take the data dictionary's place fails instead. */
+    private fun ExportSettings.dailyFileReplacesDataDictionary(date: LocalDate): Boolean {
+        if (!outputPlan.dataDictionary) return false
+        val dictionary = portableArtifactPathKey(dataDictionaryRelativePath())
+        return outputPlan.aggregateFormats.any { portableArtifactPathKey(aggregateRelativePath(date, it)) == dictionary }
+    }
+
     private suspend fun exportHealthDataOffMain(data: HealthData, settings: ExportSettings): Boolean {
+        if (settings.dailyFileReplacesDataDictionary(data.date)) return false
         if (settings.hasWakeDateNote()) return exportWakeDateNote(data, settings)
         val (frozenData, frozenSettings) = try { freezeNightNoteInput(data, settings) }
         catch (error: Throwable) { rethrowCancellationOrFatal(error); return false }
@@ -211,6 +235,7 @@ class ExportRepositoryImpl(
     ): Boolean {
         val stage = stagedScheduledFolderOperations[operationId] ?: return false
         if (data.date !in stage.dates || stage.plans.containsKey(data.date)) return false
+        if (settings.dailyFileReplacesDataDictionary(data.date)) return false
         val selection = try {
             dailyAggregatePlanner.plan(data, settings)
         } catch (error: Throwable) {

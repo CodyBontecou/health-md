@@ -162,6 +162,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "includeDataDictionary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.include_data_dictionary, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "includeGranularData",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -839,6 +847,14 @@
       "disposition": "portable",
       "contract_path": "profiles[].export.group_by_category",
       "evidence": "Category grouping has the same output meaning on both platforms."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "includeDataDictionary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.include_data_dictionary, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "ExportSettings",
