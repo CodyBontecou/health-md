@@ -124,6 +124,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "export.mindfulness-sessions",
         "export.selected-time-series-detail",
         "export.filename-prefix",
+        "export.data-dictionary",
         "export.per-group-detail-selection",
         "export.compatibility-detail-expansion",
         "export.completed-workouts",
