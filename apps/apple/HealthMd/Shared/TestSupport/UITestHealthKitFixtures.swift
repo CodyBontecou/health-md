@@ -2,6 +2,25 @@
 import Foundation
 
 enum UITestHealthKitFixtures {
+    /// Fictional FHIR lab records, one of them free text, for the clinician report.
+    static func labRecords(today: Date) -> [LabResults.Record] {
+        let day = LabResults.day(today.addingTimeInterval(-5 * 86_400), timeZone: .current)
+        func record(_ id: String, _ name: String, _ value: String) -> LabResults.Record {
+            LabResults.Record(source: "https://fhir.example.test/r4", json: Data("""
+                {"resourceType":"Observation","id":"\(id)","status":"final","effectiveDateTime":"\(day)",
+                 "code":{"text":"\(name)"},"subject":{"display":"Alex Example"},\(value)}
+                """.utf8))
+        }
+        return [
+            record("ldl", "LDL Cholesterol", """
+                "valueQuantity":{"value":131,"unit":"mg/dL"},"referenceRange":[{"low":{"value":0},"high":{"value":99}}],
+                "interpretation":[{"coding":[{"code":"H"}]}]
+                """),
+            record("crp", "hs-CRP", #""valueQuantity":{"value":0.3,"comparator":"<","unit":"mg/L"}"#),
+            record("culture", "Culture", #""valueString":"Reported to Dr. Sample by phone""#),
+        ]
+    }
+
     static func exportPreviewHealthData(for date: Date, includeGranularData: Bool,
         includeLargeSourceArchive: Bool = false, includePartialFailures: Bool = false) -> HealthData {
         let context = AppleSleepCaptureContext.resolve(attribution: HealthKitManager.shared.sleepDayAttribution)

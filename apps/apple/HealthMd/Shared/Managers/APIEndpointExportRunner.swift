@@ -286,6 +286,9 @@ struct APIEndpointExportRunner {
         comparisonOptions: NativeExportComparisonOptions = NativeExportComparisonOptions(),
         diagnosticSink: @escaping EngineDiagnosticSink = ShadowExportEvidenceRecorder.productionSink,
         upload: PreparedUploader? = nil,
+        sendClinicMessage: @escaping ClinicLabResultsSender.Transport = {
+            try await APIExportClient().sendClinicControlMessage($0, messageType: $1, endpoint: $2)
+        },
         onProgress: ProgressHandler? = nil
     ) async -> ExportOrchestrator.ExportResult {
         let awakeActivityID = UUID()
@@ -306,6 +309,17 @@ struct APIEndpointExportRunner {
         // S4: a clinic send carries only the types the patient chose, whatever the profile or the person's
         // own advanced settings say, and never connected-app records.
         let scope = clinicSendScope(destination)
+        /// Lab results are a message of their own; `restrict` keeps them out of the daily upload.
+        func sendLabResults(now: Date) async -> ClinicLabResultsSender.Outcome {
+            await ClinicLabResultsSender.send(
+                endpoint: destination.endpointURL, healthKitManager: healthKitManager,
+                timeZone: captureContext.timeZone, now: now,
+                isStillChosen: {
+                    if case .clinic(let choice?) = clinicSendScope(destination) { choice.includesLabResults } else { false }
+                },
+                transport: sendClinicMessage)
+        }
+        var sendsLabResults = false
         switch scope {
         case .personal:
             break
@@ -314,6 +328,10 @@ struct APIEndpointExportRunner {
                 message: APIExportClientError.accessDenied.localizedDescription)
         case .clinic(let choice):
             if let choice {
+                sendsLabResults = choice.includesLabResults
+                if sendsLabResults, choice.dailyTypes.isEmpty {
+                    return labResultsOnlyResult(await sendLabResults(now: Date()), dates: dates)
+                }
                 guard let restricted = choice.restrict(snapshot) else {
                     return failureResult(dates: dates, reason: .unknown,
                         message: APIExportClientError.accessDenied.localizedDescription)
@@ -411,7 +429,36 @@ struct APIEndpointExportRunner {
         providers?.endExportAction(
             succeeded: result.didCompleteAllRequestedDates && !result.wasCancelled
         )
-        return result
+        guard sendsLabResults, !result.wasCancelled else { return result }
+        let now = Date()
+        guard case .failed(_, let message) = await sendLabResults(now: now) else { return result }
+        return result.adding(ClinicLabResultsSender.partialFailure(
+            message: message, now: now, timeZone: calendarTimeZone))
+    }
+
+    /// The patient chose lab results and nothing else, so that message is the whole send. With no
+    /// result to send the days are done: there is nothing to retry.
+    private static func labResultsOnlyResult(
+        _ outcome: ClinicLabResultsSender.Outcome, dates: [Date]
+    ) -> ExportOrchestrator.ExportResult {
+        switch outcome {
+        case .sent:
+            return ExportOrchestrator.ExportResult(
+                successCount: dates.count, totalCount: dates.count, failedDateDetails: [], formatsPerDate: 0,
+                looseAggregateFileCount: 0, isFileCategoryBreakdownComplete: true, completedDates: dates)
+        case .nothingToSend:
+            return ExportOrchestrator.ExportResult(
+                successCount: 0, totalCount: dates.count,
+                failedDateDetails: dates.map { FailedDateDetail(date: $0, reason: .noHealthData) },
+                formatsPerDate: 0, looseAggregateFileCount: 0, isFileCategoryBreakdownComplete: true,
+                completedDates: dates)
+        case .failed(let reason, let message):
+            return ExportOrchestrator.ExportResult(
+                successCount: 0, totalCount: dates.count,
+                failedDateDetails: dates.map { FailedDateDetail(date: $0, reason: reason, errorDetails: message) },
+                formatsPerDate: 0, looseAggregateFileCount: 0, isFileCategoryBreakdownComplete: true,
+                completedDates: [])
+        }
     }
 
     static func export(

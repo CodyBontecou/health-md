@@ -1,0 +1,72 @@
+version: 3
+requires:
+  platform: ios
+# The clinician report can list lab results, only when the patient turns them on.
+#
+# What it checks: in synthetic UI-test mode Settings > Clinician report leaves Lab
+# results out of Recommended. Turned on, a Summary only preview shows the Lab Results section with the three
+# fictional fixture results. The table's text in the PDF is covered by
+# ClinicianReportPDFRendererTests/testASummaryReportPrintsTheLabTable.
+#
+# Prerequisites: a Debug HealthMd build installed on an iPhone simulator (English UI).
+# Synthetic UI-test mode: no Apple Health or Health Records access, nothing personal.
+# Coordinate exceptions: none.
+# Side effects: the app remembers the report's selection. It previews the report and stops;
+# nothing is exported or saved.
+steps:
+  - launch:
+      native: com.codybontecou.obsidianhealth
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args:
+          - --uitesting
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
+          - -UITEST_PURCHASE_UNLOCKED
+          - "true"
+          - -UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES
+          - "true"
+          - -UITEST_SUPPRESSED_UPGRADE_PROMPTS
+          - 1,3
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: glass.archive.sentence
+      timeoutMs: 20000
+  - tap:
+      id: glass.tab.settings
+  - scroll-to:
+      target:
+        id: glass.settings.clinicianReport
+      direction: down
+  - tap:
+      id: glass.settings.clinicianReport
+  # The app remembers the last selection, so start from Recommended.
+  - tap:
+      id: clinicianReport.metrics.recommended
+  - scroll-to:
+      target:
+        id: clinicianReport.metric.labResults
+      direction: down
+  - assert:
+      visible:
+        id: clinicianReport.metric.labResults
+        checked: false
+  - tap:
+      id: clinicianReport.metric.labResults
+  - await:
+      visible:
+        id: clinicianReport.metric.labResults
+        checked: true
+  - tap:
+      id: clinicianReport.previewOnly
+  - scroll-to:
+      target:
+        text: Results
+      direction: down
+  - assert:
+      visible:
+        text: 3 individual readings will be included in the PDF.
