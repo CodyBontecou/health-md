@@ -78,6 +78,9 @@ class ComposerSentenceTest {
         assertThat(ComposerSentence.whenKind(daily.copy(cadenceValue = 2))).isEqualTo(ComposerWhenKind.CUSTOM)
         assertThat(ComposerSentence.isMultiDay(daily)).isFalse()
         assertThat(ComposerSentence.isMultiDay(daily.copy(lookbackDays = 7))).isTrue()
+        // Include Today adds today to the look-back days, as on iOS.
+        assertThat(ComposerSentence.rangeDays(daily.withIncludeToday(true))).isEqualTo(2)
+        assertThat(ComposerSentence.isMultiDay(daily.withIncludeToday(true))).isTrue()
         assertThat(ComposerDayPeriod.of(7)).isEqualTo(ComposerDayPeriod.MORNING)
         assertThat(ComposerDayPeriod.of(21)).isEqualTo(ComposerDayPeriod.NIGHT)
         assertThat(ComposerSentence.previewDate(LocalDate.of(2026, 10, 31))).isEqualTo(LocalDate.of(2026, 10, 30))

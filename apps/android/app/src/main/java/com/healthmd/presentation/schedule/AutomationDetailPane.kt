@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.domain.model.outputPlan
 import com.healthmd.R
 import com.healthmd.rawexport.ExportMode
+import com.healthmd.data.scheduler.ProfileRunOverlapPolicy
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.model.ExportSettings
@@ -74,7 +75,9 @@ import com.healthmd.presentation.export.ExportProfileRow
 import com.healthmd.presentation.export.ExportProfilesViewModel
 import com.healthmd.presentation.i18n.localizedDisplayName
 import com.healthmd.presentation.schedule.composer.automationSummary
+import com.healthmd.presentation.settings.SettingsFieldRow
 import com.healthmd.presentation.settings.SettingsGroupHeading
+import com.healthmd.presentation.settings.SettingsSegmentedChoice
 import com.healthmd.presentation.settings.groupRowShape
 import com.healthmd.presentation.settings.settingsTextFieldColors
 import com.healthmd.presentation.theme.GeistRadii
@@ -91,6 +94,8 @@ internal object AutomationDetailTags {
     const val DUPLICATE = "automation.detail.duplicate"
     const val PAUSE = "automation.detail.pause"
     const val EDIT_SENTENCE = "automation.detail.editSentence"
+    const val OVERLAP_QUEUE = "automation.detail.overlap.queue"
+    const val OVERLAP_SKIP = "automation.detail.overlap.skip"
     const val DELETE = "automation.detail.delete"
     const val DUPLICATED_SNACKBAR = "automation.detail.duplicatedSnackbar"
 }
@@ -121,6 +126,7 @@ fun AutomationDetailPane(
     schedulesViewModel: ProfileSchedulesViewModel = hiltViewModel(),
 ) {
     val profiles by profilesViewModel.uiState.collectAsStateWithLifecycle()
+    val schedules by schedulesViewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalGeistColors.current
     val row = profiles.rows.firstOrNull { it.profile.id == profileId }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -181,6 +187,7 @@ fun AutomationDetailPane(
         AutomationDetailContent(
             row = row,
             settings = settings,
+            overlapPolicy = schedules.overlapPolicy(id),
             canDelete = profiles.rows.size > 1,
             onCompose = { guarded { onCompose(id) } },
             onRunNow = { onRunNow(id) },
@@ -189,6 +196,7 @@ fun AutomationDetailPane(
             onRename = { guarded { renaming = true } },
             onOpenPage = { page -> guarded { onOpenPage(id, page) } },
             onOpenSchedule = { guarded { onOpenSchedule(id) } },
+            onOverlapPolicy = { policy -> guarded { schedulesViewModel.setOverlapPolicy(id, policy) } },
             onDelete = { guarded { confirmDelete = true } },
         )
     }
@@ -223,6 +231,7 @@ fun AutomationDetailPane(
 private fun AutomationDetailContent(
     row: ExportProfileRow,
     settings: ExportSettings,
+    overlapPolicy: ProfileRunOverlapPolicy,
     canDelete: Boolean,
     onCompose: () -> Unit,
     onRunNow: () -> Unit,
@@ -231,6 +240,7 @@ private fun AutomationDetailContent(
     onRename: () -> Unit,
     onOpenPage: (AutomationPage) -> Unit,
     onOpenSchedule: () -> Unit,
+    onOverlapPolicy: (ProfileRunOverlapPolicy) -> Unit,
     onDelete: () -> Unit,
 ) {
     val colors = LocalGeistColors.current
@@ -346,7 +356,7 @@ private fun AutomationDetailContent(
         }
 
         SettingsGroupHeading(stringResource(R.string.automation_detail_cli))
-        CliSection(profile.id)
+        CliSection(profile.id, overlapPolicy, onOverlapPolicy)
 
         // Delete, apart from everything else; the last automation stays.
         Column(Modifier.padding(top = GeistSpacing.space8), verticalArrangement = Arrangement.spacedBy(GeistSpacing.space2)) {
@@ -418,7 +428,11 @@ private fun DetailRow(shape: Shape, title: String, value: String, onClick: () ->
 }
 
 @Composable
-private fun CliSection(profileId: String) {
+private fun CliSection(
+    profileId: String,
+    overlapPolicy: ProfileRunOverlapPolicy,
+    onOverlapPolicy: (ProfileRunOverlapPolicy) -> Unit,
+) {
     val colors = LocalGeistColors.current
     val clipboard = LocalClipboardManager.current
     val uriHandler = LocalUriHandler.current
@@ -427,7 +441,7 @@ private fun CliSection(profileId: String) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(groupRowShape(0, 2))
+                .clip(groupRowShape(0, 3))
                 .background(colors.background200)
                 .heightIn(min = 72.dp)
                 .padding(start = GeistSpacing.space4, end = GeistSpacing.space2, top = GeistSpacing.space2, bottom = GeistSpacing.space2),
@@ -453,7 +467,7 @@ private fun CliSection(profileId: String) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(groupRowShape(1, 2))
+                .clip(groupRowShape(1, 3))
                 .background(colors.background200)
                 .clickable(role = Role.Button) { uriHandler.openUri(AUTOMATION_APPS_URL) }
                 .heightIn(min = 72.dp)
@@ -466,6 +480,28 @@ private fun CliSection(profileId: String) {
                 Text(stringResource(R.string.automation_use_in_automation_apps_sub), style = GeistType.copy14, color = colors.secondary)
             }
             Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = colors.secondary)
+        }
+        SettingsFieldRow(shape = groupRowShape(2, 3)) {
+            Text(stringResource(R.string.automation_runs_overlap), style = GeistType.label16, color = colors.primary)
+            SettingsSegmentedChoice(
+                options = ProfileRunOverlapPolicy.entries,
+                selected = overlapPolicy,
+                label = {
+                    stringResource(
+                        when (it) {
+                            ProfileRunOverlapPolicy.QUEUE -> R.string.automation_runs_overlap_queue
+                            ProfileRunOverlapPolicy.SKIP -> R.string.automation_runs_overlap_skip
+                        },
+                    )
+                },
+                onSelect = onOverlapPolicy,
+                tag = {
+                    when (it) {
+                        ProfileRunOverlapPolicy.QUEUE -> AutomationDetailTags.OVERLAP_QUEUE
+                        ProfileRunOverlapPolicy.SKIP -> AutomationDetailTags.OVERLAP_SKIP
+                    }
+                },
+            )
         }
     }
     Text(

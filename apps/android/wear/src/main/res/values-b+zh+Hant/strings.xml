@@ -48,4 +48,12 @@
     <string name="wear_short_average_hr">平均心率</string>
     <string name="wear_short_hrv">HRV</string>
     <string name="wear_short_blood_oxygen">SpO₂</string>
+    <string name="wear_no_data_short">--</string>
+    <string name="wear_metric_separator"> · </string>
+    <plurals name="wear_updated_minutes">
+        <item quantity="other">%1$d 分鐘前更新</item>
+    </plurals>
+    <plurals name="wear_updated_hours">
+        <item quantity="other">%1$d 小時前更新</item>
+    </plurals>
 </resources>

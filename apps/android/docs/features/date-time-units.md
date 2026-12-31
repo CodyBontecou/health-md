@@ -9,7 +9,7 @@
 
 ## What it does
 
-Choose how dates, times, and quantities are written in your exports: seven date formats, four time formats (12/24-hour, with or without seconds), and a Metric/Imperial unit system. The choices shape human-readable output in every format — Markdown, Obsidian Bases, JSON, and CSV — while machine-readable JSON values stay in their canonical units.
+Choose how dates, times, and quantities are written in your exports: nine date presets or your own date pattern, four time formats (12/24-hour, with or without seconds), and a Metric/Imperial unit system. The choices shape human-readable output in every format — Markdown, Obsidian Bases, JSON, and CSV — while machine-readable JSON values stay in their canonical units.
 
 ## Who it is for
 
@@ -34,10 +34,13 @@ Choose how dates, times, and quantities are written in your exports: seven date 
    - **ISO 8601** — `2026-01-13` (default; best for sorting)
    - **US Short** — `01/13/2026`
    - **US Long** — `January 13, 2026`
+   - **EU Dot** — `13.01.2026`
    - **EU Short** — `13/01/2026`
+   - **EU Dash** — `13-01-2026`
    - **EU Long** — `13 January 2026`
    - **Compact** — `20260113`
    - **Friendly** — `Mon, Jan 13, 2026`
+   - **Custom pattern** — builds the value from the filename placeholders: `{date}`, `{year}`, `{YR}`, `{month}`, `{day}`, `{weekday}`, `{monthName}`, `{quarter}`, `{week}`, `{weekYear}`. It starts as `{day}-{month}-{year}` (`13-01-2026`); tap a placeholder to add it, and check the preview below the field. Between placeholders, use letters, digits, spaces, or `- . / _ ,`. A pattern has at most 64 characters, needs at least one placeholder, must start with a placeholder, letter, or digit, and can't end with a space. An empty or invalid pattern writes the ISO date instead, so exports never fail or write broken YAML.
 2. Under **Time Format**, pick:
    - **24-hour** — `14:30` (default)
    - **24-hour with seconds** — `14:30:45`
@@ -46,7 +49,7 @@ Choose how dates, times, and quantities are written in your exports: seven date 
 3. Under **Unit System**, pick **Metric** ("Kilometers, kilograms, Celsius") or **Imperial** ("Miles, pounds, Fahrenheit"). Metric is the default.
 4. Run a preview or export; the choices apply to all formats written in that run.
 
-Formatting preferences persist with your export settings and travel between devices inside a [Shared Setup](./share-my-setup.md) file (`presentation.date_format`, `presentation.time_format`, `presentation.units`).
+Formatting preferences persist with your export settings and travel between devices inside a [Shared Setup](./share-my-setup.md) file (`presentation.date_format`, `presentation.time_format`, `presentation.units`). Shared Setup v2 files cannot carry EU Dash or a custom pattern: choose another date format before sharing that automation.
 
 ## Where each preference applies
 
@@ -126,7 +129,7 @@ The three settings are independent: the heading follows the date format, values 
 
 ## Implementation notes
 
-- `DateFormatPreference` (7 values with Java `DateTimeFormatter` patterns), `TimeFormatPreference` (4 values), and `UnitPreference` (`METRIC`, `IMPERIAL`) live in `domain/model/FormatPreferences.kt`; `UnitConverter` implements every conversion table above. Defaults (`ISO8601`, `HOUR_24`, `METRIC`) are set on `FormatCustomization` in `domain/model/ExportSettings.kt` and are unchanged by `analyticalDefault()`.
+- `DateFormatPreference` (9 presets with Java `DateTimeFormatter` patterns, plus `CUSTOM`), `TimeFormatPreference` (4 values), and `UnitPreference` (`METRIC`, `IMPERIAL`) live in `domain/model/FormatPreferences.kt`; `UnitConverter` implements every conversion table above. Defaults (`ISO8601`, `HOUR_24`, `METRIC`) are set on `FormatCustomization` in `domain/model/ExportSettings.kt` and are unchanged by `analyticalDefault()`. Exporters write `FormatCustomization.formatDate`, which renders `customDatePattern` through `CustomDatePattern`; its grammar matches Apple's and is pinned by `packages/contracts/date-property-patterns/cases.json`.
 - `FormatCustomizationScreen.kt` renders the three sections plus the frontmatter link and markdown template options; the Export screen's quick picker writes the same `unitPreference` through `ExportViewModel.updateFormatCustomization`, and both paths run through `performConfigurationChange` (accidental-change lock). `applyDatePlaceholders` in `ExportSettings.kt` hardcodes `{date}` to `yyyy-MM-dd`.
 - Exporters: `MarkdownExporter` and `ObsidianBasesExporter` format dates, times, and unit strings for display; `JsonExporter` emits `units` (lowercase enum name) and keeps numeric fields canonical with `distanceFormatted` as the display string; `CsvExporter` converts numeric values and appends a unit column.
 - Shared Setup wire format: `SharedSetupV2Mapper` writes lowercase enum names in `presentation` (`dateFormat`, `timeFormat`, `units`); import maps `imperial` to `IMPERIAL` and anything else to `METRIC`, and decodes date/time values by exact enum name.

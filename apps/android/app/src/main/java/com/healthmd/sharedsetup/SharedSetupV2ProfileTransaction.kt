@@ -714,6 +714,8 @@ class SharedSetupV2ProfileTransaction private constructor(
             includeMetadata = source.export.includeMetadata,
             groupByCategory = source.export.groupByCategory,
             filenameFormat = source.export.filenameTemplate,
+            // Shared Setup v2 has no prefix field; like Apple, an imported profile starts without one.
+            filenamePrefix = "",
             folderStructure = source.export.folderTemplate,
             organizeFormatsIntoFolders = source.platformExtensions.apple?.export?.organizeFormatsIntoFolders
                 ?: baseline.organizeFormatsIntoFolders,
