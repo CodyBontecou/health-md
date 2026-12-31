@@ -165,6 +165,7 @@ class ScheduledProfileSchedulerDiscardInterruptionTest {
                 coEvery { getExportSettings() } returns ExportSettings(scheduleEnabled = false)
             },
             legacyScheduler = mockk(relaxed = true),
+            overlapPolicies = mockk(relaxed = true),
         )
 
         fun assertReplacementArmed() {

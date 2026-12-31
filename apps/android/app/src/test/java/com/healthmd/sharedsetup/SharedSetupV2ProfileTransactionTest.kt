@@ -120,6 +120,22 @@ class SharedSetupV2ProfileTransactionTest {
     }
 
     @Test
+    fun `filename prefix is left out of shared setup v2 like on Apple`() = runTest {
+        val mapper = SharedSetupV2Mapper(EmptyRegistry)
+        fun export(settings: ExportSettings) = nativeProfile(EXISTING_ONE_ID, "Prefixed", settings = settings)
+            .let { mapper.export(listOf(it), it.id, emptyList(), "test") }
+        val shared = export(baseSettings().copy(filenamePrefix = "hp-"))
+        assertThat(shared).isEqualTo(export(baseSettings()))
+
+        // Importing takes the file name from the bundle, never this device's current prefix.
+        transaction(GENERATED_ONE_ID).apply(
+            mapper.planImport(shared), listOf("profile-001"), SharedSetupV2ProfileImportMode.ADD,
+        ).getOrThrow()
+        val imported = AndroidExportSettingsSnapshotCodec.decode(storedProfiles().single().settingsSnapshotJson)
+        assertThat(imported.filenamePrefix).isNull()
+    }
+
+    @Test
     fun `imports use the category folders this install already writes`() = runTest {
         val newInstall = baseSettings().copy(individualTracking = IndividualTrackingSettings.iphoneDefaults())
         val clinic = nativeProfile(EXISTING_TWO_ID, "Clinic")
@@ -157,6 +173,25 @@ class SharedSetupV2ProfileTransactionTest {
         assertThat(error).isInstanceOf(IllegalArgumentException::class.java)
         assertThat(error!!.message).contains("Shared Setup v2")
         assertThat(DateFormatPreference.EU_DASH.format(LocalDate.of(2026, 1, 13))).isEqualTo("13-01-2026")
+    }
+
+    @Test
+    fun `a custom date pattern is never substituted into frozen shared setup v2`() {
+        val base = baseSettings()
+        fun export(format: DateFormatPreference) = runCatching {
+            val profile = nativeProfile(
+                EXISTING_ONE_ID, "Custom date",
+                settings = base.copy(
+                    formatCustomization = base.formatCustomization.copy(dateFormat = format, customDatePattern = "{year}"),
+                ),
+            )
+            SharedSetupV2Mapper(EmptyRegistry).export(listOf(profile), profile.id, emptyList(), "test")
+        }
+        val error = export(DateFormatPreference.CUSTOM).exceptionOrNull()
+        assertThat(error).isInstanceOf(IllegalArgumentException::class.java)
+        assertThat(error!!.message).contains("custom date pattern")
+        // A pattern left over from an earlier choice does not block sharing a preset.
+        assertThat(export(DateFormatPreference.ISO8601).exceptionOrNull()).isNull()
     }
 
     @Test

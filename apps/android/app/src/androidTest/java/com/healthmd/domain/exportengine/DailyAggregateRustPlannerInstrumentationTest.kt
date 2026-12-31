@@ -335,6 +335,8 @@ class DailyAggregateRustPlannerInstrumentationTest {
                 ),
                 writeMode = WriteMode.OVERWRITE,
                 formatCustomization = customization,
+                // The packaged core must plan the same prefixed names as the native path builder.
+                filenamePrefix = if (profile == AndroidExportProfile.android_analytical_v5) "hp " else "h%p- ",
             )
             val request = FrozenDailyAggregateExportRequest.capture(
                 data = day,

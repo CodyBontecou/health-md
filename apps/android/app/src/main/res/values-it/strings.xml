@@ -636,6 +636,12 @@
     <string name="date_format_display_eu_long">UE lungo (13 January 2026)</string>
     <string name="date_format_display_compact">Compatto (20260113)</string>
     <string name="date_format_display_friendly">Semplice (Mon, Jan 13, 2026)</string>
+    <string name="date_format_display_custom">Modello personalizzato</string>
+    <string name="custom_date_pattern_label">Modello di data</string>
+    <string name="custom_date_pattern_clear">Cancella modello</string>
+    <string name="custom_date_pattern_preview">Anteprima della proprietà data</string>
+    <string name="custom_date_pattern_insert">Inserisci il segnaposto %1$s</string>
+    <string name="custom_date_pattern_invalid">Questo modello di data non può essere usato, quindi le esportazioni scrivono la data in formato ISO 8601 (2026-01-13). Usa segnaposto come {day}-{month}-{year} con lettere, cifre, spazi o - . / _ , tra l\'uno e l\'altro.</string>
     <string name="time_format_display_24h">24 ore (14:30)</string>
     <string name="time_format_display_24h_seconds">24 ore con secondi (14:30:45)</string>
     <string name="time_format_display_12h">12 ore (2:30 PM)</string>
@@ -846,6 +852,8 @@
     <string name="folder_structure_template_label">Modello di cartella personalizzato</string>
     <string name="format_folders_title">Cartelle per formato</string>
     <string name="format_folders_description">Metti ogni formato nella sua cartella (Markdown, Bases, JSON, CSV) prima delle cartelle della data. Disattivato per impostazione predefinita, così i plugin e le scorciatoie esistenti continuano a funzionare.</string>
+    <string name="filename_prefix_label">Prefisso del nome file</string>
+    <string name="filename_prefix_description">Aggiunto all’inizio di ogni nome file.</string>
     <string name="path_preview_label">Anteprima del percorso</string>
     <string name="frontmatter_customization_title">Campi del frontmatter</string>
     <string name="frontmatter_customization_subtitle">Rinomina i campi, aggiungi valori YAML e scegli quali includere nel frontmatter.</string>
