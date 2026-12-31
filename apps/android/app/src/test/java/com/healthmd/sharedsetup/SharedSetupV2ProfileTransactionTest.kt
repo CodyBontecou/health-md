@@ -120,6 +120,22 @@ class SharedSetupV2ProfileTransactionTest {
     }
 
     @Test
+    fun `filename prefix is left out of shared setup v2 like on Apple`() = runTest {
+        val mapper = SharedSetupV2Mapper(EmptyRegistry)
+        fun export(settings: ExportSettings) = nativeProfile(EXISTING_ONE_ID, "Prefixed", settings = settings)
+            .let { mapper.export(listOf(it), it.id, emptyList(), "test") }
+        val shared = export(baseSettings().copy(filenamePrefix = "hp-"))
+        assertThat(shared).isEqualTo(export(baseSettings()))
+
+        // Importing takes the file name from the bundle, never this device's current prefix.
+        transaction(GENERATED_ONE_ID).apply(
+            mapper.planImport(shared), listOf("profile-001"), SharedSetupV2ProfileImportMode.ADD,
+        ).getOrThrow()
+        val imported = AndroidExportSettingsSnapshotCodec.decode(storedProfiles().single().settingsSnapshotJson)
+        assertThat(imported.filenamePrefix).isNull()
+    }
+
+    @Test
     fun `imports use the category folders this install already writes`() = runTest {
         val newInstall = baseSettings().copy(individualTracking = IndividualTrackingSettings.iphoneDefaults())
         val clinic = nativeProfile(EXISTING_TWO_ID, "Clinic")

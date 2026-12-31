@@ -892,6 +892,8 @@
     <string name="folder_structure_template_label">カスタムフォルダテンプレート</string>
     <string name="format_folders_title">フォーマットフォルダ</string>
     <string name="format_folders_description">日付フォルダの前に、各フォーマットを専用フォルダ（Markdown、Bases、JSON、CSV）に入れます。既存のプラグインやショートカットが動き続けるよう、初期設定ではオフです。</string>
+    <string name="filename_prefix_label">ファイル名の接頭辞</string>
+    <string name="filename_prefix_description">すべてのファイル名の先頭に追加されます。</string>
     <string name="path_preview_label">パスのプレビュー</string>
     <string name="frontmatter_customization_title">frontmatterフィールド</string>
     <string name="frontmatter_customization_subtitle">フィールドの名前を変更し、YAML値を追加し、frontmatterに入れるフィールドを選択します。</string>

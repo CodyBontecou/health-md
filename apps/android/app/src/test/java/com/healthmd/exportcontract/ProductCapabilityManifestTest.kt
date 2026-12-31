@@ -5,6 +5,8 @@ import com.healthmd.data.scheduler.ScheduledProfileDateWindow
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.model.CustomDatePattern
 import com.healthmd.domain.model.DateFormatPreference
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -58,7 +60,6 @@ class ProductCapabilityManifestTest {
                 "automation.api-recovery-authority",
                 "automation.watch-direct-api-sync",
                 "direct.cli_agent_push_wake",
-                "export.filename-prefix",
                 "export.range-summary",
                 "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
@@ -211,6 +212,45 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun filenamePrefixIsSharedEmptyByDefaultAndBackedByTheSharedSanitizerCases() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.filename-prefix" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // File names are not part of any export output profile.
+        assertTrue(capability.getValue("profiles").jsonArray.isEmpty())
+        // Android's entry equals Apple's: "available" only, no leftover planned target.
+        val platforms = capability.getValue("platforms").jsonObject
+        assertEquals(setOf("apple", "android"), platforms.keys)
+        assertEquals(mapOf("state" to "available"), platforms.getValue("android").jsonObject.mapValues { it.value.jsonPrimitive.content })
+        assertEquals(platforms.getValue("apple"), platforms.getValue("android"))
+
+        // The manifest states the default, and Android's settings and file names follow it.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "empty (the default) leaves names unchanged" in summary)
+        assertEquals("", ExportSettings().filenamePrefix)
+        assertEquals(
+            "health/2026-12-09.md",
+            ExportSettings().aggregateRelativePath(LocalDate.of(2026, 12, 9), ExportFormat.MARKDOWN),
+        )
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        val repository = manifest.parentFile.parentFile.parentFile
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+        assertTrue(
+            "Evidence must cover the Android setting, its screen and the shared sanitizer cases: $evidence",
+            evidence.containsAll(
+                listOf(
+                    "apps/android/app/src/main/java/com/healthmd/domain/model/ExportSettings.kt",
+                    "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationProfilePages.kt",
+                    "packages/contracts/filename-prefix/cases.json",
+                ),
+            ),
+        )
+    }
+
+    @Test
     fun customDatePropertyPatternIsSharedPinnedByTheCaseTableAndNotPortableInSharedSetupV2() {
         val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
             .getValue("capabilities").jsonArray.map { it.jsonObject }
@@ -287,6 +327,7 @@ class ProductCapabilityManifestTest {
             "export.custom-date-property-pattern",
             "export.daily-files",
             "export.iso-week-paths",
+            "export.filename-prefix",
             "export.sleep-summary",
             "export.activity-basics",
             "export.cardiorespiratory-summary",
@@ -354,7 +395,6 @@ class ProductCapabilityManifestTest {
             "automation.watch-direct-api-sync",
             "direct.cli_agent_push_wake",
             "export.coverage-calendar",
-            "export.filename-prefix",
             "export.scheduled-incremental-days",
             "export.range-summary",
             "setup.share-portable-configuration",

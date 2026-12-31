@@ -892,6 +892,8 @@
     <string name="folder_structure_template_label">自定义文件夹模板</string>
     <string name="format_folders_title">格式文件夹</string>
     <string name="format_folders_description">在日期文件夹之前，将每种格式放入各自的文件夹（Markdown、Bases、JSON、CSV）。默认关闭，以便现有插件和快捷指令继续正常工作。</string>
+    <string name="filename_prefix_label">文件名前缀</string>
+    <string name="filename_prefix_description">添加到每个文件名的开头。</string>
     <string name="path_preview_label">路径预览</string>
     <string name="frontmatter_customization_title">Frontmatter 字段</string>
     <string name="frontmatter_customization_subtitle">重命名字段、添加 YAML 值，并选择哪些字段写入 frontmatter。</string>

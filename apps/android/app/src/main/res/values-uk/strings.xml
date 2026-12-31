@@ -1026,6 +1026,8 @@
     <string name="folder_structure_template_label">Власний шаблон структури папок</string>
     <string name="format_folders_title">Папки форматів</string>
     <string name="format_folders_description">Розміщує кожен формат у власній папці (Markdown, Bases, JSON, CSV) перед папками з датами. Типово вимкнено, щоб наявні плагіни та команди продовжували працювати.</string>
+    <string name="filename_prefix_label">Префікс імені файлу</string>
+    <string name="filename_prefix_description">Додається на початок кожного імені файлу.</string>
     <string name="path_preview_label">Попередній перегляд шляху</string>
     <string name="frontmatter_customization_title">Поля frontmatter</string>
     <string name="frontmatter_customization_subtitle">Перейменуйте поля, додайте значення YAML і виберіть, які з них потраплять у frontmatter.</string>
