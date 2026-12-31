@@ -281,6 +281,9 @@
 <string name="automation_overlap_body">ਇਹ ਪ੍ਰੋਫਾਈਲ %1$s ਵਾਲੀਆਂ ਫ਼ਾਈਲਾਂ ਹੀ ਲਿਖਦੀ ਹੈ। ਬਾਅਦ ਵਾਲੀ ਰਨ ਪਹਿਲਾਂ ਵਾਲੀ ਨੂੰ ਓਵਰਰਾਈਟ ਕਰ ਦਿੰਦੀ ਹੈ। ਇਨ੍ਹਾਂ ਨੂੰ ਵੱਖ ਰੱਖਣ ਲਈ ਹਰ ਪ੍ਰੋਫਾਈਲ ਨੂੰ ਆਪਣਾ ਫੋਲਡਰ ਜਾਂ ਫ਼ਾਈਲ ਨਾਮ ਟੈਂਪਲੇਟ ਦਿਓ।</string>
 <string name="automation_use_in_automation_apps">ਆਟੋਮੇਸ਼ਨ ਐਪਾਂ ਵਿੱਚ ਵਰਤੋ</string>
 <string name="automation_use_in_automation_apps_sub">Tasker ਜਾਂ adb: ਇਹ ਪ੍ਰੋਫਾਈਲ ID, PROFILE extra ਵਜੋਂ ਭੇਜੋ</string>
+<string name="automation_runs_overlap">ਜੇ ਰਨ ਓਵਰਲੈਪ ਹੋਣ</string>
+<string name="automation_runs_overlap_queue">ਕਤਾਰ ਵਿੱਚ ਰੱਖੋ</string>
+<string name="automation_runs_overlap_skip">ਛੱਡੋ</string>
 <string name="automation_delete">ਆਟੋਮੇਸ਼ਨ ਮਿਟਾਓ</string>
 <string name="automation_delete_keep_one">ਘੱਟੋ-ਘੱਟ ਇੱਕ ਆਟੋਮੇਸ਼ਨ ਰੱਖੋ।</string>
 <string name="automation_delete_keeps_files">ਮਿਟਾਉਣ ਨਾਲ ਪਹਿਲਾਂ ਲਿਖੀਆਂ ਫ਼ਾਈਲਾਂ ਰਹਿੰਦੀਆਂ ਹਨ।</string>
@@ -300,6 +303,8 @@
 <string name="schedule_preferred_time">ਪਸੰਦੀਦਾ ਸਮਾਂ</string>
 <string name="schedule_look_back">ਪਿੱਛੇ ਦੇ ਦਿਨ</string>
 <string name="schedule_look_back_sub">ਦੇਰ ਨਾਲ ਆਇਆ ਡਾਟਾ ਲੈਣ ਲਈ ਹਾਲੀਆ ਦਿਨ ਮੁੜ ਨਿਰਯਾਤ ਕਰਦਾ ਹੈ</string>
+<string name="schedule_include_today">ਅੱਜ ਸ਼ਾਮਲ ਕਰੋ</string>
+<string name="schedule_include_today_sub">ਹਰ ਰੇਂਜ ਕੱਲ੍ਹ ਦੀ ਬਜਾਏ ਅੱਜ ਖ਼ਤਮ ਕਰੋ</string>
 <string name="schedule_decrease">%1$s ਘਟਾਓ</string>
 <string name="schedule_increase">%1$s ਵਧਾਓ</string>
 <string name="schedule_today">ਅੱਜ</string>

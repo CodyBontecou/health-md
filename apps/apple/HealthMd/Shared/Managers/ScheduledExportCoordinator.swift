@@ -233,14 +233,24 @@ final class ScheduledExportCoordinator {
         // never a schedule that stops admitting occurrences.
         let coverage = target == .apiEndpoint ? (try? ReceiverCoverageSettings.shared.configuration(
             ReceiverCoverageSettings.scope(profile?.profileID))) ?? nil : nil
+        var dates = ScheduleDateMath.exportDates(
+            for: kind,
+            schedule: schedule,
+            fireDate: fireDate,
+            calendar: requestCalendar
+        )
+        if schedule.catchUpFrom != nil, kind == .completedDay {
+            // Days an earlier run still has to retry go out with that retry, not twice.
+            let waiting = Set(try pendingExportStore.loadAll().filter {
+                $0.source == .scheduled && $0.scheduledKind == kind && $0.profileID == profile?.profileID
+                    && shouldRetainRequest($0)
+            }.flatMap(\.dates).map { requestCalendar.startOfDay(for: $0) })
+            let remaining = dates.filter { !waiting.contains($0) }
+            if !remaining.isEmpty { dates = remaining }
+        }
         return PendingExportRequest(
             id: makeID(),
-            dates: ScheduleDateMath.exportDates(
-                for: kind,
-                schedule: schedule,
-                fireDate: fireDate,
-                calendar: requestCalendar
-            ),
+            dates: dates,
             source: .scheduled,
             scheduledFireDate: fireDate,
             scheduledKind: kind,

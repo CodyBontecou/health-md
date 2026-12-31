@@ -73,6 +73,8 @@ class ClinicSyncDoorbellManagerTest {
     private val exports = mutableListOf<String>()
     private val exportedProfiles = mutableListOf<String?>()
     private val backgroundRuns = mutableListOf<String>()
+    private var renewals = 0
+    private var renewed: ClinicSponsorshipStatus? = null
     private var exportResult = ClinicSyncExportResult.SENT
 
     private fun manager(available: Boolean = true) = ClinicSyncDoorbellManager(
@@ -87,6 +89,7 @@ class ClinicSyncDoorbellManagerTest {
         { ByteArray(32) { 9 } },
         { wakeId -> backgroundRuns += wakeId },
         { 42L },
+        { renewals++; renewed?.let { status = it } },
     )
 
     private fun policy(refreshRequests: Boolean) = com.healthmd.domain.billing.ClinicPolicy("example-clinic", "primary", 1,
@@ -243,6 +246,34 @@ class ClinicSyncDoorbellManagerTest {
         assertEquals(ClinicSyncExportResult.FAILED, other.runBackgroundSync("wake-0123456789abcdef"))
         assertTrue(exports.isEmpty())
         assertEquals(listOf("wake-0123456789abcdef"), notifier.requests)
+    }
+
+    /** The phone was off for days: the switch stays on, and a ring renews the grant before sending. */
+    @Test fun aLapsedGrantKeepsTheDoorbellAndARingRenewsIt() = runTest {
+        val manager = manager()
+        manager.enable()
+        val active = status.copy(policy = policy(refreshRequests = true), policyIssued = true,
+            managedProfileId = "clinic-profile", hasMembership = true)
+        status = active.copy(active = false, sharingAuthorized = false, endpoint = null, policy = null)
+        manager.reconcile()
+        manager.onSyncRequestReceived("wake-0123456789abcdef")
+        assertEquals(listOf("wake-0123456789abcdef"), backgroundRuns)
+
+        assertEquals("not renewed", ClinicSyncExportResult.FAILED, manager.runBackgroundSync("wake-0123456789abcdef"))
+        assertTrue(exports.isEmpty())
+        assertEquals(ClinicSyncState.Enabled, manager.state.value)
+        assertTrue(storage.doorbell != null && wake.unregistered.isEmpty())
+
+        renewed = active
+        assertEquals(ClinicSyncExportResult.SENT, manager.runBackgroundSync("wake-0123456789abcdef"))
+        assertEquals(listOf(endpoint), exports)
+
+        // Renewed with sharing off: revoked, nothing more sent.
+        status = active.copy(active = false, sharingAuthorized = false, endpoint = null, policy = null)
+        renewed = active.copy(sharingAuthorized = false)
+        assertEquals(ClinicSyncExportResult.FAILED, manager.runBackgroundSync("wake-0123456789abcdef"))
+        assertEquals(1, exports.size)
+        assertNull(storage.doorbell)
     }
 
     @Test fun policyWithoutRefreshRequestsRevokesTheDoorbell() = runTest {

@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -633,11 +634,16 @@ private data class OutputDraft(
     val folderOrganization: FolderOrganization,
     val folderStructure: String,
     val organizeFormatsIntoFolders: Boolean,
+    /** As typed; [applyTo] stores the sanitized prefix, so spaces can be typed between words. */
+    val filenamePrefix: String,
     val filenameFormat: String,
     val writeMode: WriteMode,
 ) {
     val hasValidPaths: Boolean
-        get() = AutomationOutputPathValidation.isValid(listOf(subfolder, folderStructure), filenameFormat)
+        get() = AutomationOutputPathValidation.isValid(
+            listOf(subfolder, folderStructure),
+            ExportSettings.sanitizedFilenamePrefix(filenamePrefix) + filenameFormat,
+        )
 
     val isValid: Boolean
         get() = hasValidPaths && when (target) {
@@ -662,6 +668,7 @@ private data class OutputDraft(
             folderOrganization = folderOrganization,
             folderStructure = folderStructure,
             organizeFormatsIntoFolders = organizeFormatsIntoFolders,
+            filenamePrefix = ExportSettings.sanitizedFilenamePrefix(filenamePrefix),
             filenameFormat = filenameFormat,
             writeMode = writeMode,
         ),
@@ -678,6 +685,7 @@ private data class OutputDraft(
             folderOrganization = draft.settings.folderOrganization,
             folderStructure = draft.settings.folderStructure,
             organizeFormatsIntoFolders = draft.settings.organizeFormatsIntoFolders,
+            filenamePrefix = draft.settings.filenamePrefix,
             filenameFormat = draft.settings.filenameFormat,
             writeMode = draft.settings.writeMode,
         )
@@ -848,14 +856,14 @@ internal fun ProfileOutputPage(
 
             SettingsGroupHeading(stringResource(R.string.output_files))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsFieldRow(shape = groupRowShape(0, 4)) {
+                SettingsFieldRow(shape = groupRowShape(0, 5)) {
                     TemplateField(
                         value = draft.subfolder,
                         label = stringResource(R.string.health_subfolder_label),
                         onValueChange = { state.value = draft.copy(subfolder = it) },
                     )
                 }
-                SettingsFieldRow(shape = groupRowShape(1, 4)) {
+                SettingsFieldRow(shape = groupRowShape(1, 5)) {
                     Text(stringResource(R.string.folder_organization_label), style = GeistType.label16, color = colors.primary)
                     SettingsSegmentedChoice(
                         options = FolderOrganization.entries.toList(),
@@ -883,13 +891,22 @@ internal fun ProfileOutputPage(
                     )
                 }
                 SettingsToggleRow(
-                    shape = groupRowShape(2, 4),
+                    shape = groupRowShape(2, 5),
                     title = stringResource(R.string.format_folders_title),
                     subtitle = stringResource(R.string.format_folders_description),
                     checked = draft.organizeFormatsIntoFolders,
                     onCheckedChange = { state.value = draft.copy(organizeFormatsIntoFolders = it) },
                 )
-                SettingsFieldRow(shape = groupRowShape(3, 4)) {
+                SettingsFieldRow(shape = groupRowShape(3, 5)) {
+                    TemplateField(
+                        value = draft.filenamePrefix,
+                        label = stringResource(R.string.filename_prefix_label),
+                        supporting = stringResource(R.string.filename_prefix_description),
+                        supportingStyle = GeistType.copy13,
+                        onValueChange = { state.value = draft.copy(filenamePrefix = it) },
+                    )
+                }
+                SettingsFieldRow(shape = groupRowShape(4, 5)) {
                     TemplateField(
                         value = draft.filenameFormat,
                         label = stringResource(R.string.m3_profiles_editor_filename_template),
@@ -987,12 +1004,18 @@ private fun PageColumn(modifier: Modifier = Modifier, content: @Composable Colum
 }
 
 @Composable
-private fun TemplateField(value: String, label: String, onValueChange: (String) -> Unit, supporting: String? = null) {
+private fun TemplateField(
+    value: String,
+    label: String,
+    onValueChange: (String) -> Unit,
+    supporting: String? = null,
+    supportingStyle: TextStyle = GeistType.copy13Mono,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        supportingText = supporting?.let { { Text(it, style = GeistType.copy13Mono) } },
+        supportingText = supporting?.let { { Text(it, style = supportingStyle) } },
         singleLine = true,
         textStyle = GeistType.copy14Mono,
         colors = settingsTextFieldColors(),

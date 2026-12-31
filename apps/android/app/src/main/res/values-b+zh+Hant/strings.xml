@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Health.md 試用即將結束</string>
     <string name="trial_reminder_body">您的免費試用將於 %1$s 結束。除非在此之前於 Google Play 取消,否則將向您收費 %2$s。</string>
     <string name="trial_reminder_body_no_price">您的免費試用將於 %1$s 結束。除非在此之前於 Google Play 取消,否則屆時將開始訂閱。</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>
