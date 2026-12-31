@@ -17,7 +17,13 @@ internal class RawChangesSchemaValidation(schemaDirectory: File) {
         ))
     }
 
-    fun loadSchema(): Schema = registry.getSchema(SchemaLocation.of(ARCHIVE_SCHEMA_ID)).also {
+    fun loadSchema(): Schema = load(ARCHIVE_SCHEMA_ID)
+
+    /** One `$defs` entry of the archive or record schema, resolved through the same offline registry. */
+    fun loadDefinition(record: Boolean, name: String): Schema =
+        load("${if (record) RECORD_SCHEMA_ID else ARCHIVE_SCHEMA_ID}#/\$defs/$name")
+
+    private fun load(location: String): Schema = registry.getSchema(SchemaLocation.of(location)).also {
         // getSchema's best-effort preload suppresses resolution failures. Require complete
         // reference initialization even for archives with no events, and propagate failures.
         it.initializeValidators()
