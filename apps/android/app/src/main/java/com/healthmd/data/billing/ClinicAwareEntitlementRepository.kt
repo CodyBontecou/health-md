@@ -45,6 +45,8 @@ class ClinicAwareEntitlementRepository(
     override suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean): Boolean =
         clinic.authorizeClinicBoundSend(endpoint, refresh)
 
+    override fun clinicGrantLapsed(): Boolean = clinic.status.value.grantLapsed
+
     override fun clinicChosenTypes(endpoint: String?): Set<String>? {
         val status = clinic.status.value
         if (!isClinicBound(null, endpoint)) return null

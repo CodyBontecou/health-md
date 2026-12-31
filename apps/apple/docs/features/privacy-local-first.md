@@ -17,8 +17,9 @@ accepted no user health data. There is no legacy Health.md-hosted corpus to migr
 
 Schema v13 can retain exact source UUIDs and timestamps, provenance, typed metadata, routes, ECG
 waveforms, medications, and available binary attachments when **Lossless Health Records** is on.
-Those destination files should be protected like the original health database. The schema can decode
-historical clinical records, but current App Store builds do not request or capture them.
+Those destination files should be protected like the original health database. Clinical
+records (such as lab results) are captured on iPhone and iPad only after you turn on their metrics and
+approve Apple's separate Health Records prompt. They can contain names and record numbers.
 
 Health data can leave the iPhone only through an explicit user-directed destination: an export folder
 or file provider, encrypted direct transfer to a paired Mac or CLI, a user-configured API endpoint,

@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -397,6 +398,8 @@ internal data class FormatsDraft(
     val includeGranularData: Boolean,
     val detailOverrides: Map<String, String>,
     val dailyNotesOnly: Boolean,
+    val archiveExportFiles: Boolean,
+    val includeDataDictionary: Boolean,
 ) {
     fun applyTo(settings: ExportSettings): ExportSettings = settings.copy(
         dailyNoteInjection = settings.dailyNoteInjection.copy(
@@ -408,6 +411,8 @@ internal data class FormatsDraft(
         groupByCategory = groupByCategory,
         includeGranularData = includeGranularData,
         detailOverrides = detailOverrides,
+        archiveExportFiles = archiveExportFiles,
+        includeDataDictionary = includeDataDictionary,
     )
 
     companion object {
@@ -420,12 +425,14 @@ internal data class FormatsDraft(
             // Only while injection is on, whatever the export type: a saved flag left over from before
             // must not show the mode as on, nor turn injection back on in [applyTo].
             dailyNotesOnly = settings.dailyNoteInjection.run { enabled && dailyNotesOnly },
+            archiveExportFiles = settings.archiveExportFiles,
+            includeDataDictionary = settings.includeDataDictionary,
         )
     }
 }
 
 /**
- * Formats & detail (iOS `GlassFormatsScreen`), without the packaging options Android lacks.
+ * Formats & detail (iOS `GlassFormatsScreen`).
  *
  * The page leads with the export type: Export now has no options of its own, so this is where an
  * automation chooses a raw Health Connect snapshot (JSON or NDJSON) over compatibility files.
@@ -618,6 +625,26 @@ private fun CompatibilityFormatsPage(
                     color = colors.secondary,
                 )
             }
+
+            SettingsGroupHeading(stringResource(R.string.formats_packaging))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsToggleRow(
+                    shape = groupRowShape(0, 2),
+                    title = stringResource(R.string.formats_zip),
+                    subtitle = stringResource(R.string.formats_zip_sub),
+                    checked = draft.archiveExportFiles,
+                    enabled = !draft.dailyNotesOnly,
+                    onCheckedChange = { state.value = draft.copy(archiveExportFiles = it) },
+                )
+                SettingsToggleRow(
+                    shape = groupRowShape(1, 2),
+                    title = stringResource(R.string.formats_data_dictionary),
+                    subtitle = stringResource(R.string.formats_data_dictionary_sub, ExportSettings.DATA_DICTIONARY_FILENAME),
+                    checked = draft.includeDataDictionary,
+                    enabled = !draft.dailyNotesOnly,
+                    onCheckedChange = { state.value = draft.copy(includeDataDictionary = it) },
+                )
+            }
         }
     }
 }
@@ -633,11 +660,16 @@ private data class OutputDraft(
     val folderOrganization: FolderOrganization,
     val folderStructure: String,
     val organizeFormatsIntoFolders: Boolean,
+    /** As typed; [applyTo] stores the sanitized prefix, so spaces can be typed between words. */
+    val filenamePrefix: String,
     val filenameFormat: String,
     val writeMode: WriteMode,
 ) {
     val hasValidPaths: Boolean
-        get() = AutomationOutputPathValidation.isValid(listOf(subfolder, folderStructure), filenameFormat)
+        get() = AutomationOutputPathValidation.isValid(
+            listOf(subfolder, folderStructure),
+            ExportSettings.sanitizedFilenamePrefix(filenamePrefix) + filenameFormat,
+        )
 
     val isValid: Boolean
         get() = hasValidPaths && when (target) {
@@ -662,6 +694,7 @@ private data class OutputDraft(
             folderOrganization = folderOrganization,
             folderStructure = folderStructure,
             organizeFormatsIntoFolders = organizeFormatsIntoFolders,
+            filenamePrefix = ExportSettings.sanitizedFilenamePrefix(filenamePrefix),
             filenameFormat = filenameFormat,
             writeMode = writeMode,
         ),
@@ -678,6 +711,7 @@ private data class OutputDraft(
             folderOrganization = draft.settings.folderOrganization,
             folderStructure = draft.settings.folderStructure,
             organizeFormatsIntoFolders = draft.settings.organizeFormatsIntoFolders,
+            filenamePrefix = draft.settings.filenamePrefix,
             filenameFormat = draft.settings.filenameFormat,
             writeMode = draft.settings.writeMode,
         )
@@ -848,14 +882,14 @@ internal fun ProfileOutputPage(
 
             SettingsGroupHeading(stringResource(R.string.output_files))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsFieldRow(shape = groupRowShape(0, 4)) {
+                SettingsFieldRow(shape = groupRowShape(0, 5)) {
                     TemplateField(
                         value = draft.subfolder,
                         label = stringResource(R.string.health_subfolder_label),
                         onValueChange = { state.value = draft.copy(subfolder = it) },
                     )
                 }
-                SettingsFieldRow(shape = groupRowShape(1, 4)) {
+                SettingsFieldRow(shape = groupRowShape(1, 5)) {
                     Text(stringResource(R.string.folder_organization_label), style = GeistType.label16, color = colors.primary)
                     SettingsSegmentedChoice(
                         options = FolderOrganization.entries.toList(),
@@ -883,13 +917,22 @@ internal fun ProfileOutputPage(
                     )
                 }
                 SettingsToggleRow(
-                    shape = groupRowShape(2, 4),
+                    shape = groupRowShape(2, 5),
                     title = stringResource(R.string.format_folders_title),
                     subtitle = stringResource(R.string.format_folders_description),
                     checked = draft.organizeFormatsIntoFolders,
                     onCheckedChange = { state.value = draft.copy(organizeFormatsIntoFolders = it) },
                 )
-                SettingsFieldRow(shape = groupRowShape(3, 4)) {
+                SettingsFieldRow(shape = groupRowShape(3, 5)) {
+                    TemplateField(
+                        value = draft.filenamePrefix,
+                        label = stringResource(R.string.filename_prefix_label),
+                        supporting = stringResource(R.string.filename_prefix_description),
+                        supportingStyle = GeistType.copy13,
+                        onValueChange = { state.value = draft.copy(filenamePrefix = it) },
+                    )
+                }
+                SettingsFieldRow(shape = groupRowShape(4, 5)) {
                     TemplateField(
                         value = draft.filenameFormat,
                         label = stringResource(R.string.m3_profiles_editor_filename_template),
@@ -917,6 +960,7 @@ internal fun ProfileOutputPage(
             val yesterday = LocalDate.now().minusDays(1)
             val plan = preview.settings.outputPlan
             val paths = if (plan.dailyNotesOnly) listOf(preview.settings.dailyNoteInjection.resolvedPath(yesterday))
+            else if (plan.archive) listOf(preview.settings.exportArchiveRelativePath(listOf(yesterday)))
             else ExportFormat.entries.filter { it in plan.aggregateFormats }
                 .map { preview.settings.aggregateRelativePath(yesterday, it) }
             if (draft.target == ExportTarget.DEVICE_FOLDER && paths.isNotEmpty()) {
@@ -987,12 +1031,18 @@ private fun PageColumn(modifier: Modifier = Modifier, content: @Composable Colum
 }
 
 @Composable
-private fun TemplateField(value: String, label: String, onValueChange: (String) -> Unit, supporting: String? = null) {
+private fun TemplateField(
+    value: String,
+    label: String,
+    onValueChange: (String) -> Unit,
+    supporting: String? = null,
+    supportingStyle: TextStyle = GeistType.copy13Mono,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        supportingText = supporting?.let { { Text(it, style = GeistType.copy13Mono) } },
+        supportingText = supporting?.let { { Text(it, style = supportingStyle) } },
         singleLine = true,
         textStyle = GeistType.copy14Mono,
         colors = settingsTextFieldColors(),

@@ -222,6 +222,43 @@ class ScheduledProfileExportWorkerCancellationTest {
     }
 
     @Test
+    fun `terminal failure does not fail the occurrence queued behind it`() = runTest {
+        for (queued in listOf(false, true)) {
+            val entry = ScheduledProfileEntry(
+                profileId = "blocked-profile",
+                isEnabled = true,
+                anchorEpochDay = LocalDate.now(ZoneId.of("UTC")).toEpochDay(),
+                hour = 0,
+                zoneId = "UTC",
+            )
+            val profileRepository = mockk<ExportProfileRepository>(relaxed = true)
+            coEvery { profileRepository.isSharedSetupV2Blocked(entry.profileId) } returns true
+            val entryStore = mockk<ScheduledProfileEntryStore>(relaxed = true)
+            coEvery { entryStore.entry(entry.profileId) } returns entry
+            val scheduler = mockk<ScheduledProfileScheduler>(relaxed = true)
+            coEvery { scheduler.hasQueuedExport(entry.profileId) } returns queued
+            val worker = worker(
+                profileId = entry.profileId,
+                settingsRepository = mockk(relaxed = true),
+                healthRepository = mockk(relaxed = true),
+                exportHistoryRepository = mockk(relaxed = true),
+                apiEndpointExportRunner = mockk(relaxed = true),
+                profileRepository = profileRepository,
+                entryStore = entryStore,
+                snapshotFactory = mockk(relaxed = true),
+                profileScheduler = scheduler,
+            )
+
+            val result = worker.doWork()
+
+            // WorkManager fails every request chained behind a failed one.
+            assertThat(result is ListenableWorker.Result.Success).isEqualTo(queued)
+            assertThat(result.outputData.getString(ScheduledProfileExportWorker.OUTPUT_PROFILE_ERROR))
+                .isEqualTo(ScheduledProfileExportWorker.PROFILE_REBIND_REQUIRED)
+        }
+    }
+
+    @Test
     fun `failed attempt freezes profile provenance before WorkManager backoff`() = runTest {
         val profileId = "profile-retry"
         val profile = ExportProfile(
@@ -504,6 +541,21 @@ class ScheduledProfileExportWorkerCancellationTest {
     }
 
     @Test
+    fun `failed include-today run keeps today for its retry`() = runTest {
+        val harness = rawHarness(entryTransform = { it.withIncludeToday(true) }) { dates ->
+            ExportResult(0, 1, listOf(FailedDateDetail(dates.first(), ExportFailureReason.UNKNOWN)),
+                target = ExportTarget.API_ENDPOINT, exportMode = ExportMode.RAW_SNAPSHOT)
+        }
+        assertThat(harness.worker.doWork()).isEqualTo(ListenableWorker.Result.retry())
+
+        val pending = harness.replacements.captured.single()
+        val today = LocalDate.now(ZoneId.of("UTC"))
+        assertThat(pending.ownerDates).containsExactly(today.minusDays(2), today.minusDays(1), today).inOrder()
+        assertThat(pending.includesFireDay).isTrue()
+        assertThat(pending.refreshSlotMillis).isNull()
+    }
+
+    @Test
     fun `raw refresh-only failure waits for the next slot without a historical checkpoint`() = runTest {
         val harness = rawHarness(todayRefresh = true, refreshOnly = true) { dates ->
             ExportResult(
@@ -741,9 +793,27 @@ class ScheduledProfileExportWorkerCancellationTest {
         val history: CapturingSlot<ExportHistoryEntry>,
     )
 
+    @Test
+    fun `a clinic send whose grant could not be renewed retries and keeps the schedule`() = runTest {
+        for (lapsed in listOf(true, false)) {
+            val personal = FakeBillingRepository(initialUnlocked = true)
+            val harness = harness(checkpointPersists = true, entitlements = object :
+                com.healthmd.domain.repository.EntitlementRepository by personal {
+                override fun isClinicBound(profileId: String?, endpoint: String?) = true
+                override suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean) = false
+                override fun clinicGrantLapsed() = lapsed
+            })
+            val result = harness.worker.doWork()
+            assertThat(harness.exportStarted.isCompleted).isFalse()
+            assertThat(result).isEqualTo(if (lapsed) ListenableWorker.Result.retry() else ListenableWorker.Result.failure())
+            coVerify(exactly = if (lapsed) 0 else 1) { harness.entryStore.updateForGeneration(any(), any(), any()) }
+        }
+    }
+
     private fun harness(
         checkpointPersists: Boolean,
         foregroundUpdater: ForegroundUpdater? = null,
+        entitlements: com.healthmd.domain.repository.EntitlementRepository = FakeBillingRepository(initialUnlocked = true),
         finished: ((List<LocalDate>) -> ExportResult)? = null,
     ): CancellationHarness {
         val profileId = "profile-cancel"
@@ -840,6 +910,7 @@ class ScheduledProfileExportWorkerCancellationTest {
             snapshotFactory = snapshotFactory,
             profileScheduler = scheduler,
             foregroundUpdater = foregroundUpdater,
+            entitlements = entitlements,
         )
         return CancellationHarness(
             worker = worker,
@@ -871,6 +942,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         folderAdoption: ProfileFolderAdoptionScope = mockk(relaxed = true),
         recoveryGeneration: Long = 0L,
         foregroundUpdater: ForegroundUpdater? = null,
+        entitlements: com.healthmd.domain.repository.EntitlementRepository = FakeBillingRepository(initialUnlocked = true),
     ): ScheduledProfileExportWorker {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val factory = object : WorkerFactory() {
@@ -894,7 +966,7 @@ class ScheduledProfileExportWorkerCancellationTest {
                 folderAdoption = folderAdoption,
                 profileScheduler = Lazy { profileScheduler },
                 googleDriveExportOrchestrator = mockk(relaxed = true),
-                entitlementRepository = FakeBillingRepository(initialUnlocked = true),
+                entitlementRepository = entitlements,
                 distributionPolicy = DistributionPolicy.play(),
             )
         }

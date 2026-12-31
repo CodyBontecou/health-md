@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">Dette diagrammet krever Health.md-oppsummeringer.</string>
     <string name="obsidian_preview_multi_day_only">Dette diagrammet sammenligner flere dager, og dette notatet har bare én.</string>
     <string name="obsidian_preview_needs_samples">Dette diagrammet trenger prøverader som dette notatet ikke inneholder.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>

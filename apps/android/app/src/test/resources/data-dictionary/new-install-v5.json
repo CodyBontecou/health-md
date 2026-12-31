@@ -1,0 +1,4551 @@
+[
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "active_calories",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Active Energy",
+    "healthKitAggregation" : "none",
+    "key" : "active_calories",
+    "metricId" : "active_calories",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kcal"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "activity_intensity_minutes",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Activity Intensity Minutes",
+    "healthKitAggregation" : "none",
+    "key" : "activity_intensity_minutes",
+    "metricId" : "activity_intensity_minutes",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "min"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "average_heart_rate",
+    "category" : "Heart",
+    "dailyAggregation" : "average",
+    "displayName" : "Average Heart Rate",
+    "healthKitAggregation" : "none",
+    "key" : "average_heart_rate",
+    "metricId" : "avg_hr",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "basal_body_temperature",
+    "category" : "Vitals",
+    "dailyAggregation" : "latest",
+    "displayName" : "Basal Body Temperature",
+    "healthKitAggregation" : "none",
+    "key" : "basal_body_temperature",
+    "metricId" : "basal_body_temp",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Daily value is the latest sample for that day; period summaries average daily values while also preserving the latest value.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "°C"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "basal_calories",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Resting Energy",
+    "healthKitAggregation" : "none",
+    "key" : "basal_calories",
+    "metricId" : "basal_calories",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kcal"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "biotin_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Biotin",
+    "healthKitAggregation" : "none",
+    "key" : "biotin_ug",
+    "metricId" : "biotin",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_glucose",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Glucose",
+    "healthKitAggregation" : "none",
+    "key" : "blood_glucose",
+    "metricId" : "blood_glucose",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg\/dL"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_glucose_avg",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Glucose",
+    "healthKitAggregation" : "none",
+    "key" : "blood_glucose_avg",
+    "metricId" : "blood_glucose",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg\/dL"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "blood_glucose_max",
+    "category" : "Vitals",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Blood Glucose",
+    "healthKitAggregation" : "none",
+    "key" : "blood_glucose_max",
+    "metricId" : "blood_glucose",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg\/dL"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "blood_glucose_min",
+    "category" : "Vitals",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Blood Glucose",
+    "healthKitAggregation" : "none",
+    "key" : "blood_glucose_min",
+    "metricId" : "blood_glucose",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg\/dL"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_oxygen",
+    "category" : "Respiratory",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Oxygen",
+    "healthKitAggregation" : "none",
+    "key" : "blood_oxygen",
+    "metricId" : "blood_oxygen",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "percent"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_oxygen_avg",
+    "category" : "Respiratory",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Oxygen",
+    "healthKitAggregation" : "none",
+    "key" : "blood_oxygen_avg",
+    "metricId" : "blood_oxygen",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "percent"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "blood_oxygen_max",
+    "category" : "Respiratory",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Blood Oxygen",
+    "healthKitAggregation" : "none",
+    "key" : "blood_oxygen_max",
+    "metricId" : "blood_oxygen",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "percent"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "blood_oxygen_min",
+    "category" : "Respiratory",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Blood Oxygen",
+    "healthKitAggregation" : "none",
+    "key" : "blood_oxygen_min",
+    "metricId" : "blood_oxygen",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "percent"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_pressure_diastolic",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Pressure (Diastolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_diastolic",
+    "metricId" : "bp_diastolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_pressure_diastolic_avg",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Pressure (Diastolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_diastolic_avg",
+    "metricId" : "bp_diastolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "blood_pressure_diastolic_max",
+    "category" : "Vitals",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Blood Pressure (Diastolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_diastolic_max",
+    "metricId" : "bp_diastolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "blood_pressure_diastolic_min",
+    "category" : "Vitals",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Blood Pressure (Diastolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_diastolic_min",
+    "metricId" : "bp_diastolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_pressure_systolic",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Pressure (Systolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_systolic",
+    "metricId" : "bp_systolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "blood_pressure_systolic_avg",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Blood Pressure (Systolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_systolic_avg",
+    "metricId" : "bp_systolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "blood_pressure_systolic_max",
+    "category" : "Vitals",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Blood Pressure (Systolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_systolic_max",
+    "metricId" : "bp_systolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "blood_pressure_systolic_min",
+    "category" : "Vitals",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Blood Pressure (Systolic)",
+    "healthKitAggregation" : "none",
+    "key" : "blood_pressure_systolic_min",
+    "metricId" : "bp_systolic",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mmHg"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "bmi",
+    "category" : "Body",
+    "dailyAggregation" : "latest",
+    "displayName" : "Body Mass Index",
+    "healthKitAggregation" : "none",
+    "key" : "bmi",
+    "metricId" : "bmi",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kg\/m²"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "body_fat_percent",
+    "category" : "Body",
+    "dailyAggregation" : "latest",
+    "displayName" : "Body Fat Percentage",
+    "healthKitAggregation" : "none",
+    "key" : "body_fat_percent",
+    "metricId" : "body_fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "percent"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "body_temperature",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Body Temperature",
+    "healthKitAggregation" : "none",
+    "key" : "body_temperature",
+    "metricId" : "body_temp",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "°C"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "body_temperature_avg",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Body Temperature",
+    "healthKitAggregation" : "none",
+    "key" : "body_temperature_avg",
+    "metricId" : "body_temp",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "°C"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "body_temperature_max",
+    "category" : "Vitals",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Body Temperature",
+    "healthKitAggregation" : "none",
+    "key" : "body_temperature_max",
+    "metricId" : "body_temp",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "°C"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "body_temperature_min",
+    "category" : "Vitals",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Body Temperature",
+    "healthKitAggregation" : "none",
+    "key" : "body_temperature_min",
+    "metricId" : "body_temp",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "°C"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "body_water_mass_kg",
+    "category" : "Body",
+    "dailyAggregation" : "latest",
+    "displayName" : "Body Water Mass",
+    "healthKitAggregation" : "none",
+    "key" : "body_water_mass_kg",
+    "metricId" : "body_water_mass",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kg"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "bone_mass_kg",
+    "category" : "Body",
+    "dailyAggregation" : "latest",
+    "displayName" : "Bone Mass",
+    "healthKitAggregation" : "none",
+    "key" : "bone_mass_kg",
+    "metricId" : "bone_mass",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "caffeine_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Caffeine",
+    "healthKitAggregation" : "none",
+    "key" : "caffeine_mg",
+    "metricId" : "caffeine",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "calcium_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Calcium",
+    "healthKitAggregation" : "none",
+    "key" : "calcium_mg",
+    "metricId" : "calcium",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "carbohydrates_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Carbohydrates",
+    "healthKitAggregation" : "none",
+    "key" : "carbohydrates_g",
+    "metricId" : "carbs",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "cervical_mucus",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Cervical Mucus Quality",
+    "healthKitAggregation" : "none",
+    "key" : "cervical_mucus",
+    "metricId" : "cervical_mucus",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "cervical_mucus_appearance",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Cervical Mucus Quality",
+    "healthKitAggregation" : "none",
+    "key" : "cervical_mucus_appearance",
+    "metricId" : "cervical_mucus",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "cervical_mucus_sensation",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Cervical Mucus Quality",
+    "healthKitAggregation" : "none",
+    "key" : "cervical_mucus_sensation",
+    "metricId" : "cervical_mucus",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "chloride_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Chloride",
+    "healthKitAggregation" : "none",
+    "key" : "chloride_mg",
+    "metricId" : "chloride",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "cholesterol_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Cholesterol",
+    "healthKitAggregation" : "none",
+    "key" : "cholesterol_mg",
+    "metricId" : "cholesterol",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "chromium_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Chromium",
+    "healthKitAggregation" : "none",
+    "key" : "chromium_ug",
+    "metricId" : "chromium",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "copper_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Copper",
+    "healthKitAggregation" : "none",
+    "key" : "copper_mg",
+    "metricId" : "copper",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "cycling_cadence",
+    "category" : "Mobility",
+    "dailyAggregation" : "average",
+    "displayName" : "Cycling Cadence",
+    "healthKitAggregation" : "none",
+    "key" : "cycling_cadence",
+    "metricId" : "cycling_cadence",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "rpm"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "cycling_cadence_max",
+    "category" : "Mobility",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Cycling Cadence",
+    "healthKitAggregation" : "none",
+    "key" : "cycling_cadence_max",
+    "metricId" : "cycling_cadence",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "rpm"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "cycling_cadence_rpm",
+    "category" : "Mobility",
+    "dailyAggregation" : "average",
+    "displayName" : "Cycling Cadence",
+    "healthKitAggregation" : "none",
+    "key" : "cycling_cadence_rpm",
+    "metricId" : "cycling_cadence",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "rpm"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "cycling_km",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Cycling Distance",
+    "healthKitAggregation" : "none",
+    "key" : "cycling_km",
+    "metricId" : "cycling_distance",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "km"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "cycling_power_w",
+    "category" : "Mobility",
+    "dailyAggregation" : "average",
+    "displayName" : "Cycling Power",
+    "healthKitAggregation" : "none",
+    "key" : "cycling_power_w",
+    "metricId" : "power_avg",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "W"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "dietary_calories",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Dietary Energy",
+    "healthKitAggregation" : "none",
+    "key" : "dietary_calories",
+    "metricId" : "dietary_energy",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kcal"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "downhill_snow_km",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Downhill Snow Sports Distance",
+    "healthKitAggregation" : "none",
+    "key" : "downhill_snow_km",
+    "metricId" : "downhill_snow_distance",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "km"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "elevation_gained_m",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Elevation Gained",
+    "healthKitAggregation" : "none",
+    "key" : "elevation_gained_m",
+    "metricId" : "elevation_gained",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "m"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "energy_from_fat_kcal",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Energy From Fat",
+    "healthKitAggregation" : "none",
+    "key" : "energy_from_fat_kcal",
+    "metricId" : "energy_from_fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kcal"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "exercise_minutes",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Exercise Time",
+    "healthKitAggregation" : "none",
+    "key" : "exercise_minutes",
+    "metricId" : "exercise_minutes",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "min"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "fat_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Total Fat",
+    "healthKitAggregation" : "none",
+    "key" : "fat_g",
+    "metricId" : "fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "fiber_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Fiber",
+    "healthKitAggregation" : "none",
+    "key" : "fiber_g",
+    "metricId" : "fiber",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "flights_climbed",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Flights Climbed",
+    "healthKitAggregation" : "none",
+    "key" : "flights_climbed",
+    "metricId" : "flights_climbed",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "floors"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "folate_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Folate",
+    "healthKitAggregation" : "none",
+    "key" : "folate_ug",
+    "metricId" : "folate",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "folic_acid_mcg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Folic Acid",
+    "healthKitAggregation" : "none",
+    "key" : "folic_acid_mcg",
+    "metricId" : "folic_acid",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mcg"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "heart_rate_max",
+    "category" : "Heart",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Maximum Heart Rate",
+    "healthKitAggregation" : "none",
+    "key" : "heart_rate_max",
+    "metricId" : "max_hr",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "heart_rate_min",
+    "category" : "Heart",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Minimum Heart Rate",
+    "healthKitAggregation" : "none",
+    "key" : "heart_rate_min",
+    "metricId" : "min_hr",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "height_m",
+    "category" : "Body",
+    "dailyAggregation" : "latest",
+    "displayName" : "Height",
+    "healthKitAggregation" : "none",
+    "key" : "height_m",
+    "metricId" : "height",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "cm"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "hrv_ms",
+    "category" : "Heart",
+    "dailyAggregation" : "latest",
+    "displayName" : "Heart Rate Variability (RMSSD)",
+    "healthKitAggregation" : "none",
+    "key" : "hrv_ms",
+    "metricId" : "hrv",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Daily value is the latest sample for that day; period summaries average daily values while also preserving the latest value.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "ms"
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "intermenstrual_bleeding",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Spotting",
+    "healthKitAggregation" : "none",
+    "key" : "intermenstrual_bleeding",
+    "metricId" : "intermenstrual_bleeding",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "iodine_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Iodine",
+    "healthKitAggregation" : "none",
+    "key" : "iodine_ug",
+    "metricId" : "iodine",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "iron_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Iron",
+    "healthKitAggregation" : "none",
+    "key" : "iron_mg",
+    "metricId" : "iron",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "lean_body_mass_kg",
+    "category" : "Body",
+    "dailyAggregation" : "latest",
+    "displayName" : "Lean Body Mass",
+    "healthKitAggregation" : "none",
+    "key" : "lean_body_mass_kg",
+    "metricId" : "lean_mass",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "magnesium_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Magnesium",
+    "healthKitAggregation" : "none",
+    "key" : "magnesium_mg",
+    "metricId" : "magnesium",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "manganese_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Manganese",
+    "healthKitAggregation" : "none",
+    "key" : "manganese_mg",
+    "metricId" : "manganese",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "count",
+    "canonicalKey" : "medical_resource_count",
+    "category" : "Medications",
+    "dailyAggregation" : "count",
+    "displayName" : "Medical Resources",
+    "healthKitAggregation" : "none",
+    "key" : "medical_resource_count",
+    "metricId" : "medical_resources",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "count"
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "menstrual_flow",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Menstrual Flow",
+    "healthKitAggregation" : "none",
+    "key" : "menstrual_flow",
+    "metricId" : "menstrual_flow",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "count",
+    "canonicalKey" : "menstruation_period_count",
+    "category" : "Reproductive",
+    "dailyAggregation" : "count",
+    "displayName" : "Menstruation Periods",
+    "healthKitAggregation" : "none",
+    "key" : "menstruation_period_count",
+    "metricId" : "menstruation_periods",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "count"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "menstruation_period_days",
+    "category" : "Reproductive",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Menstruation Period Days",
+    "healthKitAggregation" : "none",
+    "key" : "menstruation_period_days",
+    "metricId" : "menstruation_period_days",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "days"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "menstruation_period_hours",
+    "category" : "Reproductive",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Menstruation Period Days",
+    "healthKitAggregation" : "none",
+    "key" : "menstruation_period_hours",
+    "metricId" : "menstruation_period_days",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "hours"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "mindful_minutes",
+    "category" : "Mindfulness",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Mindful Minutes",
+    "healthKitAggregation" : "none",
+    "key" : "mindful_minutes",
+    "metricId" : "mindful_minutes",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "min"
+  },
+  {
+    "aggregation" : "count",
+    "canonicalKey" : "mindful_sessions",
+    "category" : "Mindfulness",
+    "dailyAggregation" : "count",
+    "displayName" : "Mindful Sessions",
+    "healthKitAggregation" : "none",
+    "key" : "mindful_sessions",
+    "metricId" : "mindful_sessions",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "sessions"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "moderate_activity_minutes",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Activity Intensity Minutes",
+    "healthKitAggregation" : "none",
+    "key" : "moderate_activity_minutes",
+    "metricId" : "activity_intensity_minutes",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "min"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "molybdenum_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Molybdenum",
+    "healthKitAggregation" : "none",
+    "key" : "molybdenum_ug",
+    "metricId" : "molybdenum",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "monounsaturated_fat_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Monounsaturated Fat",
+    "healthKitAggregation" : "none",
+    "key" : "monounsaturated_fat_g",
+    "metricId" : "monounsaturated_fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "niacin_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Niacin (B3)",
+    "healthKitAggregation" : "none",
+    "key" : "niacin_mg",
+    "metricId" : "niacin",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "count",
+    "canonicalKey" : "nutrition_meal_count",
+    "category" : "Nutrition",
+    "dailyAggregation" : "count",
+    "displayName" : "Nutrition Meals",
+    "healthKitAggregation" : "none",
+    "key" : "nutrition_meal_count",
+    "metricId" : "nutrition_meals",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "count"
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "ovulation_test",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Ovulation Test Result",
+    "healthKitAggregation" : "none",
+    "key" : "ovulation_test",
+    "metricId" : "ovulation_test",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "pantothenic_acid_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Pantothenic Acid (B5)",
+    "healthKitAggregation" : "none",
+    "key" : "pantothenic_acid_mg",
+    "metricId" : "pantothenic_acid",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "phosphorus_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Phosphorus",
+    "healthKitAggregation" : "none",
+    "key" : "phosphorus_mg",
+    "metricId" : "phosphorus",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "count",
+    "canonicalKey" : "planned_workout_count",
+    "category" : "Workouts",
+    "dailyAggregation" : "count",
+    "displayName" : "Planned Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "planned_workout_count",
+    "metricId" : "planned_workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "count"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "polyunsaturated_fat_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Polyunsaturated Fat",
+    "healthKitAggregation" : "none",
+    "key" : "polyunsaturated_fat_g",
+    "metricId" : "polyunsaturated_fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "potassium_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Potassium",
+    "healthKitAggregation" : "none",
+    "key" : "potassium_mg",
+    "metricId" : "potassium",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "power_max",
+    "category" : "Mobility",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Power Max",
+    "healthKitAggregation" : "none",
+    "key" : "power_max",
+    "metricId" : "power_max",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "W"
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "protection_used",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Sexual Activity",
+    "healthKitAggregation" : "none",
+    "key" : "protection_used",
+    "metricId" : "sexual_activity",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "protein_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Protein",
+    "healthKitAggregation" : "none",
+    "key" : "protein_g",
+    "metricId" : "protein",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "respiratory_rate",
+    "category" : "Respiratory",
+    "dailyAggregation" : "average",
+    "displayName" : "Respiratory Rate",
+    "healthKitAggregation" : "none",
+    "key" : "respiratory_rate",
+    "metricId" : "respiratory_rate",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "breaths\/min"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "respiratory_rate_avg",
+    "category" : "Respiratory",
+    "dailyAggregation" : "average",
+    "displayName" : "Respiratory Rate",
+    "healthKitAggregation" : "none",
+    "key" : "respiratory_rate_avg",
+    "metricId" : "respiratory_rate",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "breaths\/min"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "respiratory_rate_max",
+    "category" : "Respiratory",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Respiratory Rate",
+    "healthKitAggregation" : "none",
+    "key" : "respiratory_rate_max",
+    "metricId" : "respiratory_rate",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "breaths\/min"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "respiratory_rate_min",
+    "category" : "Respiratory",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Respiratory Rate",
+    "healthKitAggregation" : "none",
+    "key" : "respiratory_rate_min",
+    "metricId" : "respiratory_rate",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "breaths\/min"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "resting_heart_rate",
+    "category" : "Heart",
+    "dailyAggregation" : "latest",
+    "displayName" : "Resting Heart Rate",
+    "healthKitAggregation" : "none",
+    "key" : "resting_heart_rate",
+    "metricId" : "resting_hr",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Daily value is the latest sample for that day; period summaries average daily values while also preserving the latest value.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "riboflavin_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Riboflavin (B2)",
+    "healthKitAggregation" : "none",
+    "key" : "riboflavin_mg",
+    "metricId" : "riboflavin",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "running_power_max",
+    "category" : "Mobility",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Running Power",
+    "healthKitAggregation" : "none",
+    "key" : "running_power_max",
+    "metricId" : "running_power",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "W"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "running_power_w",
+    "category" : "Mobility",
+    "dailyAggregation" : "average",
+    "displayName" : "Running Power",
+    "healthKitAggregation" : "none",
+    "key" : "running_power_w",
+    "metricId" : "running_power",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "W"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "running_speed",
+    "category" : "Mobility",
+    "dailyAggregation" : "average",
+    "displayName" : "Running Speed",
+    "healthKitAggregation" : "none",
+    "key" : "running_speed",
+    "metricId" : "running_speed",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "m\/s"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "saturated_fat_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Saturated Fat",
+    "healthKitAggregation" : "none",
+    "key" : "saturated_fat_g",
+    "metricId" : "saturated_fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "selenium_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Selenium",
+    "healthKitAggregation" : "none",
+    "key" : "selenium_ug",
+    "metricId" : "selenium",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "sexual_activity",
+    "category" : "Reproductive",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Sexual Activity",
+    "healthKitAggregation" : "none",
+    "key" : "sexual_activity",
+    "metricId" : "sexual_activity",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "skin_temperature_delta",
+    "category" : "Vitals",
+    "dailyAggregation" : "average",
+    "displayName" : "Skin Temperature",
+    "healthKitAggregation" : "none",
+    "key" : "skin_temperature_delta",
+    "metricId" : "skin_temperature",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "°C"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "sleep_awake_hours",
+    "category" : "Sleep",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Awake During Sleep",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_awake_hours",
+    "metricId" : "sleep_awake",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "hours"
+  },
+  {
+    "aggregation" : "first_time",
+    "canonicalKey" : "sleep_bedtime",
+    "category" : "Sleep",
+    "dailyAggregation" : "first_time",
+    "displayName" : "Bedtime",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_bedtime",
+    "metricId" : "sleep_total",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Summarize the time-of-day values across days; keep dates separate from clock-time calculations.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "time_of_day",
+      "statistics" : [
+        "earliest_time",
+        "latest_time",
+        "average_time_of_day",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "time"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "sleep_core_hours",
+    "category" : "Sleep",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Core Sleep",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_core_hours",
+    "metricId" : "sleep_light",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "hours"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "sleep_deep_hours",
+    "category" : "Sleep",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Deep Sleep",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_deep_hours",
+    "metricId" : "sleep_deep",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "hours"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "sleep_in_bed_hours",
+    "category" : "Sleep",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Time in Bed",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_in_bed_hours",
+    "metricId" : "sleep_in_bed",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "hours"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "sleep_rem_hours",
+    "category" : "Sleep",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "REM Sleep",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_rem_hours",
+    "metricId" : "sleep_rem",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "hours"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "sleep_total_hours",
+    "category" : "Sleep",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Total Sleep",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_total_hours",
+    "metricId" : "sleep_total",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "hours"
+  },
+  {
+    "aggregation" : "last_time",
+    "canonicalKey" : "sleep_wake",
+    "category" : "Sleep",
+    "dailyAggregation" : "last_time",
+    "displayName" : "Wake Time",
+    "healthKitAggregation" : "none",
+    "key" : "sleep_wake",
+    "metricId" : "sleep_total",
+    "metricType" : "category",
+    "rollup" : {
+      "notes" : "Summarize the time-of-day values across days; keep dates separate from clock-time calculations.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "time_of_day",
+      "statistics" : [
+        "earliest_time",
+        "latest_time",
+        "average_time_of_day",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "time"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "sodium_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Sodium",
+    "healthKitAggregation" : "none",
+    "key" : "sodium_mg",
+    "metricId" : "sodium",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "steps",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Steps",
+    "healthKitAggregation" : "none",
+    "key" : "steps",
+    "metricId" : "steps",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "steps"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "steps_cadence",
+    "category" : "Mobility",
+    "dailyAggregation" : "average",
+    "displayName" : "Steps Cadence",
+    "healthKitAggregation" : "none",
+    "key" : "steps_cadence",
+    "metricId" : "steps_cadence",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "steps\/min"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "steps_cadence_max",
+    "category" : "Mobility",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Steps Cadence",
+    "healthKitAggregation" : "none",
+    "key" : "steps_cadence_max",
+    "metricId" : "steps_cadence",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "steps\/min"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "sugar_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Sugar",
+    "healthKitAggregation" : "none",
+    "key" : "sugar_g",
+    "metricId" : "sugar",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "swimming_m",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Swimming Distance",
+    "healthKitAggregation" : "none",
+    "key" : "swimming_m",
+    "metricId" : "swimming_distance",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "m"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "swimming_strokes",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Swimming Strokes",
+    "healthKitAggregation" : "none",
+    "key" : "swimming_strokes",
+    "metricId" : "swimming_strokes",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "strokes"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "thiamin_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Thiamin (B1)",
+    "healthKitAggregation" : "none",
+    "key" : "thiamin_mg",
+    "metricId" : "thiamin",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "total_calories",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Total Calories",
+    "healthKitAggregation" : "none",
+    "key" : "total_calories",
+    "metricId" : "total_calories",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kcal"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "trans_fat_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Trans Fat",
+    "healthKitAggregation" : "none",
+    "key" : "trans_fat_g",
+    "metricId" : "trans_fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "unsaturated_fat_g",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Unsaturated Fat",
+    "healthKitAggregation" : "none",
+    "key" : "unsaturated_fat_g",
+    "metricId" : "unsaturated_fat",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "g"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vigorous_activity_minutes",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Activity Intensity Minutes",
+    "healthKitAggregation" : "none",
+    "key" : "vigorous_activity_minutes",
+    "metricId" : "activity_intensity_minutes",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "min"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vitamin_a_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Vitamin A",
+    "healthKitAggregation" : "none",
+    "key" : "vitamin_a_ug",
+    "metricId" : "vitamin_a",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vitamin_b12_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Vitamin B12",
+    "healthKitAggregation" : "none",
+    "key" : "vitamin_b12_ug",
+    "metricId" : "vitamin_b12",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vitamin_b6_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Vitamin B6",
+    "healthKitAggregation" : "none",
+    "key" : "vitamin_b6_mg",
+    "metricId" : "vitamin_b6",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vitamin_c_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Vitamin C",
+    "healthKitAggregation" : "none",
+    "key" : "vitamin_c_mg",
+    "metricId" : "vitamin_c",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vitamin_d_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Vitamin D",
+    "healthKitAggregation" : "none",
+    "key" : "vitamin_d_ug",
+    "metricId" : "vitamin_d",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vitamin_e_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Vitamin E",
+    "healthKitAggregation" : "none",
+    "key" : "vitamin_e_mg",
+    "metricId" : "vitamin_e",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "vitamin_k_ug",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Vitamin K",
+    "healthKitAggregation" : "none",
+    "key" : "vitamin_k_ug",
+    "metricId" : "vitamin_k",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "µg"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "vo2_max",
+    "category" : "Mobility",
+    "dailyAggregation" : "latest",
+    "displayName" : "Cardio Fitness",
+    "healthKitAggregation" : "none",
+    "key" : "vo2_max",
+    "metricId" : "vo2_max",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mL\/kg\/min"
+  },
+  {
+    "aggregation" : "category_latest",
+    "canonicalKey" : "vo2_max_measurement_method",
+    "category" : "Mobility",
+    "dailyAggregation" : "category_latest",
+    "displayName" : "Cardio Fitness",
+    "healthKitAggregation" : "none",
+    "key" : "vo2_max_measurement_method",
+    "metricId" : "vo2_max",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Keep the latest category value and counts for every category value seen in the period.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "histogram",
+      "statistics" : [
+        "latest",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "walking_heart_rate",
+    "category" : "Heart",
+    "dailyAggregation" : "average",
+    "displayName" : "Walking Heart Rate Average",
+    "healthKitAggregation" : "none",
+    "key" : "walking_heart_rate",
+    "metricId" : "walking_hr",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "walking_running_km",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Walking + Running Distance",
+    "healthKitAggregation" : "none",
+    "key" : "walking_running_km",
+    "metricId" : "distance",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "km"
+  },
+  {
+    "aggregation" : "average",
+    "canonicalKey" : "walking_speed",
+    "category" : "Mobility",
+    "dailyAggregation" : "average",
+    "displayName" : "Walking Speed",
+    "healthKitAggregation" : "none",
+    "key" : "walking_speed",
+    "metricId" : "walking_speed",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Average the exported daily aggregate values; recompute from granular samples in a future roll-up engine when those samples are available.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "average",
+      "statistics" : [
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "m\/s"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "water_l",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Water",
+    "healthKitAggregation" : "none",
+    "key" : "water_l",
+    "metricId" : "water",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "L"
+  },
+  {
+    "aggregation" : "latest",
+    "canonicalKey" : "weight_kg",
+    "category" : "Body",
+    "dailyAggregation" : "latest",
+    "displayName" : "Weight",
+    "healthKitAggregation" : "none",
+    "key" : "weight_kg",
+    "metricId" : "weight",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Use the latest daily value as the headline period value, with min\/max\/average for trend context.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "latest",
+      "statistics" : [
+        "latest",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "average_of_daily_values",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kg"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "wheelchair_km",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Wheelchair Distance",
+    "healthKitAggregation" : "none",
+    "key" : "wheelchair_km",
+    "metricId" : "wheelchair_distance",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "km"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "wheelchair_pushes",
+    "category" : "Activity",
+    "dailyAggregation" : "sum",
+    "displayName" : "Wheelchair Pushes",
+    "healthKitAggregation" : "none",
+    "key" : "wheelchair_pushes",
+    "metricId" : "wheelchair_pushes",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "pushes"
+  },
+  {
+    "aggregation" : "weighted_average",
+    "canonicalKey" : "workout_avg_heart_rate",
+    "category" : "Workouts",
+    "dailyAggregation" : "weighted_average",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_avg_heart_rate",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Daily workout values are duration-weighted. Period roll-ups should recompute from workout details when present; otherwise average daily values.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "workout_details_when_available",
+      "primary" : "weighted_average",
+      "statistics" : [
+        "weighted_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ],
+      "weightedBy" : "duration"
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "weighted_average",
+    "canonicalKey" : "workout_avg_power",
+    "category" : "Workouts",
+    "dailyAggregation" : "weighted_average",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_avg_power",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Daily workout values are duration-weighted. Period roll-ups should recompute from workout details when present; otherwise average daily values.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "workout_details_when_available",
+      "primary" : "weighted_average",
+      "statistics" : [
+        "weighted_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ],
+      "weightedBy" : "duration"
+    },
+    "schemaVersion" : 5,
+    "unit" : "W"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "workout_calories",
+    "category" : "Workouts",
+    "dailyAggregation" : "sum",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_calories",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "kcal"
+  },
+  {
+    "aggregation" : "count",
+    "canonicalKey" : "workout_count",
+    "category" : "Workouts",
+    "dailyAggregation" : "count",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_count",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "count"
+  },
+  {
+    "aggregation" : "weighted_average",
+    "canonicalKey" : "workout_cycling_cadence",
+    "category" : "Workouts",
+    "dailyAggregation" : "weighted_average",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_cycling_cadence",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Daily workout values are duration-weighted. Period roll-ups should recompute from workout details when present; otherwise average daily values.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "workout_details_when_available",
+      "primary" : "weighted_average",
+      "statistics" : [
+        "weighted_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ],
+      "weightedBy" : "duration"
+    },
+    "schemaVersion" : 5,
+    "unit" : "rpm"
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "workout_distance_km",
+    "category" : "Workouts",
+    "dailyAggregation" : "sum",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_distance_km",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "km"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "workout_max_heart_rate",
+    "category" : "Workouts",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_max_heart_rate",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "maximum",
+    "canonicalKey" : "workout_max_power",
+    "category" : "Workouts",
+    "dailyAggregation" : "maximum",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_max_power",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Use the maximum of exported daily maxima for the period maximum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "maximum",
+      "statistics" : [
+        "maximum",
+        "average_of_daily_values",
+        "minimum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "W"
+  },
+  {
+    "aggregation" : "minimum",
+    "canonicalKey" : "workout_min_heart_rate",
+    "category" : "Workouts",
+    "dailyAggregation" : "minimum",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_min_heart_rate",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Use the minimum of exported daily minima for the period minimum.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "minimum",
+      "statistics" : [
+        "minimum",
+        "average_of_daily_values",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "bpm"
+  },
+  {
+    "aggregation" : "duration_sum",
+    "canonicalKey" : "workout_minutes",
+    "category" : "Workouts",
+    "dailyAggregation" : "duration_sum",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_minutes",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "min"
+  },
+  {
+    "aggregation" : "weighted_average",
+    "canonicalKey" : "workout_running_cadence",
+    "category" : "Workouts",
+    "dailyAggregation" : "weighted_average",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workout_running_cadence",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Daily workout values are duration-weighted. Period roll-ups should recompute from workout details when present; otherwise average daily values.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "workout_details_when_available",
+      "primary" : "weighted_average",
+      "statistics" : [
+        "weighted_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "latest",
+        "days_counted"
+      ],
+      "weightedBy" : "duration"
+    },
+    "schemaVersion" : 5,
+    "unit" : "spm"
+  },
+  {
+    "aggregation" : "list",
+    "canonicalKey" : "workouts",
+    "category" : "Workouts",
+    "dailyAggregation" : "list",
+    "displayName" : "Workouts",
+    "healthKitAggregation" : "none",
+    "key" : "workouts",
+    "metricId" : "workouts",
+    "metricType" : "workout",
+    "rollup" : {
+      "notes" : "Merge list values across days and keep occurrence counts for each value.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "union",
+      "statistics" : [
+        "union",
+        "value_counts",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : ""
+  },
+  {
+    "aggregation" : "sum",
+    "canonicalKey" : "zinc_mg",
+    "category" : "Nutrition",
+    "dailyAggregation" : "sum",
+    "displayName" : "Zinc",
+    "healthKitAggregation" : "none",
+    "key" : "zinc_mg",
+    "metricId" : "zinc",
+    "metricType" : "quantity",
+    "rollup" : {
+      "notes" : "Sum the daily values in the period. Daily averages divide by days with data, not calendar days.",
+      "nullHandling" : "ignore_missing_days_and_report_days_counted",
+      "periods" : [
+        "weekly",
+        "monthly",
+        "yearly"
+      ],
+      "preferredSource" : "daily_frontmatter",
+      "primary" : "sum",
+      "statistics" : [
+        "sum",
+        "daily_average",
+        "minimum_daily_value",
+        "maximum_daily_value",
+        "days_counted"
+      ]
+    },
+    "schemaVersion" : 5,
+    "unit" : "mg"
+  }
+]

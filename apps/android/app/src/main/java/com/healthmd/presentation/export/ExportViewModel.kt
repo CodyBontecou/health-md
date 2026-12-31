@@ -738,7 +738,7 @@ class ExportViewModel @Inject constructor(
                 failedDateDetails = presentationResult.failedDateDetails,
                 target = settings.exportTarget,
                 targetLabel = when (settings.exportTarget) {
-                    ExportTarget.DEVICE_FOLDER -> _uiState.value.folderName
+                    ExportTarget.DEVICE_FOLDER -> presentationResult.historyTargetLabel(_uiState.value.folderName)
                     ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(settings.apiEndpointUrl)
                     ExportTarget.GOOGLE_DRIVE -> _uiState.value.googleDriveDestinationLabel
                     ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.redactedDescription(settings.agentDataGatewayUrl)
@@ -747,7 +747,7 @@ class ExportViewModel @Inject constructor(
                     ExportTarget.DEVICE_FOLDER -> if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
                         presentationResult.artifactCount
                     } else {
-                        estimatedFileCount(presentationResult.successCount, settings)
+                        presentationResult.folderFileCount(settings)
                     }
                     ExportTarget.GOOGLE_DRIVE -> presentationResult.artifactCount
                     ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0
@@ -1038,7 +1038,9 @@ class ExportViewModel @Inject constructor(
         }
         val isRaw = state.settings.exportMode == ExportMode.RAW_SNAPSHOT
         val reason = if (isRaw) ExportFailureReason.RAW_CANCELLED else ExportFailureReason.UNKNOWN
-        val total = if (isRaw) 1 else ExportOrchestrator.dateRange(state.startDate, state.endDate).size
+        val dates = ExportOrchestrator.dateRange(state.startDate, state.endDate)
+        val total = if (isRaw) 1 else dates.size
+        val archived = state.selectedTarget == ExportTarget.DEVICE_FOLDER && state.settings.outputPlan.archive
         val cancelled = ExportResult(
             successCount = 0,
             totalCount = total,
@@ -1046,6 +1048,8 @@ class ExportViewModel @Inject constructor(
             wasCancelled = true,
             target = state.selectedTarget,
             exportMode = state.settings.exportMode,
+            isArchive = archived,
+            remainingDates = if (archived) dates.toSet() else emptySet(),
         )
         _uiState.update { it.copy(isExporting = false, lastResult = cancelled) }
         viewModelScope.launch {
@@ -1068,9 +1072,6 @@ class ExportViewModel @Inject constructor(
             )
         }
     }
-
-    private fun estimatedFileCount(successCount: Int, settings: ExportSettings): Int =
-        successCount * settings.outputPlan.estimatedFilesPerDay
 
     private fun ExportResult.withoutProducerDiagnostics(): ExportResult = copy(
         failedDateDetails = failedDateDetails.map { it.copy(errorDetails = null) },

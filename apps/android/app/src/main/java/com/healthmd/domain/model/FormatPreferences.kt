@@ -1,6 +1,7 @@
 package com.healthmd.domain.model
 
 import kotlinx.serialization.Serializable
+import java.text.BreakIterator
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -18,11 +19,89 @@ enum class DateFormatPreference(val pattern: String) {
     EU_DASH("dd-MM-yyyy"),
     EU_LONG("d MMMM yyyy"),
     COMPACT("yyyyMMdd"),
-    FRIENDLY("EEE, MMM d, yyyy");
+    FRIENDLY("EEE, MMM d, yyyy"),
 
-    fun format(date: LocalDate): String {
+    /**
+     * A user pattern built from the filename date placeholders, stored in
+     * [FormatCustomization.customDatePattern]. It has no `DateTimeFormatter` pattern of its own.
+     */
+    CUSTOM("");
+
+    /**
+     * Formats a preset. [CUSTOM] renders [customPattern]; an empty or invalid custom pattern
+     * falls back to ISO 8601, so an export never fails or writes an unsafe frontmatter value.
+     */
+    fun format(date: LocalDate, customPattern: String? = null): String {
+        if (this == CUSTOM) {
+            return customPattern?.let { CustomDatePattern.format(it, date) } ?: ISO8601.format(date)
+        }
         val formatter = DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
         return date.format(formatter)
+    }
+}
+
+// MARK: - Custom Date Pattern
+
+/**
+ * A custom `date` value pattern, written with the filename placeholders, e.g. `{day}-{month}-{year}`.
+ * Same grammar as Apple's `CustomDatePattern`; `packages/contracts/date-property-patterns` pins both.
+ *
+ * The value is written unquoted into YAML frontmatter, so the grammar is deliberately narrow: known
+ * placeholders plus letters, digits, spaces, and `- . / _ ,`. It must start with a placeholder,
+ * letter, or digit, must not end with a space, and must contain at least one placeholder.
+ */
+object CustomDatePattern {
+    const val MAXIMUM_LENGTH = 64
+    const val DEFAULT = "{day}-{month}-{year}"
+
+    /** Every placeholder [ExportSettings.applyDatePlaceholders] replaces. */
+    val tokens = listOf(
+        "{date}", "{year}", "{YR}", "{month}", "{day}", "{weekday}",
+        "{monthName}", "{quarter}", "{week}", "{weekYear}",
+    )
+    private const val LITERAL_PUNCTUATION = " -./_,"
+
+    fun isValid(pattern: String): Boolean {
+        // User-perceived characters, as Swift counts them: a letter and its combining marks are one.
+        val characters = characters(pattern)
+        val first = characters.firstOrNull() ?: return false
+        if (characters.size > MAXIMUM_LENGTH || !(first == "{" || isLetterOrDigit(first)) || characters.last() == " ") {
+            return false
+        }
+        var placeholders = 0
+        var index = 0
+        while (index < characters.size) {
+            val character = characters[index]
+            if (character == "{") {
+                val token = characters.subList(index, characters.size).takeWhile { it != "}" }
+                if (token.joinToString("") + "}" !in tokens || index + token.size == characters.size) return false
+                placeholders++
+                index += token.size + 1
+            } else {
+                if (!isLetterOrDigit(character) && !(character.length == 1 && character in LITERAL_PUNCTUATION)) return false
+                index++
+            }
+        }
+        return placeholders > 0
+    }
+
+    /** The rendered value, or null when the pattern is invalid. */
+    fun format(pattern: String, date: LocalDate): String? =
+        if (isValid(pattern)) ExportSettings.applyDatePlaceholders(pattern, date) else null
+
+    /** Letters from any script are safe; only ASCII digits count as digits. */
+    private fun isLetterOrDigit(character: String): Boolean =
+        Character.isAlphabetic(character.codePointAt(0)) || (character.length == 1 && character[0] in '0'..'9')
+
+    private fun characters(text: String): List<String> = buildList {
+        val iterator = BreakIterator.getCharacterInstance(Locale.ROOT).apply { setText(text) }
+        var start = iterator.first()
+        var end = iterator.next()
+        while (end != BreakIterator.DONE) {
+            add(text.substring(start, end))
+            start = end
+            end = iterator.next()
+        }
     }
 }
 

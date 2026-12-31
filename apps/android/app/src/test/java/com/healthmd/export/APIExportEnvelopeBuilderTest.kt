@@ -62,6 +62,24 @@ class APIExportEnvelopeBuilderTest {
     }
 
     @Test
+    fun packagingSettingsNeverChangeTheUpload() {
+        val day = LocalDate.of(2026, 7, 10)
+        fun payload(settings: ExportSettings) = APIExportEnvelopeBuilder(JsonExporter()).buildBatches(
+            requestedDates = listOf(day),
+            records = listOf(HealthData(date = day, activity = ActivityData(steps = 1234))),
+            failedDateDetails = emptyList(),
+            settings = settings,
+            exportedAt = Instant.parse("2026-07-12T12:00:00Z"),
+            calendarTimeZone = "UTC",
+        ).single().payload
+
+        val settings = ExportSettings.newInstallDefaults()
+        assertThat(settings.includeDataDictionary).isTrue()
+        assertThat(payload(settings)).isEqualTo(payload(settings.copy(includeDataDictionary = false)))
+        assertThat(payload(settings)).isEqualTo(payload(settings.copy(archiveExportFiles = true)))
+    }
+
+    @Test
     fun batchesRetainFailureOnlyDaysAndScopeExactDateRanges() {
         val first = LocalDate.of(2026, 7, 10)
         val second = first.plusDays(1)

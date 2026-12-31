@@ -68,6 +68,15 @@ internal fun resolveAutomationProfileReference(
     ?.let { ExportProfileResolution.Resolved(it) }
     ?: ExportProfileRules.resolve(profiles = profiles, id = null, name = reference)
 
+/**
+ * EXPORT_LAST_DAYS dates: N days ending yesterday, or the same N days ending today when asked
+ * (iOS `ExportLastNDaysIntent.exportDates`).
+ */
+internal fun automationLastDays(days: Int, includeToday: Boolean, today: LocalDate): List<LocalDate> {
+    val end = if (includeToday) today else today.minusDays(1)
+    return ExportOrchestrator.dateRange(end.minusDays(days.coerceIn(1, 365) - 1L), end)
+}
+
 internal fun hasInvalidAutomationProfileSnapshot(
     profile: ExportProfile?,
     restoredSettings: ExportSettings?,
@@ -124,10 +133,12 @@ class AutomationReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     ACTION_EXPORT_YESTERDAY -> runExport(context, listOf(LocalDate.now().minusDays(1)), profileReference(intent), publishResult)
                     ACTION_EXPORT_LAST_DAYS -> {
-                        val days = intent.getIntExtra(EXTRA_DAYS, 1).coerceIn(1, 365)
-                        val end = LocalDate.now().minusDays(1)
-                        val start = end.minusDays((days - 1).toLong())
-                        runExport(context, ExportOrchestrator.dateRange(start, end), profileReference(intent), publishResult)
+                        val dates = automationLastDays(
+                            days = intent.getIntExtra(EXTRA_DAYS, 1),
+                            includeToday = intent.getBooleanExtra(EXTRA_INCLUDE_TODAY, false),
+                            today = LocalDate.now(),
+                        )
+                        runExport(context, dates, profileReference(intent), publishResult)
                     }
                     ACTION_EXPORT_DATE -> {
                         val date = intent.getStringExtra(EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -508,6 +519,8 @@ class AutomationReceiver : BroadcastReceiver() {
                     ExportTarget.GOOGLE_DRIVE -> "Google Drive"
                     ExportTarget.DEVICE_FOLDER ->
                         profile?.folderDisplayName?.trim()?.takeIf { it.isNotEmpty() }
+                            ?.let(result::historyTargetLabel)
+                            ?: result.archiveRelativePath
                             ?: targetLabel(settings)
                     ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(
                         profile?.apiEndpointUrl ?: settings.apiEndpointUrl,
@@ -518,7 +531,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 },
                 profileName = profile?.name,
                 fileCount = if (target == ExportTarget.DEVICE_FOLDER) {
-                    result.successCount * settings.outputPlan.estimatedFilesPerDay
+                    result.folderFileCount(settings)
                 } else {
                     0
                 },
@@ -587,6 +600,8 @@ class AutomationReceiver : BroadcastReceiver() {
         /** For the clinic refresh in this app: the daily upload can succeed without its lab results. */
         internal const val EXTRA_LAB_RESULTS_NOT_SENT = "com.healthmd.android.extra.LAB_RESULTS_NOT_SENT"
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
+        /** Optional boolean for EXPORT_LAST_DAYS (default false): end the N days today, not yesterday. */
+        const val EXTRA_INCLUDE_TODAY = "com.healthmd.android.extra.INCLUDE_TODAY"
         const val EXTRA_DATE = "com.healthmd.android.extra.DATE"
         const val EXTRA_START_DATE = "com.healthmd.android.extra.START_DATE"
         const val EXTRA_END_DATE = "com.healthmd.android.extra.END_DATE"

@@ -328,6 +328,12 @@
     <string name="date_format_display_eu_long">Format lung UE (13 ianuarie 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Ușor de citit (Mon, Jan 13, 2026)</string>
+    <string name="date_format_display_custom">Model personalizat</string>
+    <string name="custom_date_pattern_label">Model de dată</string>
+    <string name="custom_date_pattern_clear">Șterge modelul</string>
+    <string name="custom_date_pattern_preview">Previzualizarea proprietății de dată</string>
+    <string name="custom_date_pattern_insert">Inserează substituentul %1$s</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Acest model de dată nu poate fi folosit, așa că exporturile scriu ISO 8601 (2026-01-13). Folosește substituenți precum {day}-{month}-{year} cu litere, cifre, spații sau - . / _ , între ei.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24 ore (14:30)</string>
@@ -997,6 +1003,8 @@
     <string name="folder_structure_template_label">Șablon personalizat pentru dosare</string>
     <string name="format_folders_title">Dosare pe format</string>
     <string name="format_folders_description">Pune fiecare format în propriul dosar (Markdown, Bases, JSON, CSV) înaintea dosarelor de dată. Dezactivat implicit, ca pluginurile și comenzile rapide existente să continue să funcționeze.</string>
+    <string name="filename_prefix_label">Prefix pentru numele fișierului</string>
+    <string name="filename_prefix_description">Se adaugă la începutul fiecărui nume de fișier.</string>
     <string name="path_preview_label">Previzualizarea căii</string>
     <string name="frontmatter_customization_title">Câmpuri frontmatter</string>
     <string name="frontmatter_customization_subtitle">Redenumește câmpurile, adaugă valori YAML și alege care intră în frontmatter.</string>

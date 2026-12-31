@@ -1397,4 +1397,5 @@
     <string name="trial_reminder_title">Provperioden för Health.md tar snart slut</string>
     <string name="trial_reminder_body">Din gratis provperiod slutar %1$s. Du debiteras %2$s om du inte avbryter i Google Play före dess.</string>
     <string name="trial_reminder_body_no_price">Din gratis provperiod slutar %1$s. Din prenumeration startar då om du inte avbryter i Google Play före dess.</string>
+    <string name="health_access_category_separator">", "</string>
 </resources>

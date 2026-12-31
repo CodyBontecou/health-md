@@ -12,6 +12,7 @@ import com.healthmd.domain.review.ReviewPromptResult
 import com.healthmd.domain.review.ReviewPrompter
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
+import com.healthmd.domain.repository.ExportArchive
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
@@ -93,6 +94,22 @@ class FakeExportRepository : ExportRepository {
         exportedData.add(data)
         exportSettings.add(settings)
         return exportBehavior(data, settings)
+    }
+
+    /** Every zip run's requested dates, and the ones whose zip was written. */
+    val archiveRequests = mutableListOf<List<LocalDate>>()
+    val publishedArchives = mutableListOf<List<LocalDate>>()
+
+    override fun beginExportArchive(dates: List<LocalDate>, settings: ExportSettings): ExportArchive {
+        archiveRequests += dates
+        return object : ExportArchive {
+            override val relativePath = settings.exportArchiveRelativePath(dates)
+            override suspend fun addDay(data: HealthData, settings: ExportSettings) = exportHealthData(data, settings)
+            override suspend fun addDataDictionary(settings: ExportSettings) = true
+            override suspend fun addFile(relativePath: String, source: java.io.File) = true
+            override suspend fun publish() = publishedArchives.add(dates)
+            override suspend fun discard() = Unit
+        }
     }
 
     override suspend fun hasResumableDurableScheduledFolderOperation(

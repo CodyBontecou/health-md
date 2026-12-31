@@ -45,12 +45,58 @@ class FormatCustomizationAccessibilityTest(display: AccessibilityDisplayCase) : 
                 DateFormatPreference.EU_LONG to text(R.string.date_format_display_eu_long),
                 DateFormatPreference.COMPACT to text(R.string.date_format_display_compact),
                 DateFormatPreference.FRIENDLY to text(R.string.date_format_display_friendly),
+                DateFormatPreference.CUSTOM to text(R.string.date_format_display_custom),
             ),
             selected = { it.dateFormat },
-            change = { before, option -> before.copy(dateFormat = option) },
+            change = { before, option -> before.withDateFormat(option) },
         )
-        compose.runOnIdle { assertEquals(18, fixture.changes.size) }
+        compose.runOnIdle { assertEquals(20, fixture.changes.size) }
     }
+
+    @Test
+    fun customDatePatternEditorInsertsPlaceholdersPreviewsAndExplainsTheIsoFallback() {
+        val fixture = showFormat()
+        val pattern = compose.onNodeWithTag(Tags.DATE_PATTERN)
+        pattern.assertDoesNotExist()
+        choice(Tags.DATE, DateFormatPreference.CUSTOM).performScrollTo().performTouchInput { click() }
+        pattern.assertEditableText("{day}-{month}-{year}")
+        val preview = compose.onNodeWithTag(Tags.DATE_PATTERN_PREVIEW)
+        assertTrue(previewText(preview).matches(Regex("""\d{2}-\d{2}-\d{4}""")))
+        val error = compose.onNodeWithTag(Tags.DATE_PATTERN_INVALID)
+        error.assertDoesNotExist()
+
+        compose.onNodeWithTag(Tags.DATE_PATTERN_CLEAR).performScrollTo().assertMinimumTouchTarget()
+            .performTouchInput { click() }
+        pattern.assertEditableText("")
+        error.performScrollTo().assertTextEquals(text(R.string.custom_date_pattern_invalid))
+        assertTextFits(error, GeistType.copy13.fontSize)
+        assertTrue(previewText(preview).matches(Regex("""\d{4}-\d{2}-\d{2}""")))
+        compose.onNodeWithTag(Tags.DATE_PATTERN_CLEAR).assertDoesNotExist()
+
+        CustomDatePattern.tokens.forEach { token ->
+            // The chip draws 32dp (DESIGN.md) inside a 48dp touch target.
+            choice(Tags.DATE_PATTERN, token).performScrollTo().assertTouchHeightIsEqualTo(48.dp).assertHasClickAction()
+                .assertContentDescriptionEquals(text(R.string.custom_date_pattern_insert, token))
+        }
+        // Typing continues after an inserted placeholder.
+        choice(Tags.DATE_PATTERN, "{year}").performScrollTo().performTouchInput { click() }
+        pattern.performScrollTo().performTextInput(".")
+        // Typing scrolls the cursor into view; let that finish before the next tap.
+        settle()
+        choice(Tags.DATE_PATTERN, "{month}").performScrollTo().performTouchInput { click() }
+        pattern.performScrollTo().performTextInput(".")
+        pattern.assertEditableText("{year}.{month}.")
+        error.assertDoesNotExist()
+        assertTrue(previewText(preview).matches(Regex("""\d{4}\.\d{2}\.""")))
+        assertEquals(DateFormatPreference.CUSTOM, current(fixture).dateFormat)
+
+        choice(Tags.DATE, DateFormatPreference.EU_DOT).performScrollTo().performTouchInput { click() }
+        pattern.assertDoesNotExist()
+        assertEquals("{year}.{month}.", current(fixture).customDatePattern)
+    }
+
+    private fun previewText(node: SemanticsNodeInteraction) =
+        node.performScrollTo().fetchSemanticsNode().config[SemanticsProperties.Text].joinToString("") { it.text }
 
     @Test
     fun timeChoicesHaveOneLabeledRadioActionPerLabelOrIndicatorTap() {

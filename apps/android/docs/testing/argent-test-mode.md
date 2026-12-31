@@ -86,6 +86,6 @@ Health Connect is never asked in test mode: the permission step continues as if 
 
 ## Not covered yet
 
-- Writing to other folders: only the synthetic "QA Notes" folder is writable. In the `e2e` build it is served by `QaNotesDocumentsProvider` (authority `com.healthmd.testmode`, files under the app's own `files/qa-notes`), so a test can export to it without the system picker and browse the result in the Files app (`android-format-folders-export`). Any other folder needs the system picker. Day files for the Archive come from `UITEST_ARCHIVE_DAY_FIXTURE`.
+- Writing to other folders: only the synthetic "QA Notes" folder is writable. In the `e2e` build it is served by `QaNotesDocumentsProvider` (authority `com.healthmd.testmode`, files under the app's own `files/qa-notes`), so a test can export to it without the system picker and browse the result in the Files app (`android-format-folders-export`). Any other folder needs the system picker; `android-zip-export-real-folder` makes and grants one itself, then clears the app's data, because an e2e app that holds a real folder no longer opens in test mode. Day files for the Archive come from `UITEST_ARCHIVE_DAY_FIXTURE`.
 - Apple keys without an Android equivalent here: schedule, release notes, sync state, feedback scenarios, export-result simulation and profile duplication.
 - Background work started before the first activity launch (for example a scheduled export in a fresh process) runs outside test mode.

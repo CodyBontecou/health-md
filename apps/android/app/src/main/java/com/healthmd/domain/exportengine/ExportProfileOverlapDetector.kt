@@ -68,6 +68,13 @@ object ExportProfileOverlapDetector {
                     val otherPaths = outputPaths(other.settings)
                     return@mapNotNull if (subjectPaths.any { it in otherPaths }) other.name else null
                 }
+                // A zip run writes one file: it can only meet another zip run's.
+                val subjectZips = subject.settings.outputPlan.archive
+                if (subjectZips || other.settings.outputPlan.archive) {
+                    val sameZip = subjectZips && other.settings.outputPlan.archive &&
+                        archivePaths(subject.settings).any { it in archivePaths(other.settings) }
+                    return@mapNotNull if (sameZip) other.name else null
+                }
                 val sharedFormats = subject.settings.outputPlan.aggregateFormats intersect
                     other.settings.outputPlan.aggregateFormats
                 if (sharedFormats.isEmpty()) return@mapNotNull null
@@ -166,9 +173,13 @@ object ExportProfileOverlapDetector {
         formats.map { format -> settings.aggregateRelativePath(date, format) }
     }.toSet()
 
-    /** Every relative path a run writes, honoring Daily notes only (daily note only, no aggregates). */
+    private fun archivePaths(settings: ExportSettings): Set<String> =
+        SAMPLE_DATES.map { settings.exportArchiveRelativePath(listOf(it)) }.toSet()
+
+    /** Every relative path a run writes, honoring Daily notes only (daily note only, no aggregates) and zip files. */
     private fun outputPaths(settings: ExportSettings): Set<String> {
-        val aggregates = renderedRelativePaths(settings, settings.outputPlan.aggregateFormats)
+        val aggregates = if (settings.outputPlan.archive) archivePaths(settings)
+            else renderedRelativePaths(settings, settings.outputPlan.aggregateFormats)
         val notes = if (settings.dailyNoteInjection.enabled) {
             SAMPLE_DATES.map { settings.dailyNoteInjection.resolvedPath(it) }.toSet()
         } else emptySet()
