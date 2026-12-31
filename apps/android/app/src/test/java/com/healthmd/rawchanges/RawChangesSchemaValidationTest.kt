@@ -1,9 +1,9 @@
 package com.healthmd.rawchanges
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.node.ObjectNode
 import com.google.common.truth.Truth.assertThat
-import com.networknt.schema.InvalidSchemaException
+import com.networknt.schema.SchemaException
 import java.io.File
 import java.io.FileNotFoundException
 import org.junit.Assert.assertThrows
@@ -25,11 +25,11 @@ class RawChangesSchemaValidationTest {
             val directory = temporary.newFolder()
             File(published, "healthmd.raw_record.v1.schema.json")
                 .copyTo(File(directory, "healthmd.raw_record.v1.schema.json"))
-            val root = ObjectMapper().readTree(File(published, "healthmd.raw_changes.v1.schema.json")) as ObjectNode
+            val root = JsonMapper().readTree(File(published, "healthmd.raw_changes.v1.schema.json")) as ObjectNode
             (root.at("/\$defs/upsertion/properties/record") as ObjectNode).put("\$ref", reference)
             File(directory, "healthmd.raw_changes.v1.schema.json").writeText(root.toString())
 
-            val failure = assertThrows(InvalidSchemaException::class.java) {
+            val failure = assertThrows(SchemaException::class.java) {
                 RawChangesSchemaValidation(directory).loadSchema()
             }
             assertThat(failure.message).contains(reference)
