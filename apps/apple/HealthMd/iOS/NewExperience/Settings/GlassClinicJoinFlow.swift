@@ -78,6 +78,7 @@ struct GlassClinicJoinFlow: View {
     @State private var types: Set<String> = []
     @State private var sendAt = "07:00"
     @State private var chosenFor: ClinicDataRequest?
+    @State private var showsAccess = false
 
     var body: some View {
         NavigationStack {
@@ -102,6 +103,13 @@ struct GlassClinicJoinFlow: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { actions }
+            .navigationDestination(isPresented: $showsAccess) { GlassClinicAccessScreen(coordinator: nil) }
+            .onChange(of: showsAccess) { _, shown in
+                // Back from Clinic access after disconnecting there: open this invitation now.
+                guard !shown, case .alreadyConnected = phase, !manager.status.hasMembership else { return }
+                phase = .opening
+                Task { await load() }
+            }
         }
         .glassTheme()
         .interactiveDismissDisabled(isWorking)
@@ -328,7 +336,12 @@ struct GlassClinicJoinFlow: View {
                 } else {
                     doneButton(secondary: false)
                 }
-            case .expired, .used, .alreadyConnected:
+            case .alreadyConnected:
+                Button(String(localized: "Clinic access")) { openAccess() }
+                    .buttonStyle(GlassPrimaryButtonStyle()).disabled(busy)
+                    .accessibilityIdentifier("clinic.join.openAccess")
+                doneButton(secondary: true)
+            case .expired, .used:
                 doneButton(secondary: false)
             case .opening, .connecting, .review, .reviewAgain:
                 EmptyView()
@@ -419,6 +432,22 @@ struct GlassClinicJoinFlow: View {
         case .policyChanged(let preview):
             startChoice(preview)
             phase = .reviewAgain(preview)
+        }
+    }
+
+    /// The connection outlives deleting the app (it is in the Keychain), but setup and Apple Health
+    /// permission do not. Someone who reinstalled has no Settings to find Clinic access in, so it
+    /// becomes their app again, as after joining; everyone else gets the screen here.
+    private func openAccess() {
+        focusIfNew()
+        guard ClinicFocusedMode.shared.isOn else { showsAccess = true; return }
+        busy = true
+        Task { @MainActor in
+            defer { busy = false }
+            if manager.status.sharingAuthorized, let choice = manager.status.choice {
+                await ClinicHealthAccess.request(choice.typeSet)
+            }
+            dismiss()
         }
     }
 
