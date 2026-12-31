@@ -325,6 +325,9 @@
     <string name="automation_overlap_body">Цей профіль записує ті самі файли, що й %1$s. Пізніший запуск перезапише результат попереднього. Задайте кожному профілю власну папку або шаблон імені файлу, щоб розділити їх.</string>
     <string name="automation_use_in_automation_apps">Використовувати в застосунках автоматизації</string>
     <string name="automation_use_in_automation_apps_sub">Tasker або adb: передайте ID цього профілю в параметрі PROFILE</string>
+    <string name="automation_runs_overlap">Якщо запуски перетинаються</string>
+    <string name="automation_runs_overlap_queue">У чергу</string>
+    <string name="automation_runs_overlap_skip">Пропустити</string>
     <string name="automation_delete">Видалити автоматизацію</string>
     <string name="automation_delete_keep_one">Залиште принаймні одну автоматизацію.</string>
     <string name="automation_delete_keeps_files">Уже записані файли залишаться після видалення.</string>

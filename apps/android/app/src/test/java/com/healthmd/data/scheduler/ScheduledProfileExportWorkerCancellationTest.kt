@@ -222,6 +222,43 @@ class ScheduledProfileExportWorkerCancellationTest {
     }
 
     @Test
+    fun `terminal failure does not fail the occurrence queued behind it`() = runTest {
+        for (queued in listOf(false, true)) {
+            val entry = ScheduledProfileEntry(
+                profileId = "blocked-profile",
+                isEnabled = true,
+                anchorEpochDay = LocalDate.now(ZoneId.of("UTC")).toEpochDay(),
+                hour = 0,
+                zoneId = "UTC",
+            )
+            val profileRepository = mockk<ExportProfileRepository>(relaxed = true)
+            coEvery { profileRepository.isSharedSetupV2Blocked(entry.profileId) } returns true
+            val entryStore = mockk<ScheduledProfileEntryStore>(relaxed = true)
+            coEvery { entryStore.entry(entry.profileId) } returns entry
+            val scheduler = mockk<ScheduledProfileScheduler>(relaxed = true)
+            coEvery { scheduler.hasQueuedExport(entry.profileId) } returns queued
+            val worker = worker(
+                profileId = entry.profileId,
+                settingsRepository = mockk(relaxed = true),
+                healthRepository = mockk(relaxed = true),
+                exportHistoryRepository = mockk(relaxed = true),
+                apiEndpointExportRunner = mockk(relaxed = true),
+                profileRepository = profileRepository,
+                entryStore = entryStore,
+                snapshotFactory = mockk(relaxed = true),
+                profileScheduler = scheduler,
+            )
+
+            val result = worker.doWork()
+
+            // WorkManager fails every request chained behind a failed one.
+            assertThat(result is ListenableWorker.Result.Success).isEqualTo(queued)
+            assertThat(result.outputData.getString(ScheduledProfileExportWorker.OUTPUT_PROFILE_ERROR))
+                .isEqualTo(ScheduledProfileExportWorker.PROFILE_REBIND_REQUIRED)
+        }
+    }
+
+    @Test
     fun `failed attempt freezes profile provenance before WorkManager backoff`() = runTest {
         val profileId = "profile-retry"
         val profile = ExportProfile(

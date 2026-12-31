@@ -286,6 +286,9 @@
     <string name="automation_overlap_body">このプロファイルは%1$sと同じファイルに書き込みます。後の実行が先のファイルを上書きします。分けて保存するには、プロファイルごとに別のフォルダかファイル名テンプレートを設定してください。</string>
     <string name="automation_use_in_automation_apps">オートメーションアプリで使う</string>
     <string name="automation_use_in_automation_apps_sub">Taskerまたはadb：このプロファイルIDをPROFILEの追加パラメータとして渡します</string>
+    <string name="automation_runs_overlap">実行が重なったとき</string>
+    <string name="automation_runs_overlap_queue">待機</string>
+    <string name="automation_runs_overlap_skip">スキップ</string>
     <string name="automation_delete">オートメーションを削除</string>
     <string name="automation_delete_keep_one">少なくとも1つのオートメーションを残してください。</string>
     <string name="automation_delete_keeps_files">削除しても書き込み済みのファイルは残ります。</string>
