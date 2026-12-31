@@ -419,4 +419,6 @@
     <string name="obsidian_preview_rollup_only">Biểu đồ này cần bản tóm tắt tổng hợp của Health.md.</string>
     <string name="obsidian_preview_multi_day_only">Biểu đồ này so sánh nhiều ngày; ghi chú này chỉ có một ngày.</string>
     <string name="obsidian_preview_needs_samples">Biểu đồ này cần các hàng mẫu mà ghi chú này không có.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
 </resources>

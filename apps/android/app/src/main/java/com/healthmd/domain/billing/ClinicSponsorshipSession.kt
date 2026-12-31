@@ -242,7 +242,9 @@ class ClinicSponsorshipSession(
         val verified = requireNotNull(verifier.verify(grantToken, installationID, now())) { "invalid_grant" }
         val credential = refreshToken ?: record.refreshToken
         require(credential != null && credential.matches(Regex("[A-Za-z0-9_-]{32,128}")))
-        val old = grant()
+        // Also once it has expired: a renewal after days offline is the same connection, so consent
+        // and a typed clinic token stay (contract.md: only a changed binding clears them).
+        val old = record.grantToken?.let { verifier.signedGrant(it, installationID) }
         // A new policy applies only once it verifies against the new grant; otherwise the last
         // applied one stays while it still matches. Anything else means "no policy".
         val policy = listOfNotNull(policyToken, record.policyToken)

@@ -62,11 +62,12 @@ steps:
 
   - echo: On Default 2. Open Output and set Destination to Connected Mac
   - tap: { id: glass.automation.output }
-  - await: { visible: { text: "Destination, Vault on this iPhone" }, timeout: 8000 }
+  - await: { visible: { id: glass.output.destination }, timeout: 8000 }
   - await: { idle: true }
-  - tap: { text: Vault on this iPhone }
+  - tap: { id: glass.output.destination }
+  - await: { visible: { text: Connected Mac }, timeout: 5000 }
   - tap: { text: Connected Mac }
-  - await: { visible: { text: "Destination, Connected Mac" }, timeout: 5000 }
+  - await: { idle: true }
 
   - echo: Destination is Connected Mac. Back to Default 2 and Run now
   - tap: { id: BackButton }
