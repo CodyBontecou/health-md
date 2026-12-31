@@ -42,6 +42,14 @@ steps:
   - await: { idle: true }
   - tool: keyboard
     args: { text: "h/p-" }
+  # On a new emulator Gboard covers the first text field with its one-time stylus page, which swallows
+  # the typed text. Conditions can't see keyboard windows, so the missing text is the sign it opened.
+  - when: { hidden: { text: { matches: '^h/p-.*' } } }
+    steps:
+      - tap: { id: 'android:id/closeButton' }
+      - await: { idle: true }
+      - tool: keyboard
+        args: { text: "h/p-" }
   # Done closes the on-screen keyboard, which otherwise covers the page being scrolled.
   - tool: keyboard
     args: { key: enter }
