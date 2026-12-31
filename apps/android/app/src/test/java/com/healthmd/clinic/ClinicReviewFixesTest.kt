@@ -208,8 +208,11 @@ class ClinicReviewFixesTest {
         assertFalse(duringNotice.verifyExportAccess(ExportTarget.API_ENDPOINT, "https://own.example.org/health"))
     }
 
-    /** S2: a membership whose grant expired pauses the managed profile and clears its endpoint. */
-    @Test fun expiredMembershipPausesAndDetachesTheManagedProfileInTheCoordinator() = runTest {
+    /**
+     * A grant that ran out while the phone was off keeps the schedule: pausing it would cancel the
+     * alarm whose send renews the grant, and nothing would be sent until the app was opened.
+     */
+    @Test fun aLapsedGrantKeepsTheScheduleAndLeavingDetachesTheManagedProfile() = runTest {
         val f = ClinicTestFixtures()
         val manager = f.manager(backgroundScope)
         f.join(manager)
@@ -223,11 +226,9 @@ class ClinicReviewFixesTest {
             coEvery { profileById("clinic-profile") } returns profile
             coEvery { delete(any()) } returns false
         }
-        val saved = slot<ScheduledProfileEntry>()
         val entries = mockk<ScheduledProfileEntryStore>(relaxed = true) {
             coEvery { entry("clinic-profile") } returns ScheduledProfileEntry(profileId = "clinic-profile", isEnabled = true,
                 anchorEpochDay = 0, hour = 7, minute = 0)
-            coEvery { upsert(capture(saved)) } returns true
         }
         val history = mockk<com.healthmd.domain.repository.ExportHistoryRepository>(relaxed = true) {
             io.mockk.every { getAllEntries() } returns flowOf(emptyList())
@@ -239,15 +240,68 @@ class ClinicReviewFixesTest {
         assertFalse(manager.status.value.active)
         assertTrue(manager.status.value.hasMembership)
         coordinator.reconcile()
-        assertFalse(saved.captured.isEnabled)
-        coVerify { profiles.clearApiEndpoint("clinic-profile") }
+        coVerify(exactly = 0) { entries.upsert(any()) }
+        coVerify(exactly = 0) { profiles.clearApiEndpoint(any()) }
+        assertTrue(ClinicAwareEntitlementRepository(ClinicTestFixtures.Personal(unlocked = false), manager).clinicGrantLapsed())
+        assertTrue("the next send renews it", manager.authorizeClinicBoundSend(f.endpoint))
 
         // Leaving with the managed profile as the only one: it stays, paused and detached.
         manager.disconnect()
         coordinator.reconcile()
-        coVerify(exactly = 2) { profiles.clearApiEndpoint("clinic-profile") }
+        coVerify(exactly = 1) { profiles.clearApiEndpoint("clinic-profile") }
         assertNull(manager.status.value.managedProfileId)
     }
 
+    /** Missed days are caught up only from the day sharing was last turned on. */
+    @Test fun theClinicScheduleCatchesUpOnlyFromWhenSharingWasTurnedOn() = runTest {
+        val f = ClinicTestFixtures()
+        val manager = f.manager(backgroundScope)
+        f.join(manager)
+        manager.setSharingAuthorized(true)
+        manager.setManagedProfileId("clinic-profile")
+        val today = java.time.LocalDate.now().toEpochDay()
+        var stored = ScheduledProfileEntry(profileId = "clinic-profile", isEnabled = true, anchorEpochDay = 0, hour = 7,
+            catchUpFromEpochDay = today - 20)
+        val entries = mockk<ScheduledProfileEntryStore>(relaxed = true) {
+            coEvery { entry("clinic-profile") } answers { stored }
+            coEvery { upsert(any()) } answers { stored = firstArg(); true }
+        }
+        val history = mockk<com.healthmd.domain.repository.ExportHistoryRepository>(relaxed = true) {
+            io.mockk.every { getAllEntries() } returns flowOf(emptyList())
+        }
+        val profile = mockk<ExportProfile>(relaxed = true) { io.mockk.every { id } returns "clinic-profile" }
+        val profiles = mockk<ExportProfileRepository>(relaxed = true) { coEvery { profileById("clinic-profile") } returns profile }
+        val coordinator = ClinicConnectionCoordinator(manager, profiles, mockk(relaxed = true), entries,
+            mockk(relaxed = true), mockk(relaxed = true), history)
+        coordinator.reconcile()
+        assertEquals("kept while sharing stays on", today - 20, stored.catchUpFromEpochDay)
+        manager.setSharingAuthorized(false)
+        coordinator.reconcile()
+        assertFalse(stored.isEnabled); assertNull(stored.catchUpFromEpochDay)
+        manager.setSharingAuthorized(true)
+        coordinator.reconcile()
+        assertTrue(stored.isEnabled); assertEquals(today, stored.catchUpFromEpochDay)
+    }
+
     @Suppress("unused") private fun unused() = runBlocking { }
+
+    /** A renewal after the grant ran out keeps consent; a changed clinic policy still asks again. */
+    @Test fun aRenewalAfterALapseKeepsConsentOnlyForTheSameBinding() = runTest {
+        val f = ClinicTestFixtures()
+        val api = f.API()
+        val manager = f.manager(backgroundScope, api)
+        f.join(manager)
+        manager.setSharingAuthorized(true)
+        manager.setUploadAuthorization("Bearer clinic-issued")
+        f.now += 2 * 86_400_000L
+        manager.refresh()
+        assertTrue(manager.status.value.sharingAuthorized)
+        assertEquals("Bearer clinic-issued", manager.uploadAuthorization(f.endpoint))
+
+        f.now += 2 * 86_400_000L
+        api.grantVersion = 2; api.policyToken = f.policy(version = 2)
+        manager.refresh()
+        assertTrue(manager.status.value.active)
+        assertFalse("a new policy needs fresh consent", manager.status.value.sharingAuthorized)
+    }
 }

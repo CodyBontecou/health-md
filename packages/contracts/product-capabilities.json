@@ -1626,21 +1626,23 @@
     {
       "id": "export.filename-prefix",
       "name": "Optional filename prefix",
-      "classification": "planned",
-      "summary": "An optional, sanitised prefix is prepended to every exported file name; empty (the default) leaves names unchanged. Apple ships it in the export settings; it is not yet part of Shared Setup v2, and the date placeholder grammar is unchanged.",
+      "classification": "shared",
+      "summary": "An optional, sanitised prefix is prepended to every exported file name; empty (the default) leaves names unchanged. Both platforms use the same sanitiser. Frozen Shared Setup v2 does not carry it, so sharing a profile omits the prefix, and the date placeholder grammar is unchanged.",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Add the same optional filename prefix setting to Android export settings and the file-name builder, then carry it in a later Shared Setup version."
+          "state": "available"
         }
       },
       "evidence": [
         "apps/apple/HealthMd/Shared/Models/AdvancedExportSettings.swift",
-        "apps/apple/HealthMd/iOS/Components/ExportModal.swift"
+        "apps/apple/HealthMd/iOS/Components/ExportModal.swift",
+        "apps/android/app/src/main/java/com/healthmd/domain/model/ExportSettings.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationProfilePages.kt",
+        "packages/contracts/filename-prefix/cases.json"
       ]
     },
     {
@@ -1668,23 +1670,25 @@
     {
       "id": "export.custom-date-property-pattern",
       "name": "Date property format: EU Dash and custom pattern",
-      "classification": "planned",
-      "summary": "The frontmatter, JSON and CSV date value can use the EU Dash preset (dd-MM-yyyy, 13-01-2026) on both platforms. Apple also offers a Custom pattern built from the filename date placeholders ({day}-{month}-{year}); an empty or invalid pattern writes ISO 8601. Frozen Shared Setup v2 carries neither EU Dash nor custom patterns, so both platforms refuse to share a profile that uses them instead of substituting another format.",
+      "classification": "shared",
+      "summary": "The frontmatter, JSON and CSV date value can use the EU Dash preset (dd-MM-yyyy, 13-01-2026) or a Custom pattern built from the filename date placeholders ({day}-{month}-{year}) on both platforms, with one placeholder grammar pinned by a shared case table; an empty or invalid pattern writes ISO 8601. File names keep their own template. Frozen Shared Setup v2 carries neither EU Dash nor custom patterns, so both platforms refuse to share a profile that uses them instead of substituting another format.",
       "profiles": [],
       "platforms": {
         "apple": {
           "state": "available"
         },
         "android": {
-          "state": "planned",
-          "target": "Add a custom pattern field with live preview to Format Customization, persisted in ExportSettings and the export-settings snapshot, using the same placeholder grammar and ISO 8601 fallback as Apple."
+          "state": "available"
         }
       },
       "evidence": [
         "apps/apple/HealthMd/Shared/Models/FormatPreferences.swift",
         "apps/apple/HealthMd/iOS/NewExperience/Automations/GlassFormatCustomScreen.swift",
         "apps/apple/HealthMdTests/Models/DatePropertyFormatTests.swift",
+        "packages/contracts/date-property-patterns/cases.json",
         "apps/android/app/src/main/java/com/healthmd/domain/model/FormatPreferences.kt",
+        "apps/android/app/src/main/java/com/healthmd/presentation/settings/FormatCustomizationScreen.kt",
+        "apps/android/app/src/test/java/com/healthmd/domain/model/CustomDatePatternTest.kt",
         "apps/android/app/src/main/java/com/healthmd/sharedsetup/SharedSetupV2Mapper.kt"
       ]
     },

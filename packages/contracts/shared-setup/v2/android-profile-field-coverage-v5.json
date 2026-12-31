@@ -114,6 +114,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "filenamePrefix",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "The optional filename prefix is not part of the portable v2 profile, matching Apple; exports omit it and imported profiles start without one."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "folderOrganization",
       "coverage_kind": "descriptor",
       "disposition": "platform_extension",
@@ -794,6 +802,14 @@
     },
     {
       "source_type": "ExportSettings",
+      "serialized_field": "filenamePrefix",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "The optional filename prefix is not part of the portable v2 profile, matching Apple; exports omit it and imported profiles start without one."
+    },
+    {
+      "source_type": "ExportSettings",
       "serialized_field": "folderOrganization",
       "coverage_kind": "descriptor",
       "disposition": "platform_extension",
@@ -983,6 +999,14 @@
       "disposition": "platform_extension",
       "contract_path": "profiles[].platform_extensions.android.export.compatibility_profile",
       "evidence": "Frozen-v4 versus analytical-v5 is an Android typed compatibility choice."
+    },
+    {
+      "source_type": "FormatCustomization",
+      "serialized_field": "customDatePattern",
+      "coverage_kind": "descriptor",
+      "disposition": "prohibited",
+      "contract_path": null,
+      "evidence": "Frozen Shared Setup v2 date_format has no custom pattern; exporting a profile that uses one fails instead of substituting a preset."
     },
     {
       "source_type": "FormatCustomization",
@@ -1823,6 +1847,14 @@
       "disposition": "portable",
       "contract_path": "profiles[].presentation.date_format",
       "evidence": "Compact snapshot field for FormatCustomization.dateFormat."
+    },
+    {
+      "source_type": "SnapshotFormatCustomizationPayload",
+      "serialized_field": "dp",
+      "coverage_kind": "descriptor",
+      "disposition": "prohibited",
+      "contract_path": null,
+      "evidence": "Compact snapshot field for FormatCustomization.customDatePattern. Frozen Shared Setup v2 date_format has no custom pattern; exporting a profile that uses one fails instead of substituting a preset."
     },
     {
       "source_type": "SnapshotFormatCustomizationPayload",

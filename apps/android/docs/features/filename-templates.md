@@ -9,7 +9,7 @@
 
 ## What it does
 
-Controls the name of every exported file with date placeholders. The default is simply `{date}`, producing `2026-05-12.md`. Compose placeholders with fixed text to build names like `health-{year}-{month}.md` or `{year}_{quarter}`.
+Controls the name of every exported file with date placeholders. The default is simply `{date}`, producing `2026-05-12.md`. Compose placeholders with fixed text to build names like `health-{year}-{month}.md` or `{year}_{quarter}`. An automation can also set a **Filename prefix**, fixed text placed before every aggregate file name.
 
 ## Who it is for
 
@@ -33,6 +33,14 @@ The template applies to every format in a [multi-format export](./multi-format-e
 1. Type your template, mixing fixed text and placeholders.
 2. Preview an export to see the resolved names.
 3. Export.
+
+## Filename prefix
+
+Open an automation, then **Output → Filename prefix**, above the filename template. It is empty by default, which leaves names unchanged. With `hp-`, `2026-05-12.md` becomes `hp-2026-05-12.md` for every format.
+
+These are removed from the prefix: `/ \ : * ? " < > | { } %`, control and invisible formatting characters, line breaks, and spaces at either end. At most 64 characters are kept. Date placeholders don't work in the prefix; put them in the template. Daily notes and individual entry notes keep their own names.
+
+**Reset export configuration** clears the prefix and **Duplicate** copies it. Shared Setup v2 has no field for it, so a shared profile arrives without one, as on iPhone.
 
 ## Placeholders
 
@@ -88,6 +96,8 @@ Health/
 ## Implementation notes
 
 `ExportSettings.applyDatePlaceholders` performs literal sequential replacement for the seven placeholders above; unknown text is left untouched. `formatFilename(date)` resolves the template per exported day, and `aggregateRelativePath` combines subfolder + folder structure + resolved filename + per-format extension. Quarter is computed as `(monthValue - 1) / 3 + 1`. The default template constant is `{date}`.
+
+`ExportSettings.filenamePrefix` goes through `sanitizedFilenamePrefix` and is prepended before date placeholders are replaced. The sanitizer is pinned to Apple by `packages/contracts/filename-prefix/cases.json`, which both apps test.
 
 ISO weeks start on Monday; week 1 contains January 4. `{weekYear}/Week {week}`
 resolves January 1, 2027 to `2026/Week 53`, independently of device locale.

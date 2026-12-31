@@ -84,6 +84,8 @@ class ClinicSyncDoorbellManager internal constructor(
     private val randomKey: () -> ByteArray = { ByteArray(32).also { SecureRandom().nextBytes(it) } },
     private val backgroundScheduler: ClinicBackgroundSyncScheduler = ClinicBackgroundSyncScheduler { },
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Renews a clinic grant that ran out while the phone was off or offline. */
+    private val renewClinic: suspend () -> Unit = { },
 ) {
     @Inject constructor(
         clinic: ClinicSponsorshipManager,
@@ -109,7 +111,8 @@ class ClinicSyncDoorbellManager internal constructor(
         background: ClinicBackgroundSyncScheduler,
         synthetic: com.healthmd.data.billing.ClinicSyntheticEnvironment?,
     ) : this({ clinic.status.value }, storage, synthetic?.wake ?: wake, synthetic?.sender ?: sender,
-        synthetic?.push ?: push, synthetic?.exporter ?: exporter, notifier, backgroundScheduler = background)
+        synthetic?.push ?: push, synthetic?.exporter ?: exporter, notifier, backgroundScheduler = background,
+        renewClinic = { clinic.refresh() })
 
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<ClinicSyncState>(
@@ -173,6 +176,8 @@ class ClinicSyncDoorbellManager internal constructor(
             if (mutableState.value == ClinicSyncState.Enabled) mutableState.value = ClinicSyncState.Disabled
             return@withLock
         }
+        // Nothing was revoked: keep the switch on; a ring renews the grant before anything is sent.
+        if (status.grantLapsed) return@withLock
         if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint ||
             !refreshAllowed(status)
         ) {
@@ -198,6 +203,7 @@ class ClinicSyncDoorbellManager internal constructor(
     fun onSyncRequestReceived(wakeId: String) {
         if (runCatching { storage.load() }.getOrNull()?.wakeId != wakeId) return
         val status = clinicStatus()
+        if (status.grantLapsed && status.policyIssued) return backgroundScheduler.schedule(wakeId)
         // Refresh requests no longer allowed: drop the ring; reconcile removes the doorbell (S6).
         if (!refreshAllowed(status)) return
         if (status.policy?.refreshRequests == true) {
@@ -224,7 +230,8 @@ class ClinicSyncDoorbellManager internal constructor(
     suspend fun runBackgroundSync(wakeId: String): ClinicSyncExportResult {
         val doorbell = runCatching { storage.load() }.getOrNull()
         if (doorbell?.wakeId != wakeId) return ClinicSyncExportResult.FAILED
-        val status = clinicStatus()
+        val status = renewedStatus()
+        if (status.grantLapsed) return ClinicSyncExportResult.FAILED.also { notifier.postResult(it, status.clinicName) }
         if (status.policy?.refreshRequests != true) {
             notifier.postRequest(wakeId, status.clinicName)
             return ClinicSyncExportResult.FAILED
@@ -238,10 +245,12 @@ class ClinicSyncDoorbellManager internal constructor(
 
     private suspend fun send(doorbell: ClinicSyncDoorbell, background: Boolean): ClinicSyncExportResult = syncMutex.withLock {
         if (!background) mutableProgress.value = ClinicSyncProgress.Sending
-        val status = clinicStatus()
+        val status = renewedStatus()
         // With a policy only the managed profile is sent (S3); a v1 clinic finds its profile by endpoint.
         val revision2 = status.policy != null || status.policyIssued
-        val result = if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint ||
+        val result = if (status.grantLapsed) {
+            ClinicSyncExportResult.FAILED
+        } else if (!status.active || !status.sharingAuthorized || status.endpoint != doorbell.endpoint ||
             !refreshAllowed(status)) {
             disable()
             ClinicSyncExportResult.FAILED
@@ -257,6 +266,11 @@ class ClinicSyncDoorbellManager internal constructor(
             else ClinicSyncProgress.Failed(result)
         }
         result
+    }
+
+    private suspend fun renewedStatus(): ClinicSponsorshipStatus {
+        if (clinicStatus().grantLapsed) guarded { renewClinic() }
+        return clinicStatus()
     }
 
     private suspend fun disableLocked() {

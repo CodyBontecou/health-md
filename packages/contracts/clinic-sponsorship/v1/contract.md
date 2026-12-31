@@ -89,7 +89,8 @@ Offline revocation is bounded by this signed expiry, rather than instantaneous. 
 high-water mark prevents an observed expiry from being reversed by setting the device clock back.
 Foreground refresh, periodic status evaluation and secure-store recovery update native access.
 Clinics cannot silently change an endpoint through the pilot API; a changed clinic/destination/policy
-binding requires fresh sharing consent and clears the prior upload credential.
+binding requires fresh sharing consent and clears the prior upload credential. Expiry alone is not
+a changed binding: a grant renewed after it ran out keeps consent and the credential.
 
 ## Clinic sync requests (delegated doorbell)
 

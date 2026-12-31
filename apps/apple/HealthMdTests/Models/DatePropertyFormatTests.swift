@@ -82,6 +82,34 @@ final class DatePropertyFormatTests: XCTestCase {
         }
     }
 
+    /// Shared with Android: packages/contracts/date-property-patterns/cases.json.
+    func testSharedPatternTable() throws {
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while !FileManager.default.fileExists(atPath: directory.appendingPathComponent("packages/contracts").path), directory.path != "/" {
+            directory.deleteLastPathComponent()
+        }
+        let url = directory.appendingPathComponent("packages/contracts/date-property-patterns/cases.json")
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        XCTAssertEqual(root["maximumLength"] as? Int, CustomDatePattern.maximumLength)
+        XCTAssertEqual(root["defaultPattern"] as? String, CustomDatePattern.defaultPattern)
+        let valid = try XCTUnwrap(root["valid"] as? [[String: String]])
+        let invalid = try XCTUnwrap(root["invalid"] as? [[String: String]])
+        XCTAssertFalse(valid.isEmpty)
+        XCTAssertFalse(invalid.isEmpty)
+        for entry in valid {
+            let parts = try XCTUnwrap(entry["date"]).split(separator: "-").compactMap { Int($0) }
+            let day = try date(parts[0], parts[1], parts[2])
+            let pattern = try XCTUnwrap(entry["pattern"])
+            XCTAssertTrue(CustomDatePattern.isValid(pattern), pattern)
+            XCTAssertEqual(customization(.custom, pattern: pattern).formatDate(day, timeZone: utc), entry["expected"], pattern)
+        }
+        for entry in invalid {
+            let pattern = try XCTUnwrap(entry["pattern"])
+            XCTAssertFalse(CustomDatePattern.isValid(pattern), pattern)
+            XCTAssertEqual(customization(.custom, pattern: pattern).formatDate(try date(2026, 1, 13), timeZone: utc), "2026-01-13", pattern)
+        }
+    }
+
     func testPresetIgnoresStoredCustomPattern() throws {
         XCTAssertEqual(customization(.euDot, pattern: "{year}").formatDate(try date(2026, 1, 13), timeZone: utc), "13.01.2026")
     }

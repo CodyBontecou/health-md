@@ -55,7 +55,8 @@ foundations. This article does not qualify those foundations for release.
   Checked generated `metric-catalog.md`, `HealthKitRecordCatalog.swift`,
   `HealthKitManager.swift` authorization filtering and current privacy policy.
   The revised article states build/OS/permission/source limitations and that
-  current App Store builds do not request historical clinical records.
+  clinical records are read only on iPhone and iPad, after opt-in and Apple's
+  separate Health Records prompt (rechecked 2026-12-30 against 4.1.6).
 - [x] **The suggested activity, sleep, heart, workout, mindfulness and symptom properties exist.**
   Traced to generated `metric-catalog.md` and `HealthMetricsDictionary.swift`.
   Suggestions are optional organization choices; they do not guarantee records

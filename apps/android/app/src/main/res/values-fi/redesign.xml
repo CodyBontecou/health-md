@@ -419,4 +419,127 @@
     <string name="obsidian_preview_rollup_only">This chart needs Health.md roll-up summaries.</string>
     <string name="obsidian_preview_multi_day_only">This chart compares several days; this note has one.</string>
     <string name="obsidian_preview_needs_samples">This chart needs sample rows this note doesn’t include.</string>
+    <string name="widget_archive_preview_archived_value">11</string>
+    <string name="widget_archive_preview_month_value">24</string>
+    <string name="automation_runs_overlap">Jos ajot menevät päällekkäin</string>
+    <string name="automation_runs_overlap_queue">Jonoon</string>
+    <string name="automation_runs_overlap_skip">Ohita</string>
+    <string name="schedule_include_today">Sisällytä tämä päivä</string>
+    <string name="schedule_include_today_sub">Päätä jokainen aikaväli tähän päivään eilisen sijaan</string>
+    <string name="formats_daily_notes_only">Vain päivämuistiinpanot</string>
+    <string name="formats_daily_notes_only_sub">Ohita yhdistelmätiedostot, koosteet, merkinnät ja oheistiedostot – asetukset säilyvät</string>
+    <string name="export_failure_daily_note_skipped_label">Päivämuistiinpanoa ei löytynyt tai lisättävää ei ole</string>
+    <string name="export_guidance_daily_note">Ota puuttuvien muistiinpanojen luonti käyttöön päivämuistiinpanoon lisäämisen asetuksissa tai luo muistiinpano itse ja vie sitten uudelleen. Päivät, joille ei ole lisättävää, ohitetaan.</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Viedäänkö %1$d päivä?</item>
+        <item quantity="other">Viedäänkö %1$d päivää?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">Vie %1$d päivä</item>
+        <item quantity="other">Vie %1$d päivää</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Tämä kirjoittaa noin %1$d tiedoston ja voi kestää useita minuutteja. Pidä Health.md avoinna, kunnes vienti valmistuu. Valmiit päivät säilyvät, jos keskeytät.</item>
+        <item quantity="other">Tämä kirjoittaa noin %1$d tiedostoa ja voi kestää useita minuutteja. Pidä Health.md avoinna, kunnes vienti valmistuu. Valmiit päivät säilyvät, jos keskeytät.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">viimeisin %1$d päivä</item>
+        <item quantity="other">viimeiset %1$d päivää</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d mittari</item>
+        <item quantity="other">%1$d mittaria</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d päivä kirjoitettu</item>
+        <item quantity="other">%1$d päivää kirjoitettu</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d aukko</item>
+        <item quantity="other">%1$d aukkoa</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d kohde kannattaa tarkistaa.</item>
+        <item quantity="other">%d kohdetta kannattaa tarkistaa.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="one">%1$s palautti %2$s %3$s kerran.</item>
+        <item quantity="other">%1$s palautti %2$s %3$s kertaa.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="one">%1$s epäonnistui %3$s kerran: %2$s.</item>
+        <item quantity="other">%1$s epäonnistui %3$s kertaa: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">%1$d päivän välein klo %2$s</item>
+        <item quantity="other">%1$d päivän välein klo %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">%1$d viikon välein klo %2$s</item>
+        <item quantity="other">%1$d viikon välein klo %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">%1$d kuukauden välein klo %2$s</item>
+        <item quantity="other">%1$d kuukauden välein klo %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d päivä</item>
+        <item quantity="other">%1$d päivää</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d viikko</item>
+        <item quantity="other">%1$d viikkoa</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d kuukausi</item>
+        <item quantity="other">%1$d kuukautta</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">%1$d minuutin välein</item>
+        <item quantity="other">%1$d minuutin välein</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="one">%1$d tunnin välein</item>
+        <item quantity="other">%1$d tunnin välein</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d kansio</item>
+        <item quantity="other">%1$d kansiota</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Noin %1$d tiedosto</item>
+        <item quantity="other">Noin %1$d tiedostoa</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d päivä</item>
+        <item quantity="other">%1$d päivää</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d tiedosto</item>
+        <item quantity="other">%1$d tiedostoa</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">Vie %1$d päivä</item>
+        <item quantity="other">Vie %1$d päivää</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d/%2$d päivä kirjoitettu</item>
+        <item quantity="other">%1$d/%2$d päivää kirjoitettu</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d ominaisuus</item>
+        <item quantity="other">%1$d ominaisuutta</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d/%2$d ominaisuus</item>
+        <item quantity="other">%1$d/%2$d ominaisuutta</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s on tallennettu %2$d/%3$d ominaisuutena. Valitse ominaisuus tai vain teksti.</item>
+        <item quantity="other">%1$s on tallennettu %2$d/%3$d ominaisuutena. Valitse ominaisuus tai vain teksti.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">ja %1$d muu</item>
+        <item quantity="other">ja %1$d muuta</item>
+    </plurals>
 </resources>

@@ -1,0 +1,85 @@
+version: 3
+requires:
+  platform: android
+# android-date-property-custom-pattern (issue #1116, Android parity with iPhone's custom date
+# pattern): Format > Date Format > Custom pattern seeds {day}-{month}-{year}, shows a live preview,
+# explains the ISO 8601 fallback for an empty or invalid pattern, and after typing in the field the
+# placeholder chips can still be reached and used. android-date-property-custom-pattern-reopen
+# covers keeping the pattern.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic, unlocked, onboarded). See
+# apps/android/docs/testing/argent-test-mode.md.
+# On a new emulator Gboard covers the first text field with its one-time "Try out your stylus" page;
+# the test cancels it.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: changes the Default automation's date format inside the e2e app's own data only
+# (pattern cleared and ISO 8601 restored at the end). Nothing is exported.
+steps:
+  - echo: Launch the QA app and open the Default automation's Format page
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Standard }
+  - await: { visible: { id: format.date.ISO8601 }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Choose Custom pattern. Expect the field and a DD-MM-YYYY preview
+  - scroll-to: { target: { id: format.date.CUSTOM } }
+  - tap: { id: format.date.CUSTOM }
+  - scroll-to: { target: { id: format.datePattern.clear } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: format.datePattern.preview }, matches: '^\d{2}-\d{2}-\d{4}$' } }
+  - assert: { hidden: { id: format.datePattern.invalid } }
+
+  - echo: Clear the pattern. Expect the ISO 8601 explanation and preview
+  - tap: { id: format.datePattern.clear }
+  - await: { visible: { id: format.datePattern.invalid } }
+  - assert: { text: { in: { id: format.datePattern.invalid }, contains: exports write ISO 8601 } }
+  - scroll-to: { target: { id: format.datePattern.preview } }
+  - assert: { text: { in: { id: format.datePattern.preview }, matches: '^\d{4}-\d{2}-\d{2}$' } }
+
+  - echo: Build a pattern from chips and typing. Expect year.month in the preview
+  - tap: { id: 'format.datePattern.{year}' }
+  - await: { hidden: { id: format.datePattern.invalid } }
+  # Enter is the field's Done action: it closes the keyboard and leaves the text alone.
+  - type: { into: { id: format.datePattern }, text: '.' }
+  # The stylus page swallows the typed text. Conditions can't see keyboard windows, so the unchanged
+  # field is the sign that it opened. Without it the text is there and this block is skipped.
+  - when: { text: { in: { id: format.datePattern }, equals: '{year}' } }
+    steps:
+      - tap: { id: 'android:id/closeButton' }
+      - await: { idle: true }
+      - type: { into: { id: format.datePattern }, text: '.' }
+  - await: { text: { in: { id: format.datePattern }, equals: '{year}.' } }
+  - await: { idle: true }
+  - scroll-to: { target: { id: 'format.datePattern.{month}' } }
+  - tap: { id: 'format.datePattern.{month}' }
+  - scroll-to: { target: { id: format.datePattern.preview } }
+  - await: { text: { in: { id: format.datePattern.preview }, matches: '^\d{4}\.\d{2}$' } }
+
+shutdown:
+  - echo: Clear the pattern and restore ISO 8601
+  - when: { exists: { id: format.datePattern } }
+    steps:
+      # Closes the keyboard if a failed step left it open.
+      - { tool: keyboard, args: { key: enter } }
+      - await: { idle: true }
+      - scroll-to: { target: { id: format.datePattern.preview } }
+      - when: { exists: { id: format.datePattern.clear } }
+        steps:
+          - scroll-to: { target: { id: format.datePattern.clear } }
+          - tap: { id: format.datePattern.clear }
+          - await: { visible: { id: format.datePattern.invalid } }
+      - scroll-to: { target: { id: format.date.ISO8601 }, direction: up }
+      - tap: { id: format.date.ISO8601 }
+      - await: { hidden: { id: format.datePattern } }

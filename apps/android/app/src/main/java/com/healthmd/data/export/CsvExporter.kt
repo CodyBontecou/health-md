@@ -73,7 +73,7 @@ class CsvExporter {
         includeGranularData: Boolean = false,
         detail: ExportDetailSelection = ExportDetailSelection.uniform(includeGranularData),
     ): String {
-        val dateString = customization.dateFormat.format(data.date)
+        val dateString = customization.formatDate(data.date)
         val converter = customization.unitConverter
         val distanceUnit = converter.distanceUnit()
         val weightUnit = converter.weightUnit()
