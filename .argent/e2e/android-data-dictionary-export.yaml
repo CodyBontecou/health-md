@@ -1,4 +1,4 @@
-version: 2
+version: 3
 requires:
   platform: android
 # android-data-dictionary-export (issue #1120, Android parity with iPhone "Write data dictionary"):
@@ -69,7 +69,7 @@ steps:
   - await: { idle: true }
   - scroll-to: { target: { text: Write data dictionary } }
   - assert: { visible: { text: Packaging } }
-  - assert: { checked: { text: Write data dictionary } }
+  - assert: { visible: { text: Write data dictionary, checked: true } }
   - tap: { text: Write data dictionary }
   - await: { idle: true }
   - tap: { text: { matches: '^Back$' } }
@@ -78,7 +78,7 @@ steps:
   - await: { visible: { text: Daily notes only }, timeout: 5000 }
   - await: { idle: true }
   - scroll-to: { target: { text: Write data dictionary } }
-  - assert: { unchecked: { text: Write data dictionary } }
+  - assert: { visible: { text: Write data dictionary, checked: false } }
 
   - echo: Turn it on again, then Daily notes only. Expect the switch disabled but still on
   - tap: { text: Write data dictionary }
@@ -89,7 +89,7 @@ steps:
   - scroll-to: { target: { text: Write data dictionary } }
   - tap: { text: Write data dictionary }
   - await: { idle: true }
-  - assert: { checked: { text: Write data dictionary } }
+  - assert: { visible: { text: Write data dictionary, checked: true } }
 
   - echo: Restore the Default automation (Daily notes only off, dictionary on)
   - scroll-to: { target: { text: Daily notes only }, direction: up }
