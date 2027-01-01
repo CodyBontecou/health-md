@@ -15,6 +15,7 @@ import com.healthmd.domain.exportengine.AndroidDailyAggregateExportPlanner
 import com.healthmd.domain.exportengine.AndroidExportProfile
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
 import com.healthmd.domain.exportengine.FrozenDailyAggregateExportRequest
+import com.healthmd.domain.exportengine.RangeSummaryFile
 import com.healthmd.domain.exportengine.portableArtifactPathKey
 import com.healthmd.domain.exportengine.validateRelativePath
 import com.healthmd.domain.exportengine.frozenCopy
@@ -136,6 +137,19 @@ class ExportRepositoryImpl(
         }
     }
 
+    override suspend fun writeRangeSummary(file: RangeSummaryFile): Boolean = withContext(ioDispatcher) {
+        try {
+            val folderUri = settingsRepository.getExportFolderUri() ?: return@withContext false
+            validateRelativePath(file.relativePath)
+            fileExportManager.writeFileAtRelativePath(
+                folderUri, file.relativePath, file.content.decodeToString(), FileExportManager.WriteMode.OVERWRITE,
+            )
+        } catch (error: Exception) {
+            rethrowCancellationOrFatal(error)
+            false
+        }
+    }
+
     override fun beginExportArchive(dates: List<LocalDate>, settings: ExportSettings): ExportArchive? =
         if (dates.isEmpty()) null else ZipExportArchive(
             relativePath = settings.exportArchiveRelativePath(dates),
@@ -152,6 +166,10 @@ class ExportRepositoryImpl(
         override suspend fun addDataDictionary(settings: ExportSettings): Boolean = add {
             val content = HealthDataDictionary.render(settings)
             ExportArchiveBuilder.Entry(settings.dataDictionaryRelativePath()) { it.writeUtf8(content) }
+        }
+
+        override suspend fun addRangeSummary(file: RangeSummaryFile): Boolean = add {
+            ExportArchiveBuilder.Entry(file.relativePath) { it.write(file.content) }
         }
 
         override suspend fun addFile(relativePath: String, source: File): Boolean = add {

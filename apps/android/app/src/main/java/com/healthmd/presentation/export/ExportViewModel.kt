@@ -415,6 +415,10 @@ class ExportViewModel @Inject constructor(
     }
     fun updateUnitPreference(pref: UnitPreference) = updateFormatCustomization { it.copy(unitPreference = pref) }
 
+    /** The summary-only choice needs range summaries on, so turning it on turns them on too, as on Apple. */
+    fun setSummaryOnlyExport(enabled: Boolean) = updateSettings {
+        it.copy(summaryOnlyExport = enabled, generateRangeSummary = it.generateRangeSummary || enabled)
+    }
     fun setExportTarget(target: ExportTarget) = updateSettings { it.copy(exportTarget = target) }
 
     fun saveAPIExportConfiguration(
@@ -1040,16 +1044,25 @@ class ExportViewModel @Inject constructor(
         val reason = if (isRaw) ExportFailureReason.RAW_CANCELLED else ExportFailureReason.UNKNOWN
         val dates = ExportOrchestrator.dateRange(state.startDate, state.endDate)
         val total = if (isRaw) 1 else dates.size
-        val archived = state.selectedTarget == ExportTarget.DEVICE_FOLDER && state.settings.outputPlan.archive
+        val writesFolder = state.selectedTarget == ExportTarget.DEVICE_FOLDER
+        val archived = writesFolder && state.settings.outputPlan.archive
+        val summarized = writesFolder && state.settings.outputPlan.rangeSummary
+        val appended = summarized && state.settings.outputPlan.appendsDaysBesideSummary
+        // Progress moves to a day just before it is written, and an appended day is always finished.
+        val unwritten = if (appended) dates.drop(state.exportProgress) else dates
         val cancelled = ExportResult(
             successCount = 0,
             totalCount = total,
-            failedDateDetails = listOf(FailedDateDetail(state.startDate, reason)),
+            failedDateDetails = listOf(
+                FailedDateDetail(unwritten.firstOrNull() ?: state.startDate, reason, dayWritten = unwritten.isEmpty()),
+            ),
             wasCancelled = true,
             target = state.selectedTarget,
             exportMode = state.settings.exportMode,
             isArchive = archived,
-            remainingDates = if (archived) dates.toSet() else emptySet(),
+            rangeSummaryFileCount = if (summarized) 0 else null,
+            appendsDaysBesideSummary = appended,
+            remainingDates = if (archived || summarized) unwritten.toSet() else emptySet(),
         )
         _uiState.update { it.copy(isExporting = false, lastResult = cancelled) }
         viewModelScope.launch {
@@ -1062,7 +1075,9 @@ class ExportViewModel @Inject constructor(
                     successCount = 0,
                     totalCount = total,
                     failureReason = reason,
-                    failedDateDetails = cancelled.failedDateDetails,
+                    // History retries exactly the days it lists.
+                    failedDateDetails = if (appended && unwritten.isNotEmpty()) unwritten.map { FailedDateDetail(it, reason) }
+                    else cancelled.failedDateDetails,
                     target = state.selectedTarget,
                     targetLabel = state.destinationLabel,
                     fileCount = 0,

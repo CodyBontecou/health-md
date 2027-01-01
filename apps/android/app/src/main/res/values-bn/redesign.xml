@@ -305,6 +305,21 @@
 <string name="schedule_look_back_sub">দেরিতে আসা ডেটা ধরতে সাম্প্রতিক দিনগুলো আবার রপ্তানি করে</string>
 <string name="schedule_include_today">আজ অন্তর্ভুক্ত করুন</string>
 <string name="schedule_include_today_sub">প্রতিটি সীমা গতকালের বদলে আজ শেষ করুন</string>
+<string name="schedule_changed_days">পরিবর্তিত দিন</string>
+<string name="schedule_only_changed_days">শুধু পরিবর্তিত দিনগুলো আপডেট করুন</string>
+<string name="schedule_only_changed_days_sub">শেষ রানের পর যেসব দিনের Health Connect ডেটা বদলায়নি সেগুলো বাদ দেয়</string>
+<string name="schedule_last_run">শেষ রান</string>
+<string name="schedule_reexport_everything">সবকিছু আবার এক্সপোর্ট করুন</string>
+<string name="schedule_reexport_everything_sub">পরের রান নির্বাচিত আগের সময়সীমার প্রতিটি দিন আবার লিখবে</string>
+<string name="schedule_next_run_first">পরের রান সময়সীমার প্রতিটি দিন, তারপর শুধু পরিবর্তিত দিন এক্সপোর্ট করবে</string>
+<string name="schedule_status_next_full">%1$s · পরের রান প্রতিটি দিন আবার এক্সপোর্ট করবে</string>
+<string name="schedule_status_incremental">পরিবর্তিত: %1$d · %2$s · অপরিবর্তিত: %3$d</string>
+<string name="schedule_status_updated_days">আপডেট হয়েছে: %1$s (%2$s)</string>
+<string name="schedule_status_full">সম্পূর্ণ এক্সপোর্ট: %1$s (%2$s)</string>
+<string name="schedule_full_reason_first_run">প্রথম রান</string>
+<string name="schedule_full_reason_settings">এক্সপোর্ট সেটিংস বদলেছে</string>
+<string name="schedule_full_reason_changes_failed">Health Connect-এর পরিবর্তন পাওয়া যায়নি</string>
+<string name="schedule_full_reason_token">পরিবর্তন ট্র্যাকিং নতুন বা মেয়াদোত্তীর্ণ</string>
 <string name="schedule_decrease">%1$s কমান</string>
 <string name="schedule_increase">%1$s বাড়ান</string>
 <string name="schedule_today">আজ</string>
@@ -336,6 +351,12 @@
 <string name="formats_group_by_category_sub">বিভাগের শিরোনামের নিচে স্বাস্থ্য ডেটা সাজায়</string>
 <string name="formats_daily_notes_only">শুধু দৈনিক নোট</string>
 <string name="formats_daily_notes_only_sub">অ্যাগ্রিগেট ফাইল, রোল-আপ, এন্ট্রি ও সাইডকার বাদ দিন — সেটিং থাকবে</string>
+<string name="formats_summaries">সারাংশ</string>
+<string name="formats_range_summaries">রেঞ্জ সারাংশ</string>
+<string name="formats_range_summaries_sub">প্রতিটি অনুরোধকৃত রেঞ্জের জন্য রোল-আপও লিখুন</string>
+<string name="formats_range_summaries_folder_only">রেঞ্জ সারাংশ শুধু রপ্তানি ফোল্ডারে লেখা হয়</string>
+<string name="formats_range_summary_only">শুধু রেঞ্জ সারাংশ</string>
+<string name="formats_range_summary_only_sub">দৈনিক রপ্তানি ফাইল এড়িয়ে শুধু রেঞ্জ সারাংশ লেখে</string>
 <string name="formats_packaging">প্যাকেজিং</string>
     <string name="formats_zip">রপ্তানি ফাইল Zip করুন</string>
     <string name="formats_zip_sub">আলাদা ফাইলের বদলে একটি আর্কাইভ</string>
@@ -435,6 +456,9 @@
 <string name="export_now_daily_notes_updated">দৈনিক নোট আপডেট হয়েছে</string>
 <string name="export_now_large_title">বড় রপ্তানি।</string>
 <string name="export_now_large_body">কয়েক মিনিট লাগতে পারে; শেষ না হওয়া পর্যন্ত Health.md খোলা রাখুন।</string>
+<string name="export_now_range_summary_only_sub">একটি রোল-আপ ফাইল; দৈনিক ফাইল, নোট ও এন্ট্রি বাদ দেয়</string>
+<string name="export_now_range_summary">%1$s এর জন্য ১টি রেঞ্জ সারাংশ</string>
+<string name="export_now_cta_summary">সারাংশ লিখুন</string>
 <string name="export_now_cta_yesterday">গতকাল রপ্তানি করুন</string>
 <plurals name="export_now_cta_days"><item quantity="one">%1$d দিন রপ্তানি করুন</item><item quantity="other">%1$d দিন রপ্তানি করুন</item></plurals>
 <string name="export_now_destination">গন্তব্য</string>

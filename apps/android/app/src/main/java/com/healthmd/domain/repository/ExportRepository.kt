@@ -1,5 +1,6 @@
 package com.healthmd.domain.repository
 
+import com.healthmd.domain.exportengine.RangeSummaryFile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportPreviewDay
 import com.healthmd.domain.model.ExportResult
@@ -49,6 +50,8 @@ interface ExportRepository {
     suspend fun discardDurableScheduledFolderOperation(operationId: String) = Unit
     /** Writes the run's data dictionary beside the exports, unless the same file is already there. */
     suspend fun writeDataDictionary(settings: ExportSettings): Boolean = true
+    /** Writes one range summary file at a path relative to the export folder, replacing an earlier one. */
+    suspend fun writeRangeSummary(file: RangeSummaryFile): Boolean = false
     /** Starts the zip file one run over [dates] writes, or null when this repository can't. */
     fun beginExportArchive(dates: List<LocalDate>, settings: ExportSettings): ExportArchive? = null
     suspend fun previewHealthData(data: HealthData, settings: ExportSettings): ExportPreviewDay =
@@ -66,6 +69,7 @@ interface ExportArchive {
     val relativePath: String
     suspend fun addDay(data: HealthData, settings: ExportSettings): Boolean
     suspend fun addDataDictionary(settings: ExportSettings): Boolean
+    suspend fun addRangeSummary(file: RangeSummaryFile): Boolean = false
     /** Adds the bytes of [source] at a path relative to the export folder. */
     suspend fun addFile(relativePath: String, source: File): Boolean
     /** Replaces an earlier zip of the same dates. Cancelling before it is copied throws and leaves the folder as it was. */

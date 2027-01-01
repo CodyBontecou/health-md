@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- QA only: ChangedDaysQaActivity writes synthetic step records to read back. -->
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
+
     <!-- The isolated Direct CLI E2E variant must not register widget hosts or react to widget
          broadcasts while instrumentation owns the foreground activity. -->
     <application android:networkSecurityConfig="@xml/receiver_qa_network_security" tools:replace="android:networkSecurityConfig">
@@ -43,6 +46,18 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="healthmd-qa" android:host="weekly-gap" />
+            </intent-filter>
+        </activity>
+        <!-- QA driver for "Only update days that changed" (see ChangedDaysQaActivity). -->
+        <activity
+            android:name="com.healthmd.testing.ChangedDaysQaActivity"
+            android:exported="true"
+            android:theme="@style/Theme.HealthMd">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthmd-qa" android:host="changed-days" />
             </intent-filter>
         </activity>
         <!-- QA driver for the clinic daily connection (see ClinicQaActivity, synthetic licensing). -->

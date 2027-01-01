@@ -1,6 +1,11 @@
 package com.healthmd.data.export
 
 import com.healthmd.data.health.isLikelyHealthConnectRateLimit
+import com.healthmd.domain.exportengine.RangeSummaryDay
+import com.healthmd.domain.exportengine.RangeSummaryFile
+import com.healthmd.domain.exportengine.RangeSummaryPlanner
+import com.healthmd.domain.exportengine.RangeSummaryRequest
+import com.healthmd.domain.exportengine.RustRangeSummaryPlanner
 import com.healthmd.domain.model.*
 import com.healthmd.domain.repository.DailyNoteSkippedException
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
@@ -11,6 +16,7 @@ import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.data.isHealthConnectRateLimit
 import com.healthmd.rawexport.allowsInteractiveRouteConsent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -21,6 +27,7 @@ class ExportOrchestrator(
     private val healthRepository: HealthRepository,
     private val exportRepository: ExportRepository,
     private val nativeDetailService: RawSnapshotService? = null,
+    private val rangeSummaryPlanner: RangeSummaryPlanner = RustRangeSummaryPlanner(),
 ) {
     suspend fun exportDates(
         dates: List<LocalDate>,
@@ -29,12 +36,139 @@ class ExportOrchestrator(
     ): ExportResult = if (settings.outputPlan.archive) {
         exportArchive(dates, settings, onProgress)
     } else {
-        exportDatesInternal(
-            dates = dates,
-            settings = settings,
-            onProgress = onProgress,
-        ).withNativeMetricDetails(dates, settings, nativeDetailService)
+        exportWithRangeSummary(dates, settings, archive = null, onProgress)
+            .withNativeMetricDetails(dates, settings, nativeDetailService)
     }
+
+    /** The days, then one summary of them when the settings ask for it. */
+    private suspend fun exportWithRangeSummary(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        archive: ExportArchive?,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+    ): ExportResult {
+        val summary = if (settings.outputPlan.rangeSummary && dates.isNotEmpty()) RangeSummaryCapture() else null
+        val result = exportDatesInternal(
+            dates, settings, archive = archive, rangeSummary = summary, onProgress = onProgress,
+        )
+        if (summary == null) return result
+        return try {
+            result.withRangeSummary(summary, dates, settings, archive)
+        } catch (_: CancellationException) {
+            result.cancelledRangeSummary(summary, dates, settings)
+        }
+    }
+
+    /** The captured days of a run, kept as reduced values only. */
+    private class RangeSummaryCapture {
+        val days = mutableListOf<RangeSummaryDay>()
+        lateinit var context: AndroidCaptureContext
+        var writtenFiles = 0
+    }
+
+    private suspend fun planRangeSummary(
+        capture: RangeSummaryCapture,
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+    ): List<RangeSummaryFile> = withContext(Dispatchers.Default) {
+        // An appended run's retry holds only the days that were missing. Were it named after its first and last
+        // day, it could replace the whole range's summary, so it covers the last days without a gap.
+        val start = if (settings.outputPlan.appendsDaysBesideSummary) {
+            val requested = dates.toSet()
+            generateSequence(dates.max()) { it.minusDays(1) }.takeWhile { it in requested }.last()
+        } else {
+            dates.min()
+        }
+        rangeSummaryPlanner.plan(
+            RangeSummaryRequest(
+                startDate = start,
+                endDate = dates.max(),
+                days = capture.days.filter { it.date >= start },
+                settings = settings,
+                zoneId = capture.context.zoneId,
+                sleepDayAttribution = capture.context.sleepDayAttribution,
+            ),
+        )
+    }
+
+    private suspend fun ExportResult.withRangeSummary(
+        capture: RangeSummaryCapture,
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        archive: ExportArchive?,
+    ): ExportResult {
+        if (wasCancelled) return cancelledRangeSummary(capture, dates, settings)
+        val summaryOnly = settings.outputPlan.summaryOnly
+        val appendsDays = settings.outputPlan.appendsDaysBesideSummary
+        var failure: String? = null
+        if (successCount > 0) {
+            val files = try {
+                planRangeSummary(capture, dates, settings)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                failure = "The range summary could not be written: ${error.message ?: error::class.simpleName}"
+                emptyList()
+            }
+            for (file in files) {
+                if (archive?.addRangeSummary(file) ?: exportRepository.writeRangeSummary(file)) capture.writtenFiles++
+                else failure = "The range summary could not be written."
+            }
+            // Nothing selected belongs in a summary, and the summary was the only output.
+            if (files.isEmpty() && failure == null && summaryOnly) {
+                return copy(
+                    successCount = 0,
+                    failedDateDetails = dates.map {
+                        FailedDateDetail(it, ExportFailureReason.NO_HEALTH_DATA, "No selected metric belongs in a range summary.")
+                    },
+                    artifactCount = 0,
+                    rangeSummaryFileCount = 0,
+                )
+            }
+        }
+        val failed = failedDateDetails.mapTo(hashSetOf()) { it.date }
+        val exported = dates.distinct().sorted().filter { it !in failed }
+        // A missing summary fails every day when it was the only output, and the last one otherwise.
+        val summaryFailures = failure?.let { details ->
+            (if (summaryOnly) exported else exported.takeLast(1))
+                .map { FailedDateDetail(it, ExportFailureReason.FILE_WRITE_ERROR, details, dayWritten = appendsDays) }
+        }.orEmpty()
+        val result = copy(
+            successCount = successCount - summaryFailures.size,
+            failedDateDetails = (failedDateDetails + summaryFailures).sortedBy { it.date },
+            // Before the summary's own failures: those days' files were written.
+            artifactCount = successCount * settings.outputPlan.estimatedFilesPerDay + capture.writtenFiles,
+            rangeSummaryFileCount = capture.writtenFiles,
+            appendsDaysBesideSummary = appendsDays,
+        )
+        return when {
+            result.isFullSuccess -> result
+            appendsDays -> result.copy(freshCaptureRetryDates = result.unwrittenDates())
+            // Retrying only the failed days would replace the summary with one of fewer days.
+            else -> result.copy(freshCaptureRetryDates = dates.toSet())
+        }
+    }
+
+    private fun ExportResult.cancelledRangeSummary(
+        capture: RangeSummaryCapture,
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+    ): ExportResult {
+        val appendsDays = settings.outputPlan.appendsDaysBesideSummary
+        val pending = if (appendsDays) unwrittenDates() else dates.toSet()
+        return copy(
+            successCount = if (settings.outputPlan.summaryOnly) 0 else successCount,
+            wasCancelled = true,
+            artifactCount = successCount * settings.outputPlan.estimatedFilesPerDay + capture.writtenFiles,
+            rangeSummaryFileCount = capture.writtenFiles,
+            appendsDaysBesideSummary = appendsDays,
+            remainingDates = pending,
+            freshCaptureRetryDates = pending,
+        )
+    }
+
+    private fun ExportResult.unwrittenDates(): Set<LocalDate> =
+        remainingDates + failedDateDetails.filter { it.needsRetry }.map { it.date }
 
     /** One zip for the whole run. The folder sees it only when every day has been handled. */
     private suspend fun exportArchive(
@@ -49,7 +183,7 @@ class ExportOrchestrator(
             isArchive = true,
         )
         return try {
-            exportDatesInternal(dates, settings, archive = archive, onProgress = onProgress)
+            exportWithRangeSummary(dates, settings, archive, onProgress)
                 .withNativeMetricDetails(dates, settings, nativeDetailService, archive = archive)
                 .publishing(archive, dates)
         } finally {
@@ -93,7 +227,7 @@ class ExportOrchestrator(
         }
     }
 
-    /** A zip run has no journal: it writes one file at the end, so a retry simply builds it again. */
+    /** A zip or range summary has no journal: it is one file written at the end, so a retry simply builds it again. */
     suspend fun exportDatesDurably(
         dates: List<LocalDate>,
         settings: ExportSettings,
@@ -101,7 +235,7 @@ class ExportOrchestrator(
         durableSettingsSnapshotJson: String,
         requireExistingJournal: Boolean = false,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
-    ): ExportResult = if (settings.outputPlan.archive) exportDates(dates, settings, onProgress) else exportDatesInternal(
+    ): ExportResult = if (settings.outputPlan.run { archive || rangeSummary }) exportDates(dates, settings, onProgress) else exportDatesInternal(
         dates = dates,
         settings = settings,
         durableFolderOperationId = durableFolderOperationId,
@@ -117,6 +251,7 @@ class ExportOrchestrator(
         durableSettingsSnapshotJson: String? = null,
         requireExistingJournal: Boolean = false,
         archive: ExportArchive? = null,
+        rangeSummary: RangeSummaryCapture? = null,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
     ): ExportResult {
         val totalDays = dates.size
@@ -199,6 +334,7 @@ class ExportOrchestrator(
 
         val operationSettings = settings.withCaptureAuthority(captureContext)
         dictionarySettings = operationSettings
+        rangeSummary?.context = captureContext
 
         // Manual interactive runs select route-consent candidates across the complete date scope
         // before canonical chunk capture. The repository is a no-op for every noninteractive path.
@@ -319,18 +455,23 @@ class ExportOrchestrator(
                 // A second provider-native read cannot add evidence to the same
                 // selected range contract. Treat an empty result as empty rather
                 // than changing capture semantics during the operation.
+                rangeSummary?.days?.add(RangeSummaryDay.capture(filteredData))
                 if (!filteredData.hasAnyData) {
                     failedDateDetails.add(FailedDateDetail(date, ExportFailureReason.NO_HEALTH_DATA))
                     continue
                 }
 
-                val success = if (durableFolderOperationId == null) {
+                val success = if (settings.outputPlan.summaryOnly) {
+                    true
+                } else if (durableFolderOperationId == null) {
                     try {
-                        (archive?.addDay(filteredData, operationSettings)
-                            ?: exportRepository.exportHealthData(filteredData, operationSettings)) &&
-                            (!dataDictionaryPending || archive?.addDataDictionary(operationSettings)
-                                ?: exportRepository.writeDataDictionary(operationSettings))
-                                .also { written -> if (written) dataDictionaryPending = false }
+                        finishingAppendedDay(settings) {
+                            (archive?.addDay(filteredData, operationSettings)
+                                ?: exportRepository.exportHealthData(filteredData, operationSettings)) &&
+                                (!dataDictionaryPending || archive?.addDataDictionary(operationSettings)
+                                    ?: exportRepository.writeDataDictionary(operationSettings))
+                                    .also { written -> if (written) dataDictionaryPending = false }
+                        }
                     } catch (skipped: DailyNoteSkippedException) {
                         failedDateDetails.add(
                             FailedDateDetail(date, ExportFailureReason.DAILY_NOTE_SKIPPED, skipped.message),
@@ -364,6 +505,10 @@ class ExportOrchestrator(
         )
     }
 
+    /** An appended day is finished even when the run is cancelled, so the result knows that it was written. */
+    private suspend fun finishingAppendedDay(settings: ExportSettings, write: suspend () -> Boolean): Boolean =
+        if (settings.outputPlan.appendsDaysBesideSummary) withContext(NonCancellable) { write() } else write()
+
     /**
      * A journaled run writes the dictionary after its days are committed. When that fails, the first
      * exported day keeps its journal, so the retry only verifies that day and writes the dictionary.
@@ -393,7 +538,10 @@ class ExportOrchestrator(
     ): ExportPreview {
         val normalizedDates = dates.distinct().sortedDescending()
         settings.unsupportedOutputPreview(settings.exportTarget, normalizedDates)?.let { return it }
-        val previewCandidates = normalizedDates.take(MAX_PREVIEW_FETCH_ATTEMPTS)
+        val writesRangeSummary = settings.exportTarget == ExportTarget.DEVICE_FOLDER && settings.outputPlan.rangeSummary &&
+            normalizedDates.isNotEmpty()
+        val summaryOnly = writesRangeSummary && settings.outputPlan.summaryOnly
+        val previewCandidates = if (summaryOnly) emptyList() else normalizedDates.take(MAX_PREVIEW_FETCH_ATTEMPTS)
         val days = mutableListOf<ExportPreviewDay>()
         var attemptedDateCount = 0
         val (operationRepository, captureContext) = try {
@@ -403,7 +551,7 @@ class ExportOrchestrator(
             throw error
         } catch (_: Exception) {
             return ExportPreview(requestedDateCount = normalizedDates.size, previewedDateCount = 0,
-                isTruncated = false, days = previewCandidates.map { ExportPreviewDay(it, failureReason = ExportFailureReason.UNKNOWN) })
+                isTruncated = false, days = previewCandidates.ifEmpty { normalizedDates.take(1) }.map { ExportPreviewDay(it, failureReason = ExportFailureReason.UNKNOWN) })
         }
 
         val operationSettings = settings.withCaptureAuthority(captureContext)
@@ -457,17 +605,65 @@ class ExportOrchestrator(
             }
         }
 
+        val previewedDateCount = days.count { it.hasOutput }
+        if (writesRangeSummary) {
+            days += previewRangeSummary(normalizedDates.reversed(), operationSettings, captureContext, operationRepository,
+                onProgress.takeIf { summaryOnly })
+        }
+
         val archivePath = if (settings.archivesFolderExport && days.any { it.files.isNotEmpty() }) {
             settings.exportArchiveRelativePath(normalizedDates)
         } else null
         return ExportPreview(
             requestedDateCount = normalizedDates.size,
-            previewedDateCount = days.count { it.hasOutput },
-            isTruncated = normalizedDates.size > attemptedDateCount,
+            previewedDateCount = if (summaryOnly) normalizedDates.size else previewedDateCount,
+            isTruncated = !summaryOnly && normalizedDates.size > attemptedDateCount,
             days = if (archivePath == null) days else days.map { it.insideArchive(archivePath, settings.subfolder) },
+            isRangeArtifact = summaryOnly,
             archiveRelativePath = archivePath,
             sleepWindow = ExportPreviewSleepWindow.capture(normalizedDates, operationSettings, captureContext),
         )
+    }
+
+    /** The summary covers every requested day, so its preview reads all of them, not just the previewed ones. */
+    private suspend fun previewRangeSummary(
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+        captureContext: AndroidCaptureContext,
+        repository: HealthRepository,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+    ): ExportPreviewDay {
+        fun day(files: List<ExportPreviewFile> = emptyList(), reason: ExportFailureReason? = null) =
+            ExportPreviewDay(dates.last(), files, failureReason = reason, requestedDates = dates, isRangeSummary = true)
+        if (repository.isBeforeFirstUnlock()) return day(reason = ExportFailureReason.DEVICE_LOCKED)
+        return try {
+            val selection = settings.effectiveDataTypeSelection()
+            val capture = RangeSummaryCapture().apply { context = captureContext }
+            for (chunk in dates.chunked(chunkSize(settings))) {
+                coroutineContext.ensureActive()
+                val byDate = repository.fetchHealthDataRange(
+                    dates = chunk,
+                    dataTypes = selection,
+                    includeGranularData = settings.shouldFetchGranularData(),
+                    detail = settings.captureDetailSelection(),
+                    zoneId = captureContext.zoneId,
+                    sleepDayAttributionOverride = captureContext.explicitSleepDayAttributionOverride,
+                ).associateBy { it.date }
+                chunk.mapTo(capture.days) { date ->
+                    RangeSummaryDay.capture((byDate[date] ?: HealthData(date)).filtered(selection)
+                        .filtered(settings.metricSelection, captureContext))
+                }
+                onProgress?.invoke(capture.days.size, dates.size, chunk.last().toString())
+            }
+            val files = planRangeSummary(capture, dates, settings).map {
+                ExportPreviewFile(it.format, it.relativePath, it.content.size, it.content.decodeToString())
+            }
+            if (files.isEmpty()) day(reason = ExportFailureReason.NO_HEALTH_DATA) else day(files)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            day(reason = classifyReadFailure(error))
+        }
     }
 
     /** Shows each file where it will be: in the zip. Daily notes stay in the folder. */

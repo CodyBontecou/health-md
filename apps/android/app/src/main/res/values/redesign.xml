@@ -339,6 +339,25 @@
     <string name="schedule_look_back_sub">Re-exports recent days to catch late data</string>
     <string name="schedule_include_today">Include today</string>
     <string name="schedule_include_today_sub">End each range on today instead of yesterday</string>
+    <string name="schedule_changed_days">Changed days</string>
+    <string name="schedule_only_changed_days">Only update days that changed</string>
+    <string name="schedule_only_changed_days_sub">Skips days whose Health Connect data is unchanged since the last run</string>
+    <string name="schedule_last_run">Last run</string>
+    <string name="schedule_reexport_everything">Re-export everything</string>
+    <string name="schedule_reexport_everything_sub">The next run rewrites every day in the look-back window</string>
+    <string name="schedule_next_run_first">Next run exports every day in the window, then only days that changed</string>
+    <!-- %1$s: what the last run did, e.g. "Exported all 7 days (first run)" -->
+    <string name="schedule_status_next_full">%1$s · Next run re-exports every day</string>
+    <!-- %1$d changed days, %2$s: schedule_status_updated_days, %3$d unchanged days -->
+    <string name="schedule_status_incremental">%1$d changed · %2$s · %3$d unchanged</string>
+    <!-- %1$s: schedule_count_days, e.g. "3 days"; %2$s: the days, e.g. "Nov 18, 22, 23" -->
+    <string name="schedule_status_updated_days">Updated %1$s (%2$s)</string>
+    <!-- %1$s: schedule_count_days, e.g. "7 days"; %2$s: one of schedule_full_reason_* -->
+    <string name="schedule_status_full">Exported all %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">first run</string>
+    <string name="schedule_full_reason_settings">export settings changed</string>
+    <string name="schedule_full_reason_changes_failed">Health Connect changes were unavailable</string>
+    <string name="schedule_full_reason_token">new or expired change tracking</string>
     <string name="schedule_decrease">Decrease %1$s</string>
     <string name="schedule_increase">Increase %1$s</string>
     <string name="schedule_today">Today</string>
@@ -379,6 +398,12 @@
     <string name="formats_group_by_category_sub">Organizes health data under category headings</string>
     <string name="formats_daily_notes_only">Daily notes only</string>
     <string name="formats_daily_notes_only_sub">Skip aggregate files, roll-ups, entries and sidecars — settings are kept</string>
+    <string name="formats_summaries">Summaries</string>
+    <string name="formats_range_summaries">Range summaries</string>
+    <string name="formats_range_summaries_sub">Also write a roll-up for each requested range</string>
+    <string name="formats_range_summaries_folder_only">Range summaries are only written to an export folder</string>
+    <string name="formats_range_summary_only">Range summary only</string>
+    <string name="formats_range_summary_only_sub">Skips daily export files and writes only the range summary</string>
     <string name="formats_packaging">Packaging</string>
     <string name="formats_zip">Zip export files</string>
     <string name="formats_zip_sub">One archive instead of loose files</string>
@@ -497,6 +522,9 @@
     <string name="export_now_daily_notes_updated">daily notes updated</string>
     <string name="export_now_large_title">Large export.</string>
     <string name="export_now_large_body">This can take several minutes; keep Health.md open until it finishes.</string>
+    <string name="export_now_range_summary_only_sub">One roll-up file; skips daily files, notes and entries</string>
+    <string name="export_now_range_summary">1 range summary for %1$s</string>
+    <string name="export_now_cta_summary">Write summary</string>
     <string name="export_now_cta_yesterday">Export yesterday</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">Export %1$d day</item>
