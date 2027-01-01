@@ -48,7 +48,9 @@ steps:
   - await: { visible: { text: Write summary }, timeout: 5000 }
   - assert: { visible: { text: { matches: '1 range summary for' } } }
   - tap: { text: Preview }
-  - await: { visible: { text: { matches: 'Rollups/Range/\d{4}-\d{2}-\d{2}_to_\d{4}-\d{2}-\d{2}\.md' } }, timeout: 30000 }
+  - await: { visible: { text: { matches: '\d{4}-\d{2}-\d{2}_to_\d{4}-\d{2}-\d{2}\.md' } }, timeout: 30000 }
+  - assert: { visible: { text: { matches: 'health/Rollups/Range/' } } }
+  - assert: { visible: { text: { matches: '1 day • 1 artifact' } } }
   - tap: { text: Done }
   - await: { visible: { text: Write summary }, timeout: 8000 }
   - await: { idle: true }
