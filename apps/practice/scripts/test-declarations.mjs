@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import ts from "typescript";
+// TypeScript 7 has no in-process parser API. The 6.0 API also keeps the SyntaxKind
+// numbers that the hashes in qualification/v1/assertions.json are built from.
+import ts from "@typescript/typescript6";
 
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const isFunction = node => ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node);
