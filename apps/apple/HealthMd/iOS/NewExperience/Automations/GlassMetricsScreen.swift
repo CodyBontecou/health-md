@@ -43,6 +43,8 @@ struct GlassMetricsScreen: View {
             // here later are requested when the page closes. The manager skips the
             // sheet when every type already has a recorded decision.
             .onDisappear {
+                // UI tests that stand in for granted access never meet Apple's sheet (a fresh simulator has no decisions).
+                guard !(TestMode.isUITesting && TestMode.healthAuthorized) else { return }
                 let enabled = state.enabledMetrics
                 Task { _ = try? await healthKitManager.requestAuthorization(forMetricIDs: enabled) }
             }

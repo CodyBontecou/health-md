@@ -1,4 +1,4 @@
-version: 1
+version: 3
 requires:
   platform: ios
 # ios-watch-send-row-visibility: the API endpoint editor shows "Send to Apple Watch" only when
@@ -14,9 +14,6 @@ requires:
 # TestVault; no Health data is needed. Nothing is sent anywhere.
 # Side effects: none persisted (the editor is cancelled; the Default automation's destination
 # may be switched to API Endpoint until the next UI-test launch resets it).
-#
-# Coordinate exception: the runner tree carries none of the app's SwiftUI ids, so SwiftUI taps
-# are points taken from `describe` frames, each followed by a hard check on the destination.
 steps:
   - echo: "Installed Watch: the row appears (result text and button)"
   - launch:
@@ -44,7 +41,7 @@ steps:
   - await: { idle: true }
   - echo: Open Automations, the Default automation, Output, set the destination to
       API Endpoint and open New endpoint. Expect the New API endpoint sheet
-  - tap: { x: 0.405, y: 0.895 } # Automations tab (glass.tab.automations)
+  - tap: { id: glass.tab.automations }
   - tool: await-ui-element
     args:
       condition: visible
@@ -52,7 +49,7 @@ steps:
         text: New automation
       timeoutMs: 8000
   - await: { idle: true }
-  - tap: { x: 0.4, y: 0.3 } # Default automation card (glass.automation.card)
+  - tap: { id: glass.automation.card }
   - tool: await-ui-element
     args:
       condition: visible
@@ -60,22 +57,22 @@ steps:
         identifier: glass.automation.output
       timeoutMs: 8000
   - await: { idle: true }
-  - tap: { x: 0.5, y: 0.633 } # Output row (glass.automation.output)
+  - tap: { id: glass.automation.output }
   - tool: await-ui-element
     args:
       condition: visible
       selector:
-        text: Destination, Vault on this iPhone
+        identifier: glass.output.destination
       timeoutMs: 8000
   - await: { idle: true }
-  - tap: { x: 0.765, y: 0.215 } # Destination menu
+  - tap: { id: glass.output.destination }
   - tool: await-ui-element
     args:
       condition: visible
       selector:
         text: API Endpoint
       timeoutMs: 5000
-  - tap: { x: 0.6, y: 0.315 } # API Endpoint menu item
+  - tap: { text: API Endpoint }
   - tool: await-ui-element
     args:
       condition: visible
@@ -83,7 +80,7 @@ steps:
         text: New endpoint
       timeoutMs: 5000
   - await: { idle: true }
-  - tap: { x: 0.5, y: 0.27 } # New endpoint row
+  - tap: { text: New endpoint }
   - tool: await-ui-element
     args:
       condition: visible
@@ -137,7 +134,7 @@ steps:
   - await: { idle: true }
   - echo: Open Automations, the Default automation, Output, set the destination to
       API Endpoint and open New endpoint. Expect the New API endpoint sheet
-  - tap: { x: 0.405, y: 0.895 } # Automations tab (glass.tab.automations)
+  - tap: { id: glass.tab.automations }
   - tool: await-ui-element
     args:
       condition: visible
@@ -145,7 +142,7 @@ steps:
         text: New automation
       timeoutMs: 8000
   - await: { idle: true }
-  - tap: { x: 0.4, y: 0.3 } # Default automation card (glass.automation.card)
+  - tap: { id: glass.automation.card }
   - tool: await-ui-element
     args:
       condition: visible
@@ -153,22 +150,22 @@ steps:
         identifier: glass.automation.output
       timeoutMs: 8000
   - await: { idle: true }
-  - tap: { x: 0.5, y: 0.633 } # Output row (glass.automation.output)
+  - tap: { id: glass.automation.output }
   - tool: await-ui-element
     args:
       condition: visible
       selector:
-        text: Destination, Vault on this iPhone
+        identifier: glass.output.destination
       timeoutMs: 8000
   - await: { idle: true }
-  - tap: { x: 0.765, y: 0.215 } # Destination menu
+  - tap: { id: glass.output.destination }
   - tool: await-ui-element
     args:
       condition: visible
       selector:
         text: API Endpoint
       timeoutMs: 5000
-  - tap: { x: 0.6, y: 0.315 } # API Endpoint menu item
+  - tap: { text: API Endpoint }
   - tool: await-ui-element
     args:
       condition: visible
@@ -176,7 +173,7 @@ steps:
         text: New endpoint
       timeoutMs: 5000
   - await: { idle: true }
-  - tap: { x: 0.5, y: 0.27 } # New endpoint row
+  - tap: { text: New endpoint }
   - tool: await-ui-element
     args:
       condition: visible
