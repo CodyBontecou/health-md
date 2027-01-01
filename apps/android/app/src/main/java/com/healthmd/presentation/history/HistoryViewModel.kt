@@ -128,8 +128,9 @@ class HistoryViewModel @Inject constructor(
                     return@launch
                 }
 
-                // A zip file holds the whole range, so a retry writes all of it again.
-                val rewritesArchive = entry.target == ExportTarget.DEVICE_FOLDER && settings.outputPlan.archive
+                // A zip file or range summary holds the whole range, so a retry writes all of it again.
+                val rewritesArchive = entry.target == ExportTarget.DEVICE_FOLDER &&
+                    settings.outputPlan.run { archive || rangeSummary }
                 val retryDates = if (settings.exportMode == ExportMode.RAW_SNAPSHOT || rewritesArchive) {
                     ExportOrchestrator.dateRange(entry.dateRangeStart, entry.dateRangeEnd)
                 } else {

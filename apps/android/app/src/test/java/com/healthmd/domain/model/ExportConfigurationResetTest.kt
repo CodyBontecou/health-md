@@ -56,6 +56,8 @@ class ExportConfigurationResetTest {
         "organizeFormatsIntoFolders",
         "includeDataDictionary",
         "archiveExportFiles",
+        "generateRangeSummary",
+        "summaryOnlyExport",
         "writeMode",
         "formatCustomization",
         "metricSelection",
@@ -85,6 +87,8 @@ class ExportConfigurationResetTest {
         organizeFormatsIntoFolders = true,
         includeDataDictionary = false,
         archiveExportFiles = true,
+        generateRangeSummary = true,
+        summaryOnlyExport = true,
         writeMode = WriteMode.UPDATE,
         formatCustomization = FormatCustomization(
             dateFormat = DateFormatPreference.US_SHORT,

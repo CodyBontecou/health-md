@@ -188,6 +188,10 @@ data class ExportSettings(
     val includeDataDictionary: Boolean = false,
     /** Folder exports write one zip file per run instead of loose files. Off by default, as on Apple. */
     val archiveExportFiles: Boolean = false,
+    /** Folder exports also write one summary of the whole requested range per format. Off by default, as on Apple. */
+    val generateRangeSummary: Boolean = false,
+    /** With [generateRangeSummary], writes only the summary: no daily files, daily notes or entries. */
+    val summaryOnlyExport: Boolean = false,
     val writeMode: WriteMode = WriteMode.OVERWRITE,
     val formatCustomization: FormatCustomization = FormatCustomization(),
     val metricSelection: MetricSelectionState = MetricSelectionState(),
@@ -365,7 +369,21 @@ data class ExportSettings(
         return listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, "Health.md Export $range.zip").joinToString("/")
     }
 
+    /** The range summary's file for [format], as on Apple. The dates are always both in the name. */
+    fun rangeSummaryRelativePath(start: LocalDate, end: LocalDate, format: ExportFormat): String {
+        val suffix = if (format == ExportFormat.OBSIDIAN_BASES && !organizeFormatsIntoFolders) "-bases" else ""
+        return listOfNotNull(
+            subfolder.trim('/').takeIf { it.isNotBlank() },
+            RANGE_SUMMARY_DIRECTORY,
+            format.formatFolderName.takeIf { organizeFormatsIntoFolders },
+            "Range",
+            "${start}_to_$end$suffix.${format.fileExtension}",
+        ).joinToString("/")
+    }
+
     companion object {
+        /** Same folder as Apple's roll-ups. */
+        const val RANGE_SUMMARY_DIRECTORY = "Rollups"
         const val DEFAULT_FILENAME_FORMAT = "{date}"
         /** Same file as Apple (`HealthMdExportSchema.dataDictionaryFilename`). */
         const val DATA_DICTIONARY_FILENAME = "_healthmd_data_dictionary.json"

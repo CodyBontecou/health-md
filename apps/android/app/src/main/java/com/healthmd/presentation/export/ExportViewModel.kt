@@ -415,6 +415,10 @@ class ExportViewModel @Inject constructor(
     }
     fun updateUnitPreference(pref: UnitPreference) = updateFormatCustomization { it.copy(unitPreference = pref) }
 
+    /** The summary-only choice needs range summaries on, so turning it on turns them on too, as on Apple. */
+    fun setSummaryOnlyExport(enabled: Boolean) = updateSettings {
+        it.copy(summaryOnlyExport = enabled, generateRangeSummary = it.generateRangeSummary || enabled)
+    }
     fun setExportTarget(target: ExportTarget) = updateSettings { it.copy(exportTarget = target) }
 
     fun saveAPIExportConfiguration(
@@ -1040,7 +1044,9 @@ class ExportViewModel @Inject constructor(
         val reason = if (isRaw) ExportFailureReason.RAW_CANCELLED else ExportFailureReason.UNKNOWN
         val dates = ExportOrchestrator.dateRange(state.startDate, state.endDate)
         val total = if (isRaw) 1 else dates.size
-        val archived = state.selectedTarget == ExportTarget.DEVICE_FOLDER && state.settings.outputPlan.archive
+        val writesFolder = state.selectedTarget == ExportTarget.DEVICE_FOLDER
+        val archived = writesFolder && state.settings.outputPlan.archive
+        val summarized = writesFolder && state.settings.outputPlan.rangeSummary
         val cancelled = ExportResult(
             successCount = 0,
             totalCount = total,
@@ -1049,7 +1055,8 @@ class ExportViewModel @Inject constructor(
             target = state.selectedTarget,
             exportMode = state.settings.exportMode,
             isArchive = archived,
-            remainingDates = if (archived) dates.toSet() else emptySet(),
+            rangeSummaryFileCount = if (summarized) 0 else null,
+            remainingDates = if (archived || summarized) dates.toSet() else emptySet(),
         )
         _uiState.update { it.copy(isExporting = false, lastResult = cancelled) }
         viewModelScope.launch {

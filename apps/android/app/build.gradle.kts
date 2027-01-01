@@ -249,6 +249,10 @@ android {
     sourceSets {
         getByName("testPlay").java.srcDir("src/playTest/java")
         getByName("testFdroid").java.srcDir("src/fdroidTest/java")
+        // Runs against the host core and the packaged one.
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").assets.srcDir("../../../packages/contracts/rollup-summary/v9/fixtures")
     }
 
     packaging {

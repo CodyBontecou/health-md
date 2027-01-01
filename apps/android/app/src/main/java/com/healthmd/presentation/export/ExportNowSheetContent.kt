@@ -316,8 +316,8 @@ internal fun ExportResultContent(
 
     explained?.let { failure ->
         val day = exportRangeText(context, failure.date, failure.date)
-        // A zip file holds the whole run, so retrying one day of it means retrying the run.
-        val (retryStart, retryEnd) = retry?.takeIf { result.isArchive } ?: (failure.date to failure.date)
+        // A zip file or range summary holds the whole run, so retrying one day of it means retrying the run.
+        val (retryStart, retryEnd) = retry?.takeIf { result.retriesWholeRange } ?: (failure.date to failure.date)
         val group = groups.firstOrNull { it.reason == failure.reason }
         ExportDecisionDialog(
             title = day,
