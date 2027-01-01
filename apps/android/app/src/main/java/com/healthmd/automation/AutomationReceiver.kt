@@ -29,6 +29,7 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportSource
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.FailedDateDetail
+import com.healthmd.domain.model.missesLabResults
 import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
@@ -572,6 +573,7 @@ class AutomationReceiver : BroadcastReceiver() {
                 putInt(EXTRA_TOTAL_COUNT, result.totalCount)
                 putString(EXTRA_FAILURE_REASON, result.primaryFailureReason?.name)
                 putStringArray(EXTRA_FAILED_DATES, result.failedDateDetails.map { it.date.toString() }.toTypedArray())
+                putBoolean(EXTRA_LAB_RESULTS_NOT_SENT, result.failedDateDetails.missesLabResults)
             },
         )
     }
@@ -595,6 +597,8 @@ class AutomationReceiver : BroadcastReceiver() {
         const val ACTION_GET_HEALTH_SUMMARY = "com.healthmd.android.action.GET_HEALTH_SUMMARY"
         const val ACTION_SET_SCHEDULE_ENABLED = "com.healthmd.android.action.SET_SCHEDULE_ENABLED"
 
+        /** For the clinic refresh in this app: the daily upload can succeed without its lab results. */
+        internal const val EXTRA_LAB_RESULTS_NOT_SENT = "com.healthmd.android.extra.LAB_RESULTS_NOT_SENT"
         const val EXTRA_DAYS = "com.healthmd.android.extra.DAYS"
         /** Optional boolean for EXPORT_LAST_DAYS (default false): end the N days today, not yesterday. */
         const val EXTRA_INCLUDE_TODAY = "com.healthmd.android.extra.INCLUDE_TODAY"

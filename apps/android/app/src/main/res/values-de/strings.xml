@@ -1456,6 +1456,16 @@
     <string name="clinician_report_availability_note">Hinweis zur Datenverfügbarkeit</string>
     <string name="clinician_report_about">Über diesen Bericht</string>
     <string name="clinician_report_page_footer">Health.md • Seite %1$d</string>
+    <string name="clinician_report_metric_lab_results">Laborergebnisse</string>
+    <string name="clinician_report_column_test">Test</string>
+    <string name="clinician_report_column_result">Ergebnis</string>
+    <string name="clinician_report_column_reference_range">Referenzbereich</string>
+    <string name="clinician_report_column_lab_flag">Laborkennzeichnung</string>
+    <string name="clinician_report_lab_value_omitted">Nicht angezeigt. Siehe den ursprünglichen Laborbericht.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (vorläufig)</string>
+    <string name="clinician_report_lab_note">Aus den Laborberichten auf diesem Telefon übernommen. Referenzbereiche und Kennzeichnungen stammen vom Labor. Health.md prüft und deutet sie nicht.</string>
+    <string name="clinician_report_warning_labs_unavailable">Laborergebnisse sind nicht enthalten. Dieses Telefon unterstützt sie nicht oder Health.md darf sie nicht lesen.</string>
+    <string name="clinician_report_warning_labs_failure">Laborergebnisse konnten nicht gelesen werden und sind daher in diesem Bericht nicht enthalten.</string>
     <string name="clinician_report_warning_read_failure">Einige ausgewählte Gesundheitsdaten konnten nicht gelesen werden. Leere Abschnitte können auf fehlenden Zugriff oder darauf zurückzuführen sein, dass keine Datensätze zurückgegeben wurden.</string>
     <string name="clinician_report_warning_source_failure_date">Einige verbundene Gesundheitsdatenquellen konnten für %1$s nicht gelesen werden.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Einige ausgewählte Daten aus Apple Health konnten für %1$s nicht gelesen werden. Leere Abschnitte können auf fehlenden Zugriff oder darauf zurückzuführen sein, dass keine Datensätze zurückgegeben wurden.</string>

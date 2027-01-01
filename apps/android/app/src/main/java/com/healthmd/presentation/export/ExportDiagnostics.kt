@@ -26,6 +26,7 @@ enum class ExportDiagnosticGuidance {
     RAW_PROVIDER,
     RAW_CANCELLED,
     DAILY_NOTE,
+    LAB_RESULTS,
     UNKNOWN,
 }
 
@@ -46,8 +47,9 @@ data class ExportDiagnosticsSummary(
     val failedRangeStart: LocalDate?,
     val failedRangeEnd: LocalDate?,
 ) {
-    val isFullSuccess: Boolean = successCount == totalCount && totalCount > 0 && !wasCancelled
-    val isPartial: Boolean = (successCount in 1 until totalCount) || (successCount > 0 && wasCancelled)
+    private val missesLabResults: Boolean get() = failureGroups.any { it.reason == ExportFailureReason.LAB_RESULTS_NOT_SENT }
+    val isFullSuccess: Boolean = successCount == totalCount && totalCount > 0 && !wasCancelled && !missesLabResults
+    val isPartial: Boolean = (successCount in 1 until totalCount) || (successCount > 0 && (wasCancelled || missesLabResults))
     val isFailure: Boolean = successCount == 0 && totalCount > 0
     val shouldAutoDismiss: Boolean = isFullSuccess
     val hasDetailedFailures: Boolean = failureGroups.isNotEmpty()
@@ -132,5 +134,6 @@ private fun ExportFailureReason.toDiagnosticGuidance(): ExportDiagnosticGuidance
         ExportFailureReason.RAW_PARTIAL -> ExportDiagnosticGuidance.RAW_PROVIDER
         ExportFailureReason.RAW_CANCELLED -> ExportDiagnosticGuidance.RAW_CANCELLED
         ExportFailureReason.DAILY_NOTE_SKIPPED -> ExportDiagnosticGuidance.DAILY_NOTE
+        ExportFailureReason.LAB_RESULTS_NOT_SENT, ExportFailureReason.LAB_RESULTS_NONE -> ExportDiagnosticGuidance.LAB_RESULTS
         ExportFailureReason.UNKNOWN -> ExportDiagnosticGuidance.UNKNOWN
     }

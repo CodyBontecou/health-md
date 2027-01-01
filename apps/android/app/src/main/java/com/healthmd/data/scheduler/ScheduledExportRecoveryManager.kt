@@ -381,7 +381,7 @@ class ScheduledExportRecoveryManager @Inject constructor(
                 )
 
                 if (receiverLease != null) {
-                    val remaining = targetResult.failedDateDetails.map { it.date }.toSet() + targetResult.remainingDates +
+                    val remaining = targetResult.failedDateDetails.filter { it.needsRetry }.map { it.date }.toSet() + targetResult.remainingDates +
                         targetResult.retryOperationIds.keys + targetResult.freshCaptureRetryDates
                     val completed = if (targetResult.isFullSuccess || remaining.isNotEmpty()) targetDates.filterNot { it in remaining } else emptyList()
                     try { requireNotNull(receiverRuntime).acknowledge(receiverLease, completed) }

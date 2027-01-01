@@ -85,7 +85,8 @@ internal fun ArchiveViewModeButton(text: String, onClick: () -> Unit) {
 
 /**
  * iOS `nextRunCard`: when the next export runs, with the month's gaps beside it. Without
- * schedule access a saved schedule never runs, so the card says so and opens the paywall.
+ * schedule access only the clinic's own automation ([clinicManagedId]) runs; when nothing else
+ * can, the card says so and opens the paywall.
  */
 @Composable
 internal fun ArchiveNextRunCard(
@@ -93,9 +94,10 @@ internal fun ArchiveNextRunCard(
     hasScheduleAccess: Boolean,
     onShowGap: () -> Unit,
     onOpenPaywall: () -> Unit,
+    clinicManagedId: String? = null,
 ) {
     val colors = LocalGeistColors.current
-    val line = ArchiveNextRunLine.of(state.nextRun, hasScheduleAccess)
+    val line = ArchiveNextRunLine.of(state.nextRuns, hasScheduleAccess, clinicManagedId)
     GeistCard(padding = GeistSpacing.space4) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space3)) {
             Box(
