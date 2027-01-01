@@ -1594,6 +1594,14 @@
     },
     {
       "source_type": "ScheduledProfileEntry",
+      "serialized_field": "catchUpFromEpochDay",
+      "coverage_kind": "descriptor",
+      "disposition": "prohibited",
+      "contract_path": null,
+      "evidence": "Catch-up floor of a clinic-managed entry on this phone; it is local connection state, not schedule intent, and must never enter a Shared Setup artifact."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
       "serialized_field": "dateWindow",
       "coverage_kind": "descriptor",
       "disposition": "schedule_intent",
@@ -1607,6 +1615,14 @@
       "disposition": "schedule_intent",
       "contract_path": "profiles[].schedule.local_time.hour",
       "evidence": "Preferred local wall-clock hour is declarative schedule intent."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
+      "serialized_field": "hours",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Export hours are a local schedule preference no export reads yet; shared setups do not carry them, so imports cover all day."
     },
     {
       "source_type": "ScheduledProfileEntry",
