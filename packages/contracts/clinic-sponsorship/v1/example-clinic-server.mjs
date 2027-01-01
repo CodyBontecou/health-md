@@ -1,7 +1,7 @@
 // Reference for the clinic's own patient API (daily-connection.md, "The clinic's own server").
 // In memory, fictional data, Node only: read it to build yours, or run it for local QA.
 //   CLINIC_SERVER_KEY=<32-128 of A-Za-z0-9_-> node example-clinic-server.mjs   (port 8795, base path /healthmd/)
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
@@ -12,10 +12,19 @@ const types = (value, min) => Array.isArray(value) && value.length >= min && val
 class Refused extends Error { constructor(status, code) { super(code); this.status = status; } }
 const need = (ok, status = 400, code = 'invalid_request') => { if (!ok) throw new Refused(status, code); };
 
+/** The signed ring for `POST <wakeService>/wake/request` (contract.md, "Clinic sync requests"). */
+export function wakeRequest({ wakeId, wakeKey }, nonce = randomBytes(16).toString('hex'), timestamp = new Date().toISOString().replace(/\.\d+Z$/, 'Z')) {
+  const hmac = createHmac('sha256', sha(Buffer.from(wakeKey, 'base64url'))).update(`healthmd.wake.v1${nonce}${timestamp}`).digest('hex');
+  return { wakeId, nonce, timestamp, hmac };
+}
+
 /** `staffKey`: the clinic's key for its own server. `pagesOrigin`: where the clinic pages run. */
-export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.healthmd.app', base = '/healthmd/', now = Date.now }) {
+export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.healthmd.app', base = '/healthmd/', now = Date.now,
+  wakeService = 'https://healthmd-wake.costream.workers.dev' }) {
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(staffKey ?? '')) throw new Error('staffKey required');
   const patients = new Map();   // reference -> row; use your own patient table instead
+  const labs = new Map();       // reference -> Map(result id -> { exportedAt, result })
+  const doorbells = new Map();  // reference -> { wakeId, wakeKey }; the key is a secret, store it encrypted
   const view = ({ requestKeyHash, uploadKeyHash, ...row }) => row;
   const hash = key => createHash('sha256').update(key).digest('hex');
   /** Call this from your upload endpoint when health data arrives. */
@@ -23,6 +32,35 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
 
   /** Which patient an upload belongs to: the reference, or null for a key you don't know (answer 401). */
   const patientForUpload = key => [...patients.values()].find(x => x.uploadKeyHash === hash(key))?.reference ?? null;
+
+  /** The phone's "Allow refresh requests" switch: on hands you a key for asking, off takes it back. No health data. */
+  function doorbell(reference, { type, version, action, wakeId, wakeKey, wakeService: service }) {
+    need(type === 'healthmd.clinic_sync_doorbell' && version === 1 && /^[A-Za-z0-9_-]{1,128}$/.test(wakeId ?? ''));
+    if (action === 'revoke') { if (doorbells.get(reference)?.wakeId === wakeId) doorbells.delete(reference); return; }
+    // Only ring the service you expect, never an address a message names.
+    need(action === 'enroll' && service === wakeService && /^[A-Za-z0-9_-]{43}$/.test(wakeKey ?? ''));
+    doorbells.set(reference, { wakeId, wakeKey });   // the newest one replaces the last
+  }
+
+  /** Lab results: one per id, the latest message wins; a withdrawn one replaces the value you hold. Absence deletes nothing. */
+  function labResults(reference, { type, version, exported_at: exportedAt, results }) {
+    need(type === 'healthmd.clinic_lab_results' && version === 1 && Number.isFinite(Date.parse(exportedAt)) && Array.isArray(results) && results.length <= 2000
+      && results.every(x => x && /^[A-Za-z0-9_-]{22}$/.test(x.id)));
+    const held = labs.get(reference) ?? new Map();
+    for (const result of results) if (!(Date.parse(held.get(result.id)?.exportedAt) > Date.parse(exportedAt))) held.set(result.id, { exportedAt, result });
+    labs.set(reference, held);
+  }
+
+  /** Ask one patient's phone for fresh data. `true` means asked, not sent: the data arrives later as a normal upload,
+   *  on iPhone only after the patient taps. `false`: requests are off. Throws when the service refuses (429: too often). */
+  async function askForFreshData(reference) {
+    const held = doorbells.get(reference);
+    if (!held) return false;
+    const res = await fetch(`${wakeService}/wake/request`, { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(wakeRequest(held)) });
+    if (res.status === 404) { if (doorbells.get(reference) === held) doorbells.delete(reference); return false; }   // the patient turned it off
+    if (!res.ok) throw new Error(`wake service answered ${res.status}`);
+    return true;
+  }
 
   function save(reference, body) {
     const known = ['name', 'birthDate', 'recordID', 'request', 'requestKeyHash', 'uploadKeyHash'];
@@ -76,9 +114,25 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
     try {
       if (req.method === 'OPTIONS') return reply(204);
       const url = new URL(req.url, 'http://localhost');
+      const body = async (max = 32768) => {
+        const chunks = []; let size = 0;
+        for await (const chunk of req) { size += chunk.length; need(size <= max, 413, 'request_too_large'); chunks.push(chunk); }
+        let value; try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { }
+        need(value && typeof value === 'object' && !Array.isArray(value));
+        return value;
+      };
       if (req.method === 'POST' && url.pathname === '/upload') {   // the endpoint in the clinic's grant
         const reference = patientForUpload(/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization ?? '')?.[1] ?? '');
         need(reference, 401, 'unauthorized');
+        if (req.headers['x-healthmd-message'] === 'clinic-sync-doorbell.v1') {   // a control message, not health data
+          doorbell(reference, await body());
+          return reply(200, { ok: true });
+        }
+        if (req.headers['x-healthmd-message'] === 'clinic-lab-results.v1') {
+          labResults(reference, await body(4 * 1024 * 1024));
+          received(reference);
+          return reply(200, { ok: true });
+        }
         let size = 0;
         for await (const chunk of req) { size += chunk.length; need(size <= 64 * 1024 * 1024, 413, 'request_too_large'); }
         // Store the body with this patient before answering 2xx; this example discards it. The same day can arrive
@@ -89,17 +143,10 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
       need(url.pathname.startsWith(base) && !url.search, 404, 'not_found');
       const bearer = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(req.headers.authorization ?? '')?.[1];
       need(bearer, 401, 'unauthorized');
-      const body = async () => {
-        const chunks = []; let size = 0;
-        for await (const chunk of req) { size += chunk.length; need(size <= 32768, 413, 'request_too_large'); chunks.push(chunk); }
-        let value; try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { }
-        need(value && typeof value === 'object' && !Array.isArray(value));
-        return value;
-      };
       reply(200, await handle(req.method, url.pathname.slice(base.length), bearer, body));
     } catch (error) { reply(error instanceof Refused ? error.status : 500, { error: error instanceof Refused ? error.message : 'internal_error' }); }
   });
-  return { server, patients, received, save, patientForUpload };
+  return { server, patients, labs, received, save, patientForUpload, askForFreshData };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

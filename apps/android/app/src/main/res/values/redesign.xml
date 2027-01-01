@@ -312,6 +312,12 @@
     <string name="automation_overlap_body">This profile writes the same files as %1$s. The later run overwrites the earlier one. Give each profile its own folder or filename template to keep them separate.</string>
     <string name="automation_use_in_automation_apps">Use in automation apps</string>
     <string name="automation_use_in_automation_apps_sub">Tasker or adb: pass this profile ID as the PROFILE extra</string>
+    <!-- Automation detail row choosing what happens when a scheduled run starts while the previous one is still running -->
+    <string name="automation_runs_overlap">If runs overlap</string>
+    <!-- Overlap choice: wait for the running export, then run -->
+    <string name="automation_runs_overlap_queue">Queue</string>
+    <!-- Overlap choice: skip the new run while one is running -->
+    <string name="automation_runs_overlap_skip">Skip</string>
     <string name="automation_delete">Delete automation</string>
     <string name="automation_delete_keep_one">Keep at least one automation.</string>
     <string name="automation_delete_keeps_files">Deleting keeps files already written.</string>
@@ -331,6 +337,8 @@
     <string name="schedule_preferred_time">Preferred time</string>
     <string name="schedule_look_back">Look back</string>
     <string name="schedule_look_back_sub">Re-exports recent days to catch late data</string>
+    <string name="schedule_include_today">Include today</string>
+    <string name="schedule_include_today_sub">End each range on today instead of yesterday</string>
     <string name="schedule_decrease">Decrease %1$s</string>
     <string name="schedule_increase">Increase %1$s</string>
     <string name="schedule_today">Today</string>
@@ -371,6 +379,12 @@
     <string name="formats_group_by_category_sub">Organizes health data under category headings</string>
     <string name="formats_daily_notes_only">Daily notes only</string>
     <string name="formats_daily_notes_only_sub">Skip aggregate files, roll-ups, entries and sidecars — settings are kept</string>
+    <string name="formats_packaging">Packaging</string>
+    <string name="formats_zip">Zip export files</string>
+    <string name="formats_zip_sub">One archive instead of loose files</string>
+    <string name="export_preview_zip_file">Zip file</string>
+    <string name="formats_data_dictionary">Write data dictionary</string>
+    <string name="formats_data_dictionary_sub">Adds %1$s</string>
     <string name="export_failure_daily_note_skipped_label">Daily note not found, or nothing to add</string>
     <string name="export_guidance_daily_note">Turn on creating missing notes in Daily Note Injection, or create the note yourself, then export again. Days with nothing to add are skipped.</string>
     <string name="formats_need_one">Select at least one export format.</string>

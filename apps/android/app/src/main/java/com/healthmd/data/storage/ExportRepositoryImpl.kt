@@ -1,8 +1,10 @@
 package com.healthmd.data.storage
 
+import com.healthmd.data.storage.FileExportManager.Companion.writeUtf8
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.DailyNoteInjector
 import com.healthmd.data.export.PreparedWakeDateDailyNote
+import com.healthmd.data.export.HealthDataDictionary
 import com.healthmd.data.export.IndividualEntryExporter
 import com.healthmd.data.export.InjectionResult
 import com.healthmd.data.export.JsonExporter
@@ -43,14 +45,17 @@ import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.HealthData
+import com.healthmd.domain.model.archivesFolderExport
 import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.WriteMode as SettingsWriteMode
 import com.healthmd.domain.repository.DailyNoteSkippedException
 import com.healthmd.domain.repository.DurableScheduledFolderOperationStart
+import com.healthmd.domain.repository.ExportArchive
 import com.healthmd.domain.repository.ExportRepository
 import com.healthmd.domain.repository.SettingsRepository
+import java.io.File
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
 import java.time.ZoneId
@@ -60,6 +65,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -98,9 +104,13 @@ class ExportRepositoryImpl(
     private val stagedScheduledFolderOperations = mutableMapOf<String, StagedScheduledFolderOperation>()
 
     override suspend fun exportHealthData(data: HealthData, settings: ExportSettings): Boolean =
+        exportDay(data, settings, archive = null)
+
+    /** Writes one day's files to the export folder, or into [archive]. Daily notes always go to the folder. */
+    private suspend fun exportDay(data: HealthData, settings: ExportSettings, archive: ExportArchiveBuilder?): Boolean =
         withContext(ioDispatcher) {
             try {
-                exportHealthDataOffMain(data, settings)
+                exportHealthDataOffMain(data, settings, archive)
             } catch (skipped: DailyNoteSkippedException) {
                 throw skipped
             } catch (error: Exception) {
@@ -111,16 +121,95 @@ class ExportRepositoryImpl(
             }
         }
 
-    private suspend fun exportHealthDataOffMain(data: HealthData, settings: ExportSettings): Boolean {
-        if (settings.hasWakeDateNote()) return exportWakeDateNote(data, settings)
-        val (frozenData, frozenSettings) = try { freezeNightNoteInput(data, settings) }
-        catch (error: Throwable) { rethrowCancellationOrFatal(error); return false }
-        return exportCapturedHealthData(frozenData, frozenSettings)
+    override suspend fun writeDataDictionary(settings: ExportSettings): Boolean = withContext(ioDispatcher) {
+        try {
+            val folderUri = settingsRepository.getExportFolderUri() ?: return@withContext false
+            val path = settings.dataDictionaryRelativePath()
+            validateRelativePath(path)
+            val content = HealthDataDictionary.render(settings)
+            // An unchanged file is left alone, so sync tools don't see a change on every run.
+            fileExportManager.readFileAtRelativePath(folderUri, path) == content ||
+                fileExportManager.writeFileAtRelativePath(folderUri, path, content, FileExportManager.WriteMode.OVERWRITE)
+        } catch (error: Exception) {
+            rethrowCancellationOrFatal(error)
+            false
+        }
     }
 
-    private suspend fun exportCapturedHealthData(data: HealthData, settings: ExportSettings): Boolean {
+    override fun beginExportArchive(dates: List<LocalDate>, settings: ExportSettings): ExportArchive? =
+        if (dates.isEmpty()) null else ZipExportArchive(
+            relativePath = settings.exportArchiveRelativePath(dates),
+            builder = ExportArchiveBuilder(fileExportManager.archiveWorkDirectory(), settings.subfolder),
+        )
+
+    private inner class ZipExportArchive(
+        override val relativePath: String,
+        private val builder: ExportArchiveBuilder,
+    ) : ExportArchive {
+        override suspend fun addDay(data: HealthData, settings: ExportSettings): Boolean =
+            exportDay(data, settings, builder)
+
+        override suspend fun addDataDictionary(settings: ExportSettings): Boolean = add {
+            val content = HealthDataDictionary.render(settings)
+            ExportArchiveBuilder.Entry(settings.dataDictionaryRelativePath()) { it.writeUtf8(content) }
+        }
+
+        override suspend fun addFile(relativePath: String, source: File): Boolean = add {
+            ExportArchiveBuilder.Entry(relativePath) { output -> source.inputStream().use { it.copyTo(output) } }
+        }
+
+        private suspend fun add(entry: () -> ExportArchiveBuilder.Entry): Boolean = withContext(ioDispatcher) {
+            try {
+                builder.add(listOf(entry()))
+            } catch (error: Exception) {
+                rethrowCancellationOrFatal(error)
+                false
+            }
+        }
+
+        override suspend fun publish(): Boolean {
+            val run = coroutineContext[Job]
+            // Outside cancellation, so a zip that reached the folder is never reported as cancelled.
+            return withContext(NonCancellable) {
+                withContext(ioDispatcher) {
+                    try {
+                        val folderUri = settingsRepository.getExportFolderUri()
+                        val file = builder.finish()
+                        folderUri != null && file != null &&
+                            fileExportManager.publishFile(folderUri, relativePath, "application/zip", file) { run?.ensureActive() }
+                    } catch (error: Exception) {
+                        rethrowCancellationOrFatal(error)
+                        false
+                    }
+                }
+            }
+        }
+
+        override suspend fun discard() = withContext(NonCancellable + ioDispatcher) { builder.discard() }
+    }
+
+    /** As on Apple, a day whose own file would take the data dictionary's place fails instead. */
+    private fun ExportSettings.dailyFileReplacesDataDictionary(date: LocalDate): Boolean {
+        if (!outputPlan.dataDictionary) return false
+        val dictionary = portableArtifactPathKey(dataDictionaryRelativePath())
+        return outputPlan.aggregateFormats.any { portableArtifactPathKey(aggregateRelativePath(date, it)) == dictionary }
+    }
+
+    private suspend fun exportHealthDataOffMain(
+        data: HealthData, settings: ExportSettings, archive: ExportArchiveBuilder?,
+    ): Boolean {
+        if (settings.dailyFileReplacesDataDictionary(data.date)) return false
+        if (settings.hasWakeDateNote()) return exportWakeDateNote(data, settings, archive)
+        val (frozenData, frozenSettings) = try { freezeNightNoteInput(data, settings) }
+        catch (error: Throwable) { rethrowCancellationOrFatal(error); return false }
+        return exportCapturedHealthData(frozenData, frozenSettings, archive)
+    }
+
+    private suspend fun exportCapturedHealthData(
+        data: HealthData, settings: ExportSettings, archive: ExportArchiveBuilder?,
+    ): Boolean {
         val folderUri = settingsRepository.getExportFolderUri() ?: return false
-        if (settings.outputPlan.dailyNotesOnly) return exportLegacy(folderUri, data, settings)
+        if (settings.outputPlan.dailyNotesOnly) return exportLegacy(folderUri, data, settings, archive)
         if (!settings.outputPlan.hasOutput) return false
 
         val selection = try {
@@ -131,10 +220,10 @@ class ExportRepositoryImpl(
         }
         return when (selection) {
             LocalDailyAggregatePlanningResult.Legacy ->
-                exportLegacy(folderUri, data, settings)
+                exportLegacy(folderUri, data, settings, archive)
             is LocalDailyAggregatePlanningResult.Failed -> false
             is LocalDailyAggregatePlanningResult.Planned ->
-                commitPlanAndIndividualEntries(folderUri, data, settings, selection.plan)
+                commitPlanAndIndividualEntries(folderUri, data, settings, selection.plan, archive = archive)
         }
     }
 
@@ -211,6 +300,7 @@ class ExportRepositoryImpl(
     ): Boolean {
         val stage = stagedScheduledFolderOperations[operationId] ?: return false
         if (data.date !in stage.dates || stage.plans.containsKey(data.date)) return false
+        if (settings.dailyFileReplacesDataDictionary(data.date)) return false
         val selection = try {
             dailyAggregatePlanner.plan(data, settings)
         } catch (error: Throwable) {
@@ -788,14 +878,15 @@ class ExportRepositoryImpl(
         return WakeDateNoteOutput(aggregate, note, original, result, content)
     }
 
-    private suspend fun exportWakeDateNote(data: HealthData, settings: ExportSettings): Boolean = try {
+    private suspend fun exportWakeDateNote(data: HealthData, settings: ExportSettings,
+        archive: ExportArchiveBuilder?): Boolean = try {
         val (frozenData, frozenSettings) = freezeWakeDateNote(data, settings)
         val folderUri = settingsRepository.getExportFolderUri()
         if (folderUri == null) false else {
             val output = materializeWakeDateNote(frozenData, frozenSettings, folderUri)
             if (settingsRepository.getExportFolderUri() != folderUri) false
             else if (output.aggregate != null &&
-                !commitPlanAndIndividualEntries(folderUri, frozenData, frozenSettings, output.aggregate.plan, output.note.relativePath)) false
+                !commitPlanAndIndividualEntries(folderUri, frozenData, frozenSettings, output.aggregate.plan, output.note.relativePath, archive)) false
             else if (output.result == InjectionResult.SKIPPED) {
                 if (frozenSettings.outputPlan.dailyNotesOnly) throw DailyNoteSkippedException(
                     noteIsMissing = output.original == FileExportManager.DurableFileInspection.Missing,
@@ -859,6 +950,7 @@ class ExportRepositoryImpl(
         folderUri: String,
         data: HealthData,
         settings: ExportSettings,
+        archive: ExportArchiveBuilder?,
     ): Boolean {
         val writeMode = settings.writeMode.toFileWriteMode()
         val aggregateFiles = buildAggregateFiles(data, settings, streamJson = true)
@@ -879,7 +971,19 @@ class ExportRepositoryImpl(
                 settingsRepository.getExportFolderUri() != folderUri) return false
         }
 
-        val aggregateSuccess = aggregateFiles.all { planned ->
+        val (archivedSideEffects, folderSideEffects) = sideEffects.partition {
+            archive != null && it.type == ExportPreviewSideEffectType.INDIVIDUAL_ENTRY
+        }
+        val aggregateSuccess = if (archive != null) {
+            archive.add(aggregateFiles.map { planned ->
+                ExportArchiveBuilder.Entry(planned.relativePath) { output ->
+                    when (val body = planned.body) {
+                        is AggregateBody.Text -> output.writeUtf8(body.content)
+                        is AggregateBody.StreamedJson -> jsonExporter.encodeLegacyTree(body.tree, output)
+                    }
+                }
+            } + archivedSideEffects.map { it.toArchiveEntry() })
+        } else aggregateFiles.all { planned ->
             when (val body = planned.body) {
                 is AggregateBody.Text -> fileExportManager.writeFile(
                     folderUriString = folderUri,
@@ -902,7 +1006,7 @@ class ExportRepositoryImpl(
         }
 
         if (!aggregateSuccess) return false
-        val sideEffectSuccess = sideEffects.all { planned ->
+        val sideEffectSuccess = folderSideEffects.all { planned ->
             if (planned.scopedNoteBaseline != null) {
                 settingsRepository.getExportFolderUri() == folderUri &&
                     commitScopedNote(folderUri, planned.relativePath, planned.scopedNoteBaseline, planned.content)
@@ -933,6 +1037,7 @@ class ExportRepositoryImpl(
                 extension = planned.extension,
                 newContent = (planned.body as AggregateBody.Text).content,
                 settings = settings,
+                archived = settings.archivesFolderExport,
             )
             ExportPreviewFile(
                 format = planned.format,
@@ -960,6 +1065,7 @@ class ExportRepositoryImpl(
                         extension = extensionForRelativePath(planned.relativePath),
                         newContent = content,
                         settings = settings,
+                        archived = settings.archivesFolderExport && planned.type == ExportPreviewSideEffectType.INDIVIDUAL_ENTRY,
                     )
                 } else {
                     content
@@ -996,14 +1102,23 @@ class ExportRepositoryImpl(
     }
 
     private fun commitPlanAndIndividualEntries(folderUri: String, data: HealthData, settings: ExportSettings,
-        plan: ExportArtifactPlan, notePath: String? = null): Boolean {
+        plan: ExportArtifactPlan, notePath: String? = null, archive: ExportArchiveBuilder? = null): Boolean {
         val entries = individualEntrySideEffects(data, settings)
         if (!distinctOutputPaths(plan, entries.map { it.relativePath } + listOfNotNull(notePath))) return false
+        if (archive != null) {
+            if (plan.items.isEmpty() || plan.items.any { it.writeMode != ExportArtifactWriteMode.overwrite }) return false
+            return archive.add(plan.items.map { item ->
+                ExportArchiveBuilder.Entry(item.relativePath) { it.write(item.content) }
+            } + entries.map { it.toArchiveEntry() })
+        }
         if (!commitAuthoritativePlan(folderUri, plan, settings.writeMode)) return false
         return entries.all { entry -> fileExportManager.writeFileAtRelativePath(folderUri, entry.relativePath,
             entry.content.orEmpty(),
             if (IndividualEntryExporter.isRouteSidecar(entry.relativePath)) FileExportManager.WriteMode.OVERWRITE else settings.writeMode.toFileWriteMode()) }
     }
+
+    private fun PlannedSideEffect.toArchiveEntry() =
+        ExportArchiveBuilder.Entry(relativePath, mayRepeat = true) { it.writeUtf8(content.orEmpty()) }
 
     private fun commitAuthoritativePlan(folderUri: String, plan: ExportArtifactPlan, writeMode: SettingsWriteMode): Boolean {
         val barrier = ExportCommitBarrier()
@@ -1062,7 +1177,8 @@ class ExportRepositoryImpl(
             val bytes = item.content
             val content = bytes.decodeToString()
             if (!content.encodeToByteArray().contentEquals(bytes)) return planningFailurePreview(data)
-            val preview = contentAfterWriteMode(folderUri, item.relativePath, format.fileExtension, content, settings)
+            val preview = contentAfterWriteMode(folderUri, item.relativePath, format.fileExtension, content, settings,
+                archived = settings.archivesFolderExport)
             ExportPreviewFile(
                 format = format,
                 relativePath = item.relativePath,
@@ -1076,7 +1192,8 @@ class ExportRepositoryImpl(
             date = data.date,
             files = files,
             sideEffects = entries.map { entry -> ExportPreviewSideEffect(type = entry.type, relativePath = entry.relativePath,
-                action = entry.action, content = contentAfterWriteMode(folderUri, entry.relativePath, "md", entry.content.orEmpty(), settings),
+                action = entry.action, content = contentAfterWriteMode(folderUri, entry.relativePath, "md", entry.content.orEmpty(), settings,
+                    archived = settings.archivesFolderExport),
                 wouldWrite = true) },
             issues = if (files.isEmpty()) {
                 listOf(ExportPreviewIssue(ExportPreviewIssueKind.NO_FILES_WRITTEN))
@@ -1260,7 +1377,10 @@ class ExportRepositoryImpl(
         extension: String,
         newContent: String,
         settings: ExportSettings,
+        /** The file goes into a new zip, so there is nothing to append to or merge with. */
+        archived: Boolean = false,
     ): String {
+        if (archived) return newContent
         val existing = when {
             folderUri == null || settings.writeMode == SettingsWriteMode.OVERWRITE -> null
             else -> fileExportManager.readFileAtRelativePath(folderUri, relativePath)

@@ -21834,6 +21834,28 @@
         }
       }
     },
+    "Lab results" : {
+      "localizations" : {
+        "en": {"stringUnit":{"state":"translated","value":"Lab results"}},
+        "ar": {"stringUnit":{"state":"translated","value":"نتائج المختبر"}},
+        "bn": {"stringUnit":{"state":"translated","value":"ল্যাব ফলাফল"}},
+        "de": {"stringUnit":{"state":"translated","value":"Laborwerte"}},
+        "es": {"stringUnit":{"state":"translated","value":"Resultados de laboratorio"}},
+        "fr": {"stringUnit":{"state":"translated","value":"Résultats de laboratoire"}},
+        "hi": {"stringUnit":{"state":"translated","value":"लैब परिणाम"}},
+        "it": {"stringUnit":{"state":"translated","value":"Risultati di laboratorio"}},
+        "ja": {"stringUnit":{"state":"translated","value":"検査結果"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Зертхана нәтижелері"}},
+        "ko": {"stringUnit":{"state":"translated","value":"검사 결과"}},
+        "nl": {"stringUnit":{"state":"translated","value":"Laboratoriumuitslagen"}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਲੈਬ ਨਤੀਜੇ"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Resultados de laboratório"}},
+        "ro": {"stringUnit":{"state":"translated","value":"Rezultate de laborator"}},
+        "ru": {"stringUnit":{"state":"translated","value":"Результаты анализов"}},
+        "uk": {"stringUnit":{"state":"translated","value":"Результати аналізів"}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"化验结果"}}
+      }
+    },
     "Last export" : {
       "localizations" : {
         "ar" : {
@@ -92897,6 +92919,120 @@
         }
       }
     },
+    "clinician_report_column_flag" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lab flag"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "علامة المختبر"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ল্যাবের চিহ্ন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labormarkierung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marca del laboratorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicateur du laboratoire"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लैब का चिह्न"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicatore del laboratorio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検査機関の判定記号"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зертхана белгісі"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검사실 표시"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markering van het lab"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਲੈਬ ਦਾ ਨਿਸ਼ਾਨ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinalização do laboratório"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcajul laboratorului"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отметка лаборатории"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позначка лабораторії"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实验室标记"
+          }
+        }
+      }
+    },
     "clinician_report_column_night" : {
       "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
       "extractionState" : "manual",
@@ -93007,6 +93143,234 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "夜晚"
+          }
+        }
+      }
+    },
+    "clinician_report_column_result" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النتيجة"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফলাফল"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résultat"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "परिणाम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risultato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нәтиже"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "결과"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitslag"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਨਤੀਜਾ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultado"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezultat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результат"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результат"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果"
+          }
+        }
+      }
+    },
+    "clinician_report_column_reference_range" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reference range"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النطاق المرجعي"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "রেফারেন্স পরিসর"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referenzbereich"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalo de referencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalle de référence"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संदर्भ सीमा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervallo di riferimento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基準範囲"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Анықтамалық аралық"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "참고 범위"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referentiewaarden"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਹਵਾਲਾ ਸੀਮਾ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervalo de referência"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interval de referință"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Референсный диапазон"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Референтний діапазон"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参考范围"
           }
         }
       }
@@ -93349,6 +93713,120 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收缩压"
+          }
+        }
+      }
+    },
+    "clinician_report_column_test" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الفحص"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পরীক্ষা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prueba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyse"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जाँच"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esame"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検査項目"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Талдау"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검사 항목"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਟੈਸਟ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exame"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analiză"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Анализ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Аналіз"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检验项目"
           }
         }
       }
@@ -97571,6 +98049,120 @@
         }
       }
     },
+    "clinician_report_fact_results" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "النتائج"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ফলাফল"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnisse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résultats"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "परिणाम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risultati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нәтижелер"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "결과"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uitslagen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਨਤੀਜੇ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultados"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezultate"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результаты"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результати"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果数"
+          }
+        }
+      }
+    },
     "clinician_report_fact_sessions" : {
       "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
       "extractionState" : "manual",
@@ -98479,6 +99071,234 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在此设备上生成用于就诊的 PDF 摘要。"
+          }
+        }
+      }
+    },
+    "clinician_report_lab_value_omitted" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not shown. See the lab’s report."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير معروضة. راجع تقرير المختبر."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "দেখানো হয়নি। ল্যাবের রিপোর্ট দেখুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht angezeigt. Siehe Laborbericht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se muestra. Consulta el informe del laboratorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non affiché. Voir le compte rendu du laboratoire."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नहीं दिखाया गया। लैब की रिपोर्ट देखें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non mostrato. Consulta il referto del laboratorio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示していません。検査機関の報告書を確認してください。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Көрсетілмеген. Зертхана есебін қараңыз."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표시되지 않음. 검사실 보고서를 확인하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet weergegeven. Zie het labrapport."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਨਹੀਂ ਦਿਖਾਇਆ ਗਿਆ। ਲੈਬ ਦੀ ਰਿਪੋਰਟ ਦੇਖੋ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não exibido. Consulte o laudo do laboratório."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neafișat. Consultă raportul laboratorului."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не показано. См. отчёт лаборатории."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не показано. Див. звіт лабораторії."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未显示。请查看化验报告。"
+          }
+        }
+      }
+    },
+    "clinician_report_lab_preliminary" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (preliminary)"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (أولية)"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (প্রাথমিক)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (vorläufig)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (preliminar)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (préliminaire)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (प्रारंभिक)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (preliminare)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（暫定）"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (алдын ала)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (잠정)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (voorlopig)"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (ਮੁੱਢਲਾ)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (preliminar)"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (preliminar)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (предварительно)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (попередньо)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（初步）"
           }
         }
       }
@@ -99619,6 +100439,120 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "心率"
+          }
+        }
+      }
+    },
+    "clinician_report_metric_lab_results" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lab Results"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نتائج المختبر"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ল্যাব ফলাফল"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laborwerte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultados de laboratorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résultats de laboratoire"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लैब परिणाम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risultati di laboratorio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検査結果"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зертхана нәтижелері"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검사 결과"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laboratoriumuitslagen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਲੈਬ ਨਤੀਜੇ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultados de laboratório"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezultate de laborator"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результаты анализов"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результати аналізів"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "化验结果"
           }
         }
       }
@@ -105205,6 +106139,120 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本报告的部分 Apple Health 来源级记录不可用；如有可用的摘要值，则使用摘要值。"
+          }
+        }
+      }
+    },
+    "clinician_report_warning_lab_read_failure" : {
+      "comment" : "Clinician Report V1 localized vocabulary. Managed by scripts/validate-clinician-report-localizations.py.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lab results could not be read, so none are included in this report."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذرت قراءة نتائج المختبر، لذلك لم تُدرج أي نتيجة في هذا التقرير."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ল্যাব ফলাফল পড়া যায়নি, তাই এই রিপোর্টে কোনোটি নেই।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laborwerte konnten nicht gelesen werden und fehlen daher in diesem Bericht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron leer los resultados de laboratorio, así que este informe no incluye ninguno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les résultats de laboratoire n’ont pas pu être lus ; ce rapport n’en contient donc aucun."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लैब परिणाम पढ़े नहीं जा सके, इसलिए इस रिपोर्ट में कोई परिणाम शामिल नहीं है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile leggere i risultati di laboratorio, quindi questo report non ne include."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検査結果を読み取れなかったため、このレポートには含まれていません。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зертхана нәтижелерін оқу мүмкін болмады, сондықтан олар бұл есепке кірмеген."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검사 결과를 읽을 수 없어 이 보고서에 포함되지 않았습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laboratoriumuitslagen konden niet worden gelezen en ontbreken daarom in dit rapport."
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਲੈਬ ਨਤੀਜੇ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ, ਇਸ ਲਈ ਇਸ ਰਿਪੋਰਟ ਵਿੱਚ ਕੋਈ ਵੀ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ।"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler os resultados de laboratório, portanto este relatório não inclui nenhum."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezultatele de laborator nu au putut fi citite, așa că acest raport nu include niciunul."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать результаты анализов, поэтому их нет в этом отчёте."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося прочитати результати аналізів, тому їх немає в цьому звіті."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取化验结果，因此本报告未包含任何化验结果。"
           }
         }
       }
@@ -418380,6 +419428,112 @@
         }
       }
     },
+    "Open in Obsidian" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فتح في Obsidian"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidian-এ খুলুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Obsidian öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Obsidian"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans Obsidian"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidian में खोलें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri in Obsidian"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidianで開く"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidian ішінде ашу"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidian에서 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Openen in Obsidian"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidian ਵਿੱਚ ਖੋਲ੍ਹੋ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir no Obsidian"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deschide în Obsidian"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в Obsidian"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити в Obsidian"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Obsidian 中打开"
+          }
+        }
+      }
+    },
     "Show in Files" : {
       "localizations" : {
         "ar" : {
@@ -450026,6 +451180,27 @@
         "ru": {"stringUnit":{"state":"translated","value":"Клиника присылает ссылку или QR-код. Откройте его на этом iPhone или введите код здесь."}},
         "uk": {"stringUnit":{"state":"translated","value":"Клініка надсилає посилання або QR-код. Відкрийте його на цьому iPhone або введіть код тут."}},
         "zh-Hans": {"stringUnit":{"state":"translated","value":"诊所会分享链接或二维码。请在此 iPhone 上打开，或在此输入代码。"}}
+      }
+    },
+    "Your daily data arrived, but your lab results didn’t. They go with the next send." : {
+      "localizations" : {
+        "ar": {"stringUnit":{"state":"translated","value":"وصلت بياناتك اليومية، لكن نتائج المختبر لم تصل. ستُرسل مع الإرسال التالي."}},
+        "bn": {"stringUnit":{"state":"translated","value":"আপনার প্রতিদিনের ডেটা পৌঁছেছে, কিন্তু ল্যাব ফলাফল পৌঁছায়নি। সেগুলো পরের বার পাঠানো হবে।"}},
+        "de": {"stringUnit":{"state":"translated","value":"Deine täglichen Daten sind angekommen, deine Laborwerte nicht. Sie gehen mit der nächsten Sendung raus."}},
+        "es": {"stringUnit":{"state":"translated","value":"Tus datos diarios han llegado, pero tus resultados de laboratorio no. Irán con el próximo envío."}},
+        "fr": {"stringUnit":{"state":"translated","value":"Vos données du jour sont arrivées, mais pas vos résultats de laboratoire. Ils partiront avec le prochain envoi."}},
+        "hi": {"stringUnit":{"state":"translated","value":"आपका रोज़ का डेटा पहुँच गया, लेकिन लैब परिणाम नहीं पहुँचे। वे अगली बार भेजे जाएँगे।"}},
+        "it": {"stringUnit":{"state":"translated","value":"I tuoi dati giornalieri sono arrivati, ma i risultati di laboratorio no. Partiranno con il prossimo invio."}},
+        "ja": {"stringUnit":{"state":"translated","value":"毎日のデータは届きましたが、検査結果は届いていません。次回の送信に含まれます。"}},
+        "kk": {"stringUnit":{"state":"translated","value":"Күнделікті деректеріңіз жетті, бірақ зертхана нәтижелері жетпеді. Олар келесі жолы жіберіледі."}},
+        "ko": {"stringUnit":{"state":"translated","value":"일일 데이터는 도착했지만 검사 결과는 도착하지 않았습니다. 다음 전송 때 함께 보냅니다."}},
+        "nl": {"stringUnit":{"state":"translated","value":"Je dagelijkse gegevens zijn aangekomen, maar je laboratoriumuitslagen niet. Ze gaan mee met de volgende verzending."}},
+        "pa": {"stringUnit":{"state":"translated","value":"ਤੁਹਾਡਾ ਰੋਜ਼ਾਨਾ ਡਾਟਾ ਪਹੁੰਚ ਗਿਆ, ਪਰ ਲੈਬ ਨਤੀਜੇ ਨਹੀਂ ਪਹੁੰਚੇ। ਉਹ ਅਗਲੀ ਵਾਰ ਭੇਜੇ ਜਾਣਗੇ।"}},
+        "pt-BR": {"stringUnit":{"state":"translated","value":"Seus dados diários chegaram, mas seus resultados de laboratório não. Eles vão no próximo envio."}},
+        "ro": {"stringUnit":{"state":"translated","value":"Datele tale zilnice au ajuns, dar rezultatele de laborator nu. Vor pleca la următoarea trimitere."}},
+        "ru": {"stringUnit":{"state":"translated","value":"Ежедневные данные доставлены, а результаты анализов — нет. Они уйдут со следующей отправкой."}},
+        "uk": {"stringUnit":{"state":"translated","value":"Щоденні дані доставлено, а результати аналізів — ні. Вони підуть із наступним надсиланням."}},
+        "zh-Hans": {"stringUnit":{"state":"translated","value":"你的每日数据已送达，但化验结果没有。它们会随下次发送一起送出。"}}
       }
     },
     "Your daily data arrived." : {

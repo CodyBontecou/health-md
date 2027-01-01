@@ -1,0 +1,69 @@
+version: 2
+requires:
+  platform: android
+# android-individual-entry-category-folders (#1117): on a fresh install, an individual weight entry
+# is written to iPhone's category folder, entries/body_measurements, and not to entries/body.
+# Installs that predate the change keep entries/body; that upgrade path is covered by unit tests
+# (IndividualEntryExporterTest, UpgradedProfileSnapshotTest), because an e2e test cannot start from
+# an older build's data.
+#
+# Self-contained: the app launches itself in UI test mode (synthetic Health Connect data, unlocked,
+# onboarded) with the writable synthetic export folder "QA Notes" (QaNotesDocumentsProvider).
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# the emulator's Files app (com.google.android.documentsui).
+# Side effects: turns Individual Tracking on for all metrics in the e2e app's own Default
+# automation and writes yesterday's synthetic export into its QA Notes folder. Leaves Files open.
+steps:
+  - echo: Launch the QA app. Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - echo: Open Automations › Default › Individual entries and turn tracking on
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to:
+      target: { text: Individual entries }
+  - tap: { text: Individual entries }
+  - await: { visible: { text: Enable Individual Tracking }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Enable Individual Tracking }
+  - await: { idle: true }
+  - scroll-to: { target: { text: { matches: '^All$' } } }
+  - tap: { text: { matches: '^All$' } }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday and open the entries folder in Files
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Show roots }, timeout: 15000 }
+  - tap: { text: Show roots }
+  - await: { visible: { text: QA Notes }, timeout: 8000 }
+  - tap: { text: QA Notes }
+  - await: { idle: true }
+  # The roots drawer sometimes stays open over the folder list; Back closes it then.
+  - when: { visible: { text: Videos } }
+    steps:
+      - tool: button
+        args: { button: back }
+  - await: { hidden: { text: Videos }, timeout: 8000 }
+  - await: { visible: { text: { matches: '^entries$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^entries$' } }
+  - echo: Expect iPhone's body_measurements folder and no body folder
+  - await: { visible: { text: { matches: '^body_measurements$' } }, timeout: 8000 }
+  - assert: { hidden: { text: { matches: '^body$' } } }
+  - tap: { text: { matches: '^body_measurements$' } }
+  - await: { visible: { text: { matches: '^\d{4}_\d{2}_\d{2}_\d{4}_weight\.md$' } }, timeout: 8000 }

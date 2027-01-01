@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +69,9 @@ import com.healthmd.domain.model.WriteMode
 import com.healthmd.presentation.common.LocalConfigurationProtection
 import com.healthmd.presentation.common.SecondaryButton
 import com.healthmd.presentation.common.SubScreen
+import com.healthmd.presentation.endpoints.APIEndpointSheet
+import com.healthmd.presentation.endpoints.APIEndpointsViewModel
+import com.healthmd.presentation.endpoints.SavedEndpointsPicker
 import com.healthmd.presentation.export.ExportProfileEditorDraft
 import com.healthmd.presentation.export.ExportProfilesViewModel
 import com.healthmd.presentation.i18n.localizedDisplayName
@@ -131,6 +135,8 @@ fun NavGraphBuilder.automationProfilePages(
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
     /** Whether scheduled exports are a paid feature in this build (Play); F-Droid includes them. */
     showsScheduleAccessNote: Boolean,
+    /** The connected clinic's endpoint, which the Output page never edits or deletes. */
+    clinicEndpointUrl: () -> String? = { null },
     /** Shows the clinic's own page instead of [content] for the clinic-managed automation. */
     managedGuard: @Composable (profileId: String, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
 ) {
@@ -154,6 +160,7 @@ fun NavGraphBuilder.automationProfilePages(
             },
             sleepDayAttribution = sleepDayAttribution(),
             onSleepDayAttributionChanged = onSleepDayAttributionChanged,
+            clinicEndpointUrl = clinicEndpointUrl(),
         ) }
     }
     composable(AutomationRoutes.METRIC_FIELDS) { entry ->
@@ -273,6 +280,7 @@ fun AutomationProfilePage(
     onSleepDayAttributionChanged: (SleepDayAttribution) -> Unit,
     /** Opens "<Metric> fields" for one metric (#546). */
     onOpenFields: (String) -> Unit = {},
+    clinicEndpointUrl: String? = null,
     profilesViewModel: ExportProfilesViewModel = hiltViewModel(),
 ) {
     val uiState by profilesViewModel.uiState.collectAsStateWithLifecycle()
@@ -377,6 +385,7 @@ fun AutomationProfilePage(
                 profilesViewModel.draftOverlapPreview(profileId, draft.target, draft.folderUri, draft.settings)
             },
             onBack = onBack,
+            clinicEndpointUrl = clinicEndpointUrl,
         )
     }
 }
@@ -389,6 +398,8 @@ internal data class FormatsDraft(
     val includeGranularData: Boolean,
     val detailOverrides: Map<String, String>,
     val dailyNotesOnly: Boolean,
+    val archiveExportFiles: Boolean,
+    val includeDataDictionary: Boolean,
 ) {
     fun applyTo(settings: ExportSettings): ExportSettings = settings.copy(
         dailyNoteInjection = settings.dailyNoteInjection.copy(
@@ -400,6 +411,8 @@ internal data class FormatsDraft(
         groupByCategory = groupByCategory,
         includeGranularData = includeGranularData,
         detailOverrides = detailOverrides,
+        archiveExportFiles = archiveExportFiles,
+        includeDataDictionary = includeDataDictionary,
     )
 
     companion object {
@@ -412,12 +425,14 @@ internal data class FormatsDraft(
             // Only while injection is on, whatever the export type: a saved flag left over from before
             // must not show the mode as on, nor turn injection back on in [applyTo].
             dailyNotesOnly = settings.dailyNoteInjection.run { enabled && dailyNotesOnly },
+            archiveExportFiles = settings.archiveExportFiles,
+            includeDataDictionary = settings.includeDataDictionary,
         )
     }
 }
 
 /**
- * Formats & detail (iOS `GlassFormatsScreen`), without the packaging options Android lacks.
+ * Formats & detail (iOS `GlassFormatsScreen`).
  *
  * The page leads with the export type: Export now has no options of its own, so this is where an
  * automation chooses a raw Health Connect snapshot (JSON or NDJSON) over compatibility files.
@@ -610,6 +625,26 @@ private fun CompatibilityFormatsPage(
                     color = colors.secondary,
                 )
             }
+
+            SettingsGroupHeading(stringResource(R.string.formats_packaging))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsToggleRow(
+                    shape = groupRowShape(0, 2),
+                    title = stringResource(R.string.formats_zip),
+                    subtitle = stringResource(R.string.formats_zip_sub),
+                    checked = draft.archiveExportFiles,
+                    enabled = !draft.dailyNotesOnly,
+                    onCheckedChange = { state.value = draft.copy(archiveExportFiles = it) },
+                )
+                SettingsToggleRow(
+                    shape = groupRowShape(1, 2),
+                    title = stringResource(R.string.formats_data_dictionary),
+                    subtitle = stringResource(R.string.formats_data_dictionary_sub, ExportSettings.DATA_DICTIONARY_FILENAME),
+                    checked = draft.includeDataDictionary,
+                    enabled = !draft.dailyNotesOnly,
+                    onCheckedChange = { state.value = draft.copy(includeDataDictionary = it) },
+                )
+            }
         }
     }
 }
@@ -625,11 +660,16 @@ private data class OutputDraft(
     val folderOrganization: FolderOrganization,
     val folderStructure: String,
     val organizeFormatsIntoFolders: Boolean,
+    /** As typed; [applyTo] stores the sanitized prefix, so spaces can be typed between words. */
+    val filenamePrefix: String,
     val filenameFormat: String,
     val writeMode: WriteMode,
 ) {
     val hasValidPaths: Boolean
-        get() = AutomationOutputPathValidation.isValid(listOf(subfolder, folderStructure), filenameFormat)
+        get() = AutomationOutputPathValidation.isValid(
+            listOf(subfolder, folderStructure),
+            ExportSettings.sanitizedFilenamePrefix(filenamePrefix) + filenameFormat,
+        )
 
     val isValid: Boolean
         get() = hasValidPaths && when (target) {
@@ -638,6 +678,10 @@ private data class OutputDraft(
             ExportTarget.API_ENDPOINT -> APIExportEndpoint.isConfigured(apiEndpointUrl)
             ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.isConfigured(agentDataGatewayUrl)
         }
+
+    /** Follows a saved endpoint from [oldUrl] to [newUrl] ("" once deleted); any other URL stays. */
+    fun movingEndpoint(oldUrl: String, newUrl: String): OutputDraft =
+        if (APIExportEndpoint.normalizedOrNull(apiEndpointUrl) == oldUrl) copy(apiEndpointUrl = newUrl) else this
 
     fun applyTo(draft: ExportProfileEditorDraft): ExportProfileEditorDraft = draft.copy(
         target = target,
@@ -650,6 +694,7 @@ private data class OutputDraft(
             folderOrganization = folderOrganization,
             folderStructure = folderStructure,
             organizeFormatsIntoFolders = organizeFormatsIntoFolders,
+            filenamePrefix = ExportSettings.sanitizedFilenamePrefix(filenamePrefix),
             filenameFormat = filenameFormat,
             writeMode = writeMode,
         ),
@@ -666,6 +711,7 @@ private data class OutputDraft(
             folderOrganization = draft.settings.folderOrganization,
             folderStructure = draft.settings.folderStructure,
             organizeFormatsIntoFolders = draft.settings.organizeFormatsIntoFolders,
+            filenamePrefix = draft.settings.filenamePrefix,
             filenameFormat = draft.settings.filenameFormat,
             writeMode = draft.settings.writeMode,
         )
@@ -687,6 +733,8 @@ internal fun ProfileOutputPage(
     onSave: ((ExportProfileEditorDraft) -> ExportProfileEditorDraft) -> Unit,
     overlap: (ExportProfileEditorDraft) -> List<String>,
     onBack: () -> Unit,
+    clinicEndpointUrl: String? = null,
+    endpointsViewModel: APIEndpointsViewModel = hiltViewModel(),
 ) {
     val colors = LocalGeistColors.current
     val context = LocalContext.current
@@ -708,6 +756,36 @@ internal fun ProfileOutputPage(
         onSave { reset.applyTo(it).resettingExportConfiguration() }
     }
     val draft = state.value
+    val attemptChange: (() -> Unit) -> Unit = { change ->
+        if (protection.enabled) protection.onBlockedChange() else change()
+    }
+    val endpointSheet by endpointsViewModel.sheet.collectAsStateWithLifecycle()
+    endpointSheet?.let { sheet ->
+        APIEndpointSheet(
+            state = sheet,
+            onUpdate = endpointsViewModel::update,
+            onTest = endpointsViewModel::testConnection,
+            onSave = {
+                val previousUrl = endpointsViewModel.rows.value.firstOrNull { it.endpoint.id == sheet.editingId }?.endpoint?.url
+                endpointsViewModel.save { endpoint ->
+                    // Editing already moved every stored binding to the new URL, so the last saved
+                    // value follows it: discarding or resetting must not bring the old URL back.
+                    if (previousUrl != null) state.saved = state.saved.movingEndpoint(previousUrl, endpoint.url)
+                    // A new or edited endpoint becomes this automation's selection.
+                    state.value = state.value.copy(apiEndpointUrl = endpoint.url)
+                }
+            },
+            onDismiss = endpointsViewModel::dismiss,
+            onRequestDelete = endpointsViewModel::requestDelete,
+            onDelete = {
+                // Deleting already unbound the stored profile; clear both copies the same way.
+                endpointsViewModel.delete { removed ->
+                    state.saved = state.saved.movingEndpoint(removed.url, "")
+                    state.value = state.value.movingEndpoint(removed.url, "")
+                }
+            },
+        )
+    }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         val files = FileExportManager(context)
@@ -715,7 +793,11 @@ internal fun ProfileOutputPage(
         state.value = state.value.copy(folderUri = uri.toString(), folderDisplayName = files.getFolderDisplayName(uri.toString()))
     }
     val invalidReason = stringResource(
-        if (draft.hasValidPaths) R.string.output_endpoint_invalid else R.string.automation_output_path_invalid,
+        when {
+            !draft.hasValidPaths -> R.string.automation_output_path_invalid
+            draft.target == ExportTarget.API_ENDPOINT -> R.string.endpoint_not_configured
+            else -> R.string.output_endpoint_invalid
+        },
     )
     val back = guardedBack(
         holdsInvalidChange = state.isDirty && !draft.isValid,
@@ -773,12 +855,21 @@ internal fun ProfileOutputPage(
                             }
                         }
                         ExportTarget.GOOGLE_DRIVE -> Text(stringResource(R.string.google_drive_title), style = GeistType.copy14, color = colors.secondary)
-                        ExportTarget.API_ENDPOINT -> UrlField(
-                            value = draft.apiEndpointUrl,
-                            label = stringResource(R.string.api_export_endpoint_url_label),
-                            error = stringResource(R.string.output_endpoint_invalid).takeIf { !APIExportEndpoint.isConfigured(draft.apiEndpointUrl) },
-                            onValueChange = { state.value = draft.copy(apiEndpointUrl = it) },
-                        )
+                        ExportTarget.API_ENDPOINT -> {
+                            // Saved endpoints are shared: pick one, edit it in place, or add a new one.
+                            val endpointRows by endpointsViewModel.rows.collectAsStateWithLifecycle()
+                            SavedEndpointsPicker(
+                                rows = endpointRows,
+                                selectedUrl = draft.apiEndpointUrl,
+                                onSelect = { attemptChange { state.value = draft.copy(apiEndpointUrl = it.url) } },
+                                onEdit = { attemptChange { endpointsViewModel.openEdit(it.id) } },
+                                onNew = { attemptChange(endpointsViewModel::openNew) },
+                                readOnlyUrl = clinicEndpointUrl,
+                            )
+                            if (!APIExportEndpoint.isConfigured(draft.apiEndpointUrl)) {
+                                Text(stringResource(R.string.endpoint_not_configured), style = GeistType.copy13, color = colors.error)
+                            }
+                        }
                         ExportTarget.AGENT_DATA_GATEWAY -> UrlField(
                             value = draft.agentDataGatewayUrl,
                             label = stringResource(R.string.agent_data_gateway_url_label),
@@ -791,14 +882,14 @@ internal fun ProfileOutputPage(
 
             SettingsGroupHeading(stringResource(R.string.output_files))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsFieldRow(shape = groupRowShape(0, 4)) {
+                SettingsFieldRow(shape = groupRowShape(0, 5)) {
                     TemplateField(
                         value = draft.subfolder,
                         label = stringResource(R.string.health_subfolder_label),
                         onValueChange = { state.value = draft.copy(subfolder = it) },
                     )
                 }
-                SettingsFieldRow(shape = groupRowShape(1, 4)) {
+                SettingsFieldRow(shape = groupRowShape(1, 5)) {
                     Text(stringResource(R.string.folder_organization_label), style = GeistType.label16, color = colors.primary)
                     SettingsSegmentedChoice(
                         options = FolderOrganization.entries.toList(),
@@ -826,13 +917,22 @@ internal fun ProfileOutputPage(
                     )
                 }
                 SettingsToggleRow(
-                    shape = groupRowShape(2, 4),
+                    shape = groupRowShape(2, 5),
                     title = stringResource(R.string.format_folders_title),
                     subtitle = stringResource(R.string.format_folders_description),
                     checked = draft.organizeFormatsIntoFolders,
                     onCheckedChange = { state.value = draft.copy(organizeFormatsIntoFolders = it) },
                 )
-                SettingsFieldRow(shape = groupRowShape(3, 4)) {
+                SettingsFieldRow(shape = groupRowShape(3, 5)) {
+                    TemplateField(
+                        value = draft.filenamePrefix,
+                        label = stringResource(R.string.filename_prefix_label),
+                        supporting = stringResource(R.string.filename_prefix_description),
+                        supportingStyle = GeistType.copy13,
+                        onValueChange = { state.value = draft.copy(filenamePrefix = it) },
+                    )
+                }
+                SettingsFieldRow(shape = groupRowShape(4, 5)) {
                     TemplateField(
                         value = draft.filenameFormat,
                         label = stringResource(R.string.m3_profiles_editor_filename_template),
@@ -860,6 +960,7 @@ internal fun ProfileOutputPage(
             val yesterday = LocalDate.now().minusDays(1)
             val plan = preview.settings.outputPlan
             val paths = if (plan.dailyNotesOnly) listOf(preview.settings.dailyNoteInjection.resolvedPath(yesterday))
+            else if (plan.archive) listOf(preview.settings.exportArchiveRelativePath(listOf(yesterday)))
             else ExportFormat.entries.filter { it in plan.aggregateFormats }
                 .map { preview.settings.aggregateRelativePath(yesterday, it) }
             if (draft.target == ExportTarget.DEVICE_FOLDER && paths.isNotEmpty()) {
@@ -930,12 +1031,18 @@ private fun PageColumn(modifier: Modifier = Modifier, content: @Composable Colum
 }
 
 @Composable
-private fun TemplateField(value: String, label: String, onValueChange: (String) -> Unit, supporting: String? = null) {
+private fun TemplateField(
+    value: String,
+    label: String,
+    onValueChange: (String) -> Unit,
+    supporting: String? = null,
+    supportingStyle: TextStyle = GeistType.copy13Mono,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        supportingText = supporting?.let { { Text(it, style = GeistType.copy13Mono) } },
+        supportingText = supporting?.let { { Text(it, style = supportingStyle) } },
         singleLine = true,
         textStyle = GeistType.copy14Mono,
         colors = settingsTextFieldColors(),

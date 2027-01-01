@@ -1,6 +1,7 @@
 package com.healthmd.data.drive
 
 import com.healthmd.data.export.MarkdownMerger
+import com.healthmd.domain.model.ExportSettings
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -245,6 +246,15 @@ class GoogleDriveDestinationRunner @Inject constructor(
 
         val fragment = journalStore.readArtifact(journal.operationId, artifact)
             ?: return PrepareResult.Failed(GoogleDriveErrorId.CHECKSUM_MISMATCH)
+        // The data dictionary is the same on most runs; leave the copy in Drive alone then.
+        if (existing != null && fileName == ExportSettings.DATA_DICTIONARY_FILENAME &&
+            artifact.writeIntent == GeneratedArtifactWriteIntent.OVERWRITE && metadataMatchesBytes(existing, fragment)
+        ) {
+            artifact = artifact.copy(phase = GoogleDriveArtifactPhase.VERIFIED)
+            journal = journal.replacing(index, artifact).withCompletedCount()
+            journalStore.save(journal)
+            return PrepareResult.Skipped(journal)
+        }
         val baseline = if (artifact.writeIntent == GeneratedArtifactWriteIntent.OVERWRITE) {
             ByteArray(0)
         } else if (existing == null) {

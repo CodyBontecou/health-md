@@ -312,6 +312,9 @@
     <string name="automation_overlap_body">Acest profil scrie aceleași fișiere ca %1$s. Rularea ulterioară o suprascrie pe cea anterioară. Dă fiecărui profil propriul dosar sau șablon pentru numele fișierului ca să rămână separate.</string>
     <string name="automation_use_in_automation_apps">Folosește în aplicații de automatizare</string>
     <string name="automation_use_in_automation_apps_sub">Tasker sau adb: transmite acest ID de profil ca extra PROFILE</string>
+    <string name="automation_runs_overlap">Dacă rulările se suprapun</string>
+    <string name="automation_runs_overlap_queue">Pune în coadă</string>
+    <string name="automation_runs_overlap_skip">Omite</string>
     <string name="automation_delete">Șterge automatizarea</string>
     <string name="automation_delete_keep_one">Păstrează cel puțin o automatizare.</string>
     <string name="automation_delete_keeps_files">Ștergerea păstrează fișierele deja scrise.</string>
@@ -331,6 +334,8 @@
     <string name="schedule_preferred_time">Ora preferată</string>
     <string name="schedule_look_back">Zile în urmă</string>
     <string name="schedule_look_back_sub">Exportă din nou zilele recente pentru a include datele întârziate</string>
+    <string name="schedule_include_today">Include ziua de azi</string>
+    <string name="schedule_include_today_sub">Încheie fiecare interval cu ziua de azi în loc de ieri</string>
     <string name="schedule_decrease">Redu %1$s</string>
     <string name="schedule_increase">Mărește %1$s</string>
     <string name="schedule_today">Astăzi</string>
@@ -374,6 +379,12 @@
     <string name="formats_group_by_category_sub">Organizează datele de sănătate sub antete de categorie</string>
     <string name="formats_daily_notes_only">Doar note zilnice</string>
     <string name="formats_daily_notes_only_sub">Omite fișierele agregate, rezumatele, înregistrările și fișierele auxiliare – setările se păstrează</string>
+    <string name="formats_packaging">Împachetare</string>
+    <string name="formats_zip">Arhivează ZIP fișierele de export</string>
+    <string name="formats_zip_sub">O singură arhivă în loc de fișiere separate</string>
+    <string name="export_preview_zip_file">Fișier ZIP</string>
+    <string name="formats_data_dictionary">Scrie dicționarul de date</string>
+    <string name="formats_data_dictionary_sub">Adaugă %1$s</string>
     <string name="export_failure_daily_note_skipped_label">Nota zilnică nu a fost găsită sau nu e nimic de adăugat</string>
     <string name="export_guidance_daily_note">Activează crearea notelor lipsă în setările notei zilnice sau creează chiar tu nota, apoi exportă din nou. Zilele fără nimic de adăugat sunt omise.</string>
     <string name="formats_need_one">Selectează cel puțin un format de export.</string>

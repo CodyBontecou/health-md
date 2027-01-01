@@ -23,7 +23,7 @@ The orthogonal durable policy also supports an archive-only state for automation
 
 New installs default to Summary. During migration, the historical combined `includeGranularData` value maps `true` to Lossless (time-series plus archive) and `false` or missing to Summary, preserving existing profiles and queued work. Exact new fields take precedence after migration.
 
-> **Current App Store availability:** The Lossless Health Records export mode remains available for ordinary Apple Health samples. Clinical Health Records and Clinical Documents are temporarily excluded from current App Store builds, including authorization, metric selection, direct-query catalogs, and capture. Their schema representation remains reserved for compatibility and a future reviewed release.
+> **Clinical records:** Clinical Records and Clinical Documents are opt-in on iPhone and iPad (App Store version 4.1.0 and later; versions 3.0.3 to 4.0.2 left them out). Turn on their metrics and approve Apple's separate prompt. Mac and Apple Watch don't read them.
 
 ### Detail by category
 
@@ -82,7 +82,7 @@ Current selected-source capture includes:
 - vision prescriptions;
 - attachment metadata and exact available bytes/checksums.
 
-The archive schema can still decode clinical/FHIR, CDA, and verifiable clinical records produced by earlier or future compatible builds. Current App Store builds do not request or capture those types.
+On iPhone and iPad the archive can also hold the clinical/FHIR, CDA, and verifiable clinical records you turn on.
 
 Availability depends on the selected metrics, device/OS, source apps, public API support, build capabilities, and authorization.
 
@@ -105,7 +105,7 @@ Repeated query views merge only by original UUID. External records merge only by
 
 ## Special access
 
-Most available types use ordinary HealthKit read authorization. Medications and vision prescriptions use per-object selectors, while WorkoutKit plans use a separate capability path. Clinical, CDA, and verifiable-record query implementations remain dormant behind a source gate and are not included in current App Store builds. Unsupported APIs and intentionally skipped authorization appear honestly in the manifest.
+Most available types use ordinary HealthKit read authorization. Medications and vision prescriptions use per-object selectors, while WorkoutKit plans use a separate capability path. Clinical records use Apple's separate Health Records prompt, and CDA and verifiable records use Apple's one-time selector (iPhone and iPad only). Unsupported APIs and intentionally skipped authorization appear honestly in the manifest.
 
 HealthKit read privacy can make denied access look like a successful empty query. Health.md cannot distinguish what Apple intentionally hides.
 

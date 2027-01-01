@@ -1,0 +1,121 @@
+version: 3
+requires:
+  platform: android
+# android-output-saved-endpoints (issue #1114, Android parity with iPhone's Output page): an
+# automation's Output page lists the saved API endpoints instead of a raw URL field. A new endpoint
+# is selected for the automation, tapping another one switches to it and survives reopening the
+# page, editing one selects it, and deleting the selected one shows "Endpoint not configured".
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode. See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data
+# (no saved endpoints). On a new emulator, Gboard's stylus tutorial covers the first text field:
+#   adb shell settings put secure stylus_handwriting_enabled 0
+# Side effects: none left behind; both endpoints are deleted and Default writes to the device
+# folder again. Nothing is exported and no connection is tested.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Expect Archive
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Output' } }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Choose API endpoint with nothing saved. Expect the not-configured state
+  - tap: { text: { equals: API endpoint } }
+  - await: { visible: { text: Saved endpoints } }
+  - assert: { visible: { text: Endpoint not configured } }
+
+  - echo: Add Home. Expect it selected for this automation
+  - tap: { text: { equals: New endpoint } }
+  - await: { visible: { text: New API endpoint } }
+  - await: { idle: true }
+  - type: { into: { role: TextField, text: My API }, text: Home, clear: true, submit: false }
+  - type: { into: { role: TextField, text: Endpoint URL }, text: 'https://home.example.com/health', submit: false }
+  # An empty password field's label is a child node; the field itself reads "[password]".
+  - type: { into: { role: TextField, text: '[password]' }, text: synthetic-token, submit: false }
+  - scroll-to: { target: { text: Save endpoint } }
+  - tap: { text: Save endpoint }
+  - await: { hidden: { text: Save endpoint } }
+  - await: { visible: { text: home.example.com/health } }
+  - assert: { hidden: { text: Endpoint not configured } }
+  - await: { visible: { text: Used by Default }, timeout: 8000 }
+
+  - echo: Add Lab, then tap Home. Expect Home to stay selected after leaving and reopening Output
+  - await: { idle: true }
+  - tap: { text: { equals: New endpoint } }
+  - await: { visible: { text: New API endpoint } }
+  - await: { idle: true }
+  - type: { into: { role: TextField, text: My API }, text: Lab, clear: true, submit: false }
+  - type: { into: { role: TextField, text: Endpoint URL }, text: 'https://lab.example.com/in', submit: false }
+  - scroll-to: { target: { text: Save endpoint } }
+  - tap: { text: Save endpoint }
+  - await: { hidden: { text: Save endpoint } }
+  - await: { visible: { text: lab.example.com/in } }
+  - await: { idle: true }
+  - tap: { text: home.example.com/health }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: send yesterday to home.example.com }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Output' } }
+  - await: { visible: { text: Saved endpoints }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Rename Lab. Expect the edited endpoint selected for this automation
+  - tap: { text: Edit Lab }
+  - await: { visible: { text: Edit API endpoint } }
+  - await: { idle: true }
+  - type: { into: { role: TextField, text: Lab }, text: Study, clear: true, submit: false }
+  - scroll-to: { target: { text: Save endpoint } }
+  - tap: { text: Save endpoint }
+  - await: { hidden: { text: Save endpoint } }
+  - await: { visible: { text: Edit Study } }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: send yesterday to lab.example.com }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Output' } }
+  - await: { visible: { text: Saved endpoints }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Delete the selected endpoint. Expect the not-configured state, and Home still listed
+  - tap: { text: Edit Study }
+  - await: { visible: { text: Edit API endpoint } }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Delete endpoint } }
+  - tap: { text: Delete endpoint }
+  - await: { visible: { text: Delete Study? } }
+  - await: { idle: true }
+  - tap: { text: { equals: Delete endpoint }, after: { text: Delete Study? } }
+  - await: { visible: { text: Endpoint not configured } }
+  - assert: { hidden: { text: lab.example.com/in } }
+  - assert: { visible: { text: home.example.com/health } }
+
+  - echo: Clean up. Delete Home and write to the device folder again
+  - await: { idle: true }
+  - tap: { text: Edit Home }
+  - await: { visible: { text: Edit API endpoint } }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Delete endpoint } }
+  - tap: { text: Delete endpoint }
+  - await: { visible: { text: Delete Home? } }
+  - await: { idle: true }
+  - tap: { text: { equals: Delete endpoint }, after: { text: Delete Home? } }
+  - await: { hidden: { text: home.example.com/health } }
+  - await: { idle: true }
+  - tap: { text: { equals: Device folder } }
+  - await: { visible: { text: The app’s export folder } }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: write yesterday to }, timeout: 5000 }

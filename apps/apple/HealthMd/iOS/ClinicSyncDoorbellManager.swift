@@ -14,6 +14,8 @@ import UserNotifications
 /// Result of the clinic export a tapped refresh request runs.
 enum ClinicSyncExportOutcome: Equatable {
     case sent
+    /// The daily data arrived; the lab results did not.
+    case sentWithoutLabResults
     case failed(String)
 }
 
@@ -65,6 +67,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
     private let requestNotificationAuthorization: @MainActor () async -> Bool
     private let registerForPushNotifications: @MainActor () async -> Void
     private let clinicStatus: @MainActor () -> ClinicSponsorshipStatus
+    private let renewClinic: @MainActor () async -> Void
     private let showsSyncScreens: Bool
     private let runClinicExport: @MainActor (_ endpoint: String) async -> ClinicSyncExportOutcome
     private let postResult: @MainActor (_ message: String) async -> Void
@@ -81,6 +84,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         requestNotificationAuthorization: (@MainActor () async -> Bool)? = nil,
         registerForPushNotifications: (@MainActor () async -> Void)? = nil,
         clinicStatus: (@MainActor () -> ClinicSponsorshipStatus)? = nil,
+        renewClinic: (@MainActor () async -> Void)? = nil,
         runClinicExport: (@MainActor (String) async -> ClinicSyncExportOutcome)? = nil,
         postResult: (@MainActor (String) async -> Void)? = nil,
         observeClinicStatus: Bool = false,
@@ -100,6 +104,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         self.registerForPushNotifications = registerForPushNotifications ?? {
             await push.registerForRemoteNotificationsIfNeeded()
         }
+        self.renewClinic = renewClinic ?? { await ClinicSponsorshipManager.shared.refresh() }
         self.clinicStatus = clinicStatus ?? { ClinicSponsorshipManager.shared.status }
         self.runClinicExport = runClinicExport ?? ClinicSyncDoorbellManager.exportClinicProfile
         self.postResult = postResult ?? ClinicSyncDoorbellManager.postLocalResult
@@ -215,6 +220,8 @@ final class ClinicSyncDoorbellManager: ObservableObject {
             return
         }
         let status = clinicStatus()
+        // The grant ran out but nothing was revoked: keep the switch on; a tap renews it first.
+        guard !status.grantLapsed else { return }
         guard Self.allowsRequests(status), status.endpoint == doorbell.endpoint else {
             await disable()
             return
@@ -246,7 +253,12 @@ final class ClinicSyncDoorbellManager: ObservableObject {
             logger.info("Ignored a sync request for a doorbell this phone no longer holds")
             return
         }
+        if clinicStatus().grantLapsed { await renewClinic() }
         let status = clinicStatus()
+        guard !status.grantLapsed else {
+            await postResult(String(localized: "Your clinic could not be reached. Try again later."))
+            return
+        }
         guard Self.allowsRequests(status), status.endpoint == doorbell.endpoint else {
             await disable()
             await postResult(String(localized: "Clinic sharing is off, so nothing was sent."))
@@ -268,9 +280,10 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         else { run = ClinicSyncRun(wakeID: wakeID, clinicName: name, phase: .sending) }
         let outcome = await runClinicExport(endpoint)
         await ClinicSponsorshipManager.shared.recordClinicDelivery(endpoint: endpoint,
-            succeeded: outcome == .sent, notify: false)
+            succeeded: outcome == .sent || outcome == .sentWithoutLabResults, notify: false)
         switch outcome {
         case .sent: run?.phase = .sent(Date())
+        case .sentWithoutLabResults: run?.phase = .failed(ClinicSponsorshipManager.missedLabResultsMessage)
         case .failed(let message): run?.phase = .failed(message)
         }
         guard !showsSyncScreens else { return }
@@ -278,6 +291,7 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         run = nil
         switch outcome {
         case .sent: await postResult(String(localized: "Your latest data was sent to your clinic."))
+        case .sentWithoutLabResults: await postResult(ClinicSponsorshipManager.missedLabResultsMessage)
         case .failed(let message): await postResult(message)
         }
     }
@@ -303,8 +317,20 @@ final class ClinicSyncDoorbellManager: ObservableObject {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let dates = [calendar.date(byAdding: .day, value: -1, to: today) ?? today, today]
-        let outcome = await ExportIntentRunner.run(dates: dates, source: .manual, profileName: profile.name)
+        var dependencies = ExportIntentRunner.Dependencies.live()
+        let export = dependencies.exportAPIEndpoint
+        var missedLabResults = false
+        dependencies.exportAPIEndpoint = { dates, settings, destination in
+            let result = await export(dates, settings, destination)
+            missedLabResults = result.missedLabResults
+            return result
+        }
+        let outcome = await ExportIntentRunner.run(dates: dates, source: .manual, profileName: profile.name,
+                                                   dependencies: dependencies)
         if case .success = outcome { return .sent }
+        if case .partial(let exported, let total, _, _, _, _) = outcome, exported == total, missedLabResults {
+            return .sentWithoutLabResults
+        }
         return .failed(ExportIntentRunner.dialog(for: outcome))
     }
 

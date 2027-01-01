@@ -650,6 +650,12 @@
     <string name="date_format_display_eu_long">EU長形式（13 January 2026）</string>
     <string name="date_format_display_compact">コンパクト（20260113）</string>
     <string name="date_format_display_friendly">フレンドリー（Mon, Jan 13, 2026）</string>
+    <string name="date_format_display_custom">カスタムパターン</string>
+    <string name="custom_date_pattern_label">日付パターン</string>
+    <string name="custom_date_pattern_clear">パターンを消去</string>
+    <string name="custom_date_pattern_preview">日付プロパティのプレビュー</string>
+    <string name="custom_date_pattern_insert">%1$sプレースホルダーを挿入</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">この日付パターンは使用できないため、エクスポートではISO 8601（2026-01-13）で書き込まれます。{day}-{month}-{year}のようなプレースホルダーを使い、間には文字、数字、スペース、または - . / _ , を入れてください。</string>
     <string name="time_format_display_24h">24時間形式（14:30）</string>
     <string name="time_format_display_24h_seconds">24時間形式・秒付き（14:30:45）</string>
     <string name="time_format_display_12h">12時間形式（2:30 PM）</string>
@@ -886,6 +892,8 @@
     <string name="folder_structure_template_label">カスタムフォルダテンプレート</string>
     <string name="format_folders_title">フォーマットフォルダ</string>
     <string name="format_folders_description">日付フォルダの前に、各フォーマットを専用フォルダ（Markdown、Bases、JSON、CSV）に入れます。既存のプラグインやショートカットが動き続けるよう、初期設定ではオフです。</string>
+    <string name="filename_prefix_label">ファイル名の接頭辞</string>
+    <string name="filename_prefix_description">すべてのファイル名の先頭に追加されます。</string>
     <string name="path_preview_label">パスのプレビュー</string>
     <string name="frontmatter_customization_title">frontmatterフィールド</string>
     <string name="frontmatter_customization_subtitle">フィールドの名前を変更し、YAML値を追加し、frontmatterに入れるフィールドを選択します。</string>
@@ -1286,6 +1294,16 @@
     <string name="clinician_report_availability_note">データの利用可能性に関する注記</string>
     <string name="clinician_report_about">このレポートについて</string>
     <string name="clinician_report_page_footer">Health.md • %1$dページ</string>
+    <string name="clinician_report_metric_lab_results">検査結果</string>
+    <string name="clinician_report_column_test">検査項目</string>
+    <string name="clinician_report_column_result">結果</string>
+    <string name="clinician_report_column_reference_range">基準範囲</string>
+    <string name="clinician_report_column_lab_flag">検査機関のフラグ</string>
+    <string name="clinician_report_lab_value_omitted">表示されていません。元の検査報告書をご確認ください。</string>
+    <string name="clinician_report_lab_preliminary">%1$s（暫定）</string>
+    <string name="clinician_report_lab_note">このスマートフォンの検査記録から転記したものです。基準範囲とフラグは検査機関によるものです。Health.mdは確認や解釈を行いません。</string>
+    <string name="clinician_report_warning_labs_unavailable">検査結果は含まれていません。このスマートフォンが対応していないか、Health.mdに読み取りが許可されていません。</string>
+    <string name="clinician_report_warning_labs_failure">検査結果を読み取れなかったため、このレポートには含まれていません。</string>
     <string name="clinician_report_warning_read_failure">選択した健康データの一部を読み取れませんでした。空欄のセクションは、アクセスできないか、記録が返されなかったことを示す場合があります。</string>
     <string name="clinician_report_warning_source_failure_date">%1$sについて、接続された健康データソースの一部を読み取れませんでした。</string>
     <string name="clinician_report_warning_apple_read_failure_date">%1$sについて、選択したApple Healthデータの一部を読み取れませんでした。空欄のセクションは、アクセスできないか、記録が返されなかったことを示す場合があります。</string>

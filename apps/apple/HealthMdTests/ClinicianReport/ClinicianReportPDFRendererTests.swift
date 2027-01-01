@@ -13,6 +13,23 @@ private struct ClinicianReportMarkedContentBalance {
 
 @MainActor
 final class ClinicianReportPDFRendererTests: XCTestCase {
+    /// The lab table is the content, so a Summary only PDF has it too, without the record's identity.
+    func testASummaryReportPrintsTheLabTable() async throws {
+        let today = Date(timeIntervalSince1970: 1_767_225_600)
+        let source = AppleClinicianReportDataSource(fetch: { date, _, _ in HealthData(date: date) },
+            fetchLabRecords: { _ in UITestHealthKitFixtures.labRecords(today: today) }, now: { today })
+        let input = try await source.load(configuration: ReportConfiguration(
+            dateRange: .preset(.days30, today: today), selectedMetrics: [.labResults], detailLevel: .summary))
+        let report = ClinicianReportGenerator(locale: Locale(identifier: "en_US")).generate(input)
+        let document = try XCTUnwrap(PDFDocument(data: ClinicianReportPDFRenderer().pdfData(report: report, pageSize: .letter)))
+        let text = try XCTUnwrap(document.string).replacingOccurrences(of: "\n", with: " ")
+        for expected in ["LDL Cholesterol", "131 mg/dL", "0–99", "<0.3 mg/L", "Culture", "Not shown", "Reference range"] {
+            XCTAssertTrue(text.contains(expected), "\(expected) in \(text)")
+        }
+        XCTAssertFalse(text.contains("Alex"))
+        XCTAssertFalse(text.contains("Dr. Sample"))
+    }
+
     func testSummaryLayoutUsesCompactTableAndPinsAboutAboveFooter() throws {
         let copy = ClinicianReportCopy(locale: Locale(identifier: "en_US"))
         let precedingFacts = (1...30).map {

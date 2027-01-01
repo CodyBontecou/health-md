@@ -196,9 +196,10 @@ struct APIExportClient {
         return try await upload(payload: body, destination: destination)
     }
 
-    /// Sends a clinic control message (never health data) to the approved clinic
-    /// endpoint with the same binding, credential and redirect rejection as clinic
-    /// uploads. Personal destinations never receive control messages.
+    /// Sends a message of its own type to the approved clinic endpoint, apart from the
+    /// daily upload: refresh-request registration, or the lab results the patient chose
+    /// to send (health data, without identity). Same binding, credential and redirect
+    /// rejection as clinic uploads. Personal destinations never receive one.
     @MainActor
     func sendClinicControlMessage(
         _ body: Data,

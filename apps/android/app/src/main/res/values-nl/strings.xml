@@ -408,6 +408,12 @@
     <string name="date_format_display_eu_long">EU lang (13 januari 2026)</string>
     <string name="date_format_display_compact">Compact (20260113)</string>
     <string name="date_format_display_friendly">Leesbaar (ma, jan 13, 2026)</string>
+    <string name="date_format_display_custom">Aangepast patroon</string>
+    <string name="custom_date_pattern_label">Datumpatroon</string>
+    <string name="custom_date_pattern_clear">Patroon wissen</string>
+    <string name="custom_date_pattern_preview">Voorbeeld van datumeigenschap</string>
+    <string name="custom_date_pattern_insert">Variabele %1$s invoegen</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Dit datumpatroon kan niet worden gebruikt, dus exports schrijven ISO 8601 (2026-01-13). Gebruik variabelen zoals {day}-{month}-{year} met letters, cijfers, spaties of - . / _ , ertussen.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-uurs (14:30)</string>
@@ -974,6 +980,8 @@
     <string name="folder_structure_template_label">Aangepast mapsjabloon</string>
     <string name="format_folders_title">Formaatmappen</string>
     <string name="format_folders_description">Zet elk formaat in een eigen map (Markdown, Bases, JSON, CSV) vóór de datummappen. Standaard uit, zodat bestaande plug-ins en opdrachten blijven werken.</string>
+    <string name="filename_prefix_label">Bestandsnaamvoorvoegsel</string>
+    <string name="filename_prefix_description">Wordt aan het begin van elke bestandsnaam toegevoegd.</string>
     <string name="path_preview_label">Padvoorbeeld</string>
     <string name="frontmatter_customization_title">Frontmatter-velden</string>
     <string name="frontmatter_customization_subtitle">Hernoem velden, voeg YAML-waarden toe en kies welke in de frontmatter komen.</string>
@@ -1448,6 +1456,16 @@
     <string name="clinician_report_availability_note">Opmerking over gegevensbeschikbaarheid</string>
     <string name="clinician_report_about">Over dit rapport</string>
     <string name="clinician_report_page_footer">Health.md • Pagina %1$d</string>
+    <string name="clinician_report_metric_lab_results">Labresultaten</string>
+    <string name="clinician_report_column_test">Test</string>
+    <string name="clinician_report_column_result">Resultaat</string>
+    <string name="clinician_report_column_reference_range">Referentiewaarden</string>
+    <string name="clinician_report_column_lab_flag">Labmarkering</string>
+    <string name="clinician_report_lab_value_omitted">Niet weergegeven. Zie het oorspronkelijke labrapport.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (voorlopig)</string>
+    <string name="clinician_report_lab_note">Overgenomen uit de labgegevens op deze telefoon. Referentiewaarden en markeringen zijn van het lab zelf. Health.md controleert of interpreteert ze niet.</string>
+    <string name="clinician_report_warning_labs_unavailable">Labresultaten zijn niet opgenomen. Deze telefoon ondersteunt ze niet of Health.md mag ze niet lezen.</string>
+    <string name="clinician_report_warning_labs_failure">Labresultaten konden niet worden gelezen en staan daarom niet in dit rapport.</string>
     <string name="clinician_report_warning_read_failure">Sommige geselecteerde gezondheidsgegevens konden niet worden gelezen. Lege secties kunnen het gevolg zijn van ontbrekende toegang of het ontbreken van geretourneerde records.</string>
     <string name="clinician_report_warning_source_failure_date">Sommige gekoppelde gezondheidsbronnen konden voor %1$s niet worden gelezen.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Sommige geselecteerde gegevens uit Apple Health konden voor %1$s niet worden gelezen. Lege secties kunnen het gevolg zijn van ontbrekende toegang of het ontbreken van geretourneerde records.</string>

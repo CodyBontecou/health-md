@@ -22,6 +22,8 @@ object TestModeSeeder {
         history: ExportHistoryRepository? = null,
         today: LocalDate = LocalDate.now(),
     ) {
+        // As on a real first launch, defaults are saved before setup counts as finished.
+        settings.updateExportSettings(settings.getExportSettings())
         settings.setOnboardingCompleted(scenario.onboardingCompleted)
         if (scenario.showsReleaseNotes) {
             // The seen-version key keeps its `versionName+versionCode` shape; "" means none seen.

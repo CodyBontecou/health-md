@@ -694,6 +694,12 @@
     <string name="date_format_display_eu_long">EU दीर्घ (13 जनवरी 2026)</string>
     <string name="date_format_display_compact">संक्षिप्त (20260113)</string>
     <string name="date_format_display_friendly">सहज (सोम, जन॰ 13, 2026)</string>
+    <string name="date_format_display_custom">कस्टम पैटर्न</string>
+    <string name="custom_date_pattern_label">तारीख का पैटर्न</string>
+    <string name="custom_date_pattern_clear">पैटर्न साफ़ करें</string>
+    <string name="custom_date_pattern_preview">तारीख प्रॉपर्टी का प्रीव्यू</string>
+    <string name="custom_date_pattern_insert">%1$s प्लेसहोल्डर डालें</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">यह तारीख पैटर्न इस्तेमाल नहीं किया जा सकता, इसलिए एक्सपोर्ट में ISO 8601 (2026-01-13) लिखा जाता है। {day}-{month}-{year} जैसे प्लेसहोल्डर इस्तेमाल करें और उनके बीच अक्षर, अंक, स्पेस या - . / _ , रखें।</string>
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-घंटे (14:30)</string>
     <string name="time_format_display_24h_seconds">24-घंटे सेकंड के साथ (14:30:45)</string>
@@ -947,6 +953,8 @@
     <string name="folder_structure_template_label">कस्टम फ़ोल्डर टेम्पलेट</string>
     <string name="format_folders_title">फ़ॉर्मैट फ़ोल्डर</string>
     <string name="format_folders_description">तारीख़ वाले फ़ोल्डरों से पहले हर फ़ॉर्मैट को उसके अपने फ़ोल्डर (Markdown, Bases, JSON, CSV) में रखें। मौजूदा प्लगइन और शॉर्टकट चलते रहें, इसलिए यह डिफ़ॉल्ट रूप से बंद है।</string>
+    <string name="filename_prefix_label">फ़ाइल नाम प्रीफ़िक्स</string>
+    <string name="filename_prefix_description">हर फ़ाइल नाम की शुरुआत में जोड़ा जाता है।</string>
     <string name="path_preview_label">पथ पूर्वावलोकन</string>
     <string name="frontmatter_customization_title">frontmatter फ़ील्ड</string>
     <string name="frontmatter_customization_subtitle">फ़ील्ड का नाम बदलें, YAML मान जोड़ें, और चुनें कि कौन से फ़ील्ड frontmatter में जाएँ।</string>
@@ -1422,6 +1430,16 @@
     <string name="clinician_report_availability_note">डेटा उपलब्धता नोट</string>
     <string name="clinician_report_about">इस रिपोर्ट के बारे में</string>
     <string name="clinician_report_page_footer">Health.md • पृष्ठ %1$d</string>
+    <string name="clinician_report_metric_lab_results">लैब परिणाम</string>
+    <string name="clinician_report_column_test">जाँच</string>
+    <string name="clinician_report_column_result">परिणाम</string>
+    <string name="clinician_report_column_reference_range">संदर्भ सीमा</string>
+    <string name="clinician_report_column_lab_flag">लैब का चिह्न</string>
+    <string name="clinician_report_lab_value_omitted">नहीं दिखाया गया। मूल लैब रिपोर्ट देखें।</string>
+    <string name="clinician_report_lab_preliminary">%1$s (प्रारंभिक)</string>
+    <string name="clinician_report_lab_note">इस फ़ोन के लैब रिकॉर्ड से लिया गया। संदर्भ सीमाएँ और चिह्न लैब के अपने हैं। Health.md इनकी जाँच या व्याख्या नहीं करता।</string>
+    <string name="clinician_report_warning_labs_unavailable">लैब परिणाम शामिल नहीं हैं। यह फ़ोन इन्हें समर्थित नहीं करता, या Health.md को इन्हें पढ़ने की अनुमति नहीं है।</string>
+    <string name="clinician_report_warning_labs_failure">लैब परिणाम पढ़े नहीं जा सके, इसलिए इस रिपोर्ट में वे शामिल नहीं हैं।</string>
     <string name="clinician_report_warning_read_failure">कुछ चुना हुआ स्वास्थ्य डेटा पढ़ा नहीं जा सका। खाली अनुभागों का कारण एक्सेस न होना या कोई रिकॉर्ड न मिलना हो सकता है।</string>
     <string name="clinician_report_warning_source_failure_date">%1$s के लिए कुछ कनेक्ट किए गए स्वास्थ्य स्रोत पढ़े नहीं जा सके।</string>
     <string name="clinician_report_warning_apple_read_failure_date">%1$s के लिए कुछ चुना हुआ Apple Health डेटा पढ़ा नहीं जा सका। खाली अनुभागों का कारण एक्सेस न होना या कोई रिकॉर्ड न मिलना हो सकता है।</string>

@@ -121,6 +121,7 @@ class FdroidRecipeTest(unittest.TestCase):
         # fdroiddata asks for rustup from Debian rather than a rustup srclib.
         self.assertIn("apt-get install -y build-essential rustup\n", recipe)
         self.assertNotIn("srclibs:", recipe)
+        self.assertIn("rustup default 1.88.0", recipe)
         # The buildserver release no longer ships OpenJDK 17; take it from bookworm.
         self.assertIn("apt-get install -y -t bookworm openjdk-17-jdk-headless", recipe)
         # fdroidserver runs Gradle with its original PATH; Debian's rustup puts cargo and rustc

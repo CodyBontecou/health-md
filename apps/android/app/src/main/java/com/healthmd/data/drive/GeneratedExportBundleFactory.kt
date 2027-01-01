@@ -2,6 +2,7 @@ package com.healthmd.data.drive
 
 import com.healthmd.data.export.CsvExporter
 import com.healthmd.data.export.DailyNoteInjector
+import com.healthmd.data.export.HealthDataDictionary
 import com.healthmd.data.export.IndividualEntryExporter
 import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
@@ -97,6 +98,15 @@ class GeneratedExportBundleFactory private constructor(
             rendererAuthorities += aggregate.rendererAuthority
             artifacts += dailyNoteArtifact(operationId, healthData, settings)
             artifacts += individualArtifacts(operationId, healthData, settings)
+        }
+        if (settings.outputPlan.dataDictionary) {
+            artifacts += artifact(
+                operationId = operationId,
+                path = settings.dataDictionaryRelativePath(),
+                mediaType = "application/json",
+                intent = GeneratedArtifactWriteIntent.OVERWRITE,
+                bytes = HealthDataDictionary.render(settings).encodeToByteArray(),
+            )
         }
         require(rendererAuthorities.size == 1) { "daily bundle mixed renderer authorities" }
         return GeneratedExportBundle(
@@ -255,7 +265,7 @@ class GeneratedExportBundleFactory private constructor(
             if (morning) "android-sleep-v6" else if (settings.formatCustomization.compatibilitySchemaProfile ==
                 com.healthmd.domain.model.CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5)
                 "android-analytical-v5" else "android-frozen-v4", injection.injectMarkdownSections, patch)
-        val dateString = settings.formatCustomization.dateFormat.format(data.date)
+        val dateString = settings.formatCustomization.formatDate(data.date)
         return listOf(
             artifact(
                 operationId = operationId,

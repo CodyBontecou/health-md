@@ -1,5 +1,6 @@
 package com.healthmd.domain.clinicianreport
 
+import com.healthmd.domain.labs.LabResult
 import com.healthmd.domain.model.UnitConverter
 import java.time.Instant
 import java.time.LocalDate
@@ -27,6 +28,9 @@ class ClinicianReportGenerator(
                     ClinicianReportText.WARNING_SOURCE_FAILURE_DATE,
                     date(warning.date),
                 )
+                ClinicianReportWarning.LabResultsUnavailable,
+                ClinicianReportWarning.LabResultsNotAllowed -> vocabulary.text(ClinicianReportText.WARNING_LABS_UNAVAILABLE)
+                ClinicianReportWarning.LabResultsFailure -> vocabulary.text(ClinicianReportText.WARNING_LABS_FAILURE)
             }
         }
         return ClinicianReportData(
@@ -67,7 +71,57 @@ class ClinicianReportGenerator(
         ReportMetric.RESPIRATORY_RATE, ReportMetric.BODY_TEMPERATURE -> scalar(metric, input, interval)
         ReportMetric.SLEEP_DURATION -> sleep(input)
         ReportMetric.WORKOUTS -> workouts(input, interval)
+        ReportMetric.LAB_RESULTS -> labResults(input)
     }
+
+    /**
+     * Lab results as the labs reported them: no averages, ranges over time or judgement. They are single
+     * facts, so the table is there in summary mode too. Results the lab withdrew are left out.
+     */
+    private fun labResults(input: ClinicianReportInput): MetricReportSummary {
+        val range = input.configuration.dateRange
+        val results = input.labResults.filter { !it.isWithdrawn && it.day in range.startDate..range.endDate }
+        if (results.isEmpty()) return empty(ReportMetric.LAB_RESULTS)
+        return MetricReportSummary(
+            metric = ReportMetric.LAB_RESULTS,
+            facts = listOf(ReportFact(vocabulary.text(ClinicianReportText.FACT_AVAILABLE_VALUES), results.size.toString())),
+            sources = emptyList(),
+            coverageDisclosure = vocabulary.text(ClinicianReportText.LAB_NOTE),
+            noDataMessage = null,
+            table = ReportTable(
+                title = vocabulary.metricName(ReportMetric.LAB_RESULTS),
+                columns = listOf(ClinicianReportText.COLUMN_DATE, ClinicianReportText.COLUMN_TEST, ClinicianReportText.COLUMN_RESULT,
+                    ClinicianReportText.COLUMN_REFERENCE_RANGE, ClinicianReportText.COLUMN_LAB_FLAG).map { vocabulary.text(it) },
+                rows = results.map { listOf(date(it.day), it.name.orEmpty(), labValue(it), labRange(it), it.flag.orEmpty()) },
+                wrapsCells = true,
+            ),
+            localizedTitle = vocabulary.metricName(ReportMetric.LAB_RESULTS),
+            detailReadingsDescription = vocabulary.text(ClinicianReportText.DETAIL_READINGS_COUNT, results.size.toString()),
+        )
+    }
+
+    private fun labValue(result: LabResult): String {
+        val value = when {
+            result.valueOmitted -> return vocabulary.text(ClinicianReportText.LAB_VALUE_OMITTED)
+            result.value != null -> listOfNotNull(result.comparator, labNumber(result.value), result.unit).joinToString(" ")
+            else -> result.text.orEmpty()
+        }
+        return if (result.status == "preliminary") vocabulary.text(ClinicianReportText.LAB_PRELIMINARY, value) else value
+    }
+
+    private fun labRange(result: LabResult): String = when {
+        result.referenceLow != null && result.referenceHigh != null ->
+            "${labNumber(result.referenceLow)} – ${labNumber(result.referenceHigh)}"
+        result.referenceLow != null -> "≥ ${labNumber(result.referenceLow)}"
+        result.referenceHigh != null -> "≤ ${labNumber(result.referenceHigh)}"
+        else -> ""
+    }
+
+    /** The lab's own precision, never rounded. */
+    private fun labNumber(value: Double): String = java.text.NumberFormat.getNumberInstance(locale).apply {
+        isGroupingUsed = false
+        maximumFractionDigits = 12
+    }.format(value)
 
     private fun bloodPressure(input: ClinicianReportInput, interval: ReportInstantRange): MetricReportSummary {
         val values = dedupe(input.bloodPressureObservations.filter { interval.contains(it.timestamp) }) { it.stableId }

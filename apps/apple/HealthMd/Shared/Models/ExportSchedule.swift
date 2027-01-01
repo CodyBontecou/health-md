@@ -97,6 +97,10 @@ struct ExportSchedule: Codable, Equatable {
     /// The scheduled fire date of the last successful Today Refresh export.
     var lastTodayRefreshDate: Date?
 
+    /// Clinic-managed entries only (set by `ScheduledExportEntry.dateMathProjection`, never saved
+    /// here): a completed-day run starts at this day when that is earlier than the look-back.
+    var catchUpFrom: Date?
+
     static let minimumLookbackDays = 1
     static let maximumLookbackDays = 30
     static let minimumCustomInterval = 1

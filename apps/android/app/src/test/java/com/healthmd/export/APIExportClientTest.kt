@@ -24,6 +24,7 @@ class APIExportClientTest {
     fun setUp() {
         val certificate = HeldCertificate.Builder()
             .addSubjectAlternativeName("localhost")
+            .addSubjectAlternativeName("intake.clinic.example")
             .build()
         val serverCertificates = HandshakeCertificates.Builder()
             .heldCertificate(certificate)
@@ -39,6 +40,8 @@ class APIExportClientTest {
         client = APIExportClient(
             OkHttpClient.Builder()
                 .sslSocketFactory(clientCertificates.sslSocketFactory(), clientCertificates.trustManager)
+                // A clinic endpoint needs a real host name; it resolves here.
+                .dns { listOf(java.net.InetAddress.getByName("localhost")) }
                 .followRedirects(true)
                 .followSslRedirects(true)
                 .build(),
@@ -74,6 +77,28 @@ class APIExportClientTest {
         assertThat(request.getHeader("X-API-Key")).isEqualTo("api-secret")
         assertThat(request.getHeader("User-Agent")).isEqualTo("Health.md Android API Export")
         assertThat(request.body.readUtf8()).contains("healthmd.api_export")
+    }
+
+    /** Lab results use this: their own type, the clinic's credential, and never a personal destination. */
+    @Test
+    fun clinicMessagesGoOnlyToTheClinicWithItsAuthorization() = runTest {
+        val endpoint = "https://intake.clinic.example:${server.port}/upload"
+        entitlements.clinicEndpoint = endpoint
+        entitlements.clinicAuthorization = "Bearer clinic"
+        entitlements.sponsoredEndpoint.value = endpoint
+        server.enqueue(MockResponse().setResponseCode(202))
+        server.enqueue(MockResponse().setResponseCode(503))
+
+        client.sendClinicControlMessage(endpoint, "clinic-lab-results.v1", "{}")
+        val request = server.takeRequest()
+        assertThat(request.getHeader("X-HealthMd-Message")).isEqualTo("clinic-lab-results.v1")
+        assertThat(request.getHeader("Authorization")).isEqualTo("Bearer clinic")
+
+        val rejected = runCatching { client.sendClinicControlMessage(endpoint, "clinic-lab-results.v1", "{}") }.exceptionOrNull()
+        assertThat((rejected as APIExportClientException).statusCode).isEqualTo(503)
+        val other = runCatching { client.sendClinicControlMessage("https://intake.clinic.example:${server.port}/own", "clinic-lab-results.v1", "{}") }
+        assertThat(other.exceptionOrNull()).isInstanceOf(APIExportClientException::class.java)
+        assertThat(server.requestCount).isEqualTo(2)
     }
 
     @Test

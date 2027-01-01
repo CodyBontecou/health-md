@@ -1,0 +1,3 @@
+{
+  "whatsNew": "Questo aggiornamento rende più sicura la connessione tra iPhone e Mac.\n\n• La sincronizzazione nelle vicinanze ora verifica che iPhone e Mac siano abbinati prima di condividere dati sanitari. Aggiorna Health.md alla versione 4.1.7 su entrambi.\n• Se non li hai ancora abbinati, fallo una volta: sul Mac apri Destinazione Mac, attiva Connessioni IP manuali e genera un codice di abbinamento, poi inseriscilo sull'iPhone.\n• I siti web aperti nel browser non possono più raggiungere la connessione locale dell'app per Mac.\n• I riepiloghi di più giorni ora calcolano correttamente l'orario medio in cui vai a dormire quando alcune notti iniziano prima di mezzanotte e altre dopo."
+}

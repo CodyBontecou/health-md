@@ -408,6 +408,12 @@
     <string name="date_format_display_eu_long">EU Lang (13 Januar 2026)</string>
     <string name="date_format_display_compact">Kompakt (20260113)</string>
     <string name="date_format_display_friendly">Lesbar (Mo., Jan. 13, 2026)</string>
+    <string name="date_format_display_custom">Eigenes Muster</string>
+    <string name="custom_date_pattern_label">Datumsmuster</string>
+    <string name="custom_date_pattern_clear">Muster löschen</string>
+    <string name="custom_date_pattern_preview">Vorschau der Datumseigenschaft</string>
+    <string name="custom_date_pattern_insert">Platzhalter %1$s einfügen</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">Dieses Datumsmuster kann nicht verwendet werden, daher schreiben Exporte ISO 8601 (2026-01-13). Verwende Platzhalter wie {day}-{month}-{year} mit Buchstaben, Ziffern, Leerzeichen oder - . / _ , dazwischen.</string>
 
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-Stunden (14:30)</string>
@@ -974,6 +980,8 @@
     <string name="folder_structure_template_label">Eigene Ordnervorlage</string>
     <string name="format_folders_title">Formatordner</string>
     <string name="format_folders_description">Legt jedes Format vor den Datumsordnern in einen eigenen Ordner (Markdown, Bases, JSON, CSV). Standardmäßig aus, damit bestehende Plugins und Kurzbefehle weiter funktionieren.</string>
+    <string name="filename_prefix_label">Dateinamenpräfix</string>
+    <string name="filename_prefix_description">Wird jedem Dateinamen vorangestellt.</string>
     <string name="path_preview_label">Pfadvorschau</string>
     <string name="frontmatter_customization_title">Frontmatter-Felder</string>
     <string name="frontmatter_customization_subtitle">Benenne Felder um, füge YAML-Werte hinzu und lege fest, welche ins Frontmatter kommen.</string>
@@ -1448,6 +1456,16 @@
     <string name="clinician_report_availability_note">Hinweis zur Datenverfügbarkeit</string>
     <string name="clinician_report_about">Über diesen Bericht</string>
     <string name="clinician_report_page_footer">Health.md • Seite %1$d</string>
+    <string name="clinician_report_metric_lab_results">Laborergebnisse</string>
+    <string name="clinician_report_column_test">Test</string>
+    <string name="clinician_report_column_result">Ergebnis</string>
+    <string name="clinician_report_column_reference_range">Referenzbereich</string>
+    <string name="clinician_report_column_lab_flag">Laborkennzeichnung</string>
+    <string name="clinician_report_lab_value_omitted">Nicht angezeigt. Siehe den ursprünglichen Laborbericht.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (vorläufig)</string>
+    <string name="clinician_report_lab_note">Aus den Laborberichten auf diesem Telefon übernommen. Referenzbereiche und Kennzeichnungen stammen vom Labor. Health.md prüft und deutet sie nicht.</string>
+    <string name="clinician_report_warning_labs_unavailable">Laborergebnisse sind nicht enthalten. Dieses Telefon unterstützt sie nicht oder Health.md darf sie nicht lesen.</string>
+    <string name="clinician_report_warning_labs_failure">Laborergebnisse konnten nicht gelesen werden und sind daher in diesem Bericht nicht enthalten.</string>
     <string name="clinician_report_warning_read_failure">Einige ausgewählte Gesundheitsdaten konnten nicht gelesen werden. Leere Abschnitte können auf fehlenden Zugriff oder darauf zurückzuführen sein, dass keine Datensätze zurückgegeben wurden.</string>
     <string name="clinician_report_warning_source_failure_date">Einige verbundene Gesundheitsdatenquellen konnten für %1$s nicht gelesen werden.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Einige ausgewählte Daten aus Apple Health konnten für %1$s nicht gelesen werden. Leere Abschnitte können auf fehlenden Zugriff oder darauf zurückzuführen sein, dass keine Datensätze zurückgegeben wurden.</string>

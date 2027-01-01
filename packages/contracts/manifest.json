@@ -926,11 +926,17 @@
         },
         {
           "path": "packages/contracts/clinic-sponsorship/v1/data-types.json",
-          "sha256": "a5198a99b0278ce2f3dbe327258d2a29bbc999dd3b6eb52b804c0f996cfb2f46",
+          "sha256": "111b1f62da0c2ca978b6d6d9c9a871d5cc53206ccd16eefae1bbcdc8b8c9ae29",
           "provenance": "Data types a clinic may ask for, generated from the shared metric registry (generate-data-types.mjs).",
           "mirrors": [
             "apps/licensing/clinic-web/data-types.json"
           ]
+        },
+        {
+          "path": "packages/contracts/clinic-sponsorship/v1/lab-results-fixtures.json",
+          "sha256": "160d0d34ee0135b52655a15fc40320844f21fca10ee33bc9b6bd3cb0660f33bd",
+          "provenance": "Fictional lab records and the identity-free results a phone sends from them (lab-results.mjs); no patient data.",
+          "mirrors": []
         }
       ]
     },

@@ -60,6 +60,7 @@ nonisolated struct ClinicianReportGenerator {
             return scalar(metric, input)
         case .sleepDuration: return sleep(input)
         case .workouts: return workouts(input)
+        case .labResults: return labResults(input)
         }
     }
 
@@ -222,6 +223,61 @@ nonisolated struct ClinicianReportGenerator {
             rows: values.map { [date($0.timestamp, calendar: input.calendar), time($0.timestamp, calendar: input.calendar), copy.workoutType($0.type), duration($0.durationMinutes)] }
         ) : nil
         return summary(.workouts, facts: facts, days: days, input: input, table: table)
+    }
+
+    /// What the lab wrote, and nothing worked out from it. The table is the content, so it is there at
+    /// both detail levels.
+    private func labResults(_ input: ClinicianReportInput) -> MetricReportSummary {
+        let zone = input.calendar.timeZone
+        let values = input.labResults.filter { !$0.isWithdrawn }.compactMap { result in
+            LabResults.day(collected: result.collected, timeZone: zone).map { (day: $0, result: result) }
+        }
+        guard let latest = values.first else { return empty(.labResults, input: input) }
+        let table = ReportTable(
+            title: copy.string(.metric_lab_results),
+            columns: [copy.string(.column_date), copy.string(.column_test), copy.string(.column_result),
+                      copy.string(.column_reference_range), copy.string(.column_flag)],
+            rows: values.map {
+                [labDate($0.day, calendar: input.calendar), $0.result.name ?? "", labValue($0.result),
+                 labRange($0.result.referenceRange), $0.result.flag ?? ""]
+            }
+        )
+        return summary(.labResults, facts: [
+            ReportFact(label: copy.string(.fact_results), value: "\(values.count)"),
+            ReportFact(label: copy.string(.fact_most_recent), value: labDate(latest.day, calendar: input.calendar))
+        ], days: Set(values.map(\.day)).count, input: input, table: table)
+    }
+
+    private func labValue(_ result: LabResult) -> String {
+        let text: String
+        if let value = result.value {
+            text = [(result.comparator ?? "") + labNumber(value), result.unit].compactMap { $0 }.joined(separator: " ")
+        } else {
+            text = result.text ?? copy.string(.lab_value_omitted)
+        }
+        return result.status == "preliminary" ? copy.format(.lab_preliminary, text) : text
+    }
+
+    private func labRange(_ range: LabResult.Range?) -> String {
+        switch (range?.low, range?.high) {
+        case (let low?, let high?): return "\(labNumber(low))–\(labNumber(high))"
+        case (let low?, nil): return "≥ \(labNumber(low))"
+        case (nil, let high?): return "≤ \(labNumber(high))"
+        case (nil, nil): return ""
+        }
+    }
+
+    private func labDate(_ day: String, calendar: Calendar) -> String {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3,
+              let value = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+        else { return day }
+        return date(value, calendar: calendar)
+    }
+
+    /// Every digit the lab gave: a lab value is never rounded.
+    private func labNumber(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...10)).grouping(.never).locale(formattingLocale))
     }
 
     private func summary(_ metric: ReportMetric, facts: [ReportFact], days: Int, input: ClinicianReportInput, table: ReportTable?) -> MetricReportSummary {

@@ -81,6 +81,7 @@ class ClinicTestFixtures(
         var grantVersion = 1
         var policyToken: String? = policy()
         var clinic = "c1"
+        var offline = false
         val redeemed = mutableListOf<String>()
         /** What licensing holds; null when the clinic's own server ([server]) holds it. */
         var held: ClinicDataRequest? = request
@@ -103,8 +104,10 @@ class ClinicTestFixtures(
             redeemed += code
             return ClinicLicensingReply(grant(grantVersion, clinic), "Example Clinic", "m", enrollmentSecret, policyToken, held)
         }
-        override suspend fun refresh(token: String, installationID: String) =
-            ClinicLicensingReply(grant(grantVersion, clinic), "Example Clinic", "m", null, policyToken, held)
+        override suspend fun refresh(token: String, installationID: String): ClinicLicensingReply {
+            if (offline) throw ClinicLicensingException(false)
+            return ClinicLicensingReply(grant(grantVersion, clinic), "Example Clinic", "m", null, policyToken, held)
+        }
         override suspend fun disconnect(token: String, installationID: String) {}
     }
 

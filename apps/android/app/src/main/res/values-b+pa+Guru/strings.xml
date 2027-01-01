@@ -694,6 +694,12 @@
     <string name="date_format_display_eu_long">EU ਲੰਬਾ (13 ਜਨਵਰੀ 2026)</string>
     <string name="date_format_display_compact">ਸੰਖੇਪ (20260113)</string>
     <string name="date_format_display_friendly">ਸੌਖਾ (ਸੋਮ, ਜਨ 13, 2026)</string>
+    <string name="date_format_display_custom">ਕਸਟਮ ਪੈਟਰਨ</string>
+    <string name="custom_date_pattern_label">ਤਾਰੀਖ਼ ਦਾ ਪੈਟਰਨ</string>
+    <string name="custom_date_pattern_clear">ਪੈਟਰਨ ਸਾਫ਼ ਕਰੋ</string>
+    <string name="custom_date_pattern_preview">ਤਾਰੀਖ਼ ਪ੍ਰਾਪਰਟੀ ਦੀ ਝਲਕ</string>
+    <string name="custom_date_pattern_insert">%1$s ਪਲੇਸਹੋਲਡਰ ਪਾਓ</string>
+    <string name="custom_date_pattern_invalid" tools:ignore="TypographyDashes">ਇਹ ਤਾਰੀਖ਼ ਪੈਟਰਨ ਵਰਤਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ, ਇਸ ਲਈ ਐਕਸਪੋਰਟ ਵਿੱਚ ISO 8601 (2026-01-13) ਲਿਖਿਆ ਜਾਂਦਾ ਹੈ। {day}-{month}-{year} ਵਰਗੇ ਪਲੇਸਹੋਲਡਰ ਵਰਤੋ ਅਤੇ ਉਹਨਾਂ ਵਿਚਕਾਰ ਅੱਖਰ, ਅੰਕ, ਖਾਲੀ ਥਾਂ ਜਾਂ - . / _ , ਰੱਖੋ।</string>
     <!-- TimeFormatPreference display names -->
     <string name="time_format_display_24h">24-ਘੰਟਾ (14:30)</string>
     <string name="time_format_display_24h_seconds">24-ਘੰਟਾ ਸਕਿੰਟਾਂ ਨਾਲ (14:30:45)</string>
@@ -947,6 +953,8 @@
     <string name="folder_structure_template_label">ਕਸਟਮ ਫੋਲਡਰ ਟੈਂਪਲੇਟ</string>
     <string name="format_folders_title">ਫਾਰਮੈਟ ਫੋਲਡਰ</string>
     <string name="format_folders_description">ਹਰ ਫਾਰਮੈਟ ਨੂੰ ਤਾਰੀਖ ਦੇ ਫੋਲਡਰਾਂ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੇ ਫੋਲਡਰ (Markdown, Bases, JSON, CSV) ਵਿੱਚ ਰੱਖੋ। ਮੌਜੂਦਾ ਪਲੱਗਇਨ ਅਤੇ ਸ਼ਾਰਟਕੱਟ ਚੱਲਦੇ ਰਹਿਣ ਲਈ ਮੂਲ ਰੂਪ ਵਿੱਚ ਬੰਦ ਹੈ।</string>
+    <string name="filename_prefix_label">ਫ਼ਾਈਲ ਨਾਮ ਅਗੇਤਰ</string>
+    <string name="filename_prefix_description">ਹਰ ਫ਼ਾਈਲ ਨਾਮ ਦੇ ਸ਼ੁਰੂ ਵਿੱਚ ਜੋੜਿਆ ਜਾਂਦਾ ਹੈ।</string>
     <string name="path_preview_label">ਪਾਥ ਦੀ ਝਲਕ</string>
     <string name="frontmatter_customization_title">frontmatter ਫੀਲਡ</string>
     <string name="frontmatter_customization_subtitle">ਫੀਲਡਾਂ ਦੇ ਨਾਮ ਬਦਲੋ, YAML ਮੁੱਲ ਜੋੜੋ, ਅਤੇ ਚੁਣੋ ਕਿ ਕਿਹੜੇ ਫੀਲਡ frontmatter ਵਿੱਚ ਜਾਣ।</string>
@@ -1422,6 +1430,16 @@
     <string name="clinician_report_availability_note">ਡਾਟਾ ਉਪਲਬਧਤਾ ਨੋਟ</string>
     <string name="clinician_report_about">ਇਸ ਰਿਪੋਰਟ ਬਾਰੇ</string>
     <string name="clinician_report_page_footer">Health.md • ਪੰਨਾ %1$d</string>
+    <string name="clinician_report_metric_lab_results">ਲੈਬ ਨਤੀਜੇ</string>
+    <string name="clinician_report_column_test">ਟੈਸਟ</string>
+    <string name="clinician_report_column_result">ਨਤੀਜਾ</string>
+    <string name="clinician_report_column_reference_range">ਹਵਾਲਾ ਸੀਮਾ</string>
+    <string name="clinician_report_column_lab_flag">ਲੈਬ ਦਾ ਨਿਸ਼ਾਨ</string>
+    <string name="clinician_report_lab_value_omitted">ਨਹੀਂ ਦਿਖਾਇਆ ਗਿਆ। ਅਸਲ ਲੈਬ ਰਿਪੋਰਟ ਵੇਖੋ।</string>
+    <string name="clinician_report_lab_preliminary">%1$s (ਮੁੱਢਲਾ)</string>
+    <string name="clinician_report_lab_note">ਇਸ ਫ਼ੋਨ ਦੇ ਲੈਬ ਰਿਕਾਰਡਾਂ ਤੋਂ ਲਿਆ ਗਿਆ। ਹਵਾਲਾ ਸੀਮਾਵਾਂ ਅਤੇ ਨਿਸ਼ਾਨ ਲੈਬ ਦੇ ਆਪਣੇ ਹਨ। Health.md ਇਹਨਾਂ ਦੀ ਜਾਂਚ ਜਾਂ ਵਿਆਖਿਆ ਨਹੀਂ ਕਰਦਾ।</string>
+    <string name="clinician_report_warning_labs_unavailable">ਲੈਬ ਨਤੀਜੇ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ। ਇਹ ਫ਼ੋਨ ਇਹਨਾਂ ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ, ਜਾਂ Health.md ਨੂੰ ਇਹਨਾਂ ਨੂੰ ਪੜ੍ਹਨ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਹੈ।</string>
+    <string name="clinician_report_warning_labs_failure">ਲੈਬ ਨਤੀਜੇ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ, ਇਸ ਲਈ ਇਹ ਰਿਪੋਰਟ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਹਨ।</string>
     <string name="clinician_report_warning_read_failure">ਕੁਝ ਚੁਣਿਆ ਹੋਇਆ ਸਿਹਤ ਡਾਟਾ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਖਾਲੀ ਭਾਗ ਅਣਉਪਲਬਧ ਪਹੁੰਚ ਜਾਂ ਕੋਈ ਰਿਕਾਰਡ ਨਾ ਮਿਲਣ ਨੂੰ ਦਰਸਾ ਸਕਦੇ ਹਨ।</string>
     <string name="clinician_report_warning_source_failure_date">%1$s ਲਈ ਕਨੈਕਟ ਕੀਤੇ ਕੁਝ ਸਿਹਤ ਸਰੋਤ ਪੜ੍ਹੇ ਨਹੀਂ ਜਾ ਸਕੇ।</string>
     <string name="clinician_report_warning_apple_read_failure_date">%1$s ਲਈ ਕੁਝ ਚੁਣਿਆ ਹੋਇਆ Apple Health ਡਾਟਾ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਖਾਲੀ ਭਾਗ ਅਣਉਪਲਬਧ ਪਹੁੰਚ ਜਾਂ ਕੋਈ ਰਿਕਾਰਡ ਨਾ ਮਿਲਣ ਨੂੰ ਦਰਸਾ ਸਕਦੇ ਹਨ।</string>
