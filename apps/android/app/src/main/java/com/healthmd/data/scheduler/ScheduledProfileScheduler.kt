@@ -57,6 +57,8 @@ internal fun legacyMigrationEntry(
     return ScheduledProfileEntry(
         profileId = profileId,
         isEnabled = true,
+        // A migrated schedule is existing behavior, not a new one.
+        onlyUpdateChangedDays = false,
         anchorEpochDay = today.toEpochDay(),
         weekdayIso = 1,
         hour = settings.scheduleHour.coerceIn(0, 23),

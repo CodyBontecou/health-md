@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
@@ -65,6 +66,8 @@ import com.healthmd.R
 import com.healthmd.presentation.common.HealthDatePicker
 import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
 import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.data.scheduler.incremental.IncrementalExportFullReason
+import com.healthmd.data.scheduler.incremental.IncrementalExportMode
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.presentation.common.LocalConfigurationProtection
 import com.healthmd.presentation.common.SubScreen
@@ -155,6 +158,16 @@ fun ProfileSchedulePage(
                     }
                 },
                 onChange = { state.value = it },
+            )
+
+            Heading(stringResource(R.string.schedule_changed_days))
+            val status by remember(profileId) { schedulesViewModel.incrementalStatus(profileId) }
+                .collectAsStateWithLifecycle(initialValue = null)
+            ChangedDaysRows(
+                draft = draft,
+                status = status,
+                onChange = { state.value = it },
+                onReexport = { guarded { schedulesViewModel.reexportEverything(profileId) } },
             )
 
             Heading(stringResource(R.string.schedule_today))
@@ -323,6 +336,87 @@ private fun WhenRows(
 }
 
 @Composable
+private fun ChangedDaysRows(
+    draft: ScheduledProfileEntry,
+    status: IncrementalRunStatus?,
+    onChange: (ScheduledProfileEntry) -> Unit,
+    onReexport: () -> Unit,
+) {
+    val colors = LocalGeistColors.current
+    val count = if (draft.onlyUpdateChangedDays) 3 else 1
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        SettingsToggleRow(
+            shape = groupRowShape(0, count),
+            title = stringResource(R.string.schedule_only_changed_days),
+            subtitle = stringResource(R.string.schedule_only_changed_days_sub),
+            checked = draft.onlyUpdateChangedDays,
+            onCheckedChange = { onChange(draft.copy(onlyUpdateChangedDays = it)) },
+        )
+        if (draft.onlyUpdateChangedDays) {
+            ValueRow(
+                shape = groupRowShape(1, count),
+                title = stringResource(R.string.schedule_last_run),
+                subtitle = status?.let { incrementalStatusText(it) }.orEmpty(),
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+            ) {}
+            ValueRow(
+                shape = groupRowShape(2, count),
+                title = stringResource(R.string.schedule_reexport_everything),
+                subtitle = stringResource(R.string.schedule_reexport_everything_sub),
+                modifier = Modifier.clip(groupRowShape(2, count)).clickable(role = Role.Button, onClick = onReexport),
+            ) { Icon(Icons.Outlined.Refresh, contentDescription = null, tint = colors.brandPrimary) }
+        }
+    }
+}
+
+/** What the last run did and, without saved state, that the next one exports every day. */
+@Composable
+private fun incrementalStatusText(status: IncrementalRunStatus): String {
+    val last = status.lastRun ?: return stringResource(R.string.schedule_next_run_first)
+    val locale = LocalConfiguration.current.locales[0]
+    val total = last.updatedEpochDays.size + last.unchangedDayCount
+    val text = if (last.mode == IncrementalExportMode.FULL) {
+        val reason = stringResource(
+            when (last.fullReason) {
+                IncrementalExportFullReason.SETTINGS_CHANGED -> R.string.schedule_full_reason_settings
+                IncrementalExportFullReason.CHANGES_FAILED -> R.string.schedule_full_reason_changes_failed
+                IncrementalExportFullReason.TOKEN_UNAVAILABLE -> R.string.schedule_full_reason_token
+                IncrementalExportFullReason.NO_SAVED_STATE, null -> R.string.schedule_full_reason_first_run
+            },
+        )
+        stringResource(R.string.schedule_status_full, countText(total, ScheduledProfileCadenceUnit.DAY), reason)
+    } else {
+        val updated = stringResource(
+            R.string.schedule_status_updated_days,
+            countText(last.updatedEpochDays.size, ScheduledProfileCadenceUnit.DAY),
+            incrementalDayList(
+                last.updatedDays,
+                monthDayPattern = DateFormat.getBestDateTimePattern(locale, "MMMd"),
+                dayPattern = DateFormat.getBestDateTimePattern(locale, "d"),
+                locale = locale,
+            ),
+        )
+        stringResource(R.string.schedule_status_incremental, last.changedDayCount, updated, last.unchangedDayCount)
+    }
+    return if (status.nextRunIsFull) stringResource(R.string.schedule_status_next_full, text) else text
+}
+
+/** "Nov 18, 21, 23": the month is repeated only when it changes (iOS `dayList`). */
+internal fun incrementalDayList(
+    days: List<LocalDate>,
+    monthDayPattern: String,
+    dayPattern: String,
+    locale: java.util.Locale,
+): String {
+    val monthDay = DateTimeFormatter.ofPattern(monthDayPattern, locale)
+    val dayOnly = DateTimeFormatter.ofPattern(dayPattern, locale)
+    val sorted = days.sorted()
+    return sorted.mapIndexed { index, day ->
+        day.format(if (index > 0 && sorted[index - 1].month == day.month) dayOnly else monthDay)
+    }.joinToString(", ")
+}
+
+@Composable
 private fun TodayRows(draft: ScheduledProfileEntry, onChange: (ScheduledProfileEntry) -> Unit) {
     val count = if (draft.todayRefreshEnabled) 2 else 1
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -428,11 +522,12 @@ private fun ValueRow(
     title: String,
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit,
 ) {
     val colors = LocalGeistColors.current
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(shape)
             .background(colors.background200)

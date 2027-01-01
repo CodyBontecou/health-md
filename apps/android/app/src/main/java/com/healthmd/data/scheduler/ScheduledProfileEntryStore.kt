@@ -6,9 +6,11 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.healthmd.data.scheduler.incremental.IncrementalScheduledExportStore
 import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportProfileRules
 import com.healthmd.sharedsetup.SharedSetupV2ProfilePersistence
+import com.healthmd.util.runCatchingCancellable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -167,6 +169,9 @@ class ScheduledProfileEntryStore @Inject constructor(
             val existing = decode(prefs[Keys.ENTRIES], prefs[Keys.MINUTE_INTENT]) ?: return@edit
             persist(prefs, existing.filterNot { it.profileId == profileId })
         }
+        // Every way of deleting a profile ends here; its record ids must not outlive it.
+        runCatchingCancellable { IncrementalScheduledExportStore(context).remove(profileId) }
+            .onFailure { Timber.e(it, "Could not remove the incremental export state") }
     }
 
     /** Records a successful occurrence and clears only the residual group it completed.

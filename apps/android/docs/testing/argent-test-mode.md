@@ -84,6 +84,14 @@ connected), `e2enopolicy_` (a v1 clinic without a policy: refresh requests stay 
 
 Health Connect is never asked in test mode: the permission step continues as if granted.
 
+## Real Health Connect runs
+
+`healthmd-qa://changed-days?op=…` (`ChangedDaysQaActivity`, `e2e` build only) ends test mode in the running
+process, so Health Connect and the scheduled worker are the real ones. It writes this app's own synthetic step
+records (the `e2e` manifest adds `WRITE_STEPS`) and exports to QA Notes. Ops: `permissions`, `seed`, `run`,
+`change` and `cleanup`; `android-automation-changed-days-real-run` shows the order. Run `cleanup` and clear the
+app's data afterwards.
+
 ## Not covered yet
 
 - Writing to other folders: only the synthetic "QA Notes" folder is writable. In the `e2e` build it is served by `QaNotesDocumentsProvider` (authority `com.healthmd.testmode`, files under the app's own `files/qa-notes`), so a test can export to it without the system picker and browse the result in the Files app (`android-format-folders-export`). Any other folder needs the system picker; `android-zip-export-real-folder` makes and grants one itself, then clears the app's data, because an e2e app that holds a real folder no longer opens in test mode. Day files for the Archive come from `UITEST_ARCHIVE_DAY_FIXTURE`.
