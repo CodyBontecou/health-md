@@ -52,7 +52,7 @@
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "jsdom": "26.1.0",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "vitest": "4.1.12",
     "vitest-axe": "0.1.0",
     "wrangler": "4.177.0"
