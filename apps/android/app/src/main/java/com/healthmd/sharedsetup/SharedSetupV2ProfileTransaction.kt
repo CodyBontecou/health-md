@@ -723,6 +723,10 @@ class SharedSetupV2ProfileTransaction private constructor(
                 ?: baseline.includeDataDictionary,
             archiveExportFiles = source.platformExtensions.apple?.export?.archiveFiles
                 ?: baseline.archiveExportFiles,
+            generateRangeSummary = source.platformExtensions.apple?.export?.generateRangeSummary
+                ?: baseline.generateRangeSummary,
+            summaryOnlyExport = source.platformExtensions.apple?.export?.summaryOnly
+                ?: baseline.summaryOnlyExport,
             writeMode = WriteMode.valueOf(source.export.writeMode.uppercase()),
             formatCustomization = FormatCustomization(
                 dateFormat = DateFormatPreference.valueOf(presentation.dateFormat.uppercase()),

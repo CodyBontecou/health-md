@@ -346,6 +346,12 @@
     <string name="formats_group_by_category_sub">在类别标题下组织健康数据</string>
     <string name="formats_daily_notes_only">仅每日笔记</string>
     <string name="formats_daily_notes_only_sub">跳过聚合文件、汇总、条目和附属文件；设置会保留</string>
+    <string name="formats_summaries">摘要</string>
+    <string name="formats_range_summaries">范围摘要</string>
+    <string name="formats_range_summaries_sub">同时为每个请求的范围写入汇总</string>
+    <string name="formats_range_summaries_folder_only">范围摘要仅写入导出文件夹</string>
+    <string name="formats_range_summary_only">仅范围摘要</string>
+    <string name="formats_range_summary_only_sub">跳过每日导出文件，仅写入范围摘要</string>
     <string name="formats_packaging">打包</string>
     <string name="formats_zip">压缩导出文件</string>
     <string name="formats_zip_sub">一个归档文件，而不是零散文件</string>
@@ -445,6 +451,9 @@
     <string name="export_now_daily_notes_updated">每日笔记已更新</string>
     <string name="export_now_large_title">大型导出。</string>
     <string name="export_now_large_body">这可能需要几分钟；完成前请保持 Health.md 打开。</string>
+    <string name="export_now_range_summary_only_sub">一个汇总文件；跳过每日文件、笔记和条目</string>
+    <string name="export_now_range_summary">%1$s 的 1 份范围摘要</string>
+    <string name="export_now_cta_summary">写入摘要</string>
     <string name="export_now_cta_yesterday">导出昨天</string>
     <plurals name="export_now_cta_days"><item quantity="other">导出 %1$d 天</item></plurals>
     <string name="export_now_destination">目标位置</string>

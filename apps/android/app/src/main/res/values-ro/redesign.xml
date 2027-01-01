@@ -394,6 +394,12 @@
     <string name="formats_group_by_category_sub">Organizează datele de sănătate sub antete de categorie</string>
     <string name="formats_daily_notes_only">Doar note zilnice</string>
     <string name="formats_daily_notes_only_sub">Omite fișierele agregate, rezumatele, înregistrările și fișierele auxiliare – setările se păstrează</string>
+    <string name="formats_summaries">Rezumate</string>
+    <string name="formats_range_summaries">Rezumate pe interval</string>
+    <string name="formats_range_summaries_sub">Scrie și un rezumat pentru fiecare interval solicitat</string>
+    <string name="formats_range_summaries_folder_only">Rezumatele pe interval se scriu doar într-un folder de export</string>
+    <string name="formats_range_summary_only">Doar rezumat pe interval</string>
+    <string name="formats_range_summary_only_sub">Omite fișierele de export zilnice și scrie doar rezumatul pe interval</string>
     <string name="formats_packaging">Împachetare</string>
     <string name="formats_zip">Arhivează ZIP fișierele de export</string>
     <string name="formats_zip_sub">O singură arhivă în loc de fișiere separate</string>
@@ -517,6 +523,9 @@
     <string name="export_now_daily_notes_updated">note zilnice actualizate</string>
     <string name="export_now_large_title">Export mare.</string>
     <string name="export_now_large_body">Poate dura câteva minute; ține Health.md deschis până la finalizare.</string>
+    <string name="export_now_range_summary_only_sub">Un singur fișier rezumat; omite fișierele zilnice, notele și înregistrările</string>
+    <string name="export_now_range_summary">1 rezumat pe interval pentru %1$s</string>
+    <string name="export_now_cta_summary">Scrie rezumatul</string>
     <string name="export_now_cta_yesterday">Exportă ziua de ieri</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">Exportă %1$d zi</item>

@@ -427,6 +427,12 @@
 <string name="formats_group_by_category_sub">ينظّم البيانات الصحية تحت عناوين الفئات</string>
 <string name="formats_daily_notes_only">الملاحظات اليومية فقط</string>
 <string name="formats_daily_notes_only_sub">تخطَّ الملفات المجمّعة والملخصات والإدخالات والملفات الجانبية — تبقى الإعدادات محفوظة</string>
+<string name="formats_summaries">الملخصات</string>
+<string name="formats_range_summaries">ملخصات النطاقات</string>
+<string name="formats_range_summaries_sub">اكتب أيضًا ملخصًا لكل نطاق مطلوب</string>
+<string name="formats_range_summaries_folder_only">تُكتب ملخصات النطاقات في مجلد تصدير فقط</string>
+<string name="formats_range_summary_only">ملخص النطاق فقط</string>
+<string name="formats_range_summary_only_sub">يتخطى ملفات التصدير اليومية ويكتب ملخص النطاق فقط</string>
 <string name="formats_packaging">التحزيم</string>
     <string name="formats_zip">ضغط ملفات التصدير بصيغة ZIP</string>
     <string name="formats_zip_sub">أرشيف واحد بدلًا من ملفات منفصلة</string>
@@ -538,6 +544,9 @@
 <string name="export_now_daily_notes_updated">ملاحظات يومية محدّثة</string>
 <string name="export_now_large_title">تصدير كبير.</string>
 <string name="export_now_large_body">قد يستغرق هذا عدة دقائق؛ أبقِ Health.md مفتوحًا حتى ينتهي.</string>
+<string name="export_now_range_summary_only_sub">ملف ملخص واحد؛ يتخطى الملفات اليومية والملاحظات والإدخالات</string>
+<string name="export_now_range_summary">ملخص نطاق واحد لـ %1$s</string>
+<string name="export_now_cta_summary">كتابة الملخص</string>
 <string name="export_now_cta_yesterday">تصدير أمس</string>
 <plurals name="export_now_cta_days">
 <item quantity="zero">تصدير %1$d يوم</item><item quantity="one">تصدير يوم واحد (%1$d)</item><item quantity="two">تصدير يومين (%1$d)</item><item quantity="few">تصدير %1$d أيام</item><item quantity="many">تصدير %1$d يومًا</item><item quantity="other">تصدير %1$d يوم</item>

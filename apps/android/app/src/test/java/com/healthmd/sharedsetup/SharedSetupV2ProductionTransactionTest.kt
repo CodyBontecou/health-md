@@ -443,6 +443,7 @@ class SharedSetupV2ProductionTransactionTest {
     }
 
     private fun baseSettings(): ExportSettings = ExportSettings().copy(
+        generateRangeSummary = true,
         metricSelection = MetricSelectionState(emptySet()),
         individualTracking = IndividualTrackingSettings(),
     )

@@ -711,7 +711,7 @@ class ExportWorker @AssistedInject constructor(
                         historyEntry(
                             settings = settings,
                             dates = dates,
-                            result = result.copy(failedDateDetails = emptyList()),
+                            result = result.forCancelledHistory(remainingDates),
                             failureReason = null,
                             warning = "Export cancelled; ${remainingDates.size} date(s) remain pending",
                             reconciliationKey = scheduledReconciliationKey(

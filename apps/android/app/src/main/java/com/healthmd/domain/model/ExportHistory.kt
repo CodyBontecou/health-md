@@ -52,12 +52,14 @@ data class FailedDateDetail(
     val date: java.time.LocalDate,
     val reason: ExportFailureReason,
     val errorDetails: String? = null,
+    /** The day's own files were appended and only the run's range summary is missing. A retry would append them again. */
+    val dayWritten: Boolean = false,
 ) {
     /**
      * A skipped daily note is the user's setting, not a fault: like iOS, the day is finished and never
      * retried. Lab results aren't either: the next clinic send carries the same 90 days.
      */
-    val needsRetry: Boolean get() = reason !in NEVER_RETRIED
+    val needsRetry: Boolean get() = !dayWritten && reason !in NEVER_RETRIED
 }
 
 private val NEVER_RETRIED = setOf(ExportFailureReason.DAILY_NOTE_SKIPPED, ExportFailureReason.LAB_RESULTS_NOT_SENT,

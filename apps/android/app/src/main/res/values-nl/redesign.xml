@@ -378,6 +378,12 @@
     <string name="formats_group_by_category_sub">Ordent gezondheidsgegevens onder categoriekoppen</string>
     <string name="formats_daily_notes_only">Alleen dagelijkse notities</string>
     <string name="formats_daily_notes_only_sub">Slaat verzamelbestanden, samenvattingen, items en sidecars over; instellingen blijven bewaard</string>
+    <string name="formats_summaries">Samenvattingen</string>
+    <string name="formats_range_summaries">Periodesamenvattingen</string>
+    <string name="formats_range_summaries_sub">Schrijft ook een samenvatting voor elke gevraagde periode</string>
+    <string name="formats_range_summaries_folder_only">Periodesamenvattingen worden alleen naar een exportmap geschreven</string>
+    <string name="formats_range_summary_only">Alleen periodesamenvatting</string>
+    <string name="formats_range_summary_only_sub">Slaat dagelijkse exportbestanden over en schrijft alleen de periodesamenvatting</string>
     <string name="formats_packaging">Verpakking</string>
     <string name="formats_zip">Exportbestanden zippen</string>
     <string name="formats_zip_sub">Eén archief in plaats van losse bestanden</string>
@@ -495,6 +501,9 @@
     <string name="export_now_daily_notes_updated">dagelijkse notities bijgewerkt</string>
     <string name="export_now_large_title">Grote export.</string>
     <string name="export_now_large_body">Dit kan enkele minuten duren. Houd Health.md open totdat de export klaar is.</string>
+    <string name="export_now_range_summary_only_sub">Eén samenvattend bestand; slaat dagbestanden, notities en items over</string>
+    <string name="export_now_range_summary">1 periodesamenvatting voor %1$s</string>
+    <string name="export_now_cta_summary">Samenvatting schrijven</string>
     <string name="export_now_cta_yesterday">Gisteren exporteren</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">%1$d dag exporteren</item>

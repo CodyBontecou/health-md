@@ -351,6 +351,12 @@
 <string name="formats_group_by_category_sub">বিভাগের শিরোনামের নিচে স্বাস্থ্য ডেটা সাজায়</string>
 <string name="formats_daily_notes_only">শুধু দৈনিক নোট</string>
 <string name="formats_daily_notes_only_sub">অ্যাগ্রিগেট ফাইল, রোল-আপ, এন্ট্রি ও সাইডকার বাদ দিন — সেটিং থাকবে</string>
+<string name="formats_summaries">সারাংশ</string>
+<string name="formats_range_summaries">রেঞ্জ সারাংশ</string>
+<string name="formats_range_summaries_sub">প্রতিটি অনুরোধকৃত রেঞ্জের জন্য রোল-আপও লিখুন</string>
+<string name="formats_range_summaries_folder_only">রেঞ্জ সারাংশ শুধু রপ্তানি ফোল্ডারে লেখা হয়</string>
+<string name="formats_range_summary_only">শুধু রেঞ্জ সারাংশ</string>
+<string name="formats_range_summary_only_sub">দৈনিক রপ্তানি ফাইল এড়িয়ে শুধু রেঞ্জ সারাংশ লেখে</string>
 <string name="formats_packaging">প্যাকেজিং</string>
     <string name="formats_zip">রপ্তানি ফাইল Zip করুন</string>
     <string name="formats_zip_sub">আলাদা ফাইলের বদলে একটি আর্কাইভ</string>
@@ -450,6 +456,9 @@
 <string name="export_now_daily_notes_updated">দৈনিক নোট আপডেট হয়েছে</string>
 <string name="export_now_large_title">বড় রপ্তানি।</string>
 <string name="export_now_large_body">কয়েক মিনিট লাগতে পারে; শেষ না হওয়া পর্যন্ত Health.md খোলা রাখুন।</string>
+<string name="export_now_range_summary_only_sub">একটি রোল-আপ ফাইল; দৈনিক ফাইল, নোট ও এন্ট্রি বাদ দেয়</string>
+<string name="export_now_range_summary">%1$s এর জন্য ১টি রেঞ্জ সারাংশ</string>
+<string name="export_now_cta_summary">সারাংশ লিখুন</string>
 <string name="export_now_cta_yesterday">গতকাল রপ্তানি করুন</string>
 <plurals name="export_now_cta_days"><item quantity="one">%1$d দিন রপ্তানি করুন</item><item quantity="other">%1$d দিন রপ্তানি করুন</item></plurals>
 <string name="export_now_destination">গন্তব্য</string>

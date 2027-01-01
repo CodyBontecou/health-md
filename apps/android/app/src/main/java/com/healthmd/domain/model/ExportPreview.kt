@@ -47,6 +47,8 @@ data class ExportPreviewDay(
     val issues: List<ExportPreviewIssue> = emptyList(),
     /** Exact owner-date scope represented by this preview item. API bodies may span several days. */
     val requestedDates: List<LocalDate> = listOf(date),
+    /** The range summary of every requested date, rather than one day's files. */
+    val isRangeSummary: Boolean = false,
 ) {
     val hasOutput: Boolean get() = files.isNotEmpty() || sideEffects.any { it.wouldWrite }
 }

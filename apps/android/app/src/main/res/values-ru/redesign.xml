@@ -410,6 +410,12 @@
     <string name="formats_group_by_category_sub">Размещает данные о здоровье под заголовками категорий</string>
     <string name="formats_daily_notes_only">Только ежедневные заметки</string>
     <string name="formats_daily_notes_only_sub">Пропускать сводные файлы, сводки за период, записи и сопутствующие файлы — настройки сохраняются</string>
+    <string name="formats_summaries">Сводки</string>
+    <string name="formats_range_summaries">Сводки за период</string>
+    <string name="formats_range_summaries_sub">Также записывать сводку за каждый запрошенный диапазон</string>
+    <string name="formats_range_summaries_folder_only">Сводки за период записываются только в папку экспорта</string>
+    <string name="formats_range_summary_only">Только сводка за период</string>
+    <string name="formats_range_summary_only_sub">Пропускает ежедневные файлы экспорта и записывает только сводку за период</string>
     <string name="formats_packaging">Упаковка</string>
     <string name="formats_zip">Упаковывать файлы экспорта в ZIP</string>
     <string name="formats_zip_sub">Один архив вместо отдельных файлов</string>
@@ -539,6 +545,9 @@
     <string name="export_now_daily_notes_updated">ежедневные заметки обновлены</string>
     <string name="export_now_large_title">Большой экспорт.</string>
     <string name="export_now_large_body">Это может занять несколько минут; не закрывайте Health.md до завершения.</string>
+    <string name="export_now_range_summary_only_sub">Один файл сводки; без ежедневных файлов, заметок и записей</string>
+    <string name="export_now_range_summary">1 сводка за период для %1$s</string>
+    <string name="export_now_cta_summary">Записать сводку</string>
     <string name="export_now_cta_yesterday">Экспортировать за вчера</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">Экспортировать %1$d день</item>

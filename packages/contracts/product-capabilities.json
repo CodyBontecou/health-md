@@ -377,7 +377,7 @@
         },
         "android": {
           "state": "planned",
-          "target": "Adopt healthmd.rollup_summary range semantics in the first Android writer for the new unified healthmd.health_data v9 profile; Android frozen v4 and analytical v5 remain byte-immutable."
+          "target": "Adopt healthmd.rollup_summary range semantics in the first Android writer for the new unified healthmd.health_data v9 profile. Until then Android writes the same artifact from its shipped daily values (export.range-summary-file); Android frozen v4 and analytical v5 remain byte-immutable."
         }
       },
       "evidence": [
@@ -1671,6 +1671,31 @@
         "apps/android/app/src/test/java/com/healthmd/export/HealthDataDictionaryTest.kt",
         "apps/android/docs/features/data-dictionary.md",
         "packages/healthmd-core-rust/scripts/generate-registry-adapters.py"
+      ]
+    },
+    {
+      "id": "export.range-summary-file",
+      "name": "Range summary file",
+      "classification": "shared",
+      "summary": "Write one independently versioned healthmd.rollup_summary file per selected format for immutable requested owner-date bounds, with explicit coverage and canonical units, beside the daily files or instead of them (Range summary only). Both platforms render it with the shared Rust core, so the same daily values give the same bytes: v9 for night_begins, v11 for morning_ends. Daily export output never changes. Off by default. Android includes the keys both platforms define and leaves out HRV (RMSSD is not SDNN) and, in v9, workout minimums and maximums, which those rules add up, and, in v11, core sleep hours (Health Connect Light is not Core). On Android the file goes to export folders only.",
+      "profiles": [],
+      "platforms": {
+        "apple": {
+          "state": "available"
+        },
+        "android": {
+          "state": "available"
+        }
+      },
+      "evidence": [
+        "packages/contracts/rollup-summary/v9/contract.md",
+        "packages/contracts/rollup-summary/v11/contract.md",
+        "apps/apple/docs/features/rollup-summaries.md",
+        "docs/architecture/rfc-0004-unified-health-data-v9.md",
+        "apps/android/app/src/main/java/com/healthmd/domain/exportengine/RangeSummaryPlanner.kt",
+        "apps/android/app/src/sharedTest/java/com/healthmd/domain/exportengine/RangeSummaryGolden.kt",
+        "apps/android/app/src/test/java/com/healthmd/export/RangeSummaryExportTest.kt",
+        "apps/android/docs/features/range-summary.md"
       ]
     },
     {

@@ -383,6 +383,7 @@ class ProductCapabilityManifestTest {
             "export.iso-week-paths",
             "export.filename-prefix",
             "export.data-dictionary",
+            "export.range-summary-file",
             "export.zip-archive",
             "export.sleep-summary",
             "export.activity-basics",

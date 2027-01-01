@@ -625,7 +625,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 recordHistory(
                     profile = profile,
                     dates = dates,
-                    result = result.copy(failedDateDetails = emptyList()),
+                    result = result.forCancelledHistory(remainingDates),
                     failureReason = null,
                     warning = "Export cancelled; ${remainingDates.size} date(s) remain pending",
                     operationId = durableOperationId,

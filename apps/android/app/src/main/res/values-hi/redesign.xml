@@ -378,6 +378,12 @@
     <string name="formats_group_by_category_sub">स्वास्थ्य डेटा को श्रेणी शीर्षकों के अंतर्गत व्यवस्थित करता है</string>
     <string name="formats_daily_notes_only">केवल दैनिक नोट्स</string>
     <string name="formats_daily_notes_only_sub">समग्र फ़ाइलें, रोल-अप, प्रविष्टियाँ और साइडकार छोड़ें — सेटिंग्स बनी रहती हैं</string>
+    <string name="formats_summaries">सारांश</string>
+    <string name="formats_range_summaries">अवधि सारांश</string>
+    <string name="formats_range_summaries_sub">हर अनुरोधित अवधि के लिए एक रोल-अप भी लिखें</string>
+    <string name="formats_range_summaries_folder_only">अवधि सारांश केवल निर्यात फ़ोल्डर में लिखे जाते हैं</string>
+    <string name="formats_range_summary_only">केवल अवधि सारांश</string>
+    <string name="formats_range_summary_only_sub">दैनिक निर्यात फ़ाइलें छोड़ता है और केवल अवधि सारांश लिखता है</string>
     <string name="formats_packaging">पैकेजिंग</string>
     <string name="formats_zip">निर्यात फ़ाइलें Zip करें</string>
     <string name="formats_zip_sub">अलग-अलग फ़ाइलों के बजाय एक आर्काइव</string>
@@ -495,6 +501,9 @@
     <string name="export_now_daily_notes_updated">दैनिक नोट्स अपडेट किए गए</string>
     <string name="export_now_large_title">बड़ा निर्यात।</string>
     <string name="export_now_large_body">इसमें कई मिनट लग सकते हैं; पूरा होने तक Health.md खुला रखें।</string>
+    <string name="export_now_range_summary_only_sub">एक रोल-अप फ़ाइल; दैनिक फ़ाइलें, नोट्स और प्रविष्टियाँ छोड़ देता है</string>
+    <string name="export_now_range_summary">%1$s के लिए 1 अवधि सारांश</string>
+    <string name="export_now_cta_summary">सारांश लिखें</string>
     <string name="export_now_cta_yesterday">कल का डेटा निर्यात करें</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">%1$d दिन निर्यात करें</item>

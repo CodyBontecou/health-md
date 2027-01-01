@@ -394,6 +394,12 @@
     <string name="formats_group_by_category_sub">Organiza dados de saúde sob cabeçalhos de categorias</string>
     <string name="formats_daily_notes_only">Somente notas diárias</string>
     <string name="formats_daily_notes_only_sub">Ignora arquivos agregados, resumos, entradas e arquivos auxiliares; os ajustes são mantidos</string>
+    <string name="formats_summaries">Resumos</string>
+    <string name="formats_range_summaries">Resumos do período</string>
+    <string name="formats_range_summaries_sub">Também grava um resumo para cada período solicitado</string>
+    <string name="formats_range_summaries_folder_only">Os resumos do período são gravados somente em uma pasta de exportação</string>
+    <string name="formats_range_summary_only">Somente resumo do período</string>
+    <string name="formats_range_summary_only_sub">Ignora arquivos de exportação diária e grava apenas o resumo do período</string>
     <string name="formats_packaging">Empacotamento</string>
     <string name="formats_zip">Compactar arquivos de exportação em ZIP</string>
     <string name="formats_zip_sub">Um arquivo compactado em vez de arquivos soltos</string>
@@ -517,6 +523,9 @@
     <string name="export_now_daily_notes_updated">notas diárias atualizadas</string>
     <string name="export_now_large_title">Exportação grande.</string>
     <string name="export_now_large_body">Isso pode levar alguns minutos; mantenha o Health.md aberto até terminar.</string>
+    <string name="export_now_range_summary_only_sub">Um arquivo consolidado; ignora arquivos diários, notas e entradas</string>
+    <string name="export_now_range_summary">1 resumo do período para %1$s</string>
+    <string name="export_now_cta_summary">Gravar resumo</string>
     <string name="export_now_cta_yesterday">Exportar ontem</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">Exportar %1$d dia</item>

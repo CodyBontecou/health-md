@@ -62,13 +62,13 @@ object HealthDataDictionary {
         "key" to key,
         "metricId" to field.metricId,
         "metricType" to field.metricType,
-        "rollup" to rollup(field),
+        "rollup" to rollup(field.dailyAggregation, field.latestIsPrimary),
         "schemaVersion" to schemaVersion,
         "unit" to unit,
     )
 
     /** Same rules and wording as Apple's `HealthMetricsDictionary.rollupRule`. */
-    private fun rollup(field: DataDictionaryField): Map<String, Any> = when (field.dailyAggregation) {
+    internal fun rollup(dailyAggregation: String, latestIsPrimary: Boolean): Map<String, Any> = when (dailyAggregation) {
         "sum", "duration_sum", "count" -> rollup(
             primary = "sum",
             statistics = listOf("sum", "daily_average", "minimum_daily_value", "maximum_daily_value", "days_counted"),
@@ -111,7 +111,7 @@ object HealthDataDictionary {
             statistics = listOf("latest", "value_counts", "days_counted"),
             notes = "Keep the latest category value and counts for every category value seen in the period.",
         )
-        "latest" -> if (field.latestIsPrimary) {
+        "latest" -> if (latestIsPrimary) {
             rollup(
                 primary = "latest",
                 statistics = listOf("latest", "minimum_daily_value", "maximum_daily_value", "average_of_daily_values", "days_counted"),
@@ -124,7 +124,7 @@ object HealthDataDictionary {
                 notes = "Daily value is the latest sample for that day; period summaries average daily values while also preserving the latest value.",
             )
         }
-        else -> error("Unknown daily aggregation ${field.dailyAggregation}")
+        else -> error("Unknown daily aggregation $dailyAggregation")
     }
 
     private fun rollup(

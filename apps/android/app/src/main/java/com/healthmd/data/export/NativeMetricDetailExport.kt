@@ -26,7 +26,7 @@ internal suspend fun ExportResult.withNativeMetricDetails(
 ): ExportResult {
     val selected = settings.outputPlan.nativeDetailMetricIds
     if (selected.isEmpty() || wasCancelled) return this
-    val failed = failedDateDetails.mapTo(mutableSetOf()) { it.date }
+    val failed = failedDateDetails.filterNot { it.dayWritten }.mapTo(mutableSetOf()) { it.date }
     val succeeded = dates.distinct().sorted().filter { it !in failed && it !in remainingDates }
     if (succeeded.isEmpty()) return this
     val detailSettings = settings.copy(

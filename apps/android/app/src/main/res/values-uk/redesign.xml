@@ -410,6 +410,12 @@
     <string name="formats_group_by_category_sub">Розміщує дані про здоров’я під заголовками категорій</string>
     <string name="formats_daily_notes_only">Лише щоденні нотатки</string>
     <string name="formats_daily_notes_only_sub">Пропускати зведені файли, зведення, записи й супровідні файли — налаштування зберігаються</string>
+    <string name="formats_summaries">Зведення</string>
+    <string name="formats_range_summaries">Зведення за діапазон</string>
+    <string name="formats_range_summaries_sub">Також записувати зведення для кожного запитаного діапазону</string>
+    <string name="formats_range_summaries_folder_only">Зведення за діапазон записуються лише до папки експорту</string>
+    <string name="formats_range_summary_only">Лише зведення за діапазон</string>
+    <string name="formats_range_summary_only_sub">Пропускає щоденні файли експорту й записує лише зведення за діапазон</string>
     <string name="formats_packaging">Пакування</string>
     <string name="formats_zip">ZIP-архів файлів експорту</string>
     <string name="formats_zip_sub">Один архів замість окремих файлів</string>
@@ -539,6 +545,9 @@
     <string name="export_now_daily_notes_updated">щоденні нотатки оновлено</string>
     <string name="export_now_large_title">Великий експорт.</string>
     <string name="export_now_large_body">Це може тривати кілька хвилин; не закривайте Health.md до завершення.</string>
+    <string name="export_now_range_summary_only_sub">Один файл зведення; без щоденних файлів, нотаток і записів</string>
+    <string name="export_now_range_summary">1 зведення за діапазон для %1$s</string>
+    <string name="export_now_cta_summary">Записати зведення</string>
     <string name="export_now_cta_yesterday">Експортувати вчора</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">Експортувати %1$d день</item>
