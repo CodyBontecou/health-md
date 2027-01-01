@@ -47,6 +47,16 @@ class ExportEnginePinPlannerCapabilityTest {
     }
 
     @Test
+    fun rangeSummarySettingsDoNotChangeTheDirectPin() {
+        for (entries in listOf(false, true)) {
+            val off = simpleSettings().copy(individualTracking = IndividualTrackingSettings(globalEnabled = entries))
+            val on = off.copy(generateRangeSummary = true, summaryOnlyExport = true)
+            assertThat(ExportEnginePinPlanner.supportsNewDirectGeneratedFilesPin(on))
+                .isEqualTo(ExportEnginePinPlanner.supportsNewDirectGeneratedFilesPin(off))
+        }
+    }
+
+    @Test
     fun gatewayPinsUseFolderCapabilitiesWithoutChangingTheDestination() {
         val gateway = simpleSettings().copy(exportTarget = ExportTarget.AGENT_DATA_GATEWAY)
         assertThat(ExportEnginePinPlanner.supportsNewScheduledPin(gateway, ExportTarget.AGENT_DATA_GATEWAY)).isTrue()

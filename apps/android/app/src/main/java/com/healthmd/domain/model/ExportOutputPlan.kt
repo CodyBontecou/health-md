@@ -64,6 +64,10 @@ val ExportSettings.outputPlan: ExportOutputPlan
         )
     }
 
+/** Direct CLI files are always the daily output: range summaries are only for this device's export folder. */
+internal fun ExportSettings.withoutRangeSummary(): ExportSettings =
+    copy(generateRangeSummary = false, summaryOnlyExport = false)
+
 /** The chosen destination is a folder and its files go into a zip. */
 val ExportSettings.archivesFolderExport: Boolean
     get() = exportTarget == ExportTarget.DEVICE_FOLDER && outputPlan.archive

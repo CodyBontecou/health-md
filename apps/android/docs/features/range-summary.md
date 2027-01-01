@@ -37,4 +37,4 @@ If nothing you selected belongs in a summary, no file is written, and a summary-
 
 ## Destinations
 
-Export folders only. Google Drive, API endpoint and Agent Data gateway exports keep their daily output and ignore Range summaries; a summary-only run to them is refused. The iPhone's weekly, monthly and yearly roll-ups are not on Android. A range can have at most 10,000 days.
+Export folders only. Google Drive, API endpoint and Agent Data gateway exports keep their daily output and ignore Range summaries; a summary-only run to them is refused. Files requested by the Health.md CLI ignore both settings: the CLI gets the same daily files, daily notes and individual entries as with them off, and no summary. The iPhone's weekly, monthly and yearly roll-ups are not on Android. A range can have at most 10,000 days.
