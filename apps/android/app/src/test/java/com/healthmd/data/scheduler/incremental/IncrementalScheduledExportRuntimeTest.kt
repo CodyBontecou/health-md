@@ -10,11 +10,13 @@ import androidx.health.connect.client.units.Mass
 import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.incremental.HealthConnectIncrementalChangeSource.Companion.toChange
+import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DataTypeSelection
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportProfile
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
+import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.presentation.schedule.incrementalDayList
 import com.healthmd.rawexport.ExportMode
@@ -49,8 +51,12 @@ class IncrementalScheduledExportRuntimeTest {
     private class FakeSource : IncrementalHealthChangeSource {
         var next: () -> List<IncrementalTypeChanges> = { error("unavailable") }
         val tokens = mutableListOf<Map<String, String>>()
+        val windowStarts = mutableListOf<Instant>()
         override suspend fun changes(selection: DataTypeSelection, tokens: Map<String, String>, windowStart: Instant) =
-            next().also { this.tokens += tokens }
+            next().also {
+                this.tokens += tokens
+                windowStarts += windowStart
+            }
     }
 
     private val source = FakeSource()
@@ -135,6 +141,38 @@ class IncrementalScheduledExportRuntimeTest {
                 .isEqualTo(IncrementalExportFullReason.SETTINGS_CHANGED)
             assertThat(source.tokens.last()).isEmpty()
         }
+    }
+
+    @Test
+    fun `records count for the days of the export's time zone, not the schedule's`() = runTest {
+        // Scheduled in Madrid, then edited in New York: files are split on New York days.
+        val newYork = ZoneId.of("America/New_York")
+        val madridEntry = entry.copy(zoneId = "Europe/Madrid")
+        val captured = settings.copy(
+            executionSleepCaptureContext = AndroidCaptureContext(newYork, SleepDayAttribution.NIGHT_BEGINS),
+        )
+        fun evening(id: String, day: LocalDate) = day.atTime(20, 0).atZone(newYork).toInstant()
+            .let { IncrementalRecordChange(id, it, it) }
+
+        source.next = { steps(evening("a", window[0]), evening("b", window[6]), fresh = true, token = "t1") }
+        assertThat(plan("run-1", madridEntry, settings = captured)).isEqualTo(window)
+        assertThat(source.windowStarts.last()).isEqualTo(window[0].atStartOfDay(newYork).toInstant())
+        runtime.commit(profile.id, "run-1")
+
+        // 20:00 in New York is already the next day in Madrid.
+        source.next = { steps(evening("c", window[2]), token = "t2") }
+        assertThat(plan("run-2", madridEntry, settings = captured)).containsExactly(window[2], window[6]).inOrder()
+        runtime.commit(profile.id, "run-2")
+
+        // The missing-file check looks for the same days.
+        checkFiles = true
+        existingFiles += listOf(window[0], window[6]).map { settings.aggregateRelativePath(it, ExportFormat.MARKDOWN) }
+        source.next = { steps(token = "t3") }
+        assertThat(plan("run-3", madridEntry, settings = captured)).containsExactly(window[2], window[6]).inOrder()
+
+        // Editing the automation in another time zone moves the days, so the index is read again.
+        val moved = settings.copy(executionSleepCaptureContext = AndroidCaptureContext(zone, SleepDayAttribution.NIGHT_BEGINS))
+        assertThat(plan("run-4", madridEntry, settings = moved)).isEqualTo(window)
     }
 
     @Test

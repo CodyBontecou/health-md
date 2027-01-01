@@ -1,0 +1,98 @@
+version: 3
+requires:
+  platform: android
+# android-automation-changed-days-real-run (issue #1110): "Only update days that changed" with real
+# Health Connect records, a 7-day look-back to a folder and the real scheduled worker. The first run
+# writes all seven day files and Last run says so. After a record is added five days ago and one is
+# deleted three days ago, the next run writes only those two days and yesterday, leaves the other
+# four files untouched, and Last run shows the matching counts.
+#
+# Self-contained: the app launches itself. Test mode answers in place of Health Connect, so the
+# e2e-build-only link healthmd-qa://changed-days (ChangedDaysQaActivity) ends it, seeds synthetic step
+# records, delivers the schedule's alarm and compares the day files before and after each run. The
+# folder is the app's own "QA Notes", so there is no system picker. The test answers the Health Connect
+# permission screens itself. See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# an English emulator with Health Connect built in (Android 14 or later). Takes up to two minutes: each run
+# needs its own minute of the clock. Don't run it across midnight, which moves the days.
+# Side effects: writes this app's own step records to Health Connect and day files to QA Notes. Cleanup
+# deletes the records and clears the e2e app's data, which also drops its permissions.
+steps:
+  - echo: Launch the QA app and allow reading and writing steps, also in the background
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { role: View, text: { equals: Automations } }, timeout: 15000 }
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=permissions' }
+  - await: { visible: { text: { matches: '^(Get started|Allow all|permissions granted: true)$' } }, timeout: 15000 }
+  # Health Connect introduces itself once per device.
+  - when: { visible: { id: get_started_button } }
+    steps:
+      - tap: { id: get_started_button }
+      - await: { visible: { text: { equals: Allow all } }, timeout: 8000 }
+  - when: { visible: { text: { equals: Allow all } } }
+    steps:
+      - await: { idle: true }
+      - tap: { text: { equals: Allow all } }
+      - tap: { id: 'com.android.healthconnect.controller:id/allow' }
+      - await: { visible: { text: access data in the background }, timeout: 8000 }
+      - await: { idle: true }
+      - tap: { id: 'com.android.healthconnect.controller:id/allow' }
+  - await: { visible: { text: 'permissions granted: true' }, timeout: 10000 }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+  - echo: Seed two step records on each of the last seven days and a daily schedule over them
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=seed' }
+  - await: { visible: { text: 'seeded: 7 days' }, timeout: 15000 }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+  - echo: First scheduled run. Expect all seven day files written
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=run' }
+  - await: { visible: { text: { equals: 'run succeeded: true' } }, timeout: 90000 }
+  - assert: { visible: { text: { equals: 'written days ago: 7, 6, 5, 4, 3, 2, 1' } } }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+  - echo: Open the automation's Schedule page. Expect Last run to say every day was exported
+  - await: { visible: { role: View, text: { equals: Automations } }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { role: View, text: { equals: Automations } }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Edit sentence }, timeout: 8000 }
+  - scroll-to: { target: { text: { equals: Schedule } } }
+  - tap: { text: { equals: Schedule } }
+  - await: { visible: { text: Run on a schedule }, timeout: 8000 }
+  - scroll-to: { target: { text: Re-export everything } }
+  - assert: { visible: { text: Only update days that changed, checked: true } }
+  - await: { visible: { text: 'Exported all 7 days (first run)' }, timeout: 8000 }
+
+  - echo: Add a record five days ago and delete one from three days ago
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=change' }
+  - await: { visible: { text: 'changed: added 5 days ago, deleted 3 days ago' }, timeout: 15000 }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+  - echo: Next scheduled run. Expect only those two days and yesterday written, the other files untouched
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=run' }
+  - await: { visible: { text: { equals: 'run succeeded: true' } }, timeout: 120000 }
+  - assert: { visible: { text: { equals: 'written days ago: 5, 3, 1' } } }
+  # Yesterday is written again every time, here with the same content.
+  - assert: { visible: { text: { equals: 'new content days ago: 5, 3' } } }
+  - assert: { visible: { text: { equals: 'untouched days ago: 7, 6, 4, 2' } } }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+  - echo: Expect Last run on the Schedule page to show the matching counts
+  - await: { visible: { text: { matches: '2 changed · Updated 3 days \(.+\) · 4 unchanged' } }, timeout: 8000 }
+
+shutdown:
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=cleanup' }
+  - await: { visible: { text: 'cleanup: done' }, timeout: 15000 }
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

@@ -76,6 +76,9 @@ class IncrementalScheduledExportRuntime internal constructor(
             entry.catchUpFromEpochDay != null || window.isEmpty()
         ) return window
 
+        // The export files records under the days of its capture time zone, which can differ from the
+        // schedule's: the profile's snapshot keeps the zone of its last edit.
+        val zone = settings.executionSleepCaptureContext?.zoneId ?: entry.zone
         val profileId = storedProfile.id
         // Another source reports no changes. Saved tokens would miss what it wrote meanwhile.
         val healthConnectOnly = usesHealthConnectOnly()
@@ -89,7 +92,7 @@ class IncrementalScheduledExportRuntime internal constructor(
         }
         val attribution = AndroidExportSettingsSnapshotCodec.decodeOrNull(occurrenceProfile.settingsSnapshotJson)
             ?.sleepCaptureContext?.sleepDayAttribution?.wireValue
-        val fingerprint = IncrementalExportFingerprint.of(storedProfile, folderUri, entry, entry.zone, attribution)
+        val fingerprint = IncrementalExportFingerprint.of(storedProfile, folderUri, entry, zone, attribution)
 
         // An attempt Android stopped runs again under the same operation, and its journal holds
         // exactly the days planned first.
@@ -106,7 +109,7 @@ class IncrementalScheduledExportRuntime internal constructor(
                     selection = settings.effectiveDataTypeSelection(),
                     // Changed settings can move or add days, so the index is read again too.
                     tokens = previous?.takeIf { it.fingerprint == fingerprint }?.tokens.orEmpty(),
-                    windowStart = window.min().atStartOfDay(entry.zone).toInstant(),
+                    windowStart = window.min().atStartOfDay(zone).toInstant(),
                 )
             }.onFailure {
                 // The class only: a provider's message can echo the token.
@@ -118,7 +121,7 @@ class IncrementalScheduledExportRuntime internal constructor(
         val plan = IncrementalExportPlanner.plan(
             IncrementalExportPlanner.Input(
                 windowDates = window,
-                zone = entry.zone,
+                zone = zone,
                 today = today,
                 previous = previous,
                 fingerprint = fingerprint,
