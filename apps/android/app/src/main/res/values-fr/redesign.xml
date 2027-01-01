@@ -379,6 +379,12 @@
     <string name="formats_group_by_category_sub">Organise les données de santé sous des titres de catégorie</string>
     <string name="formats_daily_notes_only">Notes quotidiennes uniquement</string>
     <string name="formats_daily_notes_only_sub">Ignore les fichiers agrégés, synthèses, entrées et fichiers annexes ; les réglages sont conservés</string>
+    <string name="formats_summaries">Synthèses</string>
+    <string name="formats_range_summaries">Synthèses de période</string>
+    <string name="formats_range_summaries_sub">Écrit aussi une synthèse pour chaque période demandée</string>
+    <string name="formats_range_summaries_folder_only">Les synthèses de période sont écrites uniquement dans un dossier d’exportation</string>
+    <string name="formats_range_summary_only">Synthèse de période uniquement</string>
+    <string name="formats_range_summary_only_sub">Ne crée pas de fichiers d’exportation quotidiens et écrit uniquement la synthèse de période</string>
     <string name="formats_packaging">Empaquetage</string>
     <string name="formats_zip">Compresser les fichiers d’exportation en ZIP</string>
     <string name="formats_zip_sub">Une archive au lieu de fichiers séparés</string>
@@ -502,6 +508,9 @@
     <string name="export_now_daily_notes_updated">notes quotidiennes mises à jour</string>
     <string name="export_now_large_title">Exportation volumineuse.</string>
     <string name="export_now_large_body">Cela peut prendre plusieurs minutes ; gardez Health.md ouvert jusqu’à la fin.</string>
+    <string name="export_now_range_summary_only_sub">Un fichier récapitulatif ; ignore les fichiers quotidiens, notes et entrées</string>
+    <string name="export_now_range_summary">1 synthèse de période pour %1$s</string>
+    <string name="export_now_cta_summary">Écrire le résumé</string>
     <string name="export_now_cta_yesterday">Exporter hier</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">Exporter %1$d jour</item>

@@ -417,4 +417,17 @@ class ExportProfileOverlapDetectorTest {
         assertEquals(listOf("Other zip"), ExportProfileOverlapDetector.overlappingProfileNames("a", identities))
         assertEquals(emptyList<String>(), ExportProfileOverlapDetector.overlappingProfileNames("c", identities))
     }
+
+    @Test
+    fun summaryOnlyAutomationsOverlapOnTheirSummaryAndNotOnDailyFiles() {
+        val root = "content://vault"
+        val both = settings().copy(generateRangeSummary = true)
+        val identities = listOf(
+            identity("a", "Summary", root = root, settings = both.copy(summaryOnlyExport = true)),
+            identity("b", "Daily and summary", root = root, settings = both),
+            identity("c", "Daily", root = root, settings = settings()),
+        )
+        assertEquals(listOf("Daily and summary"), ExportProfileOverlapDetector.overlappingProfileNames("a", identities))
+        assertEquals(listOf("Daily and summary"), ExportProfileOverlapDetector.overlappingProfileNames("c", identities))
+    }
 }
