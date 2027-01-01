@@ -33,6 +33,7 @@ A cancelled run writes no summary. When some days fail, the summary covers the d
 
 - **HRV:** Android records RMSSD and the summary's key means SDNN.
 - **Workout minimum and maximum heart rate and maximum power, in v9 only:** its rules add daily values up. v11 has them.
+- **Core sleep hours, in v11 only:** that version keeps Health Connect's Light sleep apart from Apple's Core. v9 counts Light as Core, as the daily files do.
 - Metrics only one platform writes, and Android's extra native fields.
 
 If nothing you selected belongs in a summary, no file is written, and a summary-only run reports that.

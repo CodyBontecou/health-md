@@ -1674,7 +1674,7 @@
       "id": "export.range-summary-file",
       "name": "Range summary file",
       "classification": "shared",
-      "summary": "Write one independently versioned healthmd.rollup_summary file per selected format for immutable requested owner-date bounds, with explicit coverage and canonical units, beside the daily files or instead of them (Range summary only). Both platforms render it with the shared Rust core, so the same daily values give the same bytes: v9 for night_begins, v11 for morning_ends. Daily export output never changes. Off by default. Android includes the keys both platforms define and leaves out HRV (RMSSD is not SDNN) and, in v9, workout minimums and maximums, which those rules add up. On Android the file goes to export folders only.",
+      "summary": "Write one independently versioned healthmd.rollup_summary file per selected format for immutable requested owner-date bounds, with explicit coverage and canonical units, beside the daily files or instead of them (Range summary only). Both platforms render it with the shared Rust core, so the same daily values give the same bytes: v9 for night_begins, v11 for morning_ends. Daily export output never changes. Off by default. Android includes the keys both platforms define and leaves out HRV (RMSSD is not SDNN) and, in v9, workout minimums and maximums, which those rules add up, and, in v11, core sleep hours (Health Connect Light is not Core). On Android the file goes to export folders only.",
       "profiles": [],
       "platforms": {
         "apple": {
