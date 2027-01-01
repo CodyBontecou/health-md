@@ -296,6 +296,12 @@
     <string name="formats_group_by_category_sub">Organizza i dati sanitari sotto intestazioni di categoria</string>
     <string name="formats_daily_notes_only">Solo note giornaliere</string>
     <string name="formats_daily_notes_only_sub">Salta file aggregati, riepiloghi, voci e file collaterali; le impostazioni vengono mantenute</string>
+    <string name="formats_summaries">Riepiloghi</string>
+    <string name="formats_range_summaries">Riepiloghi dell’intervallo</string>
+    <string name="formats_range_summaries_sub">Scrive anche un riepilogo per ogni intervallo richiesto</string>
+    <string name="formats_range_summaries_folder_only">I riepiloghi dell’intervallo vengono scritti solo in una cartella di esportazione</string>
+    <string name="formats_range_summary_only">Solo riepilogo dell’intervallo</string>
+    <string name="formats_range_summary_only_sub">Salta i file di esportazione giornalieri e scrive solo il riepilogo dell’intervallo</string>
     <string name="formats_packaging">Pacchetto</string>
     <string name="formats_zip">Comprimi i file di esportazione in ZIP</string>
     <string name="formats_zip_sub">Un unico archivio invece di file separati</string>
@@ -389,6 +395,9 @@
     <string name="export_now_daily_notes_updated">note giornaliere aggiornate</string>
     <string name="export_now_large_title">Esportazione voluminosa.</string>
     <string name="export_now_large_body">Potrebbero volerci diversi minuti: tieni aperta Health.md finché non termina.</string>
+    <string name="export_now_range_summary_only_sub">Un file riepilogativo; salta file giornalieri, note e voci</string>
+    <string name="export_now_range_summary">1 riepilogo del periodo per %1$s</string>
+    <string name="export_now_cta_summary">Scrivi riepilogo</string>
     <string name="export_now_cta_yesterday">Esporta ieri</string>
     <string name="export_now_destination">Destinazione</string>
     <string name="export_now_destination_gateway">Gateway</string>

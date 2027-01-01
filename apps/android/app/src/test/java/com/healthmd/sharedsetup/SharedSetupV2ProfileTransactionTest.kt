@@ -92,12 +92,12 @@ class SharedSetupV2ProfileTransactionTest {
     }
 
     @Test
-    fun `Apple daily notes only, zip and data dictionary flags are imported into the stored Android settings`() = runTest {
+    fun `Apple daily notes only, zip, range summary and data dictionary flags are imported into the stored Android settings`() = runTest {
         val apple = SharedSetupV2AppleExtension(
             extensionVersion = SHARED_SETUP_V2_VERSION,
             export = SharedSetupV2AppleExport(
                 organizeFormatsIntoFolders = false, archiveFiles = true, includeDataDictionary = true,
-                summaryOnly = false, healthkitSourceArchive = "canonical_v1", generateRangeSummary = false,
+                summaryOnly = true, healthkitSourceArchive = "canonical_v1", generateRangeSummary = true,
             ),
             dailyNotes = SharedSetupV2AppleDailyNotes(only = true),
             schedule = null,
@@ -119,6 +119,8 @@ class SharedSetupV2ProfileTransactionTest {
         assertThat(restored.map { it.dailyNoteInjection.dailyNotesOnly }).containsExactly(true, false).inOrder()
         assertThat(restored.map { it.includeDataDictionary }).containsExactly(true, false).inOrder()
         assertThat(restored.map { it.archiveExportFiles }).containsExactly(true, false).inOrder()
+        assertThat(restored.map { it.generateRangeSummary }).containsExactly(true, false).inOrder()
+        assertThat(restored.map { it.summaryOnlyExport }).containsExactly(true, false).inOrder()
     }
 
     @Test

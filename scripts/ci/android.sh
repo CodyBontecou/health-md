@@ -79,6 +79,7 @@ common=(-Phealthmd.ciAbi="$abi" -PhealthmdInstrumentedTestBuildType=e2e --max-wo
     --tests com.healthmd.domain.exportengine.ExportRepositoryEngineSeamTest \
     --tests com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotTest \
     --tests com.healthmd.data.settings.ConfigurationProtectionRepositoryTest \
+    --tests com.healthmd.domain.model.ExportHoursTest \
     :direct-protocol:test :healthmd-core:testDebugUnitTest
 wait "$listener_pid"
 trap - EXIT
@@ -111,6 +112,7 @@ python3 scripts/ci/verify_junit.py \
     --require com.healthmd.data.health.HealthConnectWorkoutSeriesMemoryTest#workoutOnlyExpandsSeriesRecordsOverlappingItsWindow \
     --require com.healthmd.widget.glance.ReceiverWorkTest#workRunsWithoutCrashingWhenGlanceAlreadyClaimedThePendingResult \
     --require com.healthmd.widget.glance.ReceiverWorkTest#workFinishesTheBroadcastWhenItOwnsThePendingResult \
+    --require com.healthmd.domain.model.ExportHoursTest#sharedFixtureWindows \
     --require com.healthmd.direct.protocol.LiveCliInteropTest#pairsAndNegotiatesWithRustListener \
     --require com.healthmd.core.HealthMdCoreInstrumentationTest#packagedNativeCorePassesBuildInfoSelfTestAndStableMalformedInputError \
     --require com.healthmd.core.HealthMdCoreInstrumentationTest#packagedProtocolFoundationMatchesPureV1V2CryptoAndTransferFixtures

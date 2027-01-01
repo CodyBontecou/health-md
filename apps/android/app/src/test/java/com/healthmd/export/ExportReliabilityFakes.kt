@@ -2,6 +2,7 @@ package com.healthmd.export
 
 import android.app.Activity
 import com.healthmd.domain.billing.FreemiumPolicy
+import com.healthmd.domain.exportengine.RangeSummaryFile
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.ExportHistoryEntry
 import com.healthmd.domain.model.ExportSettings
@@ -107,9 +108,18 @@ class FakeExportRepository : ExportRepository {
             override suspend fun addDay(data: HealthData, settings: ExportSettings) = exportHealthData(data, settings)
             override suspend fun addDataDictionary(settings: ExportSettings) = true
             override suspend fun addFile(relativePath: String, source: java.io.File) = true
+            override suspend fun addRangeSummary(file: RangeSummaryFile) = writeRangeSummary(file)
             override suspend fun publish() = publishedArchives.add(dates)
             override suspend fun discard() = Unit
         }
+    }
+
+    val rangeSummaries = mutableListOf<RangeSummaryFile>()
+    var rangeSummaryResult = true
+
+    override suspend fun writeRangeSummary(file: RangeSummaryFile): Boolean {
+        if (rangeSummaryResult) rangeSummaries += file
+        return rangeSummaryResult
     }
 
     override suspend fun hasResumableDurableScheduledFolderOperation(

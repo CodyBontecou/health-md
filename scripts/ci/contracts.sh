@@ -32,6 +32,7 @@ python3 apps/apple/scripts/validate-app-store-metadata.py --skip-screenshots
 # All manifests, fixtures and producer/consumer mirrors; source-only checkout omits media links.
 python3 packages/contracts/validate.py --product-parity-only
 python3 -m unittest discover -s packages/contracts -p 'test_validate_manifest.py'
+python3 -m unittest discover -s packages/contracts -p 'test_export_hours_fixtures.py'
 python3 packages/healthmd-core-rust/scripts/import-native-registry.py --check
 python3 packages/healthmd-core-rust/scripts/generate-registry-adapters.py --check
 

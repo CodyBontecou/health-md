@@ -1,0 +1,82 @@
+version: 3
+requires:
+  platform: android
+# android-range-summary (issue #1112, Android parity with iPhone "Range summaries"): both switches in
+# the Summaries group of an automation's Formats page are off by default, and "Range summary only"
+# shows once the first is on. In Export now, turning it on describes, previews and writes one summary.
+#
+# Self-contained: the app launches itself in UI test mode (synthetic Health Connect data, writable
+# folder "QA Notes" inside the app's own files). See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
+# Side effects: writes yesterday's synthetic range summary into the e2e app's own QA Notes folder and
+# one History entry. The Default automation's switches are turned off again at the end.
+steps:
+  - echo: Open the Default automation's Formats page. Expect range summaries off
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Range summaries } }
+  - assert: { visible: { text: Range summaries, checked: false } }
+  - assert: { hidden: { text: Range summary only } }
+
+  - echo: Turn range summaries on. Expect the dependent switch, still off
+  - tap: { text: Range summaries }
+  - await: { visible: { text: Range summary only }, timeout: 5000 }
+  - assert: { visible: { text: Range summary only, checked: false } }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: In Export now choose the summary alone. Expect one summary in the plan, preview and result
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Range summary only } }
+  - tap: { text: Range summary only }
+  - await: { visible: { text: Write summary }, timeout: 5000 }
+  - assert: { visible: { text: { matches: '1 range summary for' } } }
+  - tap: { text: Preview }
+  - await: { visible: { text: { matches: '\d{4}-\d{2}-\d{2}_to_\d{4}-\d{2}-\d{2}\.md' } }, timeout: 30000 }
+  - assert: { visible: { text: { matches: 'health/Rollups/Range/' } } }
+  - assert: { visible: { text: { matches: '1 day • 1 artifact' } } }
+  - tap: { text: Done }
+  - await: { visible: { text: Write summary }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Write summary }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+
+  - echo: Restore the Default automation (both off)
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 5000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Range summary only } }
+  - tap: { text: Range summary only }
+  - await: { visible: { text: Range summary only, checked: false }, timeout: 5000 }
+  - tap: { text: Range summaries }
+  - await: { hidden: { text: Range summary only }, timeout: 5000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }

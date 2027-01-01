@@ -125,6 +125,7 @@ final class ProductCapabilityManifestTests: XCTestCase {
         "export.selected-time-series-detail",
         "export.filename-prefix",
         "export.data-dictionary",
+        "export.range-summary-file",
         "export.zip-archive",
         "export.per-group-detail-selection",
         "export.compatibility-detail-expansion",

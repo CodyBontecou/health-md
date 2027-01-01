@@ -68,6 +68,13 @@ object ExportProfileOverlapDetector {
                     val otherPaths = outputPaths(other.settings)
                     return@mapNotNull if (subjectPaths.any { it in otherPaths }) other.name else null
                 }
+                // A summary-only run writes just the range summary, so it can only meet another one.
+                if ((subject.settings.outputPlan.summaryOnly || other.settings.outputPlan.summaryOnly) &&
+                    !subject.settings.outputPlan.archive && !other.settings.outputPlan.archive) {
+                    return@mapNotNull other.name.takeIf {
+                        rangeSummaryPaths(subject.settings).any { it in rangeSummaryPaths(other.settings) }
+                    }
+                }
                 // A zip run writes one file: it can only meet another zip run's.
                 val subjectZips = subject.settings.outputPlan.archive
                 if (subjectZips || other.settings.outputPlan.archive) {
@@ -175,6 +182,14 @@ object ExportProfileOverlapDetector {
 
     private fun archivePaths(settings: ExportSettings): Set<String> =
         SAMPLE_DATES.map { settings.exportArchiveRelativePath(listOf(it)) }.toSet()
+
+    private fun rangeSummaryPaths(settings: ExportSettings): Set<String> {
+        val plan = settings.outputPlan
+        if (!plan.rangeSummary) return emptySet()
+        return plan.aggregateFormats.mapTo(mutableSetOf()) {
+            settings.rangeSummaryRelativePath(SAMPLE_DATES.first(), SAMPLE_DATES.last(), it)
+        }
+    }
 
     /** Every relative path a run writes, honoring Daily notes only (daily note only, no aggregates) and zip files. */
     private fun outputPaths(settings: ExportSettings): Set<String> {

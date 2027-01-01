@@ -379,6 +379,12 @@
     <string name="formats_group_by_category_sub">Organizes health data under category headings</string>
     <string name="formats_daily_notes_only">Daily notes only</string>
     <string name="formats_daily_notes_only_sub">Skip aggregate files, roll-ups, entries and sidecars — settings are kept</string>
+    <string name="formats_summaries">Summaries</string>
+    <string name="formats_range_summaries">Range summaries</string>
+    <string name="formats_range_summaries_sub">Also write a roll-up for each requested range</string>
+    <string name="formats_range_summaries_folder_only">Range summaries are only written to an export folder</string>
+    <string name="formats_range_summary_only">Range summary only</string>
+    <string name="formats_range_summary_only_sub">Skips daily export files and writes only the range summary</string>
     <string name="formats_packaging">Packaging</string>
     <string name="formats_zip">Zip export files</string>
     <string name="formats_zip_sub">One archive instead of loose files</string>
@@ -497,6 +503,9 @@
     <string name="export_now_daily_notes_updated">daily notes updated</string>
     <string name="export_now_large_title">Large export.</string>
     <string name="export_now_large_body">This can take several minutes; keep Health.md open until it finishes.</string>
+    <string name="export_now_range_summary_only_sub">One roll-up file; skips daily files, notes and entries</string>
+    <string name="export_now_range_summary">1 range summary for %1$s</string>
+    <string name="export_now_cta_summary">Write summary</string>
     <string name="export_now_cta_yesterday">Export yesterday</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">Export %1$d day</item>
