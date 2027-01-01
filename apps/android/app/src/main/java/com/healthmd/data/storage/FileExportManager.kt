@@ -8,8 +8,10 @@ import androidx.annotation.WorkerThread
 import com.healthmd.data.export.MarkdownMerger
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import kotlinx.coroutines.CancellationException
 
 class FileExportManager(private val context: Context) {
 
@@ -399,6 +401,88 @@ class FileExportManager(private val context: Context) {
         } catch (_: Exception) {
             null
         }
+    }
+
+    /** Private folder for zip files that are still being built. */
+    fun archiveWorkDirectory(): File = File(context.cacheDir, "export-archives")
+
+    /**
+     * Copies a finished [source] into the export folder, replacing an earlier file of that name. The
+     * copy goes to a hidden name first, so until it is complete the folder keeps what it had;
+     * [ensureActive] may throw during the copy to cancel it.
+     */
+    @WorkerThread
+    fun publishFile(
+        folderUriString: String,
+        relativePath: String,
+        mimeType: String,
+        source: File,
+        ensureActive: () -> Unit,
+    ): Boolean {
+        val normalized = normalizePath(relativePath)
+        val name = normalized.substringAfterLast('/')
+        val stagingName = ".${name.substringBeforeLast('.')}.pending.${name.substringAfterLast('.')}"
+        val previousName = ".${name.substringBeforeLast('.')}.previous.${name.substringAfterLast('.')}"
+        var staging: Uri? = null
+        try {
+            val treeUri = Uri.parse(folderUriString)
+            val folder = ensureSubfolders(treeUri, normalized.substringBeforeLast('/', missingDelimiterValue = ""))
+            fun find(fileName: String): Uri? = findExistingFile(treeUri, folder, fileName)
+            fun create(fileName: String): Uri? =
+                DocumentsContract.createDocument(context.contentResolver, folder, mimeType, fileName)
+
+            staging = find(stagingName) ?: create(stagingName) ?: return false
+            if (!copyFile(source, staging, ensureActive)) return false
+            ensureActive()
+
+            // From here on the run counts as finished. Move the old file aside before the new one takes its name.
+            val previous = find(name)
+            if (previous != null) find(previousName)?.let(::deleteDocument)
+            val aside = previous?.let { renameDocument(it, previousName) }
+            if (previous == null || aside != null) {
+                val renamed = renameDocument(staging, name)
+                if (renamed != null) {
+                    staging = renamed
+                    if (find(name) != null) {
+                        staging = null
+                        find(previousName)?.let(::deleteDocument)
+                        return true
+                    }
+                }
+                aside?.let { renameDocument(it, name) }
+            }
+            // Some providers can't rename: write the finished file under its own name instead.
+            val existing = find(name)
+            val target = existing ?: create(name) ?: return false
+            val copied = try { copyFile(source, target) {} } catch (_: Exception) { false }
+            if (!copied && existing == null) deleteDocument(target)
+            return copied
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return false
+        } finally {
+            staging?.let(::deleteDocument)
+        }
+    }
+
+    private fun copyFile(source: File, target: Uri, ensureActive: () -> Unit): Boolean = source.inputStream().use { input ->
+        writeContent(target) { output ->
+            val buffer = ByteArray(WRITE_BUFFER_BYTES)
+            while (true) {
+                ensureActive()
+                val count = input.read(buffer)
+                if (count < 0) break
+                output.write(buffer, 0, count)
+            }
+        }
+    }
+
+    private fun renameDocument(uri: Uri, name: String): Uri? =
+        runCatching { DocumentsContract.renameDocument(context.contentResolver, uri, name) }.getOrNull()
+
+    private fun deleteDocument(uri: Uri) {
+        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
     }
 
     private fun mimeTypeForExtension(extension: String): String = when (extension.lowercase()) {

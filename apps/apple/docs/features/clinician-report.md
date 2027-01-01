@@ -9,7 +9,7 @@
 
 ## What it does
 
-Clinician Report turns a date range of your health data into a single tagged PDF you can hand to a clinician — previewed in-app, rendered on-device, and shared only when you explicitly choose to. It summarizes 11 commonly discussed metrics (blood pressure, heart rates, weight, glucose, oxygen saturation, respiratory rate, body temperature, sleep, steps, and workouts) with honest coverage and missingness disclosure, so "no data" never claims an event did not occur.
+Clinician Report turns a date range of your health data into a single tagged PDF you can hand to a clinician — previewed in-app, rendered on-device, and shared only when you explicitly choose to. It summarizes 11 commonly discussed metrics (blood pressure, heart rates, weight, glucose, oxygen saturation, respiratory rate, body temperature, sleep, steps, and workouts), and lab results if you turn them on, with honest coverage and missingness disclosure, so "no data" never claims an event did not occur.
 
 ## Who it is for
 
@@ -27,6 +27,7 @@ Clinician Report turns a date range of your health data into a single tagged PDF
 ## Prerequisites
 
 - HealthKit read permission for the selected report metrics.
+- For lab results: an account at a supported hospital or lab connected in the Health app, and Apple's separate Health Records permission. Health.md asks for it when you create a report that includes them.
 - No vault/folder or export format is required — the report is self-contained.
 - iPhone only on Apple (the UIKit sheet is excluded from the macOS target). Android: Settings → Clinician Report.
 
@@ -43,6 +44,8 @@ A multi-page tagged PDF: title/date range, per-metric sections with summary fact
 
 ## Tips
 
+- Lab results are off until you turn them on. The report lists each one as the lab wrote it: date, test, result with unit, reference range and the lab's own flag. It adds no averages and no interpretation, and the list is there in Summary only too.
+- A lab result that is only free text says "Not shown. See the lab’s report.", because free text can name people.
 - Blood pressure rows come only from true paired systolic/diastolic records — single unpaired values are omitted rather than guessed.
 - The optional display name is ephemeral: it is used in the document only and never persisted or written to the filename.
 - Coverage percentages use the inclusive count of calendar days in your range, computed in your device timezone (DST-safe).
@@ -51,6 +54,7 @@ A multi-page tagged PDF: title/date range, per-metric sections with summary fact
 
 | Problem | Likely cause | Fix |
 |---|---|---|
+| No lab results | No hospital or lab connected in the Health app, Health Records permission not given, or nothing collected in the range | Connect the provider in the Health app, allow Lab Results for Health.md there, then pick a longer range |
 | "No data available" for a metric | Permission not granted, or no samples in range | Check HealthKit permissions; widen the range |
 | Configuration controls disabled | A preview/render is in progress; config is frozen while busy | Wait, or close to cancel — closing cancels without confirmation |
 | Blood pressure count lower than expected | Only trustworthy paired correlations are reported | Expected behavior; unpaired values are excluded |

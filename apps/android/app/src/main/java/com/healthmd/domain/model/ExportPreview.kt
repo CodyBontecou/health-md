@@ -12,6 +12,8 @@ data class ExportPreview(
     val isRangeArtifact: Boolean = false,
     /** Accepted sleep scope, retained with the bytes rather than rebuilt from live UI settings. */
     val sleepWindow: ExportPreviewSleepWindow? = null,
+    /** The zip file the previewed files go into; their paths then start with it. */
+    val archiveRelativePath: String? = null,
 ) {
     val totalFileCount: Int get() = days.sumOf { it.files.size + it.sideEffects.count { effect -> effect.wouldWrite } }
     val totalByteCount: Int get() = days.sumOf { day ->

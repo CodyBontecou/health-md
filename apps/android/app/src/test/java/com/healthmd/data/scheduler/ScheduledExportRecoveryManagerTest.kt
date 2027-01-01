@@ -321,6 +321,45 @@ class ScheduledExportRecoveryManagerTest {
     }
 
     @Test
+    fun recoverPendingDates_keepsEveryDateOfAnIncompleteZip() = runTest {
+        val dates = listOf(LocalDate.now().minusDays(2), LocalDate.now().minusDays(1))
+        val exportRepository = FakeExportRepository().apply { resultsByDate[dates.last()] = false }
+        val settingsRepository = FakeSettingsRepository(
+            initialSettings = ExportSettings(
+                archiveExportFiles = true,
+                pendingScheduledExportRequests = dates.map {
+                    PendingScheduledExportRequest(date = it, firstFailedAtMillis = 100L, attemptCount = 1)
+                },
+            ),
+            initialFolderUri = "content://exports",
+            initialPurchased = true,
+        )
+        val historyRepository = FakeExportHistoryRepository()
+        val manager = manager(
+            healthRepository = FakeHealthRepository().apply {
+                dates.forEach { putData(HealthData(date = it, activity = ActivityData(steps = 10))) }
+            },
+            exportRepository = exportRepository,
+            settingsRepository = settingsRepository,
+            historyRepository = historyRepository,
+        )
+
+        // The zip was written without the failed day; retrying that day alone would replace it with less.
+        assertThat(manager.recoverPendingDates().exportResult?.successCount).isEqualTo(1)
+        assertThat(ScheduledExportPendingRequests.pendingDates(settingsRepository.getExportSettings()))
+            .containsExactlyElementsIn(dates)
+        val entry = historyRepository.entries.single()
+        assertThat(entry.fileCount).isEqualTo(1)
+        assertThat(entry.targetLabel).endsWith("Health.md Export ${dates.first()}_to_${dates.last()}.zip")
+        assertThat(entry.failedDateDetails.map { it.date }).containsExactly(dates.last())
+
+        exportRepository.resultsByDate.clear()
+        assertThat(manager.recoverPendingDates().exportResult?.isFullSuccess).isTrue()
+        assertThat(exportRepository.publishedArchives).containsExactly(dates, dates)
+        assertThat(ScheduledExportPendingRequests.pendingDates(settingsRepository.getExportSettings())).isEmpty()
+    }
+
+    @Test
     fun recoveryUsesAcceptedSnapshotAfterOutputSettingsWereEdited() = runTest {
         val pendingDate = LocalDate.now().minusDays(1)
         val acceptedSettings = ExportSettings(

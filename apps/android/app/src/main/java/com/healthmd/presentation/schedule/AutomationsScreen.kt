@@ -262,6 +262,8 @@ internal fun AutomationCard(
     managedBy: String? = null,
 ) {
     val colors = LocalGeistColors.current
+    // The clinic pays for its own automation, so it runs without the patient's subscription.
+    val canRun = hasScheduleAccess || managedBy != null
     val name = profile.name
     val shape = RoundedCornerShape(GeistRadii.large)
     val detailsLabel = stringResource(R.string.automation_detail_details_named, name)
@@ -272,7 +274,7 @@ internal fun AutomationCard(
             else R.string.automation_destination_selected_folder,
         )
     val metrics = settings.metricSelection.enabledCount
-    val summary = if (!hasScheduleAccess) {
+    val summary = if (!canRun) {
         AnnotatedString(pluralStringResource(R.plurals.automations_writes_metrics, metrics, metrics, destination))
     } else {
         automationSummary(
@@ -284,7 +286,7 @@ internal fun AutomationCard(
         )
     }
     // "Next · …" only appears when the schedule can actually run.
-    val status = if (hasScheduleAccess) nextRunLabel(entry) else stringResource(R.string.automations_manual)
+    val status = if (canRun) nextRunLabel(entry) else stringResource(R.string.automations_manual)
     // Locked: one text-only node per card (name, summary, status) with no actions, so TalkBack
     // reads each automation while the region's single lock notice intercepts edits.
     val locked = LocalConfigurationProtection.current.enabled
@@ -319,7 +321,7 @@ internal fun AutomationCard(
                 color = colors.primary,
                 modifier = Modifier.weight(1f),
             )
-            if (!hasScheduleAccess) {
+            if (!canRun) {
                 // Without paid access the automation only runs on demand: never a live switch.
                 Text(
                     stringResource(R.string.automations_manual),
@@ -363,7 +365,7 @@ internal fun AutomationCard(
                 modifier = Modifier.align(Alignment.CenterVertically).padding(start = GeistSpacing.space2),
             )
         }
-        if (!hasScheduleAccess) {
+        if (!canRun) {
             ScheduleOffNotice(hour = entry?.hour ?: 8, minute = entry?.minute ?: 0, onTryFree = onTryFree)
         }
     }

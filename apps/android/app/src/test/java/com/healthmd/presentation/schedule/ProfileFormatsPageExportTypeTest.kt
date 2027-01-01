@@ -98,4 +98,48 @@ class ProfileFormatsPageExportTypeTest {
         assertEquals(ExportMode.RAW_SNAPSHOT, saved.settings.exportMode)
         assertEquals(RawExportFormat.NDJSON, saved.settings.rawSnapshot.format)
     }
+
+    @Test
+    fun packagingTogglesAreSavedAndUnavailableInDailyNotesOnly() {
+        var saved = ExportProfileEditorDraft(
+            name = "Default",
+            target = com.healthmd.domain.model.ExportTarget.DEVICE_FOLDER,
+            settings = ExportSettings(),
+        )
+        val stored = saved.settings
+        compose.setContent {
+            HealthMdTheme {
+                ProfileFormatsPage(
+                    key = "profile/formats",
+                    stored = stored,
+                    onSave = { change -> saved = change(saved) },
+                    onBack = {},
+                    sleepDayAttribution = SleepDayAttribution.NIGHT_BEGINS,
+                    onSleepDayAttributionChanged = {},
+                )
+            }
+        }
+        val toggle = compose.onNodeWithText(text(R.string.formats_data_dictionary))
+        compose.onNodeWithText("Adds _healthmd_data_dictionary.json", substring = true).performScrollTo().assertIsDisplayed()
+        toggle.performScrollTo().performClick()
+        val zip = compose.onNodeWithText(text(R.string.formats_zip))
+        assertEquals(false, saved.settings.archiveExportFiles)
+        zip.performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertEquals(true, saved.settings.includeDataDictionary)
+        assertEquals(true, saved.settings.archiveExportFiles)
+
+        // Daily notes only writes no other file: the choice is kept but can't be changed.
+        compose.onNodeWithText(text(R.string.formats_daily_notes_only)).performScrollTo().performClick()
+        toggle.performScrollTo().performClick()
+        zip.performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertEquals(true, saved.settings.dailyNoteInjection.dailyNotesOnly)
+        assertEquals(true, saved.settings.includeDataDictionary)
+        assertEquals(true, saved.settings.archiveExportFiles)
+    }
 }

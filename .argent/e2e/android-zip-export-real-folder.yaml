@@ -1,0 +1,169 @@
+version: 3
+requires:
+  platform: android
+# android-zip-export-real-folder (issue #1113): with Zip export files on and a folder chosen in the
+# system picker, so files go through Android's own external storage provider, exporting the same day
+# twice leaves exactly one "Health.md Export yyyy-MM-dd.zip" in the health subfolder: no " (1)" copy
+# and no hidden .pending or .previous file. The zip opens and holds the day's note and the data
+# dictionary. android-zip-export covers the switch itself on the app's synthetic folder.
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode (synthetic Health Connect data, unlocked, onboarded) and stays in it
+# until the process ends. The test makes and grants the folder itself. See
+# apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data, or
+# still holding its synthetic QA Notes folder; an English emulator (Android 13 or later) with
+# the system Files app (com.google.android.documentsui).
+# Side effects: creates "Documents/Zip QA" on shared storage. Cleanup deletes that folder, so never keep
+# anything in one with that name. Clears the data of the e2e app and of the Files app (its settings and
+# last location, not your files). A run stopped before it reaches Files can leave the folder; the next
+# run reuses and deletes it.
+steps:
+  - echo: Launch the QA app and open the Default automation (synthetic, unlocked, onboarded)
+  - launch: com.healthmd.android.e2e
+  # Files keeps its last location, open window and hidden files choice; start it fresh every run.
+  - tool: clear-app-data
+    args: { bundleId: com.google.android.documentsui }
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Turn Zip export files on
+  - tap: { text: Formats }
+  - await: { visible: { text: Daily notes only }, timeout: 8000 }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Zip export files } }
+  - await: { idle: true }
+  # On only when an earlier run stopped halfway.
+  - when: { visible: { text: Zip export files, checked: false } }
+    steps:
+      - tap: { text: Zip export files }
+  - await: { visible: { text: Zip export files, checked: true }, timeout: 5000 }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Choose Documents/Zip QA in the system picker
+  - tap: { text: Output }
+  - await: { visible: { text: Health subfolder }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^(Choose|Change) folder$' } }
+  - await: { visible: { id: option_menu_create_dir }, timeout: 15000 }
+  - await: { idle: true }
+  - await: { visible: { text: { matches: '^Files on ' } }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: 'android:id/title', text: { equals: Documents } }
+  - await: { visible: { text: Files in Documents }, timeout: 8000 }
+  - await: { idle: true }
+  - when: { visible: { id: 'android:id/title', text: { equals: Zip QA } } }
+    steps:
+      - tap: { id: 'android:id/title', text: { equals: Zip QA } }
+      - await: { visible: { text: Files in Zip QA }, timeout: 8000 }
+  - when: { visible: { text: Files in Documents } }
+    steps:
+      - tap: { id: option_menu_create_dir }
+      - await: { visible: { text: Folder name }, timeout: 8000 }
+      - await: { idle: true }
+      # A new emulator's keyboard introduces its stylus input over the first text field.
+      - when: { visible: { text: Try out your stylus } }
+        steps:
+          - tap: { id: 'android:id/closeButton' }
+          - await: { hidden: { text: Try out your stylus }, timeout: 5000 }
+      - type: { into: { id: 'android:id/text1' }, text: Zip QA, clear: true, submit: false }
+      - tap: { text: { equals: OK } }
+  - await: { visible: { text: Files in Zip QA }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^(?i:use this folder)$' } }
+  - await: { visible: { text: 'Allow Health.md to access files in Zip QA?' }, timeout: 10000 }
+  - tap: { text: { matches: '^(?i:allow)$' } }
+  - await: { visible: { text: Health subfolder }, timeout: 15000 }
+  - await: { visible: { text: { equals: Zip QA } }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Export yesterday into the chosen folder
+  - tap: { text: Run now }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - assert: { visible: { text: Zip QA/ } }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - assert: { visible: { text: 1 / 1 day } }
+
+  - echo: Export the same day again. Close returns to the Export now sheet
+  - tap: { text: { equals: Close } }
+  - await: { visible: { text: Export yesterday }, timeout: 8000 }
+  - await: { hidden: { text: See in archive }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Export yesterday }
+  - await: { visible: { text: See in archive }, timeout: 60000 }
+  - assert: { visible: { text: 1 / 1 day } }
+
+  - echo: In Files with hidden files shown, expect one zip and nothing else from the two exports
+  - tap: { text: Show in Files }
+  - await: { visible: { text: Files in Zip QA }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: 'android:id/title', text: { equals: health } }
+  - await: { visible: { text: Files in health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: More options }
+  - await: { visible: { text: hidden files }, timeout: 5000 }
+  - tap: { text: { equals: Show hidden files } }
+  - await: { hidden: { text: hidden files }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: More options }
+  # Proves the listing below includes hidden files.
+  - await: { visible: { text: { matches: '^Don.t show hidden files$' } }, timeout: 5000 }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { id: 'android:id/title', text: { matches: '^Health\.md Export \d{4}-\d{2}-\d{2}\.zip$' } }, timeout: 8000 }
+  - await: { idle: true }
+  # The folder holds this one file: no " (1)" copy, .pending, .previous or loose file.
+  - assert: { exists: { id: 'android:id/title', index: 0 } }
+  - assert: { hidden: { id: 'android:id/title', index: 1 } }
+  - assert: { hidden: { text: { matches: '\(\d+\)' } } }
+  - assert: { hidden: { text: { matches: '\.(pending|previous)\.' } } }
+
+  - echo: Open the zip. Expect the day's note and the data dictionary inside
+  - tap: { id: 'android:id/title', text: { matches: '^Health\.md Export \d{4}-\d{2}-\d{2}\.zip$' } }
+  - await: { visible: { text: { matches: '^Files in Health\.md Export \d{4}-\d{2}-\d{2}\.zip$' } }, timeout: 10000 }
+  - await: { visible: { id: 'android:id/title', text: { matches: '^\d{4}-\d{2}-\d{2}\.md$' } }, timeout: 8000 }
+  - assert: { visible: { id: 'android:id/title', text: { equals: _healthmd_data_dictionary.json } } }
+
+shutdown:
+  # Delete Documents/Zip QA from wherever the checks left Files.
+  - when: { visible: { text: { matches: '^Files in Health\.md Export ' } } }
+    steps:
+      - tool: button
+        args: { button: back }
+      - await: { visible: { text: Files in health }, timeout: 8000 }
+      - await: { idle: true }
+  - when: { visible: { text: { matches: '^Files in (health|Zip QA)$' } } }
+    steps:
+      - tap: { id: breadcrumb_text, text: { equals: Documents } }
+      - await: { visible: { text: Files in Documents }, timeout: 8000 }
+      - await: { idle: true }
+      - long-press: { id: 'android:id/title', text: { equals: Zip QA } }
+      - await: { visible: { text: 1 selected }, timeout: 5000 }
+      - tap: { id: action_menu_delete }
+      - await: { visible: { text: Delete folder }, timeout: 5000 }
+      - tap: { text: { equals: OK } }
+      - await: { hidden: { id: 'android:id/title', text: { equals: Zip QA } }, timeout: 10000 }
+      # Files hides the folder first and deletes it in the background; resetting Files would stop that.
+      - wait: 4000
+  - tool: clear-app-data
+    args: { bundleId: com.google.android.documentsui }
+  # The chosen folder also becomes the app's own, and an e2e app with a real folder no longer opens in
+  # test mode. Clearing its data puts it back to freshly installed and drops the folder grant.
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

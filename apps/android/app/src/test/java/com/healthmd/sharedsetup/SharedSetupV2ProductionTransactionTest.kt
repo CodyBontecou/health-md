@@ -394,6 +394,8 @@ class SharedSetupV2ProductionTransactionTest {
             groupByCategory = false,
             filenameFormat = "daily-{date}",
             writeMode = WriteMode.UPDATE,
+            // The mapper writes the profile's own choice into a preserved Apple extension.
+            includeDataDictionary = preservedAppleExtension?.export?.includeDataDictionary == true,
         )
         val secondSettings = baseSettings().copy(
             exportFormats = setOf(ExportFormat.MARKDOWN),

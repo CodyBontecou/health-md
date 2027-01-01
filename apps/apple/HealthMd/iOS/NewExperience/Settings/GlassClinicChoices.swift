@@ -2,15 +2,19 @@
 import Combine
 import SwiftUI
 
-/// Asks Apple Health for the types the patient chose. Medications and vision prescriptions have
-/// Apple's own selectors, shown only when the patient chose them.
+/// Asks Apple Health for the types the patient chose. Medications, vision prescriptions and lab
+/// results have Apple's own prompts, shown only when the patient chose them.
 @MainActor
 enum ClinicHealthAccess {
     static func request(_ types: Set<String>) async {
         guard !TestMode.isUITesting, !types.isEmpty else { return }
         let health = HealthKitManager.shared
         let separate = types.filter { ClinicDataCatalog.metric($0)?.category.requiresSeparateAuthorization == true }
-        if types != separate { _ = try? await health.requestAuthorization(forMetricIDs: types.subtracting(separate)) }
+        // Lab results go into the same request: Apple shows its Health Records sheet after the ordinary one.
+        // Asked for separately, that sheet opens while the first is closing, is dropped, and never answers.
+        var together = types.subtracting(separate)
+        if separate.contains(LabResults.metricID), health.canRequestLabResults { together.insert(LabResults.metricID) }
+        if !together.isEmpty { _ = try? await health.requestAuthorization(forMetricIDs: together) }
         let categories = Set(separate.compactMap { ClinicDataCatalog.metric($0)?.category })
         if categories.contains(.medications), health.isMedicationAuthorizationSupported,
            !health.isMedicationAuthorizationRequested {
@@ -80,7 +84,7 @@ struct ClinicTypePicker: View {
             }
         } else {
             let found = ClinicDataCatalog.availableMetrics.filter {
-                $0.localizedDisplayName.localizedCaseInsensitiveContains(search)
+                ClinicDataCatalog.name($0.id).localizedCaseInsensitiveContains(search)
             }
             if found.isEmpty {
                 ClinicFootnote(text: String(localized: "No type matches that search."))
@@ -107,13 +111,13 @@ struct ClinicTypePicker: View {
             }
             .buttonStyle(.plain)
             .padding(.leading, GlassMetrics.panelPadding - 10)
-            .accessibilityLabel(category.displayName)
+            .accessibilityLabel(ClinicDataCatalog.groupName(category))
             .accessibilityValue(String(localized: "\(on) of \(metrics.count)"))
             .accessibilityIdentifier("clinic.types.groupToggle.\(category.rawValue)")
             Button {
                 if isExpanded { expanded.remove(category) } else { expanded.insert(category) }
             } label: {
-                GlassRow(title: category.displayName) {
+                GlassRow(title: ClinicDataCatalog.groupName(category)) {
                     Text(verbatim: String(localized: "\(on) of \(metrics.count)"))
                         .glassFont(.rowSubtitle).foregroundStyle(palette.muted)
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
@@ -142,7 +146,7 @@ struct ClinicTypeToggle: View {
     @Binding var types: Set<String>
 
     var body: some View {
-        GlassToggleRow(title: ClinicDataCatalog.metric(id)?.localizedDisplayName ?? id, subtitle: note,
+        GlassToggleRow(title: ClinicDataCatalog.name(id), subtitle: note,
             isOn: Binding(get: { types.contains(id) },
                           set: { if $0 { types.insert(id) } else { types.remove(id) } }))
             .accessibilityIdentifier("clinic.type.\(id)")
@@ -325,7 +329,7 @@ struct GlassClinicRequestScreen: View {
     }
 
     private func type(_ id: String) -> some View {
-        ClinicTypeToggle(id: id, note: ClinicDataCatalog.metric(id)?.category.displayName, types: $accepted)
+        ClinicTypeToggle(id: id, note: ClinicDataCatalog.metric(id).map { ClinicDataCatalog.groupName($0.category) }, types: $accepted)
     }
 
     private func decide() {

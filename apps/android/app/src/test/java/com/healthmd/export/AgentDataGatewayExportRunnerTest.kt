@@ -174,6 +174,25 @@ class AgentDataGatewayExportRunnerTest {
     }
 
     @Test
+    fun packagingSettingsNeverChangeTheUpload() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))
+        val data = HealthData(day, activity = ActivityData(steps = 100))
+
+        val result = runner(mapOf(day to data))
+            .exportDates(listOf(day), localSettings().copy(includeDataDictionary = true, archiveExportFiles = true))
+
+        assertThat(result.isFullSuccess).isTrue()
+        assertThat(result.agentDataOutcomes).hasSize(1)
+        assertThat(server.requestCount).isEqualTo(1)
+        val body = server.takeRequest().body.readUtf8()
+        assertThat(body.substringBefore('\n')).contains("\"artifact_kind\":\"health_data_daily\"")
+        assertThat(body.substringAfter('\n')).isEqualTo(
+            JsonExporter().export(data, localSettings().formatCustomization, includeGranularData = false),
+        )
+    }
+
+    @Test
     fun rejectedArtifactFailsOnlyItsDayAndNeverBlocksRemainingArtifacts() = runTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(rejectReceipt("checksum_invalid")))
         server.enqueue(MockResponse().setResponseCode(200).setBody(acceptReceipt()))

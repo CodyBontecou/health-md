@@ -23,6 +23,7 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
   wakeService = 'https://healthmd-wake.costream.workers.dev' }) {
   if (!/^[A-Za-z0-9_-]{32,128}$/.test(staffKey ?? '')) throw new Error('staffKey required');
   const patients = new Map();   // reference -> row; use your own patient table instead
+  const labs = new Map();       // reference -> Map(result id -> { exportedAt, result })
   const doorbells = new Map();  // reference -> { wakeId, wakeKey }; the key is a secret, store it encrypted
   const view = ({ requestKeyHash, uploadKeyHash, ...row }) => row;
   const hash = key => createHash('sha256').update(key).digest('hex');
@@ -39,6 +40,15 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
     // Only ring the service you expect, never an address a message names.
     need(action === 'enroll' && service === wakeService && /^[A-Za-z0-9_-]{43}$/.test(wakeKey ?? ''));
     doorbells.set(reference, { wakeId, wakeKey });   // the newest one replaces the last
+  }
+
+  /** Lab results: one per id, the latest message wins; a withdrawn one replaces the value you hold. Absence deletes nothing. */
+  function labResults(reference, { type, version, exported_at: exportedAt, results }) {
+    need(type === 'healthmd.clinic_lab_results' && version === 1 && Number.isFinite(Date.parse(exportedAt)) && Array.isArray(results) && results.length <= 2000
+      && results.every(x => x && /^[A-Za-z0-9_-]{22}$/.test(x.id)));
+    const held = labs.get(reference) ?? new Map();
+    for (const result of results) if (!(Date.parse(held.get(result.id)?.exportedAt) > Date.parse(exportedAt))) held.set(result.id, { exportedAt, result });
+    labs.set(reference, held);
   }
 
   /** Ask one patient's phone for fresh data. `true` means asked, not sent: the data arrives later as a normal upload,
@@ -104,9 +114,9 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
     try {
       if (req.method === 'OPTIONS') return reply(204);
       const url = new URL(req.url, 'http://localhost');
-      const body = async () => {
+      const body = async (max = 32768) => {
         const chunks = []; let size = 0;
-        for await (const chunk of req) { size += chunk.length; need(size <= 32768, 413, 'request_too_large'); chunks.push(chunk); }
+        for await (const chunk of req) { size += chunk.length; need(size <= max, 413, 'request_too_large'); chunks.push(chunk); }
         let value; try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { }
         need(value && typeof value === 'object' && !Array.isArray(value));
         return value;
@@ -116,6 +126,11 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
         need(reference, 401, 'unauthorized');
         if (req.headers['x-healthmd-message'] === 'clinic-sync-doorbell.v1') {   // a control message, not health data
           doorbell(reference, await body());
+          return reply(200, { ok: true });
+        }
+        if (req.headers['x-healthmd-message'] === 'clinic-lab-results.v1') {
+          labResults(reference, await body(4 * 1024 * 1024));
+          received(reference);
           return reply(200, { ok: true });
         }
         let size = 0;
@@ -131,7 +146,7 @@ export function createClinicServer({ staffKey, pagesOrigin = 'https://clinics.he
       reply(200, await handle(req.method, url.pathname.slice(base.length), bearer, body));
     } catch (error) { reply(error instanceof Refused ? error.status : 500, { error: error instanceof Refused ? error.message : 'internal_error' }); }
   });
-  return { server, patients, received, save, patientForUpload, askForFreshData };
+  return { server, patients, labs, received, save, patientForUpload, askForFreshData };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

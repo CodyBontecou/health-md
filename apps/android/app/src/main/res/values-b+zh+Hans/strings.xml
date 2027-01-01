@@ -1278,6 +1278,16 @@
     <string name="clinician_report_availability_note">数据可用性说明</string>
     <string name="clinician_report_about">关于本报告</string>
     <string name="clinician_report_page_footer">Health.md • 第 %1$d 页</string>
+    <string name="clinician_report_metric_lab_results">化验结果</string>
+    <string name="clinician_report_column_test">检验项目</string>
+    <string name="clinician_report_column_result">结果</string>
+    <string name="clinician_report_column_reference_range">参考范围</string>
+    <string name="clinician_report_column_lab_flag">化验室标记</string>
+    <string name="clinician_report_lab_value_omitted">未显示。请查看原始化验报告。</string>
+    <string name="clinician_report_lab_preliminary">%1$s（初步）</string>
+    <string name="clinician_report_lab_note">抄录自此手机上的化验记录。参考范围和标记均由化验室提供。Health.md 不会核对或解读它们。</string>
+    <string name="clinician_report_warning_labs_unavailable">未包含化验结果。此手机不支持化验结果，或 Health.md 未获准读取。</string>
+    <string name="clinician_report_warning_labs_failure">无法读取化验结果，因此本报告未包含这些结果。</string>
     <string name="clinician_report_warning_read_failure">部分所选健康数据无法读取。空白部分可能表示无法访问或未返回任何记录。</string>
     <string name="clinician_report_warning_source_failure_date">无法读取 %1$s 的部分已连接健康数据来源。</string>
     <string name="clinician_report_warning_apple_read_failure_date">无法读取 %1$s 的部分所选 Apple Health 数据。空白部分可能表示无法访问或未返回任何记录。</string>

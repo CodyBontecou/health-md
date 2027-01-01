@@ -40,6 +40,7 @@ import com.healthmd.rawexport.RawSnapshotStatus
 import com.healthmd.rawexport.RawSnapshotScope
 import com.healthmd.rawexport.SafRawExportStorage
 import com.healthmd.rawexport.withInteractiveRouteConsent
+import com.healthmd.domain.repository.ExportArchive
 import com.healthmd.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -75,6 +76,19 @@ interface RawSnapshotService {
         allowInteractiveRouteConsent: Boolean = false,
     ): ExportResult
 
+    /** [exportRange] for a folder, with the same files and names, but into a run's zip file. */
+    suspend fun exportRangeToArchive(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        settings: ExportSettings,
+        archive: ExportArchive,
+    ): ExportResult = ExportResult(
+        successCount = 0,
+        totalCount = 1,
+        failedDateDetails = listOf(FailedDateDetail(startDate, ExportFailureReason.UNKNOWN)),
+        exportMode = ExportMode.RAW_SNAPSHOT,
+    )
+
     /** Performs the same native source read as an export without writing or uploading a user artifact. */
     suspend fun previewRange(
         startDate: LocalDate,
@@ -108,6 +122,32 @@ class RawSnapshotExportRunner @Inject constructor(
         googleDriveProfileId: String?,
         googleDriveOperationId: String?,
         allowInteractiveRouteConsent: Boolean,
+    ): ExportResult = exportRange(
+        startDate, endDate, settings, target, expectedDestinationFingerprint, googleDriveDestinationId,
+        googleDriveProfileId, googleDriveOperationId, allowInteractiveRouteConsent, archive = null,
+    )
+
+    override suspend fun exportRangeToArchive(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        settings: ExportSettings,
+        archive: ExportArchive,
+    ): ExportResult = exportRange(
+        startDate, endDate, settings, ExportTarget.DEVICE_FOLDER, null, null, null, null,
+        allowInteractiveRouteConsent = false, archive = archive,
+    )
+
+    private suspend fun exportRange(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        settings: ExportSettings,
+        target: ExportTarget,
+        expectedDestinationFingerprint: String?,
+        googleDriveDestinationId: String?,
+        googleDriveProfileId: String?,
+        googleDriveOperationId: String?,
+        allowInteractiveRouteConsent: Boolean,
+        archive: ExportArchive?,
     ): ExportResult {
         if (endDate.isBefore(startDate)) {
             return failure(startDate, target, ExportFailureReason.UNKNOWN)
@@ -179,6 +219,7 @@ class RawSnapshotExportRunner @Inject constructor(
                         frozenGoogleDriveDestinationId,
                         googleDriveProfileId,
                         gatewayEndpoint,
+                        archive,
                     )
                 }
                 results += result
@@ -483,9 +524,14 @@ class RawSnapshotExportRunner @Inject constructor(
         googleDriveDestinationId: String?,
         googleDriveProfileId: String?,
         gatewayEndpoint: String? = null,
+        archive: ExportArchive? = null,
     ): ExportResult = try {
         when (target) {
-            ExportTarget.DEVICE_FOLDER -> exportToFolder(providerId, repository, startDate, endDate, request, settings)
+            ExportTarget.DEVICE_FOLDER -> if (archive == null) {
+                exportToFolder(providerId, repository, startDate, endDate, request, settings)
+            } else {
+                exportToArchive(providerId, repository, startDate, endDate, request, settings, archive)
+            }
             ExportTarget.API_ENDPOINT -> exportToApi(providerId, repository, startDate, request, requireNotNull(apiConfiguration))
             ExportTarget.GOOGLE_DRIVE -> exportToDrive(
                 providerId, repository, startDate, endDate, request, settings,
@@ -530,11 +576,8 @@ class RawSnapshotExportRunner @Inject constructor(
     ): ExportResult {
         val folderUri = settingsRepository.getExportFolderUri()
             ?: return failure(startDate, ExportTarget.DEVICE_FOLDER, ExportFailureReason.NO_FOLDER_SELECTED)
-        val relativeDirectory = listOf(
-            settings.subfolder.trim('/').takeIf(String::isNotBlank),
-            RAW_DIRECTORY,
-        ).filterNotNull().joinToString("/")
-        val prefix = "healthmd-raw-$providerId-${startDate}_to_${endDate}-schema-v1"
+        val relativeDirectory = folderDirectory(settings)
+        val prefix = folderFilePrefix(providerId, startDate, endDate)
         val storage = SafRawExportStorage(context, Uri.parse(folderUri), relativeDirectory, prefix)
         val raw = RawSnapshotExportOrchestrator(context, repository, storage).export(request)
         try {
@@ -544,6 +587,42 @@ class RawSnapshotExportRunner @Inject constructor(
         }
         return raw.toProductResult(startDate, ExportTarget.DEVICE_FOLDER)
     }
+
+    /** What [exportToFolder] writes, the snapshot and its checksum file, as entries of [archive]. */
+    private suspend fun exportToArchive(
+        providerId: String,
+        repository: RawHealthRepository,
+        startDate: LocalDate,
+        endDate: LocalDate,
+        request: RawSnapshotRequest,
+        settings: ExportSettings,
+        archive: ExportArchive,
+    ): ExportResult {
+        val raw = RawSnapshotExportOrchestrator(context, repository, NoBackupRawExportStorage(context)).export(request)
+        val snapshot = File(raw.finalLocation)
+        val checksum = File(snapshot.path + SafRawExportStorage.CHECKSUM_SUFFIX)
+        return try {
+            val name = SafRawExportStorage.stableFileName(
+                folderFilePrefix(providerId, startDate, endDate), raw.snapshotId, raw.format,
+            )
+            checksum.writeText(SafRawExportStorage.checksumLine(raw.artifactChecksumSha256, name))
+            val path = "${folderDirectory(settings)}/$name"
+            if (archive.addFile(path, snapshot) && archive.addFile(path + SafRawExportStorage.CHECKSUM_SUFFIX, checksum)) {
+                raw.toProductResult(startDate, ExportTarget.DEVICE_FOLDER)
+            } else {
+                failure(startDate, ExportTarget.DEVICE_FOLDER, ExportFailureReason.FILE_WRITE_ERROR)
+            }
+        } finally {
+            cleanupPrivateArtifact(snapshot)
+            cleanupPrivateArtifact(checksum)
+        }
+    }
+
+    private fun folderDirectory(settings: ExportSettings): String =
+        listOfNotNull(settings.subfolder.trim('/').takeIf(String::isNotBlank), RAW_DIRECTORY).joinToString("/")
+
+    private fun folderFilePrefix(providerId: String, startDate: LocalDate, endDate: LocalDate): String =
+        "healthmd-raw-$providerId-${startDate}_to_${endDate}-schema-v1"
 
     private suspend fun exportToApi(
         providerId: String,
