@@ -1,6 +1,9 @@
 package com.healthmd.data.scheduler.incremental
 
 import com.google.common.truth.Truth.assertThat
+import com.healthmd.data.scheduler.ScheduledProfileCadenceUnit
+import com.healthmd.data.scheduler.ScheduledProfileEntry
+import com.healthmd.data.scheduler.ScheduledProfileOccurrenceMath
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -128,6 +131,31 @@ class IncrementalScheduledExportPlannerTest {
         val plan = plan(listOf(changes()), saved, window = (8..14).map(::day), today = day(15))
         assertThat(plan.datesToExport).containsExactly(day(8), day(14)).inOrder()
         assertThat(plan.summary.changedDayCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `days between a late run's completed days and its today are exported by the next run`() {
+        // Every Monday, with Today Refresh. The run of Monday Nov 16 only happens on Wednesday.
+        val entry = ScheduledProfileEntry(
+            profileId = "p", isEnabled = true, anchorEpochDay = day(2).toEpochDay(), weekdayIso = 1, hour = 8,
+            cadenceUnit = ScheduledProfileCadenceUnit.WEEK, lookbackDays = 7, todayRefreshEnabled = true,
+        )
+        fun window(entry: ScheduledProfileEntry, now: Instant) =
+            ScheduledProfileOccurrenceMath.dueOccurrence(entry, now.toEpochMilli())!!.exportDates
+        val late = window(entry, at(18, 9))
+        assertThat(late).isEqualTo((9..15).map(::day) + day(18))
+
+        // Its tokens already cover Monday and Tuesday, which it did not export.
+        val saved = firstRun(record("mon", at(16, 7)), record("tue", at(17, 7)), record("wed", at(18, 7)), window = late)
+        val next = window(entry.copy(lastSuccessEpochMillis = at(16, 8).toEpochMilli()), at(23, 8))
+        assertThat(next).isEqualTo((16..23).map(::day))
+        val plan = plan(listOf(changes()), saved, window = next, today = day(23))
+
+        assertThat(plan.datesToExport).containsExactly(day(16), day(17), day(22), day(23)).inOrder()
+        assertThat(plan.summary.changedDayCount).isEqualTo(2)
+        // Exported now, so the run after that leaves them alone.
+        assertThat(plan(listOf(changes()), plan.nextState, window = next, today = day(23)).datesToExport)
+            .containsExactly(day(22), day(23)).inOrder()
     }
 
     @Test

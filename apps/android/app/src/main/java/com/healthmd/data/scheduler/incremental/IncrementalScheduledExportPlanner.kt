@@ -59,11 +59,14 @@ data class IncrementalExportCommittedState(
     /**
      * Epoch days per record id and type, from the window's start on. Health Connect reports a
      * deleted record only by id, so this index is how a deletion finds the days it affected. Days
-     * after the window are kept: a later window exports them for the first time.
+     * outside the window are kept: a later window exports them for the first time.
      */
     val recordDays: Map<String, Map<String, List<Long>>>,
-    /** Last day of the run's window; indexed days after it were never exported. */
-    val coveredThroughEpochDay: Long,
+    /**
+     * The days of the run's window; other indexed days were not exported by it. Not a range: a late
+     * run that also refreshes today leaves out the days between its last completed day and today.
+     */
+    val coveredEpochDays: Set<Long>,
 ) {
     override fun toString(): String = "IncrementalExportCommittedState(v$version, types=${tokens.size})"
 
@@ -157,7 +160,7 @@ object IncrementalExportPlanner {
             fingerprint = input.fingerprint,
             tokens = changes.associate { it.recordType to it.newToken },
             recordDays = index,
-            coveredThroughEpochDay = window.last().toEpochDay(),
+            coveredEpochDays = window.mapTo(linkedSetOf(), LocalDate::toEpochDay),
         )
 
         val previous = input.previous
@@ -169,11 +172,11 @@ object IncrementalExportPlanner {
         }
         if (previous == null || reason != null) return full(window, reason, nextState)
 
-        // Days that entered the window since the last run may hold records the saved tokens already
-        // covered, such as the morning of that run. They were never exported, so they count as changed.
+        // Days the last run's window left out may hold records the saved tokens already covered, such
+        // as the morning of that run. That run did not export them, so they count as changed.
         index.values.forEach { records ->
             records.values.forEach { days ->
-                days.filter { it > previous.coveredThroughEpochDay }.mapTo(changed, LocalDate::ofEpochDay)
+                days.filter { it !in previous.coveredEpochDays }.mapTo(changed, LocalDate::ofEpochDay)
             }
         }
 
