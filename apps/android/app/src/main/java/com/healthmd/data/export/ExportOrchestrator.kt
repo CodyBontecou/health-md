@@ -55,7 +55,7 @@ class ExportOrchestrator(
         return try {
             result.withRangeSummary(summary, dates, settings, archive)
         } catch (_: CancellationException) {
-            result.cancelledRangeSummary(dates, settings)
+            result.cancelledRangeSummary(summary, dates, settings)
         }
     }
 
@@ -63,6 +63,7 @@ class ExportOrchestrator(
     private class RangeSummaryCapture {
         val days = mutableListOf<RangeSummaryDay>()
         lateinit var context: AndroidCaptureContext
+        var writtenFiles = 0
     }
 
     private suspend fun planRangeSummary(
@@ -88,10 +89,9 @@ class ExportOrchestrator(
         settings: ExportSettings,
         archive: ExportArchive?,
     ): ExportResult {
-        if (wasCancelled) return cancelledRangeSummary(dates, settings)
+        if (wasCancelled) return cancelledRangeSummary(capture, dates, settings)
         val summaryOnly = settings.outputPlan.summaryOnly
         var failure: String? = null
-        var written = 0
         if (successCount > 0) {
             val files = try {
                 planRangeSummary(capture, dates, settings)
@@ -102,7 +102,7 @@ class ExportOrchestrator(
                 emptyList()
             }
             for (file in files) {
-                if (archive?.addRangeSummary(file) ?: exportRepository.writeRangeSummary(file)) written++
+                if (archive?.addRangeSummary(file) ?: exportRepository.writeRangeSummary(file)) capture.writtenFiles++
                 else failure = "The range summary could not be written."
             }
             // Nothing selected belongs in a summary, and the summary was the only output.
@@ -127,17 +127,23 @@ class ExportOrchestrator(
         val result = copy(
             successCount = successCount - summaryFailures.size,
             failedDateDetails = (failedDateDetails + summaryFailures).sortedBy { it.date },
-            artifactCount = (if (summaryOnly) 0 else artifactCount) + written,
-            rangeSummaryFileCount = written,
+            // Before the summary's own failures: those days' files were written.
+            artifactCount = successCount * settings.outputPlan.estimatedFilesPerDay + capture.writtenFiles,
+            rangeSummaryFileCount = capture.writtenFiles,
         )
         // Retrying only the failed days would replace the summary with one of fewer days.
         return if (result.isFullSuccess) result else result.copy(freshCaptureRetryDates = dates.toSet())
     }
 
-    private fun ExportResult.cancelledRangeSummary(dates: List<LocalDate>, settings: ExportSettings) = copy(
+    private fun ExportResult.cancelledRangeSummary(
+        capture: RangeSummaryCapture,
+        dates: List<LocalDate>,
+        settings: ExportSettings,
+    ) = copy(
         successCount = if (settings.outputPlan.summaryOnly) 0 else successCount,
         wasCancelled = true,
-        rangeSummaryFileCount = 0,
+        artifactCount = successCount * settings.outputPlan.estimatedFilesPerDay + capture.writtenFiles,
+        rangeSummaryFileCount = capture.writtenFiles,
         remainingDates = dates.toSet(),
         freshCaptureRetryDates = dates.toSet(),
     )

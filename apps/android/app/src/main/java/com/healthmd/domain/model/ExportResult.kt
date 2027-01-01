@@ -48,8 +48,8 @@ data class ExportResult(
 
     /** Files a folder run left behind, for history. */
     fun folderFileCount(settings: ExportSettings): Int =
-        if (isArchive) artifactCount
-        else successCount * settings.outputPlan.estimatedFilesPerDay + (rangeSummaryFileCount ?: 0)
+        if (isArchive || rangeSummaryFileCount != null) artifactCount
+        else successCount * settings.outputPlan.estimatedFilesPerDay
 
     /** The dates a scheduler keeps pending. An incomplete archive or range summary keeps all of them, so it is rewritten whole. */
     fun retryDetails(dates: List<LocalDate>): List<FailedDateDetail> {

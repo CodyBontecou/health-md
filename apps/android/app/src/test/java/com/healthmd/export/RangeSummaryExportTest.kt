@@ -179,6 +179,25 @@ class RangeSummaryExportTest {
     }
 
     @Test
+    fun fileCountsCoverEveryFormatOfTheDaysAndTheSummary() = runTest {
+        val twoFormats = both.copy(exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON))
+        suspend fun counts(planner: RangeSummaryPlanner = this@RangeSummaryExportTest.planner) =
+            orchestrator(planner).exportDatesDurably(dates, twoFormats, "operation", "{}")
+                .let { it.artifactCount to it.folderFileCount(twoFormats) }
+
+        // Three days with data in two formats, and two summaries.
+        assertThat(counts()).isEqualTo(8 to 8)
+
+        // A failed summary marks a day as failed for the retry, but that day's files are there.
+        files.rangeSummaryResult = false
+        assertThat(counts()).isEqualTo(6 to 6)
+        assertThat(counts(RangeSummaryPlanner { error("core") })).isEqualTo(6 to 6)
+
+        // Cancelled while the summary is made, after the days.
+        assertThat(counts(RangeSummaryPlanner { throw CancellationException("stop") })).isEqualTo(6 to 6)
+    }
+
+    @Test
     fun aCancelledRunWritesNoSummaryAndKeepsTheWholeRangePending() = runTest {
         health.fetchBehavior = { throw CancellationException("stop") }
 
