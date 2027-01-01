@@ -129,9 +129,10 @@ class HistoryViewModel @Inject constructor(
                 }
 
                 // A zip file or range summary holds the whole range, so a retry writes all of it again.
-                val rewritesArchive = entry.target == ExportTarget.DEVICE_FOLDER &&
-                    settings.outputPlan.run { archive || rangeSummary }
-                val retryDates = if (settings.exportMode == ExportMode.RAW_SNAPSHOT || rewritesArchive) {
+                val rewritesWholeRange = entry.target == ExportTarget.DEVICE_FOLDER && settings.outputPlan.retriesWholeRange
+                // Every day was appended and only the summary is missing, so write just that.
+                val onlySummaryMissing = entry.failedDateDetails.isNotEmpty() && entry.failedDateDetails.all { it.dayWritten }
+                val retryDates = if (settings.exportMode == ExportMode.RAW_SNAPSHOT || rewritesWholeRange || onlySummaryMissing) {
                     ExportOrchestrator.dateRange(entry.dateRangeStart, entry.dateRangeEnd)
                 } else {
                     retryDatesFor(entry)
@@ -163,7 +164,10 @@ class HistoryViewModel @Inject constructor(
                     }
                 } else when (entry.target) {
                     ExportTarget.DEVICE_FOLDER -> ExportOrchestrator(healthRepository, exportRepository, rawSnapshotService)
-                        .exportDates(retryDates, settings)
+                        .exportDates(
+                            retryDates,
+                            if (onlySummaryMissing) settings.copy(generateRangeSummary = true, summaryOnlyExport = true) else settings,
+                        )
                         .copy(target = ExportTarget.DEVICE_FOLDER)
                     ExportTarget.API_ENDPOINT -> apiEndpointExportRunner?.exportDates(
                         retryDates,
@@ -270,7 +274,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     private fun retryDatesFor(entry: ExportHistoryEntry): List<LocalDate> {
-        val failedDates = entry.failedDateDetails.map { it.date }.distinct().sorted()
+        val failedDates = entry.failedDateDetails.filterNot { it.dayWritten }.map { it.date }.distinct().sorted()
         if (failedDates.isNotEmpty()) return failedDates
         return ExportOrchestrator.dateRange(entry.dateRangeStart, entry.dateRangeEnd)
     }

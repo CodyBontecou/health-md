@@ -29,6 +29,15 @@ Both are off for everyone, and unavailable while **Daily notes only** is on. Imp
 
 A cancelled run writes no summary. When some days fail, the summary covers the days that were read, and retrying exports the whole range again so it isn't replaced by one of fewer days. Scheduled runs with a summary don't use the folder journal, for the same reason as zip exports.
 
+With **When a file exists** set to **Append**, a retry beside daily files must not repeat a day that was already written:
+
+- Only failed and unwritten days are retried or kept pending. The first summary stays as it is, without those days.
+- The retry writes a summary of its own days under their own name. If its days have gaps, it covers the last ones without a gap, so it can't take the first summary's file name.
+- If only the summary failed, no day is retried. Retry in History writes just the summary, and so does exporting the range with **Range summary only** on. A schedule doesn't write it later.
+- To get one summary with the late days in it, export the range again with **Range summary only** on.
+
+Range summary only and zip exports append no days, so they always cover the whole range again.
+
 ## Left out
 
 - **HRV:** Android records RMSSD and the summary's key means SDNN.

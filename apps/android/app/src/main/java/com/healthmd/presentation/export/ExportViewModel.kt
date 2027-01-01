@@ -1047,16 +1047,22 @@ class ExportViewModel @Inject constructor(
         val writesFolder = state.selectedTarget == ExportTarget.DEVICE_FOLDER
         val archived = writesFolder && state.settings.outputPlan.archive
         val summarized = writesFolder && state.settings.outputPlan.rangeSummary
+        val appended = summarized && state.settings.outputPlan.appendsDaysBesideSummary
+        // Progress moves to a day just before it is written, and an appended day is always finished.
+        val unwritten = if (appended) dates.drop(state.exportProgress) else dates
         val cancelled = ExportResult(
             successCount = 0,
             totalCount = total,
-            failedDateDetails = listOf(FailedDateDetail(state.startDate, reason)),
+            failedDateDetails = listOf(
+                FailedDateDetail(unwritten.firstOrNull() ?: state.startDate, reason, dayWritten = unwritten.isEmpty()),
+            ),
             wasCancelled = true,
             target = state.selectedTarget,
             exportMode = state.settings.exportMode,
             isArchive = archived,
             rangeSummaryFileCount = if (summarized) 0 else null,
-            remainingDates = if (archived || summarized) dates.toSet() else emptySet(),
+            appendsDaysBesideSummary = appended,
+            remainingDates = if (archived || summarized) unwritten.toSet() else emptySet(),
         )
         _uiState.update { it.copy(isExporting = false, lastResult = cancelled) }
         viewModelScope.launch {
@@ -1069,7 +1075,9 @@ class ExportViewModel @Inject constructor(
                     successCount = 0,
                     totalCount = total,
                     failureReason = reason,
-                    failedDateDetails = cancelled.failedDateDetails,
+                    // History retries exactly the days it lists.
+                    failedDateDetails = if (appended && unwritten.isNotEmpty()) unwritten.map { FailedDateDetail(it, reason) }
+                    else cancelled.failedDateDetails,
                     target = state.selectedTarget,
                     targetLabel = state.destinationLabel,
                     fileCount = 0,

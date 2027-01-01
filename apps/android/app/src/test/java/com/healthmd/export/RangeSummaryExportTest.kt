@@ -7,6 +7,7 @@ import com.healthmd.data.export.JsonExporter
 import com.healthmd.data.export.MarkdownExporter
 import com.healthmd.data.export.ObsidianBasesExporter
 import com.healthmd.data.storage.ExportRepositoryImpl
+import com.healthmd.data.scheduler.ScheduledExportPendingRequests
 import com.healthmd.data.storage.FileExportManager
 import com.healthmd.domain.exportengine.RangeSummaryFile
 import com.healthmd.domain.exportengine.RangeSummaryPlanner
@@ -16,11 +17,13 @@ import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DailyNoteInjectionSettings
 import com.healthmd.domain.model.ExportFailureReason
 import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.IndividualTrackingSettings
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.model.outputPlan
 import com.healthmd.domain.model.unsupportedOutputResult
 import com.healthmd.domain.repository.SettingsRepository
@@ -30,7 +33,10 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -207,6 +213,110 @@ class RangeSummaryExportTest {
         assertThat(files.rangeSummaries).isEmpty()
         assertThat(result.remainingDates).containsExactlyElementsIn(dates)
     }
+
+    /** The days a schedule keeps pending after [result], as both schedulers store them. */
+    private fun pendingAfter(result: ExportResult, attempted: List<LocalDate>): List<LocalDate> {
+        val stored = if (result.wasCancelled) {
+            ScheduledExportPendingRequests.applyCancellationResult(append, attempted, result.remainingDates + result.freshCaptureRetryDates)
+        } else {
+            ScheduledExportPendingRequests.applyAttemptResult(append, attempted, result.retryDetails(attempted))
+        }
+        return ScheduledExportPendingRequests.pendingDates(stored)
+    }
+
+    private val append = both.copy(exportFormats = setOf(ExportFormat.CSV), writeMode = WriteMode.APPEND,
+        includeDataDictionary = false)
+
+    private fun realFolder(): Pair<ZipExportTest.FakeFolder, ExportRepositoryImpl> {
+        val folder = ZipExportTest.FakeFolder(temporary.newFolder())
+        val settings = mockk<SettingsRepository>()
+        coEvery { settings.getExportFolderUri() } returns ZipExportTest.TREE_URI.toString()
+        return folder to ExportRepositoryImpl(
+            FileExportManager(folder.context), MarkdownExporter(), JsonExporter(), CsvExporter(), ObsidianBasesExporter(), settings,
+        )
+    }
+
+    private fun ZipExportTest.FakeFolder.daily() = files.filterKeys { "Rollups" !in it }.mapValues { it.value.decodeToString() }
+
+    @Test
+    fun anAppendRetryWritesOnlyTheMissingDayAndKeepsTheSummary() = runTest {
+        val (folder, repository) = realFolder()
+        // Each summary says which days it covers.
+        val planner = RangeSummaryPlanner { request ->
+            listOf(RangeSummaryFile(ExportFormat.CSV, request.settings.rangeSummaryRelativePath(request.startDate, request.endDate, ExportFormat.CSV),
+                request.days.joinToString { it.date.toString() }.toByteArray()))
+        }
+        val orchestrator = ExportOrchestrator(health, repository, rangeSummaryPlanner = planner)
+
+        val result = orchestrator.exportDates(dates, append)
+        val daily = folder.daily()
+        val summary = folder.files.getValue("health/Rollups/Range/2026-07-06_to_2026-07-09.csv").decodeToString()
+        assertThat(daily).hasSize(3)
+
+        // Scheduled retries while the day is still empty, and once it has data.
+        assertThat(pendingAfter(result, dates)).containsExactly(dates[1])
+        val stillEmpty = orchestrator.exportDates(listOf(dates[1]), append)
+        assertThat(pendingAfter(stillEmpty, listOf(dates[1]))).containsExactly(dates[1])
+        health.putData(HealthData(dates[1], activity = ActivityData(steps = 100)))
+        val done = orchestrator.exportDates(listOf(dates[1]), append)
+
+        assertThat(done.isFullSuccess).isTrue()
+        assertThat(folder.daily()).hasSize(4)
+        assertThat(folder.daily()).containsAtLeastEntriesIn(daily)
+        assertThat(folder.files.getValue("health/Rollups/Range/2026-07-06_to_2026-07-09.csv").decodeToString()).isEqualTo(summary)
+    }
+
+    @Test
+    fun anAppendRetryOfTheFirstAndLastDayDoesNotReplaceTheSummary() = runTest {
+        orchestrator().exportDates(listOf(dates.first(), dates.last()), append)
+
+        assertThat(requests.single().startDate to requests.single().endDate).isEqualTo(dates.last() to dates.last())
+        assertThat(requests.single().days.map { it.date }).containsExactly(dates.last())
+        // Other write modes still cover everything they were asked for.
+        orchestrator().exportDates(listOf(dates.first(), dates.last()), both)
+        assertThat(requests.last().startDate).isEqualTo(dates.first())
+    }
+
+    @Test
+    fun aFailedSummaryNeverAppendsADayAgain() = runTest {
+        files.rangeSummaryResult = false
+        val result = orchestrator().exportDates(dates, append)
+
+        assertThat(result.isFullSuccess).isFalse()
+        assertThat(result.failedDateDetails.last().dayWritten).isTrue()
+        assertThat(result.freshCaptureRetryDates).containsExactly(dates[1])
+        assertThat(pendingAfter(result, dates)).containsExactly(dates[1])
+
+        val oneDay = orchestrator().exportDates(listOf(first), append)
+        assertThat(oneDay.isFullSuccess).isFalse()
+        assertThat(pendingAfter(oneDay, listOf(first))).isEmpty()
+    }
+
+    @Test
+    fun aCancelledAppendRunLeavesOnlyUnwrittenDaysPending() = runTest {
+        // Cancelled while the first day is being written: that day is finished and counted.
+        var result: ExportResult? = null
+        files.exportBehavior = { _, _ ->
+            exporting!!.cancel()
+            yield()
+            true
+        }
+        exporting = launch { result = orchestrator().exportDates(dates, append) }
+        exporting!!.join()
+        assertThat(files.exportedDates).containsExactly(first)
+        assertThat(result!!.successCount).isEqualTo(1)
+        assertThat(pendingAfter(result!!, dates)).containsExactlyElementsIn(dates.drop(1))
+        assertThat(result!!.forCancelledHistory(result!!.remainingDates).failedDateDetails.map { it.date })
+            .containsExactlyElementsIn(dates.drop(1))
+
+        // Cancelled after the days, while the summary is made.
+        files.exportBehavior = { _, _ -> true }
+        val late = orchestrator(RangeSummaryPlanner { throw CancellationException("stop") }).exportDates(dates, append)
+        assertThat(late.wasCancelled).isTrue()
+        assertThat(pendingAfter(late, dates)).containsExactly(dates[1])
+    }
+
+    private var exporting: Job? = null
 
     @Test
     fun aScheduledRunWritesTheSummaryWithoutAJournal() = runTest {

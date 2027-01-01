@@ -27,7 +27,13 @@ data class ExportOutputPlan(
     val rangeSummary: Boolean = false,
     /** The range summary is the only output: no daily files, daily notes, entries or native detail. */
     val summaryOnly: Boolean = false,
+    /** Days go into existing files beside the range summary, so writing a day twice would repeat its content. */
+    val appendsDaysBesideSummary: Boolean = false,
 ) {
+    /** One file holds the whole run and no day is appended, so a retry writes every day again. */
+    val retriesWholeRange: Boolean get() = archive || (rangeSummary && !appendsDaysBesideSummary)
+
+
     /** A run needs at least one aggregate format, unless it writes daily notes only. */
     val hasOutput: Boolean
         get() = dailyNotesOnly || aggregateFormats.isNotEmpty()
@@ -61,6 +67,8 @@ val ExportSettings.outputPlan: ExportOutputPlan
             archive = archiveExportFiles && writesFiles,
             rangeSummary = generateRangeSummary && writesFiles,
             summaryOnly = summaryOnly,
+            appendsDaysBesideSummary = generateRangeSummary && writesFiles && !summaryOnly && !archiveExportFiles &&
+                writeMode == WriteMode.APPEND,
         )
     }
 

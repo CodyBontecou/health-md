@@ -71,11 +71,19 @@ class ExportOrchestrator(
         dates: List<LocalDate>,
         settings: ExportSettings,
     ): List<RangeSummaryFile> = withContext(Dispatchers.Default) {
+        // An appended run's retry holds only the days that were missing. Were it named after its first and last
+        // day, it could replace the whole range's summary, so it covers the last days without a gap.
+        val start = if (settings.outputPlan.appendsDaysBesideSummary) {
+            val requested = dates.toSet()
+            generateSequence(dates.max()) { it.minusDays(1) }.takeWhile { it in requested }.last()
+        } else {
+            dates.min()
+        }
         rangeSummaryPlanner.plan(
             RangeSummaryRequest(
-                startDate = dates.min(),
+                startDate = start,
                 endDate = dates.max(),
-                days = capture.days,
+                days = capture.days.filter { it.date >= start },
                 settings = settings,
                 zoneId = capture.context.zoneId,
                 sleepDayAttribution = capture.context.sleepDayAttribution,
@@ -91,6 +99,7 @@ class ExportOrchestrator(
     ): ExportResult {
         if (wasCancelled) return cancelledRangeSummary(capture, dates, settings)
         val summaryOnly = settings.outputPlan.summaryOnly
+        val appendsDays = settings.outputPlan.appendsDaysBesideSummary
         var failure: String? = null
         if (successCount > 0) {
             val files = try {
@@ -122,7 +131,7 @@ class ExportOrchestrator(
         // A missing summary fails every day when it was the only output, and the last one otherwise.
         val summaryFailures = failure?.let { details ->
             (if (summaryOnly) exported else exported.takeLast(1))
-                .map { FailedDateDetail(it, ExportFailureReason.FILE_WRITE_ERROR, details) }
+                .map { FailedDateDetail(it, ExportFailureReason.FILE_WRITE_ERROR, details, dayWritten = appendsDays) }
         }.orEmpty()
         val result = copy(
             successCount = successCount - summaryFailures.size,
@@ -130,23 +139,36 @@ class ExportOrchestrator(
             // Before the summary's own failures: those days' files were written.
             artifactCount = successCount * settings.outputPlan.estimatedFilesPerDay + capture.writtenFiles,
             rangeSummaryFileCount = capture.writtenFiles,
+            appendsDaysBesideSummary = appendsDays,
         )
-        // Retrying only the failed days would replace the summary with one of fewer days.
-        return if (result.isFullSuccess) result else result.copy(freshCaptureRetryDates = dates.toSet())
+        return when {
+            result.isFullSuccess -> result
+            appendsDays -> result.copy(freshCaptureRetryDates = result.unwrittenDates())
+            // Retrying only the failed days would replace the summary with one of fewer days.
+            else -> result.copy(freshCaptureRetryDates = dates.toSet())
+        }
     }
 
     private fun ExportResult.cancelledRangeSummary(
         capture: RangeSummaryCapture,
         dates: List<LocalDate>,
         settings: ExportSettings,
-    ) = copy(
-        successCount = if (settings.outputPlan.summaryOnly) 0 else successCount,
-        wasCancelled = true,
-        artifactCount = successCount * settings.outputPlan.estimatedFilesPerDay + capture.writtenFiles,
-        rangeSummaryFileCount = capture.writtenFiles,
-        remainingDates = dates.toSet(),
-        freshCaptureRetryDates = dates.toSet(),
-    )
+    ): ExportResult {
+        val appendsDays = settings.outputPlan.appendsDaysBesideSummary
+        val pending = if (appendsDays) unwrittenDates() else dates.toSet()
+        return copy(
+            successCount = if (settings.outputPlan.summaryOnly) 0 else successCount,
+            wasCancelled = true,
+            artifactCount = successCount * settings.outputPlan.estimatedFilesPerDay + capture.writtenFiles,
+            rangeSummaryFileCount = capture.writtenFiles,
+            appendsDaysBesideSummary = appendsDays,
+            remainingDates = pending,
+            freshCaptureRetryDates = pending,
+        )
+    }
+
+    private fun ExportResult.unwrittenDates(): Set<LocalDate> =
+        remainingDates + failedDateDetails.filter { it.needsRetry }.map { it.date }
 
     /** One zip for the whole run. The folder sees it only when every day has been handled. */
     private suspend fun exportArchive(
@@ -443,11 +465,13 @@ class ExportOrchestrator(
                     true
                 } else if (durableFolderOperationId == null) {
                     try {
-                        (archive?.addDay(filteredData, operationSettings)
-                            ?: exportRepository.exportHealthData(filteredData, operationSettings)) &&
-                            (!dataDictionaryPending || archive?.addDataDictionary(operationSettings)
-                                ?: exportRepository.writeDataDictionary(operationSettings))
-                                .also { written -> if (written) dataDictionaryPending = false }
+                        finishingAppendedDay(settings) {
+                            (archive?.addDay(filteredData, operationSettings)
+                                ?: exportRepository.exportHealthData(filteredData, operationSettings)) &&
+                                (!dataDictionaryPending || archive?.addDataDictionary(operationSettings)
+                                    ?: exportRepository.writeDataDictionary(operationSettings))
+                                    .also { written -> if (written) dataDictionaryPending = false }
+                        }
                     } catch (skipped: DailyNoteSkippedException) {
                         failedDateDetails.add(
                             FailedDateDetail(date, ExportFailureReason.DAILY_NOTE_SKIPPED, skipped.message),
@@ -480,6 +504,10 @@ class ExportOrchestrator(
             ),
         )
     }
+
+    /** An appended day is finished even when the run is cancelled, so the result knows that it was written. */
+    private suspend fun finishingAppendedDay(settings: ExportSettings, write: suspend () -> Boolean): Boolean =
+        if (settings.outputPlan.appendsDaysBesideSummary) withContext(NonCancellable) { write() } else write()
 
     /**
      * A journaled run writes the dictionary after its days are committed. When that fails, the first

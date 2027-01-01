@@ -33,9 +33,11 @@ data class ExportResult(
     val archiveRelativePath: String? = null,
     /** Range summary files written beside the days (or alone); null when the run asked for none. */
     val rangeSummaryFileCount: Int? = null,
+    /** The days beside the range summary were appended, so a retry must leave the written ones out. */
+    val appendsDaysBesideSummary: Boolean = false,
 ) {
     /** One file describes the whole run, so a retry has to cover every date again. */
-    val retriesWholeRange: Boolean get() = isArchive || rangeSummaryFileCount != null
+    val retriesWholeRange: Boolean get() = isArchive || (rangeSummaryFileCount != null && !appendsDaysBesideSummary)
 
     val isFullSuccess: Boolean get() = successCount == totalCount && totalCount > 0 && !wasCancelled &&
         !failedDateDetails.missesLabResults
@@ -51,13 +53,22 @@ data class ExportResult(
         if (isArchive || rangeSummaryFileCount != null) artifactCount
         else successCount * settings.outputPlan.estimatedFilesPerDay
 
-    /** The dates a scheduler keeps pending. An incomplete archive or range summary keeps all of them, so it is rewritten whole. */
+    /** The dates a scheduler keeps pending. An incomplete [retriesWholeRange] run keeps all of them, so its file is rewritten whole. */
     fun retryDetails(dates: List<LocalDate>): List<FailedDateDetail> {
         if (!retriesWholeRange || isFullSuccess) return failedDateDetails
         val fallback = failedDateDetails.firstOrNull { it.needsRetry } ?: return failedDateDetails
         val byDate = failedDateDetails.associateBy { it.date }
         return dates.map { byDate[it] ?: fallback.copy(date = it) }
     }
+
+    /** A cancelled run has no failures, but History retries the whole range when it lists no days. */
+    fun forCancelledHistory(unwritten: Set<LocalDate>): ExportResult = copy(
+        failedDateDetails = if (appendsDaysBesideSummary) {
+            unwritten.sorted().map { FailedDateDetail(it, ExportFailureReason.UNKNOWN) }
+        } else {
+            emptyList()
+        },
+    )
 
     /** History's destination line names the zip file after the folder it is in. */
     fun historyTargetLabel(folderLabel: String?): String? = when {
