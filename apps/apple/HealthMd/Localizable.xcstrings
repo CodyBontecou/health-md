@@ -16,6 +16,12 @@
             "value" : "%@ এবং আরও %lldটি"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ og %lld mere"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -121,6 +127,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ডেটার একটি নতুন অনুরোধ আছে। আপনি সিদ্ধান্ত না নেওয়া পর্যন্ত কিছুই বদলাবে না।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der er en ny anmodning om data. Intet ændres, før du beslutter dig."
           }
         },
         "de" : {
@@ -230,6 +242,12 @@
             "value" : "নিজের জন্য Health.md ব্যবহার করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brug Health.md til mig selv"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -335,6 +353,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ আপনার ডেটা পাচ্ছে না"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ modtager ikke dine data"
           }
         },
         "de" : {
@@ -444,6 +468,12 @@
             "value" : "%@ থেকে Health.md আপনার বেছে নেওয়া কোনো ডেটা পায়নি। সেটিংসে হেলথ, তারপর ডেটা অ্যাক্সেস, তারপর Health.md খুলুন এবং আপনার বেছে নেওয়া ধরনগুলো চালু করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md har ikke fundet nogen af de data, du valgte, siden %@. Åbn Health i Indstillinger, derefter Dataadgang og så Health.md, og slå de typer til, du valgte."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -549,6 +579,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@-এর নতুন অনুরোধ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ny anmodning fra %@"
           }
         },
         "de" : {
@@ -658,6 +694,12 @@
             "value" : "অন্য সময়। আপনি সিদ্ধান্ত না নেওয়া পর্যন্ত কিছুই বদলাবে না।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Et andet tidspunkt. Intet ændres, før du beslutter dig."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -753,24 +795,6 @@
     "%lld more types. Nothing changes until you decide." : {
       "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الأنواع الإضافية: %lld. لن يتغير شيء حتى تقرر."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "অতিরিক্ত ধরন: %lld। আপনি সিদ্ধান্ত না নেওয়া পর্যন্ত কিছুই বদলাবে না।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weitere Typen: %lld. Nichts ändert sich, bis du entscheidest."
-          }
-        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -787,6 +811,42 @@
                 }
               }
             }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع الإضافية: %lld. لن يتغير شيء حتى تقرر."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অতিরিক্ত ধরন: %lld। আপনি সিদ্ধান্ত না নেওয়া পর্যন্ত কিছুই বদলাবে না।"
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld type mere. Intet ændres, før du beslutter dig."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld typer mere. Intet ændres, før du beslutter dig."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Typen: %lld. Nichts ändert sich, bis du entscheidest."
           }
         },
         "es" : {
@@ -888,6 +948,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সম্পূর্ণ অ্যাপ খোলে, যা আপনার স্বাস্থ্য ডেটা আপনার নিজের ফাইলে সেভ করে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbner hele appen, som gemmer dine sundhedsdata i dine egne filer."
           }
         },
         "de" : {
@@ -997,6 +1063,12 @@
             "value" : "আপনার বেছে নেওয়া ডেটা ক্লিনিকের নিজস্ব সার্ভারে পাঠানোর খরচ আপনার ক্লিনিক দেয়। সম্মত হওয়ার আগে আপনি দেখতে পান ক্লিনিক কী চায়। অন্য এক্সপোর্ট গন্তব্যের জন্য আপনার নিজের Health.md অ্যাক্সেস প্রয়োজন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din klinik betaler for at sende de data, du vælger, til sin egen server. Du ser, hvad den beder om, før du accepterer. Andre eksportdestinationer kræver din egen adgang til Health.md."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1092,24 +1164,6 @@
     "%lld types on" : {
       "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الأنواع المفعّلة: %lld"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "চালু ধরন: %lld"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivierte Typen: %lld"
-          }
-        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -1126,6 +1180,42 @@
                 }
               }
             }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع المفعّلة: %lld"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চালু ধরন: %lld"
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld type slået til"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld typer slået til"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivierte Typen: %lld"
           }
         },
         "es" : {
@@ -1227,6 +1317,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই অনুসন্ধানের সাথে কোনো ধরন মেলে না।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen type matcher den søgning."
           }
         },
         "de" : {
@@ -1336,6 +1432,12 @@
             "value" : "শুধু যা চাওয়া হয়েছে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun det, der blev bedt om"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1441,6 +1543,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ব্যক্তিগত ছাড়া সবকিছু"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt undtagen privat"
           }
         },
         "de" : {
@@ -1550,6 +1658,12 @@
             "value" : "বেশি ব্যক্তিগত"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mere privat"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1655,6 +1769,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চাওয়া হয়েছে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmodet om"
           }
         },
         "de" : {
@@ -1764,6 +1884,12 @@
             "value" : "কী পাঠাবেন বেছে নিন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg, hvad du vil sende"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1869,6 +1995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "পরিবর্তন পরের বার পাঠানো থেকে কার্যকর হয়। %@ দেখতে পায় আপনি কোন ধরন পাঠান এবং কোনটি বন্ধ করেছেন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ændringer gælder fra næste afsendelse. %@ kan se, hvilke typer du sender, og hvilke du har slået fra."
           }
         },
         "de" : {
@@ -1978,6 +2110,12 @@
             "value" : "কিছুই চালু নেই, তাই %@-কে কিছুই পাঠানো হয় না।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet er slået til, så der sendes intet til %@."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2085,6 +2223,12 @@
             "value" : "%@ অন্য সময় চায়"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ beder om et andet tidspunkt"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2180,24 +2324,6 @@
     "%@ asks for %lld more types" : {
       "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تطلب %@ أنواعًا إضافية: %lld"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ অতিরিক্ত ধরন চায়: %lld"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ bittet um weitere Typen: %lld"
-          }
-        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2214,6 +2340,42 @@
                 }
               }
             }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تطلب %@ أنواعًا إضافية: %lld"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ অতিরিক্ত ধরন চায়: %lld"
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ beder om %lld type mere"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ beder om %lld typer mere"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bittet um weitere Typen: %lld"
           }
         },
         "es" : {
@@ -2317,6 +2479,12 @@
             "value" : "আপনি অনুমোদন না করা পর্যন্ত কিছুই বদলাবে না। যা পাঠাতে চান না তা বন্ধ করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet ændres, før du godkender. Slå dem fra, du ikke vil sende."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2412,24 +2580,6 @@
     "You already send %lld types. %@ sees which types you send and which you turned off. You can change this at any time." : {
       "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الأنواع التي ترسلها حاليًا: %lld. ترى %@ الأنواع التي ترسلها والتي أوقفتها. يمكنك تغيير ذلك في أي وقت."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আপনি ইতিমধ্যে যতগুলো ধরন পাঠান: %lld। %@ দেখতে পায় আপনি কোন ধরন পাঠান এবং কোনটি বন্ধ করেছেন। আপনি যেকোনো সময় এটি বদলাতে পারেন।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Typen, die du bereits sendest: %lld. %@ sieht, welche Typen du sendest und welche du ausgeschaltet hast. Du kannst das jederzeit ändern."
-          }
-        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -2446,6 +2596,42 @@
                 }
               }
             }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع التي ترسلها حاليًا: %lld. ترى %@ الأنواع التي ترسلها والتي أوقفتها. يمكنك تغيير ذلك في أي وقت."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি ইতিমধ্যে যতগুলো ধরন পাঠান: %lld। %@ দেখতে পায় আপনি কোন ধরন পাঠান এবং কোনটি বন্ধ করেছেন। আপনি যেকোনো সময় এটি বদলাতে পারেন।"
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Du sender allerede %lld type. %@ kan se, hvilke typer du sender, og hvilke du har slået fra. Du kan til enhver tid ændre det."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Du sender allerede %lld typer. %@ kan se, hvilke typer du sender, og hvilke du har slået fra. Du kan til enhver tid ændre det."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typen, die du bereits sendest: %lld. %@ sieht, welche Typen du sendest und welche du ausgeschaltet hast. Du kannst das jederzeit ändern."
           }
         },
         "es" : {
@@ -2547,6 +2733,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনি চালু না করলে এগুলো বন্ধ থাকে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disse forbliver slået fra, medmindre du slår dem til."
           }
         },
         "de" : {
@@ -2656,6 +2848,12 @@
             "value" : "%@-এ পাঠান"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send kl. %@"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2761,6 +2959,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এখন %@-এ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu kl. %@"
           }
         },
         "de" : {
@@ -2870,6 +3074,12 @@
             "value" : "এখন যা পাঠাই তা-ই রাখুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behold det, jeg sender nu"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2975,6 +3185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অনুমোদন করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Godkend"
           }
         },
         "de" : {
@@ -3084,6 +3300,12 @@
             "value" : "পরে সিদ্ধান্ত নিন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beslut senere"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3179,24 +3401,6 @@
     "%lld types: %@" : {
       "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الأنواع: %lld (%@)"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldটি ধরন: %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Typen: %@"
-          }
-        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3213,6 +3417,42 @@
                 }
               }
             }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع: %lld (%@)"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldটি ধরন: %@"
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld type: %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld typer: %@"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Typen: %@"
           }
         },
         "es" : {
@@ -3314,6 +3554,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই ঠিকানা %@ থেকে এসেছে। কী পাঠানো হবে তা ক্লিনিক অ্যাক্সেসে বেছে নিন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne adresse kommer fra %@. Vælg, hvad der sendes, under Klinikadgang."
           }
         },
         "de" : {
@@ -3423,6 +3669,12 @@
             "value" : "%@ কী চাইছে তা এখন পড়া যাচ্ছে না"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan ikke læse, hvad %@ beder om lige nu"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3530,6 +3782,12 @@
             "value" : "কী পাঠাবেন তা আপনি বেছে নেন। শুরুতে %@ এগুলো চেয়েছে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du vælger, hvad du vil sende. %@ har bedt om disse til at starte med."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3625,24 +3883,6 @@
     "%lld types it asked for aren’t available on this iPhone." : {
       "comment" : "Clinic requests: patients choose what to send. Machine-drafted translations; review before release.",
       "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الأنواع المطلوبة غير المتوفرة على هذا iPhone: %lld."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "চাওয়া ধরনের মধ্যে এই iPhone-এ নেই: %lldটি।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Angefragte Typen, die auf diesem iPhone nicht verfügbar sind: %lld."
-          }
-        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -3659,6 +3899,42 @@
                 }
               }
             }
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الأنواع المطلوبة غير المتوفرة على هذا iPhone: %lld."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "চাওয়া ধরনের মধ্যে এই iPhone-এ নেই: %lldটি।"
+          }
+        },
+        "da" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld type, der blev bedt om, er ikke tilgængelig på denne iPhone."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld typer, der blev bedt om, er ikke tilgængelige på denne iPhone."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angefragte Typen, die auf diesem iPhone nicht verfügbar sind: %lld."
           }
         },
         "es" : {
@@ -3760,6 +4036,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ দেখতে পায় আপনি কোন ধরন পাঠান, কোনটি বন্ধ করেছেন এবং আপনার ফোন সংযুক্ত কি না। Health.md কখনো আপনার নাম জানতে পারে না।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kan se, hvilke typer du sender, hvilke du har slået fra, og om din telefon er forbundet. Health.md får aldrig dit navn at vide."
           }
         },
         "de" : {
@@ -3869,6 +4151,12 @@
             "value" : "সম্মত হয়ে আপনি %@-কে এই স্বাস্থ্য ডেটা পাওয়ার অনুমতি দিচ্ছেন। আপনি যেকোনো সময় ক্লিনিক অ্যাক্সেসে এটি বদলাতে বা বন্ধ করতে পারেন। যা ইতিমধ্যে পাঠানো হয়েছে তা %@-এর কাছে থাকে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Når du accepterer, giver du samtykke til, at %@ modtager disse sundhedsdata. Du kan til enhver tid ændre det eller stoppe under Klinikadgang. Det, der allerede er sendt, forbliver hos %@."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3974,6 +4262,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনি যা বেছে নিয়েছেন তা Health.md-কে পড়তে দিন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lad Health.md læse det, du valgte"
           }
         },
         "de" : {
@@ -4083,6 +4377,12 @@
             "value" : "%@ যা চেয়েছে তার চেয়ে বেশি বা কম পাঠাতে পারেন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kan sende mere eller mindre, end %@ bad om."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4188,6 +4488,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "কিছুই চালু নেই"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet er slået til"
           }
         },
         "de" : {
@@ -4297,6 +4603,12 @@
             "value" : "আপনার পছন্দ যেখানে যায়"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine valg sendes til"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4402,6 +4714,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সম্মত হন এবং এগুলো পাঠান"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepter og send disse"
           }
         },
         "de" : {
@@ -4511,6 +4829,12 @@
             "value" : "বেনামী সেটআপ সংখ্যা Health.md উন্নত করতে সাহায্য করে। সেটিংসে বন্ধ করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anonyme opsætningstal hjælper med at forbedre Health.md. Slå fra i Indstillinger."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4616,6 +4940,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md উন্নত করতে বেনামী সেটআপ সংখ্যা শেয়ার করবেন?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vil du dele anonyme opsætningstal for at forbedre Health.md?"
           }
         },
         "de" : {
@@ -4725,6 +5055,12 @@
             "value" : "না, ধন্যবাদ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nej tak"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4830,6 +5166,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বেনামী সেটআপ সংখ্যা শেয়ার করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del anonyme opsætningstal"
           }
         },
         "de" : {
@@ -4939,6 +5281,12 @@
             "value" : "কোন সেটআপ ধাপ পর্যন্ত পৌঁছানো হয়েছে তা গণনা করে। কোনো স্বাস্থ্য ডেটা বা শনাক্তকারী নেই।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tæller, hvilke opsætningstrin der nås. Ingen sundhedsdata eller identifikatorer."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5044,6 +5392,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অ্যানালিটিক্সে কোনো স্বাস্থ্য ডেটা নেই"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen sundhedsdata i analyser"
           }
         },
         "de" : {
@@ -5153,6 +5507,12 @@
             "value" : "সেটআপ সংখ্যা চালু"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opsætningstal til"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5260,6 +5620,12 @@
             "value" : "সেটআপ সংখ্যা বন্ধ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opsætningstal fra"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5362,6 +5728,12 @@
           }
         },
         "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obsidian"
+          }
+        },
+        "da" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obsidian"
@@ -5474,6 +5846,12 @@
             "value" : "Obsidian-এর জন্য Health.md Visualizations প্লাগইন দ্বারা রেন্ডার করা।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gengivet af pluginet Health.md Visualizations til Obsidian."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5579,6 +5957,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই ফাইলে ভিজ্যুয়ালাইজ করার মতো Health.md ডেটা নেই।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne fil har ingen Health.md-data at visualisere."
           }
         },
         "de" : {
@@ -5688,6 +6072,12 @@
             "value" : "ভিজ্যুয়ালাইজেশন উপলব্ধ নেই।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualiseringer er ikke tilgængelige."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5793,6 +6183,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই চার্টের জন্য Health.md রোল-আপ সারাংশ প্রয়োজন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette diagram kræver samlede oversigter fra Health.md."
           }
         },
         "de" : {
@@ -5902,6 +6298,12 @@
             "value" : "এই চার্ট একাধিক দিনের তুলনা করে; এই নোটে একটি দিন আছে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette diagram sammenligner flere dage; denne note har kun én."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6007,6 +6409,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই চার্টের জন্য স্যাম্পল সারি প্রয়োজন, যা এই নোটে নেই।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette diagram kræver målingsrækker, som denne note ikke indeholder."
           }
         },
         "de" : {
@@ -6116,6 +6524,12 @@
             "value" : "%@ ফিল্ড"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felter for %@"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6221,6 +6635,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সব ফিল্ড"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle felter"
           }
         },
         "de" : {
@@ -6330,6 +6750,12 @@
             "value" : "কোনো ফিল্ড নয়"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen felter"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6435,6 +6861,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বন্ধ করা ফিল্ড প্রপার্টি হিসেবে লেখা হয় না। ফিল্ডের নাম বদলাতে ফরম্যাট → কাস্টমে যান।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felter, der er slået fra, skrives ikke som egenskaber. Omdøb felter under Format → Tilpasset."
           }
         },
         "de" : {
@@ -6544,6 +6976,12 @@
             "value" : "একাধিক ফিল্ডযুক্ত মেট্রিকের (যেমন ওয়ার্কআউট) ফিল্ডগুলো “মেট্রিক”-এ বাছাই করা হয়। এখানে আপনি সেগুলোর নাম বদলান।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For en måling med flere felter, f.eks. Træninger, vælges felterne under Målinger. Her omdøber du dem."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6649,6 +7087,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সুইচ ছাড়া ফিল্ডগুলো একাধিক ফিল্ডযুক্ত মেট্রিকের অংশ। কোনগুলো রপ্তানি হবে তা “মেট্রিক”-এ বেছে নিন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felter uden en kontakt hører til en måling med flere felter. Vælg under Målinger, hvilke af dem der eksporteres."
           }
         },
         "de" : {
@@ -6758,6 +7202,12 @@
             "value" : "%@ আপডেট হয়েছে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ opdateret"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6863,6 +7313,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নতুন কী"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyheder"
           }
         },
         "de" : {
@@ -6972,6 +7428,12 @@
             "value" : "চেঞ্জলগ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ændringslog"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7077,6 +7539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "মিডিয়া"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medier"
           }
         },
         "de" : {
@@ -7186,6 +7654,12 @@
             "value" : "সম্পূর্ণ চেঞ্জলগ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hele ændringsloggen"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7291,6 +7765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "যোগ করা হয়েছে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføjet"
           }
         },
         "de" : {
@@ -7400,6 +7880,12 @@
             "value" : "পরিবর্তিত"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ændret"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7505,6 +7991,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ঠিক করা হয়েছে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rettet"
           }
         },
         "de" : {
@@ -7614,6 +8106,12 @@
             "value" : "সরানো হয়েছে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjernet"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7719,6 +8217,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নিরাপত্তা"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sikkerhed"
           }
         },
         "de" : {
@@ -7828,6 +8332,12 @@
             "value" : "ভিডিও দেখান"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis video"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7933,6 +8443,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ভিডিও লুকান"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul video"
           }
         },
         "de" : {
@@ -8042,6 +8558,12 @@
             "value" : "GIF দেখান"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis GIF"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8147,6 +8669,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GIF লুকান"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul GIF"
           }
         },
         "de" : {
@@ -8256,6 +8784,12 @@
             "value" : "ছবি দেখান"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis billede"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8361,6 +8895,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ছবি লুকান"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul billede"
           }
         },
         "de" : {
@@ -8470,6 +9010,12 @@
             "value" : "ভিডিও"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIDEO"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8575,6 +9121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ছবি"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BILLEDE"
           }
         },
         "de" : {
@@ -8684,6 +9236,12 @@
             "value" : "চালান"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afspil"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8789,6 +9347,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চেঞ্জলগ পড়তে ডাবল ট্যাপ করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryk to gange for at læse ændringsloggen"
           }
         },
         "de" : {
@@ -8898,6 +9462,12 @@
             "value" : "প্রপার্টি"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egenskab"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9003,6 +9573,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সবগুলো প্রপার্টি হিসেবে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle som egenskaber"
           }
         },
         "de" : {
@@ -9112,6 +9688,12 @@
             "value" : "%lld টি প্রপার্টি"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld egenskaber"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9217,6 +9799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "শুধু টেক্সট"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun tekst"
           }
         },
         "de" : {
@@ -9326,6 +9914,12 @@
             "value" : "শুধু টেক্সট"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kun tekst"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9431,6 +10025,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld/%lld প্রপার্টি"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld af %lld egenskaber"
           }
         },
         "de" : {
@@ -9540,6 +10140,12 @@
             "value" : "ফিল্ড বাছুন…"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg felter…"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9645,6 +10251,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ প্রপার্টি %@ হিসেবে সংরক্ষিত হয়"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gemmes som egenskaben %@"
           }
         },
         "de" : {
@@ -9754,6 +10366,12 @@
             "value" : "%@ শুধু টেক্সট হিসেবে সংরক্ষিত হয়"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gemmes kun som tekst"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9859,6 +10477,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ %lld/%lld প্রপার্টি হিসেবে সংরক্ষিত হয়"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gemmes som %lld af %lld egenskaber"
           }
         },
         "de" : {
@@ -9968,6 +10592,12 @@
             "value" : "প্রপার্টি বা শুধু টেক্সট বাছুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg egenskab eller kun tekst"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10073,6 +10703,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "টিক দেওয়া মেট্রিকগুলো এই নোটে যাবে। প্রতিটি Obsidian-এ খোঁজা যায় এমন প্রপার্টি হিসেবে, অথবা শুধু টেক্সট হিসেবে সংরক্ষিত হয়। বদলাতে প্রপার্টির নামে ট্যাপ করুন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markerede målinger kommer med i denne note. Hver gemmes som en egenskab, du kan søge efter i Obsidian, eller kun som tekst. Tryk på egenskabsnavnet for at ændre det."
           }
         },
         "de" : {
@@ -10182,6 +10818,12 @@
             "value" : "কী-টি আগে থেকেই ব্যবহৃত হচ্ছে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nøglen er allerede i brug"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10287,6 +10929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ফরম্যাটে একটির নাম বদলান, অথবা মেট্রিকটি শুধু টেক্সট রাখুন। কিছুই সংরক্ষিত হয়নি।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omdøb en af dem under Format, eller behold målingen kun som tekst. Intet blev gemt."
           }
         },
         "de" : {
@@ -10396,6 +11044,12 @@
             "value" : "ফরম্যাট খুলুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbn Format"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10501,6 +11155,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সংরক্ষণ করলে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ved Gem"
           }
         },
         "de" : {
@@ -10610,6 +11270,12 @@
             "value" : "এবং আরও %lld টি"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "og %lld mere"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10715,6 +11381,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” নামে ডুপ্লিকেট করা হয়েছে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikeret som “%@”"
           }
         },
         "de" : {
@@ -10829,6 +11501,12 @@
             "value" : "রপ্তানি কনফিগারেশন রিসেট করবেন?"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nulstil eksportkonfigurationen?"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10939,6 +11617,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই অটোমেশনের ফরম্যাট, মেট্রিক, ফাইলের নাম, ফরম্যাট কাস্টমাইজেশন, এন্ট্রি ও দৈনিক নোট ডিফল্টে ফিরে যাবে। এর গন্তব্য, সাবফোল্ডার ও সময়সূচি একই থাকবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formater, målinger, filnavne, formattilpasning, poster og daglige noter vender tilbage til standard for denne automatisering. Destination, undermappe og tidsplan forbliver uændrede."
           }
         },
         "de" : {
@@ -11053,6 +11737,12 @@
             "value" : "ফোল্ডার নির্বাচন মুছবেন?"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ryd mappevalget?"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11165,6 +11855,12 @@
             "value" : "আপনি আবার ফোল্ডার না বাছা পর্যন্ত Health.md এই ফোল্ডারে লেখা বন্ধ রাখবে। ফোল্ডারে থাকা ফাইল মুছে যাবে না।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md holder op med at skrive til denne mappe, indtil du vælger en igen. Filer, der allerede ligger i mappen, slettes ikke."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11269,6 +11965,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই অটোমেশন কোন মেট্রিক রপ্তানি করবে তা এখানে বাছা হয়। সব সেটিংস → ফরম্যাট শুধু ফিল্ডের নাম দেয় এবং কোনগুলো frontmatter-এ যাবে তা ঠিক করে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælger de målinger, denne automatisering eksporterer. Alle indstillinger → Format navngiver kun deres felter og vælger, hvilke der kommer i frontmatter."
           }
         },
         "de" : {
@@ -11377,6 +12079,12 @@
             "value" : "শুধু মূল অংশ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun brødtekst"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11481,6 +12189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "frontmatter-এ যোগ করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Føj til frontmatter"
           }
         },
         "de" : {
@@ -11589,6 +12303,12 @@
             "value" : "%@ frontmatter-এ যোগ করুন। সংরক্ষণ করলে এর ফিল্ডগুলো আবার চালু হবে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Føj %@ til frontmatter. Felterne slås til igen, når du gemmer."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11693,6 +12413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "শুধু এই অটোমেশনের মেট্রিকগুলো দেখানো হয়েছে; “মেট্রিক”-এ মেট্রিক বাছুন। এখানে বন্ধ করা ফিল্ড frontmatter-এর বাইরে থাকে এবং এর ডেটা নোটের মূল অংশে থাকে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun denne automatiserings målinger vises; vælg målinger under Målinger. Et felt, der slås fra her, kommer ikke i frontmatter, og dets data bliver i notens brødtekst."
           }
         },
         "de" : {
@@ -11807,6 +12533,12 @@
             "value" : "এই প্রোফাইলের ঘুমের দিন বা টাইম জোন নতুন রপ্তানিতে ব্যবহার করা যায় না, তাই এর দৈনিক নোটের প্রিভিউ দেখা যাবে না।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne profils søvndøgn eller tidszone kan ikke bruges til en ny eksport, så den daglige note kan ikke forhåndsvises."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11917,6 +12649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই দিনের Apple Health ডেটা পড়া যায়নি।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health-data for denne dag kunne ikke læses."
           }
         },
         "de" : {
@@ -12031,6 +12769,12 @@
             "value" : "এই দৈনিক নোটের প্রিভিউ এখানে দেখা যাবে না।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne daglige note kan ikke forhåndsvises her."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12141,6 +12885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই দিনের দৈনিক নোট প্রিভিউয়ের জন্য তৈরি করা যায়নি।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dagens note for denne dag kunne ikke klargøres til forhåndsvisning."
           }
         },
         "de" : {
@@ -12255,6 +13005,12 @@
             "value" : "নতুন নোট হিসেবে দেখানো হয়েছে। নোটটি থাকলে এই প্রপার্টিগুলো তাতে যোগ হবে এবং বাকি অংশ অপরিবর্তিত থাকবে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vises som en ny note. Hvis noten findes, føjes disse egenskaber til den, og resten af noten bevares."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12359,6 +13115,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বছর ও সপ্তাহ অনুযায়ী"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efter år og uge"
           }
         },
         "de" : {
@@ -12467,6 +13229,12 @@
             "value" : "{date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} ও {weekYear} সমর্থিত।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Understøtter {date}, {year}, {YR}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} og {weekYear}."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12571,6 +13339,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "টেমপ্লেটে {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} ও {weekYear} ব্যবহার করা যায়।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skabeloner accepterer {date}, {year}, {month}, {day}, {weekday}, {monthName}, {quarter}, {week} og {weekYear}."
           }
         },
         "de" : {
@@ -12685,6 +13459,12 @@
             "value" : "দ্বন্দ্ব পর্যালোচনা করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gennemgå konflikt"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12795,6 +13575,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” কী-টি ব্যবহার করছে:"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nøglen “%@” bruges af:"
           }
         },
         "de" : {
@@ -12909,6 +13695,12 @@
             "value" : "“%@” কী-টি সংরক্ষিত (ব্যবহার করা যাবে না):"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nøglen “%@” er reserveret:"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13019,6 +13811,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অনন্য একটি ফিল্ডের নাম বাছুন, যা সিস্টেমের জন্য সংরক্ষিত নয়।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg et entydigt feltnavn, der ikke er reserveret."
           }
         },
         "de" : {
@@ -13133,6 +13931,12 @@
             "value" : "frontmatter কী-তে দ্বন্দ্ব। frontmatter ফিল্ডে প্রতিটি চালু ফিল্ডকে এমন অনন্য নাম দিন যা সিস্টেমের জন্য সংরক্ষিত নয়। আপনার দৈনিক নোট বদলানো হয়নি।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konflikt mellem frontmatter-nøgler. Giv hvert aktiveret felt et entydigt, ikke-reserveret navn under Frontmatter-felter. Din daglige note blev ikke ændret."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13237,6 +14041,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "https:// ব্যবহার করুন — সাধারণ http:// শুধু লোকাল নেটওয়ার্ক ঠিকানায় পৌঁছায়।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brug https:// — almindelig http:// kan kun nå adresser på det lokale netværk."
           }
         },
         "de" : {
@@ -13346,6 +14156,12 @@
             "value" : "%@ · প্রতি %@"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · hver %@"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13450,6 +14266,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "{date} বা {year}/{month}/{date} এর মতো ফাইলের নাম লিখুন, শতাংশ চিহ্ন ছাড়া।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indtast et filnavn som {date} eller {year}/{month}/{date} uden procenttegn."
           }
         },
         "de" : {
@@ -13558,6 +14380,12 @@
             "value" : "{date} এর মতো ফাইলের নাম লিখুন, স্ল্যাশ বা শতাংশ চিহ্ন ছাড়া।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indtast et filnavn som {date} uden skråstreger eller procenttegn."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13662,6 +14490,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার ভল্টের ভেতরের একটি ফোল্ডার লিখুন, যেমন Daily।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indtast en mappe i din vault, f.eks. Daily."
           }
         },
         "de" : {
@@ -13770,6 +14604,12 @@
             "value" : "বিরত · %@"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "På pause · %@"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13874,6 +14714,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” সংরক্ষিত হয়েছে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” er gemt"
           }
         },
         "de" : {
@@ -13982,6 +14828,12 @@
             "value" : "কনফিগারেশন সম্পাদনা করতে সেটিংসে কনফিগারেশন লক বন্ধ করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå Lås konfiguration fra i Indstillinger for at redigere din konfiguration."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14086,6 +14938,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সেটিংসে কনফিগারেশন লক খুলতে ডাবল ট্যাপ করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryk to gange for at åbne Lås konfiguration i Indstillinger"
           }
         },
         "de" : {
@@ -14194,6 +15052,12 @@
             "value" : "এই অটোমেশন মুছবেন?"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slet denne automatisering?"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14298,6 +15162,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এখনও কিছুই সময়সূচিতে চলে না। আপনার নিজে চালানো রপ্তানি আর্কাইভে দেখা যাবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet kører efter en tidsplan endnu. Eksporter, du selv kører, vises stadig i Arkiv."
           }
         },
         "de" : {
@@ -14406,6 +15276,12 @@
             "value" : "%@ · ঘুম দুপুর → দুপুর হিসাবে গণনা হয়, তাই গত রাত অন্তর্ভুক্ত।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · søvn tælles fra kl. 12 → 12, så sidste nat er med."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14510,6 +15386,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · ঘুম আপনি যে দিন জাগেন সেই দিনে গণনা হয়, তাই গত রাত অন্তর্ভুক্ত।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · søvn tælles på den dag, du vågner, så sidste nat er med."
           }
         },
         "de" : {
@@ -14618,6 +15500,12 @@
             "value" : "আমন্ত্রণ গ্রহণ করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepter invitation"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14722,6 +15610,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই ক্লিনিক থেকে সিঙ্ক অনুরোধের অনুমতি দিন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillad synkroniseringsanmodninger fra denne klinik"
           }
         },
         "de" : {
@@ -14830,6 +15724,12 @@
             "value" : "Health.md-এর এই সংস্করণে ক্লিনিক অ্যাক্সেস কনফিগার করা নেই।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klinikadgang er ikke konfigureret i denne version af Health.md."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14934,6 +15834,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ক্লিনিক আমন্ত্রণ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitation fra klinik"
           }
         },
         "de" : {
@@ -15042,6 +15948,12 @@
             "value" : "ক্লিনিক-স্পনসরড শেয়ারিং বন্ধ হবে। আপনার নিজের কেনা অ্যাক্সেস ও লোকাল স্বাস্থ্য ডেটা থাকবে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den klinikbetalte deling stopper. Din egen købte adgang og dine lokale sundhedsdata er stadig tilgængelige."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15146,6 +16058,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ক্লিনিক সংযোগ কনফিগার করা যায়নি। আবার চেষ্টা করুন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klinikforbindelsen kunne ikke konfigureres. Prøv igen."
           }
         },
         "de" : {
@@ -15254,6 +16172,12 @@
             "value" : "আপলোড টোকেন সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploadtokenet kunne ikke gemmes. Prøv igen."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15358,6 +16282,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার শেয়ারিং পছন্দ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit delingsvalg kunne ikke gemmes. Prøv igen."
           }
         },
         "de" : {
@@ -15466,6 +16396,12 @@
             "value" : "ক্লিনিক অ্যাক্সেস আপডেট করা যায়নি। সংযোগ পরীক্ষা করুন, অথবা সংরক্ষিত নিবন্ধন আবার চেষ্টা করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klinikadgangen kunne ikke opdateres. Tjek din forbindelse, eller prøv din gemte tilmelding igen."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15570,6 +16506,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নিবন্ধন পুনরুদ্ধার"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gendannelse af tilmelding"
           }
         },
         "de" : {
@@ -15678,6 +16620,12 @@
             "value" : "আমন্ত্রণ কোড"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitationskode"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15782,6 +16730,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নিবন্ধন আবার চেষ্টা করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv tilmelding igen"
           }
         },
         "de" : {
@@ -15890,6 +16844,12 @@
             "value" : "নিরাপদে সংরক্ষিত, শুধু এই ক্লিনিকের এন্ডপয়েন্টের জন্য ব্যবহৃত।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opbevares sikkert og bruges kun til denne kliniks endpoint."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15994,6 +16954,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সিঙ্ক অনুরোধ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringsanmodninger"
           }
         },
         "de" : {
@@ -16102,6 +17068,12 @@
             "value" : "ক্লিনিক অ্যাক্সেস নিরাপদে পড়া যায়নি। পরে আবার চেষ্টা করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klinikadgangen kunne ikke læses sikkert. Prøv igen senere."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16206,6 +17178,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ক্লিনিক অ্যাক্সেস আপডেট হচ্ছে…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opdaterer klinikadgang…"
           }
         },
         "de" : {
@@ -16314,6 +17292,12 @@
             "value" : "আপনার ক্লিনিক সর্বশেষ ডেটা চেয়ে নোটিফিকেশন পাঠাতে পারে। আপনি ট্যাপ না করা পর্যন্ত কিছুই পাঠানো হয় না; ট্যাপ করলে গতকাল ও আজকের ডেটা এই ক্লিনিকের সাথে শেয়ার হয়। এটি বন্ধ করলে নতুন অনুরোধ আসা বন্ধ হবে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din klinik kan sende en notifikation og bede om dine nyeste data. Intet sendes, før du trykker på den; derefter deles i går og i dag med klinikken. Slår du det fra, stopper nye anmodninger."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16418,6 +17402,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার ক্লিনিক তার অনুমোদিত এন্ডপয়েন্টে ডেলিভারি স্পনসর করতে পারে। কী শেয়ার করবেন তা আপনি ঠিক করেন। অন্য রপ্তানি গন্তব্যের জন্য আপনার নিজের Health.md অ্যাক্সেস লাগবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din klinik kan betale for levering til sit godkendte endpoint. Du vælger, hvad du deler. Andre eksportdestinationer kræver din egen adgang til Health.md."
           }
         },
         "de" : {
@@ -16526,6 +17516,12 @@
             "value" : "আপনার আমন্ত্রণ নিরাপদে সংরক্ষিত। নিবন্ধন শেষ করতে আবার চেষ্টা করুন; নতুন কোড লাগবে না।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din invitation er gemt sikkert. Prøv igen for at fuldføre tilmeldingen; du behøver ikke en ny kode."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16630,6 +17626,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ক্লিনিক আমন্ত্রণ আছে?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Har du en klinikinvitation?"
           }
         },
         "de" : {
@@ -16738,6 +17740,12 @@
             "value" : "আগে এই ক্লিনিকের সাথে শেয়ারিংয়ের অনুমতি দিন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tillad først deling med denne klinik."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16842,6 +17850,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নোটিফিকেশনের অনুমতি দেওয়া হয়নি। সেটিংসে Health.md-এর জন্য নোটিফিকেশন অনুমতি দিন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der blev ikke givet tilladelse til notifikationer. Tillad notifikationer for Health.md i Indstillinger."
           }
         },
         "de" : {
@@ -16950,6 +17964,12 @@
             "value" : "নোটিফিকেশন এখনও প্রস্তুত নয়। একটু পরে আবার চেষ্টা করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikationer er ikke klar endnu. Prøv igen om et øjeblik."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17054,6 +18074,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অনুরোধের কী তৈরি করা যায়নি।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmodningsnøglen kunne ikke oprettes."
           }
         },
         "de" : {
@@ -17162,6 +18188,12 @@
             "value" : "নোটিফিকেশন সেবা উপলব্ধ নেই। পরে আবার চেষ্টা করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikationstjenesten er ikke tilgængelig. Prøv igen senere."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17266,6 +18298,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার ক্লিনিকের সাথে যোগাযোগ করা যায়নি। পরে আবার চেষ্টা করুন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der kunne ikke oprettes forbindelse til din klinik. Prøv igen senere."
           }
         },
         "de" : {
@@ -17374,6 +18412,12 @@
             "value" : "আপনার ফোন আনলক করে আবার চেষ্টা করুন। অনুরোধের কী নিরাপদে সংরক্ষণ করা যায়নি।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lås din telefon op, og prøv igen. Anmodningsnøglen kunne ikke gemmes sikkert."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17478,6 +18522,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ক্লিনিক শেয়ারিং বন্ধ, তাই কিছুই পাঠানো হয়নি।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klinikdeling er slået fra, så intet blev sendt."
           }
         },
         "de" : {
@@ -17586,6 +18636,12 @@
             "value" : "আগে Health.md খুলে ক্লিনিক অ্যাক্সেসে “ক্লিনিক গন্তব্য ব্যবহার করুন” বাছুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Åbn Health.md, og vælg først “Brug klinikdestination” under Klinikadgang."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17690,6 +18746,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার সর্বশেষ ডেটা ক্লিনিকে পাঠানো হয়েছে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dine nyeste data er sendt til din klinik."
           }
         },
         "de" : {
@@ -17802,6 +18864,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অন্য একটি রপ্তানি প্রোফাইলের নাম “%@”। সেটির নাম বদলে আবার চেষ্টা করুন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En anden eksportprofil hedder “%@”. Omdøb den, og prøv igen."
           }
         },
         "de" : {
@@ -17918,6 +18986,12 @@
             "value" : "আপনার ক্লিনিক আপনার সর্বশেষ স্বাস্থ্য ডেটা চাইছে। পাঠাতে ট্যাপ করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din klinik beder om dine nyeste sundhedsdata. Tryk for at sende dem."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18032,6 +19106,12 @@
             "value" : "Health.md"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18136,6 +19216,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এন্ডপয়েন্ট URL"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint-URL"
           }
         },
         "de" : {
@@ -18244,6 +19330,12 @@
             "value" : "গেটওয়ে URL"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gateway-URL"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18348,6 +19440,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "টোকেন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token"
           }
         },
         "de" : {
@@ -18456,6 +19554,12 @@
             "value" : "সেট করা নেই"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke angivet"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18560,6 +19664,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এন্ডপয়েন্ট সরান"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern endpoint"
           }
         },
         "de" : {
@@ -18668,6 +19778,12 @@
             "value" : "গেটওয়ে সরান"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fjern gateway"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18772,6 +19888,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ঐচ্ছিক। কীচেইনে সংরক্ষিত এবং Authorization হেডার হিসেবে পাঠানো হয়।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valgfrit. Gemmes i Nøglering og sendes som en Authorization-header."
           }
         },
         "de" : {
@@ -18880,6 +20002,12 @@
             "value" : "Health.md প্রতিদিনের জন্য একটি পাবলিক Health.md JSON রেকর্ডসহ একটি JSON এনভেলপ POST করে। কোনো তারিখ আবার রপ্তানি করলে নতুন করে আনা সম্পূর্ণ স্ন্যাপশট পাঠানো হয়, ফলে আপনার এন্ডপয়েন্ট সেটি রিপ্লেস বা আপসার্ট করতে পারে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md sender med POST en JSON-konvolut med én offentlig Health.md JSON-post pr. dag. Når en dato eksporteres igen, sendes et nyhentet komplet øjebliksbillede, så dit endpoint kan erstatte eller upserte det."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18984,6 +20112,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agent Data প্রোটোকল ব্যবহার করে প্রতিটি রপ্তানি করা ফাইল অপরিবর্তিতভাবে /v1/ingest-এ আপলোড করে, সবসময় JSON দৈনিক রপ্তানিসহ। একই ফাইল আবার আপলোড করলে ফলাফল একই থাকে। এই সংস্করণে টোকেন লাগে না।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploader hver eksporteret artefaktfil uændret til /v1/ingest med Agent Data-protokollen, altid inklusive den daglige JSON-eksport. Gentagen upload af identiske artefakter er idempotent. Der kræves ikke token i denne version."
           }
         },
         "de" : {
@@ -19092,6 +20226,12 @@
             "value" : "Apple Health ডেটা শুধু আপনার নিয়ন্ত্রিত বা বিশ্বস্ত গেটওয়েতে পাঠান। গেটওয়ে আপলোডে আপনার বাছাই করা মেট্রিক ও ডেটা বিস্তারিত সেটিং ব্যবহৃত হয়।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send kun Apple Health-data til gateways, du styrer eller har tillid til. Gateway-uploads bruger dine valgte målinger og indstillingen Datadetaljer."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19196,6 +20336,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ডিফল্ট ফোল্ডার"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardmappe"
           }
         },
         "de" : {
@@ -19304,6 +20450,12 @@
             "value" : "কোনো ফোল্ডার বাছা হয়নি"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen mappe valgt"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19408,6 +20560,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নিজস্ব ফোল্ডার ছাড়া অটোমেশনগুলো এখানে লেখে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatiseringer uden egen mappe skriver hertil."
           }
         },
         "de" : {
@@ -19516,6 +20674,12 @@
             "value" : "নোট আলাদা রাখতে অটোমেশনকে নিজস্ব ফোল্ডার দিন, যেমন আলাদা ভল্ট।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giv en automatisering sin egen mappe for at holde dens noter adskilt, f.eks. en separat vault."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19620,6 +20784,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই অটোমেশন কোথায় লিখবে তা বাছে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælger, hvor denne automatisering skriver"
           }
         },
         "de" : {
@@ -19728,6 +20898,12 @@
             "value" : "%lld টি ফোল্ডার"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mapper"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19832,6 +21008,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সেরা মূল্য"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mest for pengene"
           }
         },
         "de" : {
@@ -19940,6 +21122,12 @@
             "value" : "বিনামূল্যে ট্রায়াল শুরু করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start gratis prøve"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20044,6 +21232,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ফ্যামিলি প্ল্যান Apple Family Sharing-এর মাধ্যমে অ্যাক্সেস শেয়ার করে। বিদ্যমান আজীবন ও আগের স্থায়ী অ্যাক্সেস বৈধ থাকবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Familieabonnementer deler adgang via Apples Familiedeling. Eksisterende livstidsadgang og tidligere permanent adgang gælder stadig."
           }
         },
         "de" : {
@@ -20152,6 +21346,12 @@
             "value" : "পরিবর্তন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ændringer"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20256,6 +21456,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার স্বাস্থ্য ডেটা রপ্তানি করুন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksportér dine sundhedsdata."
           }
         },
         "de" : {
@@ -20364,6 +21570,12 @@
             "value" : "ঘুম, HRV, ওয়ার্কআউট, গুরুত্বপূর্ণ লক্ষণ, ওষুধ ও আরও অনেক কিছুর স্থায়ী কপি তৈরি করুন — আপনার নিজের ফাইল হিসেবে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lav en varig kopi af søvn, HRV, træning, vitale tegn, medicin og mere — som filer, du ejer."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20468,6 +21680,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md কী পড়তে পারবে তা বাছুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg, hvad Health.md må læse"
           }
         },
         "de" : {
@@ -20576,6 +21794,12 @@
             "value" : "আপনার আর্কাইভ কোথায় থাকবে তা বেছে নিন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg, hvor dit arkiv skal ligge"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20680,6 +21904,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার প্রথম রপ্তানির প্রিভিউ দেখুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se din første eksport"
           }
         },
         "de" : {
@@ -20788,6 +22018,12 @@
             "value" : "কোনো অ্যাকাউন্ট বা স্বাস্থ্য-ডেটা ক্লাউড নেই। ফাইল আপনার বেছে নেওয়া ফোল্ডারে যায়।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen konto eller sky til sundhedsdata. Filer gemmes i mapper, du vælger."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20892,6 +22128,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md কীভাবে ডেটা সামলায়"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sådan håndterer Health.md data"
           }
         },
         "de" : {
@@ -21000,6 +22242,12 @@
             "value" : "একটি রিভিউ আরও বেশি মানুষকে নিজের স্বাস্থ্য ডেটার মালিকানা পেতে সাহায্য করে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En anmeldelse hjælper flere med at eje deres sundhedsdata."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21104,6 +22352,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বরং মতামত পাঠান"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send feedback i stedet"
           }
         },
         "de" : {
@@ -21212,6 +22466,12 @@
             "value" : "এই সপ্তাহে আর্কাইভে ১টি ফাঁক আছে। ব্যাকফিল করতে ট্যাপ করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arkivet har 1 hul i denne uge. Tryk for at udfylde."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21316,6 +22576,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এই সপ্তাহে আর্কাইভে %lld টি ফাঁক আছে। ব্যাকফিল করতে ট্যাপ করুন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arkivet har %lld huller i denne uge. Tryk for at udfylde."
           }
         },
         "de" : {
@@ -21424,6 +22690,12 @@
             "value" : "আজ অন্তর্ভুক্ত করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medtag i dag"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21528,6 +22800,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "প্রতিটি তারিখের সীমা গতকালের বদলে আজ শেষ হবে। দিন শেষ না হওয়া পর্যন্ত আজকের ফাইল অসম্পূর্ণ থাকবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lad hver periode slutte i dag i stedet for i går. Dagens fil er ufuldstændig, indtil dagen er omme."
           }
         },
         "de" : {
@@ -21636,6 +22914,12 @@
             "value" : "প্রস্তাবিত"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anbefalet"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21742,6 +23026,12 @@
             "value" : "CLI ও MCP"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI og MCP"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21836,24 +23126,120 @@
     },
     "Lab results" : {
       "localizations" : {
-        "en": {"stringUnit":{"state":"translated","value":"Lab results"}},
-        "ar": {"stringUnit":{"state":"translated","value":"نتائج المختبر"}},
-        "bn": {"stringUnit":{"state":"translated","value":"ল্যাব ফলাফল"}},
-        "de": {"stringUnit":{"state":"translated","value":"Laborwerte"}},
-        "es": {"stringUnit":{"state":"translated","value":"Resultados de laboratorio"}},
-        "fr": {"stringUnit":{"state":"translated","value":"Résultats de laboratoire"}},
-        "hi": {"stringUnit":{"state":"translated","value":"लैब परिणाम"}},
-        "it": {"stringUnit":{"state":"translated","value":"Risultati di laboratorio"}},
-        "ja": {"stringUnit":{"state":"translated","value":"検査結果"}},
-        "kk": {"stringUnit":{"state":"translated","value":"Зертхана нәтижелері"}},
-        "ko": {"stringUnit":{"state":"translated","value":"검사 결과"}},
-        "nl": {"stringUnit":{"state":"translated","value":"Laboratoriumuitslagen"}},
-        "pa": {"stringUnit":{"state":"translated","value":"ਲੈਬ ਨਤੀਜੇ"}},
-        "pt-BR": {"stringUnit":{"state":"translated","value":"Resultados de laboratório"}},
-        "ro": {"stringUnit":{"state":"translated","value":"Rezultate de laborator"}},
-        "ru": {"stringUnit":{"state":"translated","value":"Результаты анализов"}},
-        "uk": {"stringUnit":{"state":"translated","value":"Результати аналізів"}},
-        "zh-Hans": {"stringUnit":{"state":"translated","value":"化验结果"}}
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lab results"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نتائج المختبر"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ল্যাব ফলাফল"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laboratoriesvar"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laborwerte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultados de laboratorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résultats de laboratoire"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लैब परिणाम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risultati di laboratorio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検査結果"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зертхана нәтижелері"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검사 결과"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laboratoriumuitslagen"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਲੈਬ ਨਤੀਜੇ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resultados de laboratório"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezultate de laborator"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результаты анализов"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результати аналізів"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "化验结果"
+          }
+        }
       }
     },
     "Last export" : {
@@ -21868,6 +23254,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "শেষ রপ্তানি"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seneste eksport"
           }
         },
         "de" : {
@@ -21976,6 +23368,12 @@
             "value" : "এই নোটের ফিল্ড"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felter i denne note"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22080,6 +23478,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সব %lld"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld"
           }
         },
         "de" : {
@@ -22188,6 +23592,12 @@
             "value" : "%@ শেষ করতে পারেনি। বাকি তারিখগুলো আবার চেষ্টা করতে Health.md খুলুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kunne ikke fuldføres. Åbn Health.md for at prøve de resterende datoer igen."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22292,6 +23702,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "myself.md অ্যাক্সেস নিন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Få adgang til myself.md"
           }
         },
         "de" : {
@@ -22400,6 +23816,12 @@
             "value" : "আমাদের Discord-এ যোগ দিন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kom med på vores Discord"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22504,6 +23926,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "নিরাপত্তা"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sikkerhed"
           }
         },
         "de" : {
@@ -22612,6 +24040,12 @@
             "value" : "কনফিগারেশন লক"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lås konfiguration"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22716,6 +24150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অনিচ্ছাকৃত পরিবর্তন রোধ করে। ম্যানুয়াল রপ্তানি ও সিঙ্ক তবুও কাজ করবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forhindrer utilsigtede ændringer. Manuelle eksporter og synkroniseringer virker stadig."
           }
         },
         "de" : {
@@ -22824,6 +24264,12 @@
             "value" : "অ্যাকাউন্ট"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22928,6 +24374,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সাহায্য"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hjælp"
           }
         },
         "de" : {
@@ -23036,6 +24488,12 @@
             "value" : "পেয়ার করা"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parret"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23140,6 +24598,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "পর্যালোচনা প্রয়োজন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kræver gennemsyn"
           }
         },
         "de" : {
@@ -23248,6 +24712,12 @@
             "value" : "ফোল্ডার আবার বেছে নিন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg mappe igen"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23352,6 +24822,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ফোল্ডারটি সরানোর পর iOS এর অ্যাক্সেস হারিয়েছে। রপ্তানি চালিয়ে যেতে আবার বেছে নিন — কিছুই মুছে যায়নি।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS mistede adgangen til denne mappe, da den blev flyttet. Vælg den igen for at fortsætte med at eksportere — intet er slettet."
           }
         },
         "de" : {
@@ -23460,6 +24936,12 @@
             "value" : "যেগুলো ব্যবহার করছে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruges af"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23564,6 +25046,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "iCloud Drive, On My iPhone বা সিঙ্ক করা অ্যাপ ফোল্ডারে সবচেয়ে ভালো কাজ করে। Health.md সরাসরি লেখে — অ্যাকাউন্ট লাগে না।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virker bedst med iCloud Drive, På min iPhone eller en synkroniseret appmappe. Health.md skriver direkte — ingen konto nødvendig."
           }
         },
         "de" : {
@@ -23672,6 +25160,12 @@
             "value" : "প্রতিটি স্বাস্থ্য ইভেন্টের জন্য একটি ফাইল"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Én fil pr. sundhedshændelse"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23776,6 +25270,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ওয়ার্কআউট, উপসর্গ, রক্তচাপ, গ্লুকোজ, মেজাজ…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Træning, symptomer, blodtryk, glukose, humør…"
           }
         },
         "de" : {
@@ -23884,6 +25384,12 @@
             "value" : "ট্র্যাক করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spor"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23988,6 +25494,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সব ট্র্যাক করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spor alle"
           }
         },
         "de" : {
@@ -24096,6 +25608,12 @@
             "value" : "সব বন্ধ করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktiver alle"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24200,6 +25718,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "শুধু এই প্রোফাইলে চালু করা মেট্রিক দেখা যায়।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kun målinger, der er slået til i denne profil, vises."
           }
         },
         "de" : {
@@ -24308,6 +25832,12 @@
             "value" : "পুনরুদ্ধার অপেক্ষমাণ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afventer gendannelse"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24412,6 +25942,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সঠিক সময় iOS ঠিক করে; লক থাকলে বা লো পাওয়ার মোডে রান পিছিয়ে যেতে পারে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS vælger det præcise tidspunkt; kørsler kan blive forsinket, når enheden er låst eller i Strømsparefunktion"
           }
         },
         "de" : {
@@ -24520,6 +26056,12 @@
             "value" : "নির্ধারিত রপ্তানির জন্য সক্রিয় ট্রায়াল, সাবস্ক্রিপশন বা আজীবন অ্যাক্সেস লাগে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planlagte eksporter kræver en aktiv prøveperiode, et abonnement eller livstidsadgang."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24624,6 +26166,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "দৈনিক নোটে মার্জ করুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flet ind i daglige noter"
           }
         },
         "de" : {
@@ -24732,6 +26280,12 @@
             "value" : "নির্বাচিত মেট্রিক প্রতিটি নোটের frontmatter-এ যায়"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valgte målinger tilføjes i hver notes frontmatter"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24836,6 +26390,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "কনটেন্ট"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indhold"
           }
         },
         "de" : {
@@ -24944,6 +26504,12 @@
             "value" : "মূল অংশে মেট্রিক সেকশন যোগ করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføj målingsafsnit til brødteksten"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25048,6 +26614,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অ্যাপ-পরিচালিত সেকশন প্রতিবার রপ্তানিতে বদলে যায়"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afsnit, som appen styrer, erstattes ved hver eksport"
           }
         },
         "de" : {
@@ -25156,6 +26728,12 @@
             "value" : "প্লাগইন বা টেমপ্লেট নোট তৈরি করলে বন্ধ রাখুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lad være slået fra, hvis et plugin eller en skabelon opretter noter"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25260,6 +26838,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ফোল্ডার সাজানো"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappeorganisering"
           }
         },
         "de" : {
@@ -25368,6 +26952,12 @@
             "value" : "বিদ্যমান প্লাগইন ও শর্টকাট চালু রাখতে ফরম্যাট ফোল্ডার ডিফল্টভাবে বন্ধ থাকে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formatmapper er slået fra som standard, så eksisterende plugins og genveje fortsat virker."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25472,6 +27062,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ওভাররাইট ফাইল প্রতিস্থাপন করে। অ্যাপেন্ড শেষে যোগ করে। আপডেট নতুন মান মার্জ করে ও আপনার সম্পাদনা রাখে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overskriv erstatter filen. Tilføj sætter ind til sidst. Opdater fletter nye værdier ind og bevarer dine ændringer."
           }
         },
         "de" : {
@@ -25580,6 +27176,12 @@
             "value" : "ফরম্যাট কাস্টমাইজ করুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilpas format"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25684,6 +27286,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "কোনটি ব্যবহার করব?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvilket skal jeg bruge?"
           }
         },
         "de" : {
@@ -25792,6 +27400,12 @@
             "value" : "ডেটার বিস্তারিত"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datadetaljer"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25896,6 +27510,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API ও গেটওয়ে আপলোডও এই সেটিং ব্যবহার করে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API- og gateway-uploads bruger også denne indstilling."
           }
         },
         "de" : {
@@ -26004,6 +27624,12 @@
             "value" : "প্যাকেজিং"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pakning"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26108,6 +27734,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অ্যাগ্রিগেট ফাইল, ZIP, রোল-আপ, এন্ট্রি ও সাইডকার বাদ দিন — সেটিং থাকবে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring samlefiler, ZIP-filer, opsummeringer, poster og sidecar-filer over — indstillingerne bevares"
           }
         },
         "de" : {
@@ -26216,6 +27848,12 @@
             "value" : "আলাদা ফাইলের বদলে একটি আর্কাইভ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ét arkiv i stedet for løse filer"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26320,6 +27958,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ডেটা অভিধান লিখুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv dataordbog"
           }
         },
         "de" : {
@@ -26428,6 +28072,12 @@
             "value" : "health_md_data_dictionary.md যোগ করে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføjer health_md_data_dictionary.md"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26532,6 +28182,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "রেঞ্জ সারাংশ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periodeoversigter"
           }
         },
         "de" : {
@@ -26640,6 +28296,12 @@
             "value" : "প্রতিটি অনুরোধকৃত রেঞ্জের জন্য রোল-আপও লিখুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriv også en opsummering for hver valgt periode"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26744,6 +28406,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "টাইম সিরিজ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidsserier"
           }
         },
         "de" : {
@@ -26852,6 +28520,12 @@
             "value" : "দৈনিক নোট, Obsidian ব্রাউজিং ও Bases টেবিলের জন্য সেরা। সহজ কোয়েরির জন্য নেস্টেড স্বাস্থ্য ডেটা সংক্ষিপ্ত বা সমতল করা হয়।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedst til daglige noter, browsing i Obsidian og Bases-tabeller. Indlejrede sundhedsdata opsummeres eller flades ud, så de er nemmere at forespørge."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26956,6 +28630,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ব্যাকআপ, অটোমেশন ও ভবিষ্যতে পুনরায় ইমপোর্টের জন্য সেরা। ওয়ার্কআউট, রুট পয়েন্ট, টাইমস্ট্যাম্পসহ স্যাম্পল, ওষুধ ও মেটাডেটা সংরক্ষণ করে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedst til sikkerhedskopier, automatisering og senere genimport. Bevarer træning, rutepunkter, tidsstemplede målinger, medicin og metadata."
           }
         },
         "de" : {
@@ -27064,6 +28744,12 @@
             "value" : "স্প্রেডশিট ও ডেটা বিশ্লেষণ টুলের জন্য সেরা। নেস্টেড ডেটা অবজেক্ট হিসেবে না রেখে সারিতে প্রসারিত করা হয়।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedst til regneark og dataanalyseværktøjer. Indlejrede data foldes ud i rækker i stedet for at blive bevaret som objekter."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27168,6 +28854,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সব ফরম্যাটের স্কিমা সংস্করণ এক; পার্থক্য হলো ডেটা কীভাবে পড়বেন ও পুনরায় ব্যবহার করবেন।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle formater har samme skemaversion; forskellen er, hvordan du læser og genbruger dataene."
           }
         },
         "de" : {
@@ -27276,6 +28968,12 @@
             "value" : "Markdown মূল অংশ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Markdown-brødtekst"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27380,6 +29078,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "তারিখ ও ইউনিট"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datoer og enheder"
           }
         },
         "de" : {
@@ -27488,6 +29192,12 @@
             "value" : "কী-এর নাম বদলাতে ফিল্ডে ট্যাপ করুন।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryk på et felt for at omdøbe dets nøgle."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27592,6 +29302,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "টেমপ্লেট সম্পাদনা"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rediger skabelon"
           }
         },
         "de" : {
@@ -27700,6 +29416,12 @@
             "value" : "সারাংশ লাইন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oversigtslinje"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27804,6 +29526,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "শিরোনামের নিচে সংক্ষিপ্ত বিবরণ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kort overblik under titlen"
           }
         },
         "de" : {
@@ -27912,6 +29640,12 @@
             "value" : "বিভাগের ইমোজি"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategori-emoji"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28016,6 +29750,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বুলেট"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punkttegn"
           }
         },
         "de" : {
@@ -28124,6 +29864,12 @@
             "value" : "শিরোনামের স্তর"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overskriftsniveau"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28228,6 +29974,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "যেখানে লেখে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriver til"
           }
         },
         "de" : {
@@ -28336,6 +30088,12 @@
             "value" : "খুঁজুন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Søg"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28440,6 +30198,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অতিরিক্ত অনুমতি"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekstra tilladelser"
           }
         },
         "de" : {
@@ -28548,6 +30312,12 @@
             "value" : "ওষুধ ও দৃষ্টি"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medicin og syn"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28652,6 +30422,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আলাদা Apple অনুমতি"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separate Apple-tilladelser"
           }
         },
         "de" : {
@@ -28760,6 +30536,12 @@
             "value" : "রপ্তানি ব্যর্থ হচ্ছে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksporter mislykkes"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28864,6 +30646,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার বিনামূল্যের ট্রায়াল %@ তারিখে শেষ হবে। তার আগে সেটিংসে বাতিল না করলে তখন সাবস্ক্রিপশন শুরু হবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din gratis prøveperiode slutter %@. Dit abonnement starter da, medmindre du opsiger i Indstillinger inden da."
           }
         },
         "de" : {
@@ -28972,6 +30760,12 @@
             "value" : "আপনার বিনামূল্যের ট্রায়াল %@ তারিখে শেষ হবে। তার আগে সেটিংসে বাতিল না করলে %@ চার্জ করা হবে।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din gratis prøveperiode slutter %@. Du bliver opkrævet %@, medmindre du opsiger i Indstillinger inden da."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29076,6 +30870,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Health.md ট্রায়াল শীঘ্রই শেষ হচ্ছে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health.md-prøveperioden slutter snart"
           }
         },
         "de" : {
@@ -29184,6 +30984,12 @@
             "value" : "এন্ডপয়েন্ট ব্যর্থ হচ্ছে"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endpoint fejler"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29288,6 +31094,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "আপনার Mac একই নেটওয়ার্কে ফিরে না আসা পর্যন্ত Mac রপ্তানি অপেক্ষা করবে।"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksporter til Mac venter, til din Mac er på samme netværk igen."
           }
         },
         "de" : {
@@ -29396,6 +31208,12 @@
             "value" : "Mac অফলাইন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac er offline"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29500,6 +31318,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API এন্ডপয়েন্ট ও Agent Data গেটওয়ে"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-endpoint og Agent Data-gateway"
           }
         },
         "de" : {
@@ -29608,6 +31432,12 @@
             "value" : "সব সেটিংস"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle indstillinger"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29712,6 +31542,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "অ্যাপ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
           }
         },
         "de" : {
@@ -29820,6 +31656,12 @@
             "value" : "অ্যাপ ও সহায়তা"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App og support"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29924,6 +31766,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "চিকিৎসকের রিপোর্ট"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rapport til behandler"
           }
         },
         "de" : {
@@ -30032,6 +31880,12 @@
             "value" : "সংযুক্ত অ্যাপ"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forbundne apps"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30136,6 +31990,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "দৈনিক নোট"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daglige noter"
           }
         },
         "de" : {
@@ -30244,6 +32104,12 @@
             "value" : "ডেটা"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30348,6 +32214,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "গন্তব্য"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Destinationer"
           }
         },
         "de" : {
@@ -30456,6 +32328,12 @@
             "value" : "বাক্য সম্পাদনা"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rediger sætning"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30560,6 +32438,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "প্রতি %@, %@-এ"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver %@ kl. %@"
           }
         },
         "de" : {
@@ -30668,6 +32552,12 @@
             "value" : "ফরম্যাট ও বিস্তারিত"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formater og detaljer"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30772,6 +32662,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac ও CLI"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac og CLI"
           }
         },
         "de" : {
@@ -30880,6 +32776,12 @@
             "value" : "আরও বিকল্প"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flere valgmuligheder"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30984,6 +32886,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "পরবর্তী · %@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Næste · %@"
           }
         },
         "de" : {
@@ -31092,6 +33000,12 @@
             "value" : "চাহিদামতো"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efter behov"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31196,6 +33110,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "বিরতি"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
           }
         },
         "de" : {
@@ -31304,6 +33224,12 @@
             "value" : "পুনরুদ্ধার বা পরিচালনা"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gendan eller administrer"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31408,6 +33334,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "এখনই চালান"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kør nu"
           }
         },
         "de" : {
@@ -31516,6 +33448,12 @@
             "value" : "সংরক্ষিত রপ্তানি, যার সময়সূচি ঠিক করা যায়, Shortcuts থেকে চালানো যায় বা CLI দিয়ে কল করা যায়।"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemte eksporter, du kan planlægge, køre fra Shortcuts eller kalde med CLI."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31620,6 +33558,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "সময়সূচি ও ইতিহাস"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidsplan og historik"
           }
         },
         "de" : {
@@ -31728,6 +33672,12 @@
             "value" : "কখন"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvornår"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31834,6 +33784,12 @@
             "value" : "কোথায়"
           }
         },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvor"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31938,6 +33894,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "দৈনিক নোট অপরিবর্তিত রাখুন"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lad daglige noter være"
           }
         },
         "de" : {

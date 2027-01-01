@@ -1398,4 +1398,378 @@
     <string name="trial_reminder_body">Twój bezpłatny okres próbny kończy się %1$s. Zostanie naliczona opłata %2$s, chyba że wcześniej anulujesz w Google Play.</string>
     <string name="trial_reminder_body_no_price">Twój bezpłatny okres próbny kończy się %1$s. Subskrypcja rozpocznie się wtedy, chyba że wcześniej anulujesz w Google Play.</string>
     <string name="health_access_category_separator">", "</string>
+    <string name="date_format_display_custom">Własny wzorzec</string>
+    <string name="custom_date_pattern_label">Wzorzec daty</string>
+    <string name="custom_date_pattern_clear">Wyczyść wzorzec</string>
+    <string name="custom_date_pattern_preview">Podgląd właściwości daty</string>
+    <string name="custom_date_pattern_insert">Wstaw symbol zastępczy %1$s</string>
+    <string name="custom_date_pattern_invalid">Nie można użyć tego wzorca daty, więc eksporty zapisują datę w formacie ISO 8601 (2026-01-13). Użyj symboli zastępczych, np. {day}-{month}-{year}, a między nimi liter, cyfr, spacji lub znaków - . / _ ,</string>
+    <string name="format_folders_title">Foldery formatów</string>
+    <string name="format_folders_description">Umieszcza każdy format w osobnym folderze (Markdown, Bases, JSON, CSV) przed folderami dat. Domyślnie wyłączone, aby dotychczasowe wtyczki i skróty nadal działały.</string>
+    <string name="filename_prefix_label">Prefiks nazwy pliku</string>
+    <string name="filename_prefix_description">Dodawany na początku każdej nazwy pliku.</string>
+    <string name="clinician_report_metric_lab_results">Wyniki laboratoryjne</string>
+    <string name="clinician_report_column_test">Badanie</string>
+    <string name="clinician_report_column_result">Wynik</string>
+    <string name="clinician_report_column_reference_range">Zakres referencyjny</string>
+    <string name="clinician_report_column_lab_flag">Flaga laboratorium</string>
+    <string name="clinician_report_lab_value_omitted">Nie pokazano. Zobacz oryginalny wynik z laboratorium.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (wstępny)</string>
+    <string name="clinician_report_lab_note">Skopiowano z dokumentacji laboratoryjnej na tym telefonie. Zakresy referencyjne i flagi pochodzą z laboratorium. Health.md ich nie sprawdza ani nie interpretuje.</string>
+    <string name="clinician_report_warning_labs_unavailable">Wyniki laboratoryjne nie są uwzględnione. Ten telefon ich nie obsługuje lub Health.md nie ma uprawnień do ich odczytu.</string>
+    <string name="clinician_report_warning_labs_failure">Nie udało się odczytać wyników laboratoryjnych, więc ten raport ich nie zawiera.</string>
+    <plurals name="weekly_gap_reminder_body">
+        <item quantity="one">W tym tygodniu archiwum ma %1$d lukę. Dotknij, aby uzupełnić.</item>
+        <item quantity="few">W tym tygodniu archiwum ma %1$d luki. Dotknij, aby uzupełnić.</item>
+        <item quantity="many">W tym tygodniu archiwum ma %1$d luk. Dotknij, aby uzupełnić.</item>
+        <item quantity="other">W tym tygodniu archiwum ma %1$d luki. Dotknij, aby uzupełnić.</item>
+    </plurals>
+    <plurals name="widget_state_updated_minutes">
+        <item quantity="one">Zaktualizowano %1$s minutę temu</item>
+        <item quantity="few">Zaktualizowano %1$s minuty temu</item>
+        <item quantity="many">Zaktualizowano %1$s minut temu</item>
+        <item quantity="other">Zaktualizowano %1$s minuty temu</item>
+    </plurals>
+    <plurals name="widget_state_updated_hours">
+        <item quantity="one">Zaktualizowano %1$s godzinę temu</item>
+        <item quantity="few">Zaktualizowano %1$s godziny temu</item>
+        <item quantity="many">Zaktualizowano %1$s godzin temu</item>
+        <item quantity="other">Zaktualizowano %1$s godziny temu</item>
+    </plurals>
+    <plurals name="widget_settings_count">
+        <item quantity="one">Zainstalowano %1$s widżet</item>
+        <item quantity="few">Zainstalowano %1$s widżety</item>
+        <item quantity="many">Zainstalowano %1$s widżetów</item>
+        <item quantity="other">Zainstalowano %1$s widżetu</item>
+    </plurals>
+    <plurals name="free_exports_remaining">
+        <item quantity="one">Pozostał %1$d darmowy eksport</item>
+        <item quantity="few">Pozostały %1$d darmowe eksporty</item>
+        <item quantity="many">Pozostało %1$d darmowych eksportów</item>
+        <item quantity="other">Pozostało %1$d darmowego eksportu</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_count">
+        <item quantity="one">Nie wyeksportowano %1$d dnia</item>
+        <item quantity="few">Nie wyeksportowano %1$d dni</item>
+        <item quantity="many">Nie wyeksportowano %1$d dni</item>
+        <item quantity="other">Nie wyeksportowano %1$d dnia</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d dzień</item>
+        <item quantity="few">%1$s: %2$d dni</item>
+        <item quantity="many">%1$s: %2$d dni</item>
+        <item quantity="other">%1$s: %2$d dnia</item>
+    </plurals>
+    <plurals name="metrics_enabled_summary">
+        <item quantity="one">Włączono %1$d/%2$d metrykę</item>
+        <item quantity="few">Włączono %1$d/%2$d metryki</item>
+        <item quantity="many">Włączono %1$d/%2$d metryk</item>
+        <item quantity="other">Włączono %1$d/%2$d metryki</item>
+    </plurals>
+    <plurals name="individual_tracking_enabled_summary">
+        <item quantity="one">Włączone • %1$d metryka</item>
+        <item quantity="few">Włączone • %1$d metryki</item>
+        <item quantity="many">Włączone • %1$d metryk</item>
+        <item quantity="other">Włączone • %1$d metryki</item>
+    </plurals>
+    <plurals name="individual_tracking_metrics_count">
+        <item quantity="one">Wybrano %1$d metrykę</item>
+        <item quantity="few">Wybrano %1$d metryki</item>
+        <item quantity="many">Wybrano %1$d metryk</item>
+        <item quantity="other">Wybrano %1$d metryki</item>
+    </plurals>
+    <plurals name="scheduled_recovery_body">
+        <item quantity="one">Health.md wykrył %1$d oczekującą zaplanowaną datę: %2$s. Jeśli zaplanowany eksport nie doszedł do skutku, bo telefon był zablokowany po ponownym uruchomieniu, brakowało dostępu w tle lub usługa Health Connect była niedostępna, Health.md może teraz ponowić eksport dokładnie tej daty, gdy aplikacja jest otwarta, a telefon odblokowany. Przyznaj dostęp w tle, aby uniknąć kolejnych pominięć.</item>
+        <item quantity="few">Health.md wykrył %1$d oczekujące zaplanowane daty: %2$s. Jeśli zaplanowane eksporty nie doszły do skutku, bo telefon był zablokowany po ponownym uruchomieniu, brakowało dostępu w tle lub usługa Health Connect była niedostępna, Health.md może teraz ponowić eksport dokładnie tych dat, gdy aplikacja jest otwarta, a telefon odblokowany. Przyznaj dostęp w tle, aby uniknąć kolejnych pominięć.</item>
+        <item quantity="many">Health.md wykrył %1$d oczekujących zaplanowanych dat: %2$s. Jeśli zaplanowane eksporty nie doszły do skutku, bo telefon był zablokowany po ponownym uruchomieniu, brakowało dostępu w tle lub usługa Health Connect była niedostępna, Health.md może teraz ponowić eksport dokładnie tych dat, gdy aplikacja jest otwarta, a telefon odblokowany. Przyznaj dostęp w tle, aby uniknąć kolejnych pominięć.</item>
+        <item quantity="other">Health.md wykrył %1$d oczekującej zaplanowanej daty: %2$s. Jeśli zaplanowane eksporty nie doszły do skutku, bo telefon był zablokowany po ponownym uruchomieniu, brakowało dostępu w tle lub usługa Health Connect była niedostępna, Health.md może teraz ponowić eksport dokładnie tych dat, gdy aplikacja jest otwarta, a telefon odblokowany. Przyznaj dostęp w tle, aby uniknąć kolejnych pominięć.</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_count">
+        <item quantity="one">%1$s: %2$d działanie</item>
+        <item quantity="few">%1$s: %2$d działania</item>
+        <item quantity="many">%1$s: %2$d działań</item>
+        <item quantity="other">%1$s: %2$d działania</item>
+    </plurals>
+    <plurals name="onboarding_packs_selected">
+        <item quantity="one">%1$d z %2$d pakietu</item>
+        <item quantity="few">%1$d z %2$d pakietów</item>
+        <item quantity="many">%1$d z %2$d pakietów</item>
+        <item quantity="other">%1$d z %2$d pakietu</item>
+    </plurals>
+    <plurals name="onboarding_packs_types">
+        <item quantity="one">%d typ</item>
+        <item quantity="few">%d typy</item>
+        <item quantity="many">%d typów</item>
+        <item quantity="other">%d typu</item>
+    </plurals>
+    <plurals name="onboarding_packs_metrics_selected">
+        <item quantity="one">Wybrano %d metrykę</item>
+        <item quantity="few">Wybrano %d metryki</item>
+        <item quantity="many">Wybrano %d metryk</item>
+        <item quantity="other">Wybrano %d metryki</item>
+    </plurals>
+    <plurals name="onboarding_folder_preview_more">
+        <item quantity="one">… jeszcze %1$d</item>
+        <item quantity="few">… jeszcze %1$d</item>
+        <item quantity="many">… jeszcze %1$d</item>
+        <item quantity="other">… jeszcze %1$d</item>
+    </plurals>
+    <plurals name="onboarding_note_ready">
+        <item quantity="one">%d notatka gotowa. Dotknij dnia, aby ją zobaczyć.</item>
+        <item quantity="few">%d notatki gotowe. Dotknij dnia, aby zobaczyć podgląd.</item>
+        <item quantity="many">%d notatek gotowych. Dotknij dnia, aby zobaczyć podgląd.</item>
+        <item quantity="other">%d notatki gotowej. Dotknij dnia, aby zobaczyć podgląd.</item>
+    </plurals>
+    <plurals name="onboarding_note_save">
+        <item quantity="one">Zapisz %1$d notatkę w: %2$s</item>
+        <item quantity="few">Zapisz %1$d notatki w: %2$s</item>
+        <item quantity="many">Zapisz %1$d notatek w: %2$s</item>
+        <item quantity="other">Zapisz %1$d notatki w: %2$s</item>
+    </plurals>
+    <plurals name="onboarding_note_send">
+        <item quantity="one">Wyślij %1$d dzień do: %2$s</item>
+        <item quantity="few">Wyślij %1$d dni do: %2$s</item>
+        <item quantity="many">Wyślij %1$d dni do: %2$s</item>
+        <item quantity="other">Wyślij %1$d dnia do: %2$s</item>
+    </plurals>
+    <plurals name="onboarding_daily_saved">
+        <item quantity="one">Zapisano %1$d notatkę w: %2$s</item>
+        <item quantity="few">Zapisano %1$d notatki w: %2$s</item>
+        <item quantity="many">Zapisano %1$d notatek w: %2$s</item>
+        <item quantity="other">Zapisano %1$d notatki w: %2$s</item>
+    </plurals>
+    <plurals name="endpoint_used_by">
+        <item quantity="one">Używane przez: %1$s</item>
+        <item quantity="few">Używane przez: %1$s</item>
+        <item quantity="many">Używane przez: %1$s</item>
+        <item quantity="other">Używane przez: %1$s</item>
+    </plurals>
+    <plurals name="onboarding_folder_payload_more">
+        <item quantity="one">… %d metryka dziennie</item>
+        <item quantity="few">… %d metryki dziennie</item>
+        <item quantity="many">… %d metryk dziennie</item>
+        <item quantity="other">… %d metryki dziennie</item>
+    </plurals>
+    <plurals name="automations_writes_metrics">
+        <item quantity="one">Zapisuje %1$d metrykę w: %2$s</item>
+        <item quantity="few">Zapisuje %1$d metryki w: %2$s</item>
+        <item quantity="many">Zapisuje %1$d metryk w: %2$s</item>
+        <item quantity="other">Zapisuje %1$d metryki w: %2$s</item>
+    </plurals>
+    <plurals name="api_export_error_header_count">
+        <item quantity="one">Skonfiguruj maksymalnie %1$d nagłówek żądania.</item>
+        <item quantity="few">Skonfiguruj maksymalnie %1$d nagłówki żądania.</item>
+        <item quantity="many">Skonfiguruj maksymalnie %1$d nagłówków żądania.</item>
+        <item quantity="other">Skonfiguruj maksymalnie %1$d nagłówka żądania.</item>
+    </plurals>
+    <plurals name="export_notification_days_exported">
+        <item quantity="one">Wyeksportowano %1$d/%2$d dzień dla: %3$s</item>
+        <item quantity="few">Wyeksportowano %1$d/%2$d dni dla: %3$s</item>
+        <item quantity="many">Wyeksportowano %1$d/%2$d dni dla: %3$s</item>
+        <item quantity="other">Wyeksportowano %1$d/%2$d dnia dla: %3$s</item>
+    </plurals>
+    <plurals name="history_detail_exported_days">
+        <item quantity="one">%1$d/%2$d dzień</item>
+        <item quantity="few">%1$d/%2$d dni</item>
+        <item quantity="many">%1$d/%2$d dni</item>
+        <item quantity="other">%1$d/%2$d dnia</item>
+    </plurals>
+    <plurals name="history_detail_file_count">
+        <item quantity="one">%1$d plik</item>
+        <item quantity="few">%1$d pliki</item>
+        <item quantity="many">%1$d plików</item>
+        <item quantity="other">%1$d pliku</item>
+    </plurals>
+    <plurals name="history_failed_date_sample_more">
+        <item quantity="one">Nieudane daty: %1$s, +%2$d więcej</item>
+        <item quantity="few">Nieudane daty: %1$s, +%2$d więcej</item>
+        <item quantity="many">Nieudane daty: %1$s, +%2$d więcej</item>
+        <item quantity="other">Nieudane daty: %1$s, +%2$d więcej</item>
+    </plurals>
+    <plurals name="history_more_items">
+        <item quantity="one">+%1$d więcej</item>
+        <item quantity="few">+%1$d więcej</item>
+        <item quantity="many">+%1$d więcej</item>
+        <item quantity="other">+%1$d więcej</item>
+    </plurals>
+    <plurals name="history_retry_failed_dates">
+        <item quantity="one">Ponowienie zakończone: %1$d nieudana data.</item>
+        <item quantity="few">Ponowienie zakończone: %1$d nieudane daty.</item>
+        <item quantity="many">Ponowienie zakończone: %1$d nieudanych dat.</item>
+        <item quantity="other">Ponowienie zakończone: %1$d nieudanej daty.</item>
+    </plurals>
+    <plurals name="history_warning_failed_dates">
+        <item quantity="one">%1$d nieudana data</item>
+        <item quantity="few">%1$d nieudane daty</item>
+        <item quantity="many">%1$d nieudanych dat</item>
+        <item quantity="other">%1$d nieudanej daty</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_incomplete_count">
+        <item quantity="one">%1$d nieukończone działanie migawki</item>
+        <item quantity="few">%1$d nieukończone działania migawek</item>
+        <item quantity="many">%1$d nieukończonych działań migawek</item>
+        <item quantity="other">%1$d nieukończonego działania migawek</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_days">
+        <item quantity="one">dzień</item>
+        <item quantity="few">dni</item>
+        <item quantity="many">dni</item>
+        <item quantity="other">dnia</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_hours">
+        <item quantity="one">godzina</item>
+        <item quantity="few">godziny</item>
+        <item quantity="many">godzin</item>
+        <item quantity="other">godziny</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_minutes">
+        <item quantity="one">minuta</item>
+        <item quantity="few">minuty</item>
+        <item quantity="many">minut</item>
+        <item quantity="other">minuty</item>
+    </plurals>
+    <plurals name="schedule_cadence_unit_weeks">
+        <item quantity="one">tydzień</item>
+        <item quantity="few">tygodnie</item>
+        <item quantity="many">tygodni</item>
+        <item quantity="other">tygodnia</item>
+    </plurals>
+    <plurals name="schedule_lookback_days_summary">
+        <item quantity="one">Każde uruchomienie eksportuje ostatni %1$d dzień, kończąc na wczoraj.</item>
+        <item quantity="few">Każde uruchomienie eksportuje ostatnie %1$d dni, kończąc na wczoraj.</item>
+        <item quantity="many">Każde uruchomienie eksportuje ostatnie %1$d dni, kończąc na wczoraj.</item>
+        <item quantity="other">Każde uruchomienie eksportuje ostatnie %1$d dnia, kończąc na wczoraj.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_exported_dates">
+        <item quantity="one">Odzyskiwanie: wyeksportowano %1$d/%2$d datę.</item>
+        <item quantity="few">Odzyskiwanie: wyeksportowano %1$d/%2$d daty.</item>
+        <item quantity="many">Odzyskiwanie: wyeksportowano %1$d/%2$d dat.</item>
+        <item quantity="other">Odzyskiwanie: wyeksportowano %1$d/%2$d daty.</item>
+    </plurals>
+    <plurals name="scheduled_recovery_result_pending_dates">
+        <item quantity="one">%1$d data nadal oczekuje.</item>
+        <item quantity="few">%1$d daty nadal oczekują.</item>
+        <item quantity="many">%1$d dat nadal oczekuje.</item>
+        <item quantity="other">%1$d daty nadal oczekuje.</item>
+    </plurals>
+    <plurals name="export_progress_state_days">
+        <item quantity="one">Wyeksportowano %1$d z %2$d dnia</item>
+        <item quantity="few">Wyeksportowano %1$d z %2$d dni</item>
+        <item quantity="many">Wyeksportowano %1$d z %2$d dni</item>
+        <item quantity="other">Wyeksportowano %1$d z %2$d dnia</item>
+    </plurals>
+    <plurals name="export_progress_state_days_with_date">
+        <item quantity="one">Wyeksportowano %1$d z %2$d dnia. Bieżąca data: %3$s</item>
+        <item quantity="few">Wyeksportowano %1$d z %2$d dni. Bieżąca data: %3$s</item>
+        <item quantity="many">Wyeksportowano %1$d z %2$d dni. Bieżąca data: %3$s</item>
+        <item quantity="other">Wyeksportowano %1$d z %2$d dnia. Bieżąca data: %3$s</item>
+    </plurals>
+    <plurals name="export_progress_state_raw">
+        <item quantity="one">Ukończono %1$d z %2$d działania surowych migawek za okres od %3$s do %4$s</item>
+        <item quantity="few">Ukończono %1$d z %2$d działań surowych migawek za okres od %3$s do %4$s</item>
+        <item quantity="many">Ukończono %1$d z %2$d działań surowych migawek za okres od %3$s do %4$s</item>
+        <item quantity="other">Ukończono %1$d z %2$d działania surowych migawek za okres od %3$s do %4$s</item>
+    </plurals>
+    <plurals name="export_diagnostics_date_list_more_count">
+        <item quantity="one">Nieudane daty: %1$s, +%2$d kolejna data</item>
+        <item quantity="few">Nieudane daty: %1$s, +%2$d kolejne daty</item>
+        <item quantity="many">Nieudane daty: %1$s, +%2$d kolejnych dat</item>
+        <item quantity="other">Nieudane daty: %1$s, +%2$d kolejnej daty</item>
+    </plurals>
+    <plurals name="export_diagnostics_failed_days">
+        <item quantity="one">Nie wyeksportowano %1$d dnia</item>
+        <item quantity="few">Nie wyeksportowano %1$d dni</item>
+        <item quantity="many">Nie wyeksportowano %1$d dni</item>
+        <item quantity="other">Nie wyeksportowano %1$d dnia</item>
+    </plurals>
+    <plurals name="export_diagnostics_reason_days">
+        <item quantity="one">%1$s: %2$d dzień</item>
+        <item quantity="few">%1$s: %2$d dni</item>
+        <item quantity="many">%1$s: %2$d dni</item>
+        <item quantity="other">%1$s: %2$d dnia</item>
+    </plurals>
+    <plurals name="export_preview_artifact_count">
+        <item quantity="one">%1$d artefakt</item>
+        <item quantity="few">%1$d artefakty</item>
+        <item quantity="many">%1$d artefaktów</item>
+        <item quantity="other">%1$d artefaktu</item>
+    </plurals>
+    <plurals name="export_preview_day_count">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <plurals name="export_preview_days_previewed">
+        <item quantity="one">%1$d/%2$d dzień</item>
+        <item quantity="few">%1$d/%2$d dni</item>
+        <item quantity="many">%1$d/%2$d dni</item>
+        <item quantity="other">%1$d/%2$d dnia</item>
+    </plurals>
+    <plurals name="export_preview_file_count">
+        <item quantity="one">%1$d plik</item>
+        <item quantity="few">%1$d pliki</item>
+        <item quantity="many">%1$d plików</item>
+        <item quantity="other">%1$d pliku</item>
+    </plurals>
+    <plurals name="export_preview_limited_days">
+        <item quantity="one">Podgląd obejmuje ostatni %1$d dzień z danymi. Pełny eksport obejmie wszystkie wybrane daty.</item>
+        <item quantity="few">Podgląd obejmuje %1$d ostatnie dni z danymi. Pełny eksport obejmie wszystkie wybrane daty.</item>
+        <item quantity="many">Podgląd obejmuje %1$d ostatnich dni z danymi. Pełny eksport obejmie wszystkie wybrane daty.</item>
+        <item quantity="other">Podgląd obejmuje %1$d ostatniego dnia z danymi. Pełny eksport obejmie wszystkie wybrane daty.</item>
+    </plurals>
+    <plurals name="export_progress_days_count">
+        <item quantity="one">%1$d / %2$d dzień</item>
+        <item quantity="few">%1$d / %2$d dni</item>
+        <item quantity="many">%1$d / %2$d dni</item>
+        <item quantity="other">%1$d / %2$d dnia</item>
+    </plurals>
+    <plurals name="export_result_exported_days">
+        <item quantity="one">Wyeksportowano %1$d/%2$d dzień</item>
+        <item quantity="few">Wyeksportowano %1$d/%2$d dni</item>
+        <item quantity="many">Wyeksportowano %1$d/%2$d dni</item>
+        <item quantity="other">Wyeksportowano %1$d/%2$d dnia</item>
+    </plurals>
+    <plurals name="export_result_uploaded_days">
+        <item quantity="one">Przesłano %1$d/%2$d dzień</item>
+        <item quantity="few">Przesłano %1$d/%2$d dni</item>
+        <item quantity="many">Przesłano %1$d/%2$d dni</item>
+        <item quantity="other">Przesłano %1$d/%2$d dnia</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_failed_actions">
+        <item quantity="one">Nieukończone działania migawek: %1$d</item>
+        <item quantity="few">Nieukończone działania migawek: %1$d</item>
+        <item quantity="many">Nieukończone działania migawek: %1$d</item>
+        <item quantity="other">Nieukończone działania migawek: %1$d</item>
+    </plurals>
+    <plurals name="raw_snapshot_diagnostics_reason_actions">
+        <item quantity="one">%1$s: %2$d działanie</item>
+        <item quantity="few">%1$s: %2$d działania</item>
+        <item quantity="many">%1$s: %2$d działań</item>
+        <item quantity="other">%1$s: %2$d działania</item>
+    </plurals>
+    <plurals name="raw_snapshot_progress_actions">
+        <item quantity="one">Działania migawek: %1$d / %2$d działanie</item>
+        <item quantity="few">Działania migawek: %1$d / %2$d działania</item>
+        <item quantity="many">Działania migawek: %1$d / %2$d działań</item>
+        <item quantity="other">Działania migawek: %1$d / %2$d działania</item>
+    </plurals>
+    <plurals name="raw_snapshot_result_actions">
+        <item quantity="one">Ukończone działania migawek: %1$d/%2$d</item>
+        <item quantity="few">Ukończone działania migawek: %1$d/%2$d</item>
+        <item quantity="many">Ukończone działania migawek: %1$d/%2$d</item>
+        <item quantity="other">Ukończone działania migawek: %1$d/%2$d</item>
+    </plurals>
+    <plurals name="widget_archive_gaps">
+        <item quantity="one">%1$s luka</item>
+        <item quantity="few">%1$s luki</item>
+        <item quantity="many">%1$s luk</item>
+        <item quantity="other">%1$s luki</item>
+    </plurals>
+    <plurals name="widget_archive_days_in_month">
+        <item quantity="one">dzień (%1$s)</item>
+        <item quantity="few">dni (%1$s)</item>
+        <item quantity="many">dni (%1$s)</item>
+        <item quantity="other">dnia (%1$s)</item>
+    </plurals>
 </resources>

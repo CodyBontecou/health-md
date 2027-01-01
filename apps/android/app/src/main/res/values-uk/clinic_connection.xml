@@ -166,4 +166,11 @@
         <item quantity="many">Ви вже надсилаєте %1$d типів. «%2$s» бачить, які типи ви надсилаєте та які вимкнено. Це можна змінити будь-коли.</item>
         <item quantity="other">Ви вже надсилаєте %1$d типу. «%2$s» бачить, які типи ви надсилаєте та які вимкнено. Це можна змінити будь-коли.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Результати аналізів</string>
+    <string name="clinic_connection_labs_not_sent">Результати аналізів не надіслано</string>
+    <string name="clinic_connection_labs_none">Немає результатів аналізів для надсилання</string>
+    <string name="clinic_connection_labs_guidance">Результати аналізів буде надіслано повторно з наступним оновленням. Перевірте, чи Health Connect містить ваші результати аналізів і дозволяє Health.md їх читати.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">«%1$s» має ваші найновіші щоденні дані, але не результати аналізів. Їх буде надіслано повторно з наступним оновленням, або ж можна спробувати ще раз зараз.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Ваші щоденні дані надійшли. Результати аналізів не надійшли.</string>
+    <string name="clinic_connection_notify_labs_none_title">Немає чого надсилати</string>
 </resources>

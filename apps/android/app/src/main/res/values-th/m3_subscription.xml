@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">ส่งออกไม่จำกัด · โน้ตรายวันตามกำหนดเวลาและระบบอัตโนมัติ · รายงานสำหรับแพทย์ · การส่งออกด้วย healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">กำหนดเวลายังเปิดอยู่ ดังนั้นการรันตามกำหนดแต่ละครั้งจะถูกบันทึกว่าต้องมีสิทธิ์เข้าถึง หากไม่ต้องการเห็นการแจ้งเตือนเหล่านี้ ให้ปิดในระบบอัตโนมัติ</string>
     <string name="m3_subscription_play_subscriptions">การสมัครสมาชิก Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">เปลี่ยนเป็นแบบตลอดชีพ</string>
 </resources>

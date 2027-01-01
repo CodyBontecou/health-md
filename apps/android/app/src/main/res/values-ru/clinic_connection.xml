@@ -166,4 +166,11 @@
         <item quantity="many">Вы уже отправляете %1$d типов. «%2$s» видит, какие типы вы отправляете и какие отключили. Это можно изменить в любое время.</item>
         <item quantity="other">Вы уже отправляете %1$d типа. «%2$s» видит, какие типы вы отправляете и какие отключили. Это можно изменить в любое время.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Результаты анализов</string>
+    <string name="clinic_connection_labs_not_sent">Результаты анализов не отправлены</string>
+    <string name="clinic_connection_labs_none">Нет результатов анализов для отправки</string>
+    <string name="clinic_connection_labs_guidance">Результаты анализов будут отправлены повторно при следующем обновлении. Убедитесь, что они есть в Health Connect и что Health.md разрешено их читать.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s получает ваши последние ежедневные данные, но не результаты анализов. Они будут отправлены повторно при следующем обновлении, или вы можете повторить попытку сейчас.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Ежедневные данные доставлены. Результаты анализов — нет.</string>
+    <string name="clinic_connection_notify_labs_none_title">Нечего отправлять</string>
 </resources>

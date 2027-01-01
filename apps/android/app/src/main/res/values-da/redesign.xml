@@ -530,4 +530,22 @@
         <item quantity="one">og %1$d mere</item>
         <item quantity="other">og %1$d mere</item>
     </plurals>
+    <string name="formats_packaging">Pakning</string>
+    <string name="formats_zip">Zip eksportfiler</string>
+    <string name="formats_zip_sub">Ét arkiv i stedet for løse filer</string>
+    <string name="export_preview_zip_file">Zip-fil</string>
+    <string name="formats_data_dictionary">Skriv dataordbog</string>
+    <string name="formats_data_dictionary_sub">Tilføjer %1$s</string>
+    <plurals name="attention_endpoint_status">
+        <item quantity="one">%1$s returnerede %2$s %3$s gang.</item>
+        <item quantity="other">%1$s returnerede %2$s %3$s gange.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="one">%1$s mislykkedes %3$s gang: %2$s.</item>
+        <item quantity="other">%1$s mislykkedes %3$s gange: %2$s.</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="one">Hver %1$d time</item>
+        <item quantity="other">Hver %1$d. time</item>
+    </plurals>
 </resources>

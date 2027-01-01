@@ -542,4 +542,10 @@
         <item quantity="one">ja %1$d muu</item>
         <item quantity="other">ja %1$d muuta</item>
     </plurals>
+    <string name="formats_packaging">Paketointi</string>
+    <string name="formats_zip">Pakkaa vientitiedostot (Zip)</string>
+    <string name="formats_zip_sub">Yksi arkisto erillisten tiedostojen sijaan</string>
+    <string name="export_preview_zip_file">Zip-tiedosto</string>
+    <string name="formats_data_dictionary">Kirjoita tietosanakirja</string>
+    <string name="formats_data_dictionary_sub">Lisää tiedoston %1$s</string>
 </resources>

@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">Metrik başına kayıt kurallarını bu otomasyonun Tekil kayıtlar sayfasında düzenleyin.</string>
     <string name="m3_profiles_editor_overlap">%1$s ile çakışıyor: sonraki çalıştırmalar öncekilerin üzerine yazar. Ayrı tutmak için farklı bir klasör veya dosya adı şablonu seçin.</string>
     <string name="m3_profiles_editor_create">Oluştur</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d etkin</item>
+        <item quantity="other">%1$d etkin</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d metrik</item>
+        <item quantity="other">%1$d metrik</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
 </resources>

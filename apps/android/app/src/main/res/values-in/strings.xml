@@ -1585,4 +1585,14 @@
     <plurals name="widget_archive_days_in_month">
         <item quantity="other">hari di %1$s</item>
     </plurals>
+    <string name="clinician_report_metric_lab_results">Hasil Lab</string>
+    <string name="clinician_report_column_test">Tes</string>
+    <string name="clinician_report_column_result">Hasil</string>
+    <string name="clinician_report_column_reference_range">Rentang Rujukan</string>
+    <string name="clinician_report_column_lab_flag">Tanda Lab</string>
+    <string name="clinician_report_lab_value_omitted">Tidak ditampilkan. Lihat laporan lab asli.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (sementara)</string>
+    <string name="clinician_report_lab_note">Disalin dari catatan lab di ponsel ini. Rentang rujukan dan tanda berasal dari lab itu sendiri. Health.md tidak memeriksa atau menafsirkannya.</string>
+    <string name="clinician_report_warning_labs_unavailable">Hasil lab tidak disertakan. Ponsel ini tidak mendukungnya, atau Health.md tidak diizinkan membacanya.</string>
+    <string name="clinician_report_warning_labs_failure">Hasil lab tidak dapat dibaca, sehingga tidak disertakan dalam laporan ini.</string>
 </resources>

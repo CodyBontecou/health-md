@@ -421,4 +421,103 @@
     <string name="obsidian_preview_needs_samples">此圖表需要樣本資料列,但這則筆記未包含。</string>
     <string name="widget_archive_preview_archived_value">11</string>
     <string name="widget_archive_preview_month_value">24</string>
+    <string name="automation_runs_overlap">若執行時間重疊</string>
+    <string name="automation_runs_overlap_queue">排入佇列</string>
+    <string name="automation_runs_overlap_skip">略過</string>
+    <string name="schedule_include_today">包含今天</string>
+    <string name="schedule_include_today_sub">每個範圍的結束日為今天,而非昨天</string>
+    <string name="formats_daily_notes_only">僅每日筆記</string>
+    <string name="formats_daily_notes_only_sub">略過彙總檔案、總結、條目和附屬檔案,設定會保留</string>
+    <string name="formats_packaging">封裝方式</string>
+    <string name="formats_zip">將匯出檔案壓縮成 Zip</string>
+    <string name="formats_zip_sub">產生單一壓縮檔,而非零散檔案</string>
+    <string name="export_preview_zip_file">Zip 檔案</string>
+    <string name="formats_data_dictionary">寫入資料字典</string>
+    <string name="formats_data_dictionary_sub">新增 %1$s</string>
+    <string name="export_failure_daily_note_skipped_label">找不到每日筆記,或沒有可加入的內容</string>
+    <string name="export_guidance_daily_note">請在「每日筆記注入」中開啟建立缺少的筆記,或自行建立筆記,然後再次匯出。沒有可加入內容的日期會略過。</string>
+    <plurals name="large_export_title">
+        <item quantity="other">要匯出 %1$d 天嗎？</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="other">匯出 %1$d 天</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="other">這會寫入約 %1$d 個檔案，可能需要數分鐘。完成前請讓 Health.md 保持開啟。如果中途停止，已完成的日期會保留。</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="other">過去 %1$d 天</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="other">%1$d 項指標</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="other">已寫入 %1$d 天</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="other">%1$d 個缺漏</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="other">有 %d 個項目需要查看。</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="other">%1$s 傳回 %2$s 共 %3$s 次。</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="other">%1$s 失敗 %3$s 次：%2$s。</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="other">每 %1$d 天的 %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="other">每 %1$d 週的 %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="other">每 %1$d 個月的 %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="other">%1$d 週</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="other">%1$d 個月</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="other">每 %1$d 分鐘</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="other">每 %1$d 小時</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="other">%1$d 個資料夾</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="other">約 %1$d 個檔案</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="other">%1$d 個檔案</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="other">匯出 %1$d 天</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="other">已寫入 %1$d 天，共 %2$d 天</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">%1$d 個屬性</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">%1$d/%2$d 個屬性</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s 儲存為 %3$d 個屬性中的 %2$d 個。請選擇屬性或僅文字。</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">以及另外 %1$d 項</item>
+    </plurals>
 </resources>

@@ -3,4 +3,7 @@
     <string name="m3_history_status_success">สำเร็จ</string>
     <string name="m3_history_status_partial">บางส่วน</string>
     <string name="m3_history_status_failed">ล้มเหลว</string>
+    <plurals name="m3_history_snapshot_actions">
+        <item quantity="other">การดำเนินการสแนปช็อต %1$d/%2$d รายการ</item>
+    </plurals>
 </resources>

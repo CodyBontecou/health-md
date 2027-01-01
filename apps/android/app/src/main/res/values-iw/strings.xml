@@ -1703,4 +1703,14 @@
         <item quantity="two">ימים ב%1$s</item>
         <item quantity="other">ימים ב%1$s</item>
     </plurals>
+    <string name="clinician_report_metric_lab_results">תוצאות מעבדה</string>
+    <string name="clinician_report_column_test">בדיקה</string>
+    <string name="clinician_report_column_result">תוצאה</string>
+    <string name="clinician_report_column_reference_range">טווח ייחוס</string>
+    <string name="clinician_report_column_lab_flag">סימון המעבדה</string>
+    <string name="clinician_report_lab_value_omitted">לא מוצג. ראו את דוח המעבדה המקורי.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (ראשוני)</string>
+    <string name="clinician_report_lab_note">הועתק מרשומות המעבדה בטלפון הזה. טווחי הייחוס והסימונים הם של המעבדה עצמה. Health.md לא בודק ולא מפרש אותם.</string>
+    <string name="clinician_report_warning_labs_unavailable">תוצאות המעבדה לא נכללות. הטלפון הזה לא תומך בהן, או של-Health.md אין הרשאה לקרוא אותן.</string>
+    <string name="clinician_report_warning_labs_failure">לא ניתן היה לקרוא את תוצאות המעבדה, ולכן הדוח הזה לא כולל אותן.</string>
 </resources>

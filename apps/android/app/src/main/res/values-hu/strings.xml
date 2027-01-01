@@ -1644,4 +1644,14 @@
         <item quantity="one">nap – %1$s</item>
         <item quantity="other">nap – %1$s</item>
     </plurals>
+    <string name="clinician_report_metric_lab_results">Laboreredmények</string>
+    <string name="clinician_report_column_test">Vizsgálat</string>
+    <string name="clinician_report_column_result">Eredmény</string>
+    <string name="clinician_report_column_reference_range">Referenciatartomány</string>
+    <string name="clinician_report_column_lab_flag">Laborjelzés</string>
+    <string name="clinician_report_lab_value_omitted">Nem jelenik meg. Lásd az eredeti laborleletet.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (előzetes)</string>
+    <string name="clinician_report_lab_note">A telefonon tárolt laboradatokból másolva. A referenciatartományok és jelzések a labortól származnak. A Health.md nem ellenőrzi és nem értelmezi őket.</string>
+    <string name="clinician_report_warning_labs_unavailable">A laboreredmények nem szerepelnek a jelentésben. Ez a telefon nem támogatja őket, vagy a Health.md nem olvashatja őket.</string>
+    <string name="clinician_report_warning_labs_failure">A laboreredményeket nem sikerült beolvasni, ezért ez a jelentés nem tartalmazza őket.</string>
 </resources>

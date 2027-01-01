@@ -62,4 +62,13 @@
     <string name="m3_profiles_editor_entry_rules_note">Chỉnh sửa quy tắc mục theo từng chỉ số trên trang Mục riêng lẻ của tự động hóa này.</string>
     <string name="m3_profiles_editor_overlap">Trùng với %1$s: các lần chạy sau sẽ ghi đè lần trước. Hãy chọn thư mục hoặc mẫu tên tệp khác để tách biệt chúng.</string>
     <string name="m3_profiles_editor_create">Tạo</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="other">Đã bật %1$d</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="other">%1$d chỉ số</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="other">%1$d danh mục</item>
+    </plurals>
 </resources>

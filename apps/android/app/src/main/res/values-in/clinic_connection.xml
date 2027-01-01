@@ -145,4 +145,11 @@
     <plurals name="clinic_connection_request_footer">
         <item quantity="other">Anda sudah mengirim %1$d jenis. %2$s dapat melihat jenis yang Anda kirim dan yang Anda nonaktifkan. Anda dapat mengubahnya kapan saja.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Hasil lab</string>
+    <string name="clinic_connection_labs_not_sent">Hasil lab tidak terkirim</string>
+    <string name="clinic_connection_labs_none">Tidak ada hasil lab untuk dikirim</string>
+    <string name="clinic_connection_labs_guidance">Hasil lab akan dikirim lagi pada pembaruan berikutnya. Pastikan Health Connect menyimpan hasil lab Anda dan mengizinkan Health.md membacanya.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s sudah menerima data harian terbaru Anda, tetapi belum menerima hasil lab Anda. Hasil lab akan dikirim lagi pada pembaruan berikutnya, atau Anda dapat mencoba lagi sekarang.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Data harian Anda sudah sampai. Hasil lab Anda belum.</string>
+    <string name="clinic_connection_notify_labs_none_title">Tidak ada yang dikirim</string>
 </resources>

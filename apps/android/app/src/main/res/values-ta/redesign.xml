@@ -421,4 +421,131 @@
     <string name="obsidian_preview_needs_samples">இந்த விளக்கப்படத்துக்கு மாதிரி வரிசைகள் தேவை; இந்தக் குறிப்பில் அவை இல்லை.</string>
     <string name="widget_archive_preview_archived_value">11</string>
     <string name="widget_archive_preview_month_value">24</string>
+    <string name="automation_runs_overlap">இயக்கங்கள் ஒன்றன்மேல் ஒன்று வந்தால்</string>
+    <string name="automation_runs_overlap_queue">வரிசையில் வை</string>
+    <string name="automation_runs_overlap_skip">தவிர்</string>
+    <string name="schedule_include_today">இன்றையதையும் சேர்</string>
+    <string name="schedule_include_today_sub">ஒவ்வொரு வரம்பும் நேற்றுக்குப் பதிலாக இன்றுடன் முடியும்</string>
+    <string name="formats_daily_notes_only">தினசரிக் குறிப்புகள் மட்டும்</string>
+    <string name="formats_daily_notes_only_sub">தொகுப்புக் கோப்புகள், ரோல்-அப்கள், பதிவுகள், துணைக் கோப்புகளைத் தவிர் — அமைப்புகள் அப்படியே இருக்கும்</string>
+    <string name="formats_packaging">தொகுப்பாக்கம்</string>
+    <string name="formats_zip">ஏற்றுமதிக் கோப்புகளை Zip செய்</string>
+    <string name="formats_zip_sub">தனித்தனிக் கோப்புகளுக்குப் பதிலாக ஒரே காப்பகம்</string>
+    <string name="export_preview_zip_file">Zip கோப்பு</string>
+    <string name="formats_data_dictionary">தரவு அகராதியை எழுது</string>
+    <string name="formats_data_dictionary_sub">%1$s ஐச் சேர்க்கும்</string>
+    <string name="export_failure_daily_note_skipped_label">தினசரிக் குறிப்பு இல்லை, அல்லது சேர்க்க எதுவும் இல்லை</string>
+    <string name="export_guidance_daily_note">Daily Note Injection இல் விடுபட்ட குறிப்புகளை உருவாக்குவதை இயக்கவும், அல்லது குறிப்பை நீங்களே உருவாக்கி, மீண்டும் ஏற்றுமதி செய்யவும். சேர்க்க எதுவும் இல்லாத நாட்கள் தவிர்க்கப்படும்.</string>
+    <plurals name="large_export_title">
+        <item quantity="one">%1$d நாளை ஏற்றுமதி செய்யவா?</item>
+        <item quantity="other">%1$d நாட்களை ஏற்றுமதி செய்யவா?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">%1$d நாளை ஏற்றுமதிசெய்</item>
+        <item quantity="other">%1$d நாட்களை ஏற்றுமதிசெய்</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">இது சுமார் %1$d கோப்பை எழுதும், சில நிமிடங்கள் ஆகலாம். முடியும் வரை Health.md ஐத் திறந்தே வைக்கவும். நிறுத்தினாலும் முடிந்த நாட்கள் தக்கவைக்கப்படும்.</item>
+        <item quantity="other">இது சுமார் %1$d கோப்புகளை எழுதும், சில நிமிடங்கள் ஆகலாம். முடியும் வரை Health.md ஐத் திறந்தே வைக்கவும். நிறுத்தினாலும் முடிந்த நாட்கள் தக்கவைக்கப்படும்.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">கடைசி %1$d நாள்</item>
+        <item quantity="other">கடைசி %1$d நாட்கள்</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d அளவீடு</item>
+        <item quantity="other">%1$d அளவீடுகள்</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d நாள் எழுதப்பட்டது</item>
+        <item quantity="other">%1$d நாட்கள் எழுதப்பட்டன</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d இடைவெளி</item>
+        <item quantity="other">%1$d இடைவெளிகள்</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d உருப்படியைப் பார்க்க வேண்டும்.</item>
+        <item quantity="other">%d உருப்படிகளைப் பார்க்க வேண்டும்.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="one">%1$s, %2$s ஐ %3$s முறை வழங்கியது.</item>
+        <item quantity="other">%1$s, %2$s ஐ %3$s முறை வழங்கியது.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="one">%1$s %3$s முறை தோல்வியடைந்தது: %2$s.</item>
+        <item quantity="other">%1$s %3$s முறை தோல்வியடைந்தது: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">ஒவ்வொரு %1$d நாளுக்கும் %2$s மணிக்கு</item>
+        <item quantity="other">ஒவ்வொரு %1$d நாட்களுக்கும் %2$s மணிக்கு</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">ஒவ்வொரு %1$d வாரமும் %2$s மணிக்கு</item>
+        <item quantity="other">ஒவ்வொரு %1$d வாரங்களுக்கும் %2$s மணிக்கு</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">ஒவ்வொரு %1$d மாதமும் %2$s மணிக்கு</item>
+        <item quantity="other">ஒவ்வொரு %1$d மாதங்களுக்கும் %2$s மணிக்கு</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d நாள்</item>
+        <item quantity="other">%1$d நாட்கள்</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d வாரம்</item>
+        <item quantity="other">%1$d வாரங்கள்</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d மாதம்</item>
+        <item quantity="other">%1$d மாதங்கள்</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">ஒவ்வொரு %1$d நிமிடத்திற்கும்</item>
+        <item quantity="other">ஒவ்வொரு %1$d நிமிடங்களுக்கும்</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="one">ஒவ்வொரு %1$d மணிநேரத்திற்கும்</item>
+        <item quantity="other">ஒவ்வொரு %1$d மணிநேரங்களுக்கும்</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d கோப்புறை</item>
+        <item quantity="other">%1$d கோப்புறைகள்</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">சுமார் %1$d கோப்பு</item>
+        <item quantity="other">சுமார் %1$d கோப்புகள்</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d நாள்</item>
+        <item quantity="other">%1$d நாட்கள்</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d கோப்பு</item>
+        <item quantity="other">%1$d கோப்புகள்</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">%1$d நாளை ஏற்றுமதிசெய்</item>
+        <item quantity="other">%1$d நாட்களை ஏற்றுமதிசெய்</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%2$d இல் %1$d நாள் எழுதப்பட்டது</item>
+        <item quantity="other">%2$d இல் %1$d நாட்கள் எழுதப்பட்டன</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d பண்பு</item>
+        <item quantity="other">%1$d பண்புகள்</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%2$d இல் %1$d பண்பு</item>
+        <item quantity="other">%2$d இல் %1$d பண்புகள்</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s, %3$d இல் %2$d பண்பாகச் சேமிக்கப்பட்டுள்ளது. பண்பு அல்லது உரை மட்டும் என்பதைத் தேர்வுசெய்யவும்.</item>
+        <item quantity="other">%1$s, %3$d இல் %2$d பண்புகளாகச் சேமிக்கப்பட்டுள்ளது. பண்பு அல்லது உரை மட்டும் என்பதைத் தேர்வுசெய்யவும்.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">மேலும் %1$d</item>
+        <item quantity="other">மேலும் %1$d</item>
+    </plurals>
 </resources>

@@ -145,4 +145,11 @@
     <plurals name="clinic_connection_request_footer">
         <item quantity="other">すでに%1$d種類を送信しています。%2$sには、送信する種類とオフにした種類が表示されます。これはいつでも変更できます。</item>
     </plurals>
+    <string name="clinic_connection_lab_results">検査結果</string>
+    <string name="clinic_connection_labs_not_sent">検査結果は未送信です</string>
+    <string name="clinic_connection_labs_none">送信する検査結果はありません</string>
+    <string name="clinic_connection_labs_guidance">検査結果は次回の更新時に再送信されます。ヘルスコネクトに検査結果があり、Health.mdによる読み取りが許可されていることを確認してください。</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$sに最新の日次データは届きましたが、検査結果は届いていません。次回の更新時に再送信されます。今すぐ再試行することもできます。</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">日次データは届きましたが、検査結果は届いていません。</string>
+    <string name="clinic_connection_notify_labs_none_title">送信するものはありません</string>
 </resources>

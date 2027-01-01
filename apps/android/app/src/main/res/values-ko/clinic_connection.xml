@@ -145,4 +145,11 @@
     <plurals name="clinic_connection_request_footer">
         <item quantity="other">이미 유형 %1$d개를 보내고 있습니다. %2$s에서는 보내는 유형과 끈 유형을 볼 수 있습니다. 언제든지 변경할 수 있습니다.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">검사 결과</string>
+    <string name="clinic_connection_labs_not_sent">검사 결과가 전송되지 않음</string>
+    <string name="clinic_connection_labs_none">보낼 검사 결과 없음</string>
+    <string name="clinic_connection_labs_guidance">검사 결과는 다음 업데이트 때 다시 전송됩니다. Health Connect에 검사 결과가 있고 Health.md의 읽기가 허용되어 있는지 확인하세요.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s에 최신 일일 데이터는 전송되었지만 검사 결과는 전송되지 않았습니다. 다음 업데이트 때 다시 전송되며, 지금 다시 시도할 수도 있습니다.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">일일 데이터는 도착했지만 검사 결과는 도착하지 않았습니다.</string>
+    <string name="clinic_connection_notify_labs_none_title">보낼 항목 없음</string>
 </resources>

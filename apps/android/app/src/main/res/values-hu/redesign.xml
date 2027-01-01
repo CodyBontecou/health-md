@@ -542,4 +542,10 @@
         <item quantity="one">és még %1$d</item>
         <item quantity="other">és még %1$d</item>
     </plurals>
+    <string name="formats_packaging">Csomagolás</string>
+    <string name="formats_zip">Exportfájlok tömörítése ZIP-be</string>
+    <string name="formats_zip_sub">Egyetlen archívum különálló fájlok helyett</string>
+    <string name="export_preview_zip_file">ZIP-fájl</string>
+    <string name="formats_data_dictionary">Adatszótár írása</string>
+    <string name="formats_data_dictionary_sub">Hozzáadja: %1$s</string>
 </resources>

@@ -151,4 +151,11 @@
         <item quantity="one">Lähetät jo %1$d tyypin. %2$s näkee, mitä tyyppejä lähetät ja mitkä olet poistanut käytöstä. Voit muuttaa tätä milloin tahansa.</item>
         <item quantity="other">Lähetät jo %1$d tyyppiä. %2$s näkee, mitä tyyppejä lähetät ja mitkä olet poistanut käytöstä. Voit muuttaa tätä milloin tahansa.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Laboratoriotulokset</string>
+    <string name="clinic_connection_labs_not_sent">Laboratoriotuloksia ei lähetetty</string>
+    <string name="clinic_connection_labs_none">Ei lähetettäviä laboratoriotuloksia</string>
+    <string name="clinic_connection_labs_guidance">Laboratoriotulokset lähetetään uudelleen seuraavan päivityksen yhteydessä. Tarkista, että laboratoriotuloksesi ovat Health Connectissa ja että Health.md saa lukea ne.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s on saanut uusimmat päivittäiset tietosi, mutta ei laboratoriotuloksiasi. Ne lähetetään uudelleen seuraavan päivityksen yhteydessä, tai voit yrittää nyt uudelleen.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Päivittäiset tietosi menivät perille. Laboratoriotuloksesi eivät.</string>
+    <string name="clinic_connection_notify_labs_none_title">Ei lähetettävää</string>
 </resources>

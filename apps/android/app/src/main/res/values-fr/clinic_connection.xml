@@ -159,4 +159,11 @@
         <item quantity="many">Vous envoyez déjà %1$d de types. %2$s voit les types que vous envoyez et ceux que vous avez désactivés. Vous pouvez modifier ce choix à tout moment.</item>
         <item quantity="other">Vous envoyez déjà %1$d types. %2$s voit les types que vous envoyez et ceux que vous avez désactivés. Vous pouvez modifier ce choix à tout moment.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Résultats d’analyses</string>
+    <string name="clinic_connection_labs_not_sent">Résultats d’analyses non envoyés</string>
+    <string name="clinic_connection_labs_none">Aucun résultat d’analyses à envoyer</string>
+    <string name="clinic_connection_labs_guidance">Les résultats d’analyses seront renvoyés lors de la prochaine mise à jour. Vérifiez que Health Connect contient vos résultats d’analyses et autorise Health.md à les lire.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s a reçu vos dernières données quotidiennes, mais pas vos résultats d’analyses. Ils seront renvoyés lors de la prochaine mise à jour, ou vous pouvez réessayer maintenant.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Vos données quotidiennes sont arrivées, mais pas vos résultats d’analyses.</string>
+    <string name="clinic_connection_notify_labs_none_title">Rien à envoyer</string>
 </resources>

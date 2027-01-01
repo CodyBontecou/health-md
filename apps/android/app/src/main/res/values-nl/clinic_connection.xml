@@ -152,4 +152,11 @@
         <item quantity="one">Je verzendt al %1$d type. %2$s ziet welke typen je verzendt en welke je hebt uitgezet. Je kunt dit altijd wijzigen.</item>
         <item quantity="other">Je verzendt al %1$d typen. %2$s ziet welke typen je verzendt en welke je hebt uitgezet. Je kunt dit altijd wijzigen.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Labuitslagen</string>
+    <string name="clinic_connection_labs_not_sent">Labuitslagen niet verzonden</string>
+    <string name="clinic_connection_labs_none">Geen labuitslagen om te verzenden</string>
+    <string name="clinic_connection_labs_guidance">Labuitslagen worden bij de volgende update opnieuw verzonden. Controleer of je labuitslagen in Health Connect staan en of Health.md ze mag lezen.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s heeft je nieuwste dagelijkse gegevens, maar niet je labuitslagen. Die worden bij de volgende update opnieuw verzonden, of je kunt het nu opnieuw proberen.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Je dagelijkse gegevens zijn aangekomen. Je labuitslagen niet.</string>
+    <string name="clinic_connection_notify_labs_none_title">Niets om te verzenden</string>
 </resources>

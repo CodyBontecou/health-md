@@ -570,4 +570,10 @@
         <item quantity="two">ועוד %1$d</item>
         <item quantity="other">ועוד %1$d</item>
     </plurals>
+    <string name="formats_packaging">אריזה</string>
+    <string name="formats_zip">דחיסת קובצי הייצוא ל-ZIP</string>
+    <string name="formats_zip_sub">ארכיון אחד במקום קבצים נפרדים</string>
+    <string name="export_preview_zip_file">קובץ ZIP</string>
+    <string name="formats_data_dictionary">כתיבת מילון נתונים</string>
+    <string name="formats_data_dictionary_sub">הוספת %1$s</string>
 </resources>

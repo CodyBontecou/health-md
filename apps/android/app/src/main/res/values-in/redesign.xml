@@ -514,4 +514,10 @@
     <plurals name="composer_preview_more_changes">
         <item quantity="other">dan %1$d lainnya</item>
     </plurals>
+    <string name="formats_packaging">Pengemasan</string>
+    <string name="formats_zip">Kompres file ekspor ke Zip</string>
+    <string name="formats_zip_sub">Satu arsip, bukan file terpisah</string>
+    <string name="export_preview_zip_file">File Zip</string>
+    <string name="formats_data_dictionary">Tulis kamus data</string>
+    <string name="formats_data_dictionary_sub">Menambahkan %1$s</string>
 </resources>
