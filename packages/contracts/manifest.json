@@ -1212,6 +1212,33 @@
           ]
         }
       ]
+    },
+    {
+      "id": "healthmd.export_hours",
+      "version": 1,
+      "status": "deferred",
+      "summary": "Per-automation export hours: model, window rules and optional hours/hours_complete/whole_day_values keys. Not emitted by any app yet.",
+      "specification": "packages/contracts/export-hours/v1/contract.md",
+      "authorities": [
+        "packages/contracts/export-hours/v1/contract.md"
+      ],
+      "implementations": [
+        "apps/apple/HealthMd/Shared/Models/ExportHours.swift",
+        "apps/android/app/src/main/java/com/healthmd/domain/model/ExportHours.kt"
+      ],
+      "consumers": [
+        "packages/contracts/test_export_hours_fixtures.py",
+        "apps/apple/HealthMdTests/Models/ExportHoursTests.swift",
+        "apps/android/app/src/test/java/com/healthmd/domain/model/ExportHoursTest.kt"
+      ],
+      "fixtures": [
+        {
+          "path": "packages/contracts/export-hours/v1/fixtures/windows.json",
+          "sha256": "3078739f1d4d25f0254d50503f02c1323348e4c27ff7af14c59b78d81d7cdb7a",
+          "provenance": "Synthetic windows computed from the IANA database with Python zoneinfo and checked independently by the Apple, Android and Python tests.",
+          "mirrors": []
+        }
+      ]
     }
   ]
 }
