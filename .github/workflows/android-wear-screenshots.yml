@@ -111,7 +111,7 @@ jobs:
           ' "$RUNNER_TEMP/screenshot-submission-jobs.json" >/dev/null
 
       - name: Download submitted screenshot evidence archive
-        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
         with:
           name: wear-release-evidence-submission-${{ inputs.version }}-${{ steps.release.outputs.sha }}-attempt-${{ inputs.submission_run_attempt }}
           path: ${{ runner.temp }}/wear-screenshot-submission

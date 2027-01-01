@@ -338,7 +338,7 @@ jobs:
           java-version: '17'
 
       - name: Download exact signed family beta bundle
-        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4
         with:
           name: ${{ needs.build-signed-phone.outputs.bundle_artifact }}
           path: ${{ runner.temp }}/family-beta
