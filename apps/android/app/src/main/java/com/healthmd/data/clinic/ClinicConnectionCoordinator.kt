@@ -188,7 +188,7 @@ class ClinicConnectionCoordinator @Inject constructor(
         val entry = existing?.copy(isEnabled = enabled, hour = hour, minute = minute, catchUpFromEpochDay = catchUpFrom)
             ?: ScheduledProfileEntry(profileId = profileId, isEnabled = enabled,
                 anchorEpochDay = LocalDate.now().toEpochDay(), hour = hour, minute = minute, zoneId = zone,
-                catchUpFromEpochDay = catchUpFrom)
+                catchUpFromEpochDay = catchUpFrom, onlyUpdateChangedDays = false)
         entries.upsert(entry)
         // A UI test launch arms no alarms (TestMode); the entry is still stored and shown.
         if (!TestMode.isActive) scheduler.reconcileEntry(profileId)

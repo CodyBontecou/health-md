@@ -9,7 +9,7 @@ import java.time.LocalDate
  * so Daily notes only is decided here and nowhere else.
  *
  * Derived, never saved: the user's formats and other choices stay in [ExportSettings] and apply
- * again as soon as Daily notes only is turned off. Android writes no roll-up files.
+ * again as soon as Daily notes only is turned off. The range summary is Android's only roll-up file.
  */
 data class ExportOutputPlan(
     /** Only the daily-note injection runs. */
@@ -23,43 +23,66 @@ data class ExportOutputPlan(
     val dataDictionary: Boolean = false,
     /** Folder exports go into one zip file per run. Other destinations take the same files as ever. */
     val archive: Boolean = false,
+    /** Folder exports also write one summary of the requested range per format. */
+    val rangeSummary: Boolean = false,
+    /** The range summary is the only output: no daily files, daily notes, entries or native detail. */
+    val summaryOnly: Boolean = false,
+    /** Days go into existing files beside the range summary, so writing a day twice would repeat its content. */
+    val appendsDaysBesideSummary: Boolean = false,
 ) {
+    /** One file holds the whole run and no day is appended, so a retry writes every day again. */
+    val retriesWholeRange: Boolean get() = archive || (rangeSummary && !appendsDaysBesideSummary)
+
+
     /** A run needs at least one aggregate format, unless it writes daily notes only. */
     val hasOutput: Boolean
         get() = dailyNotesOnly || aggregateFormats.isNotEmpty()
 
     /** Files per exported day for history counts: the daily note, or one per format. */
     val estimatedFilesPerDay: Int
-        get() = if (dailyNotesOnly) 1 else aggregateFormats.size
+        get() = when {
+            summaryOnly -> 0
+            dailyNotesOnly -> 1
+            else -> aggregateFormats.size
+        }
 
-    /** Daily notes only updates notes in the export folder; receivers only take aggregate output. */
+    /** Daily notes and range summaries go to the export folder; receivers only take aggregate output. */
     fun supportsDestination(target: ExportTarget): Boolean =
-        !dailyNotesOnly || target == ExportTarget.DEVICE_FOLDER
+        (!dailyNotesOnly && !summaryOnly) || target == ExportTarget.DEVICE_FOLDER
 }
 
 val ExportSettings.outputPlan: ExportOutputPlan
     get() {
         val notesOnly = exportMode != ExportMode.RAW_SNAPSHOT &&
             dailyNoteInjection.enabled && dailyNoteInjection.dailyNotesOnly
+        val writesFiles = !notesOnly && exportMode == ExportMode.COMPATIBILITY && exportFormats.isNotEmpty()
+        val summaryOnly = writesFiles && generateRangeSummary && summaryOnlyExport
         return ExportOutputPlan(
             dailyNotesOnly = notesOnly,
             aggregateFormats = if (notesOnly) emptySet() else exportFormats,
-            individualEntries = !notesOnly && individualTracking.globalEnabled,
-            nativeDetailMetricIds = if (notesOnly || exportMode != ExportMode.COMPATIBILITY) emptySet()
+            individualEntries = !notesOnly && !summaryOnly && individualTracking.globalEnabled,
+            nativeDetailMetricIds = if (notesOnly || summaryOnly || exportMode != ExportMode.COMPATIBILITY) emptySet()
             else metricSelection.effectiveNativeDetailMetricIds,
-            dataDictionary = includeDataDictionary && !notesOnly && exportMode == ExportMode.COMPATIBILITY &&
-                exportFormats.isNotEmpty(),
-            archive = archiveExportFiles && !notesOnly && exportMode == ExportMode.COMPATIBILITY &&
-                exportFormats.isNotEmpty(),
+            dataDictionary = includeDataDictionary && writesFiles && !summaryOnly,
+            archive = archiveExportFiles && writesFiles,
+            rangeSummary = generateRangeSummary && writesFiles,
+            summaryOnly = summaryOnly,
+            appendsDaysBesideSummary = generateRangeSummary && writesFiles && !summaryOnly && !archiveExportFiles &&
+                writeMode == WriteMode.APPEND,
         )
     }
+
+/** Direct CLI files are always the daily output: range summaries are only for this device's export folder. */
+internal fun ExportSettings.withoutRangeSummary(): ExportSettings =
+    copy(generateRangeSummary = false, summaryOnlyExport = false)
 
 /** The chosen destination is a folder and its files go into a zip. */
 val ExportSettings.archivesFolderExport: Boolean
     get() = exportTarget == ExportTarget.DEVICE_FOLDER && outputPlan.archive
 
-private const val UNSUPPORTED_DESTINATION_DETAILS =
-    "Daily notes only writes to the export folder. Turn it off to export to this destination."
+private val ExportOutputPlan.unsupportedDestinationDetails: String
+    get() = (if (summaryOnly) "Range summary only" else "Daily notes only") +
+        " writes to the export folder. Turn it off to export to this destination."
 
 /**
  * The failed result for a [target] that cannot receive this run's output, or null when it can.
@@ -70,7 +93,7 @@ internal fun ExportSettings.unsupportedOutputResult(target: ExportTarget, dates:
         successCount = 0,
         totalCount = dates.size,
         failedDateDetails = dates.map {
-            FailedDateDetail(it, ExportFailureReason.UNKNOWN, UNSUPPORTED_DESTINATION_DETAILS)
+            FailedDateDetail(it, ExportFailureReason.UNKNOWN, outputPlan.unsupportedDestinationDetails)
         },
         target = target,
     )
@@ -82,5 +105,5 @@ internal fun ExportSettings.unsupportedOutputPreview(target: ExportTarget, dates
         previewedDateCount = 0,
         isTruncated = false,
         days = listOf(ExportPreviewDay(dates.max(), failureReason = ExportFailureReason.UNKNOWN,
-            warning = UNSUPPORTED_DESTINATION_DETAILS)),
+            warning = outputPlan.unsupportedDestinationDetails)),
     )

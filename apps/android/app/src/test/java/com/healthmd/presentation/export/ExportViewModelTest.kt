@@ -33,6 +33,7 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.SleepDayAttributionOverride
+import com.healthmd.domain.model.WriteMode
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
@@ -221,6 +222,40 @@ class ExportViewModelTest {
         assertThat(state.exportProgressDate).isNull()
         gate.complete(Unit)
         advanceUntilIdle()
+    }
+
+    @Test
+    fun cancellingAnAppendRunWithARangeSummaryLeavesOutTheDayBeingWritten() = runTest {
+        val exportRepository = FakeExportRepository()
+        val history = FakeExportHistoryRepository()
+        val viewModel = createViewModel(
+            healthRepository = FakeHealthRepository(hasPermissions = true),
+            exportRepository = exportRepository,
+            settingsRepository = FakeSettingsRepository(
+                initialSettings = ExportSettings(generateRangeSummary = true, writeMode = WriteMode.APPEND),
+            ),
+            exportHistoryRepository = history,
+        )
+        advanceUntilIdle()
+        val start = LocalDate.now().minusDays(3)
+        viewModel.setStartDate(start)
+        viewModel.setEndDate(start.plusDays(3))
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        exportRepository.writeGate = gate
+        viewModel.startExport()
+        runCurrent()
+        assertThat(exportRepository.exportCalls).isEqualTo(1)
+
+        viewModel.cancelExport()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        // The first day's write was finished, so a retry must not append it again.
+        val unwritten = (1L..3L).map(start::plusDays)
+        assertThat(exportRepository.exportCalls).isEqualTo(1)
+        val result = viewModel.uiState.value.lastResult!!
+        assertThat(ExportResultDays.retryRange(result)).isEqualTo(unwritten.first() to unwritten.last())
+        assertThat(history.getAllEntries().first().single().failedDateDetails.map { it.date }).isEqualTo(unwritten)
     }
 
     @Test
@@ -1072,6 +1107,8 @@ private class FakeHealthRepository(
 }
 
 private class FakeExportRepository : ExportRepository {
+    /** When set, each day's write waits on it. */
+    var writeGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     var exportCalls = 0
         private set
     var previewCalls = 0
@@ -1079,6 +1116,7 @@ private class FakeExportRepository : ExportRepository {
 
     override suspend fun exportHealthData(data: HealthData, settings: ExportSettings): Boolean {
         exportCalls++
+        writeGate?.await()
         return true
     }
 

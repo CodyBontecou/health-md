@@ -154,6 +154,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "generateRangeSummary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.generate_range_summary, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "groupByCategory",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -255,6 +263,14 @@
       "disposition": "platform_extension",
       "contract_path": "profiles[].platform_extensions.android.export.subfolder",
       "evidence": "Android aggregate subfolder behavior is preserved as a typed extension preference."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "summaryOnlyExport",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.summary_only, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
@@ -858,6 +874,14 @@
     },
     {
       "source_type": "ExportSettings",
+      "serialized_field": "generateRangeSummary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.generate_range_summary, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "ExportSettings",
       "serialized_field": "groupByCategory",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -1015,6 +1039,14 @@
       "disposition": "platform_extension",
       "contract_path": "profiles[].platform_extensions.android.export.subfolder",
       "evidence": "Android aggregate subfolder behavior is a profile-owned typed extension preference."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "summaryOnlyExport",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.summary_only, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "ExportSettings",
@@ -1623,6 +1655,14 @@
       "disposition": "schedule_intent",
       "contract_path": "profiles[].schedule.local_time.minute",
       "evidence": "Preferred local wall-clock minute is declarative schedule intent."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
+      "serialized_field": "onlyUpdateChangedDays",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Only update days that changed is a local schedule preference; shared setups do not carry it, so imports start with it on like any new schedule, as on iOS."
     },
     {
       "source_type": "ScheduledProfileEntry",

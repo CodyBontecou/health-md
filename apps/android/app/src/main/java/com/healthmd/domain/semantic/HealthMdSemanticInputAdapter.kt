@@ -581,7 +581,7 @@ object HealthMdSemanticInputAdapter {
         }
     }
 
-    private fun semanticValue(
+    internal fun semanticValue(
         day: HealthData, key: String, value: Any, unit: String, profile: Profile,
         sdkQuantity: WakeDateSdkQuantities.Quantity?,
     ): JsonElement {
