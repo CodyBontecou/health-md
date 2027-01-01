@@ -5,7 +5,8 @@ requires:
 # Health Connect records, a 7-day look-back to a folder and the real scheduled worker. The first run
 # writes all seven day files and Last run says so. After a record is added five days ago and one is
 # deleted three days ago, the next run writes only those two days and yesterday, leaves the other
-# four files untouched, and Last run shows the matching counts.
+# four files untouched, and Last run shows the matching counts. With Lock configuration on, tapping
+# the switch or Re-export everything changes nothing; unlocked, the next run writes all seven again.
 #
 # Self-contained: the app launches itself. Test mode answers in place of Health Connect, so the
 # e2e-build-only link healthmd-qa://changed-days (ChangedDaysQaActivity) ends it, seeds synthetic step
@@ -13,7 +14,7 @@ requires:
 # folder is the app's own "QA Notes", so there is no system picker. The test answers the Health Connect
 # permission screens itself. See apps/android/docs/testing/argent-test-mode.md.
 # Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
-# an English emulator with Health Connect built in (Android 14 or later). Takes up to two minutes: each run
+# an English emulator with Health Connect built in (Android 14 or later). Takes up to three minutes: each run
 # needs its own minute of the clock. Don't run it across midnight, which moves the days.
 # Side effects: writes this app's own step records to Health Connect and day files to QA Notes. Cleanup
 # deletes the records and clears the e2e app's data, which also drops its permissions.
@@ -89,6 +90,41 @@ steps:
 
   - echo: Expect Last run on the Schedule page to show the matching counts
   - await: { visible: { text: { matches: '2 changed · Updated 3 days \(.+\) · 4 unchanged' } }, timeout: 8000 }
+
+  - echo: Turn Lock configuration on. Expect the switch and Re-export everything to refuse
+  - tool: open-url
+    args: { url: 'healthmd-qa://automation?op=lock&value=true' }
+  - await: { visible: { text: 'lock: true' }, timeout: 15000 }
+  - tap: { text: { matches: '^(?i:done)$' } }
+  - await: { visible: { text: Re-export everything }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { hidden: { text: Settings are locked } }
+  - tap: { text: Re-export everything }
+  - await: { visible: { text: Settings are locked }, timeout: 5000 }
+  - tap: { text: Only update days that changed }
+  - await: { idle: true }
+  - assert: { visible: { text: Only update days that changed, checked: true } }
+  - assert: { visible: { text: { matches: '2 changed · Updated 3 days \(.+\) · 4 unchanged$' } } }
+  - assert: { hidden: { text: Next run re-exports every day } }
+
+  - echo: Unlock and tap Re-export everything. Expect Last run to announce a full export
+  - tool: open-url
+    args: { url: 'healthmd-qa://automation?op=lock&value=false' }
+  - await: { visible: { text: 'lock: false' }, timeout: 15000 }
+  - tap: { text: { matches: '^(?i:done)$' } }
+  - await: { visible: { text: Re-export everything }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Re-export everything }
+  - await: { visible: { text: { matches: '4 unchanged · Next run re-exports every day$' } }, timeout: 5000 }
+
+  - echo: Next scheduled run. Expect all seven day files written again, though nothing changed
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=run' }
+  - await: { visible: { text: { equals: 'run succeeded: true' } }, timeout: 120000 }
+  - assert: { visible: { text: { equals: 'written days ago: 7, 6, 5, 4, 3, 2, 1' } } }
+  - tap: { text: { matches: '^(?i:done)$' } }
+  - await: { visible: { text: 'Exported all 7 days (first run)' }, timeout: 8000 }
+  - assert: { hidden: { text: Next run re-exports every day } }
 
 shutdown:
   - tool: open-url

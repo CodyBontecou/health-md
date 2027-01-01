@@ -8,6 +8,7 @@ requires:
 # Self-contained: a plain launch of the freshly installed e2e app opens in UI test mode, onboarded
 # and unlocked, with one automation named Default (apps/android/docs/testing/argent-test-mode.md).
 # Test mode has no Health Connect records, so no run happens here and the line describes the first one.
+# android-automation-changed-days-real-run covers runs, what Re-export everything does, and the lock.
 # Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data.
 # Side effects: the Default automation has a schedule, with the setting on.
 steps:
