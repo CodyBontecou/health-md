@@ -1,4 +1,4 @@
-version: 2
+version: 3
 requires:
   platform: ios
 # Settings > Mac Destination > "Reset Mac connection" (#770): the
@@ -6,9 +6,6 @@ requires:
 # Prerequisites: Debug HealthMd build on an iPhone simulator. Synthetic UI-test mode:
 # no HealthKit, TestVault folder, purchase unlocked, a fake connected Mac, Mac
 # destination switched on.
-# Coordinate exception: the runner selector does not resolve this app's SwiftUI ids on the
-# simulator, so taps are describe-derived points (iPhone portrait) and waits are raw
-# await-ui-element steps on the accessibility tree (as in v4-parity-ios-settings).
 # Side effects: none beyond the app's own simulated state.
 steps:
   - echo: Launch in UI-test mode. Expect the tab bar
@@ -22,6 +19,8 @@ steps:
           - "true"
           - -UITEST_PURCHASE_UNLOCKED
           - "true"
+          - -UITEST_SYNC_STATE
+          - connected
           - -syncEnabled
           - "YES"
   - tool: await-ui-element
@@ -32,8 +31,7 @@ steps:
       timeoutMs: 15000
   - await: { idle: true }
   - echo: Open Settings > Mac Destination. Expect a connected Mac and the reset row
-  # centre of glass.tab.settings
-  - tap: { x: 0.613, y: 0.896 }
+  - tap: { id: glass.tab.settings }
   - tool: await-ui-element
     args:
       condition: visible
@@ -41,14 +39,13 @@ steps:
         identifier: glass.settings.mac
       timeoutMs: 8000
   - await: { idle: true }
-  # centre of glass.settings.mac
-  - tap: { x: 0.5, y: 0.408 }
+  - tap: { id: glass.settings.mac }
   - tool: await-ui-element
     args:
       condition: text
       selector:
         identifier: sync.connectionStatus
-      expectedText: Cody’s MacBook Air, Connected · same network
+      expectedText: Test Mac, Connected · same network
       timeoutMs: 8000
   - tool: await-ui-element
     args:
@@ -56,8 +53,7 @@ steps:
       selector:
         identifier: glass.macDestination.disconnect
       timeoutMs: 8000
-  # The reset row is the last one, below the Connect by IP panel. scroll-to can't resolve the
-  # SwiftUI id here (see header), so swipe to the end of the page instead.
+  # The reset row is the last one, below the Connect by IP panel: swipe to the end of the page.
   - tool: gesture-swipe
     args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.4, durationMs: 400, momentum: false }
   - await: { idle: true }
@@ -68,8 +64,7 @@ steps:
         identifier: glass.macDestination.reset
       timeoutMs: 8000
   - echo: Tap Reset. Expect the connection dropped and the Mac destination switch kept
-  # Centre of glass.macDestination.reset once the page is scrolled to its end.
-  - tap: { x: 0.5, y: 0.754 }
+  - tap: { id: glass.macDestination.reset }
   - tool: await-ui-element
     args:
       condition: text
