@@ -1026,6 +1026,8 @@
     <string name="folder_structure_template_label">Пользовательский шаблон папки</string>
     <string name="format_folders_title">Папки форматов</string>
     <string name="format_folders_description">Помещает каждый формат в отдельную папку (Markdown, Bases, JSON, CSV) перед папками с датами. По умолчанию выключено, чтобы существующие плагины и быстрые команды продолжали работать.</string>
+    <string name="filename_prefix_label">Префикс имени файла</string>
+    <string name="filename_prefix_description">Добавляется в начало каждого имени файла.</string>
     <string name="path_preview_label">Предпросмотр пути</string>
     <string name="frontmatter_customization_title">Поля frontmatter</string>
     <string name="frontmatter_customization_subtitle">Переименуйте поля, добавьте значения YAML и выберите, какие из них попадут во frontmatter.</string>
@@ -1574,6 +1576,16 @@
     <string name="clinician_report_availability_note">Примечание о доступности данных</string>
     <string name="clinician_report_about">Об этом отчёте</string>
     <string name="clinician_report_page_footer">Health.md • Страница %1$d</string>
+    <string name="clinician_report_metric_lab_results">Результаты анализов</string>
+    <string name="clinician_report_column_test">Анализ</string>
+    <string name="clinician_report_column_result">Результат</string>
+    <string name="clinician_report_column_reference_range">Референсный интервал</string>
+    <string name="clinician_report_column_lab_flag">Отметка лаборатории</string>
+    <string name="clinician_report_lab_value_omitted">Не показано. См. исходный бланк лаборатории.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (предварительно)</string>
+    <string name="clinician_report_lab_note">Скопировано из лабораторных записей на этом телефоне. Референсные интервалы и отметки указаны лабораторией. Health.md не проверяет и не толкует их.</string>
+    <string name="clinician_report_warning_labs_unavailable">Результаты анализов не включены. Этот телефон их не поддерживает, или Health.md не разрешено их читать.</string>
+    <string name="clinician_report_warning_labs_failure">Не удалось прочитать результаты анализов, поэтому их нет в этом отчёте.</string>
     <string name="clinician_report_warning_read_failure">Не удалось прочитать некоторые выбранные данные о здоровье. Пустые разделы могут означать отсутствие доступа или полученных записей.</string>
     <string name="clinician_report_warning_source_failure_date">Не удалось прочитать некоторые подключённые источники данных о здоровье за %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Не удалось прочитать некоторые выбранные данные Apple Health за %1$s. Пустые разделы могут означать отсутствие доступа или полученных записей.</string>

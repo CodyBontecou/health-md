@@ -199,6 +199,7 @@ class SchedulingManager: ObservableObject {
     private static let clinicSendRefusedMessage = String(localized: "Clinic sharing is off, so nothing was sent.")
     /// S1 seam: is a scheduled send for this profile and endpoint clinic-bound?
     private let clinicBoundSend: @MainActor (UUID?, String?) -> Bool
+    private let clinicGrantLapsed: @MainActor () -> Bool
     /// Asks iOS to keep the app running and returns the closure that gives the time back.
     typealias BackgroundTime = @MainActor () -> (@MainActor () -> Void)
     private let beginBackgroundTime: BackgroundTime
@@ -314,9 +315,11 @@ class SchedulingManager: ObservableObject {
         scheduledAPIDestinationResolver: (@MainActor (ExportProfile?) -> APIExportDestinationSnapshot?)? = nil,
         incrementalScheduledExport: IncrementalScheduledExportRuntime? = nil,
         clinicBoundSend: (@MainActor (UUID?, String?) -> Bool)? = nil,
+        clinicGrantLapsed: (@MainActor () -> Bool)? = nil,
         beginBackgroundTime: BackgroundTime? = nil
     ) {
         self.beginBackgroundTime = beginBackgroundTime ?? Self.systemBackgroundTime
+        self.clinicGrantLapsed = clinicGrantLapsed ?? { ClinicSponsorshipManager.shared.status.grantLapsed }
         self.clinicBoundSend = clinicBoundSend ?? { ClinicManagedProfile.isClinicBound(profileID: $0, endpoint: $1) }
         self.incrementalScheduledExport = incrementalScheduledExport ?? (TestMode.isUnitTesting
             ? .unavailableForTests()
@@ -1916,6 +1919,14 @@ class SchedulingManager: ObservableObject {
             clinicAllowed = if let endpoint { await ClinicSponsorshipManager.shared.authorizeExport(endpoint: endpoint) }
                 else { false }
             guard clinicAllowed else {
+                if clinicGrantLapsed() {
+                    // Only the renewal failed (no network): keep the schedule and the request, so a
+                    // later wake-up renews the grant and sends the missed days.
+                    diagnosticFields[.reason] = .text("retry")
+                    logger.notice("Scheduled clinic export deferred — clinic access could not be renewed yet")
+                    return scheduledFailureResult(dates: dates, reason: .apiUploadFailed,
+                        message: String(localized: "Your clinic could not be reached. Try again later."))
+                }
                 if let profileID { scheduledEntryStore.update(profileID: profileID) { $0.isEnabled = false } }
                 diagnosticFields[.reason] = .text("failure")
                 logger.notice("Scheduled clinic export refused — clinic access, consent or sharing missing")
@@ -2010,7 +2021,9 @@ class SchedulingManager: ObservableObject {
                 endpoint: endpoint, succeeded: result.successCount > 0,
                 foundNoData: result.successCount == 0 && !result.failedDateDetails.isEmpty
                     && result.failedDateDetails.allSatisfy { $0.reason == .noHealthData },
-                notify: true)
+                missedLabResults: result.missedLabResults,
+                // Someone who sends only lab results often has none in 90 days: nothing failed.
+                notify: result.successCount > 0 || !result.didCompleteAllRequestedDates)
         }
         recordScheduledExportQuotaUseIfNeeded(for: result, jobID: quotaJobID)
         return result

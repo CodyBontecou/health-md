@@ -105,8 +105,15 @@ class ClinicSponsorshipSession(
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val json = Json { ignoreUnknownKeys = false }
-    private var record = storage.read()?.let { json.decodeFromString<ClinicSponsorshipRecord>(it) }
+    private var record = storage.read()?.let { json.decodeFromString<ClinicSponsorshipRecord>(it).withoutRetiredTypes() }
         ?: ClinicSponsorshipRecord(UUID.randomUUID().toString()).also(::persist)
+
+    /** A choice stored before the contract withdrew a type: it stops, and the clinic is told. */
+    private fun ClinicSponsorshipRecord.withoutRetiredTypes(): ClinicSponsorshipRecord {
+        val kept = choice?.withoutRetired()
+        return copy(choice = kept, selectionReportPending = selectionReportPending || kept != choice,
+            pendingEnrollment = pendingEnrollment?.copy(agreedChoice = pendingEnrollment.agreedChoice?.withoutRetired()))
+    }
 
     val installationID: String get() = record.installationID
     val refreshToken: String? get() = record.refreshToken
@@ -242,7 +249,9 @@ class ClinicSponsorshipSession(
         val verified = requireNotNull(verifier.verify(grantToken, installationID, now())) { "invalid_grant" }
         val credential = refreshToken ?: record.refreshToken
         require(credential != null && credential.matches(Regex("[A-Za-z0-9_-]{32,128}")))
-        val old = grant()
+        // Also once it has expired: a renewal after days offline is the same connection, so consent
+        // and a typed clinic token stay (contract.md: only a changed binding clears them).
+        val old = record.grantToken?.let { verifier.signedGrant(it, installationID) }
         // A new policy applies only once it verifies against the new grant; otherwise the last
         // applied one stays while it still matches. Anything else means "no policy".
         val policy = listOfNotNull(policyToken, record.policyToken)

@@ -50,6 +50,18 @@ class ScheduledProfileIncludeTodayTest {
     }
 
     @Test
+    fun `on adds the day of the run to a clinic catch-up`() {
+        val entry = entry(1).copy(
+            catchUpFromEpochDay = day.minusDays(60).toEpochDay(),
+            lastSuccessEpochMillis = at(day.minusDays(4), 9),
+        )
+        assertThat(due(entry, at(day, 9)).exportDates).isEqualTo(daysBack(day.minusDays(1), 3))
+        assertThat(due(entry.withIncludeToday(true), at(day, 9)).exportDates).isEqualTo(daysBack(day, 4))
+        val longGap = entry.copy(lastSuccessEpochMillis = null).withIncludeToday(true)
+        assertThat(due(longGap, at(day, 9)).exportDates).isEqualTo(daysBack(day, 30))
+    }
+
+    @Test
     fun `on ends one and seven day windows on the day of the run and keeps the look-back days`() {
         for (days in listOf(1, 7)) {
             val due = due(entry(days).withIncludeToday(true), at(day, 9))
@@ -167,5 +179,18 @@ class ScheduledProfileIncludeTodayTest {
         // Refresh today stays the plan's own choice.
         val refresh = due(entry(2).copy(todayRefreshEnabled = true), at(day, 8))
         assertThat(receiverSelectedDates(refresh, residual + day, day, day)).isEqualTo(residual + day)
+    }
+
+    @Test
+    fun `only changed days is on for new entries and off for entries saved before it`() {
+        val serializer = ScheduledProfileEntry.serializer()
+        assertThat(entry(7).onlyUpdateChangedDays).isTrue()
+        for (on in listOf(true, false)) {
+            val entry = entry(7).copy(onlyUpdateChangedDays = on)
+            assertThat(json.decodeFromString(serializer, json.encodeToString(serializer, entry))).isEqualTo(entry)
+        }
+        val fields = json.parseToJsonElement(json.encodeToString(serializer, entry(7))).jsonObject
+        val older = JsonObject(fields - "onlyUpdateChangedDays")
+        assertThat(json.decodeFromString(serializer, older.toString()).onlyUpdateChangedDays).isFalse()
     }
 }

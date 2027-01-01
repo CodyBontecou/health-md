@@ -1,5 +1,6 @@
 package com.healthmd.data.scheduler
 
+import com.healthmd.domain.model.ExportHours
 import com.healthmd.domain.model.ExportTarget
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.KSerializer
@@ -112,6 +113,19 @@ data class ScheduledProfileEntry(
     val pendingExports: List<ScheduledProfilePendingExport> = emptyList(),
     /** Invalidates admitted work and its checkpoints after an explicit recovery discard. */
     val recoveryGeneration: Long = 0,
+    /** Hours of the day this automation exports; null is All day. Not read by any export yet. */
+    val hours: ExportHours? = null,
+    /**
+     * Clinic-managed entries only: a run also covers the days missed since the last success (phone
+     * off, no network), never one before this day. Null keeps the plain [lookbackDays] window.
+     */
+    val catchUpFromEpochDay: Long? = null,
+    /**
+     * "Only update days that changed" (iOS `onlyUpdateChangedDays`): completed-day runs skip the
+     * look-back days whose Health Connect data is unchanged. New entries opt in; entries saved
+     * before this setting existed read as off and keep exporting the whole window.
+     */
+    val onlyUpdateChangedDays: Boolean = true,
 ) {
     init {
         require(lookbackDays in 1..30) { "Lookback must stay within 1..30." }
@@ -175,6 +189,8 @@ data class ScheduledProfileEntry(
         val TODAY_REFRESH_MINUTE_OPTIONS = listOf(30, 60, 180, 360, 720)
         val TODAY_REFRESH_INTERVAL_OPTIONS: List<Int> = listOf(3, 6, 12)
         const val DEFAULT_TODAY_REFRESH_INTERVAL_HOURS = 3
+        /** Same limit as iPhone, and one admitted run holds at most 31 days. */
+        const val MAX_CATCH_UP_DAYS = 30
 
         /** Nearest supported interval to [hours]; used by legacy-schedule migration. */
         fun clampTodayRefreshInterval(hours: Int): Int =
@@ -185,6 +201,7 @@ data class ScheduledProfileEntry(
 
 
 /** Local wire v2 disables refresh for older readers while preserving every frozen residual. */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 private data class ScheduledProfileEntryV2Wire(
     val profileId: String,
@@ -215,6 +232,9 @@ private data class ScheduledProfileEntryV2Wire(
     val pendingExports: List<ScheduledProfilePendingExport> = emptyList(),
     /** Invalidates admitted work and its checkpoints after an explicit recovery discard. */
     val recoveryGeneration: Long = 0,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val hours: ExportHours? = null,
+    val catchUpFromEpochDay: Long? = null,
     val todayRefreshRequestedV2: Boolean? = null,
     val todayRefreshPersistenceVersion: Int = 0,
     /**
@@ -222,6 +242,8 @@ private data class ScheduledProfileEntryV2Wire(
      * read the whole list on an unknown window, but ignores this field and ends on yesterday.
      */
     val includeToday: Boolean = false,
+    /** Absent in entries saved before the setting existed, which keep exporting every day. */
+    val onlyUpdateChangedDays: Boolean = false,
 )
 
 object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
@@ -245,9 +267,12 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             lastRefreshSuccessEpochMillis = value.lastRefreshSuccessEpochMillis,
             pendingExports = value.pendingExports,
             recoveryGeneration = value.recoveryGeneration,
+            hours = value.hours,
+            catchUpFromEpochDay = value.catchUpFromEpochDay,
             todayRefreshRequestedV2 = value.todayRefreshEnabled.takeIf { value.todayRefreshIntervalMinutes != null },
             todayRefreshPersistenceVersion = 2,
             includeToday = value.includeToday,
+            onlyUpdateChangedDays = value.onlyUpdateChangedDays,
         ))
     }
     override fun deserialize(decoder: Decoder): ScheduledProfileEntry {
@@ -275,13 +300,16 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             lastRefreshSuccessEpochMillis = wire.lastRefreshSuccessEpochMillis,
             pendingExports = wire.pendingExports,
             recoveryGeneration = wire.recoveryGeneration,
+            hours = wire.hours,
+            catchUpFromEpochDay = wire.catchUpFromEpochDay,
+            onlyUpdateChangedDays = wire.onlyUpdateChangedDays,
         )
     }
 }
 
 /**
- * Each unsatisfied cadence boundary exports its full trailing window, including dates exported
- * by earlier occurrences. Frozen residuals take priority and Today Refresh stays independent.
+ * Each unsatisfied cadence boundary covers its full trailing window, including dates exported
+ * by earlier occurrences; the worker then drops unchanged days when the entry asks for that. Frozen residuals take priority and Today Refresh stays independent.
  * Pure date math shared by AlarmManager arming and WorkManager execution.
  */
 object ScheduledProfileOccurrenceMath {
@@ -397,7 +425,7 @@ object ScheduledProfileOccurrenceMath {
         ) {
             val fireDay = boundary.atZone(zone).toLocalDate()
             val lastOffset = if (entry.includeToday) 0 else 1
-            (entry.lookbackDays downTo lastOffset).map { fireDay.minusDays(it.toLong()) }
+            (windowDays(entry, fireDay) downTo lastOffset).map { fireDay.minusDays(it.toLong()) }
         } else {
             emptyList()
         }
@@ -426,6 +454,15 @@ object ScheduledProfileOccurrenceMath {
             refreshSlotMillis = refreshSlotMillis,
             includesFireDay = entry.includeToday,
         )
+    }
+
+    /** The lookback, or for a catch-up entry every day since the last success's own boundary day. */
+    private fun windowDays(entry: ScheduledProfileEntry, fireDay: LocalDate): Int {
+        val floor = entry.catchUpFromEpochDay ?: return entry.lookbackDays
+        val covered = entry.lastSuccessEpochMillis
+            ?.let { Instant.ofEpochMilli(it).atZone(entry.zone).toLocalDate().toEpochDay() } ?: floor
+        return (fireDay.toEpochDay() - maxOf(floor, covered))
+            .coerceIn(entry.lookbackDays.toLong(), ScheduledProfileEntry.MAX_CATCH_UP_DAYS.toLong()).toInt()
     }
 
     /**

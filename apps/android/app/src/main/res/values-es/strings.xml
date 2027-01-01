@@ -1003,6 +1003,8 @@
     <string name="folder_structure_template_label">Plantilla de carpeta personalizada</string>
     <string name="format_folders_title">Carpetas por formato</string>
     <string name="format_folders_description">Coloca cada formato en su propia carpeta (Markdown, Bases, JSON, CSV) antes de las carpetas de fecha. Desactivado por defecto para que los complementos y atajos existentes sigan funcionando.</string>
+    <string name="filename_prefix_label">Prefijo del nombre de archivo</string>
+    <string name="filename_prefix_description">Se añade al principio de cada nombre de archivo.</string>
     <string name="path_preview_label">Vista previa de la ruta</string>
     <string name="frontmatter_customization_title">Campos del frontmatter</string>
     <string name="frontmatter_customization_subtitle">Renombra los campos, añade valores YAML y elige cuáles van al frontmatter.</string>
@@ -1511,6 +1513,16 @@
     <string name="clinician_report_availability_note">Nota sobre la disponibilidad de datos</string>
     <string name="clinician_report_about">Acerca de este informe</string>
     <string name="clinician_report_page_footer">Health.md • Página %1$d</string>
+    <string name="clinician_report_metric_lab_results">Resultados de laboratorio</string>
+    <string name="clinician_report_column_test">Prueba</string>
+    <string name="clinician_report_column_result">Resultado</string>
+    <string name="clinician_report_column_reference_range">Intervalo de referencia</string>
+    <string name="clinician_report_column_lab_flag">Marca del laboratorio</string>
+    <string name="clinician_report_lab_value_omitted">No se muestra. Consulta el informe original del laboratorio.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (preliminar)</string>
+    <string name="clinician_report_lab_note">Copiado de los registros de laboratorio de este teléfono. Los intervalos de referencia y las marcas son del laboratorio. Health.md no los comprueba ni los interpreta.</string>
+    <string name="clinician_report_warning_labs_unavailable">No se incluyen resultados de laboratorio. Este teléfono no los admite o Health.md no tiene permiso para leerlos.</string>
+    <string name="clinician_report_warning_labs_failure">No se pudieron leer los resultados de laboratorio, por lo que este informe no los incluye.</string>
     <string name="clinician_report_warning_read_failure">No se pudieron leer algunos datos de salud seleccionados. Las secciones vacías pueden deberse a que el acceso no está disponible o a que no se devolvieron registros.</string>
     <string name="clinician_report_warning_source_failure_date">No se pudieron leer algunas fuentes de salud conectadas para %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">No se pudieron leer algunos datos de Apple Health seleccionados para %1$s. Las secciones vacías pueden deberse a que el acceso no está disponible o a que no se devolvieron registros.</string>

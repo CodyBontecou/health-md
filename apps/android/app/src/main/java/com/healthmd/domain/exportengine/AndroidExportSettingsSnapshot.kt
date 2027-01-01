@@ -98,6 +98,14 @@ data class AndroidExportSettingsSnapshot(
     val detailOverrides: Map<String, String>? = null,
     /** True only when "Format folders" is on; null otherwise so older snapshots keep their bytes. */
     val organizeFormatsIntoFolders: Boolean? = null,
+    /** Sanitized filename prefix; null when empty so older snapshots keep their bytes. */
+    val filenamePrefix: String? = null,
+    /** True only when the data dictionary is on; null otherwise so older snapshots keep their bytes. */
+    val includeDataDictionary: Boolean? = null,
+    /** Null means off, so snapshots saved before the setting existed keep their bytes. */
+    val archiveExportFiles: Boolean? = null,
+    val generateRangeSummary: Boolean? = null,
+    val summaryOnlyExport: Boolean? = null,
 ) {
     /**
      * Applies only frozen output choices. Current folder grants, endpoint URL/credentials, schedule
@@ -145,6 +153,11 @@ data class AndroidExportSettingsSnapshot(
             includeGranularData = frozen.includeGranularData,
             detailOverrides = frozen.detailOverrides.orEmpty(),
             organizeFormatsIntoFolders = frozen.organizeFormatsIntoFolders == true,
+            filenamePrefix = frozen.filenamePrefix.orEmpty(),
+            includeDataDictionary = frozen.includeDataDictionary == true,
+            archiveExportFiles = frozen.archiveExportFiles == true,
+            generateRangeSummary = frozen.generateRangeSummary == true,
+            summaryOnlyExport = frozen.summaryOnlyExport == true,
             exportTarget = frozen.exportTarget,
             scheduledExportTarget = frozen.scheduledExportTarget,
             subfolder = frozen.subfolder,
@@ -209,6 +222,12 @@ data class AndroidExportSettingsSnapshot(
                 detailOverrides = ExportDetailOverrides.normalized(settings.typedDetailOverrides())
                     .takeIf { it.isNotEmpty() },
                 organizeFormatsIntoFolders = settings.organizeFormatsIntoFolders.takeIf { it },
+                filenamePrefix = ExportSettings.sanitizedFilenamePrefix(settings.filenamePrefix)
+                    .takeIf { it.isNotEmpty() },
+                includeDataDictionary = settings.includeDataDictionary.takeIf { it },
+                archiveExportFiles = settings.archiveExportFiles.takeIf { it },
+                generateRangeSummary = settings.generateRangeSummary.takeIf { it },
+                summaryOnlyExport = settings.summaryOnlyExport.takeIf { it },
                 exportTarget = settings.exportTarget,
                 scheduledExportTarget = settings.scheduledExportTarget,
                 apiEndpointIdentitySha256 = if (
@@ -525,6 +544,11 @@ object AndroidExportSettingsSnapshotCodec {
             else -> return false
         }
         if (snapshot.organizeFormatsIntoFolders == false) return false
+        if (snapshot.filenamePrefix?.isEmpty() == true) return false
+        if (snapshot.includeDataDictionary == false) return false
+        if (snapshot.archiveExportFiles == false) return false
+        if (snapshot.generateRangeSummary == false) return false
+        if (snapshot.summaryOnlyExport == false) return false
         snapshot.detailOverrides?.let { raw ->
             val typed = ExportDetailOverrides.validated(raw) ?: return false
             if (raw.isEmpty() || ExportDetailOverrides.normalized(typed) != raw) return false

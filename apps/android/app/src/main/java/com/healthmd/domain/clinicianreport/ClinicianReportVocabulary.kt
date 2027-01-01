@@ -45,6 +45,7 @@ enum class ClinicianReportText(val resourceName: String) {
     METRIC_SLEEP_DURATION("clinician_report_metric_sleep_duration"),
     METRIC_STEPS("clinician_report_metric_steps"),
     METRIC_WORKOUTS("clinician_report_metric_workouts"),
+    METRIC_LAB_RESULTS("clinician_report_metric_lab_results"),
     DOCUMENT_TITLE("clinician_report_document_title"),
     NO_DATA("clinician_report_no_data"),
     DISCLAIMER("clinician_report_disclaimer"),
@@ -84,6 +85,13 @@ enum class ClinicianReportText(val resourceName: String) {
     COLUMN_NIGHT("clinician_report_column_night"),
     COLUMN_DURATION("clinician_report_column_duration"),
     COLUMN_TYPE("clinician_report_column_type"),
+    COLUMN_TEST("clinician_report_column_test"),
+    COLUMN_RESULT("clinician_report_column_result"),
+    COLUMN_REFERENCE_RANGE("clinician_report_column_reference_range"),
+    COLUMN_LAB_FLAG("clinician_report_column_lab_flag"),
+    LAB_VALUE_OMITTED("clinician_report_lab_value_omitted"),
+    LAB_PRELIMINARY("clinician_report_lab_preliminary"),
+    LAB_NOTE("clinician_report_lab_note"),
     VALUE_ON_DATE("clinician_report_value_on_date"),
     COVERAGE("clinician_report_coverage"),
     SOURCES("clinician_report_sources"),
@@ -102,6 +110,8 @@ enum class ClinicianReportText(val resourceName: String) {
     ABOUT("clinician_report_about"),
     PAGE_FOOTER("clinician_report_page_footer"),
     WARNING_READ_FAILURE("clinician_report_warning_read_failure"),
+    WARNING_LABS_UNAVAILABLE("clinician_report_warning_labs_unavailable"),
+    WARNING_LABS_FAILURE("clinician_report_warning_labs_failure"),
     WARNING_SOURCE_FAILURE_DATE("clinician_report_warning_source_failure_date"),
     WARNING_APPLE_READ_FAILURE_DATE("clinician_report_warning_apple_read_failure_date"),
     WARNING_APPLE_SOURCE_FAILURE_DATE("clinician_report_warning_apple_source_failure_date"),
@@ -185,6 +195,7 @@ fun ClinicianReportVocabulary.metricName(metric: ReportMetric): String = text(wh
     ReportMetric.SLEEP_DURATION -> ClinicianReportText.METRIC_SLEEP_DURATION
     ReportMetric.STEPS -> ClinicianReportText.METRIC_STEPS
     ReportMetric.WORKOUTS -> ClinicianReportText.METRIC_WORKOUTS
+    ReportMetric.LAB_RESULTS -> ClinicianReportText.METRIC_LAB_RESULTS
 })
 
 fun ClinicianReportVocabulary.workoutName(type: WorkoutType): String = text(when (type) {

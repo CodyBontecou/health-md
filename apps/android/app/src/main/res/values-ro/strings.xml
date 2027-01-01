@@ -1003,6 +1003,8 @@
     <string name="folder_structure_template_label">Șablon personalizat pentru dosare</string>
     <string name="format_folders_title">Dosare pe format</string>
     <string name="format_folders_description">Pune fiecare format în propriul dosar (Markdown, Bases, JSON, CSV) înaintea dosarelor de dată. Dezactivat implicit, ca pluginurile și comenzile rapide existente să continue să funcționeze.</string>
+    <string name="filename_prefix_label">Prefix pentru numele fișierului</string>
+    <string name="filename_prefix_description">Se adaugă la începutul fiecărui nume de fișier.</string>
     <string name="path_preview_label">Previzualizarea căii</string>
     <string name="frontmatter_customization_title">Câmpuri frontmatter</string>
     <string name="frontmatter_customization_subtitle">Redenumește câmpurile, adaugă valori YAML și alege care intră în frontmatter.</string>
@@ -1511,6 +1513,16 @@
     <string name="clinician_report_availability_note">Notă privind disponibilitatea datelor</string>
     <string name="clinician_report_about">Despre acest raport</string>
     <string name="clinician_report_page_footer">Health.md • Pagina %1$d</string>
+    <string name="clinician_report_metric_lab_results">Rezultate de laborator</string>
+    <string name="clinician_report_column_test">Analiză</string>
+    <string name="clinician_report_column_result">Rezultat</string>
+    <string name="clinician_report_column_reference_range">Interval de referință</string>
+    <string name="clinician_report_column_lab_flag">Marcajul laboratorului</string>
+    <string name="clinician_report_lab_value_omitted">Nu este afișat. Consultați buletinul original de analize.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (preliminar)</string>
+    <string name="clinician_report_lab_note">Copiat din înregistrările de laborator de pe acest telefon. Intervalele de referință și marcajele aparțin laboratorului. Health.md nu le verifică și nu le interpretează.</string>
+    <string name="clinician_report_warning_labs_unavailable">Rezultatele de laborator nu sunt incluse. Acest telefon nu le acceptă sau Health.md nu are permisiunea să le citească.</string>
+    <string name="clinician_report_warning_labs_failure">Rezultatele de laborator nu au putut fi citite, așa că acest raport nu le include.</string>
     <string name="clinician_report_warning_read_failure">Unele date de sănătate selectate nu au putut fi citite. Secțiunile goale pot indica un acces indisponibil sau faptul că nu au fost returnate înregistrări.</string>
     <string name="clinician_report_warning_source_failure_date">Unele surse de date de sănătate conectate nu au putut fi citite pentru %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Unele date Apple Health selectate nu au putut fi citite pentru %1$s. Secțiunile goale pot indica un acces indisponibil sau faptul că nu au fost returnate înregistrări.</string>

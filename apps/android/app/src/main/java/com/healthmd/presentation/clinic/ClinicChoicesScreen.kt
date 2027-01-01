@@ -77,14 +77,16 @@ internal fun rememberClinicPermissionRequest(onHandled: () -> Unit): (Set<String
 
 /** A contract type's name in the app's language. */
 @Composable
-internal fun clinicTypeName(type: String): String = ClinicDataCatalog.metrics[type]?.localizedDisplayName() ?: type
+internal fun clinicTypeName(type: String): String = if (type == ClinicDataCatalog.LAB_RESULTS)
+    stringResource(R.string.clinic_connection_lab_results) else ClinicDataCatalog.metrics[type]?.localizedDisplayName() ?: type
 
 /** "15 types: Sleep, Heart, Activity and 2 more": groups of a selection, never clinic-supplied text. */
 @Composable
 internal fun clinicTypesSummary(types: Collection<String>): String {
     if (types.isEmpty()) return stringResource(R.string.clinic_connection_nothing_on)
-    val used = types.mapNotNull { ClinicDataCatalog.metrics[it]?.category }.toSet()
-    val names = ClinicDataCatalog.categories.filter { it in used }.map { it.localizedDisplayName() }
+    val used = types.filter { it != ClinicDataCatalog.LAB_RESULTS }.mapNotNull { ClinicDataCatalog.metrics[it]?.category }.toSet()
+    val names = ClinicDataCatalog.categories.filter { it in used }.map { it.localizedDisplayName() } +
+        if (ClinicDataCatalog.LAB_RESULTS in types) listOf(clinicTypeName(ClinicDataCatalog.LAB_RESULTS)) else emptyList()
     val groups = names.take(SUMMARY_GROUPS).joinToString(", ")
     val text = if (names.size > SUMMARY_GROUPS)
         stringResource(R.string.clinic_connection_groups_more, groups, names.size - SUMMARY_GROUPS) else groups
@@ -155,6 +157,7 @@ fun ClinicTypePicker(types: Set<String>, requested: Set<String>, onChange: (Set<
     groups(ClinicDataCatalog.categories.filterNot { it in ClinicDataCatalog.privateCategories })
     ClinicGroup(stringResource(R.string.clinic_connection_more_private), rows = emptyList())
     groups(ClinicDataCatalog.categories.filter { it in ClinicDataCatalog.privateCategories })
+    ToolRows(listOf(typeRow(ClinicDataCatalog.LAB_RESULTS)))
 }
 
 @Composable
@@ -254,7 +257,8 @@ internal fun ClinicRequestPage(name: String, pending: ClinicPendingRequest, choi
             eyebrow = name, body = stringResource(R.string.clinic_connection_request_body))
         val rows: (List<String>) -> List<@Composable (Shape) -> Unit> = { list ->
             list.map { type -> { shape ->
-                ClinicTypeSwitch(shape, type, accepted, ClinicDataCatalog.metrics[type]?.category?.localizedDisplayName()) { accepted = it }
+                ClinicTypeSwitch(shape, type, accepted, ClinicDataCatalog.metrics[type]?.category
+                    ?.takeIf { type != ClinicDataCatalog.LAB_RESULTS }?.localizedDisplayName()) { accepted = it }
             } }
         }
         if (ordinary.isNotEmpty()) ClinicGroup(null, rows = rows(ordinary))

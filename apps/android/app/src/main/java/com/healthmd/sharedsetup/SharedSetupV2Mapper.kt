@@ -328,8 +328,15 @@ class SharedSetupV2Mapper(
             },
             schedule = schedule?.toSharedSetupV2Schedule(),
             platformExtensions = SharedSetupV2PlatformExtensions(
-                // Android's Daily notes only maps to the Apple extension's `daily_notes.only`.
+                // Android's Daily notes only maps to the Apple extension's `daily_notes.only`, and its
+                // data dictionary, zip file and range summary to the matching Apple `export` fields.
                 apple = preservedAppleExtension?.copy(
+                    export = preservedAppleExtension.export.copy(
+                        includeDataDictionary = snapshot.includeDataDictionary == true,
+                        archiveFiles = snapshot.archiveExportFiles == true,
+                        summaryOnly = snapshot.summaryOnlyExport == true,
+                        generateRangeSummary = snapshot.generateRangeSummary == true,
+                    ),
                     dailyNotes = SharedSetupV2AppleDailyNotes(only = snapshot.dailyNoteInjection.dailyNotesOnly),
                 ),
                 android = SharedSetupV2AndroidExtension(

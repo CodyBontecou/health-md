@@ -10,6 +10,7 @@ import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.google.common.util.concurrent.Futures
 import com.google.common.truth.Truth.assertThat
+import com.healthmd.data.scheduler.incremental.IncrementalScheduledExportRuntime
 import com.healthmd.data.export.AgentDataGatewayExportRunner
 import com.healthmd.data.export.APIEndpointExportRunner
 import com.healthmd.data.export.RawSnapshotService
@@ -31,6 +32,7 @@ import com.healthmd.rawexport.ExportMode
 import dagger.Lazy
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -363,7 +365,8 @@ class ScheduledProfileExportWorkerCancellationTest {
     @Test
     fun `skipped daily notes are recorded as failed and never retried`() = runTest {
         for (otherDayFails in listOf(false, true)) {
-            val harness = harness(checkpointPersists = true) { dates ->
+            val incremental = wholeWindow()
+            val harness = harness(checkpointPersists = true, incremental = incremental) { dates ->
                 ExportResult(0, dates.size, dates.mapIndexed { index, date ->
                     FailedDateDetail(date, if (otherDayFails && index == 0) ExportFailureReason.FILE_WRITE_ERROR
                         else ExportFailureReason.DAILY_NOTE_SKIPPED)
@@ -379,6 +382,8 @@ class ScheduledProfileExportWorkerCancellationTest {
                 .isEqualTo(ExportFailureReason.DAILY_NOTE_SKIPPED)
             assertThat(harness.retryGroups.captured.flatMap { it.ownerDates })
                 .isEqualTo(harness.exportedDates.captured.take(if (otherDayFails) 1 else 0))
+            // A skipped note is finished, as on iPhone; a day still to retry is not.
+            coVerify(exactly = if (otherDayFails) 0 else 1) { incremental.commit(any(), any()) }
         }
     }
 
@@ -793,9 +798,30 @@ class ScheduledProfileExportWorkerCancellationTest {
         val history: CapturingSlot<ExportHistoryEntry>,
     )
 
+    @Test
+    fun `a clinic send whose grant could not be renewed retries and keeps the schedule`() = runTest {
+        for (lapsed in listOf(true, false)) {
+            val personal = FakeBillingRepository(initialUnlocked = true)
+            val harness = harness(checkpointPersists = true, entitlements = object :
+                com.healthmd.domain.repository.EntitlementRepository by personal {
+                override fun isClinicBound(profileId: String?, endpoint: String?) = true
+                override suspend fun verifyClinicBoundSend(endpoint: String?, refresh: Boolean) = false
+                override fun clinicGrantLapsed() = lapsed
+            })
+            val result = harness.worker.doWork()
+            assertThat(harness.exportStarted.isCompleted).isFalse()
+            assertThat(result).isEqualTo(if (lapsed) ListenableWorker.Result.retry() else ListenableWorker.Result.failure())
+            coVerify(exactly = if (lapsed) 0 else 1) { harness.entryStore.updateForGeneration(any(), any(), any()) }
+        }
+    }
+
     private fun harness(
         checkpointPersists: Boolean,
         foregroundUpdater: ForegroundUpdater? = null,
+        entitlements: com.healthmd.domain.repository.EntitlementRepository = FakeBillingRepository(initialUnlocked = true),
+        incremental: IncrementalScheduledExportRuntime = wholeWindow(),
+        pendingExports: List<ScheduledProfilePendingExport> = emptyList(),
+        remainingPendingExports: List<ScheduledProfilePendingExport> = pendingExports,
         finished: ((List<LocalDate>) -> ExportResult)? = null,
     ): CancellationHarness {
         val profileId = "profile-cancel"
@@ -807,6 +833,7 @@ class ScheduledProfileExportWorkerCancellationTest {
             minute = 0,
             lookbackDays = 2,
             zoneId = "UTC",
+            pendingExports = pendingExports,
         )
         val profile = ExportProfile(
             id = profileId,
@@ -826,6 +853,9 @@ class ScheduledProfileExportWorkerCancellationTest {
         coEvery { profileRepository.profileById(profileId) } returns profile
         val entryStore = mockk<ScheduledProfileEntryStore>(relaxed = true)
         coEvery { entryStore.entry(profileId) } returns entry
+        coEvery { entryStore.recordSuccess(profileId, any(), any(), any()) } answers {
+            coEvery { entryStore.entry(profileId) } returns entry.copy(pendingExports = remainingPendingExports)
+        }
         val replacementGroups = slot<List<ScheduledProfilePendingExport>>()
         coEvery {
             entryStore.recordCancellation(
@@ -845,7 +875,7 @@ class ScheduledProfileExportWorkerCancellationTest {
         coEvery { healthRepository.hasBackgroundReadPermission() } returns true
         val snapshotFactory = mockk<ScheduledProfileSnapshotFactory>(relaxed = true)
         coEvery { snapshotFactory.captureForNewOccurrence(any(), any(), any(), any()) } answers { firstArg() }
-        every { snapshotFactory.restoreForRun(profile, settings, 2) } returns settings
+        every { snapshotFactory.restoreForRun(any(), settings, 2) } returns settings
         val exportedDates = slot<List<LocalDate>>()
         val exportStarted = CompletableDeferred<Unit>()
         val apiRunner = mockk<APIEndpointExportRunner>(relaxed = true)
@@ -892,6 +922,8 @@ class ScheduledProfileExportWorkerCancellationTest {
             snapshotFactory = snapshotFactory,
             profileScheduler = scheduler,
             foregroundUpdater = foregroundUpdater,
+            entitlements = entitlements,
+            incremental = incremental,
         )
         return CancellationHarness(
             worker = worker,
@@ -905,6 +937,72 @@ class ScheduledProfileExportWorkerCancellationTest {
             exportStarted = exportStarted,
             history = history,
         )
+    }
+
+    /** The worker's default: every look-back day is exported. */
+    private fun wholeWindow() = plannedDays { it }
+
+    private fun plannedDays(choose: (List<LocalDate>) -> List<LocalDate>) = mockk<IncrementalScheduledExportRuntime> {
+        coEvery { plan(any(), any(), any(), any(), any(), any()) } answers {
+            choose(firstArg<ScheduledProfileEntry.DueOccurrence>().exportDates)
+        }
+        coEvery { commit(any(), any()) } returns Unit
+    }
+
+    private fun succeeded(dates: List<LocalDate>) =
+        ExportResult(successCount = dates.size, totalCount = dates.size, target = ExportTarget.API_ENDPOINT)
+
+    @Test
+    fun `only the planned days are exported and their state is saved after success`() = runTest {
+        val incremental = plannedDays { it.takeLast(1) }
+        val harness = harness(checkpointPersists = true, finished = ::succeeded, incremental = incremental)
+
+        assertThat(harness.worker.doWork()).isEqualTo(ListenableWorker.Result.success())
+
+        val today = LocalDate.now(ZoneId.of("UTC"))
+        assertThat(harness.exportedDates.captured).containsExactly(today.minusDays(1))
+        val fireAt = today.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
+        coVerifyOrder {
+            harness.entryStore.recordSuccess("profile-cancel", fireAt, null, 0L)
+            incremental.commit("profile-cancel", "profile-cancel-$fireAt")
+        }
+    }
+
+    @Test
+    fun `a failed run saves no incremental state`() = runTest {
+        val incremental = plannedDays { it }
+        val harness = harness(checkpointPersists = true, incremental = incremental, finished = { dates ->
+            ExportResult(
+                successCount = 1, totalCount = dates.size, target = ExportTarget.API_ENDPOINT,
+                failedDateDetails = listOf(com.healthmd.domain.model.FailedDateDetail(
+                    dates.last(), com.healthmd.domain.model.ExportFailureReason.NETWORK_ERROR)),
+            )
+        })
+        harness.worker.doWork()
+        assertThat(harness.retryGroups.captured).isNotEmpty()
+        coVerify(exactly = 0) { incremental.commit(any(), any()) }
+    }
+
+    @Test
+    fun `a pending recovery keeps its own days and saves the state once none are left`() = runTest {
+        val today = LocalDate.now(ZoneId.of("UTC"))
+        fun pending(id: String, daysAgo: Long) = ScheduledProfilePendingExport(
+            id = id, ownerEpochDays = listOf(today.minusDays(daysAgo).toEpochDay()), fireAtMillis = 1_000L,
+            settingsSnapshotJson = "frozen-profile-snapshot", target = ExportTarget.API_ENDPOINT,
+            profileName = "Morning API", apiEndpointUrl = "https://example.test/health",
+        )
+        val first = pending("first", 9)
+        val second = pending("second", 8)
+        for (left in listOf(listOf(second), emptyList())) {
+            val incremental = plannedDays { error("a recovery is never planned again") }
+            val harness = harness(checkpointPersists = true, finished = ::succeeded, incremental = incremental,
+                pendingExports = listOf(first) + left, remainingPendingExports = left)
+            harness.worker.doWork()
+            assertThat(harness.exportedDates.captured).containsExactly(today.minusDays(9))
+            coVerify(exactly = if (left.isEmpty()) 1 else 0) {
+                incremental.commit("profile-cancel", "profile-cancel-1000")
+            }
+        }
     }
 
     private fun worker(
@@ -923,6 +1021,8 @@ class ScheduledProfileExportWorkerCancellationTest {
         folderAdoption: ProfileFolderAdoptionScope = mockk(relaxed = true),
         recoveryGeneration: Long = 0L,
         foregroundUpdater: ForegroundUpdater? = null,
+        entitlements: com.healthmd.domain.repository.EntitlementRepository = FakeBillingRepository(initialUnlocked = true),
+        incremental: IncrementalScheduledExportRuntime = wholeWindow(),
     ): ScheduledProfileExportWorker {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val factory = object : WorkerFactory() {
@@ -946,8 +1046,9 @@ class ScheduledProfileExportWorkerCancellationTest {
                 folderAdoption = folderAdoption,
                 profileScheduler = Lazy { profileScheduler },
                 googleDriveExportOrchestrator = mockk(relaxed = true),
-                entitlementRepository = FakeBillingRepository(initialUnlocked = true),
+                entitlementRepository = entitlements,
                 distributionPolicy = DistributionPolicy.play(),
+                incrementalExport = incremental,
             )
         }
         return TestListenableWorkerBuilder<ScheduledProfileExportWorker>(context)

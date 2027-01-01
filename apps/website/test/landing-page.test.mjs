@@ -236,7 +236,7 @@ test("privacy policy uses the landing design and describes the current app surfa
   assert.match(privacyPolicy, /<header class="site-header">/);
   assert.match(privacyPolicy, /<footer class="site-footer">/);
   assert.match(privacyPolicy, /Privacy,<br>in plain language\./);
-  assert.match(privacyPolicy, /Last updated: December 29, 2026/);
+  assert.match(privacyPolicy, /Last updated: December 31, 2026/);
   assert.match(privacyPolicy, /Direct Google Drive export:[\s\S]*?<code>drive\.file<\/code>/);
   assert.match(privacyPolicy, /Scheduled Apple exports:[\s\S]*?APNs token/);
   assert.match(privacyPolicy, /Lossless files and direct results may preserve exact timestamps/);
@@ -517,7 +517,7 @@ test("documentation Three.js is bundled once and deferred behind a static first 
   assert.match(threeSource, /powerPreference: "low-power"/);
   assert.match(threeSource, /devicePixelRatio \|\| 1, 1\.35/);
   assert.ok(Buffer.byteLength(threeSource) < 15_000);
-  assert.equal(packageJson.dependencies.three, "^0.187.0");
+  assert.equal(packageJson.dependencies.three, "^0.188.0");
   assert.equal(packageJson.devDependencies.esbuild, "0.28.2");
   assert.match(threeBuildScript, /bundle: true/);
   assert.match(threeBuildScript, /minify: true/);

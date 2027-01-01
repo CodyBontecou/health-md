@@ -17,7 +17,10 @@ import com.healthmd.domain.model.ExportDetailSelection
 import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DataTypeSelection
+import com.healthmd.data.clinic.ClinicLabOutcome
+import com.healthmd.domain.billing.ClinicDataCatalog.LAB_RESULTS
 import com.healthmd.domain.model.ExportFailureReason
+import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
@@ -26,7 +29,9 @@ import com.healthmd.domain.model.ExportTarget
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.IndividualTrackingSettings
 import com.healthmd.domain.model.TimestampedSample
+import com.healthmd.domain.model.HealthProviderCaptureAuthority
 import com.healthmd.domain.repository.HealthRepository
+import com.healthmd.domain.repository.RestorableHealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.withInteractiveRouteConsent
 import io.mockk.coEvery
@@ -78,6 +83,67 @@ class APIEndpointExportRunnerTest {
         val envelope = Json.parseToJsonElement(requireNotNull(uploader.payload)).jsonObject
         assertThat(envelope.getValue("records").jsonArray).hasSize(1)
         assertThat(envelope.getValue("failed_date_details").jsonArray).hasSize(1)
+    }
+
+    /** Daily-connection contract, "Lab results": their own message, with its own outcome. */
+    private suspend fun clinicRun(types: Set<String>?, outcome: ClinicLabOutcome?, hasData: Boolean = true): Triple<ExportResult, Int, Int> {
+        val date = LocalDate.of(2026, 7, 10)
+        val uploader = CapturingUploader()
+        var labCalls = 0
+        val runner = runner(dataByDate = if (hasData) mapOf(date to HealthData(date, activity = ActivityData(steps = 100))) else mapOf(date to HealthData(date)),
+            uploader = uploader, clinic = true)
+        runner.clinicChosenTypes = { types }
+        runner.clinicLabResults = { labCalls++; outcome ?: throw kotlinx.coroutines.CancellationException("synthetic") }
+        val result = runner.exportDates(dates = listOf(date),
+            settings = ExportSettings(exportTarget = ExportTarget.API_ENDPOINT, apiEndpointUrl = "https://api.example.com/healthmd"))
+        uploader.payload?.let { assertThat(it).doesNotContain("medical") }
+        return Triple(result, uploader.calls, labCalls)
+    }
+
+    @Test
+    fun labResultsGoOnlyToAClinicThePatientChoseThemFor() = runTest {
+        assertThat(clinicRun(null, ClinicLabOutcome.FAILED)).isEqualTo(clinicRun(setOf("steps"), ClinicLabOutcome.FAILED))
+        val (result, uploads, labCalls) = clinicRun(setOf("steps"), ClinicLabOutcome.FAILED)
+        assertThat(listOf(uploads, labCalls)).isEqualTo(listOf(1, 0))
+        assertThat(result.isFullSuccess).isTrue()
+    }
+
+    @Test
+    fun aLabFailureKeepsTheDailyUploadAndIsNotAFullSuccess() = runTest {
+        for (outcome in listOf(ClinicLabOutcome.SENT, ClinicLabOutcome.NOTHING_TO_SEND)) {
+            assertThat(clinicRun(setOf("steps", LAB_RESULTS), outcome).first.isFullSuccess).isTrue()
+        }
+        val (result, uploads, labCalls) = clinicRun(setOf("steps", LAB_RESULTS), ClinicLabOutcome.FAILED)
+        assertThat(listOf(uploads, labCalls)).isEqualTo(listOf(1, 1))
+        assertThat(result.successCount).isEqualTo(1)
+        assertThat(result.isFullSuccess).isFalse()
+        assertThat(result.isPartialSuccess).isTrue()
+        assertThat(result.failedDateDetails.single().reason).isEqualTo(ExportFailureReason.LAB_RESULTS_NOT_SENT)
+        assertThat(result.failedDateDetails.single().needsRetry).isFalse()
+        assertThat(result.remainingDates).isEmpty()
+        // Stopped while sending lab results: the uploaded day is not forgotten.
+        val (stopped, _, _) = clinicRun(setOf("steps", LAB_RESULTS), null)
+        assertThat(stopped.successCount).isEqualTo(1)
+        assertThat(stopped.isFullSuccess).isFalse()
+        // Days without data stay what they are, and the lab results still go.
+        val (empty, _, emptyLabCalls) = clinicRun(setOf("steps", LAB_RESULTS), ClinicLabOutcome.SENT, hasData = false)
+        assertThat(empty.failedDateDetails.single().reason).isEqualTo(ExportFailureReason.NO_HEALTH_DATA)
+        assertThat(emptyLabCalls).isEqualTo(1)
+    }
+
+    @Test
+    fun labResultsAloneNeverMakeADailyUpload() = runTest {
+        val expected = mapOf(ClinicLabOutcome.SENT to null, ClinicLabOutcome.NOTHING_TO_SEND to ExportFailureReason.LAB_RESULTS_NONE,
+            ClinicLabOutcome.FAILED to ExportFailureReason.LAB_RESULTS_NOT_SENT)
+        for ((outcome, reason) in expected) {
+            val (result, uploads, labCalls) = clinicRun(setOf(LAB_RESULTS), outcome)
+            assertThat(listOf(uploads, labCalls)).isEqualTo(listOf(0, 1))
+            assertThat(result.isFullSuccess).isEqualTo(reason == null)
+            assertThat(result.primaryFailureReason).isEqualTo(reason)
+        }
+        // Nothing chosen sends nothing at all.
+        val (nothing, uploads, labCalls) = clinicRun(emptySet(), ClinicLabOutcome.SENT)
+        assertThat(listOf(nothing.successCount, uploads, labCalls)).isEqualTo(listOf(0, 0, 0))
     }
 
     @Test
@@ -416,6 +482,7 @@ class APIEndpointExportRunnerTest {
         rangeDataByDate: Map<LocalDate, HealthData> = dataByDate,
         rangeFlags: MutableList<Boolean>? = null,
         singleDayReads: MutableList<LocalDate>? = null,
+        clinic: Boolean = false,
     ): APIEndpointExportRunner {
         val healthRepository = object : HealthRepository {
             override suspend fun resolveCaptureContext(
@@ -449,10 +516,18 @@ class APIEndpointExportRunnerTest {
             override suspend fun getEarliestDataDate(): LocalDate? = dataByDate.keys.minOrNull()
             override fun isBeforeFirstUnlock(): Boolean = false
         }
+        // A clinic send pins Health Connect as its only source.
+        val pinned = object : HealthRepository by healthRepository, RestorableHealthRepository {
+            override suspend fun captureProviderAuthority() = error("not used")
+            override suspend fun restoreProviderAuthority(authority: HealthProviderCaptureAuthority): HealthRepository {
+                assertThat(authority.providerIds).containsExactly("health_connect")
+                return healthRepository
+            }
+        }
         val credentials = credentials()
         val jsonExporter = JsonExporter()
         return APIEndpointExportRunner(
-            healthRepository = healthRepository,
+            healthRepository = if (clinic) pinned else healthRepository,
             envelopeBuilder = APIExportEnvelopeBuilder(jsonExporter),
             jsonExporter = jsonExporter,
             uploader = uploader,

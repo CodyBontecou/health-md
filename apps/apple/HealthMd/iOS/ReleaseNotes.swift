@@ -20,7 +20,11 @@ enum HealthMdReleaseNotes {
     }
 
     static var currentAppVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        #if DEBUG
+        // UI tests pin a release, so the sheet's contents don't change with every MARKETING_VERSION.
+        if let pinned = TestMode.releaseNotesVersion { return pinned }
+        #endif
+        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
     /// Every version in the bundled changelog for the reader's language, newest first, including

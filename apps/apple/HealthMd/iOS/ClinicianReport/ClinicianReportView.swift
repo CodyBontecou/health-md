@@ -336,6 +336,7 @@ struct ClinicianReportView: View {
         case .sleepDuration: return String(localized: "Sleep")
         case .steps: return String(localized: "Steps")
         case .workouts: return String(localized: "Workouts")
+        case .labResults: return String(localized: "Lab results")
         }
     }
 

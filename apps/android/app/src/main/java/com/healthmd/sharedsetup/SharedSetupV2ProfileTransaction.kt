@@ -714,9 +714,19 @@ class SharedSetupV2ProfileTransaction private constructor(
             includeMetadata = source.export.includeMetadata,
             groupByCategory = source.export.groupByCategory,
             filenameFormat = source.export.filenameTemplate,
+            // Shared Setup v2 has no prefix field; like Apple, an imported profile starts without one.
+            filenamePrefix = "",
             folderStructure = source.export.folderTemplate,
             organizeFormatsIntoFolders = source.platformExtensions.apple?.export?.organizeFormatsIntoFolders
                 ?: baseline.organizeFormatsIntoFolders,
+            includeDataDictionary = source.platformExtensions.apple?.export?.includeDataDictionary
+                ?: baseline.includeDataDictionary,
+            archiveExportFiles = source.platformExtensions.apple?.export?.archiveFiles
+                ?: baseline.archiveExportFiles,
+            generateRangeSummary = source.platformExtensions.apple?.export?.generateRangeSummary
+                ?: baseline.generateRangeSummary,
+            summaryOnlyExport = source.platformExtensions.apple?.export?.summaryOnly
+                ?: baseline.summaryOnlyExport,
             writeMode = WriteMode.valueOf(source.export.writeMode.uppercase()),
             formatCustomization = FormatCustomization(
                 dateFormat = DateFormatPreference.valueOf(presentation.dateFormat.uppercase()),

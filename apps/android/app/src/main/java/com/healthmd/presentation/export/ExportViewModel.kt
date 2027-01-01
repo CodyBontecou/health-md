@@ -415,6 +415,10 @@ class ExportViewModel @Inject constructor(
     }
     fun updateUnitPreference(pref: UnitPreference) = updateFormatCustomization { it.copy(unitPreference = pref) }
 
+    /** The summary-only choice needs range summaries on, so turning it on turns them on too, as on Apple. */
+    fun setSummaryOnlyExport(enabled: Boolean) = updateSettings {
+        it.copy(summaryOnlyExport = enabled, generateRangeSummary = it.generateRangeSummary || enabled)
+    }
     fun setExportTarget(target: ExportTarget) = updateSettings { it.copy(exportTarget = target) }
 
     fun saveAPIExportConfiguration(
@@ -738,7 +742,7 @@ class ExportViewModel @Inject constructor(
                 failedDateDetails = presentationResult.failedDateDetails,
                 target = settings.exportTarget,
                 targetLabel = when (settings.exportTarget) {
-                    ExportTarget.DEVICE_FOLDER -> _uiState.value.folderName
+                    ExportTarget.DEVICE_FOLDER -> presentationResult.historyTargetLabel(_uiState.value.folderName)
                     ExportTarget.API_ENDPOINT -> APIExportEndpoint.redactedDescription(settings.apiEndpointUrl)
                     ExportTarget.GOOGLE_DRIVE -> _uiState.value.googleDriveDestinationLabel
                     ExportTarget.AGENT_DATA_GATEWAY -> AgentDataGatewayEndpoint.redactedDescription(settings.agentDataGatewayUrl)
@@ -747,7 +751,7 @@ class ExportViewModel @Inject constructor(
                     ExportTarget.DEVICE_FOLDER -> if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
                         presentationResult.artifactCount
                     } else {
-                        estimatedFileCount(presentationResult.successCount, settings)
+                        presentationResult.folderFileCount(settings)
                     }
                     ExportTarget.GOOGLE_DRIVE -> presentationResult.artifactCount
                     ExportTarget.API_ENDPOINT, ExportTarget.AGENT_DATA_GATEWAY -> 0
@@ -1038,14 +1042,27 @@ class ExportViewModel @Inject constructor(
         }
         val isRaw = state.settings.exportMode == ExportMode.RAW_SNAPSHOT
         val reason = if (isRaw) ExportFailureReason.RAW_CANCELLED else ExportFailureReason.UNKNOWN
-        val total = if (isRaw) 1 else ExportOrchestrator.dateRange(state.startDate, state.endDate).size
+        val dates = ExportOrchestrator.dateRange(state.startDate, state.endDate)
+        val total = if (isRaw) 1 else dates.size
+        val writesFolder = state.selectedTarget == ExportTarget.DEVICE_FOLDER
+        val archived = writesFolder && state.settings.outputPlan.archive
+        val summarized = writesFolder && state.settings.outputPlan.rangeSummary
+        val appended = summarized && state.settings.outputPlan.appendsDaysBesideSummary
+        // Progress moves to a day just before it is written, and an appended day is always finished.
+        val unwritten = if (appended) dates.drop(state.exportProgress) else dates
         val cancelled = ExportResult(
             successCount = 0,
             totalCount = total,
-            failedDateDetails = listOf(FailedDateDetail(state.startDate, reason)),
+            failedDateDetails = listOf(
+                FailedDateDetail(unwritten.firstOrNull() ?: state.startDate, reason, dayWritten = unwritten.isEmpty()),
+            ),
             wasCancelled = true,
             target = state.selectedTarget,
             exportMode = state.settings.exportMode,
+            isArchive = archived,
+            rangeSummaryFileCount = if (summarized) 0 else null,
+            appendsDaysBesideSummary = appended,
+            remainingDates = if (archived || summarized) unwritten.toSet() else emptySet(),
         )
         _uiState.update { it.copy(isExporting = false, lastResult = cancelled) }
         viewModelScope.launch {
@@ -1058,7 +1075,9 @@ class ExportViewModel @Inject constructor(
                     successCount = 0,
                     totalCount = total,
                     failureReason = reason,
-                    failedDateDetails = cancelled.failedDateDetails,
+                    // History retries exactly the days it lists.
+                    failedDateDetails = if (appended && unwritten.isNotEmpty()) unwritten.map { FailedDateDetail(it, reason) }
+                    else cancelled.failedDateDetails,
                     target = state.selectedTarget,
                     targetLabel = state.destinationLabel,
                     fileCount = 0,
@@ -1068,9 +1087,6 @@ class ExportViewModel @Inject constructor(
             )
         }
     }
-
-    private fun estimatedFileCount(successCount: Int, settings: ExportSettings): Int =
-        successCount * settings.outputPlan.estimatedFilesPerDay
 
     private fun ExportResult.withoutProducerDiagnostics(): ExportResult = copy(
         failedDateDetails = failedDateDetails.map { it.copy(errorDetails = null) },

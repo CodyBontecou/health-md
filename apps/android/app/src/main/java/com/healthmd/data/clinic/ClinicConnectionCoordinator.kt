@@ -1,5 +1,7 @@
 package com.healthmd.data.clinic
 
+import androidx.health.connect.client.feature.ExperimentalPersonalHealthRecordApi
+import androidx.health.connect.client.permission.HealthPermission.Companion.PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS
 import com.healthmd.data.billing.ClinicSponsorshipManager
 import com.healthmd.data.billing.ClinicSponsorshipStatus
 import com.healthmd.data.clinicsync.ClinicSyncNotifier
@@ -36,6 +38,7 @@ import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 
 /** The Health Connect read permissions behind the contract's data types. */
+@OptIn(ExperimentalPersonalHealthRecordApi::class)
 object ClinicHealthPermissions {
     /**
      * Only the chosen [types], limited to what this phone's Health Connect can grant ([plan]);
@@ -44,9 +47,8 @@ object ClinicHealthPermissions {
     fun forTypes(types: Collection<String>, plan: HealthConnectPermissionPlan): Set<String> {
         val metricIds = ClinicDataCatalog.metricIds(types)
         val records = HealthConnectRecordCatalog.selected(metricIds).mapTo(linkedSetOf()) { it.readPermission }
-        // Medical records are not Health Connect records: they have their own permissions.
-        val medical = if ("medical_resources" in metricIds) plan.foregroundPermissions - HealthConnectRecordCatalog.readPermissions
-            else emptySet()
+        // Lab results are a medical category with its own permission; no other category is asked for.
+        val medical = if (ClinicDataCatalog.LAB_RESULTS in types) setOf(PERMISSION_READ_MEDICAL_DATA_LABORATORY_RESULTS) else emptySet()
         return (records + medical).filterTo(linkedSetOf()) { it in plan.foregroundPermissions } + plan.backgroundReadPermissions
     }
 }
@@ -60,8 +62,9 @@ object ClinicHealthPermissions {
  * - every status change re-derives the profile from that choice, so an edit elsewhere can never add
  *   a type or move the endpoint;
  * - sharing off, or nothing chosen, pauses it; no verified policy pauses it ("the clinic must update its setup");
- * - a membership whose grant is no longer active (expired, offline) pauses it and clears its
- *   clinic endpoint until a refresh renews the grant (fix spec S2);
+ * - a membership whose grant has run out (phone off or offline for days) keeps it as it is: every
+ *   send renews the grant first and refuses without one, and pausing here would cancel the alarm
+ *   that renews it. The next send covers the missed days;
  * - disconnecting or the clinic ending access removes it; if it cannot be removed (the only
  *   profile), it is paused and its clinic endpoint cleared. Local files and history stay.
  *
@@ -79,6 +82,7 @@ class ClinicConnectionCoordinator @Inject constructor(
     private val history: ExportHistoryRepository,
 ) {
     private val mutex = Mutex()
+    private val NOTHING_FOUND = setOf(ExportFailureReason.NO_HEALTH_DATA, ExportFailureReason.LAB_RESULTS_NONE)
 
     fun start(scope: CoroutineScope) {
         manager.onNewRequest = notifier::postNewRequest
@@ -116,7 +120,7 @@ class ClinicConnectionCoordinator @Inject constructor(
 
     /** Every send since then found none of the chosen data; null once one had some. */
     val noDataSince: Flow<Long?> = sends.map { all ->
-        all.takeWhile { it.successCount == 0 && it.failureReason == ExportFailureReason.NO_HEALTH_DATA }.lastOrNull()?.timestamp
+        all.takeWhile { it.successCount == 0 && it.failureReason in NOTHING_FOUND }.lastOrNull()?.timestamp
     }
 
     @Suppress("UNUSED_PARAMETER")
@@ -134,9 +138,7 @@ class ClinicConnectionCoordinator @Inject constructor(
                 remove(managedId)
                 status.ended?.let { notifier.postEnded(it.clinicName) }
             }
-            // A membership without an active grant (expired, refresh not yet answered): stop
-            // sending at once; a renewed grant re-derives the endpoint and schedule (S2).
-            !status.active && status.hasMembership -> if (managedId != null) pauseAndDetach(managedId)
+            status.grantLapsed -> Unit
             status.active && policy != null && endpoint != null && choice != null -> {
                 val metricIds = ClinicDataCatalog.metricIds(choice.types)
                 var profile = managedId?.let { profiles.profileById(it) }
@@ -174,21 +176,19 @@ class ClinicConnectionCoordinator @Inject constructor(
         return snapshots.captureFromCurrent(settings, ExportTarget.API_ENDPOINT, endpoint)
     }
 
-    /** Pause the managed profile, cancel its alarms and work, and drop its clinic endpoint. */
-    private suspend fun pauseAndDetach(profileId: String) {
-        entries.entry(profileId)?.let { entry ->
-            if (entry.isEnabled) schedule(profileId, enabled = false, hour = entry.hour, minute = entry.minute)
-        }
-        if (profiles.profileById(profileId)?.apiEndpointUrl != null) profiles.clearApiEndpoint(profileId)
-    }
-
     private suspend fun schedule(profileId: String, enabled: Boolean, hour: Int, minute: Int) {
         val existing = entries.entry(profileId)
-        if (existing != null && existing.isEnabled == enabled && existing.hour == hour && existing.minute == minute) return
+        // Missed days are caught up only from the day sending was (last) turned on, never from the
+        // days while sharing was off.
+        val catchUpFrom = if (!enabled) null else existing?.catchUpFromEpochDay?.takeIf { existing.isEnabled }
+            ?: LocalDate.now().toEpochDay()
+        if (existing != null && existing.isEnabled == enabled && existing.hour == hour && existing.minute == minute &&
+            existing.catchUpFromEpochDay == catchUpFrom) return
         val zone = ZoneId.systemDefault().id
-        val entry = existing?.copy(isEnabled = enabled, hour = hour, minute = minute)
+        val entry = existing?.copy(isEnabled = enabled, hour = hour, minute = minute, catchUpFromEpochDay = catchUpFrom)
             ?: ScheduledProfileEntry(profileId = profileId, isEnabled = enabled,
-                anchorEpochDay = LocalDate.now().toEpochDay(), hour = hour, minute = minute, zoneId = zone)
+                anchorEpochDay = LocalDate.now().toEpochDay(), hour = hour, minute = minute, zoneId = zone,
+                catchUpFromEpochDay = catchUpFrom, onlyUpdateChangedDays = false)
         entries.upsert(entry)
         // A UI test launch arms no alarms (TestMode); the entry is still stored and shown.
         if (!TestMode.isActive) scheduler.reconcileEntry(profileId)

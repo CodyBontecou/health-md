@@ -66,7 +66,7 @@ data class ArchiveDayRow(
 data class ArchiveWeekDay(val date: LocalDate, val status: CoverageStatus, val isFuture: Boolean)
 
 /** The earliest upcoming run: the automation's name, or null for the app-wide schedule. */
-data class ArchiveNextRun(val profileName: String?, val atMillis: Long)
+data class ArchiveNextRun(val profileName: String?, val atMillis: Long, val profileId: String? = null)
 
 /** What the Archive's next-run card reads (iOS `nextRunCard`). */
 sealed interface ArchiveNextRunLine {
@@ -76,10 +76,23 @@ sealed interface ArchiveNextRunLine {
     data object NeedsSubscription : ArchiveNextRunLine
 
     companion object {
-        fun of(nextRun: ArchiveNextRun?, hasScheduleAccess: Boolean): ArchiveNextRunLine = when {
-            nextRun == null -> NothingScheduled
-            !hasScheduleAccess -> NeedsSubscription
-            else -> Scheduled(nextRun)
+        /**
+         * [nextRuns] is earliest first. The clinic pays for [clinicManagedId], so that automation
+         * runs without the patient's subscription; the others need [hasScheduleAccess].
+         */
+        fun of(
+            nextRuns: List<ArchiveNextRun>,
+            hasScheduleAccess: Boolean,
+            clinicManagedId: String? = null,
+        ): ArchiveNextRunLine {
+            val run = nextRuns.firstOrNull {
+                hasScheduleAccess || (clinicManagedId != null && it.profileId == clinicManagedId)
+            }
+            return when {
+                run != null -> Scheduled(run)
+                nextRuns.isEmpty() -> NothingScheduled
+                else -> NeedsSubscription
+            }
         }
     }
 }
@@ -108,7 +121,8 @@ data class ArchiveUiState(
     val week: List<ArchiveWeekDay> = emptyList(),
     val canShowPreviousWeek: Boolean = true,
     val canShowNextWeek: Boolean = false,
-    val nextRun: ArchiveNextRun? = null,
+    /** Each running schedule's next run, earliest first. */
+    val nextRuns: List<ArchiveNextRun> = emptyList(),
     val automations: List<ArchiveAutomation> = emptyList(),
     /** The selected lane's automation, when the lane is a saved profile. */
     val filteredAutomation: ArchiveAutomation? = null,
@@ -374,7 +388,7 @@ class ArchiveViewModel @Inject constructor(
             week = week,
             canShowPreviousWeek = entries.isNotEmpty(),
             canShowNextWeek = weekStart.plusDays(7).let { !it.isAfter(day) },
-            nextRun = nextRun(filter, automations, sources),
+            nextRuns = nextRuns(filter, automations, sources),
             automations = automations,
             filteredAutomation = filter?.let(::automationFor),
             pausedLanes = pausedLanes,
@@ -382,19 +396,19 @@ class ArchiveViewModel @Inject constructor(
         )
     }
 
-    /** The earliest upcoming run, for the selected lane or across every schedule. */
-    private fun nextRun(
+    /** The upcoming runs, earliest first, for the selected lane or across every schedule. */
+    private fun nextRuns(
         filter: ArchiveProfile?,
         automations: List<ArchiveAutomation>,
         sources: ArchiveLaneSources,
-    ): ArchiveNextRun? {
+    ): List<ArchiveNextRun> {
         val now = clock.millis()
         val profileRuns = automations
             .filter { it.isRunning && (filter == null || it.profile.name == (filter.name ?: sources.activeProfileName)) }
             .mapNotNull { automation ->
                 runCatching { ScheduledProfileOccurrenceMath.nextOccurrence(automation.entry!!, now) }
                     .getOrNull()
-                    ?.let { ArchiveNextRun(automation.profile.name, it.toEpochMilli()) }
+                    ?.let { ArchiveNextRun(automation.profile.name, it.toEpochMilli(), automation.profile.id) }
             }
         val appRun = if (filter == null || filter.name == null) {
             exportScheduler.nextScheduledAtMillis()
@@ -403,7 +417,7 @@ class ArchiveViewModel @Inject constructor(
         } else {
             null
         }
-        return (profileRuns + listOfNotNull(appRun)).filter { it.atMillis > now }.minByOrNull { it.atMillis }
+        return (profileRuns + listOfNotNull(appRun)).filter { it.atMillis > now }.sortedBy { it.atMillis }
     }
 
     private companion object {

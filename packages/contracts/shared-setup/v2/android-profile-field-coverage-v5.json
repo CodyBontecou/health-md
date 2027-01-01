@@ -34,6 +34,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "archiveExportFiles",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.archive_files, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "dailyNoteInjection",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -114,6 +122,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "filenamePrefix",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "The optional filename prefix is not part of the portable v2 profile, matching Apple; exports omit it and imported profiles start without one."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "folderOrganization",
       "coverage_kind": "descriptor",
       "disposition": "platform_extension",
@@ -138,6 +154,14 @@
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "generateRangeSummary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.generate_range_summary, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
       "serialized_field": "groupByCategory",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -151,6 +175,14 @@
       "disposition": "prohibited",
       "contract_path": null,
       "evidence": "Captured operation timezone is runtime context and is explicitly forbidden."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "includeDataDictionary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.include_data_dictionary, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
@@ -231,6 +263,14 @@
       "disposition": "platform_extension",
       "contract_path": "profiles[].platform_extensions.android.export.subfolder",
       "evidence": "Android aggregate subfolder behavior is preserved as a typed extension preference."
+    },
+    {
+      "source_type": "AndroidExportSettingsSnapshot",
+      "serialized_field": "summaryOnlyExport",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.summary_only, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "AndroidExportSettingsSnapshot",
@@ -682,6 +722,14 @@
     },
     {
       "source_type": "ExportSettings",
+      "serialized_field": "archiveExportFiles",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.archive_files, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "ExportSettings",
       "serialized_field": "dailyNoteInjection",
       "coverage_kind": "descriptor",
       "disposition": "portable",
@@ -794,6 +842,14 @@
     },
     {
       "source_type": "ExportSettings",
+      "serialized_field": "filenamePrefix",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "The optional filename prefix is not part of the portable v2 profile, matching Apple; exports omit it and imported profiles start without one."
+    },
+    {
+      "source_type": "ExportSettings",
       "serialized_field": "folderOrganization",
       "coverage_kind": "descriptor",
       "disposition": "platform_extension",
@@ -818,11 +874,27 @@
     },
     {
       "source_type": "ExportSettings",
+      "serialized_field": "generateRangeSummary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.generate_range_summary, imported always and exported only when a preserved Apple extension exists."
+    },
+    {
+      "source_type": "ExportSettings",
       "serialized_field": "groupByCategory",
       "coverage_kind": "descriptor",
       "disposition": "portable",
       "contract_path": "profiles[].export.group_by_category",
       "evidence": "Category grouping has the same output meaning on both platforms."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "includeDataDictionary",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.include_data_dictionary, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "ExportSettings",
@@ -967,6 +1039,14 @@
       "disposition": "platform_extension",
       "contract_path": "profiles[].platform_extensions.android.export.subfolder",
       "evidence": "Android aggregate subfolder behavior is a profile-owned typed extension preference."
+    },
+    {
+      "source_type": "ExportSettings",
+      "serialized_field": "summaryOnlyExport",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Not a common field: Android maps it to platform_extensions.apple.export.summary_only, imported always and exported only when a preserved Apple extension exists."
     },
     {
       "source_type": "ExportSettings",
@@ -1514,6 +1594,14 @@
     },
     {
       "source_type": "ScheduledProfileEntry",
+      "serialized_field": "catchUpFromEpochDay",
+      "coverage_kind": "descriptor",
+      "disposition": "prohibited",
+      "contract_path": null,
+      "evidence": "Catch-up floor of a clinic-managed entry on this phone; it is local connection state, not schedule intent, and must never enter a Shared Setup artifact."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
       "serialized_field": "dateWindow",
       "coverage_kind": "descriptor",
       "disposition": "schedule_intent",
@@ -1527,6 +1615,14 @@
       "disposition": "schedule_intent",
       "contract_path": "profiles[].schedule.local_time.hour",
       "evidence": "Preferred local wall-clock hour is declarative schedule intent."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
+      "serialized_field": "hours",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Export hours are a local schedule preference no export reads yet; shared setups do not carry them, so imports cover all day."
     },
     {
       "source_type": "ScheduledProfileEntry",
@@ -1575,6 +1671,14 @@
       "disposition": "schedule_intent",
       "contract_path": "profiles[].schedule.local_time.minute",
       "evidence": "Preferred local wall-clock minute is declarative schedule intent."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
+      "serialized_field": "onlyUpdateChangedDays",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Only update days that changed is a local schedule preference; shared setups do not carry it, so imports start with it on like any new schedule, as on iOS."
     },
     {
       "source_type": "ScheduledProfileEntry",

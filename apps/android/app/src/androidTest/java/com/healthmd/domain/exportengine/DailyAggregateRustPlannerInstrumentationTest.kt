@@ -292,6 +292,15 @@ class DailyAggregateRustPlannerInstrumentationTest {
     }
 
     @Test
+    fun packagedCoreWritesApplesRangeSummaryForTheSameDays() {
+        val assets = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets
+        RangeSummaryGolden.verify { name -> assets.open(name).use { it.readBytes().decodeToString() } }
+    }
+
+    @Test
+    fun packagedCoreSummarizesUnevenDaysByApplesRules() = RangeSummaryGolden.verifyUnevenDays()
+
+    @Test
     fun packagedRegistryThreeKeepsVersionTwoExactAndCorrectsWorkoutExtrema() {
         val service = com.healthmd.core.HealthMdCoreService()
         for (profile in listOf(com.healthmd.core.CoreMetricRegistryProfile.ANDROID_SLEEP_V6,
@@ -335,6 +344,8 @@ class DailyAggregateRustPlannerInstrumentationTest {
                 ),
                 writeMode = WriteMode.OVERWRITE,
                 formatCustomization = customization,
+                // The packaged core must plan the same prefixed names as the native path builder.
+                filenamePrefix = if (profile == AndroidExportProfile.android_analytical_v5) "hp " else "h%p- ",
             )
             val request = FrozenDailyAggregateExportRequest.capture(
                 data = day,

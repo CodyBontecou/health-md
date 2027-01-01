@@ -5,7 +5,10 @@ import com.healthmd.data.scheduler.ScheduledProfileDateWindow
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.domain.model.CustomDatePattern
 import com.healthmd.domain.model.DateFormatPreference
+import com.healthmd.domain.model.ExportFormat
+import com.healthmd.domain.model.ExportSettings
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -58,9 +61,7 @@ class ProductCapabilityManifestTest {
                 "automation.api-recovery-authority",
                 "automation.watch-direct-api-sync",
                 "direct.cli_agent_push_wake",
-                "export.filename-prefix",
                 "export.range-summary",
-                "export.scheduled-incremental-days",
                 "setup.share-portable-configuration",
             ),
             idsWithState(states, "planned"),
@@ -211,6 +212,152 @@ class ProductCapabilityManifestTest {
     }
 
     @Test
+    fun onlyUpdateChangedDaysIsSharedOnForNewSchedulesAndNamesItsAndroidLimits() {
+        val id = "export.scheduled-incremental-days"
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == id }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // Which days a run writes is no output profile's business; the files themselves do not change.
+        assertTrue(capability.getValue("profiles").jsonArray.isEmpty())
+        // Android's entry equals Apple's: "available" only, the planned target is gone.
+        val platforms = capability.getValue("platforms").jsonObject
+        assertEquals(setOf("apple", "android"), platforms.keys)
+        assertEquals(mapOf("state" to "available"), platforms.getValue("android").jsonObject.mapValues { it.value.jsonPrimitive.content })
+        assertEquals(platforms.getValue("apple"), platforms.getValue("android"))
+
+        // The manifest states both defaults, and Android's schedules follow them.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "new profiles opt in and schedules saved before the switch existed keep re-exporting" in summary)
+        val entry = ScheduledProfileEntry(profileId = "p", anchorEpochDay = 0)
+        assertEquals(true, entry.onlyUpdateChangedDays)
+        val saved = Json.encodeToJsonElement(ScheduledProfileEntry.serializer(), entry).jsonObject
+        val older = JsonObject(saved - "onlyUpdateChangedDays")
+        assertEquals(false, Json.decodeFromJsonElement(ScheduledProfileEntry.serializer(), older).onlyUpdateChangedDays)
+
+        // It says how Android detects changes and which Android runs still write every day.
+        assertTrue(summary, "On Android, it uses one Health Connect changes token per profile and record type" in summary)
+        for (limit in listOf("another health source", "raw snapshots", "range summary", "clinic-managed sending", "receiver-coverage")) {
+            assertTrue(limit, limit in summary.substringAfter("On Android, ").substringBefore("keep the full window"))
+        }
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        val repository = manifest.parentFile.parentFile.parentFile
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+        val incremental = "com/healthmd/data/scheduler/incremental/IncrementalScheduledExport"
+        assertTrue(
+            "Evidence must cover the Android planner, its runtime and their tests: $evidence",
+            evidence.containsAll(
+                listOf(
+                    "apps/android/app/src/main/java/${incremental}Planner.kt",
+                    "apps/android/app/src/main/java/${incremental}Runtime.kt",
+                    "apps/android/app/src/test/java/${incremental}PlannerTest.kt",
+                ),
+            ),
+        )
+
+        // The parity table agrees: documented on both platforms and shared, not planned or a gap.
+        val row = File(repository, "docs/features/feature-parity.md").readLines().single { "`$id`" in it }
+            .split("|").map { it.trim() }
+        assertEquals(row.toString(), listOf("✅ `scheduled-exports.md`", "✅ `scheduled-exports.md`", "shared"), row.subList(2, 5))
+    }
+
+    @Test
+    fun filenamePrefixIsSharedEmptyByDefaultAndBackedByTheSharedSanitizerCases() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.filename-prefix" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        // File names are not part of any export output profile.
+        assertTrue(capability.getValue("profiles").jsonArray.isEmpty())
+        // Android's entry equals Apple's: "available" only, no leftover planned target.
+        val platforms = capability.getValue("platforms").jsonObject
+        assertEquals(setOf("apple", "android"), platforms.keys)
+        assertEquals(mapOf("state" to "available"), platforms.getValue("android").jsonObject.mapValues { it.value.jsonPrimitive.content })
+        assertEquals(platforms.getValue("apple"), platforms.getValue("android"))
+
+        // The manifest states the default, and Android's settings and file names follow it.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "empty (the default) leaves names unchanged" in summary)
+        assertEquals("", ExportSettings().filenamePrefix)
+        assertEquals(
+            "health/2026-12-09.md",
+            ExportSettings().aggregateRelativePath(LocalDate.of(2026, 12, 9), ExportFormat.MARKDOWN),
+        )
+
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        val repository = manifest.parentFile.parentFile.parentFile
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+        assertTrue(
+            "Evidence must cover the Android setting, its screen and the shared sanitizer cases: $evidence",
+            evidence.containsAll(
+                listOf(
+                    "apps/android/app/src/main/java/com/healthmd/domain/model/ExportSettings.kt",
+                    "apps/android/app/src/main/java/com/healthmd/presentation/schedule/AutomationProfilePages.kt",
+                    "packages/contracts/filename-prefix/cases.json",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun dataDictionaryIsSharedOnForNewInstallsAndOffForExistingOnes() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.data-dictionary" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject.mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        // The manifest names the file and the defaults, and Android's settings follow both.
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, ExportSettings.DATA_DICTIONARY_FILENAME in summary)
+        assertTrue(summary, "On by default for new installs" in summary)
+        assertTrue(ExportSettings.newInstallDefaults().includeDataDictionary)
+        assertEquals(false, Json.decodeFromString(ExportSettings.serializer(), "{}").includeDataDictionary)
+
+        val repository = manifest.parentFile.parentFile.parentFile
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+    }
+
+    @Test
+    fun zipExportIsSharedOffByDefaultAndNamesTheFileAsAndroidDoes() {
+        val manifest = manifestFile()
+        val capability = Json.parseToJsonElement(manifest.readText()).jsonObject
+            .getValue("capabilities").jsonArray.map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "export.zip-archive" }
+        assertEquals("shared", capability.getValue("classification").jsonPrimitive.content)
+        for (platform in listOf("apple", "android")) {
+            assertEquals(
+                mapOf("state" to "available"),
+                capability.getValue("platforms").jsonObject.getValue(platform).jsonObject.mapValues { it.value.jsonPrimitive.content },
+            )
+        }
+
+        val summary = capability.getValue("summary").jsonPrimitive.content
+        assertTrue(summary, "Off by default" in summary)
+        assertEquals(false, ExportSettings.newInstallDefaults().archiveExportFiles)
+        assertEquals(false, Json.decodeFromString(ExportSettings.serializer(), "{}").archiveExportFiles)
+        val days = listOf(java.time.LocalDate.parse("2026-05-12"), java.time.LocalDate.parse("2026-05-14"))
+        for (dates in listOf(days.take(1), days)) {
+            val name = ExportSettings(subfolder = "").exportArchiveRelativePath(dates)
+            assertTrue(name, name.replace(Regex("\\d{4}-\\d{2}-\\d{2}"), "yyyy-MM-dd") + " for" in summary)
+        }
+
+        val repository = manifest.parentFile.parentFile.parentFile
+        val evidence = capability.getValue("evidence").jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(emptyList<String>(), evidence.filterNot { File(repository, it).isFile })
+    }
+
+    @Test
     fun customDatePropertyPatternIsSharedPinnedByTheCaseTableAndNotPortableInSharedSetupV2() {
         val capability = Json.parseToJsonElement(manifestFile().readText()).jsonObject
             .getValue("capabilities").jsonArray.map { it.jsonObject }
@@ -287,6 +434,10 @@ class ProductCapabilityManifestTest {
             "export.custom-date-property-pattern",
             "export.daily-files",
             "export.iso-week-paths",
+            "export.filename-prefix",
+            "export.data-dictionary",
+            "export.range-summary-file",
+            "export.zip-archive",
             "export.sleep-summary",
             "export.activity-basics",
             "export.cardiorespiratory-summary",
@@ -300,6 +451,7 @@ class ProductCapabilityManifestTest {
             "export.mobility-and-performance",
             "export.profiles",
             "export.agent-data-gateway",
+            "export.scheduled-incremental-days",
             "export.scheduled-today-refresh",
             "core.shared-rust-metric-registry",
             "automation.cancel-active-export",
@@ -354,8 +506,6 @@ class ProductCapabilityManifestTest {
             "automation.watch-direct-api-sync",
             "direct.cli_agent_push_wake",
             "export.coverage-calendar",
-            "export.filename-prefix",
-            "export.scheduled-incremental-days",
             "export.range-summary",
             "setup.share-portable-configuration",
             "destination.google-drive",

@@ -5,6 +5,8 @@ import com.healthmd.data.health.HealthConnectDataProvider
 import com.healthmd.data.health.HealthConnectManager
 import com.healthmd.data.health.HealthProviderRegistry
 import com.healthmd.data.health.HealthRepositoryImpl
+import com.healthmd.data.labs.HealthConnectLabRecordsSource
+import com.healthmd.domain.labs.LabRecordsSource
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.rawexport.ExerciseRouteConsentCoordinator
@@ -46,6 +48,9 @@ object HealthModule {
         },
         routeConsentGateway = routeConsentCoordinator,
     )
+
+    @Provides
+    fun provideLabRecordsSource(source: HealthConnectLabRecordsSource): LabRecordsSource = source
 
     @Provides
     @Singleton

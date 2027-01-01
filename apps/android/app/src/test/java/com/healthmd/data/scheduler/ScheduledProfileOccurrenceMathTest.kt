@@ -587,4 +587,29 @@ class ScheduledProfileOccurrenceMathTest {
             }
         }
     }
+
+    @Test
+    fun `clinic entry covers every day missed since the last success`() {
+        val joined = LocalDate.of(2026, 7, 1)
+        fun dates(lastSuccess: LocalDate?, floor: LocalDate?, fire: LocalDate) = ScheduledProfileOccurrenceMath.dueOccurrence(
+            entry(lastSuccessEpochMillis = lastSuccess?.let { millisOf(it) }).copy(catchUpFromEpochDay = floor?.toEpochDay()),
+            millisOf(fire, LocalTime.of(9, 0)))!!.exportDates
+        fun days(from: Int, to: Int) = (from..to).map { LocalDate.of(2026, 7, it) }
+        assertEquals("an ordinary day", days(9, 9), dates(joined.plusDays(8), joined, LocalDate.of(2026, 7, 10)))
+        assertEquals("off for three days", days(6, 9), dates(LocalDate.of(2026, 7, 6), joined, LocalDate.of(2026, 7, 10)))
+        assertEquals("never sent: from when sharing began", days(1, 9), dates(null, joined, LocalDate.of(2026, 7, 10)))
+        assertEquals("not before sharing was turned back on", days(8, 9),
+            dates(LocalDate.of(2026, 7, 3), LocalDate.of(2026, 7, 8), LocalDate.of(2026, 7, 10)))
+        assertEquals("at most 30 days", 30, dates(joined, joined, LocalDate.of(2026, 9, 10)).size)
+        assertEquals("other schedules keep their lookback", days(9, 9), dates(LocalDate.of(2026, 7, 6), null, LocalDate.of(2026, 7, 10)))
+    }
+
+    @Test
+    fun `clinic catch-up survives saving and older entries read as off`() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val saved = entry().copy(catchUpFromEpochDay = 20_000)
+        assertEquals(saved, json.decodeFromString(ScheduledProfileEntrySerializer, json.encodeToString(ScheduledProfileEntrySerializer, saved)))
+        assertNull(json.decodeFromString(ScheduledProfileEntrySerializer,
+            """{"profileId":"p","anchorEpochDay":1,"lookbackDays":1}""").catchUpFromEpochDay)
+    }
 }

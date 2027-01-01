@@ -47,8 +47,8 @@
       <div class="legal-hero-inner">
         <p class="legal-eyebrow">Legal · Privacy</p>
         <h1 id="privacy-title">Privacy,<br>in plain language.</h1>
-        <p class="legal-updated">Last updated: December 29, 2026</p>
-        <p class="legal-updated">Effective: December 29, 2026</p>
+        <p class="legal-updated">Last updated: December 31, 2026</p>
+        <p class="legal-updated">Effective: December 31, 2026</p>
         <p class="legal-lede">Health.md is local-first. Your device reads the records you authorize; you choose where exports or direct responses go. Optional Health.md Cloud, at cloud.healthmd.app, stores only what you choose to upload from the app and the notes you write there, so you can see your data on the web, share it with people you choose, and connect your own AI assistant.</p>
 
         <div class="legal-promise" role="list" aria-label="Privacy principles">
@@ -118,7 +118,7 @@
             <li><strong>Direct requests:</strong> scoped queries or exports requested by an explicitly paired Mac, CLI, or MCP client while the mobile source is available.</li>
           </ul>
           <p>Health.md's health access is read-only. We do not write diagnoses or treatment into HealthKit or Health Connect, and we do not use health data for advertising, profiling, credit, insurance, or employment decisions.</p>
-          <p>Exports can be highly sensitive. Lossless files and direct results may preserve exact timestamps, source UUIDs, provenance, routes and locations, medications, mental-wellbeing entries, ECG values, clinical content, documents, and binary attachments. Protect them like the source health database. Current Apple App Store builds do not request historical clinical records; Android medical-record access is described separately below.</p>
+          <p>Exports can be highly sensitive. Lossless files and direct results may preserve exact timestamps, source UUIDs, provenance, routes and locations, medications, mental-wellbeing entries, ECG values, clinical content, documents, and binary attachments. Protect them like the source health database. On iPhone and iPad, Health.md reads clinical records from Apple Health, such as lab results, only after you turn on their metrics and approve Apple’s separate Health Records prompt. Android medical-record access is described separately below.</p>
         </section>
 
         <section id="destinations">
@@ -205,7 +205,7 @@
               <li>Medical vital signs</li>
             </ul>
           </details>
-          <p>Each category is optional and read-only. It is used only to answer a direct request or include authorized records in an export you initiate or schedule. JSON and provider-native exports can preserve FHIR resource data and source metadata; Markdown and CSV summaries may report category counts. A copy is kept only if you direct an export containing that category to a retained destination such as optional Health.md Cloud. You can deny or revoke one category without disabling other authorized exports; previously uploaded copies require separate deletion.</p>
+          <p>Each category is optional and read-only. It is used only to answer a direct request or include authorized records in an export you initiate or schedule or a clinician report you create. JSON and provider-native exports can preserve FHIR resource data and source metadata; Markdown and CSV summaries may report category counts. A copy is kept only if you direct an export containing that category to a retained destination such as optional Health.md Cloud. You can deny or revoke one category without disabling other authorized exports; previously uploaded copies require separate deletion.</p>
         </section>
 
         <section id="product-analytics">

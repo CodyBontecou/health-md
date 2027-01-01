@@ -104,7 +104,7 @@ struct ExportOrchestrator {
         let completedDates: [Date]?
         let completedDateCount: Int
         let failedDateDetails: [FailedDateDetail]
-        let partialFailures: [ExportPartialFailure]
+        private(set) var partialFailures: [ExportPartialFailure]
         let wasCancelled: Bool
         /// True only for a range-level derived-output/finalizer failure. Ordinary per-date
         /// partial results retain exact completed dates for residual scheduled retries.
@@ -249,6 +249,14 @@ struct ExportOrchestrator {
                 hadTerminalRangeFailure: payload.hadTerminalRangeFailure,
                 completedDates: payload.completedDates
             )
+        }
+
+        /// The same result with something extra that went wrong named first. Days stay completed, so
+        /// nothing already delivered is sent again.
+        func adding(_ failure: ExportPartialFailure) -> Self {
+            var result = self
+            result.partialFailures.insert(failure, at: 0)
+            return result
         }
 
         var hasPartialFailures: Bool { !partialFailures.isEmpty }

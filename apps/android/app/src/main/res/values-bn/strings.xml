@@ -953,6 +953,8 @@
     <string name="folder_structure_template_label">কাস্টম ফোল্ডার টেমপ্লেট</string>
     <string name="format_folders_title">ফরম্যাট ফোল্ডার</string>
     <string name="format_folders_description">তারিখের ফোল্ডারের আগে প্রতিটি ফরম্যাট নিজস্ব ফোল্ডারে (Markdown, Bases, JSON, CSV) রাখুন। বিদ্যমান প্লাগইন ও শর্টকাট যাতে কাজ করতে থাকে তাই ডিফল্টে বন্ধ।</string>
+    <string name="filename_prefix_label">ফাইলের নামের প্রিফিক্স</string>
+    <string name="filename_prefix_description">প্রতিটি ফাইলের নামের শুরুতে যোগ করা হয়।</string>
     <string name="path_preview_label">পথের প্রিভিউ</string>
     <string name="frontmatter_customization_title">frontmatter ফিল্ড</string>
     <string name="frontmatter_customization_subtitle">ফিল্ডের নাম বদলান, YAML মান যোগ করুন এবং কোন ফিল্ড frontmatter-এ যাবে তা বেছে নিন।</string>
@@ -1428,6 +1430,16 @@
     <string name="clinician_report_availability_note">ডেটা উপলভ্যতার নোট</string>
     <string name="clinician_report_about">এই রিপোর্ট সম্পর্কে</string>
     <string name="clinician_report_page_footer">Health.md • পৃষ্ঠা %1$d</string>
+    <string name="clinician_report_metric_lab_results">ল্যাব ফলাফল</string>
+    <string name="clinician_report_column_test">পরীক্ষা</string>
+    <string name="clinician_report_column_result">ফলাফল</string>
+    <string name="clinician_report_column_reference_range">রেফারেন্স পরিসর</string>
+    <string name="clinician_report_column_lab_flag">ল্যাবের চিহ্ন</string>
+    <string name="clinician_report_lab_value_omitted">দেখানো হয়নি। মূল ল্যাব রিপোর্ট দেখুন।</string>
+    <string name="clinician_report_lab_preliminary">%1$s (প্রাথমিক)</string>
+    <string name="clinician_report_lab_note">এই ফোনের ল্যাব রেকর্ড থেকে নেওয়া। রেফারেন্স পরিসর ও চিহ্ন ল্যাবের নিজস্ব। Health.md এগুলো যাচাই বা ব্যাখ্যা করে না।</string>
+    <string name="clinician_report_warning_labs_unavailable">ল্যাব ফলাফল অন্তর্ভুক্ত হয়নি। এই ফোনে এগুলো সমর্থিত নয়, অথবা Health.md-এর এগুলো পড়ার অনুমতি নেই।</string>
+    <string name="clinician_report_warning_labs_failure">ল্যাব ফলাফল পড়া যায়নি, তাই এই রিপোর্টে সেগুলো নেই।</string>
     <string name="clinician_report_warning_read_failure">নির্বাচিত কিছু স্বাস্থ্য ডেটা পড়া যায়নি। ফাঁকা অংশগুলোতে প্রবেশাধিকার না থাকা বা কোনো রেকর্ড না ফেরার বিষয়টি প্রতিফলিত হতে পারে।</string>
     <string name="clinician_report_warning_source_failure_date">%1$s-এর জন্য সংযুক্ত কিছু স্বাস্থ্য ডেটার উৎস পড়া যায়নি।</string>
     <string name="clinician_report_warning_apple_read_failure_date">%1$s-এর জন্য নির্বাচিত কিছু Apple Health ডেটা পড়া যায়নি। ফাঁকা অংশগুলোতে প্রবেশাধিকার না থাকা বা কোনো রেকর্ড না ফেরার বিষয়টি প্রতিফলিত হতে পারে।</string>

@@ -555,7 +555,7 @@ fun ExportScreen(
     val exportButtonClick: () -> Unit = when {
         hitExportLimit -> onNavigateToPaywall
         // A long range writes many files and takes minutes: confirm before starting.
-        isLargeExport(requestedExportDays, uiState.settings.exportMode) -> { { confirmLargeExport = true } }
+        !writesSummaryOnly(uiState) && isLargeExport(requestedExportDays, uiState.settings.exportMode) -> { { confirmLargeExport = true } }
         else -> viewModel::startExport
     }
     if (confirmLargeExport) {
@@ -642,7 +642,7 @@ fun ExportScreen(
             ExportTarget.DEVICE_FOLDER -> R.string.export_preview_device_destination
         }
     )
-    val previewFormatsPerDay = willWriteFileCount(uiState, 1)
+    val previewFormatsPerDay = filesPerDay(uiState)
     val previewExport: () -> Unit = {
         if (hitExportLimit) viewModel.dismissPreview()
         exportButtonClick()
@@ -660,7 +660,7 @@ fun ExportScreen(
                     ExportTarget.AGENT_DATA_GATEWAY -> R.string.export_preview_gateway_destination
                 }
             ),
-            formatsPerDay = willWriteFileCount(uiState, 1),
+            formatsPerDay = previewFormatsPerDay,
             canExport = canExportAction,
             hitExportLimit = hitExportLimit,
             onExport = {
@@ -1049,7 +1049,21 @@ fun ExportScreen(
                 onPreview = previewClick,
                 onOpenDestination = onOpenDestination,
             )
-            if (ExportNowFlow.showsLargeExportBanner(requestedExportDays, uiState.settings.exportMode)) {
+            if (uiState.selectedTarget == ExportTarget.DEVICE_FOLDER && hasSelectedFormat &&
+                uiState.settings.exportMode == ExportMode.COMPATIBILITY && !uiState.settings.outputPlan.dailyNotesOnly
+            ) {
+                com.healthmd.presentation.settings.SettingsToggleRow(
+                    shape = RoundedCornerShape(com.healthmd.presentation.theme.GeistRadii.listGroup),
+                    title = stringResource(R.string.formats_range_summary_only),
+                    subtitle = stringResource(R.string.export_now_range_summary_only_sub),
+                    checked = uiState.settings.outputPlan.summaryOnly,
+                    onCheckedChange = { on -> attemptConfigurationChange { viewModel.setSummaryOnlyExport(on) } },
+                    modifier = Modifier.testTag("export.now.summaryOnly"),
+                )
+            }
+            if (!writesSummaryOnly(uiState) &&
+                ExportNowFlow.showsLargeExportBanner(requestedExportDays, uiState.settings.exportMode)
+            ) {
                 ExportNowBanner(
                     title = stringResource(R.string.export_now_large_title),
                     message = stringResource(R.string.export_now_large_body),
@@ -1559,6 +1573,7 @@ fun ExportScreen(
             ExportNowCta(
                 label = when {
                     hitExportLimit -> stringResource(R.string.unlock_button)
+                    writesSummaryOnly(uiState) -> stringResource(R.string.export_now_cta_summary)
                     selectedDateRangeOption == DateRangeOption.Yesterday -> stringResource(R.string.export_now_cta_yesterday)
                     else -> pluralStringResource(R.plurals.export_now_cta_days, requestedExportDays, requestedExportDays)
                 },
@@ -1742,10 +1757,25 @@ fun ExportScreen(
     }
 }
 
-/** Files one export writes: one per day and format, or one per day for raw snapshots and Daily notes only. */
-internal fun willWriteFileCount(state: ExportUiState, days: Int): Int =
-    if (state.settings.exportMode == ExportMode.RAW_SNAPSHOT || state.settings.outputPlan.dailyNotesOnly) days
-    else days * state.exportFormats.size.coerceAtLeast(1)
+/** Files one export writes to its destination: a zip file is one, whatever it holds. */
+internal fun willWriteFileCount(state: ExportUiState, days: Int): Int {
+    val plan = state.settings.outputPlan
+    val writesFolder = state.selectedTarget == ExportTarget.DEVICE_FOLDER
+    return when {
+        writesFolder && plan.archive -> 1
+        writesFolder && plan.summaryOnly -> plan.aggregateFormats.size
+        else -> days * filesPerDay(state) + if (writesFolder && plan.rangeSummary) plan.aggregateFormats.size else 0
+    }
+}
+
+/** Only the range summary is written, so the sheet describes one summary instead of days of files. */
+private fun writesSummaryOnly(state: ExportUiState): Boolean =
+    state.selectedTarget == ExportTarget.DEVICE_FOLDER && state.settings.outputPlan.summaryOnly
+
+/** One file per format, or one for raw snapshots and Daily notes only. */
+private fun filesPerDay(state: ExportUiState): Int =
+    if (state.settings.exportMode == ExportMode.RAW_SNAPSHOT || state.settings.outputPlan.dailyNotesOnly) 1
+    else state.exportFormats.size.coerceAtLeast(1)
 
 /** The destination line: the folder path, `POST host/path`, or the gateway host. */
 @Composable
@@ -1762,6 +1792,11 @@ private fun willWriteDestination(state: ExportUiState): String = when (state.sel
 /** iOS's "Will write" line: "About 14 files · 7 days · daily notes updated". */
 @Composable
 private fun willWriteSummary(state: ExportUiState, days: Int): String {
+    if (writesSummaryOnly(state)) {
+        return stringResource(
+            R.string.export_now_range_summary, exportRangeText(LocalContext.current, state.startDate, state.endDate),
+        )
+    }
     val files = willWriteFileCount(state, days)
     val writesNotes = state.selectedTarget == ExportTarget.DEVICE_FOLDER &&
         state.settings.exportMode != ExportMode.RAW_SNAPSHOT &&
@@ -2299,6 +2334,8 @@ internal fun ExportFailureReason.localizedFailureLabel(): String =
         ExportFailureReason.RAW_PARTIAL -> stringResource(R.string.raw_snapshot_partial_label)
         ExportFailureReason.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_cancelled_label)
         ExportFailureReason.DAILY_NOTE_SKIPPED -> stringResource(R.string.export_failure_daily_note_skipped_label)
+        ExportFailureReason.LAB_RESULTS_NOT_SENT -> stringResource(R.string.clinic_connection_labs_not_sent)
+        ExportFailureReason.LAB_RESULTS_NONE -> stringResource(R.string.clinic_connection_labs_none)
         ExportFailureReason.UNKNOWN -> stringResource(R.string.export_failure_unknown_label)
     }
 
@@ -2321,6 +2358,7 @@ fun ExportFailureDiagnosticGroup.guidanceText(): String =
         ExportDiagnosticGuidance.RAW_PROVIDER -> stringResource(R.string.raw_snapshot_guidance_provider)
         ExportDiagnosticGuidance.RAW_CANCELLED -> stringResource(R.string.raw_snapshot_guidance_cancelled)
         ExportDiagnosticGuidance.DAILY_NOTE -> stringResource(R.string.export_guidance_daily_note)
+        ExportDiagnosticGuidance.LAB_RESULTS -> stringResource(R.string.clinic_connection_labs_guidance)
         ExportDiagnosticGuidance.UNKNOWN -> stringResource(R.string.export_guidance_unknown)
     }
 
@@ -2622,6 +2660,7 @@ private fun ExportPreviewFileList(
             requestedDayCount = preview.requestedDateCount,
             formatsPerDay = formatsPerDay,
             destinationLabel = destinationLabel,
+            archiveName = preview.archiveRelativePath?.substringAfterLast('/'),
             isRangeArtifact = preview.isRangeArtifact,
             artifactCount = preview.totalFileCount,
             totals = if (preview.isRangeArtifact) {
@@ -2678,7 +2717,7 @@ private fun ExportPreviewFileList(
 
         preview.days.forEach { day ->
             Text(
-                if (preview.isRangeArtifact) formatPreviewDateRange(day.requestedDates) else formatPreviewDate(day.date),
+                if (preview.isRangeArtifact || day.isRangeSummary) formatPreviewDateRange(day.requestedDates) else formatPreviewDate(day.date),
                 style = GeistType.heading14,
                 color = colors.brandPrimary,
                 modifier = Modifier
@@ -2750,6 +2789,7 @@ private fun PreviewSummaryCard(
     requestedDayCount: Int,
     formatsPerDay: Int,
     destinationLabel: String?,
+    archiveName: String?,
     isRangeArtifact: Boolean,
     artifactCount: Int,
     totals: String,
@@ -2777,6 +2817,7 @@ private fun PreviewSummaryCard(
             destinationLabel ?: stringResource(R.string.export_preview_selected_folder),
             mono = true,
         )
+        archiveName?.let { PreviewSummaryRow(stringResource(R.string.export_preview_zip_file), it, mono = true) }
         Text(
             totals,
             style = GeistType.copy14,

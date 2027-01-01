@@ -139,13 +139,15 @@ class ClinicRequestsTest {
     }
 
     @Test fun permissionsAreOnlyTheChosenTypesThisPhoneCanGrant() {
-        val medical = "android.permission.health.READ_MEDICAL_DATA_VACCINES"
-        val plan = HealthConnectPermissionPlan(HealthConnectRecordCatalog.readPermissions + medical, emptySet(), setOf("background"),
+        val vaccines = "android.permission.health.READ_MEDICAL_DATA_VACCINES"
+        val labs = "android.permission.health.READ_MEDICAL_DATA_LABORATORY_RESULTS"
+        val plan = HealthConnectPermissionPlan(HealthConnectRecordCatalog.readPermissions + vaccines + labs, emptySet(), setOf("background"),
             HealthConnectFeatureAvailability.AVAILABLE, HealthConnectFeatureAvailability.AVAILABLE)
         fun read(name: String) = "android.permission.health.READ_$name"
         assertEquals(setOf(read("STEPS"), read("HEART_RATE_VARIABILITY"), "background"),
             ClinicHealthPermissions.forTypes(listOf("steps", "android.hrv_rmssd"), plan))
-        assertEquals(setOf(medical, "background"), ClinicHealthPermissions.forTypes(listOf("android.medical_resources"), plan))
+        assertEquals(setOf(labs, "background"), ClinicHealthPermissions.forTypes(listOf("clinical_lab_result_records"), plan))
+        assertEquals(setOf("background"), ClinicHealthPermissions.forTypes(listOf("android.medical_resources"), plan))
         assertEquals(setOf("background"), ClinicHealthPermissions.forTypes(listOf("steps"), plan.copy(foregroundPermissions = emptySet())))
     }
 

@@ -93,10 +93,16 @@ internal object ExportResultDays {
         return rows
     }
 
-    /** What Retry writes again: every failed or unwritten day, as one range. */
+    /** What Retry writes again: every failed or unwritten day, or the whole run of a zip file or range summary, as one range. */
     fun retryRange(result: ExportResult): Pair<LocalDate, LocalDate>? {
-        val dates = result.failedDateDetails.map { it.date } + result.remainingDates
+        val dates = result.failedDateDetails.filterNot { it.dayWritten }.map { it.date } + result.remainingDates +
+            if (result.retriesWholeRange) result.freshCaptureRetryDates else emptySet()
         val first = dates.minOrNull() ?: return null
+        // A range with written days in it would append those again, so stop at the first one.
+        if (result.appendsDaysBesideSummary) {
+            val unwritten = dates.toSet()
+            return first to generateSequence(first) { it.plusDays(1) }.takeWhile { it in unwritten }.last()
+        }
         return first to dates.max()
     }
 }

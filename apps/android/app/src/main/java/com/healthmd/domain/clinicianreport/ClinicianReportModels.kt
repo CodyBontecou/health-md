@@ -1,5 +1,6 @@
 package com.healthmd.domain.clinicianreport
 
+import com.healthmd.domain.labs.LabResult
 import com.healthmd.domain.model.UnitPreference
 import com.healthmd.domain.model.WorkoutType
 import java.time.Instant
@@ -9,7 +10,8 @@ import java.time.ZoneId
 /** Internal report configuration. It is intentionally not persisted or part of an export schema. */
 data class ReportConfiguration(
     val dateRange: ReportDateRange = ReportDateRange.preset(ReportDateRangePreset.DAYS_30),
-    val selectedMetrics: Set<ReportMetric> = ReportMetric.entries.toSet(),
+    /** Lab results are opt-in. */
+    val selectedMetrics: Set<ReportMetric> = ReportMetric.entries.toSet() - ReportMetric.LAB_RESULTS,
     val detailLevel: ReportDetailLevel = ReportDetailLevel.SUMMARY,
     val unitPreference: UnitPreference = UnitPreference.METRIC,
     val displayName: String = "",
@@ -65,6 +67,7 @@ enum class ReportMetric {
     SLEEP_DURATION,
     STEPS,
     WORKOUTS,
+    LAB_RESULTS,
 }
 
 data class ReportSource(val label: String, val isManualEntry: Boolean = false) {
@@ -118,6 +121,11 @@ data class WorkoutReportObservation(
 sealed interface ClinicianReportWarning {
     data object ReadFailure : ClinicianReportWarning
     data class SourceFailure(val date: LocalDate) : ClinicianReportWarning
+    /** Not supported by this phone, which is not the same as having none. */
+    data object LabResultsUnavailable : ClinicianReportWarning
+    /** Supported but not allowed; the preview offers to allow it. */
+    data object LabResultsNotAllowed : ClinicianReportWarning
+    data object LabResultsFailure : ClinicianReportWarning
 }
 
 data class ClinicianReportInput(
@@ -129,6 +137,8 @@ data class ClinicianReportInput(
     val dailyValues: List<DailyReportValue> = emptyList(),
     val sleepObservations: List<SleepReportObservation> = emptyList(),
     val workoutObservations: List<WorkoutReportObservation> = emptyList(),
+    /** Newest first, already without identity. */
+    val labResults: List<LabResult> = emptyList(),
     val warnings: List<ClinicianReportWarning> = emptyList(),
 )
 
@@ -138,6 +148,8 @@ data class ReportTable(
     val title: String,
     val columns: List<String>,
     val rows: List<List<String>>,
+    /** Rows grow to show every word instead of shortening long cells. */
+    val wrapsCells: Boolean = false,
 )
 
 data class MetricReportSummary(
