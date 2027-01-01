@@ -363,6 +363,12 @@
     <string name="formats_group_by_category_sub">Ordnet Gesundheitsdaten unter Kategorieüberschriften an</string>
     <string name="formats_daily_notes_only">Nur Tagesnotizen</string>
     <string name="formats_daily_notes_only_sub">Überspringt Sammeldateien, Roll-ups, Einträge und Begleitdateien – Einstellungen bleiben erhalten</string>
+    <string name="formats_summaries">Zusammenfassungen</string>
+    <string name="formats_range_summaries">Zeitraumzusammenfassungen</string>
+    <string name="formats_range_summaries_sub">Schreibt zusätzlich eine Zusammenfassung für jeden angeforderten Zeitraum</string>
+    <string name="formats_range_summaries_folder_only">Zeitraumzusammenfassungen werden nur in einen Exportordner geschrieben</string>
+    <string name="formats_range_summary_only">Nur Zeitraumzusammenfassung</string>
+    <string name="formats_range_summary_only_sub">Überspringt tägliche Exportdateien und schreibt nur die Zeitraumzusammenfassung</string>
     <string name="formats_packaging">Paketierung</string>
     <string name="formats_zip">Exportdateien als ZIP komprimieren</string>
     <string name="formats_zip_sub">Ein Archiv statt einzelner Dateien</string>
@@ -480,6 +486,9 @@
     <string name="export_now_daily_notes_updated">Tagesnotizen aktualisiert</string>
     <string name="export_now_large_title">Großer Export.</string>
     <string name="export_now_large_body">Dies kann mehrere Minuten dauern. Lass Health.md bis zum Abschluss geöffnet.</string>
+    <string name="export_now_range_summary_only_sub">Eine Sammeldatei; überspringt Tagesdateien, Notizen und Einträge</string>
+    <string name="export_now_range_summary">1 Zeitraumzusammenfassung für %1$s</string>
+    <string name="export_now_cta_summary">Zusammenfassung schreiben</string>
     <string name="export_now_cta_yesterday">Gestern exportieren</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">%1$d Tag exportieren</item>
