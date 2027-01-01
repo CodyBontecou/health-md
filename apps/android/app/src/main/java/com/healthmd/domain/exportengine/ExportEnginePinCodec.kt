@@ -3,6 +3,7 @@ package com.healthmd.domain.exportengine
 import com.healthmd.core.HEALTHMD_SLEEP_REGISTRY_SHA256
 import com.healthmd.core.HealthMdCoreService
 import com.healthmd.domain.model.outputPlan
+import com.healthmd.domain.model.withoutRangeSummary
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.domain.model.CompatibilitySchemaProfile
 import com.healthmd.domain.model.ExportSettings
@@ -247,9 +248,10 @@ class ExportEnginePinPlanner @Inject constructor() {
                 settings.executionSleepCaptureContext.exportProfileID == "android-sleep-v6" &&
                 AndroidDailyAggregateExportPlanner.supportsWakeDateFiles(settings)
 
-        fun supportsNewDirectGeneratedFilesPin(settings: ExportSettings): Boolean =
-            AndroidDailyAggregateExportPlanner.supportsNonLegacy(settings) ||
-                AndroidDailyAggregateExportPlanner.supportsWakeDateFiles(settings)
+        fun supportsNewDirectGeneratedFilesPin(settings: ExportSettings): Boolean = settings.withoutRangeSummary().let {
+            AndroidDailyAggregateExportPlanner.supportsNonLegacy(it) ||
+                AndroidDailyAggregateExportPlanner.supportsWakeDateFiles(it)
+        }
     }
 
     private fun ExportSettings.localExportProfile(): AndroidExportProfile =

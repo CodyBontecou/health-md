@@ -342,7 +342,7 @@ class ZipExportTest {
     }
 
     /** A document tree in memory. Like the system's, it never gives two files one name. */
-    private class FakeFolder(private val cache: File) {
+    internal class FakeFolder(private val cache: File) {
         val files = linkedMapOf<String, ByteArray>()
         private val folders = mutableSetOf<String>()
         var canRename = true
@@ -415,7 +415,7 @@ class ZipExportTest {
         }
     }
 
-    private companion object {
+    internal companion object {
         const val ROOT = "root"
         val TREE_URI: Uri = DocumentsContract.buildTreeDocumentUri("com.healthmd.test", ROOT)
     }

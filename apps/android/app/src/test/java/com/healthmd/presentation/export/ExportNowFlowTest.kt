@@ -108,5 +108,12 @@ class ExportNowFlowTest {
         val archive = result.copy(isArchive = true, remainingDates = emptySet(), wasCancelled = false,
             freshCaptureRetryDates = (1..6).map(::day).toSet())
         assertThat(ExportResultDays.retryRange(archive)).isEqualTo(day(1) to day(6))
+        // Appended days beside a range summary: stop before the first written day, and never list one.
+        val appended = ExportResult(successCount = 3, totalCount = 6, rangeSummaryFileCount = 1, appendsDaysBesideSummary = true,
+            failedDateDetails = listOf(day(2), day(3), day(5)).map { FailedDateDetail(it, ExportFailureReason.NO_HEALTH_DATA) })
+        assertThat(ExportResultDays.retryRange(appended)).isEqualTo(day(2) to day(3))
+        assertThat(ExportResultDays.retryRange(appended.copy(
+            failedDateDetails = listOf(FailedDateDetail(day(6), ExportFailureReason.FILE_WRITE_ERROR, dayWritten = true)),
+        ))).isNull()
     }
 }

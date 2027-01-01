@@ -47,6 +47,7 @@ import com.healthmd.domain.model.finishedDates
 import com.healthmd.domain.repository.EntitlementRepository
 import com.healthmd.domain.repository.ExportHistoryRepository
 import com.healthmd.domain.repository.ExportRepository
+import com.healthmd.data.scheduler.incremental.IncrementalScheduledExportRuntime
 import com.healthmd.domain.repository.HealthRepository
 import com.healthmd.domain.repository.forCaptureOperation
 import com.healthmd.domain.repository.SettingsRepository
@@ -127,6 +128,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val googleDriveExportOrchestrator: GoogleDriveExportOrchestrator,
     private val entitlementRepository: EntitlementRepository,
     private val distributionPolicy: DistributionPolicy,
+    private val incrementalExport: IncrementalScheduledExportRuntime,
     private val receiverCredentials: com.healthmd.data.export.APIExportCredentialStore = com.healthmd.data.export.EncryptedAPIExportCredentialStore(appContext),
 ) : CoroutineWorker(appContext, workerParams) {
 
@@ -240,6 +242,20 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         if (freshProfile != null) {
             profile = freshProfile
             if (due.pendingExport == null) {
+                // Before the occurrence is admitted, so a retry keeps exactly the planned days. A
+                // receiver that reports its own coverage picks the days itself.
+                if (receiverConfiguration == null && hasCompletedDays(due)) {
+                    snapshotFactory.restoreForRun(profile, current, entry.lookbackDays)?.let { planned ->
+                        due = due.copy(exportDates = incrementalExport.plan(
+                            due = due,
+                            operationId = operationId(profileId, due),
+                            storedProfile = storedProfile,
+                            occurrenceProfile = freshProfile,
+                            settings = planned,
+                            today = Instant.ofEpochMilli(nowMillis).atZone(entry.zone).toLocalDate(),
+                        ))
+                    }
+                }
                 val accepted = com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)
                 if (accepted?.providerCaptureAuthority != null || receiverConfiguration != null) {
                     val receiverDestination = receiverConfiguration?.let { configuration ->
@@ -609,7 +625,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 recordHistory(
                     profile = profile,
                     dates = dates,
-                    result = result.copy(failedDateDetails = emptyList()),
+                    result = result.forCancelledHistory(remainingDates),
                     failureReason = null,
                     warning = "Export cancelled; ${remainingDates.size} date(s) remain pending",
                     operationId = durableOperationId,
@@ -634,6 +650,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 completedPendingID = due.pendingExport?.id,
                 expectedRecoveryGeneration = entry.recoveryGeneration,
             )
+            commitIncrementalState(profileId, due)
             if (historyRecorded && target == ExportTarget.GOOGLE_DRIVE) {
                 result.retryDriveOperationIds.values.toSet().forEach {
                     googleDriveExportOrchestrator.acknowledgeAfterHistory(it)
@@ -686,6 +703,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 )
                 return Result.retry()
             }
+            // Every remaining day is finished (skipped daily notes), so nothing is exported again for them.
+            if (remainingDates.isEmpty()) commitIncrementalState(profileId, due)
             // A clinic that is only sent lab results, and there are none: nothing went wrong.
             if (result.primaryFailureReason == ExportFailureReason.LAB_RESULTS_NONE) return Result.success()
             showFailureNotification(profile.name)
@@ -746,6 +765,17 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         isPartialSuccess -> "${failedDateDetails.count { it.needsRetry }} failed date(s) pending retry"
         isFailure -> primaryFailureReason?.name
         else -> null
+    }
+
+    /** False for an occurrence that only refreshes today's file. */
+    private fun hasCompletedDays(due: ScheduledProfileEntry.DueOccurrence): Boolean =
+        due.refreshSlotMillis == null || due.fireAtMillis != due.refreshSlotMillis || due.exportDates.size > 1
+
+    /** Days this occurrence left pending must be written before its changes count as exported. */
+    private suspend fun commitIncrementalState(profileId: String, due: ScheduledProfileEntry.DueOccurrence) {
+        if (entryStore.entry(profileId)?.pendingExports.orEmpty().none { it.fireAtMillis == due.fireAtMillis }) {
+            incrementalExport.commit(profileId, operationId(profileId, due))
+        }
     }
 
     private fun operationId(

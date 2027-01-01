@@ -12,6 +12,10 @@ import kotlinx.serialization.json.*
 object RawHealthConnectMapper {
     internal fun startTime(record: Record): Instant = temporal(record).start
 
+    /** A record's start and end; an instantaneous record ends when it starts. */
+    internal fun interval(record: Record): Pair<Instant, Instant> =
+        temporal(record).let { it.start to (it.end ?: it.start) }
+
     fun map(record: Record, wireType: String): RawRecord {
         val temporal = temporal(record)
         return RawRecord(

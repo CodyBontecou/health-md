@@ -269,6 +269,7 @@ class GoogleDrivePartialCaptureRecoveryTest {
                         googleDriveExportOrchestrator = orchestrator(),
                         agentDataGatewayExportRunner = mockk(),
                         entitlementRepository = FakeBillingRepository(true), distributionPolicy = DistributionPolicy.play(),
+                        incrementalExport = mockk(relaxed = true),
                     )
             }).build()
         health.fetchBehavior = { date -> if (date == second) error("synthetic capture failure") else data(date) }
