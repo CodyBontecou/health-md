@@ -1626,6 +1626,14 @@
     },
     {
       "source_type": "ScheduledProfileEntry",
+      "serialized_field": "onlyUpdateChangedDays",
+      "coverage_kind": "descriptor",
+      "disposition": "local_only",
+      "contract_path": null,
+      "evidence": "Only update days that changed is a local schedule preference; shared setups do not carry it, so imports start with it on like any new schedule, as on iOS."
+    },
+    {
+      "source_type": "ScheduledProfileEntry",
       "serialized_field": "pendingExports",
       "coverage_kind": "descriptor",
       "disposition": "prohibited",
