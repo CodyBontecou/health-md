@@ -44,6 +44,9 @@ class HostCoreRangeSummaryPlannerTest {
     }
 
     @Test
+    fun unevenDaysFollowApplesRules() = RangeSummaryGolden.verifyUnevenDays()
+
+    @Test
     fun valuesStayCanonicalWhateverTheUserReads() = runTest {
         val day = HealthData(
             date = RangeSummaryGolden.days.first().date,
@@ -111,12 +114,15 @@ class HostCoreRangeSummaryPlannerTest {
     @Test
     fun aLongRangeIsReducedInSeveralSessions() = runTest {
         val start = RangeSummaryGolden.days.first().date
-        val days = List(3_000) { RangeSummaryGolden.days.first().copy(date = start.plusDays(it.toLong())) }
+        val (short, long) = RangeSummaryGolden.days.take(2)
+        val days = List(3_000) { (if (it % 2 == 0) short else long).copy(date = start.plusDays(it.toLong())) }
         val request = RangeSummaryGolden.request(json, days).copy(endDate = start.plusDays(2_999))
 
         val metrics = RangeSummaryGolden.metrics(RustRangeSummaryPlanner().plan(request).single().content)
 
-        assertThat(metrics.getValue("steps").getValue("primary_value").jsonPrimitive.content).isEqualTo("12,000,000")
-        assertThat(metrics).containsKey("workout_avg_heart_rate")
+        assertThat(metrics.getValue("steps").getValue("primary_value").jsonPrimitive.content).isEqualTo("17,250,000")
+        // (100 × 30 min + 140 × 60 min) / 90 min, whichever session the minutes are in.
+        assertThat(metrics.getValue("workout_avg_heart_rate").getValue("primary_value").jsonPrimitive.content)
+            .isEqualTo("126.67")
     }
 }

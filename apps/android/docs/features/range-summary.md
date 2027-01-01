@@ -11,6 +11,8 @@ A folder export also writes one `healthmd.rollup_summary` file for the range you
 
 The shared Rust core writes the same bytes as [on iPhone](../../../apple/docs/features/rollup-summaries.md) for the same daily values: [v9](../../../../packages/contracts/rollup-summary/v9/contract.md), or [v11](../../../../packages/contracts/rollup-summary/v11/contract.md) when sleep belongs to the morning it ends. Values are always in canonical units, whatever units the daily files use. Names changed or fields turned off under **Format → Custom** apply.
 
+The two versions reduce different daily numbers, as on iPhone. v9 uses each day's rounded values (`AppleDailyRounding`) and weighs a workout average by all of that day's workout minutes. v11 uses the exact values and only the seconds of workouts that have the measurement.
+
 - The name always has the first and last day you asked for, even for one day (`D_to_D`), and even when a day has no data.
 - A day that was read but is empty counts towards coverage. A day that could not be read doesn't.
 - With Format folders on, the file goes to `Rollups/<format>/Range/`. Otherwise the Bases file ends in `-bases`.

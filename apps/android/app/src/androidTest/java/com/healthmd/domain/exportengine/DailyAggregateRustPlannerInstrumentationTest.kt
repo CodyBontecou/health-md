@@ -298,6 +298,9 @@ class DailyAggregateRustPlannerInstrumentationTest {
     }
 
     @Test
+    fun packagedCoreSummarizesUnevenDaysByApplesRules() = RangeSummaryGolden.verifyUnevenDays()
+
+    @Test
     fun packagedRegistryThreeKeepsVersionTwoExactAndCorrectsWorkoutExtrema() {
         val service = com.healthmd.core.HealthMdCoreService()
         for (profile in listOf(com.healthmd.core.CoreMetricRegistryProfile.ANDROID_SLEEP_V6,

@@ -4,12 +4,15 @@ import com.healthmd.domain.model.ActivityData
 import com.healthmd.domain.model.BodyData
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
+import com.healthmd.domain.model.FormatCustomization
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.HeartData
 import com.healthmd.domain.model.MobilityData
+import com.healthmd.domain.model.NutritionData
 import com.healthmd.domain.model.ReproductiveHealthData
 import com.healthmd.domain.model.SleepData
 import com.healthmd.domain.model.SleepDayAttribution
+import com.healthmd.domain.model.VitalsData
 import com.healthmd.domain.model.WorkoutData
 import com.healthmd.domain.model.WorkoutType
 import java.time.Instant
@@ -17,6 +20,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -84,6 +88,71 @@ internal object RangeSummaryGolden {
             withoutAppleMetrics(Json.parseToJsonElement(fixture("range-v9.json"))),
             Json.parseToJsonElement(byFormat.getValue(ExportFormat.JSON)),
         )
+    }
+
+    /**
+     * Values worked out by hand from Apple's rules, for days where rounding and weights matter.
+     * v9 reduces the rounded daily values (`HealthRollupGenerator`, `HealthMetricsDictionary.build`);
+     * v11 reduces exact ones (`HealthMdSemanticInputAdapter.wakeDateValue`, `workoutRangeWeight`).
+     */
+    fun verifyUnevenDays() {
+        fun timed(dayOfMonth: Int, type: WorkoutType, seconds: Int, heartRate: Double?) =
+            workout(dayOfMonth, type, 0, 100.0, 1_000.0, 0.0, 0.0, 0.0)
+                .copy(duration = seconds.seconds, averageHeartRate = heartRate, heartRateMin = null, heartRateMax = null)
+        val days = listOf(
+            HealthData(
+                date = start,
+                // 7 h 29 min 59 s: 7.50, and 7.48 when the seconds are dropped.
+                sleep = SleepData(totalDuration = (7 * 3_600 + 29 * 60 + 59).seconds),
+                activity = ActivityData(swimmingDistance = 750.9),
+                heart = HeartData(averageHeartRate = 72.6),
+                vitals = VitalsData(bloodOxygenAvg = 0.973),
+                body = BodyData(weight = 70.25, height = 1.756, bodyFatPercentage = 0.2126),
+                nutrition = NutritionData(iron = 8.126, calcium = 800.46),
+                workouts = listOf(
+                    timed(6, WorkoutType.RUNNING, 1_800, 100.0),
+                    timed(6, WorkoutType.YOGA, 5_400, null),
+                ),
+            ),
+            HealthData(
+                date = start.plusDays(2),
+                // 29.5 + 31 min are 60 whole minutes for the day, and 59 when each is cut to whole minutes first.
+                workouts = listOf(
+                    timed(8, WorkoutType.CYCLING, 1_770, 140.0),
+                    timed(8, WorkoutType.CYCLING, 1_860, 140.0),
+                ),
+            ),
+        )
+        fun check(attribution: SleepDayAttribution, expected: Map<String, String>, vararg disabled: String) {
+            val defaults = FormatCustomization()
+            val fields = defaults.frontmatterConfig.fields.map {
+                if (it.originalKey in disabled) it.copy(isEnabled = false) else it
+            }
+            val settings = ExportSettings(
+                exportFormats = setOf(ExportFormat.JSON), generateRangeSummary = true,
+                formatCustomization = defaults.copy(frontmatterConfig = defaults.frontmatterConfig.copy(fields = fields)),
+            )
+            val file = runBlocking { RustRangeSummaryPlanner().plan(request(settings, days, attribution)) }.single()
+            val metrics = metrics(file.content)
+            assertEquals(expected, expected.mapValues { (key, _) ->
+                metrics[key]?.getValue("primary_value")?.jsonPrimitive?.content
+            })
+            disabled.forEach { assertEquals(null, metrics[it]) }
+        }
+
+        // (100 × 120 min + 140 × 60 min) / 180 min
+        check(SleepDayAttribution.NIGHT_BEGINS, mapOf(
+            "workout_avg_heart_rate" to "113.33", "workout_minutes" to "180", "sleep_total_hours" to "7.5",
+            "swimming_m" to "750", "average_heart_rate" to "72", "blood_oxygen" to "97", "weight_kg" to "70.2",
+            "height_m" to "1.76", "body_fat_percent" to "21.3", "iron_mg" to "8.13", "calcium_mg" to "800.5",
+        ))
+        check(SleepDayAttribution.NIGHT_BEGINS, mapOf("workout_avg_heart_rate" to "113.33"), "workout_minutes")
+        // (100 × 1,800 s + 140 × 3,630 s) / 5,430 s; v11 files keep every digit.
+        check(SleepDayAttribution.MORNING_ENDS, mapOf(
+            "workout_avg_heart_rate" to "126.74033149171271", "workout_minutes" to "180.5", "swimming_m" to "750.9",
+            "average_heart_rate" to "72.6", "blood_oxygen" to "97.3", "weight_kg" to "70.25",
+            "body_fat_percent" to "21.26", "calcium_mg" to "800.46",
+        ))
     }
 
     private fun withoutAppleLines(text: String): String {
