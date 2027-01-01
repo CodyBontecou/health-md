@@ -120,6 +120,12 @@ data class ScheduledProfileEntry(
      * off, no network), never one before this day. Null keeps the plain [lookbackDays] window.
      */
     val catchUpFromEpochDay: Long? = null,
+    /**
+     * "Only update days that changed" (iOS `onlyUpdateChangedDays`): completed-day runs skip the
+     * look-back days whose Health Connect data is unchanged. New entries opt in; entries saved
+     * before this setting existed read as off and keep exporting the whole window.
+     */
+    val onlyUpdateChangedDays: Boolean = true,
 ) {
     init {
         require(lookbackDays in 1..30) { "Lookback must stay within 1..30." }
@@ -236,6 +242,8 @@ private data class ScheduledProfileEntryV2Wire(
      * read the whole list on an unknown window, but ignores this field and ends on yesterday.
      */
     val includeToday: Boolean = false,
+    /** Absent in entries saved before the setting existed, which keep exporting every day. */
+    val onlyUpdateChangedDays: Boolean = false,
 )
 
 object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
@@ -264,6 +272,7 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             todayRefreshRequestedV2 = value.todayRefreshEnabled.takeIf { value.todayRefreshIntervalMinutes != null },
             todayRefreshPersistenceVersion = 2,
             includeToday = value.includeToday,
+            onlyUpdateChangedDays = value.onlyUpdateChangedDays,
         ))
     }
     override fun deserialize(decoder: Decoder): ScheduledProfileEntry {
@@ -293,13 +302,14 @@ object ScheduledProfileEntrySerializer : KSerializer<ScheduledProfileEntry> {
             recoveryGeneration = wire.recoveryGeneration,
             hours = wire.hours,
             catchUpFromEpochDay = wire.catchUpFromEpochDay,
+            onlyUpdateChangedDays = wire.onlyUpdateChangedDays,
         )
     }
 }
 
 /**
- * Each unsatisfied cadence boundary exports its full trailing window, including dates exported
- * by earlier occurrences. Frozen residuals take priority and Today Refresh stays independent.
+ * Each unsatisfied cadence boundary covers its full trailing window, including dates exported
+ * by earlier occurrences; the worker then drops unchanged days when the entry asks for that. Frozen residuals take priority and Today Refresh stays independent.
  * Pure date math shared by AlarmManager arming and WorkManager execution.
  */
 object ScheduledProfileOccurrenceMath {
