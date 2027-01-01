@@ -1,4 +1,4 @@
-version: 2
+version: 3
 requires:
   platform: ios
 # ios-export-all-time-pt-no-folder (#548 reporter context): with iOS set to Portuguese
@@ -12,11 +12,6 @@ requires:
 # two days old). `-AppleLanguages (pt-PT) -AppleLocale pt_PT` set the reporter's language and
 # region; the app has no pt-PT catalog, so iOS shows its pt-BR strings.
 # Side effects: none (it opens the preview and stops; nothing is exported).
-# Coordinate exception: on this simulator the runner's native tree does not carry the glass
-# SwiftUI controls (the recorder derived the Archive container or the sheet's scroll area for
-# these taps, as in ios-review-prompt-after-export), so the taps are raw points, each preceded
-# by an accessibility-tree wait on the element it hits; those waits stay raw await-ui-element
-# steps on that tree. Positions differ from the English tests because Portuguese copy wraps.
 steps:
   - echo: Launch Health.md in pt-PT with no folder selected and a 2-day-old earliest
       Steps sample. Expect Archive's setup card
@@ -50,10 +45,7 @@ steps:
       timeoutMs: 20000
   - await: { idle: true }
   - echo: Open Export now. Expect the export sheet
-  # Coordinate: centre of glass.exportNow (not in the runner tree).
-  - tap:
-      x: 0.859
-      y: 0.895
+  - tap: { id: glass.exportNow }
   - tool: await-ui-element
     args:
       condition: visible
@@ -62,10 +54,7 @@ steps:
       timeoutMs: 10000
   - await: { idle: true }
   - echo: Choose Custom (Personalizado). Expect the All Time chip
-  # Coordinate: centre of glass.exportNow.range.3 (not in the runner tree).
-  - tap:
-      x: 0.842
-      y: 0.31
+  - tap: { id: glass.exportNow.range.3 }
   - tool: await-ui-element
     args:
       condition: visible
@@ -73,10 +62,7 @@ steps:
         identifier: glass.exportNow.allTime
       timeoutMs: 5000
   - echo: Choose All Time (Todo o Período). Expect "Exportar 3 dias", not 1 day
-  # Coordinate: centre of glass.exportNow.allTime (not in the runner tree).
-  - tap:
-      x: 0.38
-      y: 0.468
+  - tap: { id: glass.exportNow.allTime }
   - tool: await-ui-element
     args:
       condition: text
@@ -86,10 +72,7 @@ steps:
       textMatch: equals
       timeoutMs: 10000
   - echo: Open Preview with no folder selected. Expect the file preview
-  # Coordinate: centre of glass.exportNow.preview (not in the runner tree).
-  - tap:
-      x: 0.77
-      y: 0.72
+  - tap: { id: glass.exportNow.preview }
   - tool: await-ui-element
     args:
       condition: visible
