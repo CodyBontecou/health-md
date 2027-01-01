@@ -1,4 +1,4 @@
-version: 1
+version: 3
 requires:
   platform: ios
 # v4-external-pairing-link (ledger C-09, 3.5 → 4.0 parity): a Direct CLI pairing link opened
@@ -11,13 +11,12 @@ requires:
 # build of Health.md installed. --uitesting gives a deterministic synthetic state (no
 # HealthKit/StoreKit/network); -UITEST_PURCHASE_UNLOCKED skips the paywall. The link uses
 # a private-range host and a fake 20-digit code; nothing connects to it.
+# iOS asks "Open in Health.md?" the first time a simulator opens the link. The prompt belongs to
+# the system, so a `when:` guard can't see it; approve the link once per simulator before the run:
+#   xcrun simctl spawn <udid> defaults write com.apple.launchservices.schemeapproval \
+#     "com.apple.CoreSimulator.CoreSimulatorBridge-->healthmd" com.codybontecou.obsidianhealth
 # Side effects: UI-test mode rewrites the app's UI-test defaults on the simulator. No export,
 # no pairing, no network. Leaves the app on Settings › healthmd CLI.
-#
-# Coordinate exceptions: the glass tab bar and the Settings rows are not in the runner's
-# native view tree (the waits are kept raw for the same reason, as in
-# v4-duplicate-automation-endpoint). Each coordinate tap is followed by a wait on an id that
-# exists only on the destination screen, so a missed tap fails the run.
 steps:
   - echo: Launch Health.md in UI-test mode. Expect Archive
   - launch:
@@ -26,6 +25,12 @@ steps:
         app: com.codybontecou.obsidianhealth
         args:
           - --uitesting
+          - -UITEST_HAS_COMPLETED_ONBOARDING
+          - "true"
+          - -UITEST_HEALTH_AUTHORIZED
+          - "true"
+          - -UITEST_VAULT_SELECTED
+          - "true"
           - -UITEST_PURCHASE_UNLOCKED
           - "true"
           - -AppleLanguages
@@ -44,10 +49,6 @@ steps:
   - tool: open-url
     args:
       url: healthmd://direct-cli/pair?host=192.168.1.20&port=17645&code=12345678901234567890
-  # iOS asks "Open in Health.md?" only the first time per simulator boot.
-  - when: { visible: { text: Open in } }
-    steps:
-      - tap: { text: Open, role: button }
   - tool: await-ui-element
     args:
       condition: visible
@@ -56,7 +57,7 @@ steps:
       timeoutMs: 10000
   - await: { idle: true }
   - echo: Open Settings. Expect the healthmd CLI row
-  - tap: { x: 0.613, y: 0.895 } # Settings tab (glass.tab.settings)
+  - tap: { id: glass.tab.settings }
   - tool: await-ui-element
     args:
       condition: visible
@@ -65,7 +66,7 @@ steps:
       timeoutMs: 10000
   - await: { idle: true }
   - echo: Open healthmd CLI. Expect the Scan pairing QR button
-  - tap: { x: 0.5, y: 0.457 } # healthmd CLI row (glass.settings.cli)
+  - tap: { id: glass.settings.cli }
   - tool: await-ui-element
     args:
       condition: visible
