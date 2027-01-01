@@ -363,6 +363,12 @@
     <string name="formats_group_by_category_sub">Денсаулық деректерін санат тақырыптарының астына орналастырады</string>
     <string name="formats_daily_notes_only">Тек күнделікті жазбалар</string>
     <string name="formats_daily_notes_only_sub">Біріктірілген файлдарды, жиынтықтарды, жазбалар мен қосалқы файлдарды өткізіп жіберу — параметрлер сақталады</string>
+    <string name="formats_summaries">Жиынтықтар</string>
+    <string name="formats_range_summaries">Аралық жиынтықтары</string>
+    <string name="formats_range_summaries_sub">Сұралған әр аралық үшін жиынтық та жазу</string>
+    <string name="formats_range_summaries_folder_only">Аралық жиынтықтары тек экспорт қалтасына жазылады</string>
+    <string name="formats_range_summary_only">Тек аралық жиынтығы</string>
+    <string name="formats_range_summary_only_sub">Күнделікті экспорт файлдарын өткізіп жіберіп, тек аралық жиынтығын жазады</string>
     <string name="formats_packaging">Буып-түю</string>
     <string name="formats_zip">Экспорт файлдарын ZIP-ке сығу</string>
     <string name="formats_zip_sub">Бөлек файлдардың орнына бір мұрағат</string>
@@ -480,6 +486,9 @@
     <string name="export_now_daily_notes_updated">күнделікті жазбалар жаңартылды</string>
     <string name="export_now_large_title">Үлкен экспорт.</string>
     <string name="export_now_large_body">Бұған бірнеше минут кетуі мүмкін; аяқталғанша Health.md қолданбасын ашық ұстаңыз.</string>
+    <string name="export_now_range_summary_only_sub">Бір жиынтық файл; күнделікті файлдар, жазбалар өткізіліп жіберіледі</string>
+    <string name="export_now_range_summary">%1$s үшін 1 аралық жиынтығы</string>
+    <string name="export_now_cta_summary">Жиынтықты жазу</string>
     <string name="export_now_cta_yesterday">Кешегі күнді экспорттау</string>
     <plurals name="export_now_cta_days">
         <item quantity="one">%1$d күнді экспорттау</item>

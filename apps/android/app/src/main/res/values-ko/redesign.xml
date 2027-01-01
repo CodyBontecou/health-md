@@ -296,6 +296,12 @@
     <string name="formats_group_by_category_sub">건강 데이터를 카테고리 제목 아래에 정리합니다</string>
     <string name="formats_daily_notes_only">데일리 노트만</string>
     <string name="formats_daily_notes_only_sub">집계 파일, 롤업, 항목, 보조 파일을 건너뜁니다. 설정은 유지됩니다</string>
+    <string name="formats_summaries">요약</string>
+    <string name="formats_range_summaries">기간 요약</string>
+    <string name="formats_range_summaries_sub">요청한 기간마다 롤업도 작성합니다</string>
+    <string name="formats_range_summaries_folder_only">기간 요약은 내보내기 폴더에만 작성됩니다</string>
+    <string name="formats_range_summary_only">기간 요약만</string>
+    <string name="formats_range_summary_only_sub">일별 내보내기 파일을 건너뛰고 기간 요약만 작성합니다</string>
     <string name="formats_packaging">패키징</string>
     <string name="formats_zip">내보내기 파일 Zip 압축</string>
     <string name="formats_zip_sub">개별 파일 대신 압축 파일 하나로</string>
@@ -389,6 +395,9 @@
     <string name="export_now_daily_notes_updated">데일리 노트 업데이트됨</string>
     <string name="export_now_large_title">대용량 내보내기입니다.</string>
     <string name="export_now_large_body">몇 분 걸릴 수 있습니다. 완료될 때까지 Health.md를 열어 두세요.</string>
+    <string name="export_now_range_summary_only_sub">롤업 파일 1개. 일별 파일, 노트, 항목은 건너뜁니다</string>
+    <string name="export_now_range_summary">%1$s 기간 요약 1개</string>
+    <string name="export_now_cta_summary">요약 기록</string>
     <string name="export_now_cta_yesterday">어제 내보내기</string>
     <string name="export_now_destination">대상</string>
     <string name="export_now_destination_gateway">게이트웨이</string>

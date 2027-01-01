@@ -16,6 +16,7 @@ section): the app hides entries newer than its own version. CI requires an entry
 - Write the date property your way: choose Custom pattern under Format and build it from placeholders, like {day}-{month}-{year}.
 - Add a data dictionary: a file beside your exports that explains every field and its unit. It is on for new installs; if you already use the app, turn on Write data dictionary under Formats.
 - Package an export as one zip file: turn on Zip export files under Formats. Daily notes are still updated in place.
+- Write a range summary: one file with totals, averages and coverage for the dates you export. Turn on Range summaries under Formats, or choose Range summary only in Export now to skip the daily files.
 
 ## [3.5.11]
 

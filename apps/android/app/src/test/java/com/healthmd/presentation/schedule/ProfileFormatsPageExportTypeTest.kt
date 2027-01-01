@@ -131,6 +131,17 @@ class ProfileFormatsPageExportTypeTest {
         assertEquals(true, saved.settings.includeDataDictionary)
         assertEquals(true, saved.settings.archiveExportFiles)
 
+        // "Range summary only" appears with the range summaries it depends on.
+        val summaryOnly = compose.onNodeWithText(text(R.string.formats_range_summary_only))
+        summaryOnly.assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.formats_range_summaries)).performScrollTo().performClick()
+        summaryOnly.performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.waitForIdle()
+        assertEquals(true, saved.settings.generateRangeSummary)
+        assertEquals(true, saved.settings.summaryOnlyExport)
+
         // Daily notes only writes no other file: the choice is kept but can't be changed.
         compose.onNodeWithText(text(R.string.formats_daily_notes_only)).performScrollTo().performClick()
         toggle.performScrollTo().performClick()

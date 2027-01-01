@@ -347,6 +347,12 @@
     <string name="formats_group_by_category_sub">カテゴリの見出しの下に健康データをまとめます</string>
     <string name="formats_daily_notes_only">デイリーノートのみ</string>
     <string name="formats_daily_notes_only_sub">集計ファイル、ロールアップ、エントリ、サイドカーをスキップします（設定は保持されます）</string>
+    <string name="formats_summaries">サマリー</string>
+    <string name="formats_range_summaries">期間サマリー</string>
+    <string name="formats_range_summaries_sub">要求された期間ごとにロールアップも書き出します</string>
+    <string name="formats_range_summaries_folder_only">期間サマリーは書き出しフォルダにのみ書き込まれます</string>
+    <string name="formats_range_summary_only">期間サマリーのみ</string>
+    <string name="formats_range_summary_only_sub">日次書き出しファイルをスキップし、期間サマリーのみを書き込みます</string>
     <string name="formats_packaging">パッケージング</string>
     <string name="formats_zip">書き出しファイルをZIP圧縮</string>
     <string name="formats_zip_sub">個別ファイルではなく1つのアーカイブに</string>
@@ -458,6 +464,9 @@
     <string name="export_now_daily_notes_updated">デイリーノートを更新</string>
     <string name="export_now_large_title">大規模な書き出しです。</string>
     <string name="export_now_large_body">数分かかることがあります。完了するまでHealth.mdを開いたままにしてください。</string>
+    <string name="export_now_range_summary_only_sub">1つの集計ファイル。日別ファイル、ノート、エントリは省略します</string>
+    <string name="export_now_range_summary">%1$sの期間サマリー1件</string>
+    <string name="export_now_cta_summary">サマリーを書き込む</string>
     <string name="export_now_cta_yesterday">昨日を書き出す</string>
     <plurals name="export_now_cta_days">
         <item quantity="other">%1$d日分を書き出す</item>

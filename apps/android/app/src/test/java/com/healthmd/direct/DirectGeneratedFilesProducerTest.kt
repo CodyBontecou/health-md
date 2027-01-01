@@ -100,6 +100,43 @@ class DirectGeneratedFilesProducerTest {
     }
 
     @Test
+    fun rangeSummarySettingsLeaveDirectFilesUnchanged() = runTest {
+        val repository = mockk<HealthRepository>()
+        val data = ExportFixtures.fullDay
+        coEvery { repository.fetchHealthDataRange(any(), any(), any(), any(), any(), any(), any()) } returns listOf(data)
+        val producer = DirectGeneratedFilesProducer(repository, MarkdownExporter(), JsonExporter(), CsvExporter(),
+            ObsidianBasesExporter())
+        val off = ExportSettings.newInstallDefaults().copy(
+            exportFormat = ExportFormat.MARKDOWN,
+            exportFormats = setOf(ExportFormat.MARKDOWN, ExportFormat.JSON),
+            individualTracking = ENTRIES,
+            dailyNoteInjection = DailyNoteInjectionSettings(enabled = true),
+        )
+        val root = Files.createTempDirectory("direct-range-summary-test").toFile()
+        try {
+            suspend fun produced(settings: ExportSettings) =
+                producer.produce(root, listOf(data.date), settings, captureContext())
+                    .associate { it.relativePath to it.file.readText() }
+
+            val expected = produced(off)
+            val dailyOnly = produced(off.copy(
+                individualTracking = ENTRIES.copy(globalEnabled = false),
+                dailyNoteInjection = DailyNoteInjectionSettings(),
+            ))
+            val note = "Daily/${data.date}.md"
+            assertThat(dailyOnly).hasSize(2)
+            assertThat(expected.keys).containsAtLeastElementsIn(dailyOnly.keys + note)
+            // More than the daily files and the note: individual entries are in there too.
+            assertThat(expected.size).isGreaterThan(dailyOnly.size + 1)
+
+            assertThat(produced(off.copy(generateRangeSummary = true))).isEqualTo(expected)
+            assertThat(produced(off.copy(generateRangeSummary = true, summaryOnlyExport = true))).isEqualTo(expected)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun rejectsConflictingFrozenCaptureBeforeCreatingGeneratedFiles() = runTest {
         val fixture = fixtureProducer("# synthetic\n".encodeToByteArray())
         try {

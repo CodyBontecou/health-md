@@ -336,6 +336,12 @@
 <string name="formats_group_by_category_sub">ਸਿਹਤ ਡਾਟੇ ਨੂੰ ਸ਼੍ਰੇਣੀ ਸਿਰਲੇਖਾਂ ਹੇਠ ਸਜਾਉਂਦਾ ਹੈ</string>
 <string name="formats_daily_notes_only">ਸਿਰਫ਼ ਰੋਜ਼ਾਨਾ ਨੋਟ</string>
 <string name="formats_daily_notes_only_sub">ਇਕੱਠੀਆਂ ਫ਼ਾਈਲਾਂ, ਰੋਲ-ਅੱਪ, ਐਂਟਰੀਆਂ ਅਤੇ ਸਾਈਡਕਾਰ ਛੱਡੋ — ਸੈਟਿੰਗਾਂ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ</string>
+<string name="formats_summaries">ਸਾਰ</string>
+<string name="formats_range_summaries">ਰੇਂਜ ਸਾਰ</string>
+<string name="formats_range_summaries_sub">ਹਰ ਮੰਗੀ ਗਈ ਰੇਂਜ ਲਈ ਰੋਲ-ਅੱਪ ਸਾਰ ਵੀ ਲਿਖੋ</string>
+<string name="formats_range_summaries_folder_only">ਰੇਂਜ ਸਾਰ ਸਿਰਫ਼ ਨਿਰਯਾਤ ਫੋਲਡਰ ਵਿੱਚ ਲਿਖੇ ਜਾਂਦੇ ਹਨ</string>
+<string name="formats_range_summary_only">ਸਿਰਫ਼ ਰੇਂਜ ਸਾਰ</string>
+<string name="formats_range_summary_only_sub">ਰੋਜ਼ਾਨਾ ਨਿਰਯਾਤ ਫ਼ਾਈਲਾਂ ਛੱਡਦਾ ਹੈ ਅਤੇ ਸਿਰਫ਼ ਰੇਂਜ ਸਾਰ ਲਿਖਦਾ ਹੈ</string>
 <string name="formats_packaging">ਪੈਕੇਜਿੰਗ</string>
     <string name="formats_zip">ਨਿਰਯਾਤ ਫ਼ਾਈਲਾਂ Zip ਕਰੋ</string>
     <string name="formats_zip_sub">ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਬਜਾਏ ਇੱਕ ਆਰਕਾਈਵ</string>
@@ -435,6 +441,9 @@
 <string name="export_now_daily_notes_updated">ਰੋਜ਼ਾਨਾ ਨੋਟ ਅੱਪਡੇਟ ਹੋਏ</string>
 <string name="export_now_large_title">ਵੱਡਾ ਨਿਰਯਾਤ।</string>
 <string name="export_now_large_body">ਇਸ ਵਿੱਚ ਕਈ ਮਿੰਟ ਲੱਗ ਸਕਦੇ ਹਨ; ਪੂਰਾ ਹੋਣ ਤੱਕ Health.md ਖੁੱਲ੍ਹਾ ਰੱਖੋ।</string>
+<string name="export_now_range_summary_only_sub">ਇੱਕ ਰੋਲ-ਅੱਪ ਫ਼ਾਈਲ; ਰੋਜ਼ਾਨਾ ਫ਼ਾਈਲਾਂ, ਨੋਟ ਅਤੇ ਐਂਟਰੀਆਂ ਛੱਡ ਦਿੰਦਾ ਹੈ</string>
+<string name="export_now_range_summary">%1$s ਲਈ 1 ਰੇਂਜ ਸਾਰ</string>
+<string name="export_now_cta_summary">ਸਾਰ ਲਿਖੋ</string>
 <string name="export_now_cta_yesterday">ਕੱਲ੍ਹ ਦਾ ਡਾਟਾ ਨਿਰਯਾਤ ਕਰੋ</string>
 <plurals name="export_now_cta_days"><item quantity="one">%1$d ਦਿਨ ਨਿਰਯਾਤ ਕਰੋ</item><item quantity="other">%1$d ਦਿਨ ਨਿਰਯਾਤ ਕਰੋ</item></plurals>
 <string name="export_now_destination">ਟਿਕਾਣਾ</string>
