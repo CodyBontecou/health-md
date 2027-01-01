@@ -1,0 +1,499 @@
+{
+  "schema": "healthmd.export_hours_windows",
+  "version": 1,
+  "rules": "Local wall times resolve in the given IANA zone. A local time that does not exist moves forward by the length of the gap (the offset before the change applies); a repeated local time takes its first occurrence. Instants are UTC.",
+  "windows": [
+    {
+      "id": "all-day-plain",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-06-15",
+      "time_zone": "America/New_York",
+      "start": "2026-06-15T04:00:00Z",
+      "end": "2026-06-16T04:00:00Z",
+      "duration_seconds": 86400
+    },
+    {
+      "id": "all-day-utc",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-01-01",
+      "time_zone": "UTC",
+      "start": "2026-01-01T00:00:00Z",
+      "end": "2026-01-02T00:00:00Z",
+      "duration_seconds": 86400
+    },
+    {
+      "id": "daytime-6-18",
+      "hours": {
+        "start_minute": 360,
+        "end_minute": 1080,
+        "dated_by": "start"
+      },
+      "file_date": "2026-06-15",
+      "time_zone": "America/New_York",
+      "start": "2026-06-15T10:00:00Z",
+      "end": "2026-06-15T22:00:00Z",
+      "duration_seconds": 43200
+    },
+    {
+      "id": "night-22-06-start-dated",
+      "hours": {
+        "start_minute": 1320,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-06-15",
+      "time_zone": "America/New_York",
+      "start": "2026-06-16T02:00:00Z",
+      "end": "2026-06-16T10:00:00Z",
+      "duration_seconds": 28800
+    },
+    {
+      "id": "night-22-06-end-dated",
+      "hours": {
+        "start_minute": 1320,
+        "end_minute": 360,
+        "dated_by": "end"
+      },
+      "file_date": "2026-06-16",
+      "time_zone": "America/New_York",
+      "start": "2026-06-16T02:00:00Z",
+      "end": "2026-06-16T10:00:00Z",
+      "duration_seconds": 28800
+    },
+    {
+      "id": "same-time-8-8-start-dated",
+      "hours": {
+        "start_minute": 480,
+        "end_minute": 480,
+        "dated_by": "start"
+      },
+      "file_date": "2026-06-15",
+      "time_zone": "America/New_York",
+      "start": "2026-06-15T12:00:00Z",
+      "end": "2026-06-16T12:00:00Z",
+      "duration_seconds": 86400
+    },
+    {
+      "id": "same-time-8-8-end-dated",
+      "hours": {
+        "start_minute": 480,
+        "end_minute": 480,
+        "dated_by": "end"
+      },
+      "file_date": "2026-06-16",
+      "time_zone": "America/New_York",
+      "start": "2026-06-15T12:00:00Z",
+      "end": "2026-06-16T12:00:00Z",
+      "duration_seconds": 86400
+    },
+    {
+      "id": "end-dated-daytime-does-not-cross",
+      "hours": {
+        "start_minute": 360,
+        "end_minute": 1080,
+        "dated_by": "end"
+      },
+      "file_date": "2026-06-15",
+      "time_zone": "America/New_York",
+      "start": "2026-06-15T10:00:00Z",
+      "end": "2026-06-15T22:00:00Z",
+      "duration_seconds": 43200
+    },
+    {
+      "id": "half-hour-edges",
+      "hours": {
+        "start_minute": 390,
+        "end_minute": 1050,
+        "dated_by": "start"
+      },
+      "file_date": "2026-06-15",
+      "time_zone": "America/New_York",
+      "start": "2026-06-15T10:30:00Z",
+      "end": "2026-06-15T21:30:00Z",
+      "duration_seconds": 39600
+    },
+    {
+      "id": "us-spring-forward-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-03-08",
+      "time_zone": "America/New_York",
+      "start": "2026-03-08T05:00:00Z",
+      "end": "2026-03-09T04:00:00Z",
+      "duration_seconds": 82800
+    },
+    {
+      "id": "us-spring-forward-24h-8-8",
+      "hours": {
+        "start_minute": 480,
+        "end_minute": 480,
+        "dated_by": "start"
+      },
+      "file_date": "2026-03-08",
+      "time_zone": "America/New_York",
+      "start": "2026-03-08T12:00:00Z",
+      "end": "2026-03-09T12:00:00Z",
+      "duration_seconds": 86400
+    },
+    {
+      "id": "us-spring-forward-night-crossing",
+      "hours": {
+        "start_minute": 1320,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-03-07",
+      "time_zone": "America/New_York",
+      "start": "2026-03-08T03:00:00Z",
+      "end": "2026-03-08T10:00:00Z",
+      "duration_seconds": 25200
+    },
+    {
+      "id": "us-spring-forward-night-end-dated",
+      "hours": {
+        "start_minute": 1320,
+        "end_minute": 360,
+        "dated_by": "end"
+      },
+      "file_date": "2026-03-08",
+      "time_zone": "America/New_York",
+      "start": "2026-03-08T03:00:00Z",
+      "end": "2026-03-08T10:00:00Z",
+      "duration_seconds": 25200
+    },
+    {
+      "id": "us-spring-forward-start-in-gap",
+      "hours": {
+        "start_minute": 150,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-03-08",
+      "time_zone": "America/New_York",
+      "start": "2026-03-08T07:30:00Z",
+      "end": "2026-03-08T10:00:00Z",
+      "duration_seconds": 9000
+    },
+    {
+      "id": "us-spring-forward-end-in-gap",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 150,
+        "dated_by": "start"
+      },
+      "file_date": "2026-03-08",
+      "time_zone": "America/New_York",
+      "start": "2026-03-08T05:00:00Z",
+      "end": "2026-03-08T07:30:00Z",
+      "duration_seconds": 9000
+    },
+    {
+      "id": "us-fall-back-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-11-01",
+      "time_zone": "America/New_York",
+      "start": "2026-11-01T04:00:00Z",
+      "end": "2026-11-02T05:00:00Z",
+      "duration_seconds": 90000
+    },
+    {
+      "id": "us-fall-back-24h-8-8",
+      "hours": {
+        "start_minute": 480,
+        "end_minute": 480,
+        "dated_by": "start"
+      },
+      "file_date": "2026-11-01",
+      "time_zone": "America/New_York",
+      "start": "2026-11-01T13:00:00Z",
+      "end": "2026-11-02T13:00:00Z",
+      "duration_seconds": 86400
+    },
+    {
+      "id": "us-fall-back-night-crossing",
+      "hours": {
+        "start_minute": 1320,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-10-31",
+      "time_zone": "America/New_York",
+      "start": "2026-11-01T02:00:00Z",
+      "end": "2026-11-01T11:00:00Z",
+      "duration_seconds": 32400
+    },
+    {
+      "id": "us-fall-back-start-in-overlap",
+      "hours": {
+        "start_minute": 90,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-11-01",
+      "time_zone": "America/New_York",
+      "start": "2026-11-01T05:30:00Z",
+      "end": "2026-11-01T11:00:00Z",
+      "duration_seconds": 19800
+    },
+    {
+      "id": "us-fall-back-end-in-overlap",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 90,
+        "dated_by": "start"
+      },
+      "file_date": "2026-11-01",
+      "time_zone": "America/New_York",
+      "start": "2026-11-01T04:00:00Z",
+      "end": "2026-11-01T05:30:00Z",
+      "duration_seconds": 5400
+    },
+    {
+      "id": "eu-spring-forward-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-03-29",
+      "time_zone": "Europe/London",
+      "start": "2026-03-29T00:00:00Z",
+      "end": "2026-03-29T23:00:00Z",
+      "duration_seconds": 82800
+    },
+    {
+      "id": "eu-spring-forward-start-in-gap",
+      "hours": {
+        "start_minute": 90,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-03-29",
+      "time_zone": "Europe/London",
+      "start": "2026-03-29T01:30:00Z",
+      "end": "2026-03-29T05:00:00Z",
+      "duration_seconds": 12600
+    },
+    {
+      "id": "eu-fall-back-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-10-25",
+      "time_zone": "Europe/London",
+      "start": "2026-10-24T23:00:00Z",
+      "end": "2026-10-26T00:00:00Z",
+      "duration_seconds": 90000
+    },
+    {
+      "id": "eu-fall-back-night-crossing",
+      "hours": {
+        "start_minute": 1320,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-10-24",
+      "time_zone": "Europe/London",
+      "start": "2026-10-24T21:00:00Z",
+      "end": "2026-10-25T06:00:00Z",
+      "duration_seconds": 32400
+    },
+    {
+      "id": "lord-howe-fall-back-30-min-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-04-05",
+      "time_zone": "Australia/Lord_Howe",
+      "start": "2026-04-04T13:00:00Z",
+      "end": "2026-04-05T13:30:00Z",
+      "duration_seconds": 88200
+    },
+    {
+      "id": "lord-howe-spring-forward-30-min-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-10-04",
+      "time_zone": "Australia/Lord_Howe",
+      "start": "2026-10-03T13:30:00Z",
+      "end": "2026-10-04T13:00:00Z",
+      "duration_seconds": 84600
+    },
+    {
+      "id": "lord-howe-spring-forward-start-in-gap",
+      "hours": {
+        "start_minute": 135,
+        "end_minute": 360,
+        "dated_by": "start"
+      },
+      "file_date": "2026-10-04",
+      "time_zone": "Australia/Lord_Howe",
+      "start": "2026-10-03T15:45:00Z",
+      "end": "2026-10-03T19:00:00Z",
+      "duration_seconds": 11700
+    },
+    {
+      "id": "sydney-spring-forward-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-10-04",
+      "time_zone": "Australia/Sydney",
+      "start": "2026-10-03T14:00:00Z",
+      "end": "2026-10-04T13:00:00Z",
+      "duration_seconds": 82800
+    },
+    {
+      "id": "sydney-fall-back-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2026-04-05",
+      "time_zone": "Australia/Sydney",
+      "start": "2026-04-04T13:00:00Z",
+      "end": "2026-04-05T14:00:00Z",
+      "duration_seconds": 90000
+    },
+    {
+      "id": "sao-paulo-midnight-gap-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "file_date": "2018-11-04",
+      "time_zone": "America/Sao_Paulo",
+      "start": "2018-11-04T03:00:00Z",
+      "end": "2018-11-05T02:00:00Z",
+      "duration_seconds": 82800
+    },
+    {
+      "id": "sao-paulo-midnight-gap-night-end-dated",
+      "hours": {
+        "start_minute": 1320,
+        "end_minute": 0,
+        "dated_by": "end"
+      },
+      "file_date": "2018-11-04",
+      "time_zone": "America/Sao_Paulo",
+      "start": "2018-11-04T01:00:00Z",
+      "end": "2018-11-04T03:00:00Z",
+      "duration_seconds": 7200
+    }
+  ],
+  "completeness": [
+    {
+      "window": "night-22-06-start-dated",
+      "now": "2026-06-16T09:59:59Z",
+      "complete": false
+    },
+    {
+      "window": "night-22-06-start-dated",
+      "now": "2026-06-16T10:00:00Z",
+      "complete": true
+    },
+    {
+      "window": "night-22-06-start-dated",
+      "now": "2026-06-16T10:00:01Z",
+      "complete": true
+    },
+    {
+      "window": "us-spring-forward-24h-8-8",
+      "now": "2026-03-09T11:59:59Z",
+      "complete": false
+    },
+    {
+      "window": "us-spring-forward-24h-8-8",
+      "now": "2026-03-09T12:00:00Z",
+      "complete": true
+    },
+    {
+      "window": "us-spring-forward-24h-8-8",
+      "now": "2026-03-09T12:00:01Z",
+      "complete": true
+    }
+  ],
+  "consecutive": [
+    {
+      "id": "us-spring-forward-week-8-8",
+      "hours": {
+        "start_minute": 480,
+        "end_minute": 480,
+        "dated_by": "start"
+      },
+      "time_zone": "America/New_York",
+      "first_file_date": "2026-03-05",
+      "days": 7
+    },
+    {
+      "id": "us-fall-back-week-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "time_zone": "America/New_York",
+      "first_file_date": "2026-10-29",
+      "days": 7
+    },
+    {
+      "id": "us-fall-back-week-8-8-end-dated",
+      "hours": {
+        "start_minute": 480,
+        "end_minute": 480,
+        "dated_by": "end"
+      },
+      "time_zone": "America/New_York",
+      "first_file_date": "2026-10-30",
+      "days": 7
+    },
+    {
+      "id": "lord-howe-week-all-day",
+      "hours": {
+        "start_minute": 0,
+        "end_minute": 0,
+        "dated_by": "start"
+      },
+      "time_zone": "Australia/Lord_Howe",
+      "first_file_date": "2026-10-01",
+      "days": 7
+    },
+    {
+      "id": "eu-fall-back-week-2-2",
+      "hours": {
+        "start_minute": 120,
+        "end_minute": 120,
+        "dated_by": "start"
+      },
+      "time_zone": "Europe/London",
+      "first_file_date": "2026-10-22",
+      "days": 7
+    }
+  ]
+}
