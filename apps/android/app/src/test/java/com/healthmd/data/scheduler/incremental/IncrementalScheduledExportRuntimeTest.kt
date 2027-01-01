@@ -221,6 +221,23 @@ class IncrementalScheduledExportRuntimeTest {
     }
 
     @Test
+    fun `a folder run with a range summary keeps the whole window the summary covers`() = runTest {
+        commitFirstRun()
+        source.next = { steps(record("c", window[2]), token = "t2") }
+        val summary = settings.copy(generateRangeSummary = true)
+        assertThat(plan("summary", settings = summary)).isEqualTo(window)
+        assertThat(plan("summary-only", settings = summary.copy(summaryOnlyExport = true))).isEqualTo(window)
+        assertThat(store.record(profile.id).staged).isNull()
+        // Other destinations write no summary, so their runs are still narrowed.
+        val api = profile.copy(id = "api", target = ExportTarget.API_ENDPOINT, folderUri = null)
+        source.next = { steps(record("a", window[0]), fresh = true, token = "t1") }
+        plan("api-1", profile = api, settings = summary)
+        runtime.commit(api.id, "api-1")
+        source.next = { steps(record("c", window[2]), token = "t2") }
+        assertThat(plan("api-2", profile = api, settings = summary)).containsExactly(window[2], window[6]).inOrder()
+    }
+
+    @Test
     fun `re-export everything clears saved and staged state but keeps the last status`() = runTest {
         commitFirstRun()
         source.next = { steps(token = "t2") }

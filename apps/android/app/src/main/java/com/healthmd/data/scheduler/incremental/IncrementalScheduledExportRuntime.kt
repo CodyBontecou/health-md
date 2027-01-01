@@ -75,6 +75,9 @@ class IncrementalScheduledExportRuntime internal constructor(
         if (!entry.onlyUpdateChangedDays || settings.exportMode == ExportMode.RAW_SNAPSHOT ||
             entry.catchUpFromEpochDay != null || window.isEmpty()
         ) return window
+        // A folder run's range summary covers exactly the days it exports, under the window's name:
+        // fewer days would replace the complete summary.
+        if (storedProfile.target == ExportTarget.DEVICE_FOLDER && settings.outputPlan.rangeSummary) return window
 
         // The export files records under the days of its capture time zone, which can differ from the
         // schedule's: the profile's snapshot keeps the zone of its last edit.
