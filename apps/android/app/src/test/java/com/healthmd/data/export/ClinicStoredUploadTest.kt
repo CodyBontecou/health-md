@@ -239,6 +239,20 @@ class ClinicStoredUploadTest {
     }
 
     @Test
+    fun nothingChosenRemovesTheStoredUploadAndALaterChoiceCapturesAgain() = runTest {
+        prepareOffline(day1)
+        chosen = emptySet()
+        val refused = export(day1, retry = true)
+        assertThat(refused.failedDateDetails.map { it.reason }).containsExactly(ExportFailureReason.ACCESS_DENIED)
+        assertThat(uploads).isEmpty()
+        assertThat(storedBytes()).isEmpty()
+
+        chosen = setOf(sleep)
+        assertThat(export(day1, retry = true).isFullSuccess).isTrue()
+        assertThat(record(uploads.single()).keys).doesNotContain("heart")
+    }
+
+    @Test
     fun aPersonalEndpointResendsTheExactStoredBytes() = runTest {
         chosen = null
         val stored = prepareOffline(day1)

@@ -296,7 +296,10 @@ class APIEndpointExportRunner private constructor(
         // Read once: the run is limited to, and its stored bodies are labelled with, the same choice.
         val types = clinicTypes(settings)
         val scoped = clinicScoped(settings, types)
-            ?: return configurationFailure(dates.distinct().sorted(), ExportFailureReason.ACCESS_DENIED)
+        if (scoped == null) {
+            discardOutdatedOperation(durableOperationId, types)
+            return configurationFailure(dates.distinct().sorted(), ExportFailureReason.ACCESS_DENIED)
+        }
         if (types.orEmpty().let { it.isNotEmpty() && ClinicDataCatalog.metricIds(it).isEmpty() }) {
             discardOutdatedOperation(durableOperationId, types)
             return exportLabResultsOnly(dates.distinct().sorted(), scoped, expectedDestinationFingerprint)
