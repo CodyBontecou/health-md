@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">בכל בוקר Health.md כותב את הפתק של אתמול, כך שה-vault שלכם מתעדכן בלי לפתוח את האפליקציה.</string>
     <string name="onboarding_daily_sentence">בכל בוקר ב-%1$s, כתיבת הפתק של אתמול אל %2$s</string>
     <string name="onboarding_daily_destination_fallback">התיקייה שלכם</string>
+    <string name="onboarding_daily_choose_destination">קודם בחרו לאן יישמרו הפתקים היומיים שלכם.</string>
+    <string name="onboarding_daily_health_missing">Health Connect לא מחובר, ולכן הפתקים יהיו ריקים</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md לא הצליח לשמור על הגישה לתיקייה הזו. בחרו אותה שוב או בחרו תיקייה אחרת.</string>
     <string name="onboarding_daily_timeline_today">היום · מתן גישה ברקע, התחלת ניסיון חינם</string>
     <string name="onboarding_daily_timeline_reminder">יום 5 · תזכורת לפני החיוב</string>
     <string name="onboarding_daily_timeline_billing">יום 7 · חיוב של %1$s אלא אם תבטלו</string>

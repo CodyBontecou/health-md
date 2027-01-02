@@ -28,6 +28,8 @@ adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.Main
 
 A launch without the `uitesting` extra (Argent's `launch:` on Android, or tapping the launcher icon) opens the same synthetic mode (health authorized, purchase unlocked, onboarding completed, synthetic folder "QA Notes") only when the e2e app is brand new (onboarding not completed) or already holds that synthetic folder. An e2e app with real state, such as a real folder, keeps running outside test mode with real alarms, so tests like `android-scheduled-automation-fired` (a manual test in `.argent/manual/`) are unaffected. Passing `uitesting` explicitly, true or false, always wins.
 
+A recorded test can't pass extras, so it starts setup with the `healthmd-qa://setup` link (`SetupQaActivity`): `launch:` the app, clear its data with `clear-app-data`, then `open-url` with the extras as query parameters, for example `healthmd-qa://setup?uitesting=true&UITEST_SHOW_ONBOARDING=true&UITEST_PURCHASE_UNLOCKED=false`. Clearing first also ends the process, which a new scenario needs. `uitesting=false` opens real first-run setup with the device's own Health Connect. `android-onboarding-daily-choose-folder` shows the order.
+
 ## Scenario keys
 
 | Key | Default | Effect |

@@ -925,6 +925,9 @@
     <string name="onboarding_daily_body">Щоранку Health.md записує нотатку за вчора, тож сховище залишається актуальним без відкриття застосунку.</string>
     <string name="onboarding_daily_sentence">Щоранку о %1$s записувати вчорашню нотатку в %2$s</string>
     <string name="onboarding_daily_destination_fallback">вашу папку</string>
+    <string name="onboarding_daily_choose_destination">Спершу виберіть, куди зберігати щоденні нотатки.</string>
+    <string name="onboarding_daily_health_missing">Health Connect не підключено, тому нотатки будуть порожніми</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md не вдалося зберегти доступ до цієї папки. Виберіть її знову або виберіть іншу.</string>
     <string name="onboarding_daily_timeline_today">Сьогодні · Дозвольте фоновий доступ і почніть безкоштовний пробний період</string>
     <string name="onboarding_daily_timeline_reminder">День 5 · Нагадування перед списанням</string>
     <string name="onboarding_daily_timeline_billing">День 7 · Списання %1$s, якщо ви не скасуєте підписку</string>

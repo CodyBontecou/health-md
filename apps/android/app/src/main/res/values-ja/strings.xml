@@ -800,6 +800,9 @@
     <string name="onboarding_daily_body">毎朝Health.mdが前日のノートを書き込むので、アプリを開かなくても保管庫が最新の状態に保たれます。</string>
     <string name="onboarding_daily_sentence">毎朝%1$sに、前日のノートを%2$sに書き込む</string>
     <string name="onboarding_daily_destination_fallback">フォルダ</string>
+    <string name="onboarding_daily_choose_destination">まず、毎日のノートの保存先を選択してください。</string>
+    <string name="onboarding_daily_health_missing">Health Connectが接続されていないため、ノートは空になります</string>
+    <string name="onboarding_daily_folder_access_failed">Health.mdはそのフォルダへのアクセスを維持できませんでした。もう一度選択するか、別のフォルダを選択してください。</string>
     <string name="onboarding_daily_timeline_today">今日 · バックグラウンドアクセスを許可し、無料トライアルを開始</string>
     <string name="onboarding_daily_timeline_reminder">5日目 · 請求前のリマインダー</string>
     <string name="onboarding_daily_timeline_billing">7日目 · 解約しない限り%1$sが請求されます</string>

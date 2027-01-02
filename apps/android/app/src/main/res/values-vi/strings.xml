@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">Mỗi sáng Health.md ghi ghi chú của hôm qua, nên vault của bạn luôn cập nhật mà không cần mở ứng dụng.</string>
     <string name="onboarding_daily_sentence">Mỗi sáng lúc %1$s, ghi ghi chú của hôm qua vào %2$s</string>
     <string name="onboarding_daily_destination_fallback">thư mục của bạn</string>
+    <string name="onboarding_daily_choose_destination">Trước tiên, hãy chọn nơi lưu ghi chú hằng ngày của bạn.</string>
+    <string name="onboarding_daily_health_missing">Health Connect chưa được kết nối nên ghi chú sẽ trống</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md không thể giữ quyền truy cập thư mục đó. Hãy chọn lại hoặc chọn thư mục khác.</string>
     <string name="onboarding_daily_timeline_today">Hôm nay · Cho phép truy cập nền, bắt đầu dùng thử miễn phí</string>
     <string name="onboarding_daily_timeline_reminder">Ngày 5 · Nhắc nhở trước khi bị tính phí</string>
     <string name="onboarding_daily_timeline_billing">Ngày 7 · Tính phí %1$s trừ khi bạn hủy</string>

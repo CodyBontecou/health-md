@@ -4,29 +4,30 @@
 # Lifetime turns the button into "Buy Lifetime · $49.99" and swaps the trial timeline and the
 # cancel-anytime note for the one-time charge line, and that switching back restores the trial.
 # Nothing is bought: the purchase button is never tapped.
+# The folder step is skipped, so since #1172 the step first asks for the folder: both prices already
+# show, and the purchase button only appears once Documents is chosen in the system picker.
 #
-# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e) with its data
-# cleared, started LOCKED in onboarding with the static debug prices ($29.99 yearly, $49.99
-# Lifetime), just before the run:
-#   adb shell pm clear com.healthmd.android.e2e
-#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
-#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
-#     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true \
-#     --es UITEST_FREE_EXPORTS_USED 1
-# Side effects: clears the QA app's data; nothing is purchased, exported or scheduled. Leaves the
-# app on the Make it daily step with the trial selected. Recorded 2026-12-10 on a pool API 35
+# Self-contained: the app launches itself, its data is cleared, and the e2e build's
+# healthmd-qa://setup link opens first-run setup locked, with static Play prices.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on an English emulator with the
+# system Files app. Any state left by an earlier run is cleared.
+# Side effects: clears the QA app's data and grants it the emulator's Documents folder (nothing is
+# written) until its data is cleared again at the end; nothing is purchased, exported or scheduled.
+# Recorded 2026-12-10 on a pool API 35
 # emulator. No coordinate steps.
 version: 2
 requires:
   platform: android
 steps:
+- echo: Start first-run setup from cleared data
+- launch: com.healthmd.android.e2e
+- tool: clear-app-data
+  args: { bundleId: com.healthmd.android.e2e }
+- tool: open-url
+  args: { url: 'healthmd-qa://setup?uitesting=true&UITEST_HEALTH_AUTHORIZED=true&UITEST_PURCHASE_UNLOCKED=false&UITEST_SHOW_ONBOARDING=true&UITEST_STATIC_PURCHASE_PRICES=true' }
+- await: { visible: { text: Get started }, timeout: 20000 }
+- await: { idle: true }
 - echo: Welcome. Get started, expect the packs step
-- await:
-    visible:
-      text: Get started
-    timeout: 8000
-- await:
-    idle: true
 - tap:
     text: Get started
 - await:
@@ -84,6 +85,22 @@ steps:
     timeout: 8000
 - await:
     visible:
+      text: Choose where your daily notes go first.
+    timeout: 8000
+- assert:
+    hidden:
+      text: Start 7-day free trial
+- echo: No folder yet. Choose Documents in the system picker, expect the normal trial offer
+- tap: { id: onboarding.primaryAction }
+- await: { visible: { text: Files in Documents }, timeout: 15000 }
+- await: { idle: true }
+- tap: { id: android:id/button1 }
+- await: { visible: { text: { matches: '^(ALLOW|Allow)$' } }, timeout: 8000 }
+- tap: { text: { matches: '^(ALLOW|Allow)$' } }
+- await: { visible: { text: Documents/health }, timeout: 15000 }
+- await: { idle: true }
+- await:
+    visible:
       text: Start 7-day free trial
     timeout: 8000
 - await:
@@ -118,6 +135,8 @@ steps:
     visible:
       text: Cancel anytime in Google Play
     timeout: 8000
-executionPrerequisite: QA app com.healthmd.android.e2e with cleared data (pm clear), just started LOCKED
-  in onboarding with static Play prices (UITEST_SHOW_ONBOARDING true, UITEST_PURCHASE_UNLOCKED false,
-  UITEST_STATIC_PURCHASE_PRICES true; adb commands in the header); Welcome step with Get started showing.
+
+shutdown:
+  # Back to freshly installed: drops the folder grant and lets a plain launch open in test mode.
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

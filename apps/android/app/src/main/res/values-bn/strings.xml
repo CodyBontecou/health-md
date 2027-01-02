@@ -857,6 +857,9 @@
     <string name="onboarding_daily_body">প্রতিদিন সকালে Health.md গতকালের নোট লেখে, তাই অ্যাপ না খুলেই আপনার ভল্ট হালনাগাদ থাকে।</string>
     <string name="onboarding_daily_sentence">প্রতিদিন সকাল %1$s-এ, গতকালের নোট %2$s-এ লিখুন</string>
     <string name="onboarding_daily_destination_fallback">আপনার ফোল্ডার</string>
+    <string name="onboarding_daily_choose_destination">আগে বেছে নিন আপনার দৈনিক নোট কোথায় যাবে।</string>
+    <string name="onboarding_daily_health_missing">Health Connect সংযুক্ত নেই, তাই নোট খালি থাকবে</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md ওই ফোল্ডারে অ্যাক্সেস ধরে রাখতে পারেনি। আবার সেটি বেছে নিন, অথবা অন্য ফোল্ডার বেছে নিন।</string>
     <string name="onboarding_daily_timeline_today">আজ · ব্যাকগ্রাউন্ড অ্যাক্সেস দিন, বিনামূল্যে ট্রায়াল শুরু করুন</string>
     <string name="onboarding_daily_timeline_reminder">৫ম দিন · চার্জ হওয়ার আগে রিমাইন্ডার</string>
     <string name="onboarding_daily_timeline_billing">৭ম দিন · বাতিল না করলে %1$s বিল করা হবে</string>

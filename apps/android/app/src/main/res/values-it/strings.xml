@@ -762,6 +762,9 @@
     <string name="onboarding_daily_body">Ogni mattina Health.md scrive la nota di ieri, così il tuo vault resta aggiornato senza aprire l’app.</string>
     <string name="onboarding_daily_sentence">Ogni mattina alle %1$s, scrivi la nota di ieri in %2$s</string>
     <string name="onboarding_daily_destination_fallback">la tua cartella</string>
+    <string name="onboarding_daily_choose_destination">Scegli prima dove salvare le tue note giornaliere.</string>
+    <string name="onboarding_daily_health_missing">Health Connect non è collegato, quindi le note sarebbero vuote</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md non è riuscito a mantenere l’accesso a quella cartella. Sceglila di nuovo o scegline un’altra.</string>
     <string name="onboarding_daily_timeline_today">Oggi · Consenti l’accesso in background, avvia la prova gratuita</string>
     <string name="onboarding_daily_timeline_reminder">Giorno 5 · Promemoria prima dell’addebito</string>
     <string name="onboarding_daily_timeline_billing">Giorno 7 · Addebito di %1$s salvo disdetta</string>

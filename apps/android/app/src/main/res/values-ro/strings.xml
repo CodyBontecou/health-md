@@ -905,6 +905,9 @@
     <string name="onboarding_daily_body">În fiecare dimineață, Health.md scrie nota de ieri, astfel încât seiful rămâne actualizat fără să deschizi aplicația.</string>
     <string name="onboarding_daily_sentence">În fiecare dimineață la %1$s, scrie nota de ieri în %2$s</string>
     <string name="onboarding_daily_destination_fallback">dosarul tău</string>
+    <string name="onboarding_daily_choose_destination">Alege mai întâi unde ajung notele tale zilnice.</string>
+    <string name="onboarding_daily_health_missing">Health Connect nu este conectat, așa că notele ar fi goale</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md nu a putut păstra accesul la acel dosar. Alege-l din nou sau alege altul.</string>
     <string name="onboarding_daily_timeline_today">Azi · Permite accesul în fundal, începe perioada de probă gratuită</string>
     <string name="onboarding_daily_timeline_reminder">Ziua 5 · Memento înainte de debitare</string>
     <string name="onboarding_daily_timeline_billing">Ziua 7 · Se facturează %1$s dacă nu anulezi</string>

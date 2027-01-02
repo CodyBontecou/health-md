@@ -607,6 +607,9 @@
     <string name="onboarding_daily_body">Varje morgon skriver Health.md gårdagens anteckning, så ditt valv hålls uppdaterat utan att du öppnar appen.</string>
     <string name="onboarding_daily_sentence">Varje morgon kl. %1$s skrivs gårdagens anteckning till %2$s</string>
     <string name="onboarding_daily_destination_fallback">din mapp</string>
+    <string name="onboarding_daily_choose_destination">Välj först var dina dagliga anteckningar ska sparas.</string>
+    <string name="onboarding_daily_health_missing">Health Connect är inte anslutet, så anteckningarna skulle bli tomma</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md kunde inte behålla åtkomsten till den mappen. Välj den igen eller välj en annan mapp.</string>
     <string name="onboarding_daily_timeline_today">Idag · Tillåt bakgrundsåtkomst, starta gratis provperiod</string>
     <string name="onboarding_daily_timeline_reminder">Dag 5 · Påminnelse innan du debiteras</string>
     <string name="onboarding_daily_timeline_billing">Dag 7 · Debiteras %1$s om du inte avbryter</string>

@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">Health.md kirjoittaa joka aamu eilisen muistiinpanon, joten holvisi pysyy ajan tasalla avaamatta sovellusta.</string>
     <string name="onboarding_daily_sentence">Joka aamu klo %1$s kirjoita eilisen muistiinpano kohteeseen %2$s</string>
     <string name="onboarding_daily_destination_fallback">kansioosi</string>
+    <string name="onboarding_daily_choose_destination">Valitse ensin, minne päivittäiset muistiinpanosi menevät.</string>
+    <string name="onboarding_daily_health_missing">Health Connectia ei ole yhdistetty, joten muistiinpanot olisivat tyhjiä</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md ei voinut säilyttää pääsyä kyseiseen kansioon. Valitse se uudelleen tai valitse toinen kansio.</string>
     <string name="onboarding_daily_timeline_today">Tänään · Salli taustakäyttö, aloita ilmainen kokeilu</string>
     <string name="onboarding_daily_timeline_reminder">Päivä 5 · Muistutus ennen veloitusta</string>
     <string name="onboarding_daily_timeline_billing">Päivä 7 · Veloitus %1$s, ellei peruta</string>
