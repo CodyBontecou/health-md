@@ -3,20 +3,24 @@ import Foundation
 @MainActor
 final class AppleClinicianReportDataSource {
     typealias Fetch = (_ date: Date, _ selection: MetricSelectionState, _ timeZone: TimeZone) async throws -> HealthData
+    typealias FetchLabRecords = (_ start: Date) async throws -> [LabResults.Record]
     typealias ProgressHandler = (_ completedDays: Int, _ totalDays: Int) -> Void
 
     private let fetch: Fetch
+    private let fetchLabRecords: FetchLabRecords
     private let now: () -> Date
     private let sourceAdapter: AppleClinicianReportSourceAdapter
     private let resolveCaptureContext: (TimeZone) throws -> AppleSleepCaptureContext?
 
     init(
         fetch: @escaping Fetch,
+        fetchLabRecords: @escaping FetchLabRecords = { _ in [] },
         now: @escaping () -> Date = Date.init,
         sourceAdapter: AppleClinicianReportSourceAdapter = AppleClinicianReportSourceAdapter(),
         resolveCaptureContext: @escaping (TimeZone) throws -> AppleSleepCaptureContext? = { _ in nil }
     ) {
         self.fetch = fetch
+        self.fetchLabRecords = fetchLabRecords
         self.now = now
         self.sourceAdapter = sourceAdapter
         self.resolveCaptureContext = resolveCaptureContext
@@ -39,6 +43,13 @@ final class AppleClinicianReportDataSource {
                 metricSelection: selection,
                 timeZone: timeZone
             )
+        }, fetchLabRecords: { start in
+            #if DEBUG
+            if TestMode.useHealthKitExportPreviewFixtures { return UITestHealthKitFixtures.labRecords(today: now()) }
+            #endif
+            // Apple's Health Records prompt, only for a report that includes lab results.
+            await healthKitManager.requestLabResultsAuthorization()
+            return try await healthKitManager.fetchLabRecords(collectedSince: start)
         }, now: now, resolveCaptureContext: { timeZone in
             let context = AppleSleepCaptureContext.resolve(timeZone: timeZone, attribution: healthKitManager.sleepDayAttribution)
             try context.requireShippedProfile()
@@ -72,7 +83,8 @@ final class AppleClinicianReportDataSource {
             generatedAt: generationDate
         )
 
-        let dates = normalizedRange.dates(calendar: calendar)
+        // A report of lab results alone reads no daily data.
+        let dates = selection.enabledMetrics.isEmpty ? [] : normalizedRange.dates(calendar: calendar)
         progress(0, dates.count)
         for (index, date) in dates.enumerated() {
             try Task.checkCancellation()
@@ -104,6 +116,21 @@ final class AppleClinicianReportDataSource {
             }
             progress(index + 1, dates.count)
         }
+        if normalizedConfiguration.selectedMetrics.contains(.labResults) {
+            do {
+                let window = LabResults.Window(start: LabResults.day(normalizedRange.startDate, timeZone: timeZone),
+                                               end: LabResults.day(normalizedRange.endDate, timeZone: timeZone))
+                input.labResults = LabResults.normalize(
+                    try await fetchLabRecords(calendar.startOfDay(for: normalizedRange.startDate)),
+                    window: window, timeZone: timeZone
+                ).results
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                input.warnings.append(copy.string(.warning_lab_read_failure))
+            }
+            try Task.checkCancellation()
+        }
         input.warnings = input.warnings.uniqued()
         return input
     }
@@ -126,6 +153,7 @@ final class AppleClinicianReportDataSource {
             case .sleepDuration: ids.insert("sleep_total")
             case .steps: ids.insert("steps")
             case .workouts: ids.insert("workouts")
+            case .labResults: break // read apart from the days, as `LabResults`
             }
         }
         selection.enabledMetrics = ids.intersection(HealthMetrics.availableMetricIDsInCurrentBuild)

@@ -126,6 +126,12 @@ enum TestMode {
         env("UITEST_SHOW_RELEASE_NOTES") == "true"
     }
 
+    /// The release What's New acts as, whatever the build's own version is (`UITEST_RELEASE_NOTES_VERSION`).
+    static var releaseNotesVersion: String? {
+        guard showsReleaseNotes, let value = env("UITEST_RELEASE_NOTES_VERSION"), !value.isEmpty else { return nil }
+        return value
+    }
+
     /// The seen version a release-notes UI test starts from, to simulate an upgrade (e.g. `4.0.0`).
     static var releaseNotesLastSeenVersion: String? {
         guard showsReleaseNotes, let value = env("UITEST_RELEASE_NOTES_LAST_SEEN"), !value.isEmpty else { return nil }

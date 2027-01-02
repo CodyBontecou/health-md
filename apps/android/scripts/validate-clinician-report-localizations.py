@@ -79,8 +79,8 @@ def workout_enum_values(source: str) -> set[str]:
 def main() -> None:
     android = Path(__file__).resolve().parents[1]
     manifest = json.loads((android / "scripts/fixtures/clinician-report-localization-en.json").read_text())
-    if len(manifest) != 152:
-        fail(f"English report manifest has {len(manifest)} keys; expected 152")
+    if len(manifest) != 162:
+        fail(f"English report manifest has {len(manifest)} keys; expected 162")
     expected = set(manifest)
     if len([key for key in expected if key.startswith("clinician_report_workout_type_")]) != 42:
         fail("manifest must contain exactly 42 normalized workout labels")

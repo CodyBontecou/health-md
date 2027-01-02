@@ -51,6 +51,10 @@ data class ClinicDataChoice(
         declined = declined.filter { it in request.types },
     )
 
+    /** Without types the contract has withdrawn; dropping one never turns another on. */
+    fun withoutRetired(): ClinicDataChoice = if ((types + declined + added).none { it in ClinicDataCatalog.RETIRED }) this else copy(
+        types = types - ClinicDataCatalog.RETIRED, declined = declined - ClinicDataCatalog.RETIRED, added = added - ClinicDataCatalog.RETIRED)
+
     companion object {
         const val DEFAULT_TIME = "07:00"
         private val TIME = Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")
@@ -123,26 +127,39 @@ data class ClinicSelectionReport(
  * semantic ids. `data-types.json` lists the same pairs; a contract test keeps them equal.
  */
 object ClinicDataCatalog {
+    /**
+     * Sent as its own message without identity ([com.healthmd.domain.labs.LabResults]), never in the
+     * daily export. It reads only Health Connect's laboratory category.
+     */
+    const val LAB_RESULTS = "clinical_lab_result_records"
+    private const val MEDICAL_RESOURCES_METRIC = "medical_resources"
+
+    /** Whole medical records, which name people: offered by an earlier test build and never again. */
+    val RETIRED = setOf("android.medical_resources")
+
     /** Shown apart and never turned on for the patient (`"private": true` in data-types.json). */
     val privateCategories = setOf(HealthMetricCategory.MINDFULNESS, HealthMetricCategory.REPRODUCTIVE,
         HealthMetricCategory.SYMPTOMS, HealthMetricCategory.MEDICATIONS, HealthMetricCategory.OTHER)
 
     /** Health Connect's light sleep is not Apple's core sleep, so it keeps its own id. */
     private val semanticIds: Map<String, String> =
-        ANDROID_SHARED_SETUP_ALIASES.values.associate { it.androidSelectionId to it.semanticId } + ("sleep_light" to "sleep_light")
+        ANDROID_SHARED_SETUP_ALIASES.values.associate { it.androidSelectionId to it.semanticId } +
+            ("sleep_light" to "sleep_light") + (MEDICAL_RESOURCES_METRIC to LAB_RESULTS)
 
     /** Contract id to the app's metric, in the app's order. */
     val metrics: Map<String, HealthMetricDefinition> =
         HealthMetrics.allMetrics.mapNotNull { metric -> semanticIds[metric.id]?.let { it to metric } }.toMap()
     val ids: Set<String> get() = metrics.keys
-    val categories: List<HealthMetricCategory> = metrics.values.map { it.category }.distinct()
+    /** The app's groups. Lab results are a group of their own. */
+    val categories: List<HealthMetricCategory> = metrics.filterKeys { it != LAB_RESULTS }.values.map { it.category }.distinct()
 
     fun available(types: Collection<String>): List<String> = types.filter { it in metrics }
     fun isPrivate(type: String): Boolean = metrics[type]?.let { it.category in privateCategories } ?: true
-    fun inCategory(category: HealthMetricCategory): List<String> = metrics.filterValues { it.category == category }.keys.toList()
+    fun inCategory(category: HealthMetricCategory): List<String> = metrics.filter { (id, metric) -> id != LAB_RESULTS && metric.category == category }.keys.toList()
 
-    /** The app's metric ids behind contract [types]. */
-    fun metricIds(types: Collection<String>): Set<String> = types.mapNotNullTo(sortedSetOf()) { metrics[it]?.id }
+    /** The app's metric ids behind contract [types] in the daily export. Medical records are never among them. */
+    fun metricIds(types: Collection<String>): Set<String> =
+        types.filter { it != LAB_RESULTS }.mapNotNullTo(sortedSetOf()) { metrics[it]?.id }
 }
 
 /**

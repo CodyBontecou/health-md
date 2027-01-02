@@ -157,7 +157,7 @@ A request is what a clinic asks one patient for:
 
 - `types`: 1 or more unique ids from [`data-types.json`](data-types.json), which
   `generate-data-types.mjs` builds from the shared metric registry: every type either app can export,
-  except hospital records. Each entry names its iPhone and Android metric, or `null` where that platform has none. Heart rate
+  except hospital records. Lab results are the one exception, sent [without identity](#lab-results). Each entry names its iPhone and Android metric, or `null` where that platform has none. Heart rate
   variability keeps its two platform identities (`hrv` is SDNN, `android.hrv_rmssd` is RMSSD), so a
   clinic that wants it from both kinds of phone asks for both.
 - `sendAt`: suggested 24-hour time in the patient's local time.
@@ -168,7 +168,7 @@ A request is what a clinic asks one patient for:
 for anything. Only the patient's choice does:
 
 1. The patient sees the requested types, can turn any off, and can add any other type the app reads on
-   that phone. Private groups (`"private": true`: mood, reproductive health, symptoms, medications, other)
+   that phone. Private groups (`"private": true`: mood, reproductive health, symptoms, lab results, medications, other)
    are shown apart, and nothing is added for the patient. A type the phone does not have, or does not
    know, is shown as not available and left out.
 2. When a new request arrives, everything already approved keeps sending. The phone shows what is new; those
@@ -277,6 +277,39 @@ patient (found by the [upload key](#which-patient-an-upload-is-from)) keep one r
   Compare them as times, not as text. If they are equal, either copy will do.
 - Keep the stored record when a later upload has no record for that day, or lists the day in `failed_date_details`.
 - Answer `2xx` in all of these cases. Any other answer tells the phone that sending failed.
+
+## Lab results
+
+`clinical_lab_result_records` is a private type: off until the patient turns it on, and read only after the phone's
+own medical-records permission (Apple's Health Records prompt; Health Connect's laboratory permission, no other
+medical category). Lab records hold the patient's name, record numbers and clinicians, and an upload must
+[name nobody](#which-patient-an-upload-is-from). So the raw record is **never** sent. The phone sends what it can read
+out of it, as a message of its own on the upload endpoint, with the same key and checks as an upload:
+
+```
+X-HealthMd-Message: clinic-lab-results.v1
+
+{"type":"healthmd.clinic_lab_results","version":1,"exported_at":"2026-12-30T12:00:00Z","source":"ios",
+ "window":{"start":"2026-10-02","end":"2026-12-30"},"truncated":false,
+ "results":[{"id":"XPCv7lto7pUPE8vmPS8SOt","status":"final","collected":"2026-12-20T08:30:00-05:00",
+   "name":"LDL Cholesterol","loinc":"13457-7","value":131,"unit":"mg/dL","reference_range":{"low":0,"high":99},"flag":"H"}]}
+```
+
+- **Window.** Every daily send and refresh carries all results collected in the last 90 days, because a result often
+  reaches the phone days after the test. One that arrives more than 90 days late is not sent.
+- **Storing.** Keep one result per patient and `id`, the one with the latest `exported_at`. A result missing from a later
+  message is not deleted: the phone can't tell "gone" from "no longer allowed to read". `entered-in-error` means the lab
+  withdrew it: it has no value, so remove yours.
+- **Values.** `value` (a number, with `comparator` such as `<` and `unit` when known) or `text` (a coded answer or a known
+  word such as `negative`). `value_omitted` means the record holds something else, usually free text, which could name
+  someone; look it up at the lab. `collected` is as the lab wrote it and may be only a date. `flag` is the lab's own.
+- **Never sent:** names, record numbers, clinicians, the lab's name, notes, specimen details, or any text beyond the above.
+  The `id` is a hash. A result is still health data and the clinic knows whose it is.
+- Nothing is sent when there are no results. A failed message is not retried by itself: the next send carries the
+  same window. Lab records never appear in the daily upload (`records`).
+
+[`lab-results.mjs`](lab-results.mjs) is the reference, and both phones must match
+[`lab-results-fixtures.json`](lab-results-fixtures.json) exactly. The phone neither interprets results nor compares them.
 
 ## What the phone does
 

@@ -1,4 +1,4 @@
-version: 1
+version: 3
 requires:
   platform: ios
 # v4-duplicate-automation-endpoint: editing a duplicated automation's API endpoint URL
@@ -14,12 +14,8 @@ requires:
 # endpoints until the next UI-test launch resets them. Any earlier API token stays with
 # the first endpoint.
 #
-# Coordinate exception: on this iOS 27 simulator the runner tree carries none of the
-# app's SwiftUI ids or labels (every recorded check warned that it does NOT hold against
-# the runner tree), so checks stay raw `tool: await-ui-element` steps and taps on SwiftUI
-# controls are points. Each point tap names its target in a comment and is followed by
-# a hard check on the destination. Taps on UIKit text fields and the Back chevron keep
-# the recorder's selectors.
+# Coordinate exception: most taps on SwiftUI controls are points. Each names its target in a
+# comment and is followed by a hard check on the destination.
 steps:
   - echo: Launch Health.md in UI-test mode (profiles and saved endpoints reset,
       unlocked). Expect Archive
@@ -62,7 +58,7 @@ steps:
   - await: { idle: true }
   - echo: Clear any earlier URL with Remove endpoint, then save
       https://first.example.com/health for Default
-  - tap: { x: 0.5, y: 0.749 } # Remove endpoint row (no note: Default is the only user)
+  - tap: { x: 0.5, y: 0.814 } # Remove endpoint row (no note: Default is the only user)
   - await: { idle: true } # let the confirmation popover finish presenting
   - tap: { x: 0.5, y: 0.167 } # "Remove endpoint" button in the confirmation popover (its title has the same text, so a text tap hits the title)
   - tool: await-ui-element
@@ -114,7 +110,7 @@ steps:
   - await: { idle: true }
   - tap: { x: 0.735, y: 0.37 } # Duplicate button on the Default detail page
   - tap:
-      id: chevron.backward
+      id: BackButton
   - tool: await-ui-element
     args:
       condition: visible
@@ -161,7 +157,8 @@ steps:
       timeoutMs: 8000
   - echo: "For Default 2: clear the form with Remove endpoint (point taps on the row
       and the confirmation), type https://second.example.com/health and Save"
-  - tap: { x: 0.5, y: 0.819 } # Remove endpoint row (below the shared-endpoint note)
+  - await: { idle: true } # the page is still sliding in when the note first matches
+  - tap: { text: Remove endpoint } # below the shared-endpoint note
   - await: { idle: true } # let the confirmation popover finish presenting
   - tap: { x: 0.5, y: 0.167 } # "Remove endpoint" button in the confirmation popover (its title has the same text, so a text tap hits the title)
   - tool: await-ui-element
@@ -212,7 +209,7 @@ steps:
       cancel. Expect Settings > API endpoint still on first.example.com (Default
       was not changed by the copy's edit)
   - tap:
-      id: chevron.backward
+      id: BackButton
   - tool: await-ui-element
     args:
       condition: visible

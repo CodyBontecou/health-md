@@ -11,10 +11,9 @@ requires:
 #
 # Prerequisites: a Debug-iOS build of Health.md installed on an iPhone simulator, en_US, no system
 # alert on screen. CHANGELOG.md has no [Unreleased] section: every entry sits under its version
-# (date optional) and the app hides entries newer than MARKETING_VERSION. Part 1's ids name 4.1.0
-# (the running MARKETING_VERSION) as the newest shown version and 4.0.2 as the next one. When
-# MARKETING_VERSION moves, replace 4.1.0 with the new version and 4.0.2 with the previous one in
-# part 1 (the coordinate taps hit the top header, so they don't change). Part 2's fixture is fixed.
+# (date optional) and the app hides entries newer than the running version.
+# -UITEST_RELEASE_NOTES_VERSION 4.1.0 makes the sheet act as that release, so part 1 always shows
+# 4.1.0 as the newest version and 4.0.2 as the next one, whatever MARKETING_VERSION is.
 # Launch arguments: --uitesting (deterministic test mode; no HealthKit/StoreKit/network),
 # -UITEST_SHOW_RELEASE_NOTES true + -UITEST_RELEASE_NOTES_LAST_SEEN 4.0.0 (sets Notelet's
 # seen-version key to 4.0.0 so the sheet presents as an upgrade), -UITEST_COLOR_SCHEME
@@ -44,6 +43,8 @@ steps:
           - "true"
           - -UITEST_RELEASE_NOTES_LAST_SEEN
           - 4.0.0
+          - -UITEST_RELEASE_NOTES_VERSION
+          - 4.1.0
           - -UITEST_PURCHASE_UNLOCKED
           - "true"
           - -UITEST_COLOR_SCHEME
@@ -280,6 +281,8 @@ steps:
           - media
           - -UITEST_RELEASE_NOTES_LAST_SEEN
           - 4.0.0
+          - -UITEST_RELEASE_NOTES_VERSION
+          - 4.1.0
           - -UITEST_PURCHASE_UNLOCKED
           - "true"
           - -UITEST_COLOR_SCHEME

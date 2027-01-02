@@ -143,6 +143,8 @@ steps:
       selector:
         text: New API endpoint
       timeoutMs: 5000
+  # A tap while the sheet and its keyboard animate in is dropped.
+  - await: { idle: true }
   # Cancel in the endpoint sheet header (point tap: the recorder resolved it to the Output back button underneath the sheet)
   - tool: gesture-tap
     args:

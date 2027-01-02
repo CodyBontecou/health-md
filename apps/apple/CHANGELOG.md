@@ -8,10 +8,25 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 (`## [X.Y.Z] - YYYY-MM-DD`) is optional. CI requires an entry for the current `MARKETING_VERSION`
 (`scripts/ci/check_changelog_versions.py`).
 
+## [4.1.9]
+
+### Added
+- On iPhone, the clinician report can now list your lab results from Apple Health: date, test, result, reference range and the lab's own flag. Turn on Lab results when you make the report.
+
 ## [4.1.8] - 2026-12-30
 
 ### Added
 - On iPhone, tap Open in Obsidian after exporting to a folder on your device to go straight to your notes.
+- On Android, you can package a folder export as a single zip file.
+- On Android, you can create your own date pattern for the dates in your exports, with a live preview as you type.
+- On Android, you can add a prefix to the names of the files each automation exports.
+- On Android, scheduled automations can include today's data along with previous days.
+- On Android, you can choose whether an automation waits its turn or skips a run when the previous one is still going.
+- On Android, folder and Google Drive exports can include a data dictionary file that describes your exported health data.
+- On Android, you can now export a single summary file covering your whole date range alongside your daily files.
+- On Android, you can choose to export only the range summary and skip the daily files.
+- On Android, scheduled automations can now update only the days whose health data changed instead of rewriting every recent day.
+- On Android, the Schedule page now shows details of the last run and has a Re-export everything option for a full refresh.
 
 ### Changed
 - On Android, you can now pick, add or edit saved API endpoints right on an automation's Output page instead of typing a URL.
