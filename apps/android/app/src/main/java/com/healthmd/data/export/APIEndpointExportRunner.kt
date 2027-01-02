@@ -292,13 +292,17 @@ class APIEndpointExportRunner private constructor(
         durableOperationId: String? = null,
         durableSettingsSnapshotJson: String? = null,
         requireExistingDurableOperation: Boolean = false,
-    ): ExportResult = clinicScoped(settings).let { scoped ->
-        if (scoped == null) return configurationFailure(dates.distinct().sorted(), ExportFailureReason.ACCESS_DENIED)
-        if (clinicTypes(settings).orEmpty().let { it.isNotEmpty() && ClinicDataCatalog.metricIds(it).isEmpty() }) {
+    ): ExportResult {
+        // Read once: the run is limited to, and its stored bodies are labelled with, the same choice.
+        val types = clinicTypes(settings)
+        val scoped = clinicScoped(settings, types)
+            ?: return configurationFailure(dates.distinct().sorted(), ExportFailureReason.ACCESS_DENIED)
+        if (types.orEmpty().let { it.isNotEmpty() && ClinicDataCatalog.metricIds(it).isEmpty() }) {
+            discardOutdatedOperation(durableOperationId, types)
             return exportLabResultsOnly(dates.distinct().sorted(), scoped, expectedDestinationFingerprint)
         }
-        exportDatesScoped(dates, scoped, onProgress, expectedDestinationFingerprint, durableOperationId,
-            durableSettingsSnapshotJson, requireExistingDurableOperation).withLabResults(dates, settings)
+        return exportDatesScoped(dates, scoped, types?.let(::dailyTypes), onProgress, expectedDestinationFingerprint,
+            durableOperationId, durableSettingsSnapshotJson, requireExistingDurableOperation).withLabResults(dates, settings)
     }
 
     /** The clinic's endpoint, when this run goes there and the patient sends lab results right now. */
@@ -347,16 +351,55 @@ class APIEndpointExportRunner private constructor(
     }
 
     /** What the patient sends to the clinic behind this run's endpoint; null for a personal destination. */
-    private fun clinicTypes(settings: ExportSettings): Set<String>? =
-        APIExportEndpoint.normalizedOrNull(settings.apiEndpointUrl)?.let { clinicChosenTypes?.invoke(it) }
+    private fun clinicTypes(settings: ExportSettings): Set<String>? = currentClinicTypes(settings.apiEndpointUrl)
+
+    private fun currentClinicTypes(endpointUrl: String): Set<String>? =
+        APIExportEndpoint.normalizedOrNull(endpointUrl)?.let { clinicChosenTypes?.invoke(it) }
             ?.let { ClinicDataCatalog.available(it).toSet() }
+
+    /** The types a daily upload body can hold: lab results always travel as their own message. */
+    private fun dailyTypes(types: Set<String>): List<String> = (types - ClinicDataCatalog.LAB_RESULTS).sorted()
+
+    /**
+     * Bodies prepared for a clinic match the [current] choice only while every type they were
+     * prepared with is still chosen. Bodies stored without their types cannot show that.
+     */
+    private fun matchesChoice(preparedTypes: List<String>?, current: Set<String>?): Boolean =
+        current == null || (preparedTypes != null && current.containsAll(preparedTypes))
+
+    /** Removes stored bodies that no longer match the choice when this run has no daily upload. */
+    private suspend fun discardOutdatedOperation(operationId: String?, current: Set<String>?) {
+        val store = operationStore ?: return
+        try {
+            val operation = operationId?.let { store.load(it) } ?: return
+            if (!matchesChoice(operation.clinicTypes, current)) store.delete(operationId)
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+            // Nothing is sent from it: every later send compares the choice again.
+        }
+    }
+
+    /**
+     * True when a retry of [operationId] has to read health data again instead of resending stored
+     * bodies, so a background caller checks its read permission first. Only clinic sends do.
+     */
+    suspend fun needsFreshCapture(operationId: String, settings: ExportSettings): Boolean {
+        val types = clinicTypes(settings) ?: return false
+        val operation = try {
+            operationStore?.load(operationId)
+        } catch (error: Throwable) {
+            rethrowCancellationOrFatal(error)
+            return false // Unreadable state fails closed in exportDates.
+        }
+        return operation == null || !matchesChoice(operation.clinicTypes, types)
+    }
 
     /**
      * A clinic-bound send carries only the data the patient chose from Health Connect, with no inherited
      * advanced settings (S4). Null: a revision-2 clinic without a verified policy or a choice, so nothing goes.
      */
-    internal fun clinicScoped(settings: ExportSettings): ExportSettings? {
-        val types = clinicTypes(settings) ?: return settings
+    internal fun clinicScoped(settings: ExportSettings, types: Set<String>? = clinicTypes(settings)): ExportSettings? {
+        if (types == null) return settings
         if (types.isEmpty()) return null
         return com.healthmd.domain.billing.ClinicSendScope.restrict(settings, types)
     }
@@ -364,6 +407,7 @@ class APIEndpointExportRunner private constructor(
     private suspend fun exportDatesScoped(
         dates: List<LocalDate>,
         settings: ExportSettings,
+        clinicTypes: List<String>?,
         onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
         expectedDestinationFingerprint: String?,
         durableOperationId: String?,
@@ -372,6 +416,7 @@ class APIEndpointExportRunner private constructor(
     ): ExportResult = exportDatesWithoutNativeDetails(
         dates,
         settings,
+        clinicTypes,
         onProgress,
         expectedDestinationFingerprint,
         durableOperationId,
@@ -379,14 +424,16 @@ class APIEndpointExportRunner private constructor(
         requireExistingDurableOperation,
     ).withNativeMetricDetails(dates, settings, nativeDetailService, expectedDestinationFingerprint)
 
+    /** [clinicTypes]: what [settings] were limited to for a clinic; null for a personal destination. */
     private suspend fun exportDatesWithoutNativeDetails(
         dates: List<LocalDate>,
         settings: ExportSettings,
-        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)? = null,
-        expectedDestinationFingerprint: String? = null,
-        durableOperationId: String? = null,
-        durableSettingsSnapshotJson: String? = null,
-        requireExistingDurableOperation: Boolean = false,
+        clinicTypes: List<String>?,
+        onProgress: ((current: Int, total: Int, dateString: String) -> Unit)?,
+        expectedDestinationFingerprint: String?,
+        durableOperationId: String?,
+        durableSettingsSnapshotJson: String?,
+        requireExistingDurableOperation: Boolean,
     ): ExportResult {
         val normalizedDates = dates.distinct().sorted()
         if (normalizedDates.isEmpty()) {
@@ -432,14 +479,30 @@ class APIEndpointExportRunner private constructor(
                 ) {
                     return preparationFailure(normalizedDates)
                 }
+                if (!matchesChoice(existing.clinicTypes, clinicTypes?.toSet())) {
+                    // The stored bodies go, and the days still to send are read again with the
+                    // settings already limited to the current choice.
+                    try {
+                        store.delete(durableOperationId)
+                    } catch (error: Throwable) {
+                        rethrowCancellationOrFatal(error)
+                        return preparationFailure(normalizedDates)
+                    }
+                    return exportDatesWithoutNativeDetails(unresolvedDates, settings, clinicTypes, onProgress,
+                        expectedDestinationFingerprint, durableOperationId, durableSettingsSnapshotJson,
+                        requireExistingDurableOperation = false,
+                    ).afterDiscarding(existing, normalizedDates)
+                }
                 return commitDurable(
                     operation = existing,
                     requestConfiguration = requestConfiguration,
                     invocationDates = normalizedDates,
                 )
             }
-            // Prepared-work retries never turn missing spool state into a new health capture.
-            if (requireExistingDurableOperation) return preparationFailure(normalizedDates)
+            // Prepared-work retries never turn missing spool state into a new health capture. A clinic
+            // send may: its stored bodies are deleted when the choice changes, maybe just before the
+            // process ended, and a new capture is always limited to the current choice.
+            if (requireExistingDurableOperation && clinicTypes == null) return preparationFailure(normalizedDates)
         }
 
         val snapshot = try {
@@ -525,6 +588,7 @@ class APIEndpointExportRunner private constructor(
                             bytes = body.bytes,
                         )
                     },
+                    clinicTypes = clinicTypes,
                 ).also { store.create(it) }
             } catch (error: Throwable) {
                 rethrowCancellationOrFatal(error)
@@ -539,6 +603,28 @@ class APIEndpointExportRunner private constructor(
             requestedDates = normalizedDates,
             records = capture.records,
             failedDateDetails = capture.failedDateDetails,
+            clinicTypes = clinicTypes,
+        )
+    }
+
+    /**
+     * This result of sending the days that were left, with the days [operation] had already delivered
+     * counted as done. Days that failed without new stored bodies are captured again on retry.
+     */
+    private fun ExportResult.afterDiscarding(
+        operation: DurableAPIExportOperation,
+        invocationDates: List<LocalDate>,
+    ): ExportResult {
+        val deliveredDates = operation.batches.take(operation.acknowledgedBatchCount).flatMap { it.ownerDates }
+            .filter { it in invocationDates }
+        val delivered = durableResult(operation, operation.acknowledgedBatchCount, deliveredDates)
+        return copy(
+            successCount = delivered.successCount + successCount,
+            totalCount = delivered.totalCount + totalCount,
+            failedDateDetails = delivered.failedDateDetails + failedDateDetails,
+            freshCaptureRetryDates = delivered.freshCaptureRetryDates + freshCaptureRetryDates +
+                failedDateDetails.map { it.date }.filter { it !in retryOperationIds },
+            remainingDates = if (wasCancelled) remainingDates + delivered.freshCaptureRetryDates else remainingDates,
         )
     }
 
@@ -894,6 +980,18 @@ class APIEndpointExportRunner private constructor(
         try {
             while (frontier < operation.batches.size) {
                 coroutineContext.ensureActive()
+                if (!matchesChoice(operation.clinicTypes, currentClinicTypes(requestConfiguration.endpointUrl))) {
+                    // The choice changed since these bodies were prepared: the rest is captured again.
+                    store.delete(operation.operationId)
+                    return durableResult(
+                        operation = operation,
+                        frontier = frontier,
+                        invocationDates = invocationDates,
+                        unresolvedReason = ExportFailureReason.ACCESS_DENIED,
+                        lastStatusCode = lastStatusCode,
+                        discarded = true,
+                    )
+                }
                 val batch = operation.batches[frontier]
                 val attempts = if (operation.mode == ExportEngineMode.legacy) {
                     1
@@ -959,6 +1057,8 @@ class APIEndpointExportRunner private constructor(
         unresolvedDetails: String? = null,
         lastStatusCode: Int? = null,
         wasCancelled: Boolean = false,
+        /** The stored bodies are gone, so unresolved days need a new capture. */
+        discarded: Boolean = false,
     ): ExportResult {
         val invocationSet = invocationDates.toSet()
         val acknowledgedDates = operation.batches.take(frontier)
@@ -980,8 +1080,9 @@ class APIEndpointExportRunner private constructor(
             wasCancelled = wasCancelled,
             target = com.healthmd.domain.model.ExportTarget.API_ENDPOINT,
             httpStatusCode = lastStatusCode,
-            retryOperationIds = unresolvedDates.associateWith { operation.operationId },
-            freshCaptureRetryDates = acknowledgedCaptureFailures.mapTo(linkedSetOf()) { it.date },
+            retryOperationIds = if (discarded) emptyMap() else unresolvedDates.associateWith { operation.operationId },
+            freshCaptureRetryDates = acknowledgedCaptureFailures.mapTo(linkedSetOf()) { it.date } +
+                if (discarded) unresolvedDates else emptySet(),
             remainingDates = if (wasCancelled) {
                 (unresolvedDates + acknowledgedCaptureFailures.map { it.date }).toSet()
             } else {
@@ -996,6 +1097,7 @@ class APIEndpointExportRunner private constructor(
         requestedDates: List<LocalDate>,
         records: List<HealthData>,
         failedDateDetails: List<FailedDateDetail>,
+        clinicTypes: List<String>?,
     ): ExportResult {
         val barrier = ExportCommitBarrier()
         barrier.markMaterialized()
@@ -1006,6 +1108,10 @@ class APIEndpointExportRunner private constructor(
             barrier.markCommitting()
             for (body in prepared.bodies) {
                 coroutineContext.ensureActive()
+                if (!matchesChoice(clinicTypes, currentClinicTypes(requestConfiguration.endpointUrl))) {
+                    barrier.failIfOpen()
+                    return uploadFailure(requestedDates, ExportFailureReason.ACCESS_DENIED, null)
+                }
                 val attempts = if (prepared.mode == ExportEngineMode.legacy) {
                     1
                 } else {

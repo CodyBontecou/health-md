@@ -50,6 +50,11 @@ internal data class DurableAPIExportOperation(
     val captureFailures: List<FailedDateDetail>,
     val batches: List<DurableAPIExportBatch>,
     val acknowledgedBatchCount: Int = 0,
+    /**
+     * The clinic data types the bodies were prepared with, sorted. Null for a personal destination,
+     * and for operations stored before this was recorded.
+     */
+    val clinicTypes: List<String>? = null,
 ) {
     init {
         require(operationId.matches(OPERATION_ID_PATTERN))
@@ -68,7 +73,7 @@ internal data class DurableAPIExportOperation(
         operationId == other.operationId &&
             destinationFingerprint == other.destinationFingerprint &&
             mode == other.mode && enginePinJson == other.enginePinJson &&
-            settingsSnapshotJson == other.settingsSnapshotJson &&
+            settingsSnapshotJson == other.settingsSnapshotJson && clinicTypes == other.clinicTypes &&
             requestedDates == other.requestedDates && recordDates == other.recordDates &&
             captureFailures == other.captureFailures && batches.size == other.batches.size &&
             batches.zip(other.batches).all { (a, b) -> a.contentEquals(b) }
@@ -211,6 +216,7 @@ internal class FileAPIExportOperationStore @Inject constructor(
             },
             batches = batches,
             acknowledgedBatchCount = metadata.acknowledgedBatchCount,
+            clinicTypes = metadata.clinicTypes,
         )
     }
 
@@ -235,6 +241,7 @@ internal class FileAPIExportOperationStore @Inject constructor(
             )
         },
         acknowledgedBatchCount = acknowledgedBatchCount,
+        clinicTypes = clinicTypes,
     )
 
     private fun operationDirectory(operationId: String): File =
@@ -286,6 +293,7 @@ internal class FileAPIExportOperationStore @Inject constructor(
         val captureFailures: List<StoredFailure>,
         val batches: List<StoredBatch>,
         val acknowledgedBatchCount: Int,
+        val clinicTypes: List<String>? = null,
     )
 
     @Serializable

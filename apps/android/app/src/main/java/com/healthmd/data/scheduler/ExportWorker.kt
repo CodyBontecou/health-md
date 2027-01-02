@@ -549,7 +549,9 @@ class ExportWorker @AssistedInject constructor(
                 settingsSnapshotJson = capturedSnapshotJson,
             )
         val backgroundPermissionResult = if (
-            pendingApiOperationId == null && !canResumeStoredFolder
+            (pendingApiOperationId == null && !canResumeStoredFolder) ||
+            (pendingApiOperationId != null &&
+                apiEndpointExportRunner.needsFreshCapture(pendingApiOperationId, settings))
         ) {
             runCatchingCancellable {
                 healthRepository.forCaptureOperation(settings).hasBackgroundReadPermission()

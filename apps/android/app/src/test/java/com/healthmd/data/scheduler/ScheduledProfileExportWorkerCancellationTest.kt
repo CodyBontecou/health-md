@@ -822,6 +822,8 @@ class ScheduledProfileExportWorkerCancellationTest {
         incremental: IncrementalScheduledExportRuntime = wholeWindow(),
         pendingExports: List<ScheduledProfilePendingExport> = emptyList(),
         remainingPendingExports: List<ScheduledProfilePendingExport> = pendingExports,
+        backgroundRead: Boolean = true,
+        needsFreshCapture: Boolean = false,
         finished: ((List<LocalDate>) -> ExportResult)? = null,
     ): CancellationHarness {
         val profileId = "profile-cancel"
@@ -872,13 +874,14 @@ class ScheduledProfileExportWorkerCancellationTest {
         coEvery { settingsRepository.getExportSettings() } returns settings
         every { settingsRepository.isPurchased } returns flowOf(true)
         val healthRepository = mockk<HealthRepository>(relaxed = true)
-        coEvery { healthRepository.hasBackgroundReadPermission() } returns true
+        coEvery { healthRepository.hasBackgroundReadPermission() } returns backgroundRead
         val snapshotFactory = mockk<ScheduledProfileSnapshotFactory>(relaxed = true)
         coEvery { snapshotFactory.captureForNewOccurrence(any(), any(), any(), any()) } answers { firstArg() }
         every { snapshotFactory.restoreForRun(any(), settings, 2) } returns settings
         val exportedDates = slot<List<LocalDate>>()
         val exportStarted = CompletableDeferred<Unit>()
         val apiRunner = mockk<APIEndpointExportRunner>(relaxed = true)
+        coEvery { apiRunner.needsFreshCapture(any(), any()) } returns needsFreshCapture
         coEvery {
             apiRunner.exportDates(
                 dates = capture(exportedDates),
@@ -1002,6 +1005,22 @@ class ScheduledProfileExportWorkerCancellationTest {
             coVerify(exactly = if (left.isEmpty()) 1 else 0) {
                 incremental.commit("profile-cancel", "profile-cancel-1000")
             }
+        }
+    }
+
+    @Test
+    fun `a stored upload that has to be captured again needs background read`() = runTest {
+        val pending = ScheduledProfilePendingExport(
+            id = "stored", ownerEpochDays = listOf(LocalDate.now(ZoneId.of("UTC")).minusDays(3).toEpochDay()),
+            fireAtMillis = 1_000L, settingsSnapshotJson = "frozen-profile-snapshot", target = ExportTarget.API_ENDPOINT,
+            profileName = "Morning API", apiEndpointUrl = "https://example.test/health", durableOperationId = "profile-api-stored",
+        )
+        for (fresh in listOf(true, false)) {
+            val harness = harness(checkpointPersists = true, finished = ::succeeded, pendingExports = listOf(pending),
+                backgroundRead = false, needsFreshCapture = fresh)
+            val result = harness.worker.doWork()
+            assertThat(harness.exportStarted.isCompleted).isEqualTo(!fresh)
+            assertThat(result).isEqualTo(if (fresh) ListenableWorker.Result.failure() else ListenableWorker.Result.success())
         }
     }
 
