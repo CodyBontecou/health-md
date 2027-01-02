@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Nielimitowane eksporty · zaplanowane notatki dzienne i automatyzacje · raporty dla lekarzy · eksporty healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Harmonogramy pozostają włączone, więc każde zaplanowane uruchomienie jest zapisywane jako wymagające dostępu. Wyłącz je w Automatyzacjach, jeśli nie chcesz widzieć tych powiadomień.</string>
     <string name="m3_subscription_play_subscriptions">Subskrypcje Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Przejdź na plan dożywotni</string>
 </resources>

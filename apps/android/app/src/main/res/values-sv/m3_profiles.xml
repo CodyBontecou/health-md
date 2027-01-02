@@ -62,4 +62,16 @@
     <string name="m3_profiles_editor_entry_rules_note">Redigera regler per mätvärde på sidan Enskilda poster för den här automatiseringen.</string>
     <string name="m3_profiles_editor_overlap">Överlappar %1$s: senare körningar skriver över tidigare. Välj en annan mapp eller filnamnsmall för att hålla dem åtskilda.</string>
     <string name="m3_profiles_editor_create">Skapa</string>
+    <plurals name="m3_profiles_metrics_enabled">
+        <item quantity="one">%1$d aktiverad</item>
+        <item quantity="other">%1$d aktiverade</item>
+    </plurals>
+    <plurals name="m3_profiles_metrics_count">
+        <item quantity="one">%1$d mätvärde</item>
+        <item quantity="other">%1$d mätvärden</item>
+    </plurals>
+    <plurals name="m3_profiles_detail_overrides_count">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategorier</item>
+    </plurals>
 </resources>

@@ -530,4 +530,34 @@
         <item quantity="one">og %1$d mere</item>
         <item quantity="other">og %1$d mere</item>
     </plurals>
+    <string name="schedule_changed_days">Ændrede dage</string>
+    <string name="schedule_only_changed_days">Opdater kun ændrede dage</string>
+    <string name="schedule_only_changed_days_sub">Springer dage over, hvor Health Connect-data er uændrede siden sidste kørsel</string>
+    <string name="schedule_last_run">Seneste kørsel</string>
+    <string name="schedule_reexport_everything">Eksportér alt igen</string>
+    <string name="schedule_reexport_everything_sub">Næste kørsel overskriver alle dage i tilbageblikvinduet</string>
+    <string name="schedule_next_run_first">Næste kørsel eksporterer alle dage i vinduet, derefter kun ændrede dage</string>
+    <string name="schedule_status_next_full">%1$s · Næste kørsel eksporterer alle dage igen</string>
+    <string name="schedule_status_incremental">%1$d ændret · %2$s · %3$d uændret</string>
+    <string name="schedule_status_updated_days">Opdaterede %1$s (%2$s)</string>
+    <string name="schedule_status_full">Eksporterede alle %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">første kørsel</string>
+    <string name="schedule_full_reason_settings">eksportindstillinger ændret</string>
+    <string name="schedule_full_reason_changes_failed">Health Connect-ændringer var ikke tilgængelige</string>
+    <string name="schedule_full_reason_token">ny eller udløbet ændringssporing</string>
+    <string name="formats_summaries">Oversigter</string>
+    <string name="formats_range_summaries">Periodeoversigter</string>
+    <string name="formats_range_summaries_sub">Skriv også en samlet oversigt for hver valgt periode</string>
+    <string name="formats_range_summaries_folder_only">Periodeoversigter skrives kun til en eksportmappe</string>
+    <string name="formats_range_summary_only">Kun periodeoversigt</string>
+    <string name="formats_range_summary_only_sub">Springer daglige eksportfiler over og skriver kun periodeoversigten</string>
+    <string name="formats_packaging">Pakning</string>
+    <string name="formats_zip">Zip eksportfiler</string>
+    <string name="formats_zip_sub">Ét arkiv i stedet for løse filer</string>
+    <string name="export_preview_zip_file">Zip-fil</string>
+    <string name="formats_data_dictionary">Skriv dataordbog</string>
+    <string name="formats_data_dictionary_sub">Tilføjer %1$s</string>
+    <string name="export_now_range_summary_only_sub">Én samlet fil; springer daglige filer, noter og poster over</string>
+    <string name="export_now_range_summary">1 periodeoversigt for %1$s</string>
+    <string name="export_now_cta_summary">Skriv oversigt</string>
 </resources>

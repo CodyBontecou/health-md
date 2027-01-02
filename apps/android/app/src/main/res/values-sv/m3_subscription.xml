@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Obegränsade exporter · schemalagda dagliga anteckningar och automatiseringar · läkarrapporter · healthmd CLI-exporter</string>
     <string name="m3_subscription_paused_schedule_note">Scheman förblir på, så varje schemalagd körning loggas som att den kräver åtkomst. Stäng av dem under Automatiseringar om du inte vill se de aviseringarna.</string>
     <string name="m3_subscription_play_subscriptions">Google Play-prenumerationer</string>
+    <string name="m3_subscription_switch_to_lifetime">Byt till Livstid</string>
 </resources>

@@ -180,4 +180,11 @@
         <item quantity="many">ترسل بالفعل %1$d نوعًا. ترى %2$s الأنواع التي ترسلها والأنواع التي أوقفتها. يمكنك تغيير ذلك في أي وقت.</item>
         <item quantity="other">ترسل بالفعل %1$d نوع. ترى %2$s الأنواع التي ترسلها والأنواع التي أوقفتها. يمكنك تغيير ذلك في أي وقت.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">نتائج التحاليل</string>
+    <string name="clinic_connection_labs_not_sent">لم تُرسل نتائج التحاليل</string>
+    <string name="clinic_connection_labs_none">لا توجد نتائج تحاليل لإرسالها</string>
+    <string name="clinic_connection_labs_guidance">ستُرسل نتائج التحاليل مرة أخرى مع التحديث التالي. تأكد من أن Health Connect يحتوي على نتائج تحاليلك ويسمح لـ Health.md بقراءتها.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">لدى %1$s أحدث بياناتك اليومية، لكن ليس نتائج تحاليلك. ستُرسل مرة أخرى مع التحديث التالي، أو يمكنك المحاولة الآن.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">وصلت بياناتك اليومية. لكن نتائج تحاليلك لم تصل.</string>
+    <string name="clinic_connection_notify_labs_none_title">لا شيء لإرساله</string>
 </resources>

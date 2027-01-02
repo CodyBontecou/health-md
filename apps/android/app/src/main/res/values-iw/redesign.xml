@@ -570,4 +570,34 @@
         <item quantity="two">ועוד %1$d</item>
         <item quantity="other">ועוד %1$d</item>
     </plurals>
+    <string name="schedule_changed_days">ימים ששונו</string>
+    <string name="schedule_only_changed_days">עדכון ימים ששונו בלבד</string>
+    <string name="schedule_only_changed_days_sub">מדלג על ימים שהנתונים שלהם ב-Health Connect לא השתנו מאז הריצה האחרונה</string>
+    <string name="schedule_last_run">הריצה האחרונה</string>
+    <string name="schedule_reexport_everything">ייצוא מחדש של הכול</string>
+    <string name="schedule_reexport_everything_sub">הריצה הבאה תכתוב מחדש כל יום בחלון הימים אחורה</string>
+    <string name="schedule_next_run_first">הריצה הבאה תייצא כל יום בחלון, ולאחר מכן רק ימים ששונו</string>
+    <string name="schedule_status_next_full">%1$s · הריצה הבאה תייצא מחדש כל יום</string>
+    <string name="schedule_status_incremental">%1$d ששונו · %2$s · %3$d ללא שינוי</string>
+    <string name="schedule_status_updated_days">עודכנו %1$s (%2$s)</string>
+    <string name="schedule_status_full">יוצאו כל %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">ריצה ראשונה</string>
+    <string name="schedule_full_reason_settings">הגדרות הייצוא שונו</string>
+    <string name="schedule_full_reason_changes_failed">שינויי Health Connect לא היו זמינים</string>
+    <string name="schedule_full_reason_token">מעקב שינויים חדש או שפג תוקפו</string>
+    <string name="formats_summaries">סיכומים</string>
+    <string name="formats_range_summaries">סיכומי טווח</string>
+    <string name="formats_range_summaries_sub">כותב גם סיכום מצטבר לכל טווח מבוקש</string>
+    <string name="formats_range_summaries_folder_only">סיכומי טווח נכתבים רק לתיקיית ייצוא</string>
+    <string name="formats_range_summary_only">סיכום טווח בלבד</string>
+    <string name="formats_range_summary_only_sub">מדלג על קובצי הייצוא היומיים וכותב רק את סיכום הטווח</string>
+    <string name="formats_packaging">אריזה</string>
+    <string name="formats_zip">כיווץ קובצי ייצוא ל-Zip</string>
+    <string name="formats_zip_sub">ארכיון אחד במקום קבצים נפרדים</string>
+    <string name="export_preview_zip_file">קובץ Zip</string>
+    <string name="formats_data_dictionary">כתיבת מילון נתונים</string>
+    <string name="formats_data_dictionary_sub">מוסיף את %1$s</string>
+    <string name="export_now_range_summary_only_sub">קובץ מצטבר אחד; מדלג על קבצים יומיים, הערות ורשומות</string>
+    <string name="export_now_range_summary">סיכום טווח אחד עבור %1$s</string>
+    <string name="export_now_cta_summary">כתיבת סיכום</string>
 </resources>

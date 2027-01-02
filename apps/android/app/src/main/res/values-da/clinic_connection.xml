@@ -152,4 +152,11 @@
         <item quantity="one">Du sender allerede %1$d type. %2$s kan se, hvilke typer du sender, og hvilke du har slået fra. Du kan til enhver tid ændre det.</item>
         <item quantity="other">Du sender allerede %1$d typer. %2$s kan se, hvilke typer du sender, og hvilke du har slået fra. Du kan til enhver tid ændre det.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Laboratoriesvar</string>
+    <string name="clinic_connection_labs_not_sent">Laboratoriesvar ikke sendt</string>
+    <string name="clinic_connection_labs_none">Ingen laboratoriesvar at sende</string>
+    <string name="clinic_connection_labs_guidance">Laboratoriesvar sendes igen med den næste opdatering. Kontrollér, at Health Connect indeholder dine laboratoriesvar, og at Health.md må læse dem.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s har dine seneste daglige data, men ikke dine laboratoriesvar. De sendes igen med den næste opdatering, eller du kan prøve igen nu.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Dine daglige data er modtaget. Dine laboratoriesvar er ikke.</string>
+    <string name="clinic_connection_notify_labs_none_title">Intet at sende</string>
 </resources>

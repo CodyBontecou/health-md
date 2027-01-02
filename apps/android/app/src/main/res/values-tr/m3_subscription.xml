@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Sınırsız dışa aktarma · zamanlanmış günlük notlar ve otomasyonlar · klinisyen raporları · healthmd CLI dışa aktarmaları</string>
     <string name="m3_subscription_paused_schedule_note">Zamanlamalar açık kalır, bu yüzden her zamanlanmış çalıştırma erişim gerektirdiği için kaydedilir. Bu bildirimleri görmek istemiyorsanız Otomasyonlar\'dan kapatın.</string>
     <string name="m3_subscription_play_subscriptions">Google Play abonelikleri</string>
+    <string name="m3_subscription_switch_to_lifetime">Ömür boyu plana geç</string>
 </resources>

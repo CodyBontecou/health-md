@@ -152,4 +152,11 @@
         <item quantity="one">Már %1$d típust küldesz. %2$s látja, mely típusokat küldöd, és melyeket kapcsoltad ki. Ezen bármikor módosíthatsz.</item>
         <item quantity="other">Már %1$d típust küldesz. %2$s látja, mely típusokat küldöd, és melyeket kapcsoltad ki. Ezen bármikor módosíthatsz.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Laboreredmények</string>
+    <string name="clinic_connection_labs_not_sent">A laboreredmények nem lettek elküldve</string>
+    <string name="clinic_connection_labs_none">Nincs elküldhető laboreredmény</string>
+    <string name="clinic_connection_labs_guidance">A laboreredményeket a következő frissítéskor újra elküldjük. Ellenőrizd, hogy a Health Connect tartalmazza-e a laboreredményeidet, és engedélyezi-e a Health.md számára az olvasásukat.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s megkapta a legfrissebb napi adataidat, a laboreredményeidet viszont nem. Ezeket a következő frissítéskor újra elküldjük, vagy próbáld újra most.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">A napi adataid megérkeztek. A laboreredményeid nem.</string>
+    <string name="clinic_connection_notify_labs_none_title">Nincs mit küldeni</string>
 </resources>

@@ -421,4 +421,199 @@
     <string name="obsidian_preview_needs_samples">Ten wykres wymaga wierszy z próbkami, których ta notatka nie zawiera.</string>
     <string name="widget_archive_preview_archived_value">11</string>
     <string name="widget_archive_preview_month_value">24</string>
+    <string name="automation_runs_overlap">Gdy uruchomienia się nakładają</string>
+    <string name="automation_runs_overlap_queue">Kolejkuj</string>
+    <string name="automation_runs_overlap_skip">Pomiń</string>
+    <string name="schedule_include_today">Uwzględnij dziś</string>
+    <string name="schedule_include_today_sub">Kończ każdy zakres na dzisiaj zamiast na wczoraj</string>
+    <string name="schedule_changed_days">Zmienione dni</string>
+    <string name="schedule_only_changed_days">Aktualizuj tylko zmienione dni</string>
+    <string name="schedule_only_changed_days_sub">Pomija dni, których dane w Health Connect nie zmieniły się od ostatniego uruchomienia</string>
+    <string name="schedule_last_run">Ostatnie uruchomienie</string>
+    <string name="schedule_reexport_everything">Wyeksportuj wszystko ponownie</string>
+    <string name="schedule_reexport_everything_sub">Następne uruchomienie zapisze ponownie każdy dzień z okna wstecz</string>
+    <string name="schedule_next_run_first">Następne uruchomienie eksportuje każdy dzień z okna, a potem tylko zmienione dni</string>
+    <string name="schedule_status_next_full">%1$s · Następne uruchomienie ponownie eksportuje każdy dzień</string>
+    <string name="schedule_status_incremental">Zmienione: %1$d · %2$s · Bez zmian: %3$d</string>
+    <string name="schedule_status_updated_days">Zaktualizowano %1$s (%2$s)</string>
+    <string name="schedule_status_full">Wyeksportowano wszystko: %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">pierwsze uruchomienie</string>
+    <string name="schedule_full_reason_settings">zmieniono ustawienia eksportu</string>
+    <string name="schedule_full_reason_changes_failed">Zmiany w Health Connect były niedostępne</string>
+    <string name="schedule_full_reason_token">nowe lub wygasłe śledzenie zmian</string>
+    <string name="formats_daily_notes_only">Tylko notatki dzienne</string>
+    <string name="formats_daily_notes_only_sub">Pomiń pliki zbiorcze, podsumowania, wpisy i pliki pomocnicze — ustawienia zostaną zachowane</string>
+    <string name="formats_summaries">Podsumowania</string>
+    <string name="formats_range_summaries">Podsumowania zakresów</string>
+    <string name="formats_range_summaries_sub">Zapisz też zbiorcze podsumowanie dla każdego żądanego zakresu</string>
+    <string name="formats_range_summaries_folder_only">Podsumowania zakresów są zapisywane tylko w folderze eksportu</string>
+    <string name="formats_range_summary_only">Tylko podsumowanie zakresu</string>
+    <string name="formats_range_summary_only_sub">Pomija dzienne pliki eksportu i zapisuje tylko podsumowanie zakresu</string>
+    <string name="formats_packaging">Pakowanie</string>
+    <string name="formats_zip">Spakuj pliki eksportu do ZIP</string>
+    <string name="formats_zip_sub">Jedno archiwum zamiast osobnych plików</string>
+    <string name="export_preview_zip_file">Plik ZIP</string>
+    <string name="formats_data_dictionary">Zapisz słownik danych</string>
+    <string name="formats_data_dictionary_sub">Dodaje %1$s</string>
+    <string name="export_failure_daily_note_skipped_label">Nie znaleziono notatki dziennej lub nie ma czego dodać</string>
+    <string name="export_guidance_daily_note">Włącz tworzenie brakujących notatek we Wstrzykiwaniu do notatki dziennej albo utwórz notatkę samodzielnie, a następnie wyeksportuj ponownie. Dni bez danych do dodania są pomijane.</string>
+    <string name="export_now_range_summary_only_sub">Jeden plik zbiorczy; pomija pliki dzienne, notatki i wpisy</string>
+    <string name="export_now_range_summary">1 podsumowanie zakresu dla %1$s</string>
+    <string name="export_now_cta_summary">Zapisz podsumowanie</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Wyeksportować %1$d dzień?</item>
+        <item quantity="few">Wyeksportować %1$d dni?</item>
+        <item quantity="many">Wyeksportować %1$d dni?</item>
+        <item quantity="other">Wyeksportować %1$d dnia?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">Eksportuj %1$d dzień</item>
+        <item quantity="few">Eksportuj %1$d dni</item>
+        <item quantity="many">Eksportuj %1$d dni</item>
+        <item quantity="other">Eksportuj %1$d dnia</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">To zapisze około %1$d pliku i może potrwać kilka minut. Pozostaw Health.md otwarte do zakończenia. Ukończone dni zostaną zachowane, jeśli przerwiesz.</item>
+        <item quantity="few">To zapisze około %1$d plików i może potrwać kilka minut. Pozostaw Health.md otwarte do zakończenia. Ukończone dni zostaną zachowane, jeśli przerwiesz.</item>
+        <item quantity="many">To zapisze około %1$d plików i może potrwać kilka minut. Pozostaw Health.md otwarte do zakończenia. Ukończone dni zostaną zachowane, jeśli przerwiesz.</item>
+        <item quantity="other">To zapisze około %1$d pliku i może potrwać kilka minut. Pozostaw Health.md otwarte do zakończenia. Ukończone dni zostaną zachowane, jeśli przerwiesz.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">ostatni %1$d dzień</item>
+        <item quantity="few">ostatnie %1$d dni</item>
+        <item quantity="many">ostatnie %1$d dni</item>
+        <item quantity="other">ostatniego %1$d dnia</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d metryka</item>
+        <item quantity="few">%1$d metryki</item>
+        <item quantity="many">%1$d metryk</item>
+        <item quantity="other">%1$d metryki</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">Zapisano %1$d dzień</item>
+        <item quantity="few">Zapisano %1$d dni</item>
+        <item quantity="many">Zapisano %1$d dni</item>
+        <item quantity="other">Zapisano %1$d dnia</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d luka</item>
+        <item quantity="few">%1$d luki</item>
+        <item quantity="many">%1$d luk</item>
+        <item quantity="other">%1$d luki</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d pozycja wymaga uwagi.</item>
+        <item quantity="few">%d pozycje wymagają uwagi.</item>
+        <item quantity="many">%d pozycji wymaga uwagi.</item>
+        <item quantity="other">%d pozycji wymaga uwagi.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">Co %1$d dzień o %2$s</item>
+        <item quantity="few">Co %1$d dni o %2$s</item>
+        <item quantity="many">Co %1$d dni o %2$s</item>
+        <item quantity="other">Co %1$d dnia o %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">Co %1$d tydzień o %2$s</item>
+        <item quantity="few">Co %1$d tygodnie o %2$s</item>
+        <item quantity="many">Co %1$d tygodni o %2$s</item>
+        <item quantity="other">Co %1$d tygodnia o %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">Co %1$d miesiąc o %2$s</item>
+        <item quantity="few">Co %1$d miesiące o %2$s</item>
+        <item quantity="many">Co %1$d miesięcy o %2$s</item>
+        <item quantity="other">Co %1$d miesiąca o %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d tydzień</item>
+        <item quantity="few">%1$d tygodnie</item>
+        <item quantity="many">%1$d tygodni</item>
+        <item quantity="other">%1$d tygodnia</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d miesiąc</item>
+        <item quantity="few">%1$d miesiące</item>
+        <item quantity="many">%1$d miesięcy</item>
+        <item quantity="other">%1$d miesiąca</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="one">Co %1$d minutę</item>
+        <item quantity="few">Co %1$d minuty</item>
+        <item quantity="many">Co %1$d minut</item>
+        <item quantity="other">Co %1$d minuty</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="one">Co %1$d godzinę</item>
+        <item quantity="few">Co %1$d godziny</item>
+        <item quantity="many">Co %1$d godzin</item>
+        <item quantity="other">Co %1$d godziny</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="few">%1$d foldery</item>
+        <item quantity="many">%1$d folderów</item>
+        <item quantity="other">%1$d folderu</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Około %1$d pliku</item>
+        <item quantity="few">Około %1$d plików</item>
+        <item quantity="many">Około %1$d plików</item>
+        <item quantity="other">Około %1$d pliku</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d plik</item>
+        <item quantity="few">%1$d pliki</item>
+        <item quantity="many">%1$d plików</item>
+        <item quantity="other">%1$d pliku</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">Eksportuj %1$d dzień</item>
+        <item quantity="few">Eksportuj %1$d dni</item>
+        <item quantity="many">Eksportuj %1$d dni</item>
+        <item quantity="other">Eksportuj %1$d dnia</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">Zapisano %1$d z %2$d dnia</item>
+        <item quantity="few">Zapisano %1$d z %2$d dni</item>
+        <item quantity="many">Zapisano %1$d z %2$d dni</item>
+        <item quantity="other">Zapisano %1$d z %2$d dnia</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d właściwość</item>
+        <item quantity="few">%1$d właściwości</item>
+        <item quantity="many">%1$d właściwości</item>
+        <item quantity="other">%1$d właściwości</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d z %2$d właściwości</item>
+        <item quantity="few">%1$d z %2$d właściwości</item>
+        <item quantity="many">%1$d z %2$d właściwości</item>
+        <item quantity="other">%1$d z %2$d właściwości</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s jest zapisane jako %2$d z %3$d właściwości. Wybierz tylko właściwość lub tylko tekst.</item>
+        <item quantity="few">%1$s jest zapisane jako %2$d z %3$d właściwości. Wybierz tylko właściwość lub tylko tekst.</item>
+        <item quantity="many">%1$s jest zapisane jako %2$d z %3$d właściwości. Wybierz tylko właściwość lub tylko tekst.</item>
+        <item quantity="other">%1$s jest zapisane jako %2$d z %3$d właściwości. Wybierz tylko właściwość lub tylko tekst.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">i %1$d więcej</item>
+        <item quantity="few">i %1$d więcej</item>
+        <item quantity="many">i %1$d więcej</item>
+        <item quantity="other">i %1$d więcej</item>
+    </plurals>
 </resources>

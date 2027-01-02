@@ -421,4 +421,127 @@
     <string name="obsidian_preview_needs_samples">แผนภูมินี้ต้องใช้แถวข้อมูลตัวอย่างที่โน้ตนี้ไม่มี</string>
     <string name="widget_archive_preview_archived_value">11</string>
     <string name="widget_archive_preview_month_value">24</string>
+    <string name="automation_runs_overlap">หากการทำงานซ้อนกัน</string>
+    <string name="automation_runs_overlap_queue">เข้าคิว</string>
+    <string name="automation_runs_overlap_skip">ข้าม</string>
+    <string name="schedule_include_today">รวมวันนี้</string>
+    <string name="schedule_include_today_sub">สิ้นสุดแต่ละช่วงที่วันนี้แทนเมื่อวาน</string>
+    <string name="schedule_changed_days">วันที่เปลี่ยนแปลง</string>
+    <string name="schedule_only_changed_days">อัปเดตเฉพาะวันที่เปลี่ยนแปลง</string>
+    <string name="schedule_only_changed_days_sub">ข้ามวันที่ข้อมูล Health Connect ไม่เปลี่ยนแปลงตั้งแต่การทำงานครั้งล่าสุด</string>
+    <string name="schedule_last_run">ทำงานล่าสุด</string>
+    <string name="schedule_reexport_everything">ส่งออกทั้งหมดใหม่</string>
+    <string name="schedule_reexport_everything_sub">การทำงานครั้งถัดไปจะเขียนทุกวันในช่วงย้อนหลังใหม่</string>
+    <string name="schedule_next_run_first">การทำงานครั้งถัดไปจะส่งออกทุกวันในช่วง จากนั้นเฉพาะวันที่เปลี่ยนแปลง</string>
+    <string name="schedule_status_next_full">%1$s · การทำงานครั้งถัดไปจะส่งออกทุกวันใหม่</string>
+    <string name="schedule_status_incremental">เปลี่ยนแปลง %1$d · %2$s · ไม่เปลี่ยนแปลง %3$d</string>
+    <string name="schedule_status_updated_days">อัปเดต %1$s (%2$s)</string>
+    <string name="schedule_status_full">ส่งออกทั้งหมด %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">การทำงานครั้งแรก</string>
+    <string name="schedule_full_reason_settings">การตั้งค่าการส่งออกเปลี่ยนแปลง</string>
+    <string name="schedule_full_reason_changes_failed">ไม่สามารถใช้การเปลี่ยนแปลงของ Health Connect ได้</string>
+    <string name="schedule_full_reason_token">การติดตามการเปลี่ยนแปลงใหม่หรือหมดอายุ</string>
+    <string name="formats_daily_notes_only">เฉพาะโน้ตรายวัน</string>
+    <string name="formats_daily_notes_only_sub">ข้ามไฟล์รวม ไฟล์สรุป รายการ และไฟล์ประกอบ — เก็บการตั้งค่าไว้</string>
+    <string name="formats_summaries">สรุป</string>
+    <string name="formats_range_summaries">สรุปช่วงเวลา</string>
+    <string name="formats_range_summaries_sub">เขียนไฟล์สรุปรวมของแต่ละช่วงเวลาที่ขอด้วย</string>
+    <string name="formats_range_summaries_folder_only">สรุปช่วงเวลาจะเขียนลงโฟลเดอร์ส่งออกเท่านั้น</string>
+    <string name="formats_range_summary_only">เฉพาะสรุปช่วงเวลา</string>
+    <string name="formats_range_summary_only_sub">ข้ามไฟล์ส่งออกรายวันและเขียนเฉพาะสรุปช่วงเวลา</string>
+    <string name="formats_packaging">การบีบอัดแพ็กเกจ</string>
+    <string name="formats_zip">ส่งออกไฟล์เป็น Zip</string>
+    <string name="formats_zip_sub">เก็บรวมเป็นไฟล์เดียวแทนไฟล์แยก</string>
+    <string name="export_preview_zip_file">ไฟล์ Zip</string>
+    <string name="formats_data_dictionary">เขียนพจนานุกรมข้อมูล</string>
+    <string name="formats_data_dictionary_sub">เพิ่ม %1$s</string>
+    <string name="export_failure_daily_note_skipped_label">ไม่พบโน้ตรายวัน หรือไม่มีสิ่งที่ต้องเพิ่ม</string>
+    <string name="export_guidance_daily_note">เปิดการสร้างโน้ตที่ขาดหายใน Daily Note Injection หรือสร้างโน้ตด้วยตัวเอง แล้วส่งออกอีกครั้ง วันที่ไม่มีสิ่งที่ต้องเพิ่มจะถูกข้าม</string>
+    <string name="export_now_range_summary_only_sub">ไฟล์สรุปรวมหนึ่งไฟล์ ข้ามไฟล์รายวัน โน้ต และรายการ</string>
+    <string name="export_now_range_summary">สรุปช่วงเวลา 1 รายการสำหรับ %1$s</string>
+    <string name="export_now_cta_summary">เขียนสรุป</string>
+    <plurals name="large_export_title">
+        <item quantity="other">ส่งออก %1$d วันไหม</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="other">ส่งออก %1$d วัน</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="other">การดำเนินการนี้จะเขียนประมาณ %1$d ไฟล์ และอาจใช้เวลาหลายนาที เปิด Health.md ค้างไว้จนกว่าจะเสร็จ วันที่เสร็จแล้วจะถูกเก็บไว้หากคุณหยุด</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="other">%1$d วันที่ผ่านมา</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="other">%1$d เมตริก</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="other">เขียนแล้ว %1$d วัน</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="other">%1$d ช่องว่าง</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="other">%d รายการต้องตรวจสอบ</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="other">%1$s ส่งกลับ %2$s %3$s ครั้ง</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="other">%1$s ล้มเหลว %3$s ครั้ง: %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="other">ทุก %1$d วัน เวลา %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="other">ทุก %1$d สัปดาห์ เวลา %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="other">ทุก %1$d เดือน เวลา %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="other">%1$d สัปดาห์</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="other">%1$d เดือน</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="other">ทุก %1$d นาที</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="other">ทุก %1$d ชั่วโมง</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="other">%1$d โฟลเดอร์</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="other">ประมาณ %1$d ไฟล์</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="other">%1$d ไฟล์</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="other">ส่งออก %1$d วัน</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="other">เขียนแล้ว %1$d จาก %2$d วัน</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">%1$d พร็อพเพอร์ตี</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">%1$d จาก %2$d พร็อพเพอร์ตี</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s ถูกบันทึกเป็น %2$d จาก %3$d พร็อพเพอร์ตี เลือกพร็อพเพอร์ตีหรือข้อความเท่านั้น</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">และอีก %1$d</item>
+    </plurals>
 </resources>

@@ -145,4 +145,11 @@
     <plurals name="clinic_connection_request_footer">
         <item quantity="other">你目前已发送 %1$d 种类型。%2$s 可以看到你发送了哪些类型、关闭了哪些类型。你可以随时更改。</item>
     </plurals>
+    <string name="clinic_connection_lab_results">化验结果</string>
+    <string name="clinic_connection_labs_not_sent">化验结果未发送</string>
+    <string name="clinic_connection_labs_none">没有可发送的化验结果</string>
+    <string name="clinic_connection_labs_guidance">化验结果将在下次更新时重新发送。请检查 Health Connect 中是否有你的化验结果，以及是否已允许 Health.md 读取。</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s 已收到你最新的每日数据，但没有收到化验结果。它们将在下次更新时重新发送，你也可以现在重试。</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">你的每日数据已送达，但化验结果未送达。</string>
+    <string name="clinic_connection_notify_labs_none_title">没有可发送的内容</string>
 </resources>

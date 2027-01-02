@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Xuất không giới hạn · ghi chú hằng ngày theo lịch và tự động hóa · báo cáo cho bác sĩ · xuất bằng healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Lịch vẫn bật, nên mỗi lần chạy theo lịch sẽ được ghi nhận là cần quyền truy cập. Hãy tắt chúng trong Tự động hóa nếu bạn không muốn thấy các thông báo đó.</string>
     <string name="m3_subscription_play_subscriptions">Gói đăng ký Google Play</string>
+    <string name="m3_subscription_switch_to_lifetime">Chuyển sang Trọn đời</string>
 </resources>

@@ -421,4 +421,139 @@
     <string name="obsidian_preview_needs_samples">Det här diagrammet kräver provrader som den här anteckningen inte innehåller.</string>
     <string name="widget_archive_preview_archived_value">11</string>
     <string name="widget_archive_preview_month_value">24</string>
+    <string name="automation_runs_overlap">Om körningar överlappar</string>
+    <string name="automation_runs_overlap_queue">Köa</string>
+    <string name="automation_runs_overlap_skip">Hoppa över</string>
+    <string name="schedule_include_today">Inkludera i dag</string>
+    <string name="schedule_include_today_sub">Avsluta varje intervall på i dag i stället för i går</string>
+    <string name="schedule_changed_days">Ändrade dagar</string>
+    <string name="schedule_only_changed_days">Uppdatera bara dagar som ändrats</string>
+    <string name="schedule_only_changed_days_sub">Hoppar över dagar vars Health Connect-data är oförändrade sedan senaste körningen</string>
+    <string name="schedule_last_run">Senaste körning</string>
+    <string name="schedule_reexport_everything">Exportera om allt</string>
+    <string name="schedule_reexport_everything_sub">Nästa körning skriver om varje dag i bakåtperioden</string>
+    <string name="schedule_next_run_first">Nästa körning exporterar varje dag i perioden, därefter bara dagar som ändrats</string>
+    <string name="schedule_status_next_full">%1$s · Nästa körning exporterar om varje dag</string>
+    <string name="schedule_status_incremental">%1$d ändrade · %2$s · %3$d oförändrade</string>
+    <string name="schedule_status_updated_days">Uppdaterade %1$s (%2$s)</string>
+    <string name="schedule_status_full">Exporterade alla %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">första körningen</string>
+    <string name="schedule_full_reason_settings">exportinställningarna ändrades</string>
+    <string name="schedule_full_reason_changes_failed">Ändringar från Health Connect var inte tillgängliga</string>
+    <string name="schedule_full_reason_token">ny eller utgången ändringsspårning</string>
+    <string name="formats_daily_notes_only">Endast dagliga anteckningar</string>
+    <string name="formats_daily_notes_only_sub">Hoppa över sammanställningsfiler, översikter, poster och sidofiler – inställningarna behålls</string>
+    <string name="formats_summaries">Sammanfattningar</string>
+    <string name="formats_range_summaries">Periodsammanfattningar</string>
+    <string name="formats_range_summaries_sub">Skriv även en översikt för varje begärd period</string>
+    <string name="formats_range_summaries_folder_only">Periodsammanfattningar skrivs bara till en exportmapp</string>
+    <string name="formats_range_summary_only">Endast periodsammanfattning</string>
+    <string name="formats_range_summary_only_sub">Hoppar över dagliga exportfiler och skriver bara periodsammanfattningen</string>
+    <string name="formats_packaging">Paketering</string>
+    <string name="formats_zip">Zippa exportfiler</string>
+    <string name="formats_zip_sub">Ett arkiv i stället för lösa filer</string>
+    <string name="export_preview_zip_file">Zip-fil</string>
+    <string name="formats_data_dictionary">Skriv datalexikon</string>
+    <string name="formats_data_dictionary_sub">Lägger till %1$s</string>
+    <string name="export_failure_daily_note_skipped_label">Dagens anteckning hittades inte, eller så finns inget att lägga till</string>
+    <string name="export_guidance_daily_note">Aktivera att saknade anteckningar skapas i Daily Note Injection, eller skapa anteckningen själv och exportera sedan igen. Dagar utan något att lägga till hoppas över.</string>
+    <string name="export_now_range_summary_only_sub">En översiktsfil; hoppar över dagliga filer, anteckningar och poster</string>
+    <string name="export_now_range_summary">1 periodsammanfattning för %1$s</string>
+    <string name="export_now_cta_summary">Skriv sammanfattning</string>
+    <plurals name="large_export_title">
+        <item quantity="one">Exportera %1$d dag?</item>
+        <item quantity="other">Exportera %1$d dagar?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="one">Exportera %1$d dag</item>
+        <item quantity="other">Exportera %1$d dagar</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="one">Detta skriver cirka %1$d fil och kan ta flera minuter. Låt Health.md vara öppet tills det är klart. Slutförda dagar behålls om du avbryter.</item>
+        <item quantity="other">Detta skriver cirka %1$d filer och kan ta flera minuter. Låt Health.md vara öppet tills det är klart. Slutförda dagar behålls om du avbryter.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="one">senaste %1$d dagen</item>
+        <item quantity="other">senaste %1$d dagarna</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="one">%1$d mätvärde</item>
+        <item quantity="other">%1$d mätvärden</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="one">%1$d dag skriven</item>
+        <item quantity="other">%1$d dagar skrivna</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="one">%1$d lucka</item>
+        <item quantity="other">%1$d luckor</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="one">%d post behöver ses över.</item>
+        <item quantity="other">%d poster behöver ses över.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="one">Var %1$d:e dag kl. %2$s</item>
+        <item quantity="other">Var %1$d:e dag kl. %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="one">Var %1$d:e vecka kl. %2$s</item>
+        <item quantity="other">Var %1$d:e vecka kl. %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="one">Var %1$d:e månad kl. %2$s</item>
+        <item quantity="other">Var %1$d:e månad kl. %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="one">%1$d vecka</item>
+        <item quantity="other">%1$d veckor</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="one">%1$d månad</item>
+        <item quantity="other">%1$d månader</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="one">%1$d mapp</item>
+        <item quantity="other">%1$d mappar</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="one">Cirka %1$d fil</item>
+        <item quantity="other">Cirka %1$d filer</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="one">%1$d fil</item>
+        <item quantity="other">%1$d filer</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="one">Exportera %1$d dag</item>
+        <item quantity="other">Exportera %1$d dagar</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="one">%1$d av %2$d dag skriven</item>
+        <item quantity="other">%1$d av %2$d dagar skrivna</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="one">%1$d egenskap</item>
+        <item quantity="other">%1$d egenskaper</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="one">%1$d av %2$d egenskap</item>
+        <item quantity="other">%1$d av %2$d egenskaper</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="one">%1$s sparas som %2$d av %3$d egenskap. Välj egenskap eller endast text.</item>
+        <item quantity="other">%1$s sparas som %2$d av %3$d egenskaper. Välj egenskap eller endast text.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="one">och %1$d till</item>
+        <item quantity="other">och %1$d till</item>
+    </plurals>
 </resources>

@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">لامحدود ایکسپورٹس · شیڈول کردہ روزانہ نوٹس اور آٹومیشنز · معالج کی رپورٹس · healthmd CLI ایکسپورٹس</string>
     <string name="m3_subscription_paused_schedule_note">شیڈولز آن رہتے ہیں، اس لیے ہر شیڈول کردہ رن رسائی درکار ہونے کے طور پر لاگ ہوتی ہے۔ اگر آپ یہ اطلاعات نہیں دیکھنا چاہتے تو آٹومیشنز میں انہیں بند کر دیں۔</string>
     <string name="m3_subscription_play_subscriptions">Google Play سبسکرپشنز</string>
+    <string name="m3_subscription_switch_to_lifetime">لائف ٹائم پر جائیں</string>
 </resources>

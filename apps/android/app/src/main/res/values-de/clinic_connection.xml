@@ -152,4 +152,11 @@
         <item quantity="one">Du sendest bereits %1$d Typ. %2$s sieht, welche Typen du sendest und welche du deaktiviert hast. Du kannst das jederzeit ändern.</item>
         <item quantity="other">Du sendest bereits %1$d Typen. %2$s sieht, welche Typen du sendest und welche du deaktiviert hast. Du kannst das jederzeit ändern.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Laborergebnisse</string>
+    <string name="clinic_connection_labs_not_sent">Laborergebnisse nicht gesendet</string>
+    <string name="clinic_connection_labs_none">Keine Laborergebnisse zum Senden</string>
+    <string name="clinic_connection_labs_guidance">Laborergebnisse werden mit der nächsten Aktualisierung erneut gesendet. Prüfe, ob Health Connect deine Laborergebnisse enthält und Health.md sie lesen darf.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s hat deine neuesten Tagesdaten, aber nicht deine Laborergebnisse. Sie werden mit der nächsten Aktualisierung erneut gesendet, oder du versuchst es jetzt noch einmal.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">Deine Tagesdaten sind angekommen. Deine Laborergebnisse nicht.</string>
+    <string name="clinic_connection_notify_labs_none_title">Nichts zu senden</string>
 </resources>

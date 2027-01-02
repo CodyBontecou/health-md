@@ -159,4 +159,11 @@
         <item quantity="many">Invii già %1$d tipi. %2$s vede quali tipi invii e quali hai disattivato. Puoi cambiare questa scelta in qualsiasi momento.</item>
         <item quantity="other">Invii già %1$d tipi. %2$s vede quali tipi invii e quali hai disattivato. Puoi cambiare questa scelta in qualsiasi momento.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">Risultati di laboratorio</string>
+    <string name="clinic_connection_labs_not_sent">Risultati di laboratorio non inviati</string>
+    <string name="clinic_connection_labs_none">Nessun risultato di laboratorio da inviare</string>
+    <string name="clinic_connection_labs_guidance">I risultati di laboratorio vengono inviati di nuovo con il prossimo aggiornamento. Verifica che Health Connect contenga i tuoi risultati di laboratorio e che consenta a Health.md di leggerli.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s ha i tuoi ultimi dati giornalieri, ma non i risultati di laboratorio. Verranno inviati di nuovo con il prossimo aggiornamento, oppure puoi riprovare adesso.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">I tuoi dati giornalieri sono arrivati. I risultati di laboratorio no.</string>
+    <string name="clinic_connection_notify_labs_none_title">Niente da inviare</string>
 </resources>

@@ -542,4 +542,34 @@
         <item quantity="one">ja %1$d muu</item>
         <item quantity="other">ja %1$d muuta</item>
     </plurals>
+    <string name="schedule_changed_days">Muuttuneet päivät</string>
+    <string name="schedule_only_changed_days">Päivitä vain muuttuneet päivät</string>
+    <string name="schedule_only_changed_days_sub">Ohittaa päivät, joiden Health Connect -tiedot eivät ole muuttuneet edellisen ajon jälkeen</string>
+    <string name="schedule_last_run">Viimeisin ajo</string>
+    <string name="schedule_reexport_everything">Vie kaikki uudelleen</string>
+    <string name="schedule_reexport_everything_sub">Seuraava ajo kirjoittaa uudelleen jokaisen päivän taaksepäin katsottavalta ajanjaksolta</string>
+    <string name="schedule_next_run_first">Seuraava ajo vie jokaisen päivän ajanjaksolta, sen jälkeen vain muuttuneet päivät</string>
+    <string name="schedule_status_next_full">%1$s · Seuraava ajo vie kaikki päivät uudelleen</string>
+    <string name="schedule_status_incremental">%1$d muuttunut · %2$s · %3$d muuttumaton</string>
+    <string name="schedule_status_updated_days">Päivitetty %1$s (%2$s)</string>
+    <string name="schedule_status_full">Viety kaikki %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">ensimmäinen ajo</string>
+    <string name="schedule_full_reason_settings">vienti-asetukset muuttuivat</string>
+    <string name="schedule_full_reason_changes_failed">Health Connectin muutokset eivät olleet saatavilla</string>
+    <string name="schedule_full_reason_token">uusi tai vanhentunut muutosten seuranta</string>
+    <string name="formats_summaries">Yhteenvedot</string>
+    <string name="formats_range_summaries">Jaksojen yhteenvedot</string>
+    <string name="formats_range_summaries_sub">Kirjoita myös koonti jokaisesta pyydetystä jaksosta</string>
+    <string name="formats_range_summaries_folder_only">Jaksojen yhteenvedot kirjoitetaan vain vientikansioon</string>
+    <string name="formats_range_summary_only">Vain jakson yhteenveto</string>
+    <string name="formats_range_summary_only_sub">Ohittaa päivittäiset vientitiedostot ja kirjoittaa vain jakson yhteenvedon</string>
+    <string name="formats_packaging">Pakkaus</string>
+    <string name="formats_zip">Pakkaa vientitiedostot zip-tiedostoksi</string>
+    <string name="formats_zip_sub">Yksi arkisto irrallisten tiedostojen sijaan</string>
+    <string name="export_preview_zip_file">Zip-tiedosto</string>
+    <string name="formats_data_dictionary">Kirjoita tietosanakirja</string>
+    <string name="formats_data_dictionary_sub">Lisää tiedoston %1$s</string>
+    <string name="export_now_range_summary_only_sub">Yksi koontitiedosto; ohittaa päivittäiset tiedostot, muistiinpanot ja merkinnät</string>
+    <string name="export_now_range_summary">1 jakson yhteenveto: %1$s</string>
+    <string name="export_now_cta_summary">Kirjoita yhteenveto</string>
 </resources>

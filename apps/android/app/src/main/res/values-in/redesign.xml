@@ -514,4 +514,34 @@
     <plurals name="composer_preview_more_changes">
         <item quantity="other">dan %1$d lainnya</item>
     </plurals>
+    <string name="schedule_changed_days">Hari yang berubah</string>
+    <string name="schedule_only_changed_days">Hanya perbarui hari yang berubah</string>
+    <string name="schedule_only_changed_days_sub">Lewati hari yang data Health Connect-nya tidak berubah sejak proses terakhir</string>
+    <string name="schedule_last_run">Proses terakhir</string>
+    <string name="schedule_reexport_everything">Ekspor ulang semuanya</string>
+    <string name="schedule_reexport_everything_sub">Proses berikutnya menulis ulang setiap hari dalam rentang tinjauan ke belakang</string>
+    <string name="schedule_next_run_first">Proses berikutnya mengekspor setiap hari dalam rentang, lalu hanya hari yang berubah</string>
+    <string name="schedule_status_next_full">%1$s · Proses berikutnya mengekspor ulang setiap hari</string>
+    <string name="schedule_status_incremental">%1$d berubah · %2$s · %3$d tidak berubah</string>
+    <string name="schedule_status_updated_days">%1$s diperbarui (%2$s)</string>
+    <string name="schedule_status_full">Semua %1$s diekspor (%2$s)</string>
+    <string name="schedule_full_reason_first_run">proses pertama</string>
+    <string name="schedule_full_reason_settings">pengaturan ekspor berubah</string>
+    <string name="schedule_full_reason_changes_failed">perubahan Health Connect tidak tersedia</string>
+    <string name="schedule_full_reason_token">pelacakan perubahan baru atau kedaluwarsa</string>
+    <string name="formats_summaries">Ringkasan</string>
+    <string name="formats_range_summaries">Ringkasan rentang</string>
+    <string name="formats_range_summaries_sub">Tulis juga rekapitulasi untuk setiap rentang yang diminta</string>
+    <string name="formats_range_summaries_folder_only">Ringkasan rentang hanya ditulis ke folder ekspor</string>
+    <string name="formats_range_summary_only">Hanya ringkasan rentang</string>
+    <string name="formats_range_summary_only_sub">Lewati file ekspor harian dan hanya tulis ringkasan rentang</string>
+    <string name="formats_packaging">Pengemasan</string>
+    <string name="formats_zip">Zip file ekspor</string>
+    <string name="formats_zip_sub">Satu arsip, bukan file terpisah</string>
+    <string name="export_preview_zip_file">File zip</string>
+    <string name="formats_data_dictionary">Tulis kamus data</string>
+    <string name="formats_data_dictionary_sub">Menambahkan %1$s</string>
+    <string name="export_now_range_summary_only_sub">Satu file rekapitulasi; melewati file harian, catatan, dan entri</string>
+    <string name="export_now_range_summary">1 ringkasan rentang untuk %1$s</string>
+    <string name="export_now_cta_summary">Tulis ringkasan</string>
 </resources>

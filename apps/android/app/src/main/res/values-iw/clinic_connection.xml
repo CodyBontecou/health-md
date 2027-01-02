@@ -159,4 +159,11 @@
         <item quantity="two">אתם כבר שולחים %1$d סוגים. %2$s רואה אילו סוגים אתם שולחים ואילו כיביתם. אפשר לשנות זאת בכל עת.</item>
         <item quantity="other">אתם כבר שולחים %1$d סוגים. %2$s רואה אילו סוגים אתם שולחים ואילו כיביתם. אפשר לשנות זאת בכל עת.</item>
     </plurals>
+    <string name="clinic_connection_lab_results">תוצאות בדיקות מעבדה</string>
+    <string name="clinic_connection_labs_not_sent">תוצאות בדיקות המעבדה לא נשלחו</string>
+    <string name="clinic_connection_labs_none">אין תוצאות בדיקות מעבדה לשליחה</string>
+    <string name="clinic_connection_labs_guidance">תוצאות בדיקות המעבדה יישלחו שוב עם העדכון הבא. ודאו ש-Health Connect מכיל את תוצאות בדיקות המעבדה שלכם ומאפשר ל-Health.md לקרוא אותן.</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">ל-%1$s יש את הנתונים היומיים העדכניים שלכם, אבל לא את תוצאות בדיקות המעבדה. הן יישלחו שוב עם העדכון הבא, או שאפשר לנסות שוב עכשיו.</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">הנתונים היומיים שלכם התקבלו. תוצאות בדיקות המעבדה לא.</string>
+    <string name="clinic_connection_notify_labs_none_title">אין מה לשלוח</string>
 </resources>

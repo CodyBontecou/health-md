@@ -152,4 +152,11 @@
         <item quantity="one">আপনি ইতিমধ্যে %1$dটি ধরন পাঠান। আপনি কোন ধরনগুলো পাঠান ও কোনগুলো বন্ধ রেখেছেন তা %2$s দেখতে পায়। আপনি যেকোনো সময় এটি বদলাতে পারেন।</item>
         <item quantity="other">আপনি ইতিমধ্যে %1$dটি ধরন পাঠান। আপনি কোন ধরনগুলো পাঠান ও কোনগুলো বন্ধ রেখেছেন তা %2$s দেখতে পায়। আপনি যেকোনো সময় এটি বদলাতে পারেন।</item>
     </plurals>
+    <string name="clinic_connection_lab_results">ল্যাব রেজাল্ট</string>
+    <string name="clinic_connection_labs_not_sent">ল্যাব রেজাল্ট পাঠানো হয়নি</string>
+    <string name="clinic_connection_labs_none">পাঠানোর মতো কোনো ল্যাব রেজাল্ট নেই</string>
+    <string name="clinic_connection_labs_guidance">পরবর্তী আপডেটের সময় ল্যাব রেজাল্ট আবার পাঠানো হবে। Health Connect-এ আপনার ল্যাব রেজাল্ট আছে কি না এবং Health.md সেগুলো পড়তে পারছে কি না দেখে নিন।</string>
+    <string name="clinic_connection_sync_labs_not_sent_body">%1$s আপনার সর্বশেষ দৈনিক ডেটা পেয়েছে, কিন্তু ল্যাব রেজাল্ট পায়নি। পরবর্তী আপডেটের সময় সেগুলো আবার পাঠানো হবে, অথবা আপনি এখনই আবার চেষ্টা করতে পারেন।</string>
+    <string name="clinic_connection_notify_labs_not_sent_body">আপনার দৈনিক ডেটা পৌঁছেছে। ল্যাব রেজাল্ট পৌঁছায়নি।</string>
+    <string name="clinic_connection_notify_labs_none_title">পাঠানোর কিছু নেই</string>
 </resources>

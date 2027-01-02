@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">無限匯出 · 排程每日筆記與自動化 · 醫療人員報告 · healthmd CLI 匯出</string>
     <string name="m3_subscription_paused_schedule_note">排程仍會保持開啟，因此每次排程執行都會記錄為需要存取權限。若不想看到這些通知，請在「自動化」中將其關閉。</string>
     <string name="m3_subscription_play_subscriptions">Google Play 訂閱</string>
+    <string name="m3_subscription_switch_to_lifetime">改為終身方案</string>
 </resources>

@@ -542,4 +542,34 @@
         <item quantity="one">és még %1$d</item>
         <item quantity="other">és még %1$d</item>
     </plurals>
+    <string name="schedule_changed_days">Módosult napok</string>
+    <string name="schedule_only_changed_days">Csak a módosult napok frissítése</string>
+    <string name="schedule_only_changed_days_sub">Kihagyja azokat a napokat, amelyek Health Connect-adatai az utolsó futás óta nem változtak</string>
+    <string name="schedule_last_run">Utolsó futás</string>
+    <string name="schedule_reexport_everything">Minden újraexportálása</string>
+    <string name="schedule_reexport_everything_sub">A következő futás a visszatekintési időszak minden napját újraírja</string>
+    <string name="schedule_next_run_first">A következő futás az időszak minden napját exportálja, utána csak a módosult napokat</string>
+    <string name="schedule_status_next_full">%1$s · A következő futás minden napot újraexportál</string>
+    <string name="schedule_status_incremental">%1$d módosult · %2$s · %3$d változatlan</string>
+    <string name="schedule_status_updated_days">Frissítve: %1$s (%2$s)</string>
+    <string name="schedule_status_full">Mind exportálva: %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">első futás</string>
+    <string name="schedule_full_reason_settings">az exportbeállítások megváltoztak</string>
+    <string name="schedule_full_reason_changes_failed">a Health Connect módosításai nem voltak elérhetők</string>
+    <string name="schedule_full_reason_token">új vagy lejárt változáskövetés</string>
+    <string name="formats_summaries">Összegzések</string>
+    <string name="formats_range_summaries">Időszaki összegzések</string>
+    <string name="formats_range_summaries_sub">Minden kért időszakhoz összesítő is készül</string>
+    <string name="formats_range_summaries_folder_only">Az időszaki összegzések csak exportmappába íródnak</string>
+    <string name="formats_range_summary_only">Csak időszaki összegzés</string>
+    <string name="formats_range_summary_only_sub">Kihagyja a napi exportfájlokat, és csak az időszaki összegzést írja</string>
+    <string name="formats_packaging">Csomagolás</string>
+    <string name="formats_zip">Exportfájlok tömörítése zipbe</string>
+    <string name="formats_zip_sub">Egy archívum különálló fájlok helyett</string>
+    <string name="export_preview_zip_file">Zip-fájl</string>
+    <string name="formats_data_dictionary">Adatszótár írása</string>
+    <string name="formats_data_dictionary_sub">Hozzáadja: %1$s</string>
+    <string name="export_now_range_summary_only_sub">Egy összesítő fájl; kihagyja a napi fájlokat, jegyzeteket és bejegyzéseket</string>
+    <string name="export_now_range_summary">1 időszaki összegzés: %1$s</string>
+    <string name="export_now_cta_summary">Összegzés írása</string>
 </resources>

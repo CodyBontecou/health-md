@@ -58,4 +58,5 @@
     <string name="m3_subscription_paused_body">Ubegrenset eksport · planlagte daglige notater og automatiseringer · klinikerrapporter · eksport med healthmd CLI</string>
     <string name="m3_subscription_paused_schedule_note">Planer forblir på, så hver planlagte kjøring logges som at den trenger tilgang. Slå dem av i Automatiseringer hvis du ikke vil se disse varslene.</string>
     <string name="m3_subscription_play_subscriptions">Google Play-abonnementer</string>
+    <string name="m3_subscription_switch_to_lifetime">Bytt til livstid</string>
 </resources>

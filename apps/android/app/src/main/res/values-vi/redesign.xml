@@ -421,4 +421,127 @@
     <string name="obsidian_preview_needs_samples">Biểu đồ này cần các hàng mẫu mà ghi chú này không có.</string>
     <string name="widget_archive_preview_archived_value">11</string>
     <string name="widget_archive_preview_month_value">24</string>
+    <string name="automation_runs_overlap">Nếu các lần chạy trùng nhau</string>
+    <string name="automation_runs_overlap_queue">Xếp hàng</string>
+    <string name="automation_runs_overlap_skip">Bỏ qua</string>
+    <string name="schedule_include_today">Bao gồm hôm nay</string>
+    <string name="schedule_include_today_sub">Kết thúc mỗi khoảng vào hôm nay thay vì hôm qua</string>
+    <string name="schedule_changed_days">Ngày có thay đổi</string>
+    <string name="schedule_only_changed_days">Chỉ cập nhật các ngày có thay đổi</string>
+    <string name="schedule_only_changed_days_sub">Bỏ qua các ngày có dữ liệu Health Connect không đổi kể từ lần chạy trước</string>
+    <string name="schedule_last_run">Lần chạy gần nhất</string>
+    <string name="schedule_reexport_everything">Xuất lại tất cả</string>
+    <string name="schedule_reexport_everything_sub">Lần chạy tiếp theo sẽ ghi lại mọi ngày trong khoảng truy xuất</string>
+    <string name="schedule_next_run_first">Lần chạy tiếp theo sẽ xuất mọi ngày trong khoảng, sau đó chỉ xuất các ngày có thay đổi</string>
+    <string name="schedule_status_next_full">%1$s · Lần chạy tiếp theo sẽ xuất lại mọi ngày</string>
+    <string name="schedule_status_incremental">%1$d thay đổi · %2$s · %3$d không đổi</string>
+    <string name="schedule_status_updated_days">Đã cập nhật %1$s (%2$s)</string>
+    <string name="schedule_status_full">Đã xuất toàn bộ %1$s (%2$s)</string>
+    <string name="schedule_full_reason_first_run">lần chạy đầu tiên</string>
+    <string name="schedule_full_reason_settings">cài đặt xuất đã thay đổi</string>
+    <string name="schedule_full_reason_changes_failed">Không có thay đổi từ Health Connect</string>
+    <string name="schedule_full_reason_token">theo dõi thay đổi mới hoặc đã hết hạn</string>
+    <string name="formats_daily_notes_only">Chỉ ghi chú hằng ngày</string>
+    <string name="formats_daily_notes_only_sub">Bỏ qua tệp tổng hợp, roll-up, mục nhập và sidecar — cài đặt vẫn được giữ</string>
+    <string name="formats_summaries">Tóm tắt</string>
+    <string name="formats_range_summaries">Tóm tắt theo khoảng</string>
+    <string name="formats_range_summaries_sub">Ghi thêm một roll-up cho mỗi khoảng được yêu cầu</string>
+    <string name="formats_range_summaries_folder_only">Tóm tắt theo khoảng chỉ được ghi vào thư mục xuất</string>
+    <string name="formats_range_summary_only">Chỉ tóm tắt theo khoảng</string>
+    <string name="formats_range_summary_only_sub">Bỏ qua tệp xuất theo ngày và chỉ ghi tóm tắt theo khoảng</string>
+    <string name="formats_packaging">Đóng gói</string>
+    <string name="formats_zip">Nén tệp xuất thành zip</string>
+    <string name="formats_zip_sub">Một tệp lưu trữ thay vì nhiều tệp rời</string>
+    <string name="export_preview_zip_file">Tệp zip</string>
+    <string name="formats_data_dictionary">Ghi từ điển dữ liệu</string>
+    <string name="formats_data_dictionary_sub">Thêm %1$s</string>
+    <string name="export_failure_daily_note_skipped_label">Không tìm thấy ghi chú hằng ngày hoặc không có gì để thêm</string>
+    <string name="export_guidance_daily_note">Bật tạo ghi chú còn thiếu trong Chèn vào ghi chú hằng ngày, hoặc tự tạo ghi chú, rồi xuất lại. Những ngày không có gì để thêm sẽ bị bỏ qua.</string>
+    <string name="export_now_range_summary_only_sub">Một tệp roll-up; bỏ qua tệp theo ngày, ghi chú và mục nhập</string>
+    <string name="export_now_range_summary">1 tóm tắt theo khoảng cho %1$s</string>
+    <string name="export_now_cta_summary">Ghi tóm tắt</string>
+    <plurals name="large_export_title">
+        <item quantity="other">Xuất %1$d ngày?</item>
+    </plurals>
+    <plurals name="large_export_confirm">
+        <item quantity="other">Xuất %1$d ngày</item>
+    </plurals>
+    <plurals name="large_export_body">
+        <item quantity="other">Thao tác này ghi khoảng %1$d tệp và có thể mất vài phút. Hãy giữ Health.md mở cho đến khi hoàn tất. Những ngày đã xong sẽ được giữ lại nếu bạn dừng.</item>
+    </plurals>
+    <plurals name="composer_range_last_days">
+        <item quantity="other">%1$d ngày qua</item>
+    </plurals>
+    <plurals name="composer_metrics">
+        <item quantity="other">%1$d chỉ số</item>
+    </plurals>
+    <plurals name="moment_done_days">
+        <item quantity="other">Đã ghi %1$d ngày</item>
+    </plurals>
+    <plurals name="archive_gap_count">
+        <item quantity="other">%1$d khoảng trống</item>
+    </plurals>
+    <plurals name="archive_attention_count">
+        <item quantity="other">%d mục cần xem qua.</item>
+    </plurals>
+    <plurals name="attention_endpoint_status">
+        <item quantity="other">%1$s trả về %2$s %3$s lần.</item>
+    </plurals>
+    <plurals name="attention_endpoint_failed">
+        <item quantity="other">%1$s thất bại %3$s lần: %2$s.</item>
+    </plurals>
+    <plurals name="automation_schedule_every_days">
+        <item quantity="other">Mỗi %1$d ngày lúc %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_weeks">
+        <item quantity="other">Mỗi %1$d tuần lúc %2$s</item>
+    </plurals>
+    <plurals name="automation_schedule_every_months">
+        <item quantity="other">Mỗi %1$d tháng lúc %2$s</item>
+    </plurals>
+    <plurals name="schedule_count_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="schedule_count_weeks">
+        <item quantity="other">%1$d tuần</item>
+    </plurals>
+    <plurals name="schedule_count_months">
+        <item quantity="other">%1$d tháng</item>
+    </plurals>
+    <plurals name="automation_refresh_every_minutes">
+        <item quantity="other">Mỗi %1$d phút</item>
+    </plurals>
+    <plurals name="automation_refresh_every_hours">
+        <item quantity="other">Mỗi %1$d giờ</item>
+    </plurals>
+    <plurals name="settings_vault_folders">
+        <item quantity="other">%1$d thư mục</item>
+    </plurals>
+    <plurals name="export_now_about_files">
+        <item quantity="other">Khoảng %1$d tệp</item>
+    </plurals>
+    <plurals name="export_now_days">
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="export_now_files">
+        <item quantity="other">%1$d tệp</item>
+    </plurals>
+    <plurals name="export_now_cta_days">
+        <item quantity="other">Xuất %1$d ngày</item>
+    </plurals>
+    <plurals name="export_result_title">
+        <item quantity="other">Đã ghi %1$d/%2$d ngày</item>
+    </plurals>
+    <plurals name="composer_placement_property_count">
+        <item quantity="other">%1$d thuộc tính</item>
+    </plurals>
+    <plurals name="composer_placement_partial_pill">
+        <item quantity="other">%1$d/%2$d thuộc tính</item>
+    </plurals>
+    <plurals name="composer_placement_partial_description">
+        <item quantity="other">%1$s được lưu dưới dạng %2$d/%3$d thuộc tính. Hãy chọn thuộc tính hoặc chỉ văn bản.</item>
+    </plurals>
+    <plurals name="composer_preview_more_changes">
+        <item quantity="other">và %1$d mục nữa</item>
+    </plurals>
 </resources>
