@@ -9,28 +9,30 @@ requires:
 # (testTag onboarding.dailyError). Against Play in the QA package there is nothing to restore, so
 # the expected feedback is the existing "no previous purchase"/restore-failed billing message.
 #
-# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e) with its data
-# cleared, started LOCKED in onboarding just before the run:
-#   adb shell pm clear com.healthmd.android.e2e
-#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
-#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED true --es UITEST_PURCHASE_UNLOCKED false \
-#     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true \
-#     --es UITEST_FREE_EXPORTS_USED 1
+# Self-contained: the app launches itself, its data is cleared, and the e2e build's
+# healthmd-qa://setup link opens first-run setup locked, with static Play prices.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on an English emulator with the
+# system Files app. Any state left by an earlier run is cleared.
 # Clearing the data means no folder is chosen, so the first-note step ("Your week, in notes.")
 # offers Choose a folder to save / Continue without saving, and the test continues without
 # saving: no export, no folder picker. (Before 2026-11-30 the test relied on a folder left over
 # from earlier runs and the "free export already used" variant of that step.)
 # Since #1172 the step also asks for the missing folder instead of offering the trial; Restore stays.
 # Side effects: clears the QA app's data; a Play purchase query (read-only); nothing is
-# purchased, exported or scheduled. Leaves the app on the Make it daily step.
+# purchased, exported or scheduled. Clears the data again at the end.
 # Authoring note: re-recorded 2026-11-30 on a pool API 35 emulator. Argent's live describe tree
 # stayed stale after the first pushed step (screenshots confirmed each state), so the waits are
 # proved by full runner replays, as before (argent 0.33).
-executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data (pm clear), just started LOCKED in onboarding (UITEST_SHOW_ONBOARDING true, UITEST_PURCHASE_UNLOCKED false; adb commands in the header); Welcome step with Get started showing."
 steps:
-  - echo: Welcome. Get started, expect the packs step
-  - await: { visible: { text: Get started }, timeout: 8000 }
+  - echo: Start first-run setup from cleared data
+  - launch: com.healthmd.android.e2e
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }
+  - tool: open-url
+    args: { url: 'healthmd-qa://setup?uitesting=true&UITEST_HEALTH_AUTHORIZED=true&UITEST_PURCHASE_UNLOCKED=false&UITEST_SHOW_ONBOARDING=true&UITEST_STATIC_PURCHASE_PRICES=true' }
+  - await: { visible: { text: Get started }, timeout: 20000 }
   - await: { idle: true }
+  - echo: Welcome. Get started, expect the packs step
   - tap: { text: Get started }
   - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
   - await: { idle: true }
@@ -68,3 +70,8 @@ steps:
   - assert: { visible: { text: Make it daily? } }
   - assert: { visible: { id: onboarding.restore } }
   - assert: { visible: { text: { matches: '^Choose folder$' } } }
+
+shutdown:
+  # Back to freshly installed: drops the folder grant and lets a plain launch open in test mode.
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

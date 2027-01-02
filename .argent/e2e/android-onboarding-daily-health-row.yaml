@@ -1,0 +1,70 @@
+version: 3
+requires:
+  platform: android
+# android-onboarding-daily-health-row (#1172): without Health Connect access, "Make it
+# daily?" says notes would be empty and offers Connect. Allowing read access in Health Connect and
+# returning to the app removes the row and keeps the step.
+#
+# Self-contained: the app launches itself, its data is cleared, and the e2e build's
+# healthmd-qa://setup link opens first-run setup outside test mode, with the
+# device's real Health Connect.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on an English emulator with
+# Health Connect. Any state left by an earlier run is cleared.
+# Run it only on an emulator, never on a phone: it grants the QA app real read access.
+# Side effects: grants the QA app Health Connect read access; clearing its data at the end takes that
+# back. Nothing is purchased, exported or scheduled.
+steps:
+  - echo: Start first-run setup from cleared data
+  - launch: com.healthmd.android.e2e
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }
+  - tool: open-url
+    args: { url: 'healthmd-qa://setup?uitesting=false' }
+  - await: { visible: { text: Get started }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Continue to Health Connect }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.secondaryAction }
+  - await: { visible: { text: Local folder }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Skip the folder and go to Make it daily
+  - tap: { text: { matches: '^Skip$' } }
+  - await: { visible: { text: Finish setup }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Make it daily? }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: No access. Expect the row with Connect, which doesn't block Choose folder
+  - assert: { visible: { text: 'Health Connect isn’t connected, so notes would be empty' } }
+  - assert: { visible: { id: onboarding.primaryAction, disabled: false } }
+
+  - echo: Connect and allow all in Health Connect
+  - tap: { id: onboarding.dailyHealthConnect }
+  - await: { visible: { text: { matches: '^(Get started|Allow all)$' } }, timeout: 15000 }
+  - await: { idle: true }
+  # Health Connect introduces itself once per device.
+  - when: { visible: { text: { matches: '^Get started$' } } }
+    steps:
+      - tap: { text: { matches: '^Get started$' } }
+  - await: { visible: { text: Allow all }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Allow all }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Allow$' } }
+
+  - echo: Back in the app. The row is gone and the step is still Make it daily
+  - await: { visible: { text: Make it daily? }, timeout: 15000 }
+  - await: { hidden: { id: onboarding.dailyHealthConnect }, timeout: 8000 }
+  - assert: { hidden: { text: 'Health Connect isn’t connected, so notes would be empty' } }
+  - assert: { visible: { text: Choose where your daily notes go first. } }
+
+shutdown:
+  # Back to freshly installed: drops the Health Connect grant and lets a plain launch open in test mode.
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }
