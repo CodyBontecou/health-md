@@ -1,0 +1,66 @@
+version: 3
+requires:
+  platform: android
+# android-clinic-stored-upload-choice (issue #1171): a daily clinic send that could not be delivered
+# is stored and retried. The retry follows the patient's choice at that moment: with Heart turned off
+# meanwhile, the stored upload is prepared again with sleep and activity only.
+#
+# Prerequisite: the playE2e build of this branch installed as com.healthmd.android.e2e. Synthetic
+# clinic and health data only; the clinic's address never resolves, so every send fails and stays
+# stored. `healthmd-qa://clinic?op=run` runs the real scheduled worker and names the categories in
+# the stored upload, never values. Don't run it across midnight, which moves the days.
+# The emulator keyboard's one-time "Try out your stylus" page must have been closed before.
+# Side effects: posts failure notifications. Ends with the clinic left and the app's data cleared.
+steps:
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Settings }, timeout: 20000 }
+  - echo: Seed a connection that sends sleep, heart and activity
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=seed&state=editable" }
+  - await: { visible: { text: 'seeded: editable' }, timeout: 20000 }
+  - tap: { text: Done }
+
+  - echo: The daily send fails. Expect the stored upload to hold all three
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=run" }
+  - await: { visible: { text: { equals: 'stored upload: sleep, heart, activity' } }, timeout: 90000 }
+  - tap: { text: Done }
+
+  - echo: Turn both heart types off in What is sent
+  - await: { visible: { text: Settings }, timeout: 10000 }
+  - tap: { text: Settings }
+  - scroll-to: { target: { text: Clinic access } }
+  - tap: { text: Clinic access }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+  - tap: { id: clinic.row.whatSent }
+  - await: { visible: { id: clinic.choices }, timeout: 10000 }
+  - type: { into: { id: clinic.types.search }, text: heart rate, submit: false }
+  - await: { visible: { id: clinic.type.heart_rate_avg, checked: true }, timeout: 10000 }
+  - tap: { id: clinic.type.heart_rate_avg }
+  - await: { visible: { id: clinic.type.heart_rate_avg, checked: false }, timeout: 10000 }
+  - tap: { id: clinic.types.search }
+  - tool: keyboard
+    args: { clear: true, text: HRV }
+  - await: { visible: { id: clinic.type.android.hrv_rmssd, checked: true }, timeout: 10000 }
+  - tap: { id: clinic.type.android.hrv_rmssd }
+  - await: { visible: { id: clinic.type.android.hrv_rmssd, checked: false }, timeout: 10000 }
+  - tap: { text: Back }
+  - await: { visible: { id: clinic.access }, timeout: 10000 }
+
+  - echo: The retry. Expect the stored upload without heart
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=run" }
+  - await: { visible: { text: { equals: 'stored upload: sleep, activity' } }, timeout: 90000 }
+  - tap: { text: Done }
+
+shutdown:
+  - tool: open-url
+    args: { url: "healthmd-qa://clinic?op=reset" }
+  - await: { visible: { text: 'reset: done' }, timeout: 15000 }
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

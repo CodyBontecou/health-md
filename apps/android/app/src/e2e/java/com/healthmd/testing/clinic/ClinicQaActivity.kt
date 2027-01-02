@@ -14,6 +14,7 @@ import com.healthmd.data.clinicsync.EncryptedClinicSyncDoorbellStorage
 import com.healthmd.presentation.MainActivity
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -36,6 +37,8 @@ import kotlinx.coroutines.launch
  * - `op=ring`: the doorbell rings, as an FCM data message would (`onSyncRequestReceived`).
  * - `op=tap`: the patient taps the request notification.
  * - `op=locale&tag=pt-BR|system`: the app language (Android 13+ per-app locale), for the Portuguese test.
+ * - `op=run`: the daily send is due now, through the real scheduled worker. The clinic's address never
+ *   resolves, so the prepared upload stays stored; prints which categories it holds, never values.
  * - `op=purchase&unlocked=true|false`: the personal plan, so Settings can show clinic-sponsored access.
  *
  * Each op prints `<op>: <result>` and a `status:` line; "Done" returns to the app.
@@ -53,6 +56,8 @@ class ClinicQaActivity : ComponentActivity() {
     @Inject lateinit var profiles: com.healthmd.data.settings.ExportProfileRepository
     @Inject lateinit var history: com.healthmd.domain.repository.ExportHistoryRepository
 
+    @Inject lateinit var entries: com.healthmd.data.scheduler.ScheduledProfileEntryStore
+    @Inject lateinit var scheduler: com.healthmd.data.scheduler.ScheduledProfileScheduler
     @Inject lateinit var focusedMode: com.healthmd.data.clinic.ClinicFocusedMode
 
     private lateinit var column: LinearLayout
@@ -121,6 +126,7 @@ class ClinicQaActivity : ComponentActivity() {
                             profileName = profile?.name))
                         line("nodata: ${profile != null}")
                     }
+                    "run" -> run()
                     "ring" -> {
                         val wakeId = doorbellStorage.load()?.wakeId
                         if (wakeId == null) line("ring: no doorbell") else {
@@ -188,6 +194,31 @@ class ClinicQaActivity : ComponentActivity() {
             }
         }
         line("seeded: $state")
+    }
+
+    private suspend fun run() {
+        val profileId = requireNotNull(manager.status.value.managedProfileId) { "no clinic profile" }
+        val now = java.time.ZonedDateTime.now()
+        val today = now.toLocalDate().toEpochDay()
+        check(entries.update(profileId) {
+            it.copy(hour = now.hour, minute = now.minute, anchorEpochDay = today - 30, catchUpFromEpochDay = today - 2)
+        }) { "no schedule" }
+        val work = androidx.work.WorkManager.getInstance(this)
+        val name = com.healthmd.data.scheduler.ScheduledProfileScheduler.exportWorkName(profileId)
+        // An earlier run may be waiting for its backoff.
+        work.cancelUniqueWork(name).result.get()
+        scheduler.handleAlarm(profileId, requireNotNull(entries.entry(profileId)).recoveryGeneration)
+        kotlinx.coroutines.withTimeout(90_000) {
+            // A failed upload asks for a retry, so the work is enqueued again instead of finished.
+            work.getWorkInfosForUniqueWorkFlow(name).first { infos ->
+                infos.any { it.state != androidx.work.WorkInfo.State.CANCELLED } && infos.all { it.state.isFinished || it.runAttemptCount > 0 &&
+                    it.state == androidx.work.WorkInfo.State.ENQUEUED }
+            }
+        }
+        val bodies = java.io.File(noBackupFilesDir, "scheduled-api-export-v1").walkTopDown()
+            .filter { it.isFile && it.name.startsWith("body-") }.map { it.readText() }.toList()
+        line("stored upload: ${listOf("sleep", "heart", "activity").filter { category ->
+            bodies.any { "\"$category\":" in it } }.joinToString().ifEmpty { "none" }}")
     }
 
     private fun network(mode: String) {

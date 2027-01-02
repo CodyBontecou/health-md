@@ -419,7 +419,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             }
         } else false
         val hasBackgroundRead = if (storedFolderReady ||
-            (profile.target == ExportTarget.API_ENDPOINT && acceptedPending?.durableOperationId != null)) true else runCatchingCancellable {
+            (profile.target == ExportTarget.API_ENDPOINT && acceptedPending?.durableOperationId != null &&
+                !apiEndpointExportRunner.needsFreshCapture(acceptedPending.durableOperationId, settings))) true else runCatchingCancellable {
             healthRepository.forCaptureOperation(settings).hasBackgroundReadPermission()
         }.getOrDefault(false)
         if (!hasBackgroundRead) {
