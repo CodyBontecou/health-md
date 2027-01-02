@@ -136,10 +136,13 @@ test('public starter previews match the generated daily notes and weekly review'
   assert.ok(weekly.includes(`${steps.count} of ${days.length} days observed`));
 });
 
+// Local runs without the plugin checkout skip. CI always provides it, and must not silently skip.
 test('external plugin can parse all samples and resolve chart metrics without filling missing values', {
-  skip: !process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO && 'Set HEALTHMD_OBSIDIAN_PLUGIN_REPO to verify against the external consumer',
+  skip: !process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO && !process.env.CI
+    && 'Set HEALTHMD_OBSIDIAN_PLUGIN_REPO to verify against the external consumer',
 }, async () => {
   const plugin = process.env.HEALTHMD_OBSIDIAN_PLUGIN_REPO;
+  assert.ok(plugin, 'Set HEALTHMD_OBSIDIAN_PLUGIN_REPO to verify against the external consumer');
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'healthmd-starter-parser-'));
   try {
     const entry = path.join(temp, 'entry.mjs');
