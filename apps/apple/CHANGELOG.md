@@ -23,6 +23,10 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 - On Android, scheduled automations can include today's data along with previous days.
 - On Android, you can choose whether an automation waits its turn or skips a run when the previous one is still going.
 - On Android, folder and Google Drive exports can include a data dictionary file that describes your exported health data.
+- On Android, you can now export a single summary file covering your whole date range alongside your daily files.
+- On Android, you can choose to export only the range summary and skip the daily files.
+- On Android, scheduled automations can now update only the days whose health data changed instead of rewriting every recent day.
+- On Android, the Schedule page now shows details of the last run and has a Re-export everything option for a full refresh.
 
 ### Changed
 - On Android, you can now pick, add or edit saved API endpoints right on an automation's Output page instead of typing a URL.
