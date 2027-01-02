@@ -68,6 +68,17 @@ class HostCoreDailyNoteTest {
         System.setProperty("uniffi.component.healthmd_core_uniffi.libraryOverride", path)
     }
 
+    @Test fun chosenDateFormatNeverChangesTheScopedNotePatch() = runTest {
+        for (sections in listOf(false, true)) {
+            val base = repositorySettings(sections).copy(executionSleepCaptureContext = context,
+                dailyNoteInjection = DailyNoteInjectionSettings(enabled = true, injectMarkdownSections = sections))
+            suspend fun patch(format: DateFormatPreference) = PreparedWakeDateDailyNote.prepare(source(),
+                base.copy(formatCustomization = base.formatCustomization.copy(dateFormat = format)),
+                DailyAggregateExportIds("note-date-format", "note-date-format-session")).patch
+            assertThat(patch(DateFormatPreference.EU_DOT)).isEqualTo(patch(DateFormatPreference.ISO8601))
+        }
+    }
+
     @Test fun directNotesCarryFrozenPolicyEvenWhenMissingNotesMustNotBeCreated() = runTest {
         for (attribution in SleepDayAttribution.entries) for (sections in listOf(false, true)) {
             val capture = context.copy(sleepDayAttribution = attribution,

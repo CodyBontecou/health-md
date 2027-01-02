@@ -17,6 +17,7 @@ import com.healthmd.domain.exportengine.frozenCopy
 import com.healthmd.domain.exportengine.validateRelativePath
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.model.DailyNoteInjectionSettings
+import com.healthmd.domain.model.DateFormatPreference
 import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FolderOrganization
@@ -98,6 +99,8 @@ class PreparedWakeDateDailyNote private constructor(
                     enabledMetrics = Collections.unmodifiableSet(settings.metricSelection.enabledMetrics.toSet())),
                 executionSleepCaptureContext = context,
                 formatCustomization = presentation.copy(
+                    // The note's own heading uses the chosen format; the scoped patch is matched by ISO date.
+                    dateFormat = DateFormatPreference.ISO8601,
                     markdownTemplate = presentation.markdownTemplate.copy(style = MarkdownTemplateStyle.STANDARD),
                     frontmatterConfig = presentation.frontmatterConfig.copy(
                     fields = presentation.frontmatterConfig.fields.map { it.copy(isEnabled = true) },

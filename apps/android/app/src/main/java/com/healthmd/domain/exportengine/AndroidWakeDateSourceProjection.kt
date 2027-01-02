@@ -56,9 +56,11 @@ internal object AndroidWakeDateSourceProjection {
                 ExportFormat.CSV -> buildString {
                     append(aggregate)
                     if (!aggregate.endsWith('\n')) append('\n')
+                    // Detail rows are validated against the ISO owner date, then written with the chosen format.
+                    val date = request.customization.formatDate(request.data.date)
                     for (row in details.getValue("csv_rows").jsonArray) {
-                        append(listOf("date", "category", "metric", "value", "unit", "timestamp")
-                            .joinToString(",") { csv(row.jsonObject.getValue(it).jsonPrimitive.content) })
+                        append((listOf(date) + listOf("category", "metric", "value", "unit", "timestamp")
+                            .map { row.jsonObject.getValue(it).jsonPrimitive.content }).joinToString(",", transform = ::csv))
                         append('\n')
                     }
                     if (request.customization.includeLegacyAndroidAliases) {
@@ -322,7 +324,7 @@ internal object AndroidWakeDateSourceProjection {
     private fun legacyCsvAliasRows(data: HealthData, customization: FormatCustomization): String {
         val source = data.copy(sleep = SleepData(), plannedWorkouts = emptyList(), medicalResources = MedicalResourcesData(),
             compatibilityProvenance = null)
-        val native = customization.copy(unitPreference = UnitPreference.METRIC, dateFormat = DateFormatPreference.ISO8601,
+        val native = customization.copy(unitPreference = UnitPreference.METRIC,
             compatibilitySchemaProfile = CompatibilitySchemaProfile.ANDROID_ANALYTICAL_V5)
         val exporter = CsvExporter()
         val baseline = exporter.export(source, native.copy(includeLegacyAndroidAliases = false), false)

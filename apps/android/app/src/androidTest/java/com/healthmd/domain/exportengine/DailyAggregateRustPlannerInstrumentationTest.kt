@@ -26,6 +26,36 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DailyAggregateRustPlannerInstrumentationTest {
     @Test
+    fun packagedWakeDateFilesUseTheChosenDateFormatAndJsonStaysIso() = runBlocking {
+        val context = com.healthmd.domain.model.AndroidCaptureContext(ZoneId.of("UTC"),
+            com.healthmd.domain.model.SleepDayAttribution.MORNING_ENDS)
+        val settings = ExportSettings(
+            exportFormats = ExportFormat.entries.toSet(),
+            formatCustomization = FormatCustomization.analyticalDefault().copy(
+                dateFormat = com.healthmd.domain.model.DateFormatPreference.EU_DOT),
+            metricSelection = com.healthmd.domain.model.MetricSelectionState(enabledMetrics = setOf("steps")),
+            executionSleepCaptureContext = context,
+            executionSleepCaptureAuthorityIsFrozen = true,
+        )
+        val request = FrozenDailyAggregateExportRequest.capture(
+            HealthData(LocalDate.of(2026, 3, 15), activity = ActivityData(steps = 1234)), settings,
+            AndroidExportProfile.android_sleep_v6, ExportEngineMode.rust,
+            DailyAggregateExportIds("device-date-format", "device-date-format-session"),
+        )
+        val files = HealthMdRustDailyAggregatePlanner().plan(request).plan.items
+            .associate { it.relativePath to it.content.decodeToString() }
+
+        val markdown = files.getValue("health/2026-03-15.md")
+        assertTrue(markdown, "\ndate: 15.03.2026\n" in markdown && "# Health Data — 15.03.2026\n" in markdown)
+        val bases = files.getValue("health/2026-03-15-bases.md")
+        assertTrue(bases, "\ndate: 15.03.2026\n" in bases)
+        val rows = files.getValue("health/2026-03-15.csv").trim().lines().drop(1)
+        assertTrue(rows.toString(), rows.isNotEmpty() && rows.all { it.startsWith("15.03.2026,") })
+        val record = Json.parseToJsonElement(files.getValue("health/2026-03-15.json")).jsonObject
+        assertEquals("\"2026-03-15\"", record.getValue("date").toString())
+    }
+
+    @Test
     fun packagedCaptureReducerRetainsFractionalSleepQuantities() = runBlocking {
         val zone = ZoneId.of("America/New_York")
         val date = LocalDate.of(2026, 11, 1)
