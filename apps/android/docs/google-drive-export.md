@@ -42,6 +42,7 @@ Drive-only authorization can omit legacy Google Sign-In account information. The
 - A retry checks for and resumes the retained journal before reading Health Connect. History is written before the journal is acknowledged and eligible for completed-journal pruning.
 - Android does not expose a serverless refresh token. Scheduled work requests an access token silently for the exact encrypted account. If Google returns a resolution, Health.md reports `reauthorization_required`, retains the journal, and resumes it after foreground authorization.
 - Shared Drives use `supportsAllDrives=true`, capability checks, and resource-key headers. Names are never update authority.
+- A moved or renamed managed file stops with `remote_conflict`. A managed file that is in the trash is written again as a new file, and the export continues; the trashed copy is left alone.
 
 `drive.file` cannot reveal every unrelated pre-existing child. Health.md manages files created by this OAuth application and never adopts prior Files/SAF or other-app exports automatically. Use a new or empty folder; accessible unowned same-name objects fail closed.
 
