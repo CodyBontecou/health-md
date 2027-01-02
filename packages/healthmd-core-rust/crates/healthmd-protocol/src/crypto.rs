@@ -1,7 +1,7 @@
 //! Exact direct-pairing and secure-frame cryptography for iOS v1 and Android v2.
 
 use chacha20poly1305::{
-    ChaCha20Poly1305, Key, Nonce,
+    ChaCha20Poly1305,
     aead::{Aead as _, KeyInit as _},
 };
 use hmac::{Hmac, Mac as _};
@@ -292,8 +292,8 @@ pub fn seal_with_nonce(
     key: &[u8; 32],
     nonce: [u8; 12],
 ) -> Result<EncryptedFrame, CryptoError> {
-    let combined = ChaCha20Poly1305::new(Key::from_slice(key))
-        .encrypt(Nonce::from_slice(&nonce), plaintext)
+    let combined = ChaCha20Poly1305::new(key.into())
+        .encrypt(&nonce.into(), plaintext)
         .map_err(|_| CryptoError::AuthenticationFailed)?;
     let split = combined
         .len()
@@ -322,8 +322,8 @@ pub fn open(frame: &EncryptedFrame, key: &[u8; 32]) -> Result<Vec<u8>, CryptoErr
     }
     let mut combined = frame.ciphertext.clone();
     combined.extend_from_slice(&frame.tag);
-    ChaCha20Poly1305::new(Key::from_slice(key))
-        .decrypt(Nonce::from_slice(&nonce), combined.as_ref())
+    ChaCha20Poly1305::new(key.into())
+        .decrypt(&nonce.into(), combined.as_ref())
         .map_err(|_| CryptoError::AuthenticationFailed)
 }
 
@@ -411,6 +411,13 @@ fn lowercase_uuid(id: Uuid) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Fails to compile if the cipher's `zeroize` feature is turned off.
+    #[test]
+    fn frame_cipher_wipes_its_key_on_drop() {
+        fn assert_zeroize_on_drop<T: zeroize::ZeroizeOnDrop>() {}
+        assert_zeroize_on_drop::<ChaCha20Poly1305>();
+    }
 
     #[test]
     fn direct_pairing_is_domain_separated_and_deterministic() {
