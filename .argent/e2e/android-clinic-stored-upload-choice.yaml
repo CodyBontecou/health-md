@@ -9,7 +9,6 @@ requires:
 # clinic and health data only; the clinic's address never resolves, so every send fails and stays
 # stored. `healthmd-qa://clinic?op=run` runs the real scheduled worker and names the categories in
 # the stored upload, never values. Don't run it across midnight, which moves the days.
-# The emulator keyboard's one-time "Try out your stylus" page must have been closed before.
 # Side effects: posts failure notifications. Ends with the clinic left and the app's data cleared.
 steps:
   - tool: clear-app-data
@@ -40,6 +39,17 @@ steps:
   - tap: { id: clinic.row.whatSent }
   - await: { visible: { id: clinic.choices }, timeout: 10000 }
   - type: { into: { id: clinic.types.search }, text: heart rate, submit: false }
+  - await: { idle: true }
+  # On a new emulator Gboard covers the first text field with its one-time stylus page, which swallows
+  # the typed text. Conditions can't see keyboard windows, so the missing result is the sign it opened.
+  - when: { hidden: { id: clinic.type.heart_rate_avg } }
+    steps:
+      - tap: { id: 'android:id/closeButton' }
+      - await: { idle: true }
+      # The first letter can land before the page opens.
+      - tap: { id: clinic.types.search }
+      - tool: keyboard
+        args: { clear: true, text: heart rate }
   - await: { visible: { id: clinic.type.heart_rate_avg, checked: true }, timeout: 10000 }
   - tap: { id: clinic.type.heart_rate_avg }
   - await: { visible: { id: clinic.type.heart_rate_avg, checked: false }, timeout: 10000 }
