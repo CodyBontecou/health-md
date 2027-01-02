@@ -61,6 +61,8 @@ Formatting preferences persist with your export settings and travel between devi
 | [CSV](./csv-export.md) | `Date` column | Bedtime/wake times, sample timestamps | Numeric values are converted (kg/lbs, °C/°F, km/mi) with a unit column naming the unit |
 | Filenames | — | — | — |
 
+With **Morning ends** sleep days, Markdown, Obsidian Bases and CSV follow the date format too. The JSON `date` always stays ISO `yyyy-MM-dd` there, because it identifies the day.
+
 Filename dates are **not** affected: the `{date}` placeholder in [filename templates](./filename-templates.md) always renders ISO `yyyy-MM-dd` so files sort correctly regardless of the display preference.
 
 ## Unit conversions
