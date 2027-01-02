@@ -59,7 +59,9 @@ Direct Drive carries the same bytes and paths produced for the profile. It does 
 | Daily Note injection | Updates only an exact Health.md-managed Daily Note; ordinary existing notes are not adopted automatically. It uses the complete-file baseline and preamble-aware merge. |
 | Update for non-Markdown | Keeps the existing overwrite behavior. |
 
-A managed remote file is identified by its stable ID, not its name alone. A moved, renamed, trashed, duplicated, inaccessible, or concurrently changed file stops with a conflict or folder error instead of creating a parallel file silently.
+A managed remote file is identified by its stable ID, not its name alone. A moved, renamed, duplicated, inaccessible, or concurrently changed file stops with a conflict or folder error instead of creating a parallel file silently.
+
+If a file Health.md manages is in the Google Drive trash, the next export writes it again as a new file and continues. The copy in the trash is left alone. Permanently deleted files and trashed folders still stop the export.
 
 ## Conflicts and partial exports
 

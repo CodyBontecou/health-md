@@ -214,6 +214,9 @@ class GoogleDriveDestinationRunner @Inject constructor(
             is ResolveFile.Failed -> return PrepareResult.Failed(result.error, result.retryable)
         }
 
+        // An earlier attempt may have recorded a baseline that has since been trashed.
+        if (existing == null) artifact = artifact.withoutRemoteObject()
+
         if (existing == null && !artifact.createIfMissing) {
             artifact = artifact.copy(
                 parentId = parent.id,
@@ -241,7 +244,9 @@ class GoogleDriveDestinationRunner @Inject constructor(
             journal = journal.replacing(index, artifact)
             journalStore.save(journal)
         } else {
+            // replaceFinalBytes works from the journal, so the create's parent has to be in it.
             artifact = artifact.copy(parentId = parent.id)
+            journal = journal.replacing(index, artifact)
         }
 
         val fragment = journalStore.readArtifact(journal.operationId, artifact)
@@ -331,6 +336,33 @@ class GoogleDriveDestinationRunner @Inject constructor(
             } else {
                 return CommitResult.Failed(result.error.forKnownFile(), result.retryable)
             }
+        }
+        // Trashed after its final bytes were staged but before any upload began: write those bytes to
+        // a new file. Once a session exists the outcome is uncertain, so that still conflicts below.
+        if (remoteBefore?.trashed == true && artifact.baselineVersion != null &&
+            artifact.phase < GoogleDriveArtifactPhase.SESSION_STARTED
+        ) {
+            artifact = artifact.withoutRemoteObject()
+            if (!artifact.createIfMissing) {
+                journal = journal.replacing(index, artifact.copy(phase = GoogleDriveArtifactPhase.VERIFIED))
+                    .withCompletedCount()
+                journalStore.save(journal)
+                return CommitResult.Done(journal)
+            }
+            when (val result = requireNoSameNameFile(destination, token, parentId, fileName)) {
+                is ResolveFile.Success -> Unit
+                is ResolveFile.Failed -> return CommitResult.Failed(result.error, result.retryable)
+            }
+            val reserved = when (val generated = api.generateId(token)) {
+                is DriveApiResult.Success -> generated.value
+                is DriveApiResult.Failure -> return CommitResult.Failed(generated.error, generated.retryable)
+            }
+            journal = journal.replacing(
+                index,
+                artifact.copy(objectId = reserved, phase = GoogleDriveArtifactPhase.ID_RESERVED),
+            )
+            journalStore.save(journal) // required before create/session initialization
+            return commitArtifact(journal, index, destination, token)
         }
         // The server may have committed the final chunk before the process could checkpoint it.
         // Reconcile exact final identity and bytes before comparing against the old baseline.
@@ -602,10 +634,23 @@ class GoogleDriveDestinationRunner @Inject constructor(
                 is DriveApiResult.Success -> result.value
                 is DriveApiResult.Failure -> return ResolveFile.Failed(result.error.forKnownFile(), result.retryable)
             }
-            return if (validManagedFile(metadata, parentId, name, artifact.mediaType)) {
-                ResolveFile.Success(metadata)
-            } else ResolveFile.Failed(GoogleDriveErrorId.REMOTE_CONFLICT)
+            // A trashed file is written again as a new one. A moved or renamed file is still live
+            // somewhere in Drive, so it stops instead of gaining a parallel copy.
+            if (!metadata.trashed) {
+                return if (validManagedFile(metadata, parentId, name, artifact.mediaType)) {
+                    ResolveFile.Success(metadata)
+                } else ResolveFile.Failed(GoogleDriveErrorId.REMOTE_CONFLICT)
+            }
         }
+        return requireNoSameNameFile(destination, token, parentId, name)
+    }
+
+    private suspend fun requireNoSameNameFile(
+        destination: GoogleDriveDestination,
+        token: String,
+        parentId: String,
+        name: String,
+    ): ResolveFile {
         val matches = when (val result = api.findChildren(token, parentId, name, destination.resourceKeys())) {
             is DriveApiResult.Success -> result.value
             is DriveApiResult.Failure -> return ResolveFile.Failed(result.error, result.retryable)
@@ -658,6 +703,15 @@ class GoogleDriveDestinationRunner @Inject constructor(
         metadata != null && metadata.id == artifact.objectId && metadata.version == artifact.baselineVersion &&
             metadata.size == artifact.baselineSize && metadata.md5Checksum == artifact.baselineMd5 &&
             metadata.sha256Checksum == artifact.baselineSha256 && !metadata.trashed
+
+    private fun GoogleDriveJournalArtifact.withoutRemoteObject(): GoogleDriveJournalArtifact = copy(
+        objectId = null,
+        objectResourceKey = null,
+        baselineVersion = null,
+        baselineSize = null,
+        baselineMd5 = null,
+        baselineSha256 = null,
+    )
 
     private fun GoogleDriveErrorId.forKnownFile(): GoogleDriveErrorId =
         if (this == GoogleDriveErrorId.FOLDER_UNAVAILABLE) GoogleDriveErrorId.REMOTE_CONFLICT else this

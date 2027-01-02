@@ -39,7 +39,14 @@ The destination carries every existing renderer artifact: loose files, archives,
 - Append, Markdown Update, and Daily Note injection apply only to an exact Health.md-managed file binding. They download that baseline, merge locally once, stage the complete final file, and upload that complete file. They never upload or replay only a fragment. An ordinary pre-existing Daily Note is not adopted automatically.
 - Non-Markdown Update keeps its existing overwrite behavior.
 
-Drive does not provide a documented ETag/`If-Match` compare-and-swap guarantee for `files.update`. Health.md checks versions and checksums before and after a write, but a concurrent editor can still race those checks. A changed, moved, renamed, trashed, duplicated, inaccessible, or ambiguous managed object stops with a conflict or availability result rather than silently creating a parallel file.
+Drive does not provide a documented ETag/`If-Match` compare-and-swap guarantee for `files.update`. Health.md checks versions and checksums before and after a write, but a concurrent editor can still race those checks. A changed, moved, renamed, duplicated, inaccessible, or ambiguous managed object stops with a conflict or availability result rather than silently creating a parallel file.
+
+Apple and Android treat a managed **file** in the Google Drive trash as missing. The run writes it again in the same place under a new Drive ID, binds later exports to the new file, and continues:
+
+- The trashed copy is never changed, restored, or deleted. Append, Markdown Update, and Daily Note injection start from a missing file instead of merging into it. Daily Note injection with creation of missing notes turned off skips the note.
+- If the run had already staged the complete final file but not started its upload, those staged bytes are written to the new file.
+- It still stops with a conflict when an accessible file Health.md does not manage has the same name in that folder, or when the file was trashed while its own upload was unresolved.
+- A trashed managed folder, and a file that was permanently deleted (including by emptying the trash), still stop. Drive reports a permanently deleted file the same way as one Health.md can no longer access.
 
 Drive cannot atomically commit a multi-file export. Health.md preflights the bundle, writes in deterministic path order, checkpoints each verified file, and reports partial completion honestly. A retry resumes the staged remaining frontier. A user must inspect partial and conflict history before deciding whether to retry, create a conflict copy, rebind, or replace.
 

@@ -430,9 +430,25 @@ final class GoogleDriveDestinationRunner {
             artifact.parentID = parentID
 
             var baseline: GoogleDriveFileMetadata?
+            // An identity-only checkpoint precedes final-byte preparation and any remote
+            // create. Reuse that reserved ID; it is not an existing baseline to fetch.
+            if let objectID = artifact.objectID, artifact.phase != .identityReserved {
+                let metadata = try await api.metadata(id: objectID, resourceKey: artifact.objectResourceKey, accessToken: accessToken)
+                if metadata.trashed {
+                    detachRemoteObject(&artifact)
+                } else {
+                    baseline = metadata
+                }
+            }
             if artifact.objectID == nil, !newFolderPaths.contains(parentPath) {
+                // A trashed file is written again as a new one. A moved or renamed file is still
+                // live somewhere in Drive, so it stops instead of gaining a parallel copy.
+                var liveBinding: (binding: GoogleDriveManagedObjectBinding, metadata: GoogleDriveFileMetadata)?
                 if let binding = try managedStore.binding(destinationID: destination.id, relativePathHash: artifact.relativePathHash) {
                     let metadata = try await api.metadata(id: binding.objectID, resourceKey: binding.resourceKey, accessToken: accessToken)
+                    if !metadata.trashed { liveBinding = (binding, metadata) }
+                }
+                if let (binding, metadata) = liveBinding {
                     try validateManaged(metadata, binding: binding, parentID: parentID)
                     artifact.objectID = metadata.id
                     artifact.objectResourceKey = metadata.resourceKey
@@ -458,10 +474,6 @@ final class GoogleDriveDestinationRunner {
                         baseline = metadata
                     }
                 }
-            } else if let objectID = artifact.objectID, artifact.phase != .identityReserved {
-                // An identity-only checkpoint precedes final-byte preparation and any remote
-                // create. Reuse that reserved ID; it is not an existing baseline to fetch.
-                baseline = try await api.metadata(id: objectID, resourceKey: artifact.objectResourceKey, accessToken: accessToken)
             }
 
             if artifact.objectID == nil {
@@ -550,6 +562,14 @@ final class GoogleDriveDestinationRunner {
                 resourceKey: artifact.objectResourceKey,
                 accessToken: accessToken
             )
+            if current.trashed, artifact.uploadSessionURL == nil {
+                // Trashed after its final bytes were staged but before any upload began: write those
+                // bytes to a new file. Once a session exists the outcome is uncertain and conflicts.
+                try await replaceTrashedObject(
+                    index: index, journal: &journal, destination: destination, accessToken: accessToken
+                )
+                continue
+            }
             let expectedName = artifact.relativePath.split(separator: "/").last.map(String.init)
             let expectedParents = artifact.parentID.map { [$0] } ?? []
             if !sameRevision(baseline, current), let session = artifact.uploadSessionURL,
@@ -583,6 +603,47 @@ final class GoogleDriveDestinationRunner {
                 throw GoogleDriveError(.remoteConflict)
             }
         }
+    }
+
+    private func replaceTrashedObject(
+        index: Int,
+        journal: inout GoogleDriveOperationJournal,
+        destination: GoogleDriveDestination,
+        accessToken: String
+    ) async throws {
+        var artifact = journal.artifacts[index]
+        guard let parentID = artifact.parentID,
+              let name = artifact.relativePath.split(separator: "/").last.map(String.init) else {
+            throw GoogleDriveError(.remoteConflict)
+        }
+        detachRemoteObject(&artifact)
+        if artifact.writeIntent == .dailyNoteMerge && !artifact.createIfMissing {
+            artifact.finalFilename = nil
+            artifact.phase = .finalPersisted
+        } else {
+            let matches = try await api.findManagedObjects(
+                parentID: parentID,
+                name: name,
+                pathHash: artifact.relativePathHash,
+                resourceKeys: resourceKeys(destination: destination, journal: journal),
+                accessToken: accessToken
+            )
+            guard matches.isEmpty else { throw GoogleDriveError(.remoteConflict) }
+            guard let generatedID = try await api.generateIDs(count: 1, accessToken: accessToken).first else {
+                throw GoogleDriveError(.ambiguousCommit)
+            }
+            artifact.objectID = generatedID
+            artifact.phase = .identityReserved
+        }
+        journal.artifacts[index] = artifact
+        try await journalStore.save(journal)
+    }
+
+    private func detachRemoteObject(_ artifact: inout GoogleDriveJournalArtifact) {
+        artifact.objectID = nil
+        artifact.objectResourceKey = nil
+        artifact.baselineFilename = nil
+        artifact.baselineMetadata = nil
     }
 
     private func commitArtifact(

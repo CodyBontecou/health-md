@@ -329,6 +329,112 @@ class GoogleDrivePartialCaptureRecoveryTest {
         assertThat(api.commits[name]).isEqualTo(1)
     }
 
+    @Test fun `trashed managed files are written again and the whole export completes`() = runTest {
+        seed()
+        val name = "_healthmd_data_dictionary.json"
+        api.seed("file-dictionary", name, "old".encodeToByteArray())
+        managed.put(GoogleDriveManagedObject(
+            destinationId = destination.id, relativePathHash = relativePathHash(destination.id, name),
+            objectId = "file-dictionary", parentId = destination.folderId, expectedName = name, mimeType = "application/json",
+        ))
+        api.change("file-dictionary") { it.copy(trashed = true) }
+        api.change("file-$first") { it.copy(trashed = true) }
+        health.fetchBehavior = ::data
+        val withDictionary = settings.copy(includeDataDictionary = true)
+
+        val one = orchestrator().exportDates(listOf(first, second), withDictionary, destination.id, operationId = "one")
+        assertThat(one.isFullSuccess).isTrue()
+        assertThat(api.created).containsExactly(name, "$first.json")
+        // The append starts over: nothing from the trashed copy is carried into the new file.
+        assertThat(api.bytes("$first.json").decodeToString()).doesNotContain("baseline")
+        assertThat(api.bytes("$second.json").decodeToString()).startsWith("baseline-$second")
+        assertThat(api.metadata("file-$first").trashed).isTrue()
+        assertThat(api.metadata("file-$first").version).isEqualTo("1")
+
+        // The new files are the managed ones from now on.
+        val two = orchestrator().exportDates(listOf(first), withDictionary, destination.id, operationId = "two")
+        assertThat(two.isFullSuccess).isTrue()
+        assertThat(api.created).hasSize(2)
+        assertThat(api.commits["$first.json"]).isEqualTo(2)
+    }
+
+    @Test fun `file that was never exported before is created`() = runTest {
+        seed()
+        health.fetchBehavior = ::data
+        val third = second.plusDays(1)
+        val result = orchestrator().exportDates(listOf(third), settings, destination.id, operationId = "new")
+        assertThat(result.isFullSuccess).isTrue()
+        assertThat(api.created).containsExactly("$third.json")
+        assertThat(api.commits["$third.json"]).isEqualTo(1)
+    }
+
+    @Test fun `moved and renamed managed files stop with a conflict before any upload`() = runTest {
+        seed()
+        health.fetchBehavior = ::data
+        val original = api.metadata("file-$second")
+        val changes = mapOf(
+            "moved" to original.copy(parents = listOf("elsewhere")),
+            "renamed" to original.copy(name = "renamed.json"),
+        )
+        changes.forEach { (kind, changed) ->
+            api.change("file-$second") { changed }
+            val result = orchestrator().exportDates(listOf(first, second), settings, destination.id, operationId = kind)
+            assertThat(result.successCount).isEqualTo(0)
+            assertThat(runner().resume(kind)).isEqualTo(GoogleDriveRunResult.Stopped(GoogleDriveErrorId.REMOTE_CONFLICT))
+        }
+        assertThat(api.attempts).isEmpty()
+        assertThat(api.created).isEmpty()
+    }
+
+    @Test fun `trashed file is not replaced beside an unmanaged file with its name`() = runTest {
+        seed()
+        health.fetchBehavior = ::data
+        api.change("file-$first") { it.copy(trashed = true) }
+        api.seed("unmanaged", "$first.json", "mine".encodeToByteArray())
+        orchestrator().exportDates(listOf(first), settings, destination.id, operationId = "occupied")
+        assertThat(runner().resume("occupied")).isEqualTo(GoogleDriveRunResult.Stopped(GoogleDriveErrorId.REMOTE_CONFLICT))
+        assertThat(api.attempts).isEmpty()
+        assertThat(api.created).isEmpty()
+    }
+
+    @Test fun `file trashed after staging is written again from the staged bytes`() = runTest {
+        seed()
+        health.fetchBehavior = ::data
+        api.failNextSession = true
+        val stopped = orchestrator().exportDates(listOf(first), settings, destination.id, operationId = "staged")
+        assertThat(stopped.successCount).isEqualTo(0)
+        api.change("file-$first") { it.copy(trashed = true, version = "2") }
+
+        assertThat(runner().resume("staged")).isEqualTo(GoogleDriveRunResult.Complete(1))
+        assertThat(api.created).containsExactly("$first.json")
+        assertThat(api.attempts).hasSize(1)
+        assertThat(api.bytes("$first.json").decodeToString()).startsWith("baseline-$first")
+    }
+
+    @Test fun `file trashed after a baseline was recorded is written again`() = runTest {
+        seed()
+        health.fetchBehavior = ::data
+        api.failNextDownload = true
+        val stopped = orchestrator().exportDates(listOf(first), settings, destination.id, operationId = "baseline")
+        assertThat(stopped.successCount).isEqualTo(0)
+        api.change("file-$first") { it.copy(trashed = true, version = "2") }
+
+        assertThat(runner().resume("baseline")).isEqualTo(GoogleDriveRunResult.Complete(1))
+        assertThat(api.created).containsExactly("$first.json")
+        assertThat(api.bytes("$first.json").decodeToString()).doesNotContain("baseline")
+    }
+
+    @Test fun `file trashed while its upload is unresolved still conflicts`() = runTest {
+        seed()
+        health.fetchBehavior = ::data
+        api.interruptNextUpload = true
+        orchestrator().exportDates(listOf(first), settings, destination.id, operationId = "uploading")
+        api.change("file-$first") { it.copy(trashed = true, version = "2") }
+
+        assertThat(runner().resume("uploading")).isEqualTo(GoogleDriveRunResult.Stopped(GoogleDriveErrorId.REMOTE_CONFLICT))
+        assertThat(api.created).isEmpty()
+    }
+
     private suspend fun seed() {
         destinations.save(destination, "synthetic-account")
         listOf(first, second).forEach { date ->
@@ -347,24 +453,51 @@ class GoogleDrivePartialCaptureRecoveryTest {
         private val sessions = mutableMapOf<String, String>()
         val commits = mutableMapOf<String, Int>()
         val attempts = mutableListOf<ByteArray>()
+        val created = mutableListOf<String>()
+        private var generatedIds = 0
         var interruptNextUpload = false
+        var failNextSession = false
+        var failNextDownload = false
+        fun metadata(id: String): GoogleDriveRemoteMetadata = checkNotNull(files[id]).first
+        fun change(id: String, transform: (GoogleDriveRemoteMetadata) -> GoogleDriveRemoteMetadata) {
+            val (metadata, bytes) = checkNotNull(files[id])
+            files[id] = transform(metadata) to bytes
+        }
         fun seed(id: String, name: String, bytes: ByteArray) {
             files[id] = GoogleDriveRemoteMetadata(id, name, "application/json", parents = listOf("folder"),
                 version = "1", size = bytes.size.toLong(), sha256Checksum = sha256Hex(bytes)) to bytes.copyOf()
         }
-        fun bytes(name: String): ByteArray = files.values.single { it.first.name == name }.second.copyOf()
+        fun bytes(name: String): ByteArray = files.values.single { it.first.name == name && !it.first.trashed }.second.copyOf()
         override suspend fun about(accessToken: String) = DriveApiResult.Success(GoogleDriveAbout("permission"))
         override suspend fun getMetadata(accessToken: String, fileId: String, resourceKeys: Map<String, String>): DriveApiResult<GoogleDriveRemoteMetadata> =
             if (fileId == "folder") DriveApiResult.Success(GoogleDriveRemoteMetadata("folder", "Synthetic", GOOGLE_DRIVE_FOLDER_MIME_TYPE,
                 capabilities = GoogleDriveFolderCapabilities(canAddChildren = true)))
             else files[fileId]?.first?.let { DriveApiResult.Success(it) } ?: DriveApiResult.Failure(GoogleDriveErrorId.FOLDER_UNAVAILABLE)
         override suspend fun findChildren(accessToken: String, parentId: String, name: String, resourceKeys: Map<String, String>) =
-            DriveApiResult.Success(files.values.map { it.first }.filter { it.name == name && it.parents == listOf(parentId) })
-        override suspend fun generateId(accessToken: String): DriveApiResult<String> = error("all synthetic files are bound")
+            DriveApiResult.Success(files.values.map { it.first }.filter { it.name == name && it.parents == listOf(parentId) && !it.trashed })
+        override suspend fun generateId(accessToken: String): DriveApiResult<String> = DriveApiResult.Success("generated-${++generatedIds}")
         override suspend fun createFolder(accessToken: String, id: String, parentId: String, name: String, resourceKeys: Map<String, String>): DriveApiResult<GoogleDriveRemoteMetadata> = error("flat paths")
-        override suspend fun download(accessToken: String, fileId: String, resourceKeys: Map<String, String>) = DriveApiResult.Success(checkNotNull(files[fileId]).second.copyOf())
-        override suspend fun startResumableCreate(accessToken: String, id: String, parentId: String, name: String, mediaType: String, size: Long, appProperties: Map<String, String>, resourceKeys: Map<String, String>): DriveApiResult<GoogleDriveUploadSession> = error("all synthetic files are bound")
+        override suspend fun download(accessToken: String, fileId: String, resourceKeys: Map<String, String>): DriveApiResult<ByteArray> {
+            if (failNextDownload) {
+                failNextDownload = false
+                return DriveApiResult.Failure(GoogleDriveErrorId.RATE_LIMITED, retryable = true)
+            }
+            return DriveApiResult.Success(checkNotNull(files[fileId]).second.copyOf())
+        }
+        override suspend fun startResumableCreate(accessToken: String, id: String, parentId: String, name: String, mediaType: String, size: Long, appProperties: Map<String, String>, resourceKeys: Map<String, String>): DriveApiResult<GoogleDriveUploadSession> {
+            check(id !in files) { "a create must use a new ID" }
+            files[id] = GoogleDriveRemoteMetadata(id, name, mediaType, parents = listOf(parentId), version = "0") to ByteArray(0)
+            created += name
+            return session(id)
+        }
         override suspend fun startResumableUpdate(accessToken: String, fileId: String, mediaType: String, size: Long, appProperties: Map<String, String>, resourceKeys: Map<String, String>): DriveApiResult<GoogleDriveUploadSession> {
+            if (failNextSession) {
+                failNextSession = false
+                return DriveApiResult.Failure(GoogleDriveErrorId.RATE_LIMITED, retryable = true)
+            }
+            return session(fileId)
+        }
+        private fun session(fileId: String): DriveApiResult<GoogleDriveUploadSession> {
             val uri = "https://www.googleapis.com/upload/$fileId"
             sessions[uri] = fileId
             return DriveApiResult.Success(GoogleDriveUploadSession(uri))

@@ -178,6 +178,44 @@ class GoogleDriveDestinationRunnerRecoveryTest {
     }
 
     @Test
+    fun `trashed note is skipped like a missing one when missing notes are not created`() = runTest {
+        val destination = destination()
+        for (phase in listOf(GoogleDriveArtifactPhase.PREPARED, GoogleDriveArtifactPhase.FINAL_BYTES_STAGED)) {
+            val retained = journal(bundle(), destination).let { journal ->
+                journal.copy(artifacts = journal.artifacts.map {
+                    it.copy(phase = phase, createIfMissing = false, baselineVersion = "1")
+                })
+            }
+            val saved = slot<GoogleDriveOperationJournal>()
+            val trashed = fileMetadata(destination, version = "2", bytes = "old".encodeToByteArray()).copy(trashed = true)
+            coEvery { journalStore.load(retained.operationId) } returns GoogleDriveJournalLoad.Found(retained)
+            coEvery { journalStore.save(capture(saved)) } returns Unit
+            coEvery { journalStore.readArtifact(retained.operationId, any()) } returns "exact".encodeToByteArray()
+            coEvery { destinationStore.find(destination.id) } returns destination
+            coEvery { authorization.silentToken(destination) } returns GoogleDriveAccessTokenResult.Granted("token")
+            coEvery { managedStore.isMutationSafe() } returns true
+            coEvery { managedStore.lookup(destination.id, retained.artifacts.single().relativePathHash) } returns
+                GoogleDriveManagedObjectLookup.Found(GoogleDriveManagedObject(
+                    destinationId = destination.id,
+                    relativePathHash = retained.artifacts.single().relativePathHash,
+                    objectId = "file-1",
+                    parentId = destination.folderId,
+                    expectedName = "health-2026-03-15.md",
+                    mimeType = "text/markdown; charset=utf-8",
+                ))
+            coEvery { api.getMetadata("token", destination.folderId, any()) } returns
+                DriveApiResult.Success(destinationMetadata(destination))
+            coEvery { api.getMetadata("token", "file-1", any()) } returns DriveApiResult.Success(trashed)
+            coEvery { api.findChildren("token", destination.folderId, any(), any()) } returns
+                DriveApiResult.Success(emptyList())
+
+            assertThat(runner.resume(retained.operationId)).isEqualTo(GoogleDriveRunResult.Complete(1))
+            assertThat(saved.captured.artifacts.single().objectId).isNull()
+        }
+        coVerify(exactly = 0) { api.generateId(any()) }
+    }
+
+    @Test
     fun `operation identity mismatch fails closed instead of replacing retained bytes`() = runTest {
         val destination = destination()
         val bundle = bundle()

@@ -81,7 +81,8 @@ Platform owners attach passing evidence for both Apple and Android before the in
 - [ ] Loose files, archives, daily files, rollups, dictionaries, sidecars, individual entries, raw snapshots, overwrite, append, Markdown Update, Daily Note injection, and non-Markdown Update match renderer bytes.
 - [ ] Crash injection and retries do not duplicate app-owned objects or reapply append/merge fragments.
 - [ ] Multi-file partial completion is visible and retry resumes the exact remaining staged frontier.
-- [ ] Move, rename, trash, duplicate names, concurrent edit, cross-device write, ambiguous commit, checksum mismatch, expired session, offline, quota, cancellation, 401/403/404/429/5xx, and folder capability loss fail safely.
+- [ ] A trashed managed file is written again under a new ID on both platforms, the export completes, and the trashed copy is unchanged.
+- [ ] Move, rename, trashed folder, duplicate names, concurrent edit, cross-device write, ambiguous commit, checksum mismatch, expired session, offline, quota, cancellation, 401/403/404/429/5xx, and folder capability loss fail safely.
 - [ ] Disconnect removes local authority and future schedule access without deleting remote files.
 - [ ] Configuration protection is rechecked at consent, delayed OAuth/Picker results, each asynchronous acquisition boundary, and durable connect/disconnect/selection/profile/schedule commits. Delayed protection changes leave local authority and configuration unchanged; already-issued Google revocation cannot be rolled back.
 - [ ] Existing legacy and envelope profiles retain one authoritative store. Add preserves existing raw profile/schedule records; Replace, failed-write rollback, and one-shot Undo restore both profile/active-ID pairs exactly, including absent keys and historical local Undo. Corrupt, future, wrong-typed, and opaque state never redirects to legacy authority.
