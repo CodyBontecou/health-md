@@ -136,7 +136,7 @@ data class IndividualTrackingSettings(
     fun resetToDefaults(): IndividualTrackingSettings =
         iphoneDefaults().copy(iphoneCategoryNames = iphoneCategoryNames)
 
-    /** The category folder and the `type` property of an entry note. */
+    /** The category folder and the `type` property of an entry note (workout notes use `workout` as type). */
     fun categoryName(category: HealthMetricCategory): String =
         if (iphoneCategoryNames) category.templateName() else category.folderName()
 

@@ -123,6 +123,7 @@ class IndividualEntryExporter {
                     additionalFields = additional,
                     bodyLines = bodyLines,
                     route = workout.route,
+                    typeOverride = WORKOUT_NOTE_TYPE,
                 )
             )
         }
@@ -555,12 +556,14 @@ class IndividualEntryExporter {
         val bodyLines: List<String> = emptyList(),
         val route: List<WorkoutRoutePointData> = emptyList(),
         val routeFile: String? = null,
+        /** The `type` property, when it isn't the category name. */
+        val typeOverride: String? = null,
     ) {
         fun render(customization: FormatCustomization, settings: IndividualTrackingSettings): String = buildString {
             append("---\n")
             append("date: ${customization.formatDate(timestamp.toLocalDate())}\n")
             append("time: ${customization.timeFormat.format(timestamp)}\n")
-            append("type: ${settings.categoryName(category)}\n")
+            append("type: ${typeOverride ?: settings.categoryName(category)}\n")
             append("metric: $metricId\n")
             append("metric_name: ${EntryValue.Text(metricName).renderYaml()}\n")
             append("value: ${value.renderYaml()}\n")
@@ -601,6 +604,9 @@ class IndividualEntryExporter {
 
     companion object {
         private val DISPLAY_TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+        /** iPhone's `type` for a workout note. The category folder stays `workouts` on both. */
+        private const val WORKOUT_NOTE_TYPE = "workout"
 
         const val ROUTE_SIDECAR_SUFFIX = ".route.json"
 
