@@ -133,7 +133,7 @@ fun AutomationComposerScreen(
 
     // The saved profile the staged choices apply to; refreshed whenever a page saves.
     val saved = remember(row.profile.updatedAtEpochMillis, uiState.currentSettings) {
-        ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings)
+        ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings, isActive = row.isActive)
     }
     var draft by rememberSaveable(profileId, stateSaver = ComposerDraftSaver) { mutableStateOf(ComposerDraft()) }
     val settings = draft.applyTo(saved.settings)

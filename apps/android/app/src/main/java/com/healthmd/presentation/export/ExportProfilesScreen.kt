@@ -310,6 +310,7 @@ fun ExportProfilesScreen(
                 profile = row.profile,
                 currentSettings = uiState.currentSettings,
                 connectedGoogleDriveDestinationId = uiState.connectedGoogleDriveDestinationId,
+                isActive = row.isActive,
             ),
             overlapPreview = { target, folderUri, settings ->
                 viewModel.draftOverlapPreview(

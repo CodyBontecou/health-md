@@ -180,7 +180,7 @@ fun AutomationDetailPane(
     val guarded: (() -> Unit) -> Unit = { action -> if (protection.enabled) protection.onBlockedChange() else action() }
     val id = row.profile.id
     val settings = remember(row.profile.updatedAtEpochMillis, profiles.currentSettings) {
-        ExportProfilesViewModel.initialEditDraft(row.profile, profiles.currentSettings).settings
+        ExportProfilesViewModel.initialEditDraft(row.profile, profiles.currentSettings, isActive = row.isActive).settings
     }
 
     frame(row.profile.name) {

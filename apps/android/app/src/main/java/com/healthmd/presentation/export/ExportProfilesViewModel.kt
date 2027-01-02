@@ -277,12 +277,42 @@ class ExportProfilesViewModel @Inject constructor(
             withContext(NonCancellable) {
                 runCatching {
                     val profile = profileRepository.profileById(profileId) ?: return@runCatching
-                    val stored = initialEditDraft(profile, settingsRepository.getExportSettings())
+                    val stored = initialEditDraft(profile, settingsRepository.getExportSettings(), isActive = isActive(profileId))
                     val updated = change(stored)
-                    if (updated != stored) applyEditorUpdate(profileId, updated)
+                    if (updated == stored) return@runCatching
+                    if (profile.isUnboundApi && updated.target == ExportTarget.API_ENDPOINT && updated.apiEndpointUrl.isBlank()) {
+                        applyUnboundUpdate(profile, updated)
+                    } else {
+                        applyEditorUpdate(profileId, updated)
+                    }
                 }.onFailure { Timber.e(it, "Could not save profile") }
             }
         }
+    }
+
+    private fun isActive(profileId: String): Boolean =
+        uiState.value.rows.firstOrNull { it.isActive }?.profile?.id == profileId
+
+    /**
+     * Saves an automation page's change to an API profile whose endpoint was deleted: it stays
+     * unbound ("not configured"), so its other settings can be edited or reset before a new
+     * endpoint is chosen.
+     */
+    private suspend fun applyUnboundUpdate(profile: ExportProfile, draft: ExportProfileEditorDraft) {
+        val snapshot = requireNotNull(AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)) {
+            "Profile ${profile.id} has no readable settings."
+        }
+        val storedName = profileRepository.applyEditorUpdate(
+            id = profile.id,
+            rawName = draft.name.trim(),
+            settingsSnapshotJson = snapshotFactory.captureUnbound(draft.settings, snapshot),
+            target = ExportTarget.API_ENDPOINT,
+            apiEndpointUrl = null,
+            folderUri = null,
+            folderDisplayName = null,
+        )
+        require(storedName != null) { "Profile ${profile.id} could not be updated." }
+        if (isActive(profile.id)) profileCoordinator.applyUnboundEdit(profile.id)
     }
 
     /** Name, target, destination bindings and a new frozen snapshot in one repository update. */
@@ -300,7 +330,7 @@ class ExportProfilesViewModel @Inject constructor(
             destinationId = driveBinding(draft),
         )
         require(storedName != null) { "Profile $profileId could not be updated." }
-        if (uiState.value.rows.firstOrNull { it.isActive }?.profile?.id == profileId) {
+        if (isActive(profileId)) {
             // Re-activation applies the new snapshot onto live settings and
             // adopts the new folder binding (same-profile activate path).
             profileCoordinator.activate(profileId)
@@ -563,12 +593,14 @@ class ExportProfilesViewModel @Inject constructor(
         /**
          * Editor seed: the profile's frozen snapshot restored onto current plumbing (the
          * same restore path activation uses); a corrupt or mismatched snapshot falls back
-         * to current live settings so the editor still opens.
+         * to current live settings so the editor still opens. An API profile without an endpoint
+         * shows its own frozen settings; when it is active, live settings are its latest edits.
          */
         fun initialEditDraft(
             profile: ExportProfile,
             currentSettings: ExportSettings,
             connectedGoogleDriveDestinationId: String? = null,
+            isActive: Boolean = false,
         ): ExportProfileEditorDraft {
             val withProfileDestinations = currentSettings.copy(
                 apiEndpointUrl = profile.apiEndpointUrl ?: currentSettings.apiEndpointUrl,
@@ -576,7 +608,13 @@ class ExportProfilesViewModel @Inject constructor(
             )
             val restored = AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson)
                 ?.let { snapshot ->
-                    runCatching { snapshot.restoreOnto(withProfileDestinations) }.getOrNull()
+                    runCatching {
+                        if (profile.isUnboundApi && !isActive) {
+                            snapshot.restoreForEditing(withProfileDestinations)
+                        } else {
+                            snapshot.restoreOnto(withProfileDestinations)
+                        }
+                    }.getOrNull()
                 }
                 ?: currentSettings
             return ExportProfileEditorDraft(

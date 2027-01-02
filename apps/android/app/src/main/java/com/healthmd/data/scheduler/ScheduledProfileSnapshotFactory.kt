@@ -4,6 +4,7 @@ import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot
 import com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotCodec
 import com.healthmd.domain.exportengine.ExportEnginePinPlanner
+import com.healthmd.domain.model.APIExportEndpoint
 import com.healthmd.domain.model.AndroidCaptureContext
 import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.domain.model.ExportProfile
@@ -43,25 +44,56 @@ class ScheduledProfileSnapshotFactory @Inject constructor(
         target: ExportTarget,
         apiEndpointUrl: String? = null,
         agentDataGatewayUrl: String? = null,
+    ): String = captureScoped(
+        scoped = current.copy(
+            exportTarget = target,
+            scheduledExportTarget = target,
+            apiEndpointUrl = apiEndpointUrl ?: current.apiEndpointUrl,
+            agentDataGatewayUrl = agentDataGatewayUrl ?: current.agentDataGatewayUrl,
+        ),
+    )
+
+    /**
+     * Captures an edit to an API profile that has no endpoint. The new snapshot keeps the
+     * destination [stored] was frozen for, so runs still fail closed until an endpoint is chosen.
+     */
+    suspend fun captureUnbound(settings: ExportSettings, stored: AndroidExportSettingsSnapshot): String {
+        val target = stored.scheduledExportTarget
+        val scoped = settings.copy(exportTarget = target, scheduledExportTarget = target, apiEndpointUrl = "")
+        if (target == ExportTarget.API_ENDPOINT) return captureScoped(scoped, stored.apiEndpointIdentitySha256)
+        // A Shared Setup import awaiting its endpoint stays the inert, pin-free snapshot that
+        // confirming the endpoint later re-scopes.
+        return AndroidExportSettingsSnapshotCodec.encodeCanonical(
+            AndroidExportSettingsSnapshot.capture(
+                settings = scoped.copy(
+                    executionProviderCaptureAuthority = null,
+                    executionProviderCaptureAuthorityIsFrozen = false,
+                ),
+                pin = null,
+                zone = ZoneId.of(stored.ianaTimeZone),
+                captureContext = stored.sleepCaptureContext,
+            ),
+        )
+    }
+
+    private suspend fun captureScoped(
+        scoped: ExportSettings,
+        apiEndpointIdentity: String? = APIExportEndpoint.fingerprint(scoped.apiEndpointUrl),
     ): String {
         val zone = ZoneId.systemDefault()
         // Acceptance is a NEW operation. Read the device setting once; activation/run restore
         // below never manufactures authority from a mutable preference.
         val context = AndroidCaptureContext(zone, settingsRepository.getSleepDayAttribution())
             .also { it.requireShippedProfile() }
-        val scoped = current.copy(
+        val accepted = scoped.copy(
             executionSleepCaptureContext = context,
             executionSleepCaptureAuthorityIsFrozen = true,
             executionProviderCaptureAuthority = null,
             executionProviderCaptureAuthorityIsFrozen = false,
-            exportTarget = target,
-            scheduledExportTarget = target,
-            apiEndpointUrl = apiEndpointUrl ?: current.apiEndpointUrl,
-            agentDataGatewayUrl = agentDataGatewayUrl ?: current.agentDataGatewayUrl,
         )
-        val pin = enginePinPlanner.forScheduledExport(scoped, target, zone)
+        val pin = enginePinPlanner.forScheduledExport(accepted, accepted.scheduledExportTarget, zone)
         return AndroidExportSettingsSnapshotCodec.encodeCanonical(
-            AndroidExportSettingsSnapshot.capture(scoped, pin, zone, context),
+            AndroidExportSettingsSnapshot.capture(accepted, pin, zone, context, apiEndpointIdentity),
         )
     }
 
@@ -120,7 +152,20 @@ class ScheduledProfileSnapshotFactory @Inject constructor(
     fun applyForActivation(
         profile: ExportProfile,
         current: ExportSettings,
-    ): ExportSettings? = restoreFrozenSnapshot(profile, current)?.copy(
+    ): ExportSettings? = restoreFrozenSnapshot(profile, current)?.withoutCaptureAuthority()
+
+    /**
+     * Restores an edit just saved to the active API profile that has no endpoint onto live
+     * settings, whose own endpoint stays as it is. Null when the profile is bound or undecodable.
+     */
+    fun applyUnboundEdit(
+        profile: ExportProfile,
+        current: ExportSettings,
+    ): ExportSettings? = profile.takeIf { it.isUnboundApi }
+        ?.let { restoreFrozenSnapshot(it, current, forEditing = true) }
+        ?.withoutCaptureAuthority()
+
+    private fun ExportSettings.withoutCaptureAuthority() = copy(
         // Editing/activation is not a pending capture. A separately requested new export
         // resolves its current device setting, while restoreForRun preserves accepted authority.
         executionSleepCaptureContext = null,
@@ -129,7 +174,7 @@ class ScheduledProfileSnapshotFactory @Inject constructor(
         executionProviderCaptureAuthorityIsFrozen = false,
     )
 
-    private fun restoreFrozenSnapshot(profile: ExportProfile, current: ExportSettings, scheduled: Boolean = false): ExportSettings? {
+    private fun restoreFrozenSnapshot(profile: ExportProfile, current: ExportSettings, scheduled: Boolean = false, forEditing: Boolean = false): ExportSettings? {
         val snapshot = (if (scheduled) AndroidExportSettingsSnapshotCodec.decodeScheduledOrNull(profile.settingsSnapshotJson)
             else AndroidExportSettingsSnapshotCodec.decodeOrNull(profile.settingsSnapshotJson))
             ?: return null
@@ -138,7 +183,9 @@ class ScheduledProfileSnapshotFactory @Inject constructor(
             agentDataGatewayUrl = profile.agentDataGatewayUrl ?: current.agentDataGatewayUrl,
         )
         val target = profile.target
-        val restored = runCatching { snapshot.restoreOnto(withDestination) }.getOrNull() ?: return null
+        val restored = runCatching {
+            if (forEditing) snapshot.restoreForEditing(withDestination) else snapshot.restoreOnto(withDestination)
+        }.getOrNull() ?: return null
         return restored.copy(
             exportTarget = target,
             scheduledExportTarget = target,

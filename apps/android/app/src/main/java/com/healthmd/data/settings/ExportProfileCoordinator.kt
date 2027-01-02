@@ -160,6 +160,19 @@ class ExportProfileCoordinator @Inject constructor(
     }
 
     /**
+     * Applies an edit just saved to the active API profile that has no endpoint onto live settings.
+     * [activate] refuses such a profile, and stale live settings would undo the edit once an
+     * endpoint is chosen. Returns false (nothing changed) for any other profile.
+     */
+    suspend fun applyUnboundEdit(profileId: String): Boolean = mutex.withLock {
+        val active = profileRepository.getActiveProfile()?.takeIf { it.id == profileId } ?: return false
+        if (profileRepository.isSharedSetupV2Blocked(active.id)) return false
+        val applied = snapshotFactory.applyUnboundEdit(active, settingsRepository.getExportSettings()) ?: return false
+        settingsRepository.updateExportSettings(applied)
+        true
+    }
+
+    /**
      * Deletes a profile through the same editing-authority transaction as activation. When the
      * active profile is removed, outgoing edits are flushed while it still owns the pointer, the
      * deterministic successor is validated before destructive work, and the successor is applied

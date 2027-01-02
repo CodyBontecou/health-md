@@ -623,6 +623,114 @@ class ExportProfilesViewModelTest {
         }
     }
 
+    /** The saved endpoint was deleted: no URL is bound, and the snapshot keeps the old destination. */
+    private val deletedEndpointUrl = "https://deleted.example.com/health"
+    private val unboundSettings = ExportSettings(
+        filenameFormat = "{year} frozen",
+        subfolder = "vault/mine",
+        exportFormats = setOf(ExportFormat.JSON),
+    )
+    private fun unboundProfile(id: String) = profile(
+        id,
+        name = "Lab",
+        target = ExportTarget.API_ENDPOINT,
+        snapshotJson = canonicalSnapshot(unboundSettings, ExportTarget.API_ENDPOINT, deletedEndpointUrl),
+    )
+
+    private fun Harness.storesEdits() {
+        coEvery { repository.profileById(any()) } answers { profiles.value.firstOrNull { it.id == firstArg<String>() } }
+        coEvery { repository.applyEditorUpdate(any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+            val id = firstArg<String>()
+            profiles.value = profiles.value.map {
+                if (it.id == id) it.copy(settingsSnapshotJson = thirdArg(), target = arg(3), apiEndpointUrl = arg(4)) else it
+            }
+            secondArg()
+        }
+        coEvery { profileCoordinator.applyUnboundEdit(any()) } returns true
+    }
+
+    @Test
+    fun `resetting an API profile without an endpoint saves its own settings and stays unbound`() = runTest {
+        val live = ExportSettings(filenameFormat = "{date} live", subfolder = "live", apiEndpointUrl = "https://other.example.com/in")
+        val harness = harness(initialProfiles = listOf(profile("p1"), unboundProfile("p2")), currentSettings = live)
+        harness.storesEdits()
+        val viewModel = harness.viewModel()
+        advanceUntilIdle()
+
+        // The page shows this profile's settings, not the active automation's live ones.
+        val shown = ExportProfilesViewModel.initialEditDraft(harness.profiles.value[1], live)
+        assertThat(shown.settings.filenameFormat).isEqualTo("{year} frozen")
+        assertThat(shown.apiEndpointUrl).isEmpty()
+
+        viewModel.saveDraft("p2") { it.resettingExportConfiguration() }
+        advanceUntilIdle()
+
+        val saved = harness.profiles.value[1]
+        assertThat(saved.target).isEqualTo(ExportTarget.API_ENDPOINT)
+        assertThat(saved.apiEndpointUrl).isNull()
+        val snapshot = AndroidExportSettingsSnapshotCodec.decodeOrNull(saved.settingsSnapshotJson)!!
+        assertThat(snapshot.filenameFormat).isEqualTo(ExportSettings.DEFAULT_FILENAME_FORMAT)
+        assertThat(snapshot.exportFormats).containsExactly(ExportFormat.MARKDOWN)
+        assertThat(snapshot.subfolder).isEqualTo("vault/mine")
+        // Runs keep failing closed: the other automation's endpoint is never picked up.
+        assertThat(harness.snapshotFactory.restoreForRun(saved, live, 1)).isNull()
+        coVerify(exactly = 0) { harness.profileCoordinator.applyUnboundEdit(any()) }
+    }
+
+    @Test
+    fun `resetting the active API profile without an endpoint also updates live settings`() = runTest {
+        val live = unboundSettings.copy(filenameFormat = "{date} edited", scheduledExportTarget = ExportTarget.API_ENDPOINT)
+        val harness = harness(initialProfiles = listOf(unboundProfile("p1")), currentSettings = live)
+        harness.storesEdits()
+        val viewModel = harness.viewModel()
+        advanceUntilIdle()
+
+        viewModel.saveDraft("p1") { draft ->
+            // Live settings are the active automation's latest edits.
+            assertThat(draft.settings.filenameFormat).isEqualTo("{date} edited")
+            draft.resettingExportConfiguration()
+        }
+        advanceUntilIdle()
+
+        val snapshot = AndroidExportSettingsSnapshotCodec.decodeOrNull(harness.profiles.value[0].settingsSnapshotJson)!!
+        assertThat(snapshot.filenameFormat).isEqualTo(ExportSettings.DEFAULT_FILENAME_FORMAT)
+        coVerify(exactly = 1) { harness.profileCoordinator.applyUnboundEdit("p1") }
+    }
+
+    @Test
+    fun `editing an import that awaits its endpoint keeps its inert snapshot`() = runTest {
+        val imported = profile("p2", target = ExportTarget.API_ENDPOINT, snapshotJson = canonicalSnapshot(unboundSettings))
+        val harness = harness(initialProfiles = listOf(profile("p1"), imported))
+        harness.storesEdits()
+        val viewModel = harness.viewModel()
+        advanceUntilIdle()
+
+        viewModel.saveDraft("p2") { it.resettingExportConfiguration() }
+        advanceUntilIdle()
+
+        val saved = harness.profiles.value[1]
+        assertThat(saved.isUnboundApi).isTrue()
+        val snapshot = AndroidExportSettingsSnapshotCodec.decodeOrNull(saved.settingsSnapshotJson)!!
+        assertThat(snapshot.filenameFormat).isEqualTo(ExportSettings.DEFAULT_FILENAME_FORMAT)
+        assertThat(snapshot.scheduledExportTarget).isEqualTo(ExportTarget.DEVICE_FOLDER)
+        assertThat(snapshot.enginePin).isNull()
+    }
+
+    @Test
+    fun `choosing an endpoint for an unbound profile binds it with its own settings`() = runTest {
+        val harness = harness(initialProfiles = listOf(profile("p1"), unboundProfile("p2")))
+        harness.storesEdits()
+        val viewModel = harness.viewModel()
+        advanceUntilIdle()
+
+        viewModel.saveDraft("p2") { it.copy(apiEndpointUrl = "https://new.example.com/in") }
+        advanceUntilIdle()
+
+        val saved = harness.profiles.value[1]
+        assertThat(saved.apiEndpointUrl).isEqualTo("https://new.example.com/in")
+        assertThat(harness.snapshotFactory.restoreForRun(saved, ExportSettings(), 1)!!.filenameFormat).isEqualTo("{year} frozen")
+    }
+
     @Test
     fun `draft overlap preview names profiles writing the same files as the draft`() = runTest {
         val overlapping = ExportSettings()

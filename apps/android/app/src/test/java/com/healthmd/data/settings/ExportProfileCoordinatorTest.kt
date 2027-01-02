@@ -255,6 +255,38 @@ class ExportProfileCoordinatorTest {
         }
     }
 
+    // MARK: - API profile without an endpoint
+
+    @Test
+    fun `an edit to the active unbound profile reaches live settings and keeps their endpoint`() = runTest {
+        val edited = ExportSettings(filenameFormat = "{year} edited")
+        profilesState.value = listOf(
+            profile("lab", settings = edited, target = ExportTarget.API_ENDPOINT, endpointUrl = "https://deleted.example.com/in")
+                .copy(apiEndpointUrl = null),
+            profile("daily"),
+        )
+        activeIdState.value = "lab"
+        settingsState.value = ExportSettings(filenameFormat = "{date} old", scheduleHour = 21)
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        try {
+            val coordinator = coordinator(scope)
+            assertThat(coordinator.applyUnboundEdit("daily")).isFalse()
+            assertThat(settingsState.value.filenameFormat).isEqualTo("{date} old")
+
+            assertThat(coordinator.applyUnboundEdit("lab")).isTrue()
+            assertThat(settingsState.value.filenameFormat).isEqualTo("{year} edited")
+            assertThat(settingsState.value.scheduledExportTarget).isEqualTo(ExportTarget.API_ENDPOINT)
+            assertThat(settingsState.value.apiEndpointUrl).isEmpty()
+            assertThat(settingsState.value.scheduleHour).isEqualTo(21)
+
+            // A bound profile goes through activate, which checks its destination.
+            activeIdState.value = "daily"
+            assertThat(coordinator.applyUnboundEdit("daily")).isFalse()
+        } finally {
+            scope.cancel()
+        }
+    }
+
     // MARK: - Bootstrap
 
     @Test

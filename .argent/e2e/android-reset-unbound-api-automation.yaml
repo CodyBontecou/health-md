@@ -1,0 +1,101 @@
+version: 3
+requires:
+  platform: android
+# android-reset-unbound-api-automation (issue #1132): resetting the export configuration of an API
+# automation whose saved endpoint was deleted must be stored, not only shown. The file name prefix
+# is set while an endpoint is bound, the endpoint is deleted, then the reset must survive leaving
+# and reopening Output, and the automation must still read "Endpoint not configured".
+#
+# Self-contained: the app launches itself. A plain launch of the e2e app on a freshly installed or
+# cleared app opens in UI test mode. See apps/android/docs/testing/argent-test-mode.md.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data
+# (no saved endpoints). On a new emulator, Gboard's stylus tutorial covers the first text field:
+#   adb shell settings put secure stylus_handwriting_enabled 0
+# Side effects: none left behind; the endpoint is deleted and Default writes to the device folder
+# again. Nothing is exported and no connection is tested.
+steps:
+  - echo: Launch the QA app (synthetic, unlocked, onboarded). Open the Output page of Default
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { text: Next run }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Automations }
+  - await: { visible: { text: New automation }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Default' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Output' } }
+  - await: { visible: { text: Health subfolder }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Add the endpoint Home and a file name prefix. Expect both stored
+  - tap: { text: { equals: API endpoint } }
+  - await: { visible: { text: Saved endpoints } }
+  - tap: { text: { equals: New endpoint } }
+  - await: { visible: { text: New API endpoint } }
+  - await: { idle: true }
+  - type: { into: { role: TextField, text: My API }, text: Home, clear: true, submit: false }
+  - type: { into: { role: TextField, text: Endpoint URL }, text: 'https://home.example.com/health', submit: false }
+  - scroll-to: { target: { text: Save endpoint } }
+  - tap: { text: Save endpoint }
+  - await: { hidden: { text: Save endpoint } }
+  - await: { visible: { text: home.example.com/health } }
+  - await: { idle: true }
+  - scroll-to: { target: { role: TextField, text: Filename prefix } }
+  - type: { into: { role: TextField, text: Filename prefix }, text: qaprefix, submit: false }
+  - await: { visible: { text: qaprefix } }
+  - tool: keyboard
+    args: { key: enter }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { idle: true }
+  # The first tap after typing may only close the keyboard window, which conditions can't see.
+  - when: { visible: { text: Filename prefix } }
+    steps:
+      - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: send yesterday to home.example.com }, timeout: 5000 }
+  - await: { idle: true }
+
+  - echo: Delete Home. Expect Endpoint not configured and the prefix still there
+  - tap: { text: { matches: '^Output' } }
+  - await: { visible: { text: Saved endpoints }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: Edit Home }
+  - await: { visible: { text: Edit API endpoint } }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Delete endpoint } }
+  - tap: { text: Delete endpoint }
+  - await: { visible: { text: Delete Home? } }
+  - await: { idle: true }
+  - tap: { text: { equals: Delete endpoint }, after: { text: Delete Home? } }
+  - await: { visible: { text: Endpoint not configured } }
+  - await: { idle: true }
+  - scroll-to: { target: { text: qaprefix } }
+
+  - echo: Reset the export configuration, leave and reopen Output. Expect the prefix gone for good
+  - scroll-to: { target: { text: Reset export configuration } }
+  - tap: { text: { matches: '^Reset export configuration$' } }
+  - await: { visible: { text: "Reset export configuration?" }, timeout: 5000 }
+  - tap: { text: Reset to Defaults }
+  - await: { hidden: { text: "Reset export configuration?" }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: Run now }, timeout: 5000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Output' } }
+  - await: { visible: { text: Saved endpoints }, timeout: 5000 }
+  - await: { visible: { text: Endpoint not configured } }
+  - await: { idle: true }
+  - scroll-to: { target: { text: Added to the start of every filename. } }
+  - assert: { hidden: { text: qaprefix } }
+
+  - echo: Clean up. Write to the device folder again
+  - scroll-to: { target: { text: { equals: Device folder } }, direction: up }
+  - tap: { text: { equals: Device folder } }
+  - await: { visible: { text: The app’s export folder } }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Back$' } }
+  - await: { visible: { text: write yesterday to }, timeout: 5000 }
