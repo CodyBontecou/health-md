@@ -1,0 +1,34 @@
+# The app in Polish: Archive, Automations, Settings and the paywall come from the String Catalog
+# (#1152). Polish stands in for the languages added with it because it has the most plural forms.
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The launch forces
+# pl, UI-test mode, a synthetic folder and a locked purchase. No network.
+# Side effects: none; nothing is exported or bought.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Launch in Polish. Expect the Archive in Polish
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (pl), -AppleLocale, pl_PL, --uitesting, -UITEST_SHOW_ONBOARDING, 'false', -UITEST_HAS_COMPLETED_ONBOARDING, 'true', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_VAULT_SELECTED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1']
+  - await: { visible: { id: glass.tab.archive, text: Archiwum }, timeout: 20000 }
+  - assert: { visible: { id: glass.exportNow, text: Eksportuj teraz } }
+  - assert: { visible: { id: glass.archive.viewMode, text: Miesiąc } }
+
+  - echo: Automations. Expect Polish
+  - tap: { id: glass.tab.automations, text: Automatyzacje }
+  - await: { visible: { text: Nowa automatyzacja }, timeout: 8000 }
+
+  - echo: Settings. Expect Polish
+  - tap: { id: glass.tab.settings, text: Ustawienia }
+  - await: { visible: { id: glass.settings.plan, text: { matches: 'Odblokuj Health.md' } }, timeout: 8000 }
+
+  - echo: The paywall. Expect Polish
+  - tap: { id: glass.settings.plan }
+  - await: { visible: { id: paywall.dismissButton, text: Zamknij }, timeout: 10000 }
+  - assert: { visible: { id: paywall.purchaseButton, text: { matches: 'okres próbny' } } }
+  - assert: { visible: { id: paywall.seeAllPlans, text: { matches: 'plany' } } }
+  - tap: { id: paywall.dismissButton }
+  - await: { hidden: { id: paywall.dismissButton }, timeout: 8000 }
