@@ -36,7 +36,11 @@ data class ExportProfile(
     val isMigrationDefault: Boolean = false,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
-)
+) {
+    /** An API profile without an endpoint: its saved one was deleted, or an import awaits one. */
+    val isUnboundApi: Boolean
+        get() = target == ExportTarget.API_ENDPOINT && apiEndpointUrl.isNullOrBlank()
+}
 
 /** Result of resolving a profile reference by id or name. */
 sealed interface ExportProfileResolution {

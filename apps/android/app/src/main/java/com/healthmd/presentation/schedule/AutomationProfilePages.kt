@@ -292,7 +292,7 @@ fun AutomationProfilePage(
         return
     }
     // Seeded once: later saves refresh the stored profile without resetting what is on screen.
-    val stored = remember(profileId) { ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings) }
+    val stored = remember(profileId) { ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings, isActive = row.isActive) }
     val key = "$profileId/${page.key}"
     val saveDraft: ((ExportProfileEditorDraft) -> ExportProfileEditorDraft) -> Unit = { change ->
         profilesViewModel.saveDraft(profileId, change)
@@ -304,7 +304,7 @@ fun AutomationProfilePage(
             }
             // Fields counts follow the stored profile, which the fields page saves to.
             val liveFields = remember(row.profile, uiState.currentSettings) {
-                ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings).settings.formatCustomization.frontmatterConfig
+                ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings, isActive = row.isActive).settings.formatCustomization.frontmatterConfig
             }
             MetricSelectionScreen(
                 metricSelection = state.value, onSelectionChanged = { state.value = it }, onBack = onBack,
@@ -1130,7 +1130,7 @@ fun AutomationMetricFieldsPage(
         }
     }
     val stored = remember(row.profile, uiState.currentSettings) {
-        ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings).settings.formatCustomization.frontmatterConfig
+        ExportProfilesViewModel.initialEditDraft(row.profile, uiState.currentSettings, isActive = row.isActive).settings.formatCustomization.frontmatterConfig
     }
     val shown = stored.withFieldSwitches(state.value)
     MetricFieldsScreen(

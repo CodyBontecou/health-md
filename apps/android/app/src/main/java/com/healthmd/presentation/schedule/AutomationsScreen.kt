@@ -191,7 +191,7 @@ fun AutomationsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(GeistSpacing.space3)) {
                 state.rows.forEach { row ->
                     val settings = remember(row.profile.updatedAtEpochMillis, state.currentSettings) {
-                        ExportProfilesViewModel.initialEditDraft(row.profile, state.currentSettings).settings
+                        ExportProfilesViewModel.initialEditDraft(row.profile, state.currentSettings, isActive = row.isActive).settings
                     }
                     AutomationCard(
                         profile = row.profile,

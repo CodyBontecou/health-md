@@ -112,11 +112,7 @@ data class AndroidExportSettingsSnapshot(
      * cadence/state, retry queues, and other installation plumbing are retained from [current].
      */
     fun restoreOnto(current: ExportSettings): ExportSettings {
-        if (!AndroidExportSettingsSnapshotCodec.isStructurallyValid(this)) {
-            throw AndroidExportSettingsSnapshotException(
-                AndroidExportSettingsSnapshotError.INVALID_STRUCTURE,
-            )
-        }
+        requireStructurallyValid()
         if (
             scheduledExportTarget == ExportTarget.API_ENDPOINT &&
             APIExportEndpoint.fingerprint(current.apiEndpointUrl) != apiEndpointIdentitySha256
@@ -134,6 +130,15 @@ data class AndroidExportSettingsSnapshot(
             )
         }
 
+        return restoreForEditing(current)
+    }
+
+    /**
+     * The same restore without the destination check, for editing a profile whose endpoint was
+     * removed. Runs always go through [restoreOnto], which fails closed on another destination.
+     */
+    fun restoreForEditing(current: ExportSettings): ExportSettings {
+        requireStructurallyValid()
         val frozen = immutableDeepCopy()
         return current.copy(
             exportMode = frozen.exportMode,
@@ -172,6 +177,14 @@ data class AndroidExportSettingsSnapshot(
         )
     }
 
+    private fun requireStructurallyValid() {
+        if (!AndroidExportSettingsSnapshotCodec.isStructurallyValid(this)) {
+            throw AndroidExportSettingsSnapshotException(
+                AndroidExportSettingsSnapshotError.INVALID_STRUCTURE,
+            )
+        }
+    }
+
     companion object {
         // Preserve v1 encoding for legacy callers/journal identity comparisons.
         const val CURRENT_VERSION: Int = 1
@@ -186,6 +199,8 @@ data class AndroidExportSettingsSnapshot(
             pin: ExportEnginePin?,
             zone: ZoneId,
             captureContext: AndroidCaptureContext? = settings.executionSleepCaptureContext,
+            /** Identity an API snapshot is bound to; only an unbound profile's edit keeps an older one. */
+            apiEndpointIdentitySha256: String? = APIExportEndpoint.fingerprint(settings.apiEndpointUrl),
         ): AndroidExportSettingsSnapshot {
             val canonicalZone = runCatching { ZoneId.of(zone.id).id }.getOrElse {
                 throw AndroidExportSettingsSnapshotException(
@@ -233,7 +248,7 @@ data class AndroidExportSettingsSnapshot(
                 apiEndpointIdentitySha256 = if (
                     settings.scheduledExportTarget == ExportTarget.API_ENDPOINT
                 ) {
-                    APIExportEndpoint.fingerprint(settings.apiEndpointUrl)
+                    apiEndpointIdentitySha256
                 } else {
                     null
                 },
