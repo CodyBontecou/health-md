@@ -89,7 +89,7 @@ steps:
   - await: { visible: { text: Saved endpoints }, timeout: 5000 }
   - await: { visible: { text: Endpoint not configured } }
   - await: { idle: true }
-  - scroll-to: { target: { role: TextField, text: Filename prefix } }
+  - scroll-to: { target: { text: Added to the start of every filename. } }
   - assert: { hidden: { text: qaprefix } }
 
   - echo: Clean up. Write to the device folder again
