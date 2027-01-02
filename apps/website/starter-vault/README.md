@@ -21,4 +21,4 @@ HEALTHMD_OBSIDIAN_PLUGIN_REPO=/path/to/health-md-visualizations \
   node --test test/starter-vault.test.mjs
 ```
 
-This compiles and runs the external Markdown parser and metric resolver against every generated day; it does not modify or bundle the plugin. CI without that checkout still validates links, configuration, chart coverage, deterministic archive output, summaries and download discovery. The pinned source used for website visualization assets remains governed separately by `external-sources.json`.
+This compiles and runs the external Markdown parser and metric resolver against every generated day; it does not modify or bundle the plugin. Local runs without that checkout skip this check and still validate links, configuration, chart coverage, deterministic archive output, summaries and download discovery. CI always provides the checkout, so there a missing variable fails the test instead of skipping it. The pinned source used for website visualization assets remains governed separately by `external-sources.json`.
