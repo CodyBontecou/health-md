@@ -76,6 +76,28 @@ final class HardPaywallStoreKitTests: XCTestCase {
         XCTAssertNotNil(manager.purchaseError)
     }
 
+    /// #1025, through StoreKit's purchase and sync calls.
+    func testUnknownAppStoreFailuresNameThePurchaseOrRestoreAndAllowARetry() async throws {
+        let session = try await subscriptionSession()
+        let manager = manager()
+        await manager.loadProduct()
+
+        try await session.setSimulatedError(SKTestFailures.Purchase.generic(.unknown), forAPI: .purchase)
+        await manager.purchase(.yearly)
+        XCTAssertFalse(manager.canExport)
+        XCTAssertFalse(manager.isPurchasing, "the purchase button must be ready for a retry")
+        XCTAssertEqual(manager.purchaseError, "Purchase could not be completed. Please try again.")
+
+        try await session.setSimulatedError(SKTestFailures.AppStoreSync.generic(.unknown), forAPI: .appStoreSync)
+        await manager.restore()
+        XCTAssertEqual(manager.purchaseError, "Could not restore purchases. Please try again.")
+
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        await manager.purchase(.yearly)
+        XCTAssertTrue(manager.canExport, manager.purchaseError ?? "The retry must start the trial")
+        XCTAssertNil(manager.purchaseError)
+    }
+
     func testTrialRestoreExpiryAndLifetimeFallback() async throws {
         let session = try session()
         // A subscription-only fixture must not inherit StoreKit's simulated

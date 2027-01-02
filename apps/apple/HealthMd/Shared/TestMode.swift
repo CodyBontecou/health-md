@@ -197,6 +197,16 @@ enum TestMode {
         #endif
     }
 
+    /// Debug UI tests: buying a plan fails as an unexplained App Store error (`StoreKitError.unknown`),
+    /// so a flow can check what the person reads. No StoreKit call is made.
+    static var simulatesPurchaseFailure: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_SIMULATE_PURCHASE_FAILURE") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Debug UI tests: `false` seeds a subscriber whose auto-renew is off ("Ends <date>").
     static var subscriptionAutoRenews: Bool {
         #if DEBUG

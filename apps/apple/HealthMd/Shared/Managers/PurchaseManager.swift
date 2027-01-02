@@ -87,6 +87,7 @@ final class PurchaseManager: ObservableObject {
 #else
 import Foundation
 import Combine
+import os
 import StoreKit
 import Security
 #if os(iOS)
@@ -1275,6 +1276,10 @@ final class PurchaseManager: ObservableObject {
             subscriptionRenewal = nil
             return
         }
+        if TestMode.simulatesPurchaseFailure {
+            recordPurchaseFailure(StoreKitError.unknown)
+            return
+        }
         #endif
 
         var selectedProduct = product(for: option)
@@ -1335,7 +1340,7 @@ final class PurchaseManager: ObservableObject {
                 break
             }
         } catch {
-            purchaseError = error.localizedDescription
+            recordPurchaseFailure(error)
         }
     }
 
@@ -1408,6 +1413,40 @@ final class PurchaseManager: ObservableObject {
         return nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled
     }
 
+    private func recordPurchaseFailure(_ error: Error) {
+        // StoreKit can also report a dismissed sheet by throwing.
+        guard !Self.isUserCancellation(error) else { return }
+        Self.logStoreFailure(error, action: "purchase")
+        purchaseError = Self.purchaseFailureMessage(for: error)
+    }
+
+    /// StoreKit describes unexplained failures as "Unable to Complete Request" or a raw error code.
+    /// Neither says the purchase failed, and someone who just tapped Export reads it as an export
+    /// error (#1025). Only the reasons StoreKit explains (store region, device restrictions) are kept.
+    nonisolated static func purchaseFailureMessage(for error: Error) -> String {
+        if let error = error as? Product.PurchaseError, let reason = error.failureReason { return reason }
+        if case StoreKitError.notAvailableInStorefront = error,
+           let reason = (error as? LocalizedError)?.failureReason { return reason }
+        return String(
+            localized: "Purchase could not be completed. Please try again.",
+            comment: "Error shown when the App Store fails a purchase or trial without a usable reason"
+        )
+    }
+
+    nonisolated static var restoreFailedMessage: String {
+        String(
+            localized: "Could not restore purchases. Please try again.",
+            comment: "Error shown when the App Store fails to restore purchases"
+        )
+    }
+
+    /// The message leaves the store's error out, so support needs the code from the device log.
+    nonisolated private static func logStoreFailure(_ error: Error, action: StaticString) {
+        let nsError = error as NSError
+        Logger(subsystem: "com.codybontecou.healthmd", category: "PurchaseManager")
+            .error("App Store \(String(describing: action), privacy: .public) failed: \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public)")
+    }
+
     static var restoreNotFoundMessage: String {
         String(
             localized: "No purchase found for this Apple ID.\n\nFor Family Lifetime, make sure the purchaser has Apple Family Purchase Sharing turned on, this device is signed into a member of that Apple Family, and Health.md is not hidden from purchase history. Then reopen Health.md and tap Restore Purchase again.\n\nIf you bought Health.md before v1.7.0, your access is restored automatically — try force-quitting and reopening the app. If the issue persists, contact us at cody@isolated.tech and we'll sort it out.",
@@ -1457,7 +1496,8 @@ final class PurchaseManager: ObservableObject {
         if let syncError {
             // Cancelling the Apple Account sign-in is the user's choice, not a failure.
             if !Self.isUserCancellation(syncError) {
-                purchaseError = syncError.localizedDescription
+                Self.logStoreFailure(syncError, action: "restore")
+                purchaseError = Self.restoreFailedMessage
             }
             return
         }

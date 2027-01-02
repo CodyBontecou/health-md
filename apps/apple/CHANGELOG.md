@@ -13,6 +13,9 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 ### Added
 - On iPhone, the clinician report can now list your lab results from Apple Health: date, test, result, reference range and the lab's own flag. Turn on Lab results when you make the report.
 
+### Fixed
+- On iPhone, when the App Store can't start a trial, complete a purchase or restore one, Health.md now says so instead of showing "Unable to Complete Request", which looked like a failed export.
+
 ## [4.1.8] - 2026-12-30
 
 ### Added

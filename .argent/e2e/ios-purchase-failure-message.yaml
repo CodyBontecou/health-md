@@ -1,0 +1,100 @@
+version: 3
+requires:
+  platform: ios
+# ios-purchase-failure-message (#1025): when the App Store fails a trial or purchase, setup and the
+# paywall say the purchase failed. They used to show StoreKit's "Unable to Complete Request", which
+# read like a failed export. The manual export after setup still succeeds in between.
+#
+# Prerequisites: a pool iPhone simulator with a Debug build of Health.md installed. The launch
+# forces English, UI-test mode, purchase locked and synthetic health records, and
+# -UITEST_SIMULATE_PURCHASE_FAILURE fails every purchase with StoreKitError.unknown without calling
+# StoreKit (HardPaywallStoreKitTests covers the real StoreKit calls).
+# Side effects: writes synthetic notes to On My iPhone on the simulator (overwritten on each run).
+# Nothing is purchased or scheduled.
+steps:
+  - echo: Launch into first-run setup. Expect Welcome
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (en), -AppleLocale, en_US, --uitesting, -UITEST_SHOW_ONBOARDING, 'true', -UITEST_HAS_COMPLETED_ONBOARDING, 'false', -UITEST_HEALTH_AUTHORIZED, 'true', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1', -UITEST_SIMULATE_PURCHASE_FAILURE, 'true']
+  - await: { visible: { text: Get started }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Choose On My iPhone. Expect the note step to say saving is free with one more after setup
+  - tap: { text: Get started }
+  - await: { visible: { text: Connect Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Connect Apple Health }
+  - await: { visible: { text: Continue to Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Continue$' } }
+  - await: { visible: { text: Choose a folder }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: Choose a folder }
+  - await: { visible: { text: { matches: '^Browse$' } }, timeout: 15000 }
+  - await: { idle: true }
+  # The picker reopens where it was last used; the Browse tab tapped twice always lands on its root.
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Browse$' }, role: button }
+  - await: { visible: { id: DOC.sidebar.item.On My iPhone }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: DOC.sidebar.item.On My iPhone }
+  - await: { visible: { id: DOCPicker.actionButton }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: DOCPicker.actionButton }
+  - await: { visible: { text: Show my notes }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { text: Show my notes }
+  - await: { visible: { text: { matches: 'Saving these notes is free, and you get one more free export after setup\.$' } }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: Save the setup notes. Expect Make it daily?
+  - tap: { text: { matches: '^Save 7 notes to ' } }
+  - await: { visible: { text: Make it daily? }, timeout: 20000 }
+  - await: { idle: true }
+
+  - echo: The trial fails in the App Store. Expect a purchase message and a button ready for a retry
+  - tap: { id: onboarding.daily.purchase }
+  - await: { visible: { text: Purchase could not be completed. Please try again. }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.daily.purchase }
+  - await: { visible: { text: Purchase could not be completed. Please try again. }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Continue without a trial. Expect the Daily note automation
+  - tap: { text: { matches: '^Not now' } }
+  - await: { visible: { text: Daily note }, timeout: 10000 }
+  - await: { idle: true }
+
+  # UI-test mode forgets the folder when the main app appears, so the export asks for it again.
+  - echo: Export manually with the free export. Expect the finished card
+  - tap: { id: glass.exportNow }
+  - await: { visible: { id: glass.exportNow.confirm }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: glass.exportNow.confirm }
+  - await: { visible: { id: DOCPicker.actionButton }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: DOCPicker.actionButton }
+  - await: { visible: { id: glass.automation.tryFree }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: glass.exportNow }
+  - await: { visible: { id: glass.exportNow.confirm }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: glass.exportNow.confirm }
+  - await: { visible: { id: glass.exportMoment.archive }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: glass.exportMoment.archive }
+  - await: { visible: { id: glass.exportNow }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Export again with the free export used. Expect the paywall, whose purchase fails with the same message
+  - tap: { id: glass.exportNow }
+  - await: { visible: { id: glass.exportNow.confirm }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: glass.exportNow.confirm }
+  - await: { visible: { id: paywall.restoreButton }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { id: paywall.purchaseButton }
+  - await: { visible: { text: Purchase could not be completed. Please try again. }, timeout: 10000 }
+  - await: { idle: true }

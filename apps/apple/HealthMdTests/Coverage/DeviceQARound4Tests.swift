@@ -87,6 +87,30 @@ final class DeviceQARound4Tests: XCTestCase {
         XCTAssertFalse(PurchaseManager.isUserCancellation(URLError(.notConnectedToInternet)))
     }
 
+    // MARK: Purchase failure copy (#1025)
+
+    /// StoreKit's "Unable to Complete Request" reached the paywall and read like a failed export.
+    func testUnexplainedStoreErrorsSayThePurchaseFailed() {
+        let errors: [any Error] = [
+            StoreKitError.unknown, StoreKitError.notEntitled,
+            StoreKitError.networkError(URLError(.notConnectedToInternet)),
+            StoreKitError.systemError(URLError(.badURL)), SKError(.unknown),
+            NSError(domain: "ASDErrorDomain", code: 537),
+        ]
+        for error in errors {
+            XCTAssertEqual(PurchaseManager.purchaseFailureMessage(for: error),
+                           "Purchase could not be completed. Please try again.", "\(error)")
+        }
+    }
+
+    func testStoreErrorsWithAReasonKeepIt() {
+        for error in [Product.PurchaseError.purchaseNotAllowed, .productUnavailable] {
+            XCTAssertEqual(PurchaseManager.purchaseFailureMessage(for: error), error.failureReason)
+        }
+        XCTAssertEqual(PurchaseManager.purchaseFailureMessage(for: StoreKitError.notAvailableInStorefront),
+                       StoreKitError.notAvailableInStorefront.failureReason)
+    }
+
     #if os(iOS)
     // MARK: No-data export toast
 
