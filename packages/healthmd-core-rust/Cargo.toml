@@ -23,7 +23,8 @@ homepage = "https://health.md"
 
 [workspace.dependencies]
 base64 = "0.23"
-chacha20poly1305 = "0.11"
+# 0.11 made key wiping opt-in; without `zeroize` the cipher leaves session keys in memory.
+chacha20poly1305 = { version = "0.11", features = ["zeroize"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
 chrono-tz = "0.10"
 getrandom = "0.3"
