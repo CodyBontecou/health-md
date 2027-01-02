@@ -1452,3 +1452,67 @@ fn selected_details_survive_unavailable_summaries_without_fabricating_values() {
         );
     }
 }
+
+#[test]
+fn successor_date_display_changes_visible_dates_but_not_json_or_paths() {
+    for input in [apple_successor_input, android_successor_input] {
+        let (mut config, semantic, mut batches) = input();
+        batches[0]["days"][0]["native_details"] = json!({
+            "output_keys":["steps"],
+            "csv_rows":[{"date":"2026-07-25","category":"Activity Detail","metric":"Steps sample",
+                "value":"1234.125","unit":"steps","timestamp":"2026-07-24T23:45:00Z","ordinal":0}],
+            "markdown_blocks":[], "bases_frontmatter_blocks":[]
+        });
+        let original = render(&config, &semantic, &batches);
+        batches[0]["days"][0]["date_display"] = json!("July 25, 2026");
+        batches[0]["days"][0]["title"] = json!("July 25, 2026");
+        let plan = render(&config, &semantic, &batches);
+        assert_eq!(plan.items.len(), original.items.len());
+        for (item, before) in plan.items.iter().zip(&original.items) {
+            assert_eq!(item.relative_path, before.relative_path);
+            let text = std::str::from_utf8(&item.content).unwrap();
+            if has_extension(&item.relative_path, "json") {
+                assert_eq!(item.content, before.content);
+            } else if has_extension(&item.relative_path, "csv") {
+                assert!(
+                    text.lines()
+                        .skip(1)
+                        .all(|line| line.starts_with("\"July 25, 2026\","))
+                );
+            } else {
+                assert!(text.contains(": July 25, 2026\n"), "{text}");
+                assert!(!text.contains(": 2026-07-25\n"), "{text}");
+            }
+        }
+
+        config["formats"] = json!(["markdown"]);
+        config["markdown"]["custom_template"] = json!("# My day {{date}}\n");
+        let custom = render(&config, &semantic, &batches);
+        let text = std::str::from_utf8(&custom.items[0].content).unwrap();
+        assert!(text.contains("# My day July 25, 2026\n"));
+    }
+}
+
+#[test]
+fn successor_date_display_rejects_text_that_could_leave_its_line() {
+    for display in [
+        Value::Null,
+        json!(""),
+        json!("  "),
+        json!("25.07.2026\nschema: other"),
+        json!("x".repeat(257)),
+    ] {
+        let (config, semantic, mut batches) = android_successor_input();
+        batches[0]["days"][0]["date_display"] = display;
+        let mut session = RenderSession::from_json(
+            &serde_json::to_vec(&config).unwrap(),
+            &serde_json::to_vec(&semantic).unwrap(),
+        )
+        .unwrap();
+        assert!(
+            session
+                .process_batch(&serde_json::to_vec(&batches[0]).unwrap(), || false)
+                .is_err()
+        );
+    }
+}

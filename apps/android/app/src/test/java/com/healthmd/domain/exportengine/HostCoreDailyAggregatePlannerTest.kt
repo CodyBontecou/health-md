@@ -2307,6 +2307,66 @@ class HostCoreDailyAggregatePlannerTest {
     }
 
     @Test
+    fun wakeDateFilesFollowTheChosenDateFormatWhileJsonAndPathsStayIso() = runTest {
+        val context = AndroidCaptureContext(ZoneId.of("UTC"), SleepDayAttribution.MORNING_ENDS)
+        val date = LocalDate.of(2026, 3, 15)
+        val start = Instant.parse("2026-03-15T10:00:00Z")
+        val data = HealthData(date,
+            // Steps come from the core, the sample from native composition and iodine from the legacy aliases.
+            activity = ActivityData(steps = 1234),
+            nutrition = NutritionData(iodine = 150.0),
+            heart = HeartData(samples = listOf(com.healthmd.domain.model.TimestampedSample(
+                start.atZone(context.zoneId).toLocalDateTime(), 61.0,
+                exactTime = com.healthmd.domain.model.ExactSourceTimestamp.from(start, ZoneOffset.UTC)))))
+        suspend fun files(customization: FormatCustomization, metadata: Boolean = true): Map<ExportFormat, String> {
+            val settings = ExportSettings(exportFormats = ExportFormat.entries.toSet(), includeGranularData = true,
+                includeMetadata = metadata, formatCustomization = customization.copy(includeLegacyAndroidAliases = true),
+                metricSelection = MetricSelectionState(enabledMetrics = setOf("steps", "iodine", "avg_hr")),
+                executionSleepCaptureContext = context, executionSleepCaptureAuthorityIsFrozen = true)
+            val request = FrozenDailyAggregateExportRequest.capture(data, settings, AndroidExportProfile.android_sleep_v6,
+                ExportEngineMode.rust, DailyAggregateExportIds("date-format", "date-format-session"))
+            val items = HealthMdRustDailyAggregatePlanner().plan(request).plan.items
+            assertThat(items.map { it.relativePath }).containsExactly("health/2026-03-15.md",
+                "health/2026-03-15-bases.md", "health/2026-03-15.json", "health/2026-03-15.csv").inOrder()
+            return ExportFormat.entries.associateWith { format ->
+                items.single { it.relativePath == request.relativePath(format) }.content.decodeToString()
+            }
+        }
+        val analytical = FormatCustomization.analyticalDefault()
+        val iso = files(analytical)
+        for ((customization, expected) in listOf(
+            analytical.copy(dateFormat = com.healthmd.domain.model.DateFormatPreference.EU_DOT) to "15.03.2026",
+            analytical.copy(dateFormat = com.healthmd.domain.model.DateFormatPreference.CUSTOM,
+                customDatePattern = "{day}_{month}, {year}") to "15_03, 2026",
+        )) {
+            val formatted = files(customization)
+            assertThat(formatted.getValue(ExportFormat.MARKDOWN)).isEqualTo(iso.getValue(ExportFormat.MARKDOWN)
+                .replace("\ndate: 2026-03-15\n", "\ndate: $expected\n")
+                .replace("# Health Data — 2026-03-15\n", "# Health Data — $expected\n"))
+            assertThat(formatted.getValue(ExportFormat.MARKDOWN)).contains("\ndate: $expected\n")
+            assertThat(formatted.getValue(ExportFormat.MARKDOWN)).contains("# Health Data — $expected\n")
+            assertThat(formatted.getValue(ExportFormat.OBSIDIAN_BASES)).isEqualTo(iso.getValue(ExportFormat.OBSIDIAN_BASES)
+                .replace("\ndate: 2026-03-15\n", "\ndate: $expected\n"))
+            assertThat(formatted.getValue(ExportFormat.OBSIDIAN_BASES)).contains("\ndate: $expected\n")
+            val cell = if (',' in expected) "\"$expected\"" else expected
+            val csv = formatted.getValue(ExportFormat.CSV)
+            assertThat(csv).isEqualTo(iso.getValue(ExportFormat.CSV)
+                .replace(Regex("^2026-03-15,", RegexOption.MULTILINE), "$cell,"))
+            assertThat(csv).contains("$cell,Metadata,schema_profile,")
+            assertThat(csv).contains("$cell,Native Detail,")
+            assertThat(csv).contains("$cell,Nutrition,")
+            assertThat(formatted.getValue(ExportFormat.JSON)).isEqualTo(iso.getValue(ExportFormat.JSON))
+        }
+        // An invalid pattern writes the ISO date, and a custom template's {{date}} follows the format.
+        assertThat(files(analytical.copy(dateFormat = com.healthmd.domain.model.DateFormatPreference.CUSTOM,
+            customDatePattern = "{nope}"))).isEqualTo(iso)
+        val template = files(analytical.copy(dateFormat = com.healthmd.domain.model.DateFormatPreference.EU_DOT,
+            markdownTemplate = com.healthmd.domain.model.MarkdownTemplateConfig(
+                style = com.healthmd.domain.model.MarkdownTemplateStyle.CUSTOM, customTemplate = "My day {{date}}\n")), metadata = false)
+        assertThat(template.getValue(ExportFormat.MARKDOWN)).contains("My day 15.03.2026\n")
+    }
+
+    @Test
     fun concreteWakeDatePlannerUsesFrozenClockAndReturnsAllFourSuccessorArtifacts() = runTest {
         val context = AndroidCaptureContext(ZoneId.of("Asia/Kathmandu"), SleepDayAttribution.MORNING_ENDS)
         val data = HealthData(

@@ -466,9 +466,15 @@ object HealthMdRenderInputAdapter {
             }
         }
         val basesFrontmatterFields = presentationData?.compatibilityProvenance?.let(::provenanceFrontmatterFields).orEmpty()
+        // The chosen date format is for people. JSON, paths and validation keep the ISO owner date,
+        // and the field is left out when the format is ISO so those bytes do not change.
+        val dateDisplay = if (nativeWakeDateContext != null && presentationData != null && options.api == null) {
+            presentationCustomization.formatDate(presentationData.date).takeIf { it != ownerDate }
+        } else null
         return buildJsonObject {
             put("owner_date", ownerDate)
-            put("title", ownerDate)
+            dateDisplay?.let { put("date_display", it) }
+            put("title", dateDisplay ?: ownerDate)
             put("archive_diagnostics", JsonNull)
             put("bases_frontmatter_fields", JsonArray(basesFrontmatterFields))
             put("bases_frontmatter_blocks", buildJsonArray {})
