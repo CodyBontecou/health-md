@@ -822,6 +822,8 @@ class ScheduledProfileExportWorkerCancellationTest {
         incremental: IncrementalScheduledExportRuntime = wholeWindow(),
         pendingExports: List<ScheduledProfilePendingExport> = emptyList(),
         remainingPendingExports: List<ScheduledProfilePendingExport> = pendingExports,
+        runAttemptCount: Int = 0,
+        deferredThroughMillis: Long? = null,
         finished: ((List<LocalDate>) -> ExportResult)? = null,
     ): CancellationHarness {
         val profileId = "profile-cancel"
@@ -924,6 +926,8 @@ class ScheduledProfileExportWorkerCancellationTest {
             foregroundUpdater = foregroundUpdater,
             entitlements = entitlements,
             incremental = incremental,
+            runAttemptCount = runAttemptCount,
+            deferredThroughMillis = deferredThroughMillis,
         )
         return CancellationHarness(
             worker = worker,
@@ -1005,6 +1009,59 @@ class ScheduledProfileExportWorkerCancellationTest {
         }
     }
 
+    @Test
+    fun `a residual run continues with newer work once it succeeds or fails for good`() = runTest {
+        val today = LocalDate.now(ZoneId.of("UTC"))
+        val pending = ScheduledProfilePendingExport(
+            id = "residual", ownerEpochDays = listOf(today.minusDays(9).toEpochDay()), fireAtMillis = 1_000L,
+            settingsSnapshotJson = "frozen-profile-snapshot", target = ExportTarget.API_ENDPOINT,
+            profileName = "Morning API", apiEndpointUrl = "https://example.test/health",
+        )
+        fun failed(dates: List<LocalDate>) = ExportResult(
+            successCount = 0, totalCount = dates.size, target = ExportTarget.API_ENDPOINT,
+            failedDateDetails = dates.map { com.healthmd.domain.model.FailedDateDetail(
+                it, com.healthmd.domain.model.ExportFailureReason.NETWORK_ERROR) },
+        )
+        val lastAttempt = ScheduledProfileExportWorker.MAX_WORKER_ATTEMPTS
+
+        val success = harness(checkpointPersists = true, finished = ::succeeded,
+            pendingExports = listOf(pending), remainingPendingExports = emptyList())
+        success.worker.doWork()
+        coVerify(exactly = 1) { success.scheduler.continueExport("profile-cancel", 0L, null) }
+
+        val backoff = harness(checkpointPersists = true, finished = ::failed, pendingExports = listOf(pending))
+        assertThat(backoff.worker.doWork()).isEqualTo(ListenableWorker.Result.retry())
+        coVerify(exactly = 0) { backoff.scheduler.continueExport(any(), any(), any()) }
+
+        val terminal = harness(checkpointPersists = true, finished = ::failed, pendingExports = listOf(pending),
+            runAttemptCount = lastAttempt)
+        assertThat(terminal.worker.doWork()).isInstanceOf(ListenableWorker.Result.Failure::class.java)
+        coVerify(exactly = 1) { terminal.scheduler.continueExport("profile-cancel", 0L, 1_000L) }
+
+        // The follow-up skips that residual, exports the newer days, and ends the chain.
+        val followUp = harness(checkpointPersists = true, finished = ::succeeded, pendingExports = listOf(pending),
+            deferredThroughMillis = 1_000L)
+        followUp.worker.doWork()
+        assertThat(followUp.exportedDates.captured).containsExactly(today.minusDays(2), today.minusDays(1)).inOrder()
+        coVerify(exactly = 0) { followUp.scheduler.continueExport(any(), any(), any()) }
+    }
+
+    @Test
+    fun `stopping a residual run starts nothing else`() = runTest {
+        val harness = harness(checkpointPersists = true, pendingExports = listOf(ScheduledProfilePendingExport(
+            id = "residual", ownerEpochDays = listOf(LocalDate.now(ZoneId.of("UTC")).minusDays(9).toEpochDay()),
+            fireAtMillis = 1_000L, settingsSnapshotJson = "frozen-profile-snapshot", target = ExportTarget.API_ENDPOINT,
+            profileName = "Morning API", apiEndpointUrl = "https://example.test/health",
+        )))
+        coEvery { harness.entryStore.recordCancellation(any(), any(), "residual", any(), any()) } returns true
+        harness.worker.getForegroundInfo()
+        val run = async { harness.worker.doWork() }
+        harness.exportStarted.await()
+        assertThat(ScheduledExportCancellationCoordinator.requestCancellation(harness.worker.id)).isTrue()
+        assertThat(run.await()).isEqualTo(ListenableWorker.Result.success())
+        coVerify(exactly = 0) { harness.scheduler.continueExport(any(), any(), any()) }
+    }
+
     private fun worker(
         profileId: String,
         settingsRepository: SettingsRepository,
@@ -1023,6 +1080,8 @@ class ScheduledProfileExportWorkerCancellationTest {
         foregroundUpdater: ForegroundUpdater? = null,
         entitlements: com.healthmd.domain.repository.EntitlementRepository = FakeBillingRepository(initialUnlocked = true),
         incremental: IncrementalScheduledExportRuntime = wholeWindow(),
+        runAttemptCount: Int = 0,
+        deferredThroughMillis: Long? = null,
     ): ScheduledProfileExportWorker {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val factory = object : WorkerFactory() {
@@ -1057,8 +1116,10 @@ class ScheduledProfileExportWorkerCancellationTest {
                 androidx.work.workDataOf(
                     ScheduledProfileExportWorker.INPUT_PROFILE_ID to profileId,
                     ScheduledProfileExportWorker.INPUT_RECOVERY_GENERATION to recoveryGeneration,
+                    ScheduledProfileExportWorker.INPUT_DEFERRED_THROUGH to deferredThroughMillis,
                 ),
             )
+            .setRunAttemptCount(runAttemptCount)
             .apply { foregroundUpdater?.let { setForegroundUpdater(it) } }
             .build()
     }

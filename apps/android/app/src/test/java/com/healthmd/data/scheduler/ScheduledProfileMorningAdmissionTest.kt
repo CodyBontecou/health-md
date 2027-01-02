@@ -195,6 +195,20 @@ class ScheduledProfileMorningAdmissionTest {
         assertThat(store.entry(entry.profileId)?.pendingExports?.single()).isEqualTo(if (outcomes.first()) first else second)
     }
 
+    @Test fun admissionKeepsAWaitingResidualAndRejectsItsDays() = runTest {
+        val day = LocalDate.of(2026, 7, 1)
+        val profile = requireNotNull(factory.captureForNewOccurrence(definition(), live, zone, source))
+        val fresh = ScheduledProfilePendingExport(id = "fresh", ownerEpochDays = listOf(day.toEpochDay()),
+            fireAtMillis = 2L, settingsSnapshotJson = profile.settingsSnapshotJson, target = profile.target, profileName = profile.name)
+        val waiting = fresh.copy(id = "waiting", ownerEpochDays = listOf(day.minusDays(1).toEpochDay()), fireAtMillis = 1L)
+        val entry = ScheduledProfileEntry(profileId = "profile-morning", isEnabled = true,
+            anchorEpochDay = day.toEpochDay(), zoneId = zone.id, pendingExports = listOf(waiting))
+        assertThat(store.upsert(entry)).isTrue()
+        assertThat(store.admitOccurrence(entry, fresh.copy(ownerEpochDays = waiting.ownerEpochDays))).isFalse()
+        assertThat(store.admitOccurrence(entry, fresh)).isTrue()
+        assertThat(store.entry(entry.profileId)?.pendingExports).containsExactly(waiting, fresh).inOrder()
+    }
+
     @Test fun profileDefinitionsDoNotPersistExecutionGrantIdentity() = runTest {
         val supplied = HealthProviderCaptureAuthority(selectedProviderId = "whoop", providerIds = listOf("whoop"), connectionIds = mapOf("whoop" to grant))
         val json = factory.captureFromCurrent(live.copy(exportFormat = ExportFormat.JSON, exportFormats = setOf(ExportFormat.JSON),

@@ -189,6 +189,29 @@ class ScheduledProfileScheduler @Inject constructor(
         }
     }
 
+    /**
+     * Called by an export that just finished a frozen residual: chains one more run behind it when
+     * something else is already due, instead of leaving that to the next alarm, whose own window
+     * may no longer cover it. A separate request starts with its own retries. An occurrence that
+     * already waits needs no second one, because it evaluates what is due when it starts.
+     */
+    suspend fun continueExport(profileId: String, recoveryGeneration: Long, deferredThroughMillis: Long?) {
+        mutex.withLock {
+            val entry = entryStore.entry(profileId) ?: return@withLock
+            if (entry.recoveryGeneration != recoveryGeneration) return@withLock
+            ScheduledProfileOccurrenceMath.dueOccurrence(entry, System.currentTimeMillis(), deferredThroughMillis)
+                ?: return@withLock
+            if (hasQueuedExport(profileId)) return@withLock
+            Timber.i("Profile schedule continues with remaining due work profileId=%s", profileId)
+            enqueueExportWork(
+                entry,
+                expedited = true,
+                followUp = true,
+                deferredThroughMillis = deferredThroughMillis,
+            )
+        }
+    }
+
     /** Whether a queued occurrence waits for this profile's current export work to finish. */
     suspend fun hasQueuedExport(profileId: String): Boolean =
         workManager.getWorkInfosForUniqueWorkFlow(exportWorkName(profileId))
@@ -355,7 +378,12 @@ class ScheduledProfileScheduler @Inject constructor(
         }
     }
 
-    private suspend fun enqueueExportWork(entry: ScheduledProfileEntry, expedited: Boolean) {
+    private suspend fun enqueueExportWork(
+        entry: ScheduledProfileEntry,
+        expedited: Boolean,
+        followUp: Boolean = false,
+        deferredThroughMillis: Long? = null,
+    ) {
         val occurrenceTag = ScheduledProfileOccurrenceMath
             .latestOccurrence(entry, System.currentTimeMillis())
             ?.let { exportOccurrenceTag(entry.profileId, it) }
@@ -368,6 +396,7 @@ class ScheduledProfileScheduler @Inject constructor(
                 workDataOf(
                     ScheduledProfileExportWorker.INPUT_PROFILE_ID to entry.profileId,
                     ScheduledProfileExportWorker.INPUT_RECOVERY_GENERATION to entry.recoveryGeneration,
+                    ScheduledProfileExportWorker.INPUT_DEFERRED_THROUGH to deferredThroughMillis,
                 ),
             )
             .setConstraints(constraints)
@@ -381,7 +410,7 @@ class ScheduledProfileScheduler @Inject constructor(
         }
         workManager.enqueueUniqueWork(
             exportWorkName(entry.profileId),
-            existingExportWorkPolicy(entry.profileId, occurrenceTag),
+            if (followUp) ExistingWorkPolicy.APPEND_OR_REPLACE else existingExportWorkPolicy(entry.profileId, occurrenceTag),
             request.build(),
         ).await()
     }

@@ -1,0 +1,62 @@
+version: 3
+requires:
+  platform: android
+# android-automation-residual-then-new-day (issue #1124): with a one-day look-back, yesterday's run failed
+# for good and left the day before yesterday as frozen pending work. One alarm must now finish that day
+# and then also export yesterday; before the fix yesterday waited for the next alarm, whose window no
+# longer covers it. Uses real Health Connect records and the real scheduled worker.
+#
+# Self-contained: the app launches itself. The e2e-build-only link healthmd-qa://changed-days
+# (ChangedDaysQaActivity) ends test mode, seeds synthetic step records and the pending work, delivers the
+# schedule's alarm and lists the day files written to the app's own "QA Notes".
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on freshly installed or cleared data;
+# an English emulator with Health Connect built in (Android 14 or later) and a network connection. Don't run
+# it across midnight, which moves the days.
+# Side effects: writes this app's own step records to Health Connect and day files to QA Notes. Cleanup
+# deletes the records and clears the e2e app's data, which also drops its permissions.
+steps:
+  - echo: Launch the QA app and allow reading and writing steps, also in the background
+  - launch: com.healthmd.android.e2e
+  - when: { visible: { text: Not now } }
+    steps:
+      - tap: { text: Not now }
+  - await: { visible: { role: View, text: { equals: Automations } }, timeout: 15000 }
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=permissions' }
+  - await: { visible: { text: { matches: '^(Get started|Allow all|permissions granted: true)$' } }, timeout: 15000 }
+  # Health Connect introduces itself once per device.
+  - when: { visible: { id: get_started_button } }
+    steps:
+      - tap: { id: get_started_button }
+      - await: { visible: { text: { equals: Allow all } }, timeout: 8000 }
+  - when: { visible: { text: { equals: Allow all } } }
+    steps:
+      - await: { idle: true }
+      - tap: { text: { equals: Allow all } }
+      - tap: { id: 'com.android.healthconnect.controller:id/allow' }
+      - await: { visible: { text: access data in the background }, timeout: 8000 }
+      - await: { idle: true }
+      - tap: { id: 'com.android.healthconnect.controller:id/allow' }
+  - await: { visible: { text: 'permissions granted: true' }, timeout: 10000 }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+  - echo: Seed two step records on each of the last seven days and a daily schedule over them
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=seed' }
+  - await: { visible: { text: 'seeded: 7 days' }, timeout: 15000 }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+  - echo: One alarm with a failed day behind it. Expect that day and yesterday written, nothing left pending
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=behind' }
+  - await: { visible: { text: { equals: 'run succeeded: true' } }, timeout: 100000 }
+  - assert: { visible: { text: { equals: 'written days ago: 2, 1' } } }
+  - assert: { visible: { text: { equals: 'pending left: 0' } } }
+  - tap: { text: { matches: '^(?i:done)$' } }
+
+shutdown:
+  - tool: open-url
+    args: { url: 'healthmd-qa://changed-days?op=cleanup' }
+  - await: { visible: { text: 'cleanup: done' }, timeout: 15000 }
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

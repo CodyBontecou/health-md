@@ -202,7 +202,9 @@ class ScheduledProfileEntryStore @Inject constructor(
         dataStore.edit { prefs ->
             val entries = decode(prefs[Keys.ENTRIES], prefs[Keys.MINUTE_INTENT]) ?: return@edit
             val index = entries.indexOfFirst { it.profileId == expected.profileId }
-            if (index < 0 || entries[index] != expected || !expected.isEnabled || expected.pendingExports.isNotEmpty() ||
+            // A waiting residual may stay queued beside an occurrence that shares none of its days.
+            val waitingDays = expected.pendingExports.flatMapTo(hashSetOf()) { it.ownerEpochDays }
+            if (index < 0 || entries[index] != expected || !expected.isEnabled || pending.ownerEpochDays.any { it in waitingDays } ||
                 expected.profileId in prefs[SharedSetupV2ProfilePersistence.blockedProfileIdsKey].orEmpty()) return@edit
             // 30 look-back days, the boundary's own day (Include Today) and a later refresh day.
             require(pending.ownerEpochDays.size in 1..32 && pending.ownerEpochDays == pending.ownerEpochDays.distinct().sorted())
@@ -213,7 +215,7 @@ class ScheduledProfileEntryStore @Inject constructor(
                 com.healthmd.domain.exportengine.AndroidExportSettingsSnapshot.RECEIVER_PROVIDER_AUTHORITY_VERSION) ||
                 pending.receiverCoverageJson != null) && snapshot.scheduledExportTarget == pending.target && snapshot.ianaTimeZone == expected.zoneId)
             val updated = entries.toMutableList()
-            updated[index] = expected.copy(pendingExports = listOf(pending))
+            updated[index] = expected.copy(pendingExports = expected.pendingExports + pending)
             persist(prefs, updated.sortedBy { it.profileId })
             accepted = true
         }

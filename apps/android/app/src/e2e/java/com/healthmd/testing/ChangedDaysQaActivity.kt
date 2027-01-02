@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
+import com.healthmd.data.scheduler.ScheduledProfilePendingExport
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.model.ExportProfile
@@ -42,6 +43,8 @@ import kotlinx.coroutines.withTimeout
  *   over those days.
  * - `run` makes the schedule due and delivers its alarm, waits for the export, and prints which
  *   day files it wrote and which it left alone, as days before today.
+ * - `behind` is for a one-day look-back whose run yesterday failed for good: it leaves the day before
+ *   yesterday as frozen pending work, then does the same as `run`.
  * - `change` adds a record five days ago and deletes one of the two from three days ago.
  * - `cleanup` deletes this app's step records from Health Connect.
  */
@@ -81,6 +84,10 @@ class ChangedDaysQaActivity : ComponentActivity() {
                     "permissions" -> permissionRequest.launch(PERMISSIONS)
                     "seed" -> seed()
                     "run" -> run()
+                    "behind" -> {
+                        leaveResidual()
+                        run()
+                    }
                     "change" -> change()
                     "cleanup" -> {
                         deleteOwnSteps()
@@ -130,6 +137,34 @@ class ChangedDaysQaActivity : ComponentActivity() {
         line("changed: added 5 days ago, deleted 3 days ago")
     }
 
+    private suspend fun leaveResidual() {
+        val profile = activeProfile()
+        val failedAt = dueMinute().minus(1, ChronoUnit.DAYS).toEpochMilli()
+        entries.delete(profile.id)
+        entries.upsert(
+            ScheduledProfileEntry(
+                profileId = profile.id,
+                isEnabled = true,
+                anchorEpochDay = today.minusDays(30).toEpochDay(),
+                lookbackDays = 1,
+                zoneId = zone.id,
+                lastSuccessEpochMillis = failedAt,
+                pendingExports = listOf(
+                    ScheduledProfilePendingExport(
+                        id = "qa-residual",
+                        ownerEpochDays = listOf(today.minusDays(2).toEpochDay()),
+                        fireAtMillis = failedAt,
+                        settingsSnapshotJson = profile.settingsSnapshotJson,
+                        target = profile.target,
+                        profileName = profile.name,
+                        folderUri = profile.folderUri,
+                        folderDisplayName = profile.folderDisplayName,
+                    ),
+                ),
+            ),
+        )
+    }
+
     private suspend fun run() {
         val profileId = activeProfile().id
         // Due this minute. The minute the last run was due in is used up, so wait for the next.
@@ -148,6 +183,7 @@ class ChangedDaysQaActivity : ComponentActivity() {
         }
         val after = dayFiles()
         val (kept, written) = after.keys.sortedDescending().partition { after[it] == before[it] }
+        line("pending left: ${entries.entry(profileId)?.pendingExports?.size}")
         line("run succeeded: ${entries.entry(profileId)?.lastSuccessEpochMillis == due.toEpochMilli()}")
         line("written days ago: ${written.joinToString()}")
         line("new content days ago: ${written.filter { after[it]?.second != before[it]?.second }.joinToString()}")
