@@ -43,6 +43,7 @@ Drive does not provide a documented ETag/`If-Match` compare-and-swap guarantee f
 
 Apple and Android treat a managed **file** in the Google Drive trash as missing. The run writes it again in the same place under a new Drive ID, binds later exports to the new file, and continues:
 
+- Being in the trash decides it, even if the file was moved or renamed first. A moved or renamed file that is not in the trash stops with a conflict.
 - The trashed copy is never changed, restored, or deleted. Append, Markdown Update, and Daily Note injection start from a missing file instead of merging into it. Daily Note injection with creation of missing notes turned off skips the note.
 - If the run had already staged the complete final file but not started its upload, those staged bytes are written to the new file.
 - It still stops with a conflict when an accessible file Health.md does not manage has the same name in that folder, or when the file was trashed while its own upload was unresolved.

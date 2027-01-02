@@ -107,6 +107,33 @@ final class GoogleDriveRunnerRecoveryTests: XCTestCase {
         XCTAssertEqual(try h.binding()?.objectID, "reserved")
     }
 
+    func testFileMovedOrRenamedBeforeBeingTrashedIsWrittenAgain() async throws {
+        for mutation in ["parent", "name"] {
+            let h = try Harness(existing: true)
+            defer { h.cleanup() }
+            await h.api.configure(expired: false, cancel: false)
+            await h.api.mutate(mutation, trashed: true)
+            let result = await (try h.runner()).run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
+            XCTAssertTrue(result.isComplete, "\(mutation): \(String(describing: result.errorID))")
+            XCTAssertEqual(try h.binding()?.objectID, "reserved", mutation)
+        }
+    }
+
+    func testFileTrashedBetweenPreflightAndItsUploadIsWrittenAgainInTheSameRun() async throws {
+        let h = try Harness(existing: true)
+        defer { h.cleanup() }
+        await h.api.configure(expired: false, cancel: false)
+        // Reads: binding check, post-download check, bundle preflight, then the pre-upload recheck.
+        await h.api.trashAfterMetadataReads(3)
+        let result = await (try h.runner()).run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
+        XCTAssertTrue(result.isComplete, "\(String(describing: result.errorID))")
+        XCTAssertEqual(result.verifiedArtifactCount, 1)
+        let state = await h.api.state()
+        XCTAssertEqual(state.creates, 1)
+        XCTAssertEqual(state.commits, 1)
+        XCTAssertEqual(try h.binding()?.objectID, "reserved")
+    }
+
     func testMovedAndRenamedManagedFilesConflictBeforeAnyUpload() async throws {
         for mutation in ["parent", "name"] {
             let h = try Harness(existing: true)
@@ -180,7 +207,7 @@ final class GoogleDriveRunnerRecoveryTests: XCTestCase {
         let patch = try HealthMdCoreService().prepareScopedNote(profile: .appleHealthDataV8, recordJSON: record,
             bases: "---\nsteps: 99\n---\n", markdown: "", selectedProperties: ["steps"], injectSections: false)
         let fragment = Data(patch.utf8)
-        for trashedAfterStaging in [false, true] {
+        for moment in ["before", "staged", "uploading"] {
             let h = try Harness(existing: true, artifact: GoogleDriveGeneratedArtifact(
                 id: GoogleDriveDigest.sha256(fragment), relativePath: "note.json", mediaType: "application/json",
                 writeIntent: .dailyNoteMerge, createIfMissing: false, fragmentBytes: fragment,
@@ -188,16 +215,21 @@ final class GoogleDriveRunnerRecoveryTests: XCTestCase {
             ))
             defer { h.cleanup() }
             await h.api.configure(expired: false, cancel: false)
-            if trashedAfterStaging {
+            if moment == "staged" {
                 await h.api.failNextSession()
                 _ = await (try h.runner()).run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
                 let retained = try await h.journals().load(operationID: h.bundle.operationID)
                 XCTAssertEqual(retained.artifacts[0].phase, .finalPersisted)
             }
-            await h.api.mutate("trash")
+            if moment == "uploading" {
+                await h.api.trashAfterMetadataReads(3)
+            } else {
+                await h.api.mutate("trash")
+            }
             let result = await (try h.runner()).run(bundle: h.bundle, destination: h.destination, accessToken: "synthetic")
-            XCTAssertTrue(result.isComplete, "\(String(describing: result.errorID))")
-            XCTAssertEqual(result.skippedArtifactCount, 1)
+            XCTAssertTrue(result.isComplete, "\(moment): \(String(describing: result.errorID))")
+            XCTAssertEqual(result.skippedArtifactCount, 1, moment)
+            XCTAssertEqual(result.verifiedArtifactCount, 0, moment)
             let state = await h.api.state()
             XCTAssertEqual(state.creates, 0)
             XCTAssertEqual(state.uploads, 0)
@@ -283,6 +315,7 @@ private actor RecoveryDriveAPI: GoogleDriveAPIClientProtocol {
     private var generatedIDs = 0
     private var creates = 0
     private var failSession = false
+    private var readsBeforeTrash: Int?
     private var unmanaged: [GoogleDriveFileMetadata] = []
     init(existing: Bool) {
         if existing {
@@ -304,13 +337,14 @@ private actor RecoveryDriveAPI: GoogleDriveAPIClientProtocol {
         self.bytes = bytes
         remote = GoogleDriveFileMetadata(id: "reserved", name: "note.json", mimeType: "application/json", parents: ["folder"], version: "1", size: UInt64(bytes.count), sha256Checksum: GoogleDriveDigest.sha256(bytes), trashed: false)
     }
-    func mutate(_ kind: String) {
+    func trashAfterMetadataReads(_ count: Int) { readsBeforeTrash = count }
+    func mutate(_ kind: String, trashed: Bool = false) {
         let old = remote!
         if kind == "bytes" { bytes = Data("concurrent-edit".utf8) }
         remote = GoogleDriveFileMetadata(id: kind == "id" ? "other" : old.id,
             name: kind == "name" ? "renamed" : old.name, mimeType: kind == "type" ? "text/plain" : old.mimeType,
             parents: kind == "parent" ? ["other"] : old.parents, version: "3", size: UInt64(bytes!.count),
-            sha256Checksum: GoogleDriveDigest.sha256(bytes!), trashed: kind == "trash")
+            sha256Checksum: GoogleDriveDigest.sha256(bytes!), trashed: trashed || kind == "trash")
     }
     func about(accessToken: String) async throws -> String { wrongAccount ? "other" : "synthetic-account" }
     func validateFolder(_ destination: GoogleDriveDestination, accessToken: String) async throws -> GoogleDriveFileMetadata {
@@ -318,6 +352,10 @@ private actor RecoveryDriveAPI: GoogleDriveAPIClientProtocol {
         return GoogleDriveFileMetadata(id: "folder", name: "Synthetic", mimeType: GoogleDriveFileMetadata.folderMIMEType, parents: [], trashed: false, canAddChildren: true)
     }
     func metadata(id: String, resourceKey: String?, accessToken: String) async throws -> GoogleDriveFileMetadata {
+        if let reads = readsBeforeTrash {
+            readsBeforeTrash = reads == 0 ? nil : reads - 1
+            if reads == 0 { mutate("trash") }
+        }
         guard let remote else { throw GoogleDriveError(.folderUnavailable) }
         return remote
     }

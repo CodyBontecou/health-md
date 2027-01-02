@@ -285,7 +285,11 @@ final class GoogleDriveDestinationRunner {
                     destination: destination,
                     accessToken: accessToken
                 )
-                verified += 1
+                if journal.artifacts[index].finalFilename == nil {
+                    skipped += 1
+                } else {
+                    verified += 1
+                }
             } catch let error as GoogleDriveError {
                 journal.terminalErrorID = verified > 0 ? .partialCompletion : error.id
                 try? await journalStore.save(journal)
@@ -703,13 +707,29 @@ final class GoogleDriveDestinationRunner {
                 artifact.acknowledgedByteOffset = 0
                 journal.artifacts[index] = artifact
                 try await journalStore.save(journal)
-                try await recheckBaseline(artifact, accessToken: accessToken)
+                guard try await recheckBaseline(artifact, accessToken: accessToken) == .unchanged else {
+                    throw GoogleDriveError(.remoteConflict)
+                }
                 sessionURL = try await startSession(artifact: artifact, finalByteCount: finalByteCount, finalSHA256: finalSHA256, accessToken: accessToken, destination: destination, journal: journal)
             }
         } else {
             // Recheck this exact baseline immediately before initializing its update. The earlier
             // bundle-wide preflight is not sufficient when prior artifacts/folders took time.
-            try await recheckBaseline(artifact, accessToken: accessToken)
+            if try await recheckBaseline(artifact, accessToken: accessToken) == .trashed {
+                try await replaceTrashedObject(
+                    index: index, journal: &journal, destination: destination, accessToken: accessToken
+                )
+                if journal.artifacts[index].finalFilename == nil {
+                    // A note that must not be created is skipped, as when it is missing.
+                    journal.artifacts[index].phase = .verified
+                    try await journalStore.save(journal)
+                    return
+                }
+                // The replacement has no baseline, so this runs at most once more.
+                return try await commitArtifact(
+                    index: index, journal: &journal, destination: destination, accessToken: accessToken
+                )
+            }
             sessionURL = try await startSession(artifact: artifact, finalByteCount: finalByteCount, finalSHA256: finalSHA256, accessToken: accessToken, destination: destination, journal: journal)
         }
         artifact.uploadSessionURL = sessionURL
@@ -790,17 +810,21 @@ final class GoogleDriveDestinationRunner {
         )
     }
 
+    private enum BaselineCheck { case unchanged, trashed }
+
     private func recheckBaseline(
         _ artifact: GoogleDriveJournalArtifact,
         accessToken: String
-    ) async throws {
-        guard let baseline = artifact.baselineMetadata else { return }
+    ) async throws -> BaselineCheck {
+        guard let baseline = artifact.baselineMetadata else { return .unchanged }
         let current = try await api.metadata(
             id: baseline.id,
             resourceKey: artifact.objectResourceKey,
             accessToken: accessToken
         )
+        if current.trashed { return .trashed }
         guard sameRevision(baseline, current) else { throw GoogleDriveError(.remoteConflict) }
+        return .unchanged
     }
 
     private func verifyAndBind(

@@ -386,6 +386,16 @@ class GoogleDrivePartialCaptureRecoveryTest {
         assertThat(api.created).isEmpty()
     }
 
+    @Test fun `file moved or renamed before being trashed is written again`() = runTest {
+        seed()
+        health.fetchBehavior = ::data
+        api.change("file-$first") { it.copy(parents = listOf("elsewhere"), trashed = true) }
+        api.change("file-$second") { it.copy(name = "renamed.json", trashed = true) }
+        val result = orchestrator().exportDates(listOf(first, second), settings, destination.id, operationId = "both")
+        assertThat(result.isFullSuccess).isTrue()
+        assertThat(api.created).containsExactly("$first.json", "$second.json")
+    }
+
     @Test fun `trashed file is not replaced beside an unmanaged file with its name`() = runTest {
         seed()
         health.fetchBehavior = ::data
