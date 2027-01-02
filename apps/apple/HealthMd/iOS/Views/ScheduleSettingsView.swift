@@ -13,7 +13,13 @@ struct ScheduleRetryExportPolicy {
         // Legacy local-folder entries predate the typed target. They either
         // had no label or used the established iPhone prefix.
         return entry.exportTarget == nil
-            && (entry.targetLabel == nil || entry.targetLabel?.hasPrefix("iPhone: ") == true)
+            && (entry.targetLabel.map(isLocalFolderLabel) ?? true)
+    }
+
+    /// Matches "iPhone: %@" as saved in any app language, whatever the current one is:
+    /// French puts a space before the colon, Japanese and Chinese use a full-width one.
+    private static func isLocalFolderLabel(_ label: String) -> Bool {
+        label.range(of: #"^iPhone(\s*：|\s*:\s)"#, options: .regularExpression) != nil
     }
 
     /// Separate from generic recapture: Drive can only resume its exact protected journal.

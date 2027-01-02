@@ -35,6 +35,9 @@ final class ScheduleRetryExportPolicyTests: XCTestCase {
                 failedEntry(target: nil, targetLabel: "iPhone: Research Exports")
             )
         )
+        for label in ["Mac: iPhone: Exports", "iPhone-proxy.example.com", "iPhone:8080"] {
+            XCTAssertFalse(ScheduleRetryExportPolicy.canRetry(failedEntry(target: nil, targetLabel: label)), label)
+        }
         XCTAssertFalse(ScheduleRetryExportPolicy.canRetry(failedEntry(target: .apiEndpoint)))
         XCTAssertFalse(ScheduleRetryExportPolicy.canRetry(failedEntry(target: .connectedMac)))
         XCTAssertFalse(
@@ -42,6 +45,30 @@ final class ScheduleRetryExportPolicyTests: XCTestCase {
                 failedEntry(target: .localIPhoneFolder, source: .macAgent)
             )
         )
+    }
+
+    func testLegacyLocalFolderLabelIsRecognizedInEveryShippedLanguage() throws {
+        let languages = Bundle.main.localizations.filter { $0 != "Base" }
+        XCTAssertTrue(Set(languages).isSuperset(of: ["en", "fr", "ja", "zh-Hans"]))
+        for language in languages {
+            let bundle = try XCTUnwrap(
+                Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)),
+                language
+            )
+            let label = String(localized: "iPhone: \("Research Exports")", bundle: bundle)
+            let entry = ExportHistoryEntry(
+                source: .scheduled,
+                success: false,
+                dateRangeStart: Date(),
+                dateRangeEnd: Date(),
+                successCount: 0,
+                totalCount: 1,
+                failureReason: .fileWriteError,
+                targetLabel: label
+            )
+            XCTAssertNil(entry.exportTarget)
+            XCTAssertTrue(ScheduleRetryExportPolicy.canRetry(entry), "\(language): \(label)")
+        }
     }
 
     func testDriveRecoveryIsJournalOnlyAndNeverGenericFolderRecapture() {
