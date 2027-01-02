@@ -19,6 +19,9 @@ section): the app hides entries newer than its own version. CI requires an entry
 - Package an export as one zip file: turn on Zip export files under Formats. Daily notes are still updated in place.
 - Write a range summary: one file with totals, averages and coverage for the dates you export. Turn on Range summaries under Formats, or choose Range summary only in Export now to skip the daily files.
 
+### Changed
+- New workout notes from Individual Entry Tracking now say `type: workout` instead of `type: workouts`. Notes you already have keep `workouts` unless you export those days again, so if you query `workouts` in Obsidian, update the query to match both.
+
 ## [3.5.11]
 
 ### Changed

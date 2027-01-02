@@ -336,6 +336,28 @@ class IndividualEntryExporterTest {
     }
 
     @Test
+    fun workoutNotes_useIphoneTypeOnNewAndUpgradedInstallsWithoutMoving() {
+        val data = routeData(WorkoutRouteAccess.NO_DATA, emptyList()).copy(
+            plannedWorkouts = listOf(
+                PlannedExerciseData(workoutType = WorkoutType.RUNNING, startTime = t6, endTime = t6.plusMinutes(45), duration = 45.minutes, hasExplicitTime = true, exerciseTypeRaw = 56),
+            ),
+        )
+        val tracked = listOf("workouts", "planned_workouts")
+        val newInstall = IndividualTrackingSettings.iphoneDefaults().copy(globalEnabled = true).enableAll(tracked)
+        val upgraded = IndividualTrackingSettings(globalEnabled = true).enableAll(tracked)
+
+        // A plan isn't a completed workout, and iPhone has no note for it: it keeps the category name.
+        assertThat(exporter.exportEntries(data, newInstall).pathsAndTypes()).containsExactly(
+            "entries/workouts/2026_03_15_0600_workouts.md", "type: workout",
+            "entries/workouts/2026_03_15_0600_planned_workouts.md", "type: workouts",
+        )
+        assertThat(exporter.exportEntries(data, upgraded).pathsAndTypes()).containsExactly(
+            "entries/workouts/running-2026-03-15-06-00.md", "type: workout",
+            "entries/workouts/planned-running-2026-03-15-06-00.md", "type: workouts",
+        )
+    }
+
+    @Test
     fun customFolderWinsOverIphoneCategoryFolder() {
         val tracked = IndividualTrackingSettings.iphoneDefaults().copy(globalEnabled = true).enableAll(listOf("weight"))
         val settings = tracked.copy(
@@ -378,10 +400,16 @@ class IndividualEntryExporterTest {
             )
             assertThat(path.substringAfterLast('/')).isEqualTo(text("expectedFileName"))
             assertThat(path.substringBeforeLast('/')).isEqualTo(text("expectedFolder"))
-            // Absent only for workout notes, whose type still differs between the platforms.
-            if (text("androidCategory") != "WORKOUTS") {
-                assertThat(settings.categoryName(category)).isEqualTo(text("expectedType"))
+            // A workout note's type is not its category name, so read it from a rendered note.
+            val type = if (category == HealthMetricCategory.WORKOUTS) {
+                exporter.exportEntries(
+                    routeData(WorkoutRouteAccess.NO_DATA, emptyList()),
+                    settings.copy(globalEnabled = true).enableAll(listOf("workouts")),
+                ).pathsAndTypes().values.single().removePrefix("type: ")
+            } else {
+                settings.categoryName(category)
             }
+            assertThat(type).isEqualTo(text("expectedType"))
         }
     }
 

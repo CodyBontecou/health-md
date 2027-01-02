@@ -39,6 +39,8 @@ Alongside daily summary files, Individual Entry Tracking writes one timestamped 
 
 Category folders and the `type` property use iPhone's names: the lowercased category with spaces as underscores, such as `body_measurements` and `reproductive_health`. Installs that already existed when this changed keep `body` and `reproductive` for both, through a second stored flag (`iphoneCategoryNames`), so an upgrade never splits a category into two folders. **Reset to Defaults** and Shared Setup imports keep the names the install already uses. A custom folder always replaces the category folder; `type` stays the category name.
 
+Workout notes are the exception: they have `type: workout`, like iPhone, on every install, while their folder stays `workouts`. Versions before 3.5.12 wrote `type: workouts`. Existing notes are not migrated (they change only if their day is exported again), so a query over older notes should match both values. Planned-workout notes, which iPhone doesn't have, keep `type: workouts`.
+
 ## Example output
 
 ```text
