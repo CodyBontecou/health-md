@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">Każdego ranka Health.md zapisuje wczorajszą notatkę, więc Twój vault jest aktualny bez otwierania aplikacji.</string>
     <string name="onboarding_daily_sentence">Codziennie o %1$s zapisuj wczorajszą notatkę w: %2$s</string>
     <string name="onboarding_daily_destination_fallback">Twój folder</string>
+    <string name="onboarding_daily_choose_destination">Najpierw wybierz, gdzie mają trafiać codzienne notatki.</string>
+    <string name="onboarding_daily_health_missing">Health Connect nie jest połączony, więc notatki byłyby puste</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md nie może zachować dostępu do tego folderu. Wybierz go ponownie lub wybierz inny.</string>
     <string name="onboarding_daily_timeline_today">Dziś · Zezwól na dostęp w tle, rozpocznij bezpłatny okres próbny</string>
     <string name="onboarding_daily_timeline_reminder">Dzień 5 · Przypomnienie przed obciążeniem opłatą</string>
     <string name="onboarding_daily_timeline_billing">Dzień 7 · Obciążenie kwotą %1$s, chyba że anulujesz</string>

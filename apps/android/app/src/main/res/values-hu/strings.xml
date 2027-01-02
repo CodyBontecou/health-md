@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">A Health.md minden reggel megírja a tegnapi jegyzetet, így a tárolód naprakész marad az app megnyitása nélkül.</string>
     <string name="onboarding_daily_sentence">Minden reggel %1$s-kor a tegnapi jegyzet írása ide: %2$s</string>
     <string name="onboarding_daily_destination_fallback">a mappád</string>
+    <string name="onboarding_daily_choose_destination">Először válaszd ki, hová kerüljenek a napi jegyzeteid.</string>
+    <string name="onboarding_daily_health_missing">A Health Connect nincs összekapcsolva, ezért a jegyzetek üresek lennének</string>
+    <string name="onboarding_daily_folder_access_failed">A Health.md nem tudta megtartani a hozzáférést ehhez a mappához. Válaszd ki újra, vagy válassz másikat.</string>
     <string name="onboarding_daily_timeline_today">Ma · Háttérhozzáférés engedélyezése, ingyenes próba indítása</string>
     <string name="onboarding_daily_timeline_reminder">5. nap · Emlékeztető a terhelés előtt</string>
     <string name="onboarding_daily_timeline_billing">7. nap · Terhelés: %1$s, ha nem mondod le</string>

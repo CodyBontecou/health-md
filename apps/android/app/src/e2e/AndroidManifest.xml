@@ -24,6 +24,18 @@
                 <data android:scheme="healthmd-qa" android:host="health-summary" />
             </intent-filter>
         </activity>
+        <!-- QA link that opens first-run setup in a chosen state (see SetupQaActivity). -->
+        <activity
+            android:name="com.healthmd.testing.SetupQaActivity"
+            android:exported="true"
+            android:theme="@style/Theme.HealthMd">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthmd-qa" android:host="setup" />
+            </intent-filter>
+        </activity>
         <!-- QA driver for the automation broadcast API (see AutomationQaActivity). -->
         <activity
             android:name="com.healthmd.testing.AutomationQaActivity"

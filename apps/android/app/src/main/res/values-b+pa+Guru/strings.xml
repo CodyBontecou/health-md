@@ -857,6 +857,9 @@
     <string name="onboarding_daily_body">ਹਰ ਸਵੇਰ Health.md ਕੱਲ੍ਹ ਦਾ ਨੋਟ ਲਿਖਦਾ ਹੈ, ਤਾਂ ਜੋ ਐਪ ਖੋਲ੍ਹੇ ਬਿਨਾਂ ਤੁਹਾਡਾ ਵਾਲਟ ਅੱਪ-ਟੂ-ਡੇਟ ਰਹੇ।</string>
     <string name="onboarding_daily_sentence">ਹਰ ਸਵੇਰ %1$s ਵਜੇ, ਕੱਲ੍ਹ ਦਾ ਨੋਟ %2$s ਵਿੱਚ ਲਿਖੋ</string>
     <string name="onboarding_daily_destination_fallback">ਤੁਹਾਡਾ ਫੋਲਡਰ</string>
+    <string name="onboarding_daily_choose_destination">ਪਹਿਲਾਂ ਚੁਣੋ ਕਿ ਤੁਹਾਡੇ ਰੋਜ਼ਾਨਾ ਨੋਟ ਕਿੱਥੇ ਜਾਣ।</string>
+    <string name="onboarding_daily_health_missing">Health Connect ਕਨੈਕਟ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਨੋਟ ਖਾਲੀ ਹੋਣਗੇ</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md ਉਸ ਫੋਲਡਰ ਤੱਕ ਪਹੁੰਚ ਕਾਇਮ ਨਹੀਂ ਰੱਖ ਸਕਿਆ। ਇਸਨੂੰ ਮੁੜ ਚੁਣੋ ਜਾਂ ਕੋਈ ਹੋਰ ਫੋਲਡਰ ਚੁਣੋ।</string>
     <string name="onboarding_daily_timeline_today">ਅੱਜ · ਬੈਕਗ੍ਰਾਊਂਡ ਪਹੁੰਚ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ, ਮੁਫ਼ਤ ਅਜ਼ਮਾਇਸ਼ ਸ਼ੁਰੂ ਕਰੋ</string>
     <string name="onboarding_daily_timeline_reminder">ਦਿਨ 5 · ਚਾਰਜ ਹੋਣ ਤੋਂ ਪਹਿਲਾਂ ਯਾਦ-ਦਹਾਨੀ</string>
     <string name="onboarding_daily_timeline_billing">ਦਿਨ 7 · ਰੱਦ ਨਾ ਕਰਨ ’ਤੇ %1$s ਦਾ ਬਿੱਲ</string>

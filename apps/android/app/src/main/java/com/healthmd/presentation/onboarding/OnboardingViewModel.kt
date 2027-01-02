@@ -78,8 +78,10 @@ data class OnboardingUiState(
     /** The connected Drive folder bound to the Daily note (Google Drive destination only). */
     val driveDestination: GoogleDriveDestination? = null,
     val driveConnecting: Boolean = false,
-    /** The last Drive connect failure or cancel, shown inline on the Folder step. */
+    /** The last Drive connect failure or cancel, shown inline on the Folder and Make it daily steps. */
     val driveError: GoogleDriveErrorId? = null,
+    /** The last picked folder couldn't be kept, shown inline on Make it daily. */
+    val folderAccessFailed: Boolean = false,
     val note: NotePreviewState = NotePreviewState.Idle,
     /** Index into the seven preview days; the most recent day by default. */
     val selectedDay: Int = OnboardingFlow.FIRST_NOTE_DAYS.toInt() - 1,
@@ -126,8 +128,17 @@ data class OnboardingUiState(
             else -> apiEndpoint != null
         }
 
-    /** A daily schedule is enabled only when a Drive destination is bound (folders/API unchanged). */
-    val dailyScheduleReady: Boolean get() = !usesDrive || driveDestination != null
+    /** What Make it daily asks for before it offers to turn daily notes on, or null when it's set. */
+    val missingDestination: MissingDestination?
+        get() = when {
+            destinationReady -> null
+            usesDrive -> MissingDestination.GOOGLE_DRIVE
+            usesFolder -> MissingDestination.FOLDER
+            else -> MissingDestination.API_ENDPOINT
+        }
+
+    /** A daily schedule is enabled only when its destination is set, whatever the type. */
+    val dailyScheduleReady: Boolean get() = destinationReady
 }
 
 @HiltViewModel
@@ -251,7 +262,15 @@ class OnboardingViewModel @Inject constructor(
     // region Steps
 
     fun goTo(step: OnboardingStep) {
-        _uiState.update { it.copy(step = step, showRaw = false) }
+        _uiState.update {
+            val moved = it.copy(step = step, showRaw = false)
+            // Make it daily starts without an earlier step's errors.
+            if (step == OnboardingStep.DAILY) {
+                moved.copy(driveError = null, folderAccessFailed = false, healthConnectActionError = null)
+            } else {
+                moved
+            }
+        }
         if (step == OnboardingStep.FIRST_NOTE) loadFirstNote()
     }
 
@@ -482,7 +501,7 @@ class OnboardingViewModel @Inject constructor(
 
     /**
      * The Drive connect flow bound [destination]: it becomes the Daily note's destination (target
-     * Google Drive + destinationId on the active profile). The user stays on the Folder step.
+     * Google Drive + destinationId on the active profile). The user stays on the current step.
      */
     fun onDriveConnected(destination: GoogleDriveDestination) {
         viewModelScope.launch {
@@ -524,6 +543,9 @@ class OnboardingViewModel @Inject constructor(
         next()
     }
 
+    /** The system picker is opening: an earlier folder's error no longer applies. */
+    fun clearFolderError() = _uiState.update { it.copy(folderAccessFailed = false) }
+
     fun onFolderSelected(uri: Uri, advance: Boolean) {
         viewModelScope.launch {
             val context = getApplication<Application>()
@@ -531,9 +553,12 @@ class OnboardingViewModel @Inject constructor(
                 val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 context.contentResolver.takePersistableUriPermission(uri, flags)
             }.onFailure { Timber.w(it, "Folder grant was not persistable") }.isSuccess
-            if (!persisted) return@launch
+            if (!persisted) {
+                _uiState.update { it.copy(folderAccessFailed = true) }
+                return@launch
+            }
             val uriString = uri.toString()
-            runCatchingCancellable {
+            val saved = runCatchingCancellable {
                 settingsRepository.saveExportFolderUri(uriString)
                 settingsRepository.updateExportSettingsAtomically { current ->
                     current.copy(
@@ -543,11 +568,16 @@ class OnboardingViewModel @Inject constructor(
                 }
                 // Bind the Daily note (active profile) to the picked folder.
                 profileCoordinator.folderWasSelected(uriString, extractFolderName(uriString))
-            }.onFailure { Timber.e(it, "Could not save onboarding folder") }
+            }.onFailure { Timber.e(it, "Could not save onboarding folder") }.isSuccess
+            if (!saved) {
+                _uiState.update { it.copy(folderAccessFailed = true) }
+                return@launch
+            }
             _uiState.update {
                 it.copy(
                     folderUri = uriString,
                     folderName = extractFolderName(uriString),
+                    folderAccessFailed = false,
                     destination = if (it.usesFolder) it.destination else OnboardingDestination.LOCAL_FOLDER,
                 )
             }
@@ -707,7 +737,7 @@ class OnboardingViewModel @Inject constructor(
     /** Returns true when the daily schedule is on afterwards. */
     private suspend fun enableDailySchedule(): Boolean {
         if (!_uiState.value.dailyScheduleReady) {
-            Timber.w("Daily note schedule left off: Google Drive is not connected")
+            Timber.w("Daily note schedule left off: %s is not set", _uiState.value.missingDestination)
             return false
         }
         return runCatchingCancellable {

@@ -857,6 +857,9 @@
     <string name="onboarding_daily_body">हर सुबह Health.md कल का नोट लिखता है, ताकि ऐप खोले बिना आपका वॉल्ट अप-टू-डेट रहे।</string>
     <string name="onboarding_daily_sentence">हर सुबह %1$s बजे, कल का नोट %2$s में लिखें</string>
     <string name="onboarding_daily_destination_fallback">आपका फ़ोल्डर</string>
+    <string name="onboarding_daily_choose_destination">पहले चुनें कि आपके दैनिक नोट्स कहाँ जाएँगे।</string>
+    <string name="onboarding_daily_health_missing">Health Connect कनेक्ट नहीं है, इसलिए नोट्स खाली होंगे</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md उस फ़ोल्डर का एक्सेस बनाए नहीं रख सका। उसे फिर से चुनें या कोई दूसरा फ़ोल्डर चुनें।</string>
     <string name="onboarding_daily_timeline_today">आज · बैकग्राउंड एक्सेस दें, मुफ़्त ट्रायल शुरू करें</string>
     <string name="onboarding_daily_timeline_reminder">दिन 5 · शुल्क लगने से पहले रिमाइंडर</string>
     <string name="onboarding_daily_timeline_billing">दिन 7 · रद्द न करने पर %1$s का शुल्क लगेगा</string>

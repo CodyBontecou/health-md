@@ -800,6 +800,9 @@
     <string name="onboarding_daily_body">Health.md 每天早上写入前一天的笔记，无需打开应用，你的仓库也能保持最新。</string>
     <string name="onboarding_daily_sentence">每天早上 %1$s，将前一天的笔记写入 %2$s</string>
     <string name="onboarding_daily_destination_fallback">你的文件夹</string>
+    <string name="onboarding_daily_choose_destination">请先选择每日笔记的保存位置。</string>
+    <string name="onboarding_daily_health_missing">Health Connect 未连接，笔记将为空</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md 无法保留对该文件夹的访问权限。请重新选择，或换一个文件夹。</string>
     <string name="onboarding_daily_timeline_today">今天 · 允许后台访问，开始免费试用</string>
     <string name="onboarding_daily_timeline_reminder">第 5 天 · 扣费前提醒</string>
     <string name="onboarding_daily_timeline_billing">第 7 天 · 除非取消，否则扣费 %1$s</string>

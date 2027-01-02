@@ -52,6 +52,7 @@ import com.healthmd.presentation.export.FloatingExportActionBar
 import com.healthmd.presentation.navigation.AppNavigationLayout
 import com.healthmd.presentation.navigation.NavDestination
 import com.healthmd.presentation.onboarding.*
+import com.healthmd.data.drive.GoogleDriveErrorId
 import com.healthmd.domain.onboarding.HealthPack
 import com.healthmd.presentation.paywall.PaywallScreen
 import com.healthmd.presentation.schedule.*
@@ -255,6 +256,15 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
                     OnboardingStep.DAILY -> DailyStep(
                         savedNoteCount = null,
                         destinationLabel = folderName,
+                        missingDestination = null,
+                        folderAccessFailed = false,
+                        driveConnecting = false,
+                        driveError = null,
+                        onSetDestination = {},
+                        healthConnected = true,
+                        healthActionError = null,
+                        onConnectHealth = {},
+                        onDismissHealthError = {},
                         offer = DailyOffer.ENABLE,
                         trialOffer = null,
                         lifetimeOffer = null,
@@ -299,6 +309,49 @@ class LargeDisplayAccessibilityTest(private val display: AccessibilityDisplayCas
         tap(R.string.onboarding_daily_not_now)
 
         assertEquals(listOf("shared", "health", "folder", "raw", "daily", "manual"), actions)
+    }
+
+    @Test
+    fun makeItDailyWithoutADestinationKeepsEveryActionReachable() {
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            TestViewport {
+                DailyStep(
+                    savedNoteCount = null,
+                    destinationLabel = null,
+                    missingDestination = MissingDestination.GOOGLE_DRIVE,
+                    folderAccessFailed = false,
+                    driveConnecting = false,
+                    driveError = GoogleDriveErrorId.PERMISSION_DENIED,
+                    onSetDestination = { actions += it.name },
+                    healthConnected = false,
+                    healthActionError = null,
+                    onConnectHealth = { actions += "connect" },
+                    onDismissHealthError = {},
+                    offer = DailyOffer.TRIAL,
+                    trialOffer = trialOffers[1],
+                    lifetimeOffer = trialOffers[2],
+                    choice = DailyChoice.TRIAL,
+                    onChoose = {},
+                    purchasesAvailable = true,
+                    isBusy = false,
+                    isRestoring = false,
+                    errorMessage = null,
+                    onStartTrial = { actions += "trial" },
+                    onRestore = { actions += "restore" },
+                    onEnable = { actions += "daily" },
+                    onNotNow = { actions += "manual" },
+                )
+            }
+        }
+        capture("daily-missing-destination")
+        compose.onNodeWithTag(OnboardingTestTags.DRIVE_ERROR).assertExists()
+        compose.onNodeWithTag(OnboardingTestTags.PRIMARY_ACTION).assertFullyVisible().performTouchInput { click() }
+        compose.onNodeWithTag(OnboardingTestTags.SECONDARY_ACTION).assertFullyVisible().performTouchInput { click() }
+        compose.onNodeWithTag(OnboardingTestTags.RESTORE).performScrollTo().performTouchInput { click() }
+        compose.onNodeWithTag(OnboardingTestTags.DAILY_HEALTH_CONNECT).performScrollTo().performTouchInput { click() }
+
+        assertEquals(listOf("GOOGLE_DRIVE", "manual", "restore", "connect"), actions)
     }
 
     @Test
