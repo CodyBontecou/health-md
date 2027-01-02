@@ -763,6 +763,9 @@
     <string name="onboarding_daily_body">매일 아침 Health.md가 어제의 노트를 작성하므로 앱을 열지 않아도 보관함이 최신 상태로 유지됩니다.</string>
     <string name="onboarding_daily_sentence">매일 아침 %1$s에 어제의 노트를 %2$s에 작성</string>
     <string name="onboarding_daily_destination_fallback">내 폴더</string>
+    <string name="onboarding_daily_choose_destination">먼저 일일 노트를 저장할 위치를 선택하세요.</string>
+    <string name="onboarding_daily_health_missing">Health Connect가 연결되지 않아 노트가 비어 있게 됩니다</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md가 해당 폴더에 대한 접근 권한을 유지하지 못했습니다. 다시 선택하거나 다른 폴더를 선택하세요.</string>
     <string name="onboarding_daily_timeline_today">오늘 · 백그라운드 접근 허용, 무료 체험 시작</string>
     <string name="onboarding_daily_timeline_reminder">5일째 · 결제 전 알림</string>
     <string name="onboarding_daily_timeline_billing">7일째 · 취소하지 않으면 %1$s 결제</string>

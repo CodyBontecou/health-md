@@ -125,6 +125,7 @@ fun OnboardingScreen(
     }
     val pickFolder: (Boolean) -> Unit = { advance ->
         advanceAfterFolder = advance
+        viewModel.clearFolderError()
         runCatching { folderPicker.launch(documentsFolder()) }
     }
 
@@ -386,6 +387,22 @@ fun OnboardingScreen(
             DailyStep(
                 savedNoteCount = state.savedNoteCount,
                 destinationLabel = state.destinationLabel,
+                missingDestination = state.missingDestination,
+                folderAccessFailed = state.folderAccessFailed,
+                driveConnecting = state.driveConnecting || driveState.busy,
+                driveError = state.driveError,
+                // Sets the destination only: a purchase always needs its own tap afterwards.
+                onSetDestination = { missing ->
+                    when (missing) {
+                        MissingDestination.FOLDER -> pickFolder(false)
+                        MissingDestination.API_ENDPOINT -> endpointsViewModel.openNew()
+                        MissingDestination.GOOGLE_DRIVE -> connectDrive()
+                    }
+                },
+                healthConnected = state.hasPermissions,
+                healthActionError = state.healthConnectActionError,
+                onConnectHealth = connectHealth,
+                onDismissHealthError = viewModel::clearHealthConnectActionError,
                 offer = OnboardingFlow.dailyOffer(viewModel.distributionPolicy, state.hasPaidAccess),
                 trialOffer = state.trialOffer,
                 lifetimeOffer = state.lifetimeOffer,

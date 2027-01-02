@@ -23,6 +23,9 @@ enum class OnboardingDestination(val target: ExportTarget) {
     GOOGLE_DRIVE(ExportTarget.DEVICE_FOLDER),
 }
 
+/** The destination "Make it daily" still needs; its primary button becomes this step. */
+enum class MissingDestination { FOLDER, API_ENDPOINT, GOOGLE_DRIVE }
+
 /** What "Make it daily" offers on this channel and access state. */
 enum class DailyOffer {
     /** Play without paid access: a store-billed trial or subscription. */

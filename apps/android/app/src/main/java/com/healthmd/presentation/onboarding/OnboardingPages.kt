@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -997,6 +1000,15 @@ private fun NoteCard(day: OnboardingNoteDay, showRaw: Boolean, isSample: Boolean
 internal fun DailyStep(
     savedNoteCount: Int?,
     destinationLabel: String?,
+    missingDestination: MissingDestination?,
+    folderAccessFailed: Boolean,
+    driveConnecting: Boolean,
+    driveError: GoogleDriveErrorId?,
+    onSetDestination: (MissingDestination) -> Unit,
+    healthConnected: Boolean,
+    healthActionError: HealthConnectActionError?,
+    onConnectHealth: () -> Unit,
+    onDismissHealthError: () -> Unit,
     offer: DailyOffer,
     trialOffer: PurchaseOffer?,
     lifetimeOffer: PurchaseOffer?,
@@ -1023,7 +1035,25 @@ internal fun DailyStep(
             errorMessage?.let {
                 Text(stringResource(it), style = GeistType.copy13, color = colors.error, modifier = Modifier.testTag(OnboardingTestTags.DAILY_ERROR))
             }
-            when (offer) {
+            // Daily notes need somewhere to go first: until then nothing here can buy or enable them.
+            if (missingDestination != null) {
+                OnboardingPrimaryButton(
+                    text = stringResource(
+                        when (missingDestination) {
+                            MissingDestination.FOLDER -> R.string.onboarding_folder_choose
+                            MissingDestination.API_ENDPOINT -> R.string.onboarding_folder_api_add
+                            MissingDestination.GOOGLE_DRIVE -> R.string.google_drive_connect
+                        },
+                    ),
+                    onClick = { onSetDestination(missingDestination) },
+                    isLoading = isBusy || (missingDestination == MissingDestination.GOOGLE_DRIVE && driveConnecting),
+                    leadingIcon = when (missingDestination) {
+                        MissingDestination.FOLDER -> Icons.Outlined.FolderOpen
+                        MissingDestination.API_ENDPOINT -> Icons.Outlined.Add
+                        MissingDestination.GOOGLE_DRIVE -> Icons.Outlined.CloudQueue
+                    },
+                )
+            } else when (offer) {
                 DailyOffer.TRIAL -> OnboardingPrimaryButton(
                     text = if (buysLifetime && lifetimeOffer != null) {
                         stringResource(R.string.onboarding_daily_buy_lifetime, lifetimeOffer.localizedPriceText)
@@ -1060,7 +1090,7 @@ internal fun DailyStep(
                     )
                 }
             }
-            if (offer == DailyOffer.TRIAL && !buysLifetime) {
+            if (offer == DailyOffer.TRIAL && !buysLifetime && missingDestination == null) {
                 Text(stringResource(R.string.onboarding_daily_cancel_anytime), style = GeistType.copy13, color = colors.secondary)
             }
         },
@@ -1091,6 +1121,8 @@ internal fun DailyStep(
             modifier = Modifier.padding(top = GeistSpacing.space2).semantics { heading() },
         )
         OnboardingBodyText(stringResource(R.string.onboarding_daily_body))
+        if (!healthConnected) DailyHealthRow(enabled = !isBusy, onConnect = onConnectHealth)
+        healthActionError?.let { HealthConnectErrorNotice(error = it, onDismiss = onDismissHealthError) }
         if (showsChoice && trialOffer != null && lifetimeOffer != null) {
             DailyChoiceGroup(choice, trialOffer, lifetimeOffer, enabled = !isBusy, onChoose = onChoose)
         }
@@ -1099,7 +1131,16 @@ internal fun DailyStep(
             verticalArrangement = Arrangement.spacedBy(GeistSpacing.space3),
         ) {
             val sentence = stringResource(R.string.onboarding_daily_sentence, time, destination)
-            Text(
+            if (missingDestination != null) {
+                Text(stringResource(R.string.onboarding_daily_choose_destination), style = GeistType.copy16, color = colors.primary)
+                when (missingDestination) {
+                    MissingDestination.FOLDER -> if (folderAccessFailed) {
+                        DestinationError(stringResource(R.string.onboarding_daily_folder_access_failed), OnboardingTestTags.FOLDER_ERROR)
+                    }
+                    MissingDestination.GOOGLE_DRIVE -> driveError?.let { DestinationError(it.userText(), OnboardingTestTags.DRIVE_ERROR) }
+                    MissingDestination.API_ENDPOINT -> Unit
+                }
+            } else Text(
                 buildAnnotatedString {
                     append(sentence)
                     sentence.indexOf(time).takeIf { it >= 0 }?.let { addStyle(SpanStyle(fontWeight = FontWeight.SemiBold), it, it + time.length) }
@@ -1125,6 +1166,49 @@ internal fun DailyStep(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Why the destination wasn't set. It sits in the scrolling body, so a long message never pushes the
+ * footer's actions off a small window, and scrolls into view when it appears.
+ */
+@Composable
+private fun DestinationError(message: String, tag: String) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(message) { requester.bringIntoView() }
+    Text(
+        message,
+        style = GeistType.copy13,
+        color = LocalGeistColors.current.error,
+        modifier = Modifier.bringIntoViewRequester(requester).testTag(tag),
+    )
+}
+
+/** Says notes would be empty without Health Connect. It informs; the primary action stays available. */
+@Composable
+private fun DailyHealthRow(enabled: Boolean, onConnect: () -> Unit) {
+    val colors = LocalGeistColors.current
+    Row(
+        Modifier.fillMaxWidth().background(colors.gray.c200, RoundedCornerShape(GeistRadii.medium))
+            .testTag(OnboardingTestTags.DAILY_HEALTH_ROW)
+            .padding(start = GeistSpacing.space4, end = GeistSpacing.space1, top = GeistSpacing.space1, bottom = GeistSpacing.space1),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GeistSpacing.space2),
+    ) {
+        Text(
+            stringResource(R.string.onboarding_daily_health_missing),
+            style = GeistType.label14,
+            color = colors.primary,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = onConnect,
+            enabled = enabled,
+            modifier = Modifier.defaultMinSize(minHeight = GeistSizes.minimumTouchTarget).testTag(OnboardingTestTags.DAILY_HEALTH_CONNECT),
+        ) {
+            Text(stringResource(R.string.direct_cli_connect), style = GeistType.button14, color = colors.brandPrimary)
         }
     }
 }

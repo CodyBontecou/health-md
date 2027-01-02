@@ -1,0 +1,97 @@
+version: 3
+requires:
+  platform: android
+# android-onboarding-daily-add-endpoint (#1172): with API endpoint chosen in setup but
+# none saved, "Make it daily?" offers Add endpoint instead of a purchase. Dismissing the endpoint
+# sheet keeps the step; saving an endpoint stays on the step, names it in the sentence and brings the
+# trial button back without starting a purchase.
+#
+# Self-contained: the app launches itself, its data is cleared, and the e2e build's
+# healthmd-qa://setup link opens first-run setup locked, with static Play prices.
+# Prerequisites: com.healthmd.android.e2e (playE2e) installed on an English emulator with the
+# system Files app. Any state left by an earlier run is cleared.
+# Side effects: clears the QA app's data. The endpoint is https://example.com/health; nothing is sent
+# to it, and nothing is purchased, exported or scheduled.
+steps:
+  - echo: Start first-run setup from cleared data
+  - launch: com.healthmd.android.e2e
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }
+  - tool: open-url
+    args: { url: 'healthmd-qa://setup?uitesting=true&UITEST_HEALTH_AUTHORIZED=true&UITEST_PURCHASE_UNLOCKED=false&UITEST_SHOW_ONBOARDING=true&UITEST_STATIC_PURCHASE_PRICES=true' }
+  - await: { visible: { text: Get started }, timeout: 20000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Continue to Health Connect }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.secondaryAction }
+  - await: { visible: { text: Local folder }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Choose API endpoint and dismiss its sheet, so none is saved. Then go to Make it daily
+  - tap: { text: Send each day as JSON to your URL }
+  - await: { visible: { text: New API endpoint }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { equals: Cancel } }
+  - await: { hidden: { text: New API endpoint }, timeout: 8000 }
+  - await: { visible: { text: Add endpoint }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Skip$' } }
+  - await: { visible: { text: Finish setup }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Make it daily? }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: No endpoint yet. Expect Add endpoint and no purchase button
+  - assert: { visible: { text: Choose where your daily notes go first. } }
+  - assert: { visible: { text: { matches: '^Add endpoint$' } } }
+  - assert: { hidden: { text: Start 7-day free trial } }
+
+  - echo: Open the endpoint sheet and dismiss it with Back. The step still asks for the endpoint
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: New API endpoint }, timeout: 8000 }
+  - await: { idle: true }
+  # A new emulator's keyboard introduces its stylus input over the first text field, once, in a window
+  # that `when` can't see. Focus the field here so it comes now. Back closes the introduction or the
+  # keyboard if there is one, then the sheet; on Make it daily an extra Back does nothing.
+  - tap: { text: Endpoint URL }
+  - wait: 4000
+  - tool: button
+    args: { button: back }
+  - await: { idle: true }
+  - tool: button
+    args: { button: back }
+  - await: { idle: true }
+  - tool: button
+    args: { button: back }
+  - await: { idle: true }
+  - await: { hidden: { text: New API endpoint }, timeout: 8000 }
+  - assert: { visible: { text: Make it daily? } }
+  - assert: { visible: { text: { matches: '^Add endpoint$' } } }
+  - await: { idle: true }
+
+  - echo: Save an endpoint. Expect the same step naming it, with the trial button back
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: New API endpoint }, timeout: 8000 }
+  - await: { idle: true }
+  - type: { into: { text: Endpoint URL }, text: 'https://example.com/health', submit: false }
+  - await: { visible: { text: 'https://example.com/health' }, timeout: 5000 }
+  - tap: { text: Save endpoint }
+  - await: { hidden: { text: New API endpoint }, timeout: 8000 }
+  - await: { visible: { text: { matches: 'write yesterday.s note to My API$' } }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { text: Make it daily? } }
+  - assert: { hidden: { text: Choose where your daily notes go first. } }
+  # Enabled and idle again: saving didn't start a purchase.
+  - assert: { visible: { text: Start 7-day free trial } }
+  - assert: { visible: { id: onboarding.primaryAction, disabled: false } }
+  - assert: { hidden: { id: onboarding.dailyError } }
+
+shutdown:
+  # Back to freshly installed: lets a plain launch open in test mode.
+  - tool: clear-app-data
+    args: { bundleId: com.healthmd.android.e2e }

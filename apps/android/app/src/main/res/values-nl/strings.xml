@@ -885,6 +885,9 @@
     <string name="onboarding_daily_body">Elke ochtend schrijft Health.md de notitie van gisteren, zodat je kluis bijgewerkt blijft zonder dat je de app opent.</string>
     <string name="onboarding_daily_sentence">Elke ochtend om %1$s de notitie van gisteren schrijven naar %2$s</string>
     <string name="onboarding_daily_destination_fallback">je map</string>
+    <string name="onboarding_daily_choose_destination">Kies eerst waar je dagelijkse notities naartoe gaan.</string>
+    <string name="onboarding_daily_health_missing">Health Connect is niet verbonden, dus notities zouden leeg zijn</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md kon de toegang tot die map niet behouden. Kies de map opnieuw of kies een andere.</string>
     <string name="onboarding_daily_timeline_today">Vandaag · Achtergrondtoegang toestaan, gratis proefperiode starten</string>
     <string name="onboarding_daily_timeline_reminder">Dag 5 · Herinnering voordat er wordt afgeschreven</string>
     <string name="onboarding_daily_timeline_billing">Dag 7 · %1$s in rekening gebracht tenzij opgezegd</string>

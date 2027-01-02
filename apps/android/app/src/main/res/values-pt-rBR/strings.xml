@@ -905,6 +905,9 @@
     <string name="onboarding_daily_body">Toda manhã, o Health.md grava a nota de ontem, para que seu cofre fique atualizado sem abrir o app.</string>
     <string name="onboarding_daily_sentence">Toda manhã às %1$s, grave a nota de ontem em %2$s</string>
     <string name="onboarding_daily_destination_fallback">sua pasta</string>
+    <string name="onboarding_daily_choose_destination">Primeiro, escolha para onde vão suas notas diárias.</string>
+    <string name="onboarding_daily_health_missing">O Health Connect não está conectado, então as notas ficariam vazias</string>
+    <string name="onboarding_daily_folder_access_failed">O Health.md não conseguiu manter o acesso a essa pasta. Escolha-a novamente ou escolha outra.</string>
     <string name="onboarding_daily_timeline_today">Hoje · Permita o acesso em segundo plano e comece o teste grátis</string>
     <string name="onboarding_daily_timeline_reminder">Dia 5 · Lembrete antes da cobrança</string>
     <string name="onboarding_daily_timeline_billing">Dia 7 · Cobrança de %1$s, a menos que você cancele</string>

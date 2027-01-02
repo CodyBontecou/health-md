@@ -925,6 +925,9 @@
     <string name="onboarding_daily_body">Каждое утро Health.md записывает заметку за вчера, поэтому хранилище остаётся актуальным без открытия приложения.</string>
     <string name="onboarding_daily_sentence">Каждое утро в %1$s записывать вчерашнюю заметку в %2$s</string>
     <string name="onboarding_daily_destination_fallback">вашу папку</string>
+    <string name="onboarding_daily_choose_destination">Сначала выберите, куда сохранять ежедневные заметки.</string>
+    <string name="onboarding_daily_health_missing">Health Connect не подключён, поэтому заметки будут пустыми</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md не удалось сохранить доступ к этой папке. Выберите её снова или выберите другую.</string>
     <string name="onboarding_daily_timeline_today">Сегодня · Разрешите фоновый доступ и начните бесплатный пробный период</string>
     <string name="onboarding_daily_timeline_reminder">День 5 · Напоминание перед списанием</string>
     <string name="onboarding_daily_timeline_billing">День 7 · Списание %1$s, если вы не отмените подписку</string>
