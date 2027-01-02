@@ -607,6 +607,53 @@ class ExportWorkerGenerationTest {
         coVerify(exactly = 0) { apiRunner.exportDates(any(), any()) }
     }
 
+    @Test
+    fun aStoredUploadThatHasToBeCapturedAgainNeedsBackgroundRead() = runTest {
+        val base = ExportSettings(
+            exportTarget = ExportTarget.API_ENDPOINT,
+            scheduledExportTarget = ExportTarget.API_ENDPOINT,
+            apiEndpointUrl = "https://example.test/health",
+            scheduleEnabled = true,
+            scheduleCadenceValue = 15,
+            scheduleCadenceUnit = ScheduleCadenceUnit.MINUTES,
+        )
+        val admitted = frozenOccurrence(base, "generation-admitted")
+        val day = LocalDate.now().minusDays(1)
+        val settings = ScheduledExportPendingRequests.applyAttemptResult(
+            settings = base,
+            attemptedDates = listOf(day),
+            failedDateDetails = listOf(com.healthmd.domain.model.FailedDateDetail(
+                day, com.healthmd.domain.model.ExportFailureReason.NETWORK_ERROR)),
+            target = ExportTarget.API_ENDPOINT,
+            destinationFingerprint = API_FINGERPRINT,
+            apiOperationIds = mapOf(day to "stored-operation"),
+        )
+        for (fresh in listOf(true, false)) {
+            val stateStore = mockk<ScheduledExportStateStore>()
+            every { stateStore.isGenerationMigrationComplete() } returns true
+            every { stateStore.load() } returns admitted
+            val settingsRepository = mockk<SettingsRepository>(relaxed = true)
+            coEvery { settingsRepository.getExportSettings() } returns settings
+            every { settingsRepository.isPurchased } returns flowOf(true)
+            val healthRepository = mockk<HealthRepository>(relaxed = true)
+            coEvery { healthRepository.hasBackgroundReadPermission() } returns false
+            val credentialStore = mockk<APIExportCredentialStore>(relaxed = true)
+            coEvery { credentialStore.destinationFingerprint(any()) } returns API_FINGERPRINT
+            val apiRunner = mockk<APIEndpointExportRunner>(relaxed = true)
+            coEvery { apiRunner.needsFreshCapture("stored-operation", any()) } returns fresh
+            coEvery { apiRunner.exportDates(any(), any(), any(), any(), any(), any(), any()) } returns
+                ExportResult(1, 1, target = ExportTarget.API_ENDPOINT)
+
+            worker(occurrence = admitted, stateStore = stateStore, apiRunner = apiRunner,
+                settingsRepository = settingsRepository, healthRepository = healthRepository,
+                apiCredentialStore = credentialStore).doWork()
+
+            coVerify(exactly = if (fresh) 0 else 1) {
+                apiRunner.exportDates(any(), any(), any(), any(), "stored-operation", any(), true)
+            }
+        }
+    }
+
     private fun worker(
         occurrence: ScheduledExportOccurrence,
         stateStore: ScheduledExportStateStore,

@@ -79,6 +79,7 @@ connected), `e2enopolicy_` (a v1 clinic without a policy: refresh requests stay 
 | `setup&done=false\|true` | A phone before (no plan) or after Health.md's own setup. The app restarts its screens. |
 | `policy&change=bump\|reset` | The clinic saves a new policy (its own server), as between the preview and Agree. |
 | `export&result=ok\|fail` | The next clinic sends succeed or fail. A send only writes a history entry; no health data leaves. |
+| `run` | The daily send is due now, through the real scheduled worker. The clinic's address never resolves, so the upload stays stored; prints which categories it holds (`stored upload: sleep, heart, activity`), never values. |
 | `ring` | The clinic's refresh request arrives, as an FCM message would. |
 | `tap` | The patient taps the request notification. |
 | `locale&tag=pt-BR\|system` | The app language (Android 13+ per-app locale). |
