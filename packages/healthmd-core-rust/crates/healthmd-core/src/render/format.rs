@@ -69,7 +69,8 @@ pub(crate) fn render_frontmatter(
         writeln!(
             output,
             "{}: {}",
-            config.frontmatter.date_key, day.owner_date
+            config.frontmatter.date_key,
+            day.visible_date()
         )
         .map_err(|_| RenderError::SerializationFailed)?;
     }
@@ -436,7 +437,7 @@ fn render_custom_template(
         rendered = replace_conditional(&rendered, category, categories.contains(category))?;
     }
     rendered = rendered
-        .replace("{{date}}", &day.owner_date)
+        .replace("{{date}}", day.visible_date())
         .replace("{{summary}}", "")
         .replace("{{metrics}}", all_metrics);
     for category in categories {
@@ -518,14 +519,14 @@ pub(crate) fn render_csv(
         ] {
             append_csv_row(
                 &mut output,
-                &[&day.owner_date, "Metadata", key, value, "", ""],
+                &[day.visible_date(), "Metadata", key, value, "", ""],
             );
         }
         if profile.is_apple() {
             append_csv_row(
                 &mut output,
                 &[
-                    &day.owner_date,
+                    day.visible_date(),
                     "Raw HealthKit",
                     "Raw Capture Status",
                     &config.raw_capture_status,
@@ -608,7 +609,7 @@ pub(crate) fn render_csv(
         append_csv_row(
             &mut output,
             &[
-                &day.owner_date,
+                day.visible_date(),
                 &metric.category_label,
                 &metric.label,
                 &metric.display_value,
@@ -632,7 +633,11 @@ pub(crate) fn render_csv(
         append_csv_row(
             &mut output,
             &[
-                &row.date,
+                if row.date == day.owner_date {
+                    day.visible_date()
+                } else {
+                    &row.date
+                },
                 &row.category,
                 &row.metric,
                 &row.value,

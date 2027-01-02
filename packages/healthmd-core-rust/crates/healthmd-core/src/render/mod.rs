@@ -73,6 +73,7 @@ pub const MAX_ARTIFACT_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_INLINE_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
 
 const MAX_TEXT_BYTES: usize = 64 * 1024;
+const MAX_DATE_DISPLAY_BYTES: usize = 256;
 const MAX_EXTENSION_PAYLOAD_BYTES: usize = 1024 * 1024;
 
 /// Stable health-free render failures.
@@ -624,11 +625,26 @@ where
     RenderNativeDetails::deserialize(deserializer).map(Some)
 }
 
+fn deserialize_date_display<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    String::deserialize(deserializer).map(Some)
+}
+
 /// Presentation facts for one semantic owner date.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RenderDay {
     pub owner_date: String,
+    /// Successor-only text for the visible date in Markdown, frontmatter and CSV.
+    /// `owner_date` stays the machine date for JSON, paths and validation.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_date_display"
+    )]
+    pub date_display: Option<String>,
     pub title: String,
     pub archive_diagnostics: Option<RenderArchiveDiagnostics>,
     pub bases_frontmatter_fields: Vec<RenderFrontmatterField>,
@@ -648,6 +664,10 @@ pub struct RenderDay {
 }
 
 impl RenderDay {
+    pub(crate) fn visible_date(&self) -> &str {
+        self.date_display.as_deref().unwrap_or(&self.owner_date)
+    }
+
     fn fact_count(&self) -> Option<usize> {
         let count = self.metrics.len().checked_add(self.extensions.len())?;
         let Some(details) = &self.native_details else {
@@ -1283,6 +1303,16 @@ fn validate_day(
         .ok_or(RenderError::PresentationMismatch)?;
     if day.title.len() > MAX_TEXT_BYTES {
         return Err(RenderError::LimitExceeded);
+    }
+    if let Some(display) = &day.date_display {
+        // Written unquoted into one frontmatter line, so it must stay on that line.
+        if !config.profile.is_wake_date()
+            || display.trim().is_empty()
+            || display.len() > MAX_DATE_DISPLAY_BYTES
+            || display.chars().any(char::is_control)
+        {
+            return Err(RenderError::InvalidBatch);
+        }
     }
     match (config.profile, &day.archive_diagnostics) {
         (
@@ -2400,6 +2430,27 @@ mod tests {
                 let mut session = RenderSession::from_json(&config, &semantic).unwrap();
                 let mut batch = render_batch();
                 batch["days"][0]["metrics"][0]["human_presentation"] = human;
+                assert!(
+                    session
+                        .process_batch(&serde_json::to_vec(&batch).unwrap(), || false)
+                        .is_err()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn historical_profiles_reject_successor_date_display_including_null() {
+        for profile in [
+            SemanticProfile::AppleHealthDataV8,
+            SemanticProfile::AndroidFrozenV4,
+            SemanticProfile::AndroidAnalyticalV5,
+        ] {
+            for display in [json!("25.07.2026"), Value::Null] {
+                let (config, semantic) = input_bytes(profile);
+                let mut session = RenderSession::from_json(&config, &semantic).unwrap();
+                let mut batch = render_batch();
+                batch["days"][0]["date_display"] = display;
                 assert!(
                     session
                         .process_batch(&serde_json::to_vec(&batch).unwrap(), || false)
