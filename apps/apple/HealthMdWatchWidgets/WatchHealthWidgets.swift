@@ -258,61 +258,40 @@ private enum FocusedHealthMetric {
     var displayName: String {
         switch self {
         case .steps:
-            return "Steps"
+            return String(localized: "Steps")
         case .activeEnergy:
-            return "Move Energy"
+            return String(localized: "Move Energy")
         case .exerciseMinutes:
-            return "Exercise Minutes"
+            return String(localized: "Exercise Minutes")
         case .standHours:
-            return "Stand Hours"
+            return String(localized: "Stand Hours")
         case .sleep:
-            return "Sleep"
+            return String(localized: "Sleep")
         case .restingHeartRate:
-            return "Resting Heart Rate"
+            return String(localized: "Resting Heart Rate")
         case .heartRateVariability:
-            return "Heart Rate Variability"
+            return String(localized: "Heart Rate Variability")
         case .bloodOxygen:
-            return "Blood Oxygen"
+            return String(localized: "Blood Oxygen")
         }
     }
 
     var shortTitle: String {
         switch self {
         case .activeEnergy:
-            return "Move"
+            return String(localized: "Move")
         case .exerciseMinutes:
-            return "Exercise"
+            return String(localized: "Exercise")
         case .standHours:
-            return "Stand"
+            return String(localized: "Stand")
         case .restingHeartRate:
-            return "RHR"
+            return String(localized: "RHR")
         case .heartRateVariability:
-            return "HRV"
+            return String(localized: "HRV")
         case .bloodOxygen:
-            return "O₂"
+            return String(localized: "O₂")
         default:
             return displayName
-        }
-    }
-
-    var widgetDescription: String {
-        switch self {
-        case .steps:
-            return "Track today's step count as a focused watch face widget."
-        case .activeEnergy:
-            return "See today's active energy burn at a glance."
-        case .exerciseMinutes:
-            return "Keep an eye on today's Apple Exercise minutes."
-        case .standHours:
-            return "Check how many hours you stood today."
-        case .sleep:
-            return "Show last night's sleep duration from Apple Health."
-        case .restingHeartRate:
-            return "Show today's latest resting heart rate."
-        case .heartRateVariability:
-            return "Track today's average HRV from Apple Health."
-        case .bloodOxygen:
-            return "Show today's average blood oxygen reading."
         }
     }
 
@@ -403,7 +382,7 @@ private enum FocusedHealthMetric {
     func formattedValue(from snapshot: WatchHealthSnapshot) -> String {
         switch self {
         case .steps:
-            return "\(WatchHealthFormatter.steps(snapshot.steps)) steps"
+            return String(localized: "\(WatchHealthFormatter.steps(snapshot.steps)) steps")
         case .activeEnergy:
             return "\(WatchHealthFormatter.wholeNumber(snapshot.activeEnergyKilocalories)) kcal"
         case .exerciseMinutes:
@@ -446,7 +425,7 @@ private enum FocusedHealthMetric {
     func inlineText(from snapshot: WatchHealthSnapshot) -> String {
         switch self {
         case .steps:
-            return "\(WatchHealthFormatter.steps(snapshot.steps)) steps"
+            return String(localized: "\(WatchHealthFormatter.steps(snapshot.steps)) steps")
         case .activeEnergy:
             return "\(WatchHealthFormatter.wholeNumber(snapshot.activeEnergyKilocalories)) kcal"
         case .exerciseMinutes:
@@ -454,36 +433,36 @@ private enum FocusedHealthMetric {
         case .standHours:
             return WatchHealthFormatter.standHours(snapshot.standHours)
         case .sleep:
-            return "\(WatchHealthFormatter.hours(snapshot.sleepHours)) sleep"
+            return String(localized: "\(WatchHealthFormatter.hours(snapshot.sleepHours)) sleep")
         case .restingHeartRate:
-            return "RHR \(WatchHealthFormatter.bpm(snapshot.restingHeartRate))"
+            return String(localized: "RHR \(WatchHealthFormatter.bpm(snapshot.restingHeartRate))")
         case .heartRateVariability:
-            return "HRV \(WatchHealthFormatter.milliseconds(snapshot.heartRateVariabilityMS))"
+            return String(localized: "HRV \(WatchHealthFormatter.milliseconds(snapshot.heartRateVariabilityMS))")
         case .bloodOxygen:
             return "O₂ \(WatchHealthFormatter.percent(snapshot.bloodOxygenPercent))"
         }
     }
 
     func detailText(from snapshot: WatchHealthSnapshot) -> String {
-        guard value(from: snapshot) != nil else { return "No data yet" }
+        guard value(from: snapshot) != nil else { return String(localized: "No data yet") }
 
         switch self {
         case .steps:
-            return "10k step reference"
+            return String(localized: "10k step reference")
         case .activeEnergy:
-            return "500 kcal reference"
+            return String(localized: "500 kcal reference")
         case .exerciseMinutes:
-            return "30 min reference"
+            return String(localized: "30 min reference")
         case .standHours:
-            return "12 hr reference"
+            return String(localized: "12 hr reference")
         case .sleep:
-            return "8h sleep reference"
+            return String(localized: "8h sleep reference")
         case .restingHeartRate:
-            return "Latest today"
+            return String(localized: "Latest today")
         case .heartRateVariability:
-            return "Average today"
+            return String(localized: "Average today")
         case .bloodOxygen:
-            return "Average today"
+            return String(localized: "Average today")
         }
     }
 
@@ -599,9 +578,9 @@ private struct ActivityRectangularView: View {
                 Text("Daily Activity")
                     .font(.headline)
                     .widgetAccentable()
-                MetricLine(icon: "figure.walk", text: "\(WatchHealthFormatter.steps(snapshot.steps)) steps")
+                MetricLine(icon: "figure.walk", text: String(localized: "\(WatchHealthFormatter.steps(snapshot.steps)) steps"))
                 MetricLine(icon: "flame.fill", text: "\(WatchHealthFormatter.wholeNumber(snapshot.activeEnergyKilocalories)) kcal")
-                MetricLine(icon: "timer", text: "\(WatchHealthFormatter.wholeNumber(snapshot.exerciseMinutes)) min exercise")
+                MetricLine(icon: "timer", text: String(localized: "\(WatchHealthFormatter.wholeNumber(snapshot.exerciseMinutes)) min exercise"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .minimumScaleFactor(0.75)

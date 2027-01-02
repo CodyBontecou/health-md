@@ -45,6 +45,8 @@ Health.md registers a small set of high-traffic Siri phrases to avoid ambiguity:
 - “Get health summary from Health.md”
 - “Health.md summary”
 
+The phrases are translated into Danish, Finnish, Norwegian Bokmål, Polish and Swedish in `HealthMd/iOS/AppIntents/AppShortcuts.xcstrings`; other languages use the English ones.
+
 All actions are available in the Shortcuts app even if they do not have multiple Siri phrases.
 
 ## Prerequisites

@@ -1,0 +1,498 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Check ${applicationName} Mac context refresh" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Tjek opdatering af Mac-kontekst i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Check ${applicationName} Mac context refresh"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Tarkista ${applicationName} Mac-kontekstin päivitys"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sjekk oppdatering av Mac-kontekst i ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sprawdź odświeżanie kontekstu na Macu w ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kontrollera uppdatering av Mac-kontext i ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Check ${applicationName} export status" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Tjek eksportstatus i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Check ${applicationName} export status"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Tarkista ${applicationName} -viennin tila"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sjekk eksportstatus i ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Sprawdź stan eksportu ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kontrollera exportstatus i ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Export a date range with ${applicationName}" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportér et datointerval med ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Export a date range with ${applicationName}"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Vie aikaväli sovelluksella ${applicationName}"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksporter en datoperiode med ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportuj zakres dat w ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Exportera ett datumintervall med ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Export a day of health data with ${applicationName}" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportér en dags sundhedsdata med ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Export a day of health data with ${applicationName}"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Vie yhden päivän terveystiedot sovelluksella ${applicationName}"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksporter helsedata for én dag med ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportuj dane zdrowotne z jednego dnia w ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Exportera en dags hälsodata med ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Export the last N days of health data with ${applicationName}" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportér de sidste N dages sundhedsdata med ${applicationName}",
+              "Indhent eksport i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Export the last N days of health data with ${applicationName}",
+              "Catch up ${applicationName} export"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Vie viimeisten N päivän terveystiedot sovelluksella ${applicationName}",
+              "Ota puuttuvat ${applicationName} -viennit kiinni"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksporter helsedata for de siste N dagene med ${applicationName}",
+              "Ta igjen eksport i ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportuj dane zdrowotne z ostatnich N dni w ${applicationName}",
+              "Nadrób eksport ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Exportera de senaste N dagarnas hälsodata med ${applicationName}",
+              "Kom ikapp med export i ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Export yesterday's health data with ${applicationName}" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportér gårsdagens sundhedsdata med ${applicationName}",
+              "Kør eksport i ${applicationName}",
+              "${applicationName} eksportér i går"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Export yesterday's health data with ${applicationName}",
+              "Run ${applicationName} export",
+              "${applicationName} export yesterday"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Vie eilisen terveystiedot sovelluksella ${applicationName}",
+              "Suorita ${applicationName} -vienti",
+              "${applicationName} vie eilinen"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksporter gårsdagens helsedata med ${applicationName}",
+              "Kjør eksport i ${applicationName}",
+              "${applicationName} eksporter gårsdagen"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Eksportuj wczorajsze dane zdrowotne w ${applicationName}",
+              "Uruchom eksport ${applicationName}",
+              "${applicationName} eksportuj wczoraj"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Exportera gårdagens hälsodata med ${applicationName}",
+              "Kör export i ${applicationName}",
+              "${applicationName} exportera gårdagen"
+            ]
+          }
+        }
+      }
+    },
+    "Get health summary from ${applicationName}" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hent sundhedsoversigt fra ${applicationName}",
+              "${applicationName} oversigt"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Get health summary from ${applicationName}",
+              "${applicationName} summary"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hae terveysyhteenveto sovelluksesta ${applicationName}",
+              "${applicationName} yhteenveto"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hent helsesammendrag fra ${applicationName}",
+              "${applicationName} sammendrag"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pobierz podsumowanie zdrowia z ${applicationName}",
+              "${applicationName} podsumowanie"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hämta hälsosammanfattning från ${applicationName}",
+              "${applicationName} sammanfattning"
+            ]
+          }
+        }
+      }
+    },
+    "Refresh Mac health context with ${applicationName}" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Opdater sundhedskontekst på Mac med ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Refresh Mac health context with ${applicationName}"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Päivitä Macin terveyskonteksti sovelluksella ${applicationName}"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Oppdater helsekontekst på Mac med ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Odśwież kontekst zdrowotny na Macu w ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Uppdatera hälsokontext på Mac med ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Toggle ${applicationName} scheduled export" : {
+      "localizations" : {
+        "da" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Slå planlagt eksport til eller fra i ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Toggle ${applicationName} scheduled export"
+            ]
+          }
+        },
+        "fi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Vaihda ajastetun viennin tilaa sovelluksessa ${applicationName}"
+            ]
+          }
+        },
+        "nb" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Slå planlagt eksport av eller på i ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Przełącz zaplanowany eksport ${applicationName}"
+            ]
+          }
+        },
+        "sv" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Växla schemalagd export i ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

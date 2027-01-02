@@ -12,6 +12,7 @@
 		A7D2B0032F6E400100A5E003 /* WatchDashboardMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7D2B0012F6E400100A5E001 /* WatchDashboardMetrics.swift */; };
 		A7D2B0042F6E400100A5E004 /* WatchHealthSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B0C92EF568620D0B32D839B /* WatchHealthSnapshot.swift */; };
 		A7D2B0062F6E400100A5E006 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A7D2B0052F6E400100A5E005 /* Localizable.xcstrings */; };
+		A11520082F6E400100A5E008 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A11520072F6E400100A5E007 /* Localizable.xcstrings */; };
 		A11520062F6E400100A5E006 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A11520052F6E400100A5E005 /* Localizable.xcstrings */; };
 		A90000000000000000000004 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000002 /* main.swift */; };
 		A90000000000000000000005 /* HealthMdMCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90000000000000000000003 /* HealthMdMCPServer.swift */; };
@@ -158,6 +159,7 @@
 		CC1A00012F70000000000001 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		A7D2B0012F6E400100A5E001 /* WatchDashboardMetrics.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchDashboardMetrics.swift; sourceTree = "<group>"; };
 		A7D2B0052F6E400100A5E005 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A11520072F6E400100A5E007 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		A11520052F6E400100A5E005 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		C11C00000000000000000002 /* GoogleDrive.Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = GoogleDrive.Debug.xcconfig; path = Config/GoogleDrive.Debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		C11C00000000000000000003 /* GoogleDrive.Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = GoogleDrive.Release.xcconfig; path = Config/GoogleDrive.Release.xcconfig; sourceTree = SOURCE_ROOT; };
@@ -234,6 +236,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				iOS/AppIntents/AppShortcuts.xcstrings,
 				iOS/AppIntents/ExportHealthDataDateRangeIntent.swift,
 				iOS/AppIntents/ExportHealthDataForDateIntent.swift,
 				iOS/AppIntents/ExportIntentRunner.swift,
@@ -413,6 +416,7 @@
 				939A80158D7C75A1BF7A95DF /* WatchHealthWidgets.swift */,
 				41F75912A371DDB1294E02B9 /* Info.plist */,
 				7FD613D21A666369A7740546 /* HealthMdWatchWidgets.entitlements */,
+				A11520072F6E400100A5E007 /* Localizable.xcstrings */,
 				A1C0A5E92F62100100A5E772 /* Assets.xcassets */,
 			);
 			name = HealthMdWatchWidgets;
@@ -841,6 +845,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A11520082F6E400100A5E008 /* Localizable.xcstrings in Resources */,
 				A1C0A5EA2F62100100A5E773 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

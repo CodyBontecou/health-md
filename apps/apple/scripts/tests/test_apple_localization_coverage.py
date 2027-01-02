@@ -22,9 +22,19 @@ class AppleLocalizationCoverageTests(unittest.TestCase):
         self.assertEqual(coverage.validate_app_catalog(
             load(coverage.CATALOG), load(coverage.EXEMPTIONS), load(coverage.OLDER_LANGUAGE_GAPS)), [])
 
-    def test_every_string_in_the_ios_sources_has_a_catalog_key(self):
-        keys = coverage.merger.load_json(coverage.CATALOG.read_text())['strings']
-        self.assertEqual(coverage.missing_source_keys(coverage.ios_sources(), keys), [])
+    def test_every_string_in_the_app_watch_and_widget_sources_has_a_catalog_key(self):
+        self.assertEqual(coverage.missing_keys_everywhere(), [])
+
+    def test_shortcut_phrases_are_translated(self):
+        source = coverage.SHORTCUTS.read_text()
+        catalog = coverage.merger.load_json(coverage.SHORTCUT_PHRASES.read_text())
+        self.assertEqual(coverage.validate_shortcut_phrases(source, catalog), [])
+        first = next(iter(catalog['strings'].values()))['localizations']
+        first['pl']['stringSet']['values'][0] = 'Bez nazwy'
+        self.assertEqual(len(coverage.validate_shortcut_phrases(source, catalog)), 1)
+        del first['da']
+        self.assertEqual(len(coverage.validate_shortcut_phrases(source, catalog)), 2)
+        self.assertTrue(coverage.validate_shortcut_phrases(source + 'phrases: ["New \\(.applicationName)"]', catalog))
 
     def test_source_text_missing_from_the_catalog_fails(self):
         keys = {'Known', 'Daily at %@ is off', 'Fat %@%%'}
@@ -33,7 +43,7 @@ class AppleLocalizationCoverageTests(unittest.TestCase):
             self.assertEqual(coverage.missing_source_keys({'A.swift': known}, keys), [], known)
         for unknown in ['Text("Unknown")', 'Button("Unknown") {}', 'Label("Unknown", systemImage: "x")',
                         'String(localized: "Unknown")', 'Text("Weekly at \\(time) is off")',
-                        'Text(on ? "Known" : "Unknown")']:
+                        'Text(on ? "Known" : "Unknown")', '.configurationDisplayName("Unknown")']:
             self.assertEqual(len(coverage.missing_source_keys({'A.swift': unknown}, keys)), 1, unknown)
 
     def test_older_language_gaps_excuse_only_the_older_languages(self):

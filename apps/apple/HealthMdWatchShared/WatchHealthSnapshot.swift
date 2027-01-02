@@ -327,7 +327,7 @@ enum WatchHealthFormatter {
 
     static func bpm(_ value: Double?) -> String {
         guard let value else { return "—" }
-        return "\(Int(value.rounded())) bpm"
+        return String(localized: "\(Int(value.rounded())) bpm")
     }
 
     static func milliseconds(_ value: Double?) -> String {
@@ -342,7 +342,7 @@ enum WatchHealthFormatter {
 
     static func standHours(_ value: Int?) -> String {
         guard let value else { return "—" }
-        return value == 1 ? "1 hr" : "\(value) hrs"
+        return value == 1 ? String(localized: "1 hr") : String(localized: "\(value) hrs")
     }
 }
 

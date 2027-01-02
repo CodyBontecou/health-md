@@ -32,11 +32,24 @@ PROJECT = ROOT / 'HealthMd.xcodeproj/project.pbxproj'
 CATALOG = ROOT / 'HealthMd/Localizable.xcstrings'
 EXEMPTIONS = ROOT / 'scripts/fixtures/apple-localization-literals.json'
 
+# Siri and Shortcuts phrases: one entry per shortcut, keyed by its first phrase.
+SHORTCUTS = ROOT / 'HealthMd/iOS/AppIntents/HealthMdAppShortcuts.swift'
+SHORTCUT_PHRASES = ROOT / 'HealthMd/iOS/AppIntents/AppShortcuts.xcstrings'
+
 # Other catalogs in the iPhone app and the languages each must carry.
 OTHER_CATALOGS = {
     'HealthMd/InfoPlist.xcstrings': LOCALES,
     'HealthMdWatch/Localizable.xcstrings': LOCALES,
+    'HealthMdWatchWidgets/Localizable.xcstrings': NEW_LOCALES,  # the older languages show English
     'HealthMdWidgets/Localizable.xcstrings': NEW_LOCALES,  # the older languages show English
+}
+
+# The Swift folders whose text each catalog must hold.
+SOURCES = {
+    'HealthMd/Localizable.xcstrings': ('HealthMd/iOS', 'HealthMd/Shared'),
+    'HealthMdWatch/Localizable.xcstrings': ('HealthMdWatch',),
+    'HealthMdWatchWidgets/Localizable.xcstrings': ('HealthMdWatchWidgets', 'HealthMdWatchShared'),
+    'HealthMdWidgets/Localizable.xcstrings': ('HealthMdWidgets',),
 }
 
 
@@ -64,7 +77,8 @@ def project_languages(project):
     return {region.strip().strip('"') for region in regions.group(1).split(',')} - {'', 'en', 'Base'} if regions else set()
 
 
-# Text(condition ? "one" : "other"), which the shared scanner's literal-first patterns skip.
+# The widget gallery's text, and Text(condition ? "one" : "other"): the shared scanner skips both.
+WIDGET_TEXT = re.compile(r'\.(?:configurationDisplayName|description|widgetLabel)\s*\(\s*(")')
 TERNARY = re.compile(r'\b(?:Text|Button|Label|Section|Toggle)\s*\([^"\n]*\?\s*(")')
 
 
@@ -73,6 +87,10 @@ def source_literals(source):
     for raw, kind, line in macos.scan_source_text(source, scan_computed_returns=False):
         if kind != 'AppKit assignment':
             yield raw, line
+    for match in WIDGET_TEXT.finditer(source):
+        extracted = macos.swift_string_body(source, match.start(1))
+        if extracted:
+            yield extracted[0], source.count('\n', 0, match.start()) + 1
     for match in TERNARY.finditer(source):
         first = macos.swift_string_body(source, match.start(1))
         if not first:
@@ -107,9 +125,33 @@ def missing_source_keys(sources, keys):
     return errors
 
 
-def ios_sources():
+def swift_sources(folders):
     return {str(path.relative_to(ROOT)): path.read_text()
-            for folder in ('HealthMd/iOS', 'HealthMd/Shared') for path in sorted((ROOT / folder).rglob('*.swift'))}
+            for folder in folders for path in sorted((ROOT / folder).rglob('*.swift'))}
+
+
+def missing_keys_everywhere():
+    errors = []
+    for path, folders in SOURCES.items():
+        errors += missing_source_keys(swift_sources(folders), merger.load_json((ROOT / path).read_text())['strings'])
+    return errors
+
+
+def validate_shortcut_phrases(source, catalog, locales=NEW_LOCALES):
+    """Each shortcut's phrases exist in every locale, as many as in English and each naming the app."""
+    errors = []
+    shortcuts = [[phrase.replace('\\(.applicationName)', '${applicationName}') for phrase in re.findall(r'"([^"]+)"', block)]
+                 for block in re.findall(r'phrases:\s*\[(.*?)\]', source, re.S)]
+    if not shortcuts or {phrases[0] for phrases in shortcuts} != set(catalog['strings']):
+        errors.append('shortcut phrases and their catalog list different shortcuts')
+    for phrases in shortcuts:
+        localizations = catalog['strings'].get(phrases[0], {}).get('localizations', {})
+        for locale in ['en', *locales]:
+            values = localizations.get(locale, {}).get('stringSet', {}).get('values', [])
+            if (len(values) != len(phrases) or any(value.count('${applicationName}') != 1 for value in values)
+                    or (locale == 'en' and values != phrases)):
+                errors.append(f'{locale}: incomplete shortcut phrases: {phrases[0]!r}')
+    return errors
 
 
 def validate_app_catalog(catalog, exemptions, gaps):
@@ -160,7 +202,8 @@ def main():
     catalog = merger.load_json(CATALOG.read_text())
     gaps = merger.load_json(OLDER_LANGUAGE_GAPS.read_text())
     errors = validate_app_catalog(catalog, merger.load_json(EXEMPTIONS.read_text()), gaps)
-    errors += missing_source_keys(ios_sources(), catalog['strings'])
+    errors += missing_keys_everywhere()
+    errors += validate_shortcut_phrases(SHORTCUTS.read_text(), merger.load_json(SHORTCUT_PHRASES.read_text()))
     for path, locales in OTHER_CATALOGS.items():
         errors += [f'{path}: {error}' for error in validate(merger.load_json((ROOT / path).read_text()), {}, locales)]
     if project_languages(PROJECT.read_text()) != set(LOCALES):
@@ -168,7 +211,7 @@ def main():
     for error in errors:
         print(error)
     if not errors:
-        print(f'Every string in the iOS sources has a catalog key, translated in {len(NEW_LOCALES)} languages '
+        print(f'Every string in the iOS, Watch and widget sources has a catalog key, translated in {len(NEW_LOCALES)} languages '
               f'({", ".join(NEW_LOCALES)}). The other {len(LOCALES) - len(NEW_LOCALES)} lack {len(gaps)} listed keys.')
     return bool(errors)
 
