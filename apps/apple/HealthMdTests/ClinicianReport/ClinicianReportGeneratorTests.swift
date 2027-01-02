@@ -171,10 +171,10 @@ final class ClinicianReportGeneratorTests: XCTestCase {
     }
 
     func testLocaleResolutionUsesSupportedResourcesAndEnglishFallback() {
-        let unsupported = ClinicianReportCopy(locale: Locale(identifier: "sv_SE"))
+        let unsupported = ClinicianReportCopy(locale: Locale(identifier: "cs_CZ"))
         XCTAssertEqual(unsupported.localeIdentifier, "en")
         XCTAssertEqual(unsupported.languageTag, "en")
-        XCTAssertEqual(unsupported.paperRegionCode, "SE")
+        XCTAssertEqual(unsupported.paperRegionCode, "CZ")
         XCTAssertEqual(unsupported.string(.document_title), "Health Summary")
         let fallbackRange = ReportDateRange(startDate: date(2026, 3, 1), endDate: date(2026, 3, 1))
         let fallbackInput = ClinicianReportInput(
@@ -182,10 +182,16 @@ final class ClinicianReportGeneratorTests: XCTestCase {
             calendar: calendar,
             generatedAt: date(2026, 3, 2)
         )
-        let fallbackReport = ClinicianReportGenerator(locale: Locale(identifier: "sv_SE")).generate(fallbackInput)
+        let fallbackReport = ClinicianReportGenerator(locale: Locale(identifier: "cs_CZ")).generate(fallbackInput)
         XCTAssertEqual(fallbackReport.languageTag, "en")
-        XCTAssertEqual(fallbackReport.paperRegionCode, "SE")
+        XCTAssertEqual(fallbackReport.paperRegionCode, "CZ")
         XCTAssertEqual(fallbackReport.title, "Clinician Report")
+
+        for (identifier, resource) in [("da_DK", "da"), ("fi_FI", "fi"), ("nb_NO", "nb"), ("no_NO", "nb"), ("pl_PL", "pl"), ("sv_SE", "sv")] {
+            let copy = ClinicianReportCopy(locale: Locale(identifier: identifier))
+            XCTAssertEqual(copy.localeIdentifier, resource)
+            XCTAssertNotEqual(copy.string(.document_title), "Health Summary", identifier)
+        }
 
         let german = ClinicianReportCopy(locale: Locale(identifier: "de_DE"))
         XCTAssertEqual(german.localeIdentifier, "de")

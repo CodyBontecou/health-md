@@ -12,6 +12,7 @@ runs, so pre-written notes stay invisible until a build reporting X.Y.Z runs. A 
 
 ### Added
 - On iPhone, the clinician report can now list your lab results from Apple Health: date, test, result, reference range and the lab's own flag. Turn on Lab results when you make the report.
+- On iPhone and Mac, Health.md now speaks Danish, Finnish, Norwegian Bokmål, Polish and Swedish. iPhone widgets are translated into these languages too.
 
 ### Fixed
 - On Android, automations that count sleep on the day your morning ends now use your chosen date format in Markdown, Obsidian Bases and CSV files.

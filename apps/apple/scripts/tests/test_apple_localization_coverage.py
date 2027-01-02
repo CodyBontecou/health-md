@@ -20,6 +20,22 @@ class AppleLocalizationCoverageTests(unittest.TestCase):
     def test_entire_production_catalog_has_complete_target_locales_and_tokens(self):
         self.assertEqual(coverage.validate(coverage.merger.load_json(coverage.CATALOG.read_text()), coverage.merger.load_json(coverage.EXEMPTIONS.read_text())), [])
 
+    def test_info_plist_watch_and_widget_catalogs_are_complete(self):
+        for path, locales in coverage.OTHER_CATALOGS.items():
+            with self.subTest(path):
+                catalog = coverage.merger.load_json((coverage.ROOT / path).read_text())
+                self.assertEqual(coverage.validate(catalog, {}, locales), [])
+
+    def test_project_languages_match_the_checked_locales(self):
+        self.assertEqual(coverage.project_languages(coverage.PROJECT.read_text()), set(coverage.LOCALES))
+
+    def test_every_locale_needs_its_own_plural_categories(self):
+        unit = {'stringUnit': {'state': 'translated', 'value': 'Pliki: %lld'}}
+        data = fixture()
+        for branches, expected in [(('one', 'few', 'many', 'other'), True), (('one', 'other'), False)]:
+            data['strings']['Count %lld']['localizations']['pl'] = {'variations': {'plural': {b: unit for b in branches}}}
+            self.assertEqual(coverage.validate(data, {}) == [], expected)
+
     def test_missing_any_supported_locale_fails(self):
         for locale in coverage.LOCALES:
             data = fixture()

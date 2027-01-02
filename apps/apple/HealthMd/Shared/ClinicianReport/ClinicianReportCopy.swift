@@ -223,8 +223,8 @@ nonisolated struct ClinicianReportCopy: Equatable, Sendable {
     }
 
     private static let supportedLocalizations = [
-        "en", "ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko", "nl", "pa", "pt-BR",
-        "ro", "ru", "uk", "zh-Hans"
+        "en", "ar", "bn", "da", "de", "es", "fi", "fr", "hi", "it", "ja", "kk", "ko", "nb", "nl",
+        "pa", "pl", "pt-BR", "ro", "ru", "sv", "uk", "zh-Hans"
     ]
 
     /// The actual resource localization used for every string and formatter in this report.
@@ -257,6 +257,7 @@ nonisolated struct ClinicianReportCopy: Equatable, Sendable {
             return exact
         }
         if language == "pt" { return "pt-BR" }
+        if language == "no" { return "nb" }
         if language == "zh" {
             if script == "hans" || (script == nil && (region == nil || region == "CN" || region == "SG")) {
                 return "zh-Hans"

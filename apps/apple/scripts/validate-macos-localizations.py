@@ -101,11 +101,16 @@ EXPECTED_PLURAL_BRANCHES = {
     "zh-Hans": {"other"},
     "ar": {"zero", "one", "two", "few", "many", "other"},
     "bn": {"one", "other"},
+    "da": {"one", "other"},
+    "fi": {"one", "other"},
     "hi": {"one", "other"},
     "kk": {"one", "other"},
+    "nb": {"one", "other"},
     "pa": {"one", "other"},
+    "pl": {"one", "few", "many", "other"},
     "ro": {"one", "few", "other"},
     "ru": {"one", "few", "many", "other"},
+    "sv": {"one", "other"},
     "uk": {"one", "few", "many", "other"},
 }
 
@@ -482,8 +487,8 @@ def main() -> int:
     source_equal_allowlist = manifest.get("sourceEqualAllowlist", {})
 
     expected_locales = [
-        "ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko", "nl", "pa", "pt-BR",
-        "ro", "ru", "uk", "zh-Hans",
+        "ar", "bn", "da", "de", "es", "fi", "fr", "hi", "it", "ja", "kk", "ko", "nb", "nl", "pa",
+        "pl", "pt-BR", "ro", "ru", "sv", "uk", "zh-Hans",
     ]
     if locales != expected_locales:
         errors.append(f"manifest locales must be {expected_locales}, found {locales}")

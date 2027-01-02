@@ -338,7 +338,7 @@ final class NativeExportDateRangeResolverTests: XCTestCase {
         let source = try String(contentsOf: appleRoot.appendingPathComponent(
             "HealthMd/Shared/Models/NativeExportDateRangeResolver.swift"), encoding: .utf8)
         let errors: [Resolver.ResolutionError] = [.incompleteDiscovery(failedMetricNames: []), .noHealthData, .selectionChanged]
-        for language in ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"] {
+        for language in ["da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt-BR", "sv", "zh-Hans"] {
             let path = [Bundle.main, Bundle(for: Self.self)]
                 .compactMap { $0.path(forResource: language, ofType: "lproj") }.first
             let bundle = try XCTUnwrap(path.flatMap(Bundle.init(path:)), "Missing compiled locale: \(language)")

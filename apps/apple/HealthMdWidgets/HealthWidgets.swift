@@ -124,7 +124,7 @@ private struct HealthSummaryWidgetView: View {
 
     private var summaryInlineText: String {
         let day = entry.snapshot.today
-        return "Health.md: \(HealthWidgetFormat.steps(day.steps)) · \(HealthWidgetFormat.hours(day.sleepHours)) sleep"
+        return String(localized: "Health.md: \(HealthWidgetFormat.steps(day.steps)) · \(HealthWidgetFormat.hours(day.sleepHours)) sleep")
     }
 }
 
@@ -211,7 +211,7 @@ private struct SleepSummaryWidgetView: View {
 }
 
 private struct EmptyHealthWidgetView: View {
-    let message: String
+    let message: LocalizedStringKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -597,7 +597,7 @@ private struct SleepSmallView: View {
     }
 
     private var sleepWindowText: String {
-        guard let start = day.sleepStart, let end = day.sleepEnd else { return "last night" }
+        guard let start = day.sleepStart, let end = day.sleepEnd else { return String(localized: "last night") }
         return "\(HealthWidgetFormat.time(start)) – \(HealthWidgetFormat.time(end))"
     }
 }
@@ -664,7 +664,7 @@ private struct SleepAccessory: View {
 }
 
 private struct WidgetHeader: View {
-    let title: String
+    let title: LocalizedStringKey
     let icon: String
     let tint: Color
 
@@ -716,7 +716,7 @@ private struct MiniMetric: View {
 
 private struct MetricRow: View {
     let icon: String
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let tint: Color
 
@@ -744,7 +744,7 @@ private struct MetricRow: View {
 }
 
 private struct MetricTile: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: String
     let tint: Color
 
@@ -786,7 +786,7 @@ private struct TripleActivityRingView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "Move \(HealthWidgetFormat.whole(day.activeEnergyKilocalories)) kcal, exercise \(HealthWidgetFormat.whole(day.exerciseMinutes)) min, stand \(HealthWidgetFormat.whole(day.standHours.map(Double.init))) h"))
+        .accessibilityLabel(Text("Move \(HealthWidgetFormat.whole(day.activeEnergyKilocalories)) kcal, exercise \(HealthWidgetFormat.whole(day.exerciseMinutes)) min, stand \(HealthWidgetFormat.whole(day.standHours.map(Double.init))) h"))
     }
 }
 
@@ -1140,7 +1140,7 @@ private struct ArchiveWidgetView: View {
                     .foregroundStyle(WidgetGlass.secondaryText)
                 Spacer(minLength: 4)
                 if let gaps = entry.snapshot?.gapCount, gaps > 0 {
-                    Text(gaps == 1 ? "1 gap" : "\(gaps) gaps")
+                    Text("\(gaps) gaps")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(WidgetGlass.coral)
                 }

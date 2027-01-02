@@ -27,6 +27,11 @@ APPLE_LOCALES = {
     "ro",
     "ru",
     "uk",
+    "da",
+    "fi",
+    "nb",
+    "pl",
+    "sv",
 }
 PLACEHOLDER = re.compile(r"%\d+\$[@d]")
 EXPECTED_KEY_COUNT = 216

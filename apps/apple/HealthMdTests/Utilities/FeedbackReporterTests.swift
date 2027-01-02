@@ -158,7 +158,7 @@ nonisolated final class FeedbackReporterTests: XCTestCase {
             [copy.mailQueueFailure, copy.emailHandoffFailure, copy.githubHandoffFailure,
              copy.title, copy.instructions, copy.reportLabel, copy.copyReport, copy.reportCopied]
         }
-        for language in ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"] {
+        for language in ["da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt-BR", "sv", "zh-Hans"] {
             let copy = FeedbackFallbackCopy(bundle: try localizedResources(language), locale: Locale(identifier: language))
             let reporter = makeReporter(strings: copy) { _, completion in completion(false) }
             reporter.open(.github)
