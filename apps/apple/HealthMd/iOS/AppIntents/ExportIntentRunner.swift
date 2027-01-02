@@ -8,7 +8,7 @@ struct ExportIntentForegroundRequiredError: LocalizedError, Equatable {
     let destination: ExportTargetSelection
 
     var errorDescription: String? {
-        "\(destination.title) exports require Health.md in the foreground. Open the app to upload or recover this profile; no local-vault fallback was used."
+        String(localized: "\(destination.title) exports require Health.md in the foreground. Open the app to upload or recover this profile; no local-vault fallback was used.")
     }
 }
 
@@ -294,7 +294,7 @@ enum ExportIntentRunner {
     private static func runWithCaptureContext(dates: [Date], source: ExportSource,
                                              profileName: String?, dependencies: Dependencies) async -> Outcome {
         guard !dates.isEmpty else {
-            return .failure(reason: "No dates to export")
+            return .failure(reason: String(localized: "No dates to export"))
         }
 
         // Phase 4: resolve the profile before vault access so the runner's
@@ -436,12 +436,12 @@ enum ExportIntentRunner {
                 formatsPerDate: 0,
                 dailyNoteUpdateCount: 0,
                 dailyNoteSkipCount: result.dailyNoteSkipCount,
-                reason: "Create Note If Missing is off"
+                reason: String(localized: "Create Note If Missing is off")
             )
         }
 
         if result.successCount == 0 {
-            let reason = result.primaryFailureReason?.shortDescription ?? "Unknown error"
+            let reason = result.primaryFailureReason?.shortDescription ?? ExportFailureReason.unknown.shortDescription
             // Legacy pending Shortcut requests cannot pin an API destination. Do not
             // queue an upload as mutable folder work; the caller can rerun after unlock.
             if result.primaryFailureReason == .deviceLocked, !isAPIExport {
@@ -499,8 +499,8 @@ enum ExportIntentRunner {
         }
 
         let reason = result.hasDegradingPartialFailures
-            ? result.partialFailureSummary
-            : (result.primaryFailureReason?.shortDescription ?? "Some days had no data")
+            ? result.localizedPartialFailureSummary
+            : (result.primaryFailureReason?.shortDescription ?? String(localized: "Some days had no data"))
         return .partial(
             exported: result.successCount,
             total: result.totalCount,
@@ -556,54 +556,58 @@ enum ExportIntentRunner {
     }
 
     /// Builds a localized dialog string for the outcome. Keeps user-facing
-    /// copy consistent across export intents.
-    static func dialog(for outcome: Outcome) -> String {
+    /// copy consistent across export intents. `bundle` selects the string
+    /// resources so tests can check a specific language.
+    static func dialog(for outcome: Outcome, bundle: Bundle = .main) -> String {
         switch outcome {
         case .success(let days, let formats, let dailyNotes):
             if dailyNotes > 0 {
                 return dailyNotes == 1
-                    ? "Updated 1 daily note."
-                    : "Updated \(dailyNotes) daily notes."
+                    ? String(localized: "Updated 1 daily note.", bundle: bundle)
+                    : String(localized: "Updated \(dailyNotes) daily notes.", bundle: bundle)
             }
             if formats > 1 {
-                let dayWord = days == 1 ? "day" : "days"
-                return "Exported \(days) \(dayWord) × \(formats) formats of health data."
+                return days == 1
+                    ? String(localized: "Exported 1 day × \(formats) formats of health data.", bundle: bundle)
+                    : String(localized: "Exported \(days) days × \(formats) formats of health data.", bundle: bundle)
             }
             return days == 1
-                ? "Exported 1 day of health data."
-                : "Exported \(days) days of health data."
+                ? String(localized: "Exported 1 day of health data.", bundle: bundle)
+                : String(localized: "Exported \(days) days of health data.", bundle: bundle)
         case .partial(let exported, let total, let formats, let dailyNotes, let skippedDailyNotes, let reason):
             if skippedDailyNotes > 0 {
                 if dailyNotes == 0 {
-                    return "Skipped \(skippedDailyNotes) missing daily note(s). \(reason). No export files were created."
+                    return String(localized: "Skipped \(skippedDailyNotes) missing daily note(s). \(reason). No export files were created.", bundle: bundle)
                 }
-                return "Updated \(dailyNotes) and skipped \(skippedDailyNotes) daily note(s). \(reason). No export files were created."
+                return String(localized: "Updated \(dailyNotes) and skipped \(skippedDailyNotes) daily note(s). \(reason). No export files were created.", bundle: bundle)
             }
             if dailyNotes > 0 {
-                return "Updated \(dailyNotes) of \(total) daily notes. \(reason)."
+                return String(localized: "Updated \(dailyNotes) of \(total) daily notes. \(reason).", bundle: bundle)
             }
             if formats > 1 {
-                return "Exported \(exported) of \(total) days × \(formats) formats. \(reason)."
+                return String(localized: "Exported \(exported) of \(total) days × \(formats) formats. \(reason).", bundle: bundle)
             }
-            return "Exported \(exported) of \(total) days. \(reason)."
+            return String(localized: "Exported \(exported) of \(total) days. \(reason).", bundle: bundle)
         case .pending:
-            return "Pending. Unlock your phone and tap the Health.md notification to export."
+            return String(localized: "Pending. Unlock your phone and tap the Health.md notification to export.", bundle: bundle)
         case .cancelled:
-            return "Export cancelled."
+            return String(localized: "Export cancelled.", bundle: bundle)
         case .profileNotFound(let name):
-            return "No export profile named \(name) was found. Open Health.md to review your profiles."
+            return String(localized: "No export profile named \(name) was found. Open Health.md to review your profiles.", bundle: bundle)
         case .profileRequiresRebind:
-            return SharedSetupV2ExecutionGate.blockedExecutionMessage
+            // The gate's message stays English because run details are compared
+            // against it; its text is also the catalog key.
+            return String(localized: String.LocalizationValue(SharedSetupV2ExecutionGate.blockedExecutionMessage), bundle: bundle)
         case .noVault:
-            return String(localized: "No vault selected. Open Health.md and choose a vault first.", comment: "Shortcut error: no vault folder selected")
+            return String(localized: "No vault selected. Open Health.md and choose a vault first.", bundle: bundle, comment: "Shortcut error: no vault folder selected")
         case .destinationChanged:
-            return "The saved export folder changed. Open Health.md and re-select the intended folder before exporting."
+            return String(localized: "The saved export folder changed. Open Health.md and re-select the intended folder before exporting.", bundle: bundle)
         case .foregroundRequired(let destination):
-            return "\(destination.title) profiles require Health.md in the foreground. Open Health.md to upload or recover this export; no local-vault fallback was used."
+            return String(localized: "\(destination.title) profiles require Health.md in the foreground. Open Health.md to upload or recover this export; no local-vault fallback was used.", bundle: bundle)
         case .paywall:
-            return "Free export limit reached. Unlock Health.md in the app to keep exporting."
+            return String(localized: "Free export limit reached. Unlock Health.md in the app to keep exporting.", bundle: bundle)
         case .failure(let reason):
-            return "Export failed: \(reason)."
+            return String(localized: "Export failed: \(reason).", bundle: bundle)
         }
     }
 }

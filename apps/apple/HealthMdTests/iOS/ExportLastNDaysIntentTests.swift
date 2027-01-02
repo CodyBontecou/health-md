@@ -184,6 +184,78 @@ final class ExportIntentRunnerTests: XCTestCase {
         )
     }
 
+    func testShortcutDialogKeepsEnglishCopyForEachCountShape() {
+        let expected: [(ExportIntentRunner.Outcome, String)] = [
+            (.success(daysExported: 1, formatsPerDate: 1, dailyNoteUpdateCount: 1), "Updated 1 daily note."),
+            (.success(daysExported: 1, formatsPerDate: 1), "Exported 1 day of health data."),
+            (.success(daysExported: 3, formatsPerDate: 1), "Exported 3 days of health data."),
+            (.success(daysExported: 1, formatsPerDate: 2), "Exported 1 day × 2 formats of health data."),
+            (.success(daysExported: 3, formatsPerDate: 2), "Exported 3 days × 2 formats of health data."),
+            (.partial(exported: 2, total: 3, formatsPerDate: 1, reason: "No health data"),
+             "Exported 2 of 3 days. No health data."),
+            (.partial(exported: 2, total: 3, formatsPerDate: 4, reason: "No health data"),
+             "Exported 2 of 3 days × 4 formats. No health data."),
+            (.partial(exported: 2, total: 3, formatsPerDate: 0, dailyNoteUpdateCount: 2, reason: "No health data"),
+             "Updated 2 of 3 daily notes. No health data."),
+            (.partial(exported: 2, total: 3, formatsPerDate: 0, dailyNoteUpdateCount: 2, dailyNoteSkipCount: 1, reason: "Off"),
+             "Updated 2 and skipped 1 daily note(s). Off. No export files were created.")
+        ]
+        for (outcome, copy) in expected {
+            XCTAssertEqual(ExportIntentRunner.dialog(for: outcome), copy)
+        }
+    }
+
+    func testShortcutDialogIsLocalizedForEveryOutcome() throws {
+        func resources(_ language: String) throws -> Bundle {
+            try XCTUnwrap(
+                Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)),
+                language
+            )
+        }
+        let german = try resources("de")
+        XCTAssertEqual(
+            ExportIntentRunner.dialog(for: .destinationChanged, bundle: german),
+            "Der gespeicherte Exportordner hat sich geändert. Öffne Health.md und wähle vor dem Export den gewünschten Ordner erneut aus."
+        )
+        XCTAssertEqual(
+            ExportIntentRunner.dialog(
+                for: .partial(exported: 2, total: 3, formatsPerDate: 4, reason: "X"),
+                bundle: try resources("ja")
+            ),
+            "3日中2日分 × 4形式を書き出しました。X。"
+        )
+
+        let outcomes: [ExportIntentRunner.Outcome] = [
+            .success(daysExported: 1, formatsPerDate: 1, dailyNoteUpdateCount: 1),
+            .success(daysExported: 2, formatsPerDate: 1, dailyNoteUpdateCount: 2),
+            .success(daysExported: 1, formatsPerDate: 1),
+            .success(daysExported: 2, formatsPerDate: 1),
+            .success(daysExported: 1, formatsPerDate: 2),
+            .success(daysExported: 2, formatsPerDate: 2),
+            .partial(exported: 0, total: 1, formatsPerDate: 0, dailyNoteSkipCount: 1, reason: "X"),
+            .partial(exported: 1, total: 2, formatsPerDate: 0, dailyNoteUpdateCount: 1, dailyNoteSkipCount: 1, reason: "X"),
+            .partial(exported: 1, total: 2, formatsPerDate: 0, dailyNoteUpdateCount: 1, reason: "X"),
+            .partial(exported: 1, total: 2, formatsPerDate: 2, reason: "X"),
+            .partial(exported: 1, total: 2, formatsPerDate: 1, reason: "X"),
+            .pending(reason: "X"),
+            .cancelled(remainingDates: nil),
+            .noVault,
+            .destinationChanged,
+            .foregroundRequired(destination: .googleDrive),
+            .paywall,
+            .failure(reason: "X"),
+            .profileNotFound(name: "X"),
+            .profileRequiresRebind
+        ]
+        for outcome in outcomes {
+            XCTAssertNotEqual(
+                ExportIntentRunner.dialog(for: outcome, bundle: german),
+                ExportIntentRunner.dialog(for: outcome),
+                "Not localized: \(outcome)"
+            )
+        }
+    }
+
     func testDailyNotesOnlyTerminalSkipUsesCompletedSkipDialog() async {
         let yesterday = date(2026, 5, 17)
         let result = ExportOrchestrator.ExportResult(
