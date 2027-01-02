@@ -126,6 +126,20 @@ final class OnboardingA11yTests: XCTestCase {
         }
     }
 
+    func testFirstNoteFolderButtonsStayReachableAtTheLargestTextSizes() {
+        for size in sizes {
+            for view in [
+                AnyView(OnboardingPillButton(title: "Choose a folder", trailingSymbol: "folder.badge.plus", action: {})),
+                AnyView(OnboardingQuietButton(title: "Finish without saving", action: {}))
+            ] {
+                let actual = measure(view, size: size)
+                XCTAssertGreaterThanOrEqual(actual.height, 44, "\(size)")
+                XCTAssertGreaterThanOrEqual(actual.width, 44, "\(size)")
+                XCTAssertLessThanOrEqual(actual.width, 288, "\(size)")
+            }
+        }
+    }
+
     func testExistingActionRespondsToLiveTextSizeUpdates() {
         let button = OnboardingPrimaryButton(title: "Create My First Export", icon: "arrow.right", action: {})
         let host = A11yHosting(button.environment(\.dynamicTypeSize, .large))

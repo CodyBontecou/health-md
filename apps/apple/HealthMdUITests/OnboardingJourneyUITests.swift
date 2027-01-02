@@ -17,6 +17,8 @@ final class OnboardingJourneyUITests: XCTestCase {
             useHealthKitExportPreviewFixtures: true,
             analyticsTransport: "offline"
         )
+        // Real notes, so skipping the folder leaves them with nowhere to go.
+        app.launchEnvironment["UITEST_SYNTHETIC_HEALTH_RECORDS"] = "true"
         app.launch()
 
         tapButton("Get started", in: app)
@@ -36,7 +38,9 @@ final class OnboardingJourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["onboarding.firstNote.rawToggle"].waitForExistence(timeout: 15))
         app.buttons["onboarding.firstNote.rawToggle"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["onboarding.firstNote.raw"].waitForExistence(timeout: 5))
-        tapButton("Finish setup", in: app)
+        // Real notes but no folder: the main button asks for one, and setup can still finish unsaved.
+        XCTAssertTrue(app.buttons["Choose a folder"].exists)
+        tapButton("Finish without saving", in: app)
 
         XCTAssertTrue(app.staticTexts["Make it daily?"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[UITestLaunchHelper.Paywall.title].exists)
@@ -181,6 +185,81 @@ final class OnboardingJourneyUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(use.frame.height, 40)
         XCTAssertGreaterThanOrEqual(share.frame.height, 40)
         return (use, share)
+    }
+
+    /// Skipping the folder leaves real notes with nowhere to go: First note offers the picker, and
+    /// after a pick it stays on the step and offers to save.
+    func testChoosingAFolderOnFirstNoteAfterSkippingEnablesSaving() throws {
+        let app = launchSkippingFolder()
+        XCTAssertTrue(app.buttons["onboarding.firstNote.rawToggle"].waitForExistence(timeout: 15))
+        XCTAssertFalse(saveButton(in: app).exists)
+        XCTAssertTrue(app.buttons["Finish without saving"].exists)
+        tapButton("Choose a folder", in: app)
+        pickTestVault(in: app)
+
+        XCTAssertTrue(saveButton(in: app).waitForExistence(timeout: 10), "The existing save button replaces Choose a folder")
+        XCTAssertFalse(app.buttons["Choose a folder"].exists)
+        XCTAssertFalse(app.buttons["Finish without saving"].exists)
+        XCTAssertTrue(app.buttons["onboarding.firstNote.rawToggle"].exists, "The step does not advance after a pick")
+    }
+
+    /// Skipping the folder and finishing unsaved, then tapping the trial: a dialog asks for a folder,
+    /// and cancelling it leaves the step as it was with nothing purchased.
+    func testCancellingTheFolderDialogOnMakeItDailyStartsNoPurchase() throws {
+        let app = launchSkippingFolder()
+
+        XCTAssertTrue(app.buttons["onboarding.firstNote.rawToggle"].waitForExistence(timeout: 15))
+        tapButton("Finish without saving", in: app)
+        XCTAssertTrue(app.staticTexts["Make it daily?"].waitForExistence(timeout: 5))
+
+        tapButton("onboarding.daily.purchase", in: app)
+        let dialog = app.alerts["Where should your notes go?"]
+        XCTAssertTrue(dialog.waitForExistence(timeout: 5))
+        XCTAssertTrue(dialog.staticTexts["Health.md needs a folder before it can write a note each morning."].exists)
+        XCTAssertTrue(dialog.buttons["Choose a folder"].exists)
+        dialog.buttons["Cancel"].tap()
+
+        XCTAssertTrue(dialog.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Make it daily?"].exists)
+        XCTAssertTrue(app.buttons["onboarding.daily.purchase"].exists, "Nothing was purchased")
+        XCTAssertFalse(app.buttons["Turn on daily notes"].exists)
+        XCTAssertFalse(app.staticTexts["onboarding.daily.error"].exists)
+        // These two work without a folder.
+        XCTAssertTrue(app.buttons["Not now, I'll export manually"].exists)
+        XCTAssertTrue(app.buttons["Restore Purchase"].exists)
+    }
+
+    private func launchSkippingFolder() -> XCUIApplication {
+        let app = UITestLaunchHelper.configuredApp(
+            healthAuthorized: true,
+            showOnboarding: true,
+            purchaseUnlocked: false,
+            useHealthKitExportPreviewFixtures: true,
+            analyticsTransport: "offline"
+        )
+        app.launchEnvironment["UITEST_STUB_FOLDER_PICKER"] = "true"
+        app.launchEnvironment["UITEST_SYNTHETIC_HEALTH_RECORDS"] = "true"
+        app.launch()
+        tapButton("Get started", in: app)
+        tapButton("Connect Apple Health", in: app)
+        tapButton("Continue", in: app)
+        tapButton("Skip for now", in: app)
+        return app
+    }
+
+    private func saveButton(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save ' AND label CONTAINS 'notes to'")).firstMatch
+    }
+
+    /// The debug stand-in for the system picker (`TestMode.stubsFolderPicker`) "picks" a folder.
+    private func pickTestVault(in app: XCUIApplication) {
+        let use = app.buttons["uitest.folderPicker.use"]
+        guard use.waitForExistence(timeout: 10) else {
+            XCTFail("Choose a folder must present the folder picker")
+            return
+        }
+        use.tap()
+        XCTAssertTrue(use.waitForNonExistence(timeout: 10))
     }
 
     private func tapButton(_ label: String, in app: XCUIApplication) {

@@ -305,6 +305,16 @@ enum TestMode {
         #endif
     }
 
+    /// Debug builds only: setup's folder picker is a one-button stand-in that "picks" a synthetic
+    /// folder, because XCUITest can't drive the system Files picker reliably on every runner.
+    static var stubsFolderPicker: Bool {
+        #if DEBUG
+        isUITesting && env("UITEST_STUB_FOLDER_PICKER") == "true"
+        #else
+        false
+        #endif
+    }
+
     /// Whether export preview should use deterministic in-app HealthKit fixtures.
     static var useHealthKitExportPreviewFixtures: Bool {
         env("UITEST_HEALTHKIT_EXPORT_PREVIEW_FIXTURES") == "true"
