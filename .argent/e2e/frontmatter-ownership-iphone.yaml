@@ -1,4 +1,4 @@
-version: 1
+version: 3
 requires:
   platform: ios
 # #465 (was #353): the composer's "Fields in this note" list says it picks the metrics the
@@ -8,9 +8,8 @@ requires:
 # UI-test mode (no HealthKit, test vault, fixture preview data); the default automation
 # "Default" exists on first launch.
 # Side effects: none (nothing is saved or exported).
-# Coordinate exception: on this simulator the runner's native tree does not carry these
-# SwiftUI rows, so taps are raw gesture-tap points (each preceded by an accessibility-tree
-# wait on the element it hits) and waits stay raw await-ui-element steps on that tree.
+# Coordinate exception: the first three taps (Automations tab, Default card, Edit sentence) are
+# points, each preceded by a wait on the element it hits.
 steps:
   - echo: Launch Health.md in synthetic UI-test mode. Expect Archive
   - launch:
@@ -77,7 +76,7 @@ steps:
     args:
       condition: visible
       selector:
-        text: only names their fields and chooses which go into frontmatter
+        text: Checked metrics go into this note
       timeoutMs: 8000
   - echo: "Follow the note: All settings, then Format. Expect Customize format saying metrics are chosen in Metrics"
   - tool: await-ui-element
@@ -85,9 +84,7 @@ steps:
       condition: visible
       selector:
         identifier: glass.automation.allSettings
-  # Coordinate: centre of glass.automation.allSettings with the composer scrolled to its end.
-  - tool: gesture-tap
-    args: { x: 0.5, y: 0.776 }
+  - tap: { id: glass.automation.allSettings }
   - tool: await-ui-element
     args:
       condition: visible
@@ -95,9 +92,7 @@ steps:
         identifier: glass.automation.formatCustom
       timeoutMs: 8000
   - await: { idle: true }
-  # Coordinate: centre of glass.automation.formatCustom.
-  - tool: gesture-tap
-    args: { x: 0.5, y: 0.686 }
+  - tap: { id: glass.automation.formatCustom }
   - await: { idle: true }
   # Scroll past the field groups (scroll-to needs the runner tree).
   - tool: gesture-swipe

@@ -21,6 +21,7 @@ import com.healthmd.domain.model.ExportFormat
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.HealthData
 import com.healthmd.domain.model.outputPlan
+import com.healthmd.domain.model.withoutRangeSummary
 import com.healthmd.domain.model.SleepDayAttribution
 import com.healthmd.data.export.PreparedWakeDateDailyNote
 import com.healthmd.domain.exportengine.DailyAggregateExportIds
@@ -124,7 +125,7 @@ class DirectGeneratedFilesProducer private constructor(
             settings.executionSleepCaptureContext == captureContext) {
             "Direct generated capture authority conflicts with frozen settings."
         }
-        val capturedSettings = settings.copy(executionSleepCaptureContext = captureContext,
+        val capturedSettings = settings.withoutRangeSummary().copy(executionSleepCaptureContext = captureContext,
             executionSleepCaptureAuthorityIsFrozen = true)
         val operationRepository = try {
             healthRepository.forCaptureOperation(capturedSettings)

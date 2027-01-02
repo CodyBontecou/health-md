@@ -12,6 +12,8 @@ data class ExportPreview(
     val isRangeArtifact: Boolean = false,
     /** Accepted sleep scope, retained with the bytes rather than rebuilt from live UI settings. */
     val sleepWindow: ExportPreviewSleepWindow? = null,
+    /** The zip file the previewed files go into; their paths then start with it. */
+    val archiveRelativePath: String? = null,
 ) {
     val totalFileCount: Int get() = days.sumOf { it.files.size + it.sideEffects.count { effect -> effect.wouldWrite } }
     val totalByteCount: Int get() = days.sumOf { day ->
@@ -45,6 +47,8 @@ data class ExportPreviewDay(
     val issues: List<ExportPreviewIssue> = emptyList(),
     /** Exact owner-date scope represented by this preview item. API bodies may span several days. */
     val requestedDates: List<LocalDate> = listOf(date),
+    /** The range summary of every requested date, rather than one day's files. */
+    val isRangeSummary: Boolean = false,
 ) {
     val hasOutput: Boolean get() = files.isNotEmpty() || sideEffects.any { it.wouldWrite }
 }

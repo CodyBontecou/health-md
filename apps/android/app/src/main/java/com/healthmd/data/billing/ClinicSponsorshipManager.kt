@@ -222,7 +222,7 @@ class ClinicSponsorshipManager internal constructor(
      * Tells the clinic which types the patient sends and turned off. Carries no health data and
      * never blocks or changes sending.
      */
-    suspend fun reportSelection() = reportMutex.withLock {
+    suspend fun reportSelection(): Unit = reportMutex.withLock {
         // At most twice: once more when the patient changed something while the first was on its way.
         repeat(2) {
             val api = client ?: return

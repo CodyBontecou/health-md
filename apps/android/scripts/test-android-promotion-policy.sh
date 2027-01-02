@@ -221,7 +221,7 @@ grep -q "registered_sha1='805f26eafd9ed5c37fc72a65636cffa4d101812f'" "$release" 
   || fail 'release does not bind the AAB to the registered Play upload certificate'
 grep -q 'signingEnvironment:"google-play-qa",mutationEnvironment:"google-play"' "$release" \
   || fail 'release intent does not attest the split signing and mutation boundaries'
-grep -q 'actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16' "$release" \
+grep -q 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333' "$release" \
   || fail 'release does not transfer the signed artifact through a pinned action'
 grep -q '.release-tooling/apps/android/scripts/upload-google-play-phone-release.sh' "$release" \
   || fail 'release bypasses the SHA-bound phone uploader'

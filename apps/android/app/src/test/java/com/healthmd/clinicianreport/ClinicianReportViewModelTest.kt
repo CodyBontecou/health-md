@@ -52,7 +52,7 @@ class ClinicianReportViewModelTest {
         viewModel.preview()
         waitFor { viewModel.uiState.value.report != null || viewModel.uiState.value.errorMessage != null }
         assertThat(viewModel.uiState.value.report).isNotNull()
-        assertThat(viewModel.uiState.value.report!!.sections).hasSize(ReportMetric.entries.size)
+        assertThat(viewModel.uiState.value.report!!.sections).hasSize(ReportMetric.entries.size - 1) // Lab results are opt-in.
         viewModel.generatePdf()
         waitFor { viewModel.uiState.value.pdfFile != null || viewModel.uiState.value.errorMessage != null }
         val generated = viewModel.uiState.value.pdfFile!!
@@ -67,6 +67,29 @@ class ClinicianReportViewModelTest {
         viewModel.toggleMetric(ReportMetric.HEART_RATE)
         assertThat(generated.exists()).isTrue()
         generated.delete()
+    }
+
+    @Test fun onlyMissingLabAccessOffersToAllowItAndAllowingClearsIt() = runTest(dispatcherRule.testDispatcher) {
+        var warnings = listOf<ClinicianReportWarning>(ClinicianReportWarning.LabResultsNotAllowed)
+        val viewModel = viewModel(ClinicianReportDataSource { configuration, zoneId ->
+            ClinicianReportInput(configuration, zoneId, Instant.parse("2026-08-08T12:00:00Z"), warnings = warnings)
+        })
+        advanceUntilIdle()
+        viewModel.preview()
+        waitFor { viewModel.uiState.value.report != null }
+        assertThat(viewModel.uiState.value.labAccessMissing).isTrue()
+
+        // A phone without support has nothing to allow.
+        warnings = listOf(ClinicianReportWarning.LabResultsUnavailable)
+        viewModel.preview()
+        waitFor { viewModel.uiState.value.report != null }
+        assertThat(viewModel.uiState.value.labAccessMissing).isFalse()
+
+        warnings = listOf(ClinicianReportWarning.LabResultsNotAllowed)
+        viewModel.preview()
+        waitFor { viewModel.uiState.value.report != null }
+        viewModel.toggleMetric(ReportMetric.STEPS)
+        assertThat(viewModel.uiState.value.labAccessMissing).isFalse()
     }
 
     @Test fun normalizedEffectiveRangeIsPublishedAndUsedForPdfFilename() = runTest(dispatcherRule.testDispatcher) {

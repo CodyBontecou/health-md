@@ -79,9 +79,24 @@ common=(-Phealthmd.ciAbi="$abi" -PhealthmdInstrumentedTestBuildType=e2e --max-wo
     --tests com.healthmd.domain.exportengine.ExportRepositoryEngineSeamTest \
     --tests com.healthmd.domain.exportengine.AndroidExportSettingsSnapshotTest \
     --tests com.healthmd.data.settings.ConfigurationProtectionRepositoryTest \
+    --tests com.healthmd.domain.model.ExportHoursTest \
     :direct-protocol:test :healthmd-core:testDebugUnitTest
 wait "$listener_pid"
 trap - EXIT
+# An e2e build left on the device by a QA run can carry another debug key, and Android
+# then refuses this one (INSTALL_FAILED_UPDATE_INCOMPATIBLE). Only the e2e app and its
+# test package are removed, never the real app; not being installed is fine.
+adb=$(command -v adb || true)
+for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Library/Android/sdk"; do
+    if [[ -z "$adb" && -n "$sdk" && -x "$sdk/platform-tools/adb" ]]; then adb="$sdk/platform-tools/adb"; fi
+done
+if [[ -n "$adb" ]]; then
+    for package in com.healthmd.android.e2e com.healthmd.android.e2e.test; do
+        "$adb" -s "$ANDROID_SERIAL" uninstall "$package" >/dev/null 2>&1 || true
+    done
+else
+    echo "adb not found; a leftover e2e app signed with another key would fail the install" >&2
+fi
 ./gradlew "${common[@]}" :app:connectedPlayE2eAndroidTest \
     -Pandroid.testInstrumentationRunnerArguments.class=com.healthmd.domain.semantic.HealthMdSemanticInputAdapterInstrumentationTest,com.healthmd.domain.exportengine.DailyAggregateRustPlannerInstrumentationTest
 ./gradlew "${common[@]}" :healthmd-core:connectedDebugAndroidTest
@@ -97,6 +112,7 @@ python3 scripts/ci/verify_junit.py \
     --require com.healthmd.data.health.HealthConnectWorkoutSeriesMemoryTest#workoutOnlyExpandsSeriesRecordsOverlappingItsWindow \
     --require com.healthmd.widget.glance.ReceiverWorkTest#workRunsWithoutCrashingWhenGlanceAlreadyClaimedThePendingResult \
     --require com.healthmd.widget.glance.ReceiverWorkTest#workFinishesTheBroadcastWhenItOwnsThePendingResult \
+    --require com.healthmd.domain.model.ExportHoursTest#sharedFixtureWindows \
     --require com.healthmd.direct.protocol.LiveCliInteropTest#pairsAndNegotiatesWithRustListener \
     --require com.healthmd.core.HealthMdCoreInstrumentationTest#packagedNativeCorePassesBuildInfoSelfTestAndStableMalformedInputError \
     --require com.healthmd.core.HealthMdCoreInstrumentationTest#packagedProtocolFoundationMatchesPureV1V2CryptoAndTransferFixtures

@@ -180,4 +180,17 @@ class ScheduledProfileIncludeTodayTest {
         val refresh = due(entry(2).copy(todayRefreshEnabled = true), at(day, 8))
         assertThat(receiverSelectedDates(refresh, residual + day, day, day)).isEqualTo(residual + day)
     }
+
+    @Test
+    fun `only changed days is on for new entries and off for entries saved before it`() {
+        val serializer = ScheduledProfileEntry.serializer()
+        assertThat(entry(7).onlyUpdateChangedDays).isTrue()
+        for (on in listOf(true, false)) {
+            val entry = entry(7).copy(onlyUpdateChangedDays = on)
+            assertThat(json.decodeFromString(serializer, json.encodeToString(serializer, entry))).isEqualTo(entry)
+        }
+        val fields = json.parseToJsonElement(json.encodeToString(serializer, entry(7))).jsonObject
+        val older = JsonObject(fields - "onlyUpdateChangedDays")
+        assertThat(json.decodeFromString(serializer, older.toString()).onlyUpdateChangedDays).isFalse()
+    }
 }

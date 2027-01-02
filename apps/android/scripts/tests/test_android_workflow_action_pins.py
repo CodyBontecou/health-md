@@ -152,7 +152,7 @@ class AndroidWorkflowActionPinPolicyTest(unittest.TestCase):
         self.assertLess(auth, upload)
         self.assertIn("environment: google-play-qa", workflow)
         self.assertIn("environment: google-play", workflow)
-        self.assertIn("actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16", workflow)
+        self.assertIn("actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333", workflow)
         self.assertIn("registered_sha1='805f26eafd9ed5c37fc72a65636cffa4d101812f'", workflow)
         self.assertIn("id-token: write", workflow)
         self.assertNotIn("PLAY_CONSOLE_KEY_JSON", workflow)

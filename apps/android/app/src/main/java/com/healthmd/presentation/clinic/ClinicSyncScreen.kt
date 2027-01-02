@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.healthmd.R
+import com.healthmd.data.clinicsync.ClinicSyncExportResult
 import com.healthmd.data.clinicsync.ClinicSyncProgress
 import com.healthmd.presentation.common.SubScreen
 import com.healthmd.presentation.theme.GeistSpacing
@@ -67,8 +68,16 @@ fun ClinicSyncScreen(onDone: () -> Unit, viewModel: ClinicAccessViewModel = hilt
                 }
             }
             is ClinicSyncProgress.Failed -> ClinicStatusPage("clinic.sync.failed", ClinicIcon.OFFLINE, ClinicTone.WARN,
-                stringResource(R.string.clinic_connection_sync_failed_title),
-                stringResource(R.string.clinic_connection_sync_failed_body, name),
+                stringResource(when (current.result) {
+                    ClinicSyncExportResult.SENT_WITHOUT_LABS -> R.string.clinic_connection_labs_not_sent
+                    ClinicSyncExportResult.NO_LAB_RESULTS -> R.string.clinic_connection_notify_labs_none_title
+                    else -> R.string.clinic_connection_sync_failed_title
+                }),
+                when (current.result) {
+                    ClinicSyncExportResult.SENT_WITHOUT_LABS -> stringResource(R.string.clinic_connection_sync_labs_not_sent_body, name)
+                    ClinicSyncExportResult.NO_LAB_RESULTS -> stringResource(R.string.clinic_connection_labs_guidance)
+                    else -> stringResource(R.string.clinic_connection_sync_failed_body, name)
+                },
                 primary = stringResource(R.string.clinic_connection_try_again) to viewModel::retrySync,
                 secondary = stringResource(R.string.clinic_connection_done) to done)
         }

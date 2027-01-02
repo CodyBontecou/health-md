@@ -130,9 +130,9 @@ steps:
       selector:
         text: Wants to Use
       timeoutMs: 15000
-    # The system alert ignores a tap while it animates in (a replay on 2026-12-17 left it open);
-    # the runner cannot read springboard's tree to await idle, so give it a fixed settle.
-    delayMs: 1500
+  # The system alert ignores a tap while it animates in. The runner can't await idle on a system
+  # alert, so wait a fixed time after it is found (a step's delayMs can run before the alert shows).
+  - wait: 2500
   - echo: "System alert: Health.md wants to use accounts.google.com. Tap Continue.
       Expect Google's sign-in page for Health.md (test)"
   - tap: { x: 0.684, y: 0.5935 } # Continue on the system sign-in alert (springboard, frame 0.510,0.566,0.348,0.055)

@@ -104,7 +104,7 @@ test('privacy policy keeps the Health.md Cloud retention, deletion, family, AI-p
   assert.match(privacy, /January 31, 2027/);
   assert.match(privacy, /notices about the child’s access go to the guardian/);
   assert.match(privacy, /covered by that app’s own privacy policy/);
-  assert.match(privacy, /Effective: December 30, 2026/);
+  assert.match(privacy, /Effective: December 31, 2026/);
   assert.doesNotMatch(privacy, /does not operate a health-data upload server|retained API exports|stores only hashes of credentials/);
   assert.match(privacy, /may keep it in conversations, logs, or other storage under its own terms/);
   assert.match(privacy, /nothing from the child’s apps is stored, no day notes can be saved, and nothing of theirs is shared until a guardian gives verified consent/);

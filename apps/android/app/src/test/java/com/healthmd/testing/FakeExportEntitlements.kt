@@ -10,6 +10,7 @@ class FakeExportEntitlements(
     var clinicAuthorization: String? = null,
 ) : EntitlementRepository {
     override val isUnlocked = MutableStateFlow(personalAccess)
+    override val sponsoredEndpoint = MutableStateFlow<String?>(null)
     override suspend fun verifyAccess() = personalAccess
     override suspend fun clinicUploadAuthorization(endpoint: String): String? =
         clinicAuthorization.takeIf { endpoint == clinicEndpoint }

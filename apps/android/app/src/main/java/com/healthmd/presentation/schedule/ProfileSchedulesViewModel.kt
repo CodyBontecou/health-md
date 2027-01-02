@@ -9,6 +9,8 @@ import com.healthmd.data.scheduler.ScheduledProfileEntry
 import com.healthmd.data.scheduler.ScheduledProfileEntryStore
 import com.healthmd.data.scheduler.ScheduledProfileScheduler
 import com.healthmd.data.scheduler.ScheduledProfileSnapshotFactory
+import com.healthmd.data.scheduler.incremental.IncrementalRunSummary
+import com.healthmd.data.scheduler.incremental.IncrementalScheduledExportStore
 import com.healthmd.data.settings.ExportProfileCoordinator
 import com.healthmd.data.settings.ExportProfileRepository
 import com.healthmd.domain.model.ExportProfile
@@ -17,10 +19,12 @@ import com.healthmd.domain.repository.SettingsRepository
 import com.healthmd.util.runCatchingCancellable
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -46,6 +50,9 @@ data class ProfileSchedulesUiState(
         overlapPolicies[profileId] ?: ProfileRunOverlapPolicy.DEFAULT
 }
 
+/** The Schedule page's Last run line (iOS `incrementalStatusText`). */
+data class IncrementalRunStatus(val lastRun: IncrementalRunSummary?, val nextRunIsFull: Boolean)
+
 /**
  * Phase-6 QA slice: per-profile schedule management on the Schedule screen. Profile creation
  * duplicates current settings (captured through the frozen snapshot factory); edits go through
@@ -60,6 +67,7 @@ class ProfileSchedulesViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val profileCoordinator: ExportProfileCoordinator,
     private val overlapPolicyStore: ProfileRunOverlapPolicyStore,
+    private val incrementalStore: IncrementalScheduledExportStore,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileSchedulesUiState())
@@ -168,6 +176,19 @@ class ProfileSchedulesViewModel @Inject constructor(
     /** Applies from the next occurrence that comes due; work already queued keeps its place. */
     fun setOverlapPolicy(profileId: String, policy: ProfileRunOverlapPolicy) {
         viewModelScope.launch { overlapPolicyStore.setPolicy(profileId, policy) }
+    }
+
+    /** What the profile's last changed-days run did, and whether the next one exports every day. */
+    fun incrementalStatus(profileId: String): Flow<IncrementalRunStatus> = incrementalStore.revision
+        .map { incrementalStore.record(profileId) }
+        .map { IncrementalRunStatus(it.lastSummary, nextRunIsFull = it.committed == null) }
+
+    /** "Re-export everything": the next scheduled run rewrites the whole look-back window. */
+    fun reexportEverything(profileId: String) {
+        viewModelScope.launch {
+            runCatchingCancellable { incrementalStore.reset(profileId) }
+                .onFailure { Timber.e(it, "Could not clear the incremental export state") }
+        }
     }
 
     fun saveEntry(entry: ScheduledProfileEntry) {

@@ -1565,6 +1565,16 @@
     <string name="clinician_report_availability_note">Data availability note</string>
     <string name="clinician_report_about">About this report</string>
     <string name="clinician_report_page_footer">Health.md • Page %1$d</string>
+    <string name="clinician_report_metric_lab_results">Lab Results</string>
+    <string name="clinician_report_column_test">Test</string>
+    <string name="clinician_report_column_result">Result</string>
+    <string name="clinician_report_column_reference_range">Reference Range</string>
+    <string name="clinician_report_column_lab_flag">Lab Flag</string>
+    <string name="clinician_report_lab_value_omitted">Not shown. See the original lab report.</string>
+    <string name="clinician_report_lab_preliminary">%1$s (preliminary)</string>
+    <string name="clinician_report_lab_note">Copied from the lab records on this phone. Reference ranges and flags are the lab\'s own. Health.md does not check or interpret them.</string>
+    <string name="clinician_report_warning_labs_unavailable">Lab results are not included. This phone does not support them, or Health.md is not allowed to read them.</string>
+    <string name="clinician_report_warning_labs_failure">Lab results could not be read, so this report does not include them.</string>
     <string name="clinician_report_warning_read_failure">Some selected health data could not be read. Empty sections may reflect unavailable access or no records returned.</string>
     <string name="clinician_report_warning_source_failure_date">Some connected health sources could not be read for %1$s.</string>
     <string name="clinician_report_warning_apple_read_failure_date">Some selected Apple Health data could not be read for %1$s. Empty sections may reflect unavailable access or no records returned.</string>

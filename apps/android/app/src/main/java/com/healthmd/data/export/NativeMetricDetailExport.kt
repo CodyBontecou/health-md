@@ -5,6 +5,7 @@ import com.healthmd.domain.model.ExportResult
 import com.healthmd.domain.model.ExportSettings
 import com.healthmd.domain.model.FailedDateDetail
 import com.healthmd.domain.model.outputPlan
+import com.healthmd.domain.repository.ExportArchive
 import com.healthmd.rawexport.ExportMode
 import com.healthmd.rawexport.RawSnapshotScope
 import java.time.LocalDate
@@ -20,10 +21,12 @@ internal suspend fun ExportResult.withNativeMetricDetails(
     settings: ExportSettings,
     service: RawSnapshotService?,
     expectedDestinationFingerprint: String? = null,
+    /** Takes the companion files of a zip run. */
+    archive: ExportArchive? = null,
 ): ExportResult {
     val selected = settings.outputPlan.nativeDetailMetricIds
     if (selected.isEmpty() || wasCancelled) return this
-    val failed = failedDateDetails.mapTo(mutableSetOf()) { it.date }
+    val failed = failedDateDetails.filterNot { it.dayWritten }.mapTo(mutableSetOf()) { it.date }
     val succeeded = dates.distinct().sorted().filter { it !in failed && it !in remainingDates }
     if (succeeded.isEmpty()) return this
     val detailSettings = settings.copy(
@@ -36,7 +39,8 @@ internal suspend fun ExportResult.withNativeMetricDetails(
     val outcomes = agentDataOutcomes.toMutableList()
     for ((index, date) in succeeded.withIndex()) {
         val detail = try {
-            service?.exportRange(date, date, detailSettings, target, expectedDestinationFingerprint)
+            if (archive != null) service?.exportRangeToArchive(date, date, detailSettings, archive)
+            else service?.exportRange(date, date, detailSettings, target, expectedDestinationFingerprint)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {

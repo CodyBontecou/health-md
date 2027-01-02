@@ -6,6 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import com.healthmd.data.clinicianreport.AndroidClinicianReportPdfRenderer
 import com.healthmd.data.clinicianreport.ReportPageSize
 import com.healthmd.domain.clinicianreport.*
+import com.healthmd.domain.labs.LabResult
 import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
@@ -13,6 +14,7 @@ import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
 import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.documentinterchange.logicalstructure.PDMarkedContentReference
 import com.tom_roush.pdfbox.pdmodel.documentinterchange.logicalstructure.PDParentTreeValue
@@ -130,6 +132,22 @@ class AndroidClinicianReportPdfRendererTest {
                 assertThat(xmp).contains("en")
                 assertThat(xmp.lowercase()).doesNotContain("pdfuaid")
             }
+        }
+    }
+
+    @Test fun labResultTablesShowWholeTestNamesInsteadOfShorteningThem() {
+        val day = LocalDate.of(2026, 1, 1)
+        val name = "Cholesterol in LDL measured directly in Serum or Plasma by Example method"
+        val results = List(80) { LabResult("r$it", "final", "$day", Instant.parse("2026-01-01T00:00:00Z"), day, name = name, value = 131.0, unit = "mg/dL") }
+        val report = ClinicianReportGenerator(reportVocabulary(Locale.US)).generate(ClinicianReportInput(
+            ReportConfiguration(ReportDateRange(day, day), setOf(ReportMetric.LAB_RESULTS)), ZoneId.of("UTC"),
+            Instant.parse("2026-01-02T00:00:00Z"), labResults = results))
+        val bytes = ByteArrayOutputStream().also { AndroidClinicianReportPdfRenderer(context).render(report, it) }.toByteArray()
+        PDDocument.load(bytes).use { document ->
+            val text = PDFTextStripper().getText(document)
+            assertThat(document.numberOfPages).isGreaterThan(1)
+            assertThat(text).doesNotContain("…")
+            assertThat(Regex("Example").findAll(text).count()).isEqualTo(results.size)
         }
     }
 

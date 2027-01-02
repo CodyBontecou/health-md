@@ -249,6 +249,10 @@ android {
     sourceSets {
         getByName("testPlay").java.srcDir("src/playTest/java")
         getByName("testFdroid").java.srcDir("src/fdroidTest/java")
+        // Runs against the host core and the packaged one.
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").assets.srcDir("../../../packages/contracts/rollup-summary/v9/fixtures")
     }
 
     packaging {
@@ -391,6 +395,12 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+// Hilt 2.61, the newest release, brings a kotlin-metadata-jvm that can't read Kotlin 2.5 classes.
+// Its processor gets the one matching our Kotlin; drop this once Hilt ships a compatible version.
+configurations.matching { it.name.startsWith("hiltAnnotationProcessor") }.configureEach {
+    resolutionStrategy.force(libs.kotlin.metadata.jvm)
+}
+
 dependencies {
     implementation(project(":direct-protocol"))
     implementation(project(":healthmd-core"))
@@ -487,7 +497,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.work.testing)
-    testImplementation("com.networknt:json-schema-validator:1.5.9")
+    testImplementation("com.networknt:json-schema-validator:3.0.9")
     androidTestImplementation(libs.truth)
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.test.core)

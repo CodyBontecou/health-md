@@ -181,6 +181,17 @@ data class ExportSettings(
      * before the date folders; Bases then keeps the plain base name. Matches Apple.
      */
     val organizeFormatsIntoFolders: Boolean = false,
+    /**
+     * Writes [DATA_DICTIONARY_FILENAME] beside the exports. On for new installs, as on Apple. Settings
+     * saved before it existed decode as off, so an update never adds a file to someone's vault.
+     */
+    val includeDataDictionary: Boolean = false,
+    /** Folder exports write one zip file per run instead of loose files. Off by default, as on Apple. */
+    val archiveExportFiles: Boolean = false,
+    /** Folder exports also write one summary of the whole requested range per format. Off by default, as on Apple. */
+    val generateRangeSummary: Boolean = false,
+    /** With [generateRangeSummary], writes only the summary: no daily files, daily notes or entries. */
+    val summaryOnlyExport: Boolean = false,
     val writeMode: WriteMode = WriteMode.OVERWRITE,
     val formatCustomization: FormatCustomization = FormatCustomization(),
     val metricSelection: MetricSelectionState = MetricSelectionState(),
@@ -346,8 +357,36 @@ data class ExportSettings(
         return listOfNotNull(aggregateSubfolderPath(date, format), fileName).joinToString("/")
     }
 
+    /** The data dictionary sits at the root of the health subfolder, outside format and date folders. */
+    fun dataDictionaryRelativePath(): String =
+        listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, DATA_DICTIONARY_FILENAME).joinToString("/")
+
+    /** The run's zip file, in the health subfolder and named after the requested [dates], as on Apple. */
+    fun exportArchiveRelativePath(dates: Collection<LocalDate>): String {
+        val first = dates.min()
+        val last = dates.max()
+        val range = if (first == last) "$first" else "${first}_to_$last"
+        return listOfNotNull(subfolder.trim('/').takeIf { it.isNotBlank() }, "Health.md Export $range.zip").joinToString("/")
+    }
+
+    /** The range summary's file for [format], as on Apple. The dates are always both in the name. */
+    fun rangeSummaryRelativePath(start: LocalDate, end: LocalDate, format: ExportFormat): String {
+        val suffix = if (format == ExportFormat.OBSIDIAN_BASES && !organizeFormatsIntoFolders) "-bases" else ""
+        return listOfNotNull(
+            subfolder.trim('/').takeIf { it.isNotBlank() },
+            RANGE_SUMMARY_DIRECTORY,
+            format.formatFolderName.takeIf { organizeFormatsIntoFolders },
+            "Range",
+            "${start}_to_$end$suffix.${format.fileExtension}",
+        ).joinToString("/")
+    }
+
     companion object {
+        /** Same folder as Apple's roll-ups. */
+        const val RANGE_SUMMARY_DIRECTORY = "Rollups"
         const val DEFAULT_FILENAME_FORMAT = "{date}"
+        /** Same file as Apple (`HealthMdExportSchema.dataDictionaryFilename`). */
+        const val DATA_DICTIONARY_FILENAME = "_healthmd_data_dictionary.json"
         // Template preset: keep the frozen Shared Setup folder enum unchanged.
         const val YEAR_WEEK_FOLDER_TEMPLATE = "{weekYear}/Week {week}"
 
@@ -355,6 +394,7 @@ data class ExportSettings(
         fun newInstallDefaults(): ExportSettings = ExportSettings(
             formatCustomization = FormatCustomization.analyticalDefault(),
             individualTracking = IndividualTrackingSettings.iphoneDefaults(),
+            includeDataDictionary = true,
         )
 
         const val MAX_FILENAME_PREFIX_CHARACTERS = 64
