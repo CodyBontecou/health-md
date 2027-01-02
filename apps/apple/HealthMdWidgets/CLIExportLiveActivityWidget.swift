@@ -226,27 +226,27 @@ private struct CLIExportCompactProgress: View {
 private extension CLIExportActivityAttributes.ContentState {
     var title: String {
         switch phase {
-        case .preparing: return "CLI export starting"
-        case .capturing: return "Reading Health data"
-        case .transferring: return "Sending CLI export"
-        case .paused: return "CLI export paused"
-        case .completed: return "CLI export complete"
-        case .completedWithWarnings: return "Export completed with warnings"
-        case .failed: return "CLI export failed"
-        case .cancelled: return "CLI export cancelled"
+        case .preparing: return String(localized: "CLI export starting")
+        case .capturing: return String(localized: "Reading Health data")
+        case .transferring: return String(localized: "Sending CLI export")
+        case .paused: return String(localized: "CLI export paused")
+        case .completed: return String(localized: "CLI export complete")
+        case .completedWithWarnings: return String(localized: "Export completed with warnings")
+        case .failed: return String(localized: "CLI export failed")
+        case .cancelled: return String(localized: "CLI export cancelled")
         }
     }
 
     var shortStatus: String {
         switch phase {
-        case .preparing: return "Starting"
-        case .capturing: return "Reading"
-        case .transferring: return "Sending"
-        case .paused: return "Paused"
-        case .completed: return "Complete"
-        case .completedWithWarnings: return "Warnings"
-        case .failed: return "Failed"
-        case .cancelled: return "Cancelled"
+        case .preparing: return String(localized: "Starting")
+        case .capturing: return String(localized: "Reading")
+        case .transferring: return String(localized: "Sending")
+        case .paused: return String(localized: "Paused")
+        case .completed: return String(localized: "Complete")
+        case .completedWithWarnings: return String(localized: "Warnings")
+        case .failed: return String(localized: "Failed")
+        case .cancelled: return String(localized: "Cancelled")
         }
     }
 

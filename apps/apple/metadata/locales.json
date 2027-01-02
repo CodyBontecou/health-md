@@ -71,6 +71,11 @@
     }
   },
   "unavailable": {
-    "kk": "App Store Connect offers no Kazakh listing locale (supported-locales checked 2026-12-22). The app is localized; the store page falls back to the storefront's default listing."
+    "kk": "App Store Connect offers no Kazakh listing locale (supported-locales checked 2026-12-22). The app is localized; the store page falls back to the storefront's default listing.",
+    "da": "App Store Connect offers this locale, but the listing (app info, version text, slides) is not translated yet (2027-01-02). The app is localized; the store page falls back to the storefront's default listing.",
+    "fi": "App Store Connect offers this locale, but the listing (app info, version text, slides) is not translated yet (2027-01-02). The app is localized; the store page falls back to the storefront's default listing.",
+    "nb": "App Store Connect offers this locale, but the listing (app info, version text, slides) is not translated yet (2027-01-02). The app is localized; the store page falls back to the storefront's default listing.",
+    "pl": "App Store Connect offers this locale, but the listing (app info, version text, slides) is not translated yet (2027-01-02). The app is localized; the store page falls back to the storefront's default listing.",
+    "sv": "App Store Connect offers this locale, but the listing (app info, version text, slides) is not translated yet (2027-01-02). The app is localized; the store page falls back to the storefront's default listing."
   }
 }

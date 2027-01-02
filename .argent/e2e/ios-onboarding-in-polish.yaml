@@ -1,0 +1,47 @@
+# First-run setup in Polish: the welcome, metric pack, Apple Health and folder steps show Polish
+# text and none of their English strings (#1152).
+#
+# Prerequisites: an iPhone simulator with a Debug build of Health.md installed. The launch forces
+# pl, UI-test mode, first-run setup and Apple Health not connected. No network.
+# Side effects: none; Apple Health is skipped and no folder is chosen.
+version: 3
+requires:
+  platform: ios
+steps:
+  - echo: Launch into first-run setup. Expect Welcome in Polish
+  - launch:
+      ios:
+        app: com.codybontecou.obsidianhealth
+        args: [-AppleLanguages, (pl), -AppleLocale, pl_PL, --uitesting, -UITEST_SHOW_ONBOARDING, 'true', -UITEST_HAS_COMPLETED_ONBOARDING, 'false', -UITEST_HEALTH_AUTHORIZED, 'false', -UITEST_SYNTHETIC_HEALTH_RECORDS, 'true', -UITEST_PURCHASE_UNLOCKED, 'false', -UITEST_SHOW_RELEASE_NOTES, 'false', -UITEST_ANALYTICS_TRANSPORT, offline, -StaticPurchasePrices, '1']
+  - await: { visible: { text: Zaczynamy }, timeout: 20000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: 'Bez konta\. Twoje dane zostają na urządzeniu' } } }
+  - assert: { visible: { text: { matches: 'Twoje zdrowie,' } } }
+  - assert: { hidden: { text: { matches: 'Get started|Your health|as notes you own|A daily Markdown note|Pick what to track|Choose a folder|See your past week|STEP \d|No account|Saved to your vault' } } }
+
+  - echo: Metric packs. Expect Polish
+  - tap: { text: Zaczynamy }
+  - await: { visible: { text: Połącz Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: 'Co znajdzie się w Twojej codziennej notatce\?' } } }
+  - assert: { visible: { id: onboarding.packs.selectAll, text: Zaznacz wszystko } }
+  - assert: { visible: { id: onboarding.pack.sleep, text: { matches: '^Sen i regeneracja\. Fazy, pora snu' } } }
+  - assert: { hidden: { text: { matches: 'What goes in your|daily note\?|Health\.md asks|\d packs|Select all|Sleep & Recovery|Activity|Heart|Mind|Nutrition|Cycle Tracking|\d types|selected|to approve|Connect Apple Health' } } }
+
+  - echo: Apple Health. Expect Polish
+  - tap: { text: Połącz Apple Health }
+  - await: { visible: { text: Przejdź do Apple Health }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: 'Następnie iOS poprosi o zatwierdzenie tych danych\. Stuknij Włącz wszystkie' } } }
+  - assert: { visible: { text: Tylko odczyt } }
+  - assert: { visible: { text: Zostaje na urządzeniu } }
+  - assert: { hidden: { text: { matches: 'Connect|Next, iOS asks|Turn On All|switch any of them|Sleep & Recovery|Activity|Read-only|Stays on device|Change anytime|Continue|Skip for now' } } }
+
+  - echo: Folder. Expect Polish
+  - tap: { text: Pomiń na razie }
+  - await: { visible: { text: Wybierz folder }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { text: { matches: 'Gdzie mają być twoje notatki\?' } } }
+  - assert: { visible: { text: { matches: 'Folder lokalny lub iCloud' } } }
+  - assert: { visible: { text: { matches: 'Punkt końcowy API' } } }
+  - assert: { hidden: { text: { matches: 'Where should your|notes live|One file per day|Folder preview|Local folder|Your Obsidian vault|any folder|Recommended|API endpoint|Send each day|Sign in with Google|Pick a Drive|Choose a folder|Skip for now' } } }

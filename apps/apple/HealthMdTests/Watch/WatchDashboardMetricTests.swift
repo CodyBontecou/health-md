@@ -56,7 +56,7 @@ struct WatchDashboardMetricTests {
         let data = try Data(contentsOf: catalogURL)
         let catalog = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try #require(catalog["strings"] as? [String: Any])
-        let locales = ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "zh-Hans"]
+        let locales = ["da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt-BR", "sv", "zh-Hans"]
 
         for metric in WatchDashboardMetric.allCases {
             let entry = try #require(strings[metric.titleKey] as? [String: Any], "missing \(metric.titleKey)")

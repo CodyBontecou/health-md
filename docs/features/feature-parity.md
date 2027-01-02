@@ -22,6 +22,7 @@
 
 | Capability | Apple doc | Android doc | Parity | Notes |
 |---|---|---|---|---|
+| App languages | 🟡 String Catalogs (`HealthMd/Localizable.xcstrings`, checked by `scripts/validate-apple-localizations.py`) | 🟡 `res/values-*` (checked by `LocalizationContractTest`) | planned | iOS: English plus 22 languages, including Danish, Finnish, Norwegian Bokmål, Polish and Swedish. Android also has Hungarian, Turkish, Indonesian, Vietnamese and Thai (iOS: #1153) and Hebrew, Urdu, Tamil and Traditional Chinese (iOS: #1154). In the other 17, setup, the Automations subscription notice and other newer text are still English (`apps/apple/scripts/fixtures/older-language-gaps.json`). iPhone widgets are translated in the five languages named above and English elsewhere; Apple Watch widgets are English only. Exported files don't change with the language. |
 | First-run onboarding | ✅ `onboarding.md` | ✅ `onboarding.md` | shared | Different step flows; same outcome (permissions → destination → unlock → ready). Android onboarding offers a Shared Setup entry point. |
 | Health data permissions | ✅ `healthkit-permissions.md` | ✅ `health-connect-permissions.md` | shared | HealthKit type requests vs Health Connect category grants; Android adds a rationale activity (Health Connect policy). |
 | Destination selection | ✅ `vault-folder-selection.md` | ✅ `folder-destination.md` | shared | Obsidian vault/iCloud/Files vs SAF folder picker (Drive/OneDrive/Syncthing/Obsidian Sync). |

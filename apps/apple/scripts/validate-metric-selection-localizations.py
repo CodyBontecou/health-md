@@ -19,7 +19,7 @@ SPEC = importlib.util.spec_from_file_location(
 assert SPEC and SPEC.loader
 helpers = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(helpers)
-LOCALES = ['ar', 'bn', 'de', 'es', 'fr', 'hi', 'it', 'ja', 'kk', 'ko', 'nl', 'pa', 'pt-BR', 'ro', 'ru', 'uk', 'zh-Hans']
+LOCALES = ['ar', 'bn', 'da', 'de', 'es', 'fi', 'fr', 'hi', 'it', 'ja', 'kk', 'ko', 'nb', 'nl', 'pa', 'pl', 'pt-BR', 'ro', 'ru', 'sv', 'uk', 'zh-Hans']
 
 
 def source_keys(source: str, keys: list[str]) -> set[str]:

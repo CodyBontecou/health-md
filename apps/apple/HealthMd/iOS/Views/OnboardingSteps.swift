@@ -756,7 +756,8 @@ struct OnboardingFolderStep: View {
             : (folderName.map { String($0.split(separator: "/").first ?? Substring($0)) } ?? String(localized: "My Vault"))
         return VStack(alignment: .leading, spacing: 6) {
             Label(root, systemImage: "folder").foregroundStyle(Color.white)
-            Label(String(localized: "Health"), systemImage: "folder").foregroundStyle(Color.white).padding(.leading, 20)
+            Label { Text(verbatim: "Health") } icon: { Image(systemName: "folder") } // the folder's name on disk
+                .foregroundStyle(Color.white).padding(.leading, 20)
             ForEach(Array(previewDates.suffix(3).reversed().enumerated()), id: \.offset) { index, date in
                 HStack(spacing: 8) {
                     Circle().fill(Color.glassHex(0x9EF0C4)).frame(width: 6, height: 6)

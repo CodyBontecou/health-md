@@ -11,7 +11,7 @@ nonisolated final class CompiledCatalogCoverageTests: XCTestCase {
         let catalogURL = appleRoot.appendingPathComponent("HealthMd/Localizable.xcstrings")
         let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: catalogURL)) as? [String: Any])
         let strings = try XCTUnwrap(catalog["strings"] as? [String: [String: Any]])
-        let languages = ["ar", "bn", "de", "es", "fr", "hi", "it", "ja", "kk", "ko", "nl", "pa", "pt-BR", "ro", "ru", "uk", "zh-Hans"]
+        let languages = ["ar", "bn", "da", "de", "es", "fi", "fr", "hi", "it", "ja", "kk", "ko", "nb", "nl", "pa", "pl", "pt-BR", "ro", "ru", "sv", "uk", "zh-Hans"]
         var checked = 0
         for language in languages {
             let path = [Bundle.main, Bundle(for: Self.self)].compactMap { $0.path(forResource: language, ofType: "lproj") }.first
