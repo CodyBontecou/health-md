@@ -1,0 +1,85 @@
+version: 3
+requires:
+  platform: android
+# android-onboarding-daily-choose-folder (#1172): someone who skips the folder in setup must choose it
+# on "Make it daily?" before the trial, Lifetime or the schedule is offered. Leaving the system picker
+# keeps the step; choosing Documents stays on the step, names the folder and brings the normal offer
+# back without starting a purchase. Health Connect has no access here, so the step also says notes
+# would be empty, without blocking the button. Not now finishes setup at any point.
+#
+# Prerequisite (fragment): the isolated QA app com.healthmd.android.e2e (playE2e) with its data
+# cleared, started LOCKED in onboarding without Health Connect access just before the run, on a pool
+# emulator:
+#   adb shell pm clear com.healthmd.android.e2e
+#   adb shell am start -S -n com.healthmd.android.e2e/com.healthmd.presentation.MainActivity \
+#     --ez uitesting true --es UITEST_HEALTH_AUTHORIZED false --es UITEST_PURCHASE_UNLOCKED false \
+#     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true
+# Side effects: clears the QA app's data and grants it the emulator's Documents folder (nothing is
+# written); nothing is purchased, exported or scheduled. Leaves the app on Automations.
+executionPrerequisite: "QA app com.healthmd.android.e2e with cleared data (pm clear), just started LOCKED in onboarding without Health Connect access and with static prices (adb commands in the header) on a pool emulator; Welcome step with Get started showing."
+steps:
+  - echo: Skip Health Connect and the folder, then finish the sample note
+  - await: { visible: { text: Get started }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Health Connect asks next }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Continue to Health Connect }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.secondaryAction }
+  - await: { visible: { text: Local folder }, timeout: 8000 }
+  - await: { idle: true }
+  - tap: { text: { matches: '^Skip$' } }
+  - await: { visible: { text: Finish setup }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: onboarding.primaryAction }
+
+  - echo: Make it daily asks for the folder. Prices stay, and nothing can be bought yet
+  - await: { visible: { text: Make it daily? }, timeout: 8000 }
+  - await: { idle: true }
+  - assert: { visible: { text: Choose where your daily notes go first. } }
+  - assert: { visible: { text: { matches: '^Choose folder$' } } }
+  - assert: { visible: { text: $29.99 } }
+  - assert: { visible: { text: $49.99 } }
+  - assert: { visible: { id: onboarding.restore } }
+  - assert: { visible: { id: onboarding.secondaryAction } }
+  - assert: { visible: { id: onboarding.dailyHealthConnect } }
+  - assert: { hidden: { text: Start 7-day free trial } }
+  - tap: { id: onboarding.dailyChoice.lifetime }
+  - assert: { hidden: { text: Buy Lifetime } }
+  - tap: { id: onboarding.dailyChoice.trial }
+
+  - echo: Leave the picker without choosing. The step still asks for the folder
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Files in Documents }, timeout: 15000 }
+  - await: { idle: true }
+  # The first Back goes up to the storage root, which Android refuses; the second closes the picker.
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Can’t use this folder }, timeout: 8000 }
+  - tool: button
+    args: { button: back }
+  - await: { visible: { text: Choose where your daily notes go first. }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: Choose Documents. Expect the same step with the folder named and the normal trial offer
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Files in Documents }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: android:id/button1 }
+  - await: { visible: { text: { matches: '^(ALLOW|Allow)$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^(ALLOW|Allow)$' } }
+  - await: { visible: { text: Documents/health }, timeout: 15000 }
+  - await: { idle: true }
+  - assert: { visible: { text: Make it daily? } }
+  - assert: { hidden: { text: Choose where your daily notes go first. } }
+  - assert: { visible: { text: Start 7-day free trial } }
+  - assert: { visible: { id: onboarding.dailyHealthConnect } }
+  - tap: { id: onboarding.dailyChoice.lifetime }
+  - await: { visible: { text: Buy Lifetime · $49.99 }, timeout: 8000 }
+
+  - echo: Not now finishes setup without buying or scheduling anything
+  - tap: { id: onboarding.secondaryAction }
+  - await: { visible: { text: New automation }, timeout: 15000 }
+  - assert: { visible: { text: Daily note } }

@@ -191,7 +191,20 @@ class OnboardingDriveViewModelTest {
         assertThat(state.usesDrive).isFalse()
         assertThat(state.usesFolder).isTrue()
         assertThat(state.dailyScheduleReady).isTrue()
+        assertThat(state.missingDestination).isNull()
         coVerify(exactly = 0) { profileCoordinator.googleDriveDestinationWasSelected(any()) }
         coVerify { profileCoordinator.folderWasSelected(folderState.value!!, any()) }
+    }
+
+    @Test
+    fun theSystemPickerFallbackNeedsAFolderBeforeDailyNotes() = runTest {
+        val vm = viewModel(driveReady = false)
+        advanceUntilIdle()
+        vm.selectDestination(OnboardingDestination.GOOGLE_DRIVE)
+        advanceUntilIdle()
+
+        assertThat(vm.uiState.value.usesFolder).isTrue()
+        assertThat(vm.uiState.value.dailyScheduleReady).isFalse()
+        assertThat(vm.uiState.value.missingDestination).isEqualTo(MissingDestination.FOLDER)
     }
 }

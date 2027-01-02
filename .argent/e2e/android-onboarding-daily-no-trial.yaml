@@ -17,7 +17,9 @@ requires:
 #     --es UITEST_SHOW_ONBOARDING true --es UITEST_STATIC_PURCHASE_PRICES true \
 #     --es UITEST_TRIAL_INELIGIBLE true
 # Health Connect is skipped (its real permission sheet would expose real data to the QA app).
-# Side effects: clears the QA app's data; nothing is granted, purchased, exported or scheduled.
+# The folder step is skipped, so since #1172 the step asks for the folder before it sells anything.
+# Side effects: clears the QA app's data and grants it the device's Documents folder (nothing is
+# written); nothing is purchased, exported or scheduled.
 # Leaves the app on the Make it daily step with the subscription selected.
 # The button-label checks stay raw await-ui-element steps: the runner tree does not expose the
 # primary button's label on the id node, so an id+text await: never matches there.
@@ -49,6 +51,18 @@ steps:
   - echo: First note. Continue without saving, expect Make it daily
   - tap: { text: Continue without saving }
   - await: { visible: { text: Make it daily? }, timeout: 8000 }
+  - await: { idle: true }
+
+  - echo: No folder yet. Choose Documents in the system picker
+  - assert: { visible: { text: Choose where your daily notes go first. } }
+  - assert: { hidden: { text: Subscribe } }
+  - tap: { id: onboarding.primaryAction }
+  - await: { visible: { text: Files in Documents }, timeout: 15000 }
+  - await: { idle: true }
+  - tap: { id: android:id/button1 }
+  - await: { visible: { text: { matches: '^(ALLOW|Allow)$' } }, timeout: 8000 }
+  - tap: { text: { matches: '^(ALLOW|Allow)$' } }
+  - await: { visible: { text: Documents/health }, timeout: 15000 }
   - await: { idle: true }
 
   - echo: No trial for this account. Expect the yearly subscription for sale, not a loading price

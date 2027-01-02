@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">ஒவ்வொரு காலையும் Health.md நேற்றைய குறிப்பை எழுதும்; எனவே செயலியைத் திறக்காமலேயே உங்கள் vault புதுப்பிப்பாக இருக்கும்.</string>
     <string name="onboarding_daily_sentence">ஒவ்வொரு காலையும் %1$s மணிக்கு, நேற்றைய குறிப்பை %2$s இல் எழுது</string>
     <string name="onboarding_daily_destination_fallback">உங்கள் கோப்புறை</string>
+    <string name="onboarding_daily_choose_destination">முதலில் உங்கள் தினசரிக் குறிப்புகள் எங்கே செல்ல வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="onboarding_daily_health_missing">Health Connect இணைக்கப்படவில்லை, எனவே குறிப்புகள் காலியாக இருக்கும்</string>
+    <string name="onboarding_daily_folder_access_failed">அந்தக் கோப்புறைக்கான அணுகலை Health.md ஆல் தக்கவைக்க முடியவில்லை. அதை மீண்டும் தேர்ந்தெடுக்கவும் அல்லது வேறு கோப்புறையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="onboarding_daily_timeline_today">இன்று · பின்னணி அணுகலை அனுமதித்து, இலவச சோதனையைத் தொடங்கவும்</string>
     <string name="onboarding_daily_timeline_reminder">நாள் 5 · கட்டணம் வசூலிக்கும் முன் நினைவூட்டல்</string>
     <string name="onboarding_daily_timeline_billing">நாள் 7 · ரத்து செய்யாவிட்டால் %1$s கட்டணம்</string>

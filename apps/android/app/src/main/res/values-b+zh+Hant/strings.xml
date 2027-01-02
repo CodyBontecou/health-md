@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">Health.md 會在每天早上寫入昨天的筆記,讓您不必開啟 App,保險庫也能保持最新。</string>
     <string name="onboarding_daily_sentence">每天早上 %1$s,將昨天的筆記寫入 %2$s</string>
     <string name="onboarding_daily_destination_fallback">您的資料夾</string>
+    <string name="onboarding_daily_choose_destination">請先選擇每日筆記的存放位置。</string>
+    <string name="onboarding_daily_health_missing">Health Connect 尚未連結，筆記將會是空的</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md 無法保留該資料夾的存取權限。請重新選擇，或改選其他資料夾。</string>
     <string name="onboarding_daily_timeline_today">今天 · 允許背景存取,開始免費試用</string>
     <string name="onboarding_daily_timeline_reminder">第 5 天 · 扣款前提醒</string>
     <string name="onboarding_daily_timeline_billing">第 7 天 · 除非取消,否則將收費 %1$s</string>

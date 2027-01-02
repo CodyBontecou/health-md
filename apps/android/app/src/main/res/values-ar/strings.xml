@@ -965,6 +965,9 @@
     <string name="onboarding_daily_body">كل صباح، يكتب Health.md ملاحظة الأمس، فتبقى خزنتك محدّثة دون فتح التطبيق.</string>
     <string name="onboarding_daily_sentence">كل صباح عند %1$s، اكتب ملاحظة الأمس إلى %2$s</string>
     <string name="onboarding_daily_destination_fallback">مجلدك</string>
+    <string name="onboarding_daily_choose_destination">اختر أولًا مكان حفظ ملاحظاتك اليومية.</string>
+    <string name="onboarding_daily_health_missing">Health Connect غير مرتبط، لذا ستكون الملاحظات فارغة</string>
+    <string name="onboarding_daily_folder_access_failed">تعذّر على Health.md الاحتفاظ بإمكانية الوصول إلى هذا المجلد. اختره مرة أخرى أو اختر مجلدًا آخر.</string>
     <string name="onboarding_daily_timeline_today">اليوم · اسمح بالوصول في الخلفية وابدأ الفترة التجريبية المجانية</string>
     <string name="onboarding_daily_timeline_reminder">اليوم 5 · تذكير قبل تحصيل الرسوم</string>
     <string name="onboarding_daily_timeline_billing">اليوم 7 · تُحصَّل %1$s ما لم تُلغِ</string>

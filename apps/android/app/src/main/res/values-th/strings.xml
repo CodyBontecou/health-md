@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">ทุกเช้า Health.md จะเขียนโน้ตของเมื่อวาน vault ของคุณจึงอัปเดตอยู่เสมอโดยไม่ต้องเปิดแอป</string>
     <string name="onboarding_daily_sentence">ทุกเช้าเวลา %1$s เขียนโน้ตของเมื่อวานไปที่ %2$s</string>
     <string name="onboarding_daily_destination_fallback">โฟลเดอร์ของคุณ</string>
+    <string name="onboarding_daily_choose_destination">เลือกก่อนว่าจะเก็บโน้ตประจำวันไว้ที่ไหน</string>
+    <string name="onboarding_daily_health_missing">ยังไม่ได้เชื่อมต่อ Health Connect โน้ตจึงจะว่างเปล่า</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md ไม่สามารถคงสิทธิ์เข้าถึงโฟลเดอร์นั้นไว้ได้ เลือกอีกครั้งหรือเลือกโฟลเดอร์อื่น</string>
     <string name="onboarding_daily_timeline_today">วันนี้ · อนุญาตการเข้าถึงในเบื้องหลัง เริ่มทดลองใช้ฟรี</string>
     <string name="onboarding_daily_timeline_reminder">วันที่ 5 · เตือนก่อนมีการเรียกเก็บเงิน</string>
     <string name="onboarding_daily_timeline_billing">วันที่ 7 · เรียกเก็บ %1$s หากไม่ยกเลิก</string>

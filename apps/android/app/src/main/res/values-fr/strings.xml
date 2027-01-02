@@ -905,6 +905,9 @@
     <string name="onboarding_daily_body">Chaque matin, Health.md écrit la note de la veille : votre coffre reste à jour sans ouvrir l’app.</string>
     <string name="onboarding_daily_sentence">Chaque matin à %1$s, écrire la note de la veille dans %2$s</string>
     <string name="onboarding_daily_destination_fallback">votre dossier</string>
+    <string name="onboarding_daily_choose_destination">Choisissez d’abord où vont vos notes quotidiennes.</string>
+    <string name="onboarding_daily_health_missing">Health Connect n’est pas connecté, les notes seraient donc vides</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md n’a pas pu conserver l’accès à ce dossier. Choisissez-le à nouveau ou prenez-en un autre.</string>
     <string name="onboarding_daily_timeline_today">Aujourd’hui · Autorisez l’accès en arrière-plan, commencez l’essai gratuit</string>
     <string name="onboarding_daily_timeline_reminder">Jour 5 · Rappel avant tout prélèvement</string>
     <string name="onboarding_daily_timeline_billing">Jour 7 · Facturé %1$s sauf résiliation</string>

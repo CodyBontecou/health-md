@@ -62,10 +62,16 @@ internal object OnboardingTestTags {
     const val DRIVE_CHANGE = "onboarding.driveChange"
     const val DRIVE_ERROR = "onboarding.driveError"
     const val RESTORE = "onboarding.restore"
+    const val FOLDER_ERROR = "onboarding.folderError"
+    const val DAILY_HEALTH_ROW = "onboarding.dailyHealthRow"
+    const val DAILY_HEALTH_CONNECT = "onboarding.dailyHealthConnect"
     const val DAILY_ERROR = "onboarding.dailyError"
     const val DAILY_CHOICE_TRIAL = "onboarding.dailyChoice.trial"
     const val DAILY_CHOICE_LIFETIME = "onboarding.dailyChoice.lifetime"
 }
+
+/** The most of the window a step's footer may take before it scrolls. */
+private const val FOOTER_MAX_FRACTION = 0.7f
 
 /**
  * One onboarding step: a header (Back, progress, optional Skip), a body that scrolls on its own,
@@ -88,6 +94,7 @@ internal fun OnboardingStepScaffold(
             .background(AppColors.bgPrimary).safeDrawingPadding(),
     ) {
         val reading = GeistAdaptiveLayout.readingFirst(maxWidth.value, maxHeight.value, LocalDensity.current.fontScale)
+        val footerMaxHeight = maxHeight * FOOTER_MAX_FRACTION
         CompositionLocalProvider(LocalOnboardingReadingLayout provides reading) {
             Column(Modifier.fillMaxSize()) {
                 OnboardingHeader(step, onBack, onSkip)
@@ -102,7 +109,8 @@ internal fun OnboardingStepScaffold(
                     content = body,
                 )
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(
+                    // A short window at large text keeps room for the body: a taller footer scrolls.
+                    modifier = Modifier.fillMaxWidth().heightIn(max = footerMaxHeight).verticalScroll(rememberScrollState()).padding(
                         start = GeistSpacing.space4,
                         end = GeistSpacing.space4,
                         top = GeistSpacing.space2,

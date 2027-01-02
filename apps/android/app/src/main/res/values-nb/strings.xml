@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">Hver morgen skriver Health.md gårsdagens notat, så hvelvet ditt holdes oppdatert uten at du åpner appen.</string>
     <string name="onboarding_daily_sentence">Hver morgen kl. %1$s skrives gårsdagens notat til %2$s</string>
     <string name="onboarding_daily_destination_fallback">mappen din</string>
+    <string name="onboarding_daily_choose_destination">Velg først hvor de daglige notatene dine skal lagres.</string>
+    <string name="onboarding_daily_health_missing">Health Connect er ikke tilkoblet, så notatene ville vært tomme</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md kunne ikke beholde tilgangen til den mappen. Velg den på nytt, eller velg en annen mappe.</string>
     <string name="onboarding_daily_timeline_today">I dag · Tillat bakgrunnstilgang, start gratis prøveperiode</string>
     <string name="onboarding_daily_timeline_reminder">Dag 5 · Påminnelse før du belastes</string>
     <string name="onboarding_daily_timeline_billing">Dag 7 · Fakturert %1$s med mindre du sier opp</string>

@@ -949,6 +949,9 @@
     <string name="onboarding_daily_body">Each morning Health.md writes yesterday’s note, so your vault stays up to date without opening the app.</string>
     <string name="onboarding_daily_sentence">Every morning at %1$s, write yesterday’s note to %2$s</string>
     <string name="onboarding_daily_destination_fallback">your folder</string>
+    <string name="onboarding_daily_choose_destination">Choose where your daily notes go first.</string>
+    <string name="onboarding_daily_health_missing">Health Connect isn’t connected, so notes would be empty</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md couldn’t keep access to that folder. Choose it again, or pick another folder.</string>
     <string name="onboarding_daily_timeline_today">Today · Allow background access, start free trial</string>
     <string name="onboarding_daily_timeline_reminder">Day 5 · Reminder before you’re charged</string>
     <string name="onboarding_daily_timeline_billing">Day 7 · Billed %1$s unless cancelled</string>

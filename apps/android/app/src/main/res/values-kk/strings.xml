@@ -820,6 +820,9 @@
     <string name="onboarding_daily_body">Health.md әр таңертең кешегі жазбаны жазады, сондықтан қолданбаны ашпай-ақ қоймаңыз жаңартылып отырады.</string>
     <string name="onboarding_daily_sentence">Күн сайын таңертең %1$s кезінде кешегі жазбаны %2$s ішіне жазу</string>
     <string name="onboarding_daily_destination_fallback">қалтаңыз</string>
+    <string name="onboarding_daily_choose_destination">Алдымен күнделікті жазбаларыңыз қайда сақталатынын таңдаңыз.</string>
+    <string name="onboarding_daily_health_missing">Health Connect қосылмаған, сондықтан жазбалар бос болады</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md бұл қалтаға қатынасты сақтай алмады. Оны қайта таңдаңыз немесе басқа қалтаны таңдаңыз.</string>
     <string name="onboarding_daily_timeline_today">Бүгін · Фондық қол жеткізуге рұқсат беріп, тегін сынақты бастаңыз</string>
     <string name="onboarding_daily_timeline_reminder">5-күн · Төлем алынар алдында еске салу</string>
     <string name="onboarding_daily_timeline_billing">7-күн · Бас тартпасаңыз, %1$s алынады</string>

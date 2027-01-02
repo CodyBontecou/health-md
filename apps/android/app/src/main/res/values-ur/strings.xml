@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">ہر صبح Health.md گزشتہ روز کا نوٹ لکھتی ہے، تاکہ ایپ کھولے بغیر آپ کا والٹ اپ ٹو ڈیٹ رہے۔</string>
     <string name="onboarding_daily_sentence">ہر صبح %1$s بجے، گزشتہ روز کا نوٹ %2$s میں لکھیں</string>
     <string name="onboarding_daily_destination_fallback">آپ کا فولڈر</string>
+    <string name="onboarding_daily_choose_destination">پہلے منتخب کریں کہ آپ کے روزانہ نوٹس کہاں جائیں۔</string>
+    <string name="onboarding_daily_health_missing">Health Connect منسلک نہیں، اس لیے نوٹس خالی ہوں گے</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md اس فولڈر تک رسائی برقرار نہ رکھ سکی۔ اسے دوبارہ منتخب کریں یا کوئی اور فولڈر چنیں۔</string>
     <string name="onboarding_daily_timeline_today">آج · پس منظر کی رسائی کی اجازت دیں، مفت ٹرائل شروع کریں</string>
     <string name="onboarding_daily_timeline_reminder">دن 5 · چارج ہونے سے پہلے یاد دہانی</string>
     <string name="onboarding_daily_timeline_billing">دن 7 · منسوخ نہ کرنے پر %1$s بل کیا جائے گا</string>

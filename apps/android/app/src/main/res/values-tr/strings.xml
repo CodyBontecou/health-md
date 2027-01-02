@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">Health.md her sabah dünün notunu yazar; böylece kasanız uygulamayı açmadan güncel kalır.</string>
     <string name="onboarding_daily_sentence">Her sabah %1$s saatinde dünün notunu %2$s konumuna yaz</string>
     <string name="onboarding_daily_destination_fallback">klasörünüz</string>
+    <string name="onboarding_daily_choose_destination">Önce günlük notlarınızın nereye gideceğini seçin.</string>
+    <string name="onboarding_daily_health_missing">Health Connect bağlı değil, bu yüzden notlar boş olur</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md bu klasöre erişimi koruyamadı. Klasörü yeniden seçin veya başka bir klasör seçin.</string>
     <string name="onboarding_daily_timeline_today">Bugün · Arka plan erişimine izin ver, ücretsiz denemeyi başlat</string>
     <string name="onboarding_daily_timeline_reminder">5. gün · Ücretlendirilmeden önce hatırlatma</string>
     <string name="onboarding_daily_timeline_billing">7. gün · İptal edilmezse %1$s faturalandırılır</string>

@@ -757,6 +757,9 @@
     <string name="onboarding_daily_body">Setiap pagi Health.md menulis catatan kemarin, sehingga vault Anda tetap terbarui tanpa membuka aplikasi.</string>
     <string name="onboarding_daily_sentence">Setiap pagi pukul %1$s, tulis catatan kemarin ke %2$s</string>
     <string name="onboarding_daily_destination_fallback">folder Anda</string>
+    <string name="onboarding_daily_choose_destination">Pilih dulu tempat menyimpan catatan harian Anda.</string>
+    <string name="onboarding_daily_health_missing">Health Connect belum terhubung, jadi catatan akan kosong</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md tidak dapat mempertahankan akses ke folder itu. Pilih lagi, atau pilih folder lain.</string>
     <string name="onboarding_daily_timeline_today">Hari ini · Izinkan akses latar belakang, mulai uji coba gratis</string>
     <string name="onboarding_daily_timeline_reminder">Hari ke-5 · Pengingat sebelum Anda ditagih</string>
     <string name="onboarding_daily_timeline_billing">Hari ke-7 · Ditagih %1$s kecuali dibatalkan</string>

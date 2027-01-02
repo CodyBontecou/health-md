@@ -20,6 +20,7 @@ requires:
 # offers Choose a folder to save / Continue without saving, and the test continues without
 # saving: no export, no folder picker. (Before 2026-11-30 the test relied on a folder left over
 # from earlier runs and the "free export already used" variant of that step.)
+# Since #1172 the step also asks for the missing folder instead of offering the trial; Restore stays.
 # Side effects: clears the QA app's data; a Play purchase query (read-only); nothing is
 # purchased, exported or scheduled. Leaves the app on the Make it daily step.
 # Authoring note: re-recorded 2026-11-30 on a pool API 35 emulator. Argent's live describe tree
@@ -56,9 +57,14 @@ steps:
   - assert: { visible: { id: onboarding.restore } }
   - assert: { visible: { text: Restore Purchase } }
 
-  - echo: Tap Restore Purchase. Expect the restore feedback and the step stays on the trial offer
+  - assert: { visible: { text: Choose where your daily notes go first. } }
+  - assert: { visible: { text: { matches: '^Choose folder$' } } }
+  - assert: { hidden: { text: Start 7-day free trial } }
+
+  - echo: Tap Restore Purchase. Expect the restore feedback and the step still asks for the folder
   - tap: { id: onboarding.restore }
   - await: { visible: { id: onboarding.dailyError }, timeout: 20000 }
   - assert: { visible: { text: { matches: '^(No previous purchase found\.|Could not restore purchases\. Please try again\.|Billing service unavailable\. Please try again\.)$' } } }
   - assert: { visible: { text: Make it daily? } }
   - assert: { visible: { id: onboarding.restore } }
+  - assert: { visible: { text: { matches: '^Choose folder$' } } }

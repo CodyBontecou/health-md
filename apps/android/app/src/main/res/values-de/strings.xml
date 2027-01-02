@@ -885,6 +885,9 @@
     <string name="onboarding_daily_body">Jeden Morgen schreibt Health.md die Notiz von gestern, damit dein Vault aktuell bleibt, ohne dass du die App öffnest.</string>
     <string name="onboarding_daily_sentence">Jeden Morgen um %1$s die Notiz von gestern in %2$s schreiben</string>
     <string name="onboarding_daily_destination_fallback">deinen Ordner</string>
+    <string name="onboarding_daily_choose_destination">Wähle zuerst, wohin deine täglichen Notizen gehen.</string>
+    <string name="onboarding_daily_health_missing">Health Connect ist nicht verbunden, daher wären die Notizen leer</string>
+    <string name="onboarding_daily_folder_access_failed">Health.md konnte den Zugriff auf diesen Ordner nicht behalten. Wähle ihn erneut oder nimm einen anderen Ordner.</string>
     <string name="onboarding_daily_timeline_today">Heute · Hintergrundzugriff erlauben, kostenlose Testphase starten</string>
     <string name="onboarding_daily_timeline_reminder">Tag 5 · Erinnerung vor der Abbuchung</string>
     <string name="onboarding_daily_timeline_billing">Tag 7 · Abrechnung von %1$s, sofern nicht gekündigt</string>
