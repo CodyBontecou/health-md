@@ -576604,6 +576604,2310 @@
           }
         }
       }
+    },
+    " and %lld more" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":" og %lld mere"}},
+        "fi": {"stringUnit":{"state":"translated","value":" ja %lld muuta"}},
+        "nb": {"stringUnit":{"state":"translated","value":" og %lld til"}},
+        "pl": {"stringUnit":{"state":"translated","value":" i jeszcze %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":" och %lld till"}}
+      }
+    },
+    " note to " : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":" note i "}},
+        "fi": {"stringUnit":{"state":"translated","value":" muistiinpano kohteeseen "}},
+        "nb": {"stringUnit":{"state":"translated","value":" notat i "}},
+        "pl": {"stringUnit":{"state":"translated","value":" notatka w: "}},
+        "sv": {"stringUnit":{"state":"translated","value":" anteckning i "}}
+      }
+    },
+    "%@ kcal%@." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"%@ kcal%@."}},
+        "fi": {"stringUnit":{"state":"translated","value":"%@ kcal%@."}},
+        "nb": {"stringUnit":{"state":"translated","value":"%@ kcal%@."}},
+        "pl": {"stringUnit":{"state":"translated","value":"%@ kcal%@."}},
+        "sv": {"stringUnit":{"state":"translated","value":"%@ kcal%@."}}
+      }
+    },
+    "%@ through %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"%@ til og med %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"%@–%@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"%@ til og med %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"%@–%@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"%@ till och med %@"}}
+      }
+    },
+    "%lld Health types selected" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Valgte sundhedstyper: %lld"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valittuja terveystietotyyppejä: %lld"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Valgte helsetyper: %lld"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybrane typy danych zdrowotnych: %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Valda hälsotyper: %lld"}}
+      }
+    },
+    "%lld days sent to %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Dage sendt til %2$@: %1$lld"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päiviä lähetetty kohteeseen %2$@: %1$lld"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Dager sendt til %2$@: %1$lld"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dni wysłane do %2$@: %1$lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Dagar skickade till %2$@: %1$lld"}}
+      }
+    },
+    "%lld min exercise" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"%lld min motion"}},
+        "fi": {"stringUnit":{"state":"translated","value":"%lld min liikuntaa"}},
+        "nb": {"stringUnit":{"state":"translated","value":"%lld min trening"}},
+        "pl": {"stringUnit":{"state":"translated","value":"%lld min ćwiczeń"}},
+        "sv": {"stringUnit":{"state":"translated","value":"%lld min träning"}}
+      }
+    },
+    "%lld mindful minutes." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Mindfulness-minutter: %lld."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mindfulness-minuutit: %lld."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mindfulness-minutter: %lld."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Minuty uważności: %lld."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Minuter med mindfulness: %lld."}}
+      }
+    },
+    "%lld notes ready. Tap a night to preview it." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Noter klar: %lld. Tryk på en nat for at se den."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valmiita muistiinpanoja: %lld. Esikatsele napauttamalla yötä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Notater klare: %lld. Trykk på en natt for å forhåndsvise den."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Gotowe notatki: %lld. Stuknij noc, aby zobaczyć podgląd."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anteckningar klara: %lld. Tryck på en natt för att förhandsvisa den."}}
+      }
+    },
+    "%lld notes saved to %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Noter gemt i %2$@: %1$lld"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Muistiinpanoja tallennettu kohteeseen %2$@: %1$lld"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Notater lagret i %2$@: %1$lld"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Notatki zapisane w %2$@: %1$lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anteckningar sparade i %2$@: %1$lld"}}
+      }
+    },
+    "%lld of %lld packs" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"%lld af %lld pakker"}},
+        "fi": {"stringUnit":{"state":"translated","value":"%lld/%lld pakettia"}},
+        "nb": {"stringUnit":{"state":"translated","value":"%lld av %lld pakker"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pakiety: %lld z %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"%lld av %lld paket"}}
+      }
+    },
+    ", %lld g protein" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":", %lld g protein"}},
+        "fi": {"stringUnit":{"state":"translated","value":", %lld g proteiinia"}},
+        "nb": {"stringUnit":{"state":"translated","value":", %lld g protein"}},
+        "pl": {"stringUnit":{"state":"translated","value":", %lld g białka"}},
+        "sv": {"stringUnit":{"state":"translated","value":", %lld g protein"}}
+      }
+    },
+    ", body fat %@%%" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":", kropsfedt %@ %%"}},
+        "fi": {"stringUnit":{"state":"translated","value":", kehon rasva %@ %%"}},
+        "nb": {"stringUnit":{"state":"translated","value":", kroppsfett %@ %%"}},
+        "pl": {"stringUnit":{"state":"translated","value":", tkanka tłuszczowa %@%%"}},
+        "sv": {"stringUnit":{"state":"translated","value":", kroppsfett %@ %%"}}
+      }
+    },
+    ", write " : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":" gemmes "}},
+        "fi": {"stringUnit":{"state":"translated","value":" tallennetaan "}},
+        "nb": {"stringUnit":{"state":"translated","value":" lagres "}},
+        "pl": {"stringUnit":{"state":"translated","value":" zapisywana jest "}},
+        "sv": {"stringUnit":{"state":"translated","value":" sparas "}}
+      }
+    },
+    ". You can switch any of them off." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":". Du kan slå hver enkelt fra."}},
+        "fi": {"stringUnit":{"state":"translated","value":". Voit poistaa minkä tahansa niistä käytöstä."}},
+        "nb": {"stringUnit":{"state":"translated","value":". Du kan slå av hvilken som helst av dem."}},
+        "pl": {"stringUnit":{"state":"translated","value":". Każdą z nich możesz wyłączyć."}},
+        "sv": {"stringUnit":{"state":"translated","value":". Du kan stänga av vilka du vill."}}
+      }
+    },
+    ". Your free export is still unused." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":". Din gratis eksport er stadig ubrugt."}},
+        "fi": {"stringUnit":{"state":"translated","value":". Ilmainen vientisi on yhä käyttämättä."}},
+        "nb": {"stringUnit":{"state":"translated","value":". Den gratis eksporten din er fortsatt ubrukt."}},
+        "pl": {"stringUnit":{"state":"translated","value":". Bezpłatny eksport jest nadal niewykorzystany."}},
+        "sv": {"stringUnit":{"state":"translated","value":". Din gratisexport är fortfarande oanvänd."}}
+      }
+    },
+    "40 min exercise, 600 kcal active energy." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"40 min motion, 600 kcal aktiv energi."}},
+        "fi": {"stringUnit":{"state":"translated","value":"40 min liikuntaa, 600 kcal aktiivista energiaa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"40 min trening, 600 kcal aktiv energi."}},
+        "pl": {"stringUnit":{"state":"translated","value":"40 min ćwiczeń, 600 kcal energii aktywnej."}},
+        "sv": {"stringUnit":{"state":"translated","value":"40 min träning, 600 kcal aktiv energi."}}
+      }
+    },
+    "7 days free, then yearly" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"7 dage gratis, derefter årligt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"7 päivää ilmaiseksi, sitten vuositilaus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"7 dager gratis, deretter årlig"}},
+        "pl": {"stringUnit":{"state":"translated","value":"7 dni za darmo, potem rocznie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"7 dagar gratis, sedan årsvis"}}
+      }
+    },
+    "A daily Markdown note of your sleep, activity and heart data, saved to Obsidian or any folder you choose." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"En daglig Markdown-note med dine søvn-, aktivitets- og hjertedata, gemt i Obsidian eller en valgfri mappe."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päivittäinen Markdown-muistiinpano unestasi, aktiivisuudestasi ja sykkeestäsi, tallennettuna Obsidianiin tai valitsemaasi kansioon."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Et daglig Markdown-notat med søvn-, aktivitets- og pulsdata, lagret i Obsidian eller en mappe du velger."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Codzienna notatka Markdown z danymi o śnie, aktywności i sercu, zapisywana w Obsidian lub dowolnym wybranym folderze."}},
+        "sv": {"stringUnit":{"state":"translated","value":"En daglig Markdown-anteckning med din sömn-, aktivitets- och hjärtdata, sparad i Obsidian eller valfri mapp."}}
+      }
+    },
+    "A folder inside the destination for this automation's files. Leave it empty to write at the top level." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"En mappe i destinationen til denne automatiserings filer. Lad feltet være tomt for at skrive på øverste niveau."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kohteen sisäinen kansio tämän automaation tiedostoille. Jätä tyhjäksi, jos haluat kirjoittaa ylimmälle tasolle."}},
+        "nb": {"stringUnit":{"state":"translated","value":"En mappe i målet for filene til denne automatiseringen. La feltet stå tomt for å skrive på øverste nivå."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Folder w miejscu docelowym na pliki tej automatyzacji. Pozostaw puste, aby zapisywać na najwyższym poziomie."}},
+        "sv": {"stringUnit":{"state":"translated","value":"En mapp i målet för den här automatiseringens filer. Lämna tomt för att skriva på översta nivån."}}
+      }
+    },
+    "About %lld pages to approve" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ca. %lld sider at godkende"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Noin %lld sivua hyväksyttäväksi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Omtrent %lld sider å godkjenne"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Strony do zatwierdzenia: około %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ungefär %lld sidor att godkänna"}}
+      }
+    },
+    "About 1 page to approve" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ca. 1 side at godkende"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Noin 1 sivu hyväksyttäväksi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Omtrent 1 side å godkjenne"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Około 1 strony do zatwierdzenia"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ungefär 1 sida att godkänna"}}
+      }
+    },
+    "Add API endpoint" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilføj API-endepunkt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Lisää API-päätepiste"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Legg til API-endepunkt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dodaj punkt końcowy API"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Lägg till API-slutpunkt"}}
+      }
+    },
+    "Add a valid API endpoint before sending your notes." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilføj et gyldigt API-endepunkt, før du sender dine noter."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Lisää kelvollinen API-päätepiste ennen muistiinpanojen lähettämistä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Legg til et gyldig API-endepunkt før du sender notatene."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dodaj prawidłowy punkt końcowy API przed wysłaniem notatek."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Lägg till en giltig API-slutpunkt innan du skickar dina anteckningar."}}
+      }
+    },
+    "Add an API endpoint in Automations, then use Run now. Your first export is free." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilføj et API-endepunkt i Automatiseringer, og brug derefter Kør nu. Din første eksport er gratis."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Lisää API-päätepiste Automaatioissa ja valitse sitten Suorita nyt. Ensimmäinen vientisi on ilmainen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Legg til et API-endepunkt i Automatiseringer, og bruk deretter Kjør nå. Den første eksporten er gratis."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dodaj punkt końcowy API w Automatyzacjach, a potem użyj opcji Uruchom teraz. Pierwszy eksport jest bezpłatny."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Lägg till en API-slutpunkt i Automatiseringar och använd sedan Kör nu. Din första export är gratis."}}
+      }
+    },
+    "Added to the start of every filename." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilføjes i starten af alle filnavne."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Lisätään jokaisen tiedostonimen alkuun."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Legges til i starten av alle filnavn."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dodawany na początku każdej nazwy pliku."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Läggs till i början av varje filnamn."}}
+      }
+    },
+    "Also used by %@. A new URL applies only to this automation. The token is shared by every automation that sends to this URL." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Bruges også af %@. En ny URL gælder kun for denne automatisering. Tokenet deles af alle automatiseringer, der sender til denne URL."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Käytössä myös: %@. Uusi URL-osoite koskee vain tätä automaatiota. Tunnus on yhteinen kaikille automaatioille, jotka lähettävät tähän URL-osoitteeseen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Brukes også av %@. En ny URL gjelder bare denne automatiseringen. Tokenet deles av alle automatiseringer som sender til denne URL-en."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Używane też przez: %@. Nowy adres URL dotyczy tylko tej automatyzacji. Token jest wspólny dla wszystkich automatyzacji wysyłających na ten adres URL."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Används även av %@. En ny URL gäller bara den här automatiseringen. Token delas av alla automatiseringar som skickar till denna URL."}}
+      }
+    },
+    "Another saved endpoint already uses this URL." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Et andet gemt endepunkt bruger allerede denne URL."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Toinen tallennettu päätepiste käyttää jo tätä URL-osoitetta."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Et annet lagret endepunkt bruker allerede denne URL-en."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Inny zapisany punkt końcowy używa już tego adresu URL."}},
+        "sv": {"stringUnit":{"state":"translated","value":"En annan sparad slutpunkt använder redan den här URL:en."}}
+      }
+    },
+    "Apple Health is connected. You can change access anytime in the Health app." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Apple Health er forbundet. Du kan ændre adgangen når som helst i appen Sundhed."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Apple Health on yhdistetty. Voit muuttaa käyttöoikeuksia milloin tahansa Terveys-apissa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Apple Health er tilkoblet. Du kan endre tilgangen når som helst i Helse-appen."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połączono z Apple Health. Dostęp możesz zmienić w każdej chwili w aplikacji Zdrowie."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Apple Health är anslutet. Du kan ändra åtkomsten när som helst i appen Hälsa."}}
+      }
+    },
+    "Apple Health is not available on this device. You can skip this step and connect on a supported device later." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Apple Health er ikke tilgængelig på denne enhed. Du kan springe dette trin over og oprette forbindelse på en understøttet enhed senere."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Apple Health ei ole käytettävissä tällä laitteella. Voit ohittaa tämän vaiheen ja yhdistää myöhemmin tuetulla laitteella."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Apple Health er ikke tilgjengelig på denne enheten. Du kan hoppe over dette trinnet og koble til på en støttet enhet senere."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Apple Health nie jest dostępne na tym urządzeniu. Możesz pominąć ten krok i połączyć się później na obsługiwanym urządzeniu."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Apple Health är inte tillgängligt på den här enheten. Du kan hoppa över steget och ansluta på en enhet som stöds senare."}}
+      }
+    },
+    "Apple Health isn’t connected, so this is a " : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Apple Health er ikke forbundet, så dette er en "}},
+        "fi": {"stringUnit":{"state":"translated","value":"Apple Healthia ei ole yhdistetty, joten tämä on "}},
+        "nb": {"stringUnit":{"state":"translated","value":"Apple Health er ikke tilkoblet, så dette er et "}},
+        "pl": {"stringUnit":{"state":"translated","value":"Apple Health nie jest połączone, więc to jest "}},
+        "sv": {"stringUnit":{"state":"translated","value":"Apple Health är inte anslutet, så det här är en "}}
+      }
+    },
+    "Apple Health returned no records for these days, so this is a " : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Apple Health returnerede ingen data for disse dage, så dette er en "}},
+        "fi": {"stringUnit":{"state":"translated","value":"Apple Health ei palauttanut tietoja näiltä päiviltä, joten tämä on "}},
+        "nb": {"stringUnit":{"state":"translated","value":"Apple Health returnerte ingen data for disse dagene, så dette er et "}},
+        "pl": {"stringUnit":{"state":"translated","value":"Apple Health nie zwróciło danych z tych dni, więc to jest "}},
+        "sv": {"stringUnit":{"state":"translated","value":"Apple Health returnerade inga data för de här dagarna, så det här är en "}}
+      }
+    },
+    "Automatic notes need a subscription" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Automatiske noter kræver et abonnement"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Automaattiset muistiinpanot vaativat tilauksen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Automatiske notater krever abonnement"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Automatyczne notatki wymagają subskrypcji"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Automatiska anteckningar kräver en prenumeration"}}
+      }
+    },
+    "Automations that use it stop sending until you choose another endpoint." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Automatiseringer, der bruger det, holder op med at sende, indtil du vælger et andet endepunkt."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Sitä käyttävät automaatiot lopettavat lähettämisen, kunnes valitset toisen päätepisteen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Automatiseringer som bruker det, slutter å sende til du velger et annet endepunkt."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Automatyzacje, które go używają, przestaną wysyłać dane, dopóki nie wybierzesz innego punktu końcowego."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Automatiseringar som använder den slutar skicka tills du väljer en annan slutpunkt."}}
+      }
+    },
+    "Bearer token (optional)" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Bearer-token (valgfrit)"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Bearer-tunnus (valinnainen)"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Bearer-token (valgfritt)"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Token okaziciela (opcjonalnie)"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Bearer-token (valfritt)"}}
+      }
+    },
+    "Bed %@, up %@." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"I seng %@, oppe %@."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Nukkumaan %@, ylös %@."}},
+        "nb": {"stringUnit":{"state":"translated","value":"I seng %@, oppe %@."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Do łóżka %@, pobudka %@."}},
+        "sv": {"stringUnit":{"state":"translated","value":"I säng %@, uppe %@."}}
+      }
+    },
+    "Bed 10:45 PM, up 6:30 AM. Deep 1h 15m, REM 1h 50m." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"I seng 22.45, oppe 6.30. Dyb 1h 15m, REM 1h 50m."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Nukkumaan 22.45, ylös 6.30. Syvä 1h 15m, REM 1h 50m."}},
+        "nb": {"stringUnit":{"state":"translated","value":"I seng 22:45, oppe 06:30. Dyp 1h 15m, REM 1h 50m."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Do łóżka 22:45, pobudka 6:30. Sen głęboki 1h 15m, REM 1h 50m."}},
+        "sv": {"stringUnit":{"state":"translated","value":"I säng 22:45, uppe 06:30. Djup 1h 15m, REM 1h 50m."}}
+      }
+    },
+    "Buy Lifetime · %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Køb livstid · %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Osta ikuinen · %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kjøp livstid · %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Kup dostęp dożywotni · %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Köp Lifetime · %@"}}
+      }
+    },
+    "Cadence, days and refresh" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Hyppighed, dage og opdatering"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tiheys, päivät ja päivitys"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hyppighet, dager og oppdatering"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Częstotliwość, dni i odświeżanie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Frekvens, dagar och uppdatering"}}
+      }
+    },
+    "Calories, macros, water, caffeine" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kalorier, makronæringsstoffer, vand, koffein"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kalorit, makrot, vesi, kofeiini"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kalorier, makronæringsstoffer, vann, koffein"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Kalorie, makroskładniki, woda, kofeina"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Kalorier, makronäringsämnen, vatten, koffein"}}
+      }
+    },
+    "Cancel anytime in Settings › Apple ID › Subscriptions." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Opsig når som helst i Indstillinger › Apple-id › Abonnementer."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Peruuta milloin tahansa: Asetukset › Apple ID › Tilaukset."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Avslutt når som helst i Innstillinger › Apple-ID › Abonnementer."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Anuluj w dowolnym momencie w Ustawienia › Apple ID › Subskrypcje."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Avbryt när som helst i Inställningar › Apple-ID › Prenumerationer."}}
+      }
+    },
+    "Cancel range check" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Annuller kontrol af interval"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Peruuta aikavälin tarkistus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Avbryt områdesjekken"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Anuluj sprawdzanie zakresu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Avbryt intervallkontrollen"}}
+      }
+    },
+    "Change Google Drive folder" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skift Google Drive-mappe"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vaihda Google Drive -kansio"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Endre Google Drive-mappe"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zmień folder Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Byt Google Drive-mapp"}}
+      }
+    },
+    "Change anytime" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kan ændres når som helst"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Muutettavissa milloin vain"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kan endres når som helst"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zmienisz w każdej chwili"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ändra när som helst"}}
+      }
+    },
+    "Change destination" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skift destination"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vaihda kohde"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Endre mål"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zmień miejsce docelowe"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Byt mål"}}
+      }
+    },
+    "Changes apply to %@." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ændringerne gælder for %@."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Muutokset koskevat: %@."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Endringene gjelder for %@."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zmiany dotyczą: %@."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ändringarna gäller %@."}}
+      }
+    },
+    "Check fields in the list below, or choose from every metric." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Markér felter på listen nedenfor, eller vælg blandt alle metrikker."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse kentät alla olevasta luettelosta tai kaikista mittareista."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Merk av felter i listen nedenfor, eller velg blant alle metrikker."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zaznacz pola na liście poniżej lub wybierz spośród wszystkich metryk."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Markera fält i listan nedan eller välj bland alla mätvärden."}}
+      }
+    },
+    "Choose a folder before saving your notes." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg en mappe, før du gemmer dine noter."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse kansio ennen muistiinpanojen tallentamista."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg en mappe før du lagrer notatene."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz folder przed zapisaniem notatek."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj en mapp innan du sparar dina anteckningar."}}
+      }
+    },
+    "Choose a folder in Settings, then use Run now. Your first export is free." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg en mappe i Indstillinger, og brug derefter Kør nu. Din første eksport er gratis."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse kansio Asetuksissa ja valitse sitten Suorita nyt. Ensimmäinen vientisi on ilmainen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg en mappe i Innstillinger, og bruk deretter Kjør nå. Den første eksporten er gratis."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz folder w Ustawieniach, a potem użyj opcji Uruchom teraz. Pierwszy eksport jest bezpłatny."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj en mapp i Inställningar och använd sedan Kör nu. Din första export är gratis."}}
+      }
+    },
+    "Choose metrics" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg metrikker"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse mittarit"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg metrikker"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz metryki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj mätvärden"}}
+      }
+    },
+    "Choose where this export writes" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg, hvor denne eksport skriver til"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse, mihin tämä vienti kirjoittaa"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg hvor denne eksporten skriver"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz, gdzie zapisać ten eksport"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj var exporten ska skrivas"}}
+      }
+    },
+    "Clear pattern" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ryd mønster"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tyhjennä malli"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Fjern mønster"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wyczyść wzorzec"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Rensa mönster"}}
+      }
+    },
+    "Clears pending exports and the saved Mac connection. Your settings are kept." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Rydder afventende eksporter og den gemte Mac-forbindelse. Dine indstillinger bevares."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tyhjentää odottavat viennit ja tallennetun Mac-yhteyden. Asetuksesi säilyvät."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Fjerner ventende eksporter og den lagrede Mac-tilkoblingen. Innstillingene dine beholdes."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Usuwa oczekujące eksporty i zapisane połączenie z Makiem. Ustawienia zostają zachowane."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Rensar väntande exporter och den sparade Mac-anslutningen. Dina inställningar behålls."}}
+      }
+    },
+    "Connect & Choose Folder…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut og vælg mappe…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä ja valitse kansio…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til og velg mappe …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz i wybierz folder…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anslut och välj mapp…"}}
+      }
+    },
+    "Connect Apple Health to save your notes." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Opret forbindelse til Apple Health for at gemme dine noter."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä Apple Health, jotta voit tallentaa muistiinpanosi."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til Apple Health for å lagre notatene."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz z Apple Health, aby zapisać notatki."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anslut Apple Health för att spara dina anteckningar."}}
+      }
+    },
+    "Connect Google Drive" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut Google Drive"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä Google Drive"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til Google Drive"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz z Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anslut Google Drive"}}
+      }
+    },
+    "Connect Google Drive before saving your notes." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut Google Drive, før du gemmer dine noter."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä Google Drive ennen muistiinpanojen tallentamista."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til Google Drive før du lagrer notatene."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz z Google Drive przed zapisaniem notatek."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anslut Google Drive innan du sparar dina anteckningar."}}
+      }
+    },
+    "Connect Google Drive in Automations, then use Run now. Your first export is free." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut Google Drive i Automatiseringer, og brug derefter Kør nu. Din første eksport er gratis."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä Google Drive Automaatioissa ja valitse sitten Suorita nyt. Ensimmäinen vientisi on ilmainen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til Google Drive i Automatiseringer, og bruk deretter Kjør nå. Den første eksporten er gratis."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz z Google Drive w Automatyzacjach, a potem użyj opcji Uruchom teraz. Pierwszy eksport jest bezpłatny."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anslut Google Drive i Automatiseringar och använd sedan Kör nu. Din första export är gratis."}}
+      }
+    },
+    "Connected · %lld OK" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Forbundet · %lld OK"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistetty · %lld OK"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Tilkoblet · %lld OK"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połączono · %lld OK"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ansluten · %lld OK"}}
+      }
+    },
+    "Continue without saving" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Fortsæt uden at gemme"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Jatka tallentamatta"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Fortsett uten å lagre"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Kontynuuj bez zapisywania"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Fortsätt utan att spara"}}
+      }
+    },
+    "Correction window (0–30 days)" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Korrektionsvindue (0–30 dage)"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Korjausikkuna (0–30 päivää)"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Korrigeringsvindu (0–30 dager)"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Okno korekty (0–30 dni)"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Korrigeringsfönster (0–30 dagar)"}}
+      }
+    },
+    "Could not save receiver-aware scheduling. Check the endpoint, scope, correction choice and secure credential storage." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Modtagerbevidst planlægning kunne ikke gemmes. Tjek endepunktet, scope, korrektionsvalg og sikker lagring af legitimationsoplysninger."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vastaanottajan huomioivaa ajastusta ei voitu tallentaa. Tarkista päätepiste, laajuus, korjausvalinta ja suojattu tunnistetietojen tallennus."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kunne ikke lagre mottakerbevisst planlegging. Sjekk endepunkt, omfang, korrigeringsvalg og sikker lagring av legitimasjon."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie udało się zapisać harmonogramu uwzględniającego odbiorcę. Sprawdź punkt końcowy, zakres, wybór korekty i bezpieczne przechowywanie poświadczeń."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Det gick inte att spara mottagarmedveten schemaläggning. Kontrollera slutpunkt, omfång, korrigeringsval och säker lagring av inloggningsuppgifter."}}
+      }
+    },
+    "Couldn’t connect: %@. You can still save it." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kunne ikke oprette forbindelse: %@. Du kan stadig gemme det."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhteyttä ei saatu: %@. Voit silti tallentaa sen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kunne ikke koble til: %@. Du kan fortsatt lagre det."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie można się połączyć: %@. Nadal możesz go zapisać."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Det gick inte att ansluta: %@. Du kan fortfarande spara den."}}
+      }
+    },
+    "Couldn’t read the saved receiver-aware setting, so scheduled exports treat it as off. Save to replace it." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Den gemte modtagerindstilling kunne ikke læses, så planlagte eksporter behandler den som slået fra. Gem for at erstatte den."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tallennettua vastaanottaja-asetusta ei voitu lukea, joten ajastetut viennit pitävät sitä pois päältä olevana. Korvaa se tallentamalla."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kunne ikke lese den lagrede mottakerinnstillingen, så planlagte eksporter behandler den som av. Lagre for å erstatte den."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie udało się odczytać zapisanego ustawienia odbiorcy, więc zaplanowane eksporty traktują je jako wyłączone. Zapisz, aby je zastąpić."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Det gick inte att läsa den sparade mottagarinställningen, så schemalagda exporter behandlar den som av. Spara för att ersätta den."}}
+      }
+    },
+    "Custom pattern" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Brugerdefineret mønster"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mukautettu malli"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Egendefinert mønster"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Własny wzorzec"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anpassat mönster"}}
+      }
+    },
+    "Cycle Tracking" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Cyklussporing"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kierron seuranta"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Syklussporing"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Śledzenie cyklu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Cykelspårning"}}
+      }
+    },
+    "Daily Notes Only is on, so only the daily note is written." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kun daglige noter er slået til, så kun den daglige note skrives."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vain päivämuistiinpanot on käytössä, joten vain päivämuistiinpano kirjoitetaan."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Bare daglige notater er på, så bare det daglige notatet skrives."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Opcja Tylko notatki dzienne jest włączona, więc zapisywana jest tylko notatka dzienna."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Endast dagliga anteckningar är på, så bara den dagliga anteckningen skrivs."}}
+      }
+    },
+    "Daily at %@ is off" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Dagligt kl. %@ er slået fra"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päivittäin klo %@ ei ole käytössä"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Daglig kl. %@ er av"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Codziennie o %@: wyłączone"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Dagligen kl. %@ är av"}}
+      }
+    },
+    "Daily schedule needs paid access" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Daglig plan kræver betalt adgang"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päivittäinen aikataulu vaatii maksullisen käyttöoikeuden"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Daglig plan krever betalt tilgang"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Codzienny harmonogram wymaga płatnego dostępu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Dagligt schema kräver betald åtkomst"}}
+      }
+    },
+    "Date folders inside the subfolder. Leave it empty to keep every file in one folder." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Datomapper i undermappen. Lad feltet være tomt for at samle alle filer i én mappe."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päivämääräkansiot alikansion sisällä. Jätä tyhjäksi, jos haluat pitää kaikki tiedostot yhdessä kansiossa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Datomapper i undermappen. La feltet stå tomt for å samle alle filer i én mappe."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Foldery dat w podfolderze. Pozostaw puste, aby trzymać wszystkie pliki w jednym folderze."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Datummappar i undermappen. Lämna tomt för att ha alla filer i en mapp."}}
+      }
+    },
+    "Date pattern" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Datomønster"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päivämäärämalli"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Datomønster"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wzorzec daty"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Datummönster"}}
+      }
+    },
+    "Date property preview" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Eksempel på datoegenskab"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päivämääräominaisuuden esikatselu"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Forhåndsvisning av datoegenskap"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Podgląd właściwości daty"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förhandsvisning av datumegenskap"}}
+      }
+    },
+    "Deep %@, REM %@." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Dyb %@, REM %@."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Syvä %@, REM %@."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Dyp %@, REM %@."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Sen głęboki %@, REM %@."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Djup %@, REM %@."}}
+      }
+    },
+    "Delete endpoint" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Slet endepunkt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Poista päätepiste"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Slett endepunkt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Usuń punkt końcowy"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ta bort slutpunkt"}}
+      }
+    },
+    "Delete this endpoint?" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Slet dette endepunkt?"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Poistetaanko tämä päätepiste?"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Slette dette endepunktet?"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Usunąć ten punkt końcowy?"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ta bort den här slutpunkten?"}}
+      }
+    },
+    "Deselect all" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Fravælg alle"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Poista kaikki valinnat"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Fjern alle valg"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Odznacz wszystko"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Avmarkera alla"}}
+      }
+    },
+    "Detail by Category" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Detaljer pr. kategori"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tarkkuus kategorioittain"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Detaljer per kategori"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Szczegółowość według kategorii"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Detaljnivå per kategori"}}
+      }
+    },
+    "Detailed Sleep adds the source app or device of each sleep stage. Detailed Activity, Nutrition, Mobility, Reproductive Health, Mindfulness, Body, or Vitals adds individual samples. Either switches files to schema 12. Unavailable with Morning ends." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Detaljeret Søvn tilføjer kildeappen eller -enheden for hver søvnfase. Detaljeret Aktivitet, Ernæring, Mobilitet, Reproduktiv sundhed, Mindfulness, Krop eller Vitale værdier tilføjer enkelte målinger. Begge dele skifter filerne til skema 12. Ikke tilgængelig med Morgenen slutter."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yksityiskohtainen Uni lisää jokaisen univaiheen lähdesovelluksen tai -laitteen. Yksityiskohtainen Aktiivisuus, Ravitsemus, Liikkuvuus, Lisääntymisterveys, Mindfulness, Keho tai Elintoiminnot lisää yksittäiset näytteet. Kumpikin vaihtaa tiedostot skeemaan 12. Ei käytettävissä Aamu päättyy -asetuksen kanssa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Detaljert Søvn legger til kildeappen eller -enheten for hvert søvnstadium. Detaljert Aktivitet, Ernæring, Mobilitet, Reproduktiv helse, Mindfulness, Kropp eller Vitale tegn legger til enkeltmålinger. Begge deler bytter filene til skjema 12. Ikke tilgjengelig med Morgenen slutter."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Szczegółowy Sen dodaje aplikację lub urządzenie źródłowe każdej fazy snu. Szczegółowe Aktywność, Odżywianie, Mobilność, Zdrowie reprodukcyjne, Uważność, Ciało lub Parametry życiowe dodają pojedyncze próbki. Każda z tych opcji przełącza pliki na schemat 12. Niedostępne z opcją Koniec poranka."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Detaljerad Sömn lägger till källappen eller källenheten för varje sömnstadium. Detaljerad Aktivitet, Näring, Rörlighet, Reproduktiv hälsa, Mindfulness, Kropp eller Vitalvärden lägger till enskilda mätningar. Båda byter filerna till schema 12. Inte tillgängligt med Morgonen slutar."}}
+      }
+    },
+    "Disconnect Google Drive" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Afbryd Google Drive"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Katkaise Google Drive -yhteys"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble fra Google Drive"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Odłącz Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Koppla från Google Drive"}}
+      }
+    },
+    "Drive folder" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Drive-mappe"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Drive-kansio"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Drive-mappe"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Folder na Dysku"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Drive-mapp"}}
+      }
+    },
+    "EU Dash (13-01-2026)" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"EU bindestreg (13-01-2026)"}},
+        "fi": {"stringUnit":{"state":"translated","value":"EU viiva (13-01-2026)"}},
+        "nb": {"stringUnit":{"state":"translated","value":"EU bindestrek (13-01-2026)"}},
+        "pl": {"stringUnit":{"state":"translated","value":"UE z myślnikami (13-01-2026)"}},
+        "sv": {"stringUnit":{"state":"translated","value":"EU bindestreck (13-01-2026)"}}
+      }
+    },
+    "Each file's name, without its extension. Tokens become the export's date." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Navnet på hver fil uden filendelse. Tokens bliver til eksportens dato."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kunkin tiedoston nimi ilman tiedostopäätettä. Tunnisteet korvataan viennin päivämäärällä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Navnet på hver fil, uten filendelse. Symbolene blir til eksportens dato."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nazwa każdego pliku bez rozszerzenia. Tokeny zamieniają się w datę eksportu."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Namnet på varje fil, utan filändelse. Tokens blir exportens datum."}}
+      }
+    },
+    "Each morning Health.md writes yesterday's note, so your vault stays up to date without opening the app." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Hver morgen skriver Health.md gårsdagens note, så dit vault er opdateret uden at åbne appen."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Health.md kirjoittaa joka aamu eilisen muistiinpanon, joten vaultisi pysyy ajan tasalla avaamatta sovellusta."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hver morgen skriver Health.md gårsdagens notat, så hvelvet ditt holdes oppdatert uten at du åpner appen."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Każdego ranka Health.md zapisuje wczorajszą notatkę, więc Twój skarbiec jest aktualny bez otwierania aplikacji."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Varje morgon skriver Health.md gårdagens anteckning, så ditt valv hålls uppdaterat utan att du öppnar appen."}}
+      }
+    },
+    "Edit %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Rediger %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Muokkaa %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Rediger %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Edytuj: %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Redigera %@"}}
+      }
+    },
+    "Edit API endpoint" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Rediger API-endepunkt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Muokkaa API-päätepistettä"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Rediger API-endepunkt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Edytuj punkt końcowy API"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Redigera API-slutpunkt"}}
+      }
+    },
+    "Ends %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Slutter %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päättyy %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Slutter %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Kończy się %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Slutar %@"}}
+      }
+    },
+    "Enter a port from 1 to 65535." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Indtast en port fra 1 til 65535."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Anna portti väliltä 1–65535."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Skriv inn en port fra 1 til 65535."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wpisz port od 1 do 65535."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ange en port från 1 till 65535."}}
+      }
+    },
+    "Every morning at " : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Hver morgen kl. "}},
+        "fi": {"stringUnit":{"state":"translated","value":"Joka aamu klo "}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hver morgen kl. "}},
+        "pl": {"stringUnit":{"state":"translated","value":"Codziennie rano o "}},
+        "sv": {"stringUnit":{"state":"translated","value":"Varje morgon kl. "}}
+      }
+    },
+    "Explicit HTTPS preflight URL" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Eksplicit HTTPS-preflight-URL"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Nimenomainen HTTPS-esitarkistuksen URL"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Eksplisitt HTTPS-forhåndskontroll-URL"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Jawny adres URL kontroli wstępnej HTTPS"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Uttrycklig HTTPS-URL för förkontroll"}}
+      }
+    },
+    "Filename prefix" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Filnavnspræfiks"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tiedostonimen etuliite"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Filnavnprefiks"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Prefiks nazwy pliku"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Filnamnsprefix"}}
+      }
+    },
+    "Finding the readable range for the selected metrics…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Finder det læsbare interval for de valgte metrikker…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Etsitään valittujen mittareiden luettavissa olevaa aikaväliä…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Finner det lesbare området for de valgte metrikkene …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wyszukiwanie dostępnego zakresu dla wybranych metryk…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Hittar det läsbara intervallet för de valda mätvärdena…"}}
+      }
+    },
+    "Finish setup" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Afslut opsætning"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Viimeistele asennus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Fullfør oppsettet"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zakończ konfigurację"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Slutför installationen"}}
+      }
+    },
+    "Folder preview: one Markdown file per day in a Health folder" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Eksempel på mappe: én Markdown-fil pr. dag i en Health-mappe"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kansion esikatselu: yksi Markdown-tiedosto päivää kohti Health-kansiossa"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Forhåndsvisning av mappe: én Markdown-fil per dag i en Health-mappe"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Podgląd folderu: jeden plik Markdown na dzień w folderze Health"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förhandsvisning av mapp: en Markdown-fil per dag i en Health-mapp"}}
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kom i gang"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Aloita"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kom i gang"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zaczynamy"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Kom igång"}}
+      }
+    },
+    "Google Drive" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Google Drive"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Google Drive"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Google Drive"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Google Drive"}}
+      }
+    },
+    "Google Drive couldn't be connected." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Google Drive kunne ikke tilsluttes."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Google Drivea ei voitu yhdistää."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kunne ikke koble til Google Drive."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie udało się połączyć z Google Drive."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Det gick inte att ansluta Google Drive."}}
+      }
+    },
+    "Google Drive folder" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Google Drive-mappe"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Google Drive -kansio"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Google Drive-mappe"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Folder Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Google Drive-mapp"}}
+      }
+    },
+    "Google Drive is connected, but Daily note couldn't use it. Choose the folder in Automations." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Google Drive er forbundet, men Daglig note kunne ikke bruge det. Vælg mappen i Automatiseringer."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Google Drive on yhdistetty, mutta Päivämuistiinpano ei voinut käyttää sitä. Valitse kansio Automaatioissa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Google Drive er tilkoblet, men Daglig notat kunne ikke bruke det. Velg mappen i Automatiseringer."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połączono z Google Drive, ale Notatka dzienna nie mogła go użyć. Wybierz folder w Automatyzacjach."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Google Drive är anslutet, men Daglig anteckning kunde inte använda det. Välj mappen i Automatiseringar."}}
+      }
+    },
+    "Google Drive is unavailable in this build (configuration_missing)." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Google Drive er ikke tilgængelig i denne version (configuration_missing)."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Google Drive ei ole käytettävissä tässä versiossa (configuration_missing)."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Google Drive er ikke tilgjengelig i denne versjonen (configuration_missing)."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Google Drive jest niedostępny w tej wersji (configuration_missing)."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Google Drive är inte tillgängligt i den här versionen (configuration_missing)."}}
+      }
+    },
+    "Google Drive recovery" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Gendannelse af Google Drive"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Google Drive -palautus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Gjenoppretting av Google Drive"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Odzyskiwanie Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Återställning av Google Drive"}}
+      }
+    },
+    "Google Drive: %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Google Drive: %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Google Drive: %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Google Drive: %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Google Drive: %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Google Drive: %@"}}
+      }
+    },
+    "Health.md asks Apple Health only for these. You can add more anytime." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Health.md beder kun Apple Health om disse. Du kan tilføje flere når som helst."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Health.md pyytää Apple Healthilta vain näitä. Voit lisätä lisää milloin tahansa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Health.md ber Apple Health bare om disse. Du kan legge til flere når som helst."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Health.md prosi Apple Health tylko o te dane. Więcej możesz dodać w dowolnej chwili."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Health.md ber Apple Health endast om dessa. Du kan lägga till fler när som helst."}}
+      }
+    },
+    "Health.md sends one JSON payload per day with a POST. Saved endpoints can be reused by any automation." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Health.md sender én JSON-payload pr. dag med en POST. Gemte endepunkter kan genbruges af enhver automatisering."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Health.md lähettää yhden JSON-sisällön päivää kohti POST-pyynnöllä. Tallennettuja päätepisteitä voi käyttää uudelleen missä tahansa automaatiossa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Health.md sender én JSON-nyttelast per dag med en POST. Lagrede endepunkter kan gjenbrukes av enhver automatisering."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Health.md wysyła jeden ładunek JSON dziennie metodą POST. Zapisanych punktów końcowych może używać każda automatyzacja."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Health.md skickar en JSON-payload per dag med POST. Sparade slutpunkter kan återanvändas av alla automatiseringar."}}
+      }
+    },
+    "Health.md sends only to this address. Use https://. Plain http:// works only on your local network." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Health.md sender kun til denne adresse. Brug https://. Almindelig http:// virker kun på dit lokale netværk."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Health.md lähettää vain tähän osoitteeseen. Käytä https://-osoitetta. Pelkkä http:// toimii vain lähiverkossasi."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Health.md sender bare til denne adressen. Bruk https://. Vanlig http:// fungerer bare på det lokale nettverket."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Health.md wysyła dane tylko na ten adres. Użyj https://. Zwykłe http:// działa tylko w sieci lokalnej."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Health.md skickar bara till den här adressen. Använd https://. Vanlig http:// fungerar bara i ditt lokala nätverk."}}
+      }
+    },
+    "Heart rate, blood oxygen, pressure" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Puls, blodiltning, blodtryk"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Syke, veren happi, verenpaine"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Puls, blodoksygen, blodtrykk"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Tętno, saturacja, ciśnienie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Puls, blodsyre, blodtryck"}}
+      }
+    },
+    "Here’s what a note looks like" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Sådan ser en note ud"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tältä muistiinpano näyttää"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Slik ser et notat ut"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Tak wygląda notatka"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Så här ser en anteckning ut"}}
+      }
+    },
+    "Hide token" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skjul token"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Piilota tunnus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Skjul token"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ukryj token"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Dölj token"}}
+      }
+    },
+    "How to pay" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Sådan betaler du"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Maksutapa"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Slik betaler du"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Sposób płatności"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Hur du betalar"}}
+      }
+    },
+    "If runs overlap" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Hvis kørsler overlapper"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Jos ajot menevät päällekkäin"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hvis kjøringer overlapper"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Gdy uruchomienia się nakładają"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Om körningar överlappar"}}
+      }
+    },
+    "In Google's picker, touch and hold a folder to select it, then tap Insert. Tapping a folder opens it." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"I Googles vælger skal du holde en finger på en mappe for at vælge den og derefter trykke på Indsæt. Et tryk på en mappe åbner den."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse kansio Googlen valitsimessa pitämällä sitä painettuna ja napauta sitten Lisää. Kansion napauttaminen avaa sen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"I Googles velger holder du på en mappe for å velge den, og trykker deretter på Sett inn. Et trykk på en mappe åpner den."}},
+        "pl": {"stringUnit":{"state":"translated","value":"W selektorze Google przytrzymaj folder, aby go zaznaczyć, a potem stuknij Wstaw. Stuknięcie folderu go otwiera."}},
+        "sv": {"stringUnit":{"state":"translated","value":"I Googles väljare håller du på en mapp för att markera den och trycker sedan på Infoga. Ett tryck på en mapp öppnar den."}}
+      }
+    },
+    "Includes %@. Saving these notes is free, and you get one more free export after setup." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Omfatter %@. Det er gratis at gemme disse noter, og du får én gratis eksport mere efter opsætningen."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Sisältää ajanjakson %@. Näiden muistiinpanojen tallennus on ilmaista, ja saat asennuksen jälkeen vielä yhden ilmaisen viennin."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Inkluderer %@. Det er gratis å lagre disse notatene, og du får én gratis eksport til etter oppsettet."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Obejmuje okres %@. Zapisanie tych notatek jest bezpłatne, a po konfiguracji masz jeszcze jeden bezpłatny eksport."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Omfattar %@. Det är gratis att spara de här anteckningarna, och du får en gratisexport till efter installationen."}}
+      }
+    },
+    "Includes %@. Your first export is free." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Omfatter %@. Din første eksport er gratis."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Sisältää ajanjakson %@. Ensimmäinen vientisi on ilmainen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Inkluderer %@. Den første eksporten er gratis."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Obejmuje okres %@. Pierwszy eksport jest bezpłatny."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Omfattar %@. Din första export är gratis."}}
+      }
+    },
+    "Insert %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Indsæt %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Lisää %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Sett inn %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wstaw %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Infoga %@"}}
+      }
+    },
+    "Last %lld days" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Seneste dage: %lld"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Viimeisimmät päivät: %lld"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Siste dager: %lld"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ostatnie dni: %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Senaste dagarna: %lld"}}
+      }
+    },
+    "Local folder or iCloud" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Lokal mappe eller iCloud"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Paikallinen kansio tai iCloud"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Lokal mappe eller iCloud"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Folder lokalny lub iCloud"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Lokal mapp eller iCloud"}}
+      }
+    },
+    "Mac App Store" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Mac App Store"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mac App Store"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mac App Store"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Mac App Store"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mac App Store"}}
+      }
+    },
+    "Make it daily?" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Gør det dagligt?"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tehdäänkö siitä päivittäinen?"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Gjøre det daglig?"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Robić to codziennie?"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Göra det dagligt?"}}
+      }
+    },
+    "Markdown options" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Markdown-indstillinger"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Markdown-asetukset"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Markdown-valg"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Opcje Markdown"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Markdown-alternativ"}}
+      }
+    },
+    "Mind" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Sind"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mieli"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Sinn"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Umysł"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Sinne"}}
+      }
+    },
+    "Mindful minutes, state of mind" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Mindfulness-minutter, sindstilstand"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mindfulness-minuutit, mielentila"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mindfulness-minutter, sinnstilstand"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Minuty uważności, stan umysłu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mindfulnessminuter, sinnesstämning"}}
+      }
+    },
+    "My API" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Mit API"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Oma API"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mitt API"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Moje API"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mitt API"}}
+      }
+    },
+    "My Vault" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Mit vault"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Oma vault"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mitt hvelv"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Mój skarbiec"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mitt valv"}}
+      }
+    },
+    "NEW" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"NY"}},
+        "fi": {"stringUnit":{"state":"translated","value":"UUSI"}},
+        "nb": {"stringUnit":{"state":"translated","value":"NY"}},
+        "pl": {"stringUnit":{"state":"translated","value":"NOWE"}},
+        "sv": {"stringUnit":{"state":"translated","value":"NY"}}
+      }
+    },
+    "Needs access" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kræver adgang"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vaatii käyttöoikeuden"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Krever tilgang"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wymaga dostępu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Kräver åtkomst"}}
+      }
+    },
+    "New API endpoint" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Nyt API-endepunkt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Uusi API-päätepiste"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Nytt API-endepunkt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nowy punkt końcowy API"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ny API-slutpunkt"}}
+      }
+    },
+    "New endpoint" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Nyt endepunkt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Uusi päätepiste"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Nytt endepunkt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nowy punkt końcowy"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ny slutpunkt"}}
+      }
+    },
+    "Next, iOS asks you to approve these. Tap " : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Derefter beder iOS dig om at godkende disse. Tryk på "}},
+        "fi": {"stringUnit":{"state":"translated","value":"Seuraavaksi iOS pyytää sinua hyväksymään nämä. Napauta "}},
+        "nb": {"stringUnit":{"state":"translated","value":"Deretter ber iOS deg om å godkjenne disse. Trykk på "}},
+        "pl": {"stringUnit":{"state":"translated","value":"Następnie iOS poprosi o zatwierdzenie tych danych. Stuknij "}},
+        "sv": {"stringUnit":{"state":"translated","value":"Därefter ber iOS dig att godkänna dessa. Tryck på "}}
+      }
+    },
+    "No account. Your data stays on your device and in your folders." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ingen konto. Dine data bliver på din enhed og i dine mapper."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ei tiliä. Tietosi pysyvät laitteellasi ja kansioissasi."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ingen konto. Dataene dine blir på enheten og i mappene dine."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Bez konta. Twoje dane zostają na urządzeniu i w Twoich folderach."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inget konto. Dina data stannar på enheten och i dina mappar."}}
+      }
+    },
+    "No records for this day. The note will say so." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ingen data for denne dag. Det vil fremgå af noten."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ei tietoja tältä päivältä. Muistiinpanossa kerrotaan siitä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ingen data for denne dagen. Det vil stå i notatet."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Brak danych z tego dnia. Notatka to zaznaczy."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inga data för den här dagen. Det kommer att framgå av anteckningen."}}
+      }
+    },
+    "No sleep data" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ingen søvndata"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ei unitietoja"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ingen søvndata"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Brak danych o śnie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inga sömndata"}}
+      }
+    },
+    "Not chosen" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ikke valgt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ei valittu"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ikke valgt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie wybrano"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inte vald"}}
+      }
+    },
+    "Not now, I'll export manually" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ikke nu, jeg eksporterer manuelt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ei nyt, viennän käsin"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ikke nå, jeg eksporterer manuelt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie teraz, wyeksportuję ręcznie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inte nu, jag exporterar manuellt"}}
+      }
+    },
+    "Not used yet" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Ikke brugt endnu"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ei vielä käytössä"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ikke brukt ennå"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Jeszcze nieużywany"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Används inte än"}}
+      }
+    },
+    "Note folder and name" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Notens mappe og navn"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Muistiinpanon kansio ja nimi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Notatets mappe og navn"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Folder i nazwa notatki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Anteckningens mapp och namn"}}
+      }
+    },
+    "Nothing was saved: %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Intet blev gemt: %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mitään ei tallennettu: %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ingenting ble lagret: %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nic nie zapisano: %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inget sparades: %@"}}
+      }
+    },
+    "Nothing was sent: %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Intet blev sendt: %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mitään ei lähetetty: %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ingenting ble sendt: %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nic nie wysłano: %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inget skickades: %@"}}
+      }
+    },
+    "Nothing was uploaded to Google Drive (%@)." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Intet blev uploadet til Google Drive (%@)."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mitään ei lähetetty Google Driveen (%@)."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Ingenting ble lastet opp til Google Drive (%@)."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nic nie przesłano do Google Drive (%@)."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Inget laddades upp till Google Drive (%@)."}}
+      }
+    },
+    "Off resends the full lookback. Today Refresh remains independent. Changes apply to new occurrences; pending work keeps its original plan." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Slået fra sender hele perioden tilbage igen. Opdatering af i dag er fortsat uafhængig. Ændringer gælder for nye forekomster. Afventende arbejde beholder sin oprindelige plan."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Pois päältä lähettää koko taaksepäin katsottavan jakson uudelleen. Tämän päivän päivitys pysyy erillisenä. Muutokset koskevat uusia ajoja; odottavat työt säilyttävät alkuperäisen suunnitelmansa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Av sender hele tilbakeblikket på nytt. Today Refresh er fortsatt uavhengig. Endringer gjelder nye forekomster. Ventende arbeid beholder sin opprinnelige plan."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wyłączone ponownie wysyła pełny zakres wsteczny. Odświeżanie dzisiejszego dnia pozostaje niezależne. Zmiany dotyczą nowych wystąpień; oczekujące zadania zachowują pierwotny plan."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Av skickar om hela perioden bakåt. Uppdatera idag är fortfarande oberoende. Ändringar gäller nya tillfällen. Väntande arbete behåller sin ursprungliga plan."}}
+      }
+    },
+    "One JSON payload per day, sent to your URL." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Én JSON-payload pr. dag, sendt til din URL."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yksi JSON-sisältö päivää kohti, lähetetään URL-osoitteeseesi."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Én JSON-nyttelast per dag, sendt til URL-en din."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Jeden ładunek JSON dziennie, wysyłany na Twój adres URL."}},
+        "sv": {"stringUnit":{"state":"translated","value":"En JSON-payload per dag, skickad till din URL."}}
+      }
+    },
+    "One file per day, in a Health folder." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Én fil pr. dag i en Health-mappe."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yksi tiedosto päivää kohti Health-kansioon."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Én fil per dag, i en Health-mappe."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Jeden plik na dzień, w folderze Health."}},
+        "sv": {"stringUnit":{"state":"translated","value":"En fil per dag, i en Health-mapp."}}
+      }
+    },
+    "Opens Google sign-in and the Drive folder picker" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Åbner Google-login og vælgeren til Drive-mapper"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Avaa Googlen kirjautumisen ja Drive-kansion valitsimen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Åpner Google-pålogging og velgeren for Drive-mapper"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Otwiera logowanie do Google i wybór folderu na Dysku"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Öppnar Google-inloggningen och väljaren för Drive-mappar"}}
+      }
+    },
+    "Override the default for individual categories. Daily summaries never change." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilsidesæt standarden for enkelte kategorier. Daglige oversigter ændres aldrig."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ohita oletus yksittäisille kategorioille. Päiväyhteenvedot eivät koskaan muutu."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Overstyr standarden for enkeltkategorier. Daglige sammendrag endres aldri."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zastąp ustawienie domyślne dla poszczególnych kategorii. Podsumowania dzienne nigdy się nie zmieniają."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Åsidosätt standardvärdet för enskilda kategorier. Dagliga sammanfattningar ändras aldrig."}}
+      }
+    },
+    "Pay once. No subscription, nothing to cancel." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Betal én gang. Intet abonnement, intet at opsige."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Maksa kerran. Ei tilausta, ei mitään peruttavaa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Betal én gang. Ingen abonnement, ingenting å avslutte."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Płacisz raz. Bez subskrypcji, nic do anulowania."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Betala en gång. Ingen prenumeration, inget att avbryta."}}
+      }
+    },
+    "Payload preview: one JSON payload per day, sent with a POST to %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Eksempel på payload: én JSON-payload pr. dag, sendt med POST til %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Sisällön esikatselu: yksi JSON-sisältö päivää kohti, lähetetään POST-pyynnöllä osoitteeseen %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Forhåndsvisning av nyttelast: én JSON-nyttelast per dag, sendt med POST til %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Podgląd ładunku: jeden ładunek JSON dziennie, wysyłany metodą POST na %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förhandsvisning av payload: en JSON-payload per dag, skickad med POST till %@"}}
+      }
+    },
+    "Period, ovulation. Off by default" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Menstruation, ægløsning. Fra som standard"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kuukautiset, ovulaatio. Pois käytöstä oletuksena"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Menstruasjon, eggløsning. Av som standard"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Okres, owulacja. Domyślnie wyłączone"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mens, ägglossning. Av som standard"}}
+      }
+    },
+    "Personal compatibility API destinations only. Managed clinic credentials are not supported for receiver-aware scheduling." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kun personlige kompatible API-destinationer. Administrerede klinikoplysninger understøttes ikke til modtagerbevidst planlægning."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vain henkilökohtaiset yhteensopivuus-API-kohteet. Hallinnoituja klinikan tunnistetietoja ei tueta vastaanottajan huomioivassa ajastuksessa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kun personlige kompatible API-destinasjoner. Administrert klinikklegitimasjon støttes ikke for mottakerbevisst planlegging."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Tylko osobiste miejsca docelowe API w trybie zgodności. Zarządzane poświadczenia kliniki nie są obsługiwane w harmonogramie uwzględniającym odbiorcę."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Endast personliga kompatibla API-destinationer. Hanterade klinikuppgifter stöds inte för mottagarmedveten schemaläggning."}}
+      }
+    },
+    "Pick a Drive folder in Files" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg en Drive-mappe i Arkiver"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse Drive-kansio Tiedostot-apissa"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg en Drive-mappe i Filer"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz folder na Dysku w aplikacji Pliki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj en Drive-mapp i Filer"}}
+      }
+    },
+    "Pick at least one pack" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg mindst én pakke"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse vähintään yksi paketti"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg minst én pakke"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz co najmniej jeden pakiet"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj minst ett paket"}}
+      }
+    },
+    "Pick what to track" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg, hvad du vil spore"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse seurattavat"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg hva som skal spores"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz, co śledzić"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj vad som ska spåras"}}
+      }
+    },
+    "Placeholders:" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Pladsholdere:"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Paikkamerkit:"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Plassholdere:"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Symbole zastępcze:"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Platshållare:"}}
+      }
+    },
+    "Presets" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Forudindstillinger"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Esiasetukset"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Forhåndsinnstillinger"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Gotowe ustawienia"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förinställningar"}}
+      }
+    },
+    "Preview range unavailable" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Intervallet kan ikke vises"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Esikatselun aikaväli ei ole saatavilla"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Forhåndsvisningsområdet er utilgjengelig"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zakres podglądu niedostępny"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förhandsvisningens intervall är inte tillgängligt"}}
+      }
+    },
+    "Preview, or write your own" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Se et eksempel, eller skriv din egen"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Esikatsele tai kirjoita oma"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Forhåndsvis, eller skriv din egen"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zobacz podgląd lub napisz własny"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förhandsvisa eller skriv en egen"}}
+      }
+    },
+    "Queue" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Sæt i kø"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Aseta jonoon"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Sett i kø"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Kolejkuj"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Köa"}}
+      }
+    },
+    "RECOMMENDED" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"ANBEFALET"}},
+        "fi": {"stringUnit":{"state":"translated","value":"SUOSITELLAAN"}},
+        "nb": {"stringUnit":{"state":"translated","value":"ANBEFALT"}},
+        "pl": {"stringUnit":{"state":"translated","value":"ZALECANE"}},
+        "sv": {"stringUnit":{"state":"translated","value":"REKOMMENDERAS"}}
+      }
+    },
+    "Range %lld–%lld bpm" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Interval %lld–%lld slag/min"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vaihteluväli %lld–%lld bpm"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Område %lld–%lld slag/min"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zakres %lld–%lld ud./min"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Intervall %lld–%lld slag/min"}}
+      }
+    },
+    "Re-select your folder in Settings, then use Run now." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg din mappe igen i Indstillinger, og brug derefter Kør nu."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse kansiosi uudelleen Asetuksissa ja valitse sitten Suorita nyt."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg mappen på nytt i Innstillinger, og bruk deretter Kjør nå."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz ponownie folder w Ustawieniach, a potem użyj opcji Uruchom teraz."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj mappen igen i Inställningar och använd sedan Kör nu."}}
+      }
+    },
+    "Read-only" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skrivebeskyttet"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vain luku"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Skrivebeskyttet"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Tylko odczyt"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Skrivskyddat"}}
+      }
+    },
+    "Reading the past 7 days from Apple Health…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Læser de seneste 7 dage fra Apple Health…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Luetaan viimeiset 7 päivää Apple Healthista…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Leser de siste 7 dagene fra Apple Health …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Odczytywanie ostatnich 7 dni z Apple Health…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Läser de senaste 7 dagarna från Apple Health…"}}
+      }
+    },
+    "Receiver configuration" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Modtagerkonfiguration"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vastaanottajan määritykset"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mottakerkonfigurasjon"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Konfiguracja odbiorcy"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mottagarkonfiguration"}}
+      }
+    },
+    "Receiver coverage" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Modtagerens dækning"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vastaanottajan kattavuus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mottakerens dekning"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zakres danych odbiorcy"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mottagarens täckning"}}
+      }
+    },
+    "Receiver scope ID" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Modtagerens scope-id"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vastaanottajan laajuustunniste"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mottakerens omfangs-ID"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Identyfikator zakresu odbiorcy"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mottagarens omfattnings-ID"}}
+      }
+    },
+    "Receiver-aware scheduling" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Modtagerbevidst planlægning"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vastaanottajan huomioiva ajastus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Mottakerbevisst planlegging"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Harmonogram uwzględniający odbiorcę"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Mottagarmedveten schemaläggning"}}
+      }
+    },
+    "Reconnect Google Drive" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut Google Drive igen"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä Google Drive uudelleen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til Google Drive på nytt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz ponownie z Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Återanslut Google Drive"}}
+      }
+    },
+    "Reconnect or Change Folder…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut igen eller skift mappe…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä uudelleen tai vaihda kansio…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til på nytt eller endre mappe …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz ponownie lub zmień folder…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Återanslut eller byt mapp…"}}
+      }
+    },
+    "Reconnect the bound Google account if needed, then use Resume Google Drive. Recovery reuses the exact protected upload journal and never writes to the local vault." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut den tilknyttede Google-konto igen om nødvendigt, og brug derefter Genoptag Google Drive. Gendannelsen genbruger den beskyttede uploadlog og skriver aldrig til det lokale vault."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä liitetty Google-tili tarvittaessa uudelleen ja valitse sitten Jatka Google Drivea. Palautus käyttää samaa suojattua lähetyslokia eikä koskaan kirjoita paikalliseen vaultiin."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til den tilknyttede Google-kontoen på nytt om nødvendig, og bruk deretter Gjenoppta Google Drive. Gjenopprettingen bruker den samme beskyttede opplastingsloggen og skriver aldri til det lokale hvelvet."}},
+        "pl": {"stringUnit":{"state":"translated","value":"W razie potrzeby połącz ponownie powiązane konto Google, a potem użyj opcji Wznów Google Drive. Odzyskiwanie korzysta z tego samego chronionego dziennika przesyłania i nigdy nie zapisuje w lokalnym skarbcu."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Återanslut det kopplade Google-kontot vid behov och använd sedan Återuppta Google Drive. Återställningen använder samma skyddade uppladdningslogg och skriver aldrig till det lokala valvet."}}
+      }
+    },
+    "Reconnect to upload" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilslut igen for at uploade"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Yhdistä uudelleen lähettääksesi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Koble til på nytt for å laste opp"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Połącz ponownie, aby przesyłać"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Återanslut för att ladda upp"}}
+      }
+    },
+    "Reminder on day 5, cancel anytime." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Påmindelse på dag 5, opsig når som helst."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Muistutus päivänä 5, peruuta milloin tahansa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Påminnelse på dag 5, avslutt når som helst."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Przypomnienie w 5. dniu, anuluj w dowolnym momencie."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Påminnelse dag 5, avbryt när som helst."}}
+      }
+    },
+    "Renews %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Fornyes %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Uusiutuu %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Fornyes %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Odnawia się %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förnyas %@"}}
+      }
+    },
+    "Renews yearly, cancel anytime." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Fornyes årligt, opsig når som helst."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Uusiutuu vuosittain, peruuta milloin tahansa."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Fornyes årlig, avslutt når som helst."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Odnawia się co roku, anuluj w dowolnym momencie."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Förnyas årligen, avbryt när som helst."}}
+      }
+    },
+    "Reset Mac connection" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Nulstil Mac-forbindelsen"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Nollaa Mac-yhteys"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Nullstill Mac-tilkoblingen"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zresetuj połączenie z Makiem"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Återställ Mac-anslutningen"}}
+      }
+    },
+    "Resume Google Drive" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Genoptag Google Drive"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Jatka Google Drivea"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Gjenoppta Google Drive"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wznów Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Återuppta Google Drive"}}
+      }
+    },
+    "STEP %lld" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"TRIN %lld"}},
+        "fi": {"stringUnit":{"state":"translated","value":"VAIHE %lld"}},
+        "nb": {"stringUnit":{"state":"translated","value":"TRINN %lld"}},
+        "pl": {"stringUnit":{"state":"translated","value":"KROK %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"STEG %lld"}}
+      }
+    },
+    "Sample data. Real notes will use your Health records." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Eksempeldata. Rigtige noter bruger dine sundhedsdata."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Esimerkkitietoja. Oikeat muistiinpanot käyttävät terveystietojasi."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Eksempeldata. Ekte notater bruker helsedataene dine."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dane przykładowe. Prawdziwe notatki będą korzystać z Twoich danych zdrowotnych."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Exempeldata. Riktiga anteckningar använder dina hälsodata."}}
+      }
+    },
+    "Save %lld notes to %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Gem noter i %2$@ (%1$lld)"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tallenna muistiinpanot kohteeseen %2$@ (%1$lld)"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Lagre notater i %2$@ (%1$lld)"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zapisz notatki w %2$@ (%1$lld)"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Spara anteckningar i %2$@ (%1$lld)"}}
+      }
+    },
+    "Save endpoint" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Gem endepunkt"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tallenna päätepiste"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Lagre endepunkt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zapisz punkt końcowy"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Spara slutpunkt"}}
+      }
+    },
+    "Saved pending exports cannot be read by this app version. They have been preserved." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Gemte afventende eksporter kan ikke læses af denne appversion. De er bevaret."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tämä sovellusversio ei voi lukea tallennettuja odottavia vientejä. Ne on säilytetty."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Lagrede ventende eksporter kan ikke leses av denne appversjonen. De er bevart."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ta wersja aplikacji nie może odczytać zapisanych oczekujących eksportów. Zostały zachowane."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Sparade väntande exporter kan inte läsas av den här appversionen. De har bevarats."}}
+      }
+    },
+    "Saved to your vault" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Gemt i dit vault"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tallennettu vaultiisi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Lagret i hvelvet ditt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zapisano w Twoim skarbcu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Sparad i ditt valv"}}
+      }
+    },
+    "Saving these notes is free, and you get one more free export after setup." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Det er gratis at gemme disse noter, og du får én gratis eksport mere efter opsætningen."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Näiden muistiinpanojen tallennus on ilmaista, ja saat asennuksen jälkeen vielä yhden ilmaisen viennin."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Det er gratis å lagre disse notatene, og du får én gratis eksport til etter oppsettet."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zapisanie tych notatek jest bezpłatne, a po konfiguracji masz jeszcze jeden bezpłatny eksport."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Det är gratis att spara de här anteckningarna, och du får en gratisexport till efter installationen."}}
+      }
+    },
+    "Saving…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Gemmer…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tallennetaan…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Lagrer …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zapisywanie…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Sparar…"}}
+      }
+    },
+    "Scheduled runs are off" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Planlagte kørsler er slået fra"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ajastetut ajot eivät ole käytössä"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Planlagte kjøringer er av"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zaplanowane uruchomienia są wyłączone"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Schemalagda körningar är av"}}
+      }
+    },
+    "See your past week" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Se din forgangne uge"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Katso viime viikkosi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Se den siste uken"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zobacz ostatni tydzień"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Se din senaste vecka"}}
+      }
+    },
+    "Select a Google Drive folder" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vælg en Google Drive-mappe"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Valitse Google Drive -kansio"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Velg en Google Drive-mappe"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wybierz folder Google Drive"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Välj en Google Drive-mapp"}}
+      }
+    },
+    "Send %lld days to %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Send dage til %2$@ (%1$lld)"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Lähetä päivät kohteeseen %2$@ (%1$lld)"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Send dager til %2$@ (%1$lld)"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wyślij dni do %2$@ (%1$lld)"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Skicka dagar till %2$@ (%1$lld)"}}
+      }
+    },
+    "Send an empty test request to check the URL." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Send en tom testanmodning for at kontrollere URL'en."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tarkista URL-osoite lähettämällä tyhjä testipyyntö."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Send en tom testforespørsel for å kontrollere URL-en."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wyślij puste żądanie testowe, aby sprawdzić adres URL."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Skicka en tom testbegäran för att kontrollera URL:en."}}
+      }
+    },
+    "Send each day as JSON to your URL" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Send hver dag som JSON til din URL"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Lähetä jokainen päivä JSON-muodossa URL-osoitteeseesi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Send hver dag som JSON til URL-en din"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wysyłaj każdy dzień jako JSON na swój adres URL"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Skicka varje dag som JSON till din URL"}}
+      }
+    },
+    "Server replied %lld. You can still save it." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Serveren svarede %lld. Du kan stadig gemme det."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Palvelin vastasi %lld. Voit silti tallentaa sen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Serveren svarte %lld. Du kan fortsatt lagre det."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Serwer odpowiedział: %lld. Nadal możesz go zapisać."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Servern svarade %lld. Du kan fortfarande spara den."}}
+      }
+    },
+    "Sessions" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Sessioner"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Istunnot"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Økter"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Sesje"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Pass"}}
+      }
+    },
+    "Set a schedule" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Angiv en plan"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Aseta aikataulu"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Angi en plan"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ustaw harmonogram"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ange ett schema"}}
+      }
+    },
+    "Setup complete, with nothing exported yet" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Opsætningen er færdig, men intet er eksporteret endnu"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Asennus valmis, mitään ei ole vielä viety"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Oppsettet er fullført, men ingenting er eksportert ennå"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Konfiguracja zakończona, nic jeszcze nie wyeksportowano"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Installationen är klar, inget har exporterats än"}}
+      }
+    },
+    "Show my notes" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vis mine noter"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Näytä muistiinpanoni"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Vis notatene mine"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pokaż moje notatki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Visa mina anteckningar"}}
+      }
+    },
+    "Show token" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vis token"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Näytä tunnus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Vis token"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pokaż token"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Visa token"}}
+      }
+    },
+    "Sign in with Google and pick a folder" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Log ind med Google, og vælg en mappe"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kirjaudu Googleen ja valitse kansio"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Logg på med Google og velg en mappe"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zaloguj się przez Google i wybierz folder"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Logga in med Google och välj en mapp"}}
+      }
+    },
+    "Skip completed days your receiver already has" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Spring fuldførte dage over, som din modtager allerede har"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ohita valmiit päivät, jotka vastaanottajallasi jo on"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hopp over fullførte dager mottakeren allerede har"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pomijaj ukończone dni, które odbiorca już ma"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Hoppa över slutförda dagar som mottagaren redan har"}}
+      }
+    },
+    "Skip for now" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Spring over nu"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ohita toistaiseksi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hopp over for nå"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pomiń na razie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Hoppa över just nu"}}
+      }
+    },
+    "Skip retained completed days" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Spring bevarede færdige dage over"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ohita säilytetyt valmiit päivät"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hopp over beholdte fullførte dager"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pomijaj zachowane ukończone dni"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Hoppa över sparade slutförda dagar"}}
+      }
+    },
+    "Sleep & Recovery" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Søvn & restitution"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Uni & palautuminen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Søvn og restitusjon"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Sen i regeneracja"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Sömn & återhämtning"}}
+      }
+    },
+    "Sleep Day Attribution" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tilknytning af søvn til dag"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Unen päiväkohdistus"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Tilordning av søvndag"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Przypisanie snu do dnia"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Dagtillhörighet för sömn"}}
+      }
+    },
+    "Stages, bedtime, HRV, resting HR" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Faser, sengetid, HRV, hvilepuls"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Univaiheet, nukkumaanmeno, HRV, leposyke"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Stadier, leggetid, HRV, hvilepuls"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Fazy, pora snu, HRV, tętno spoczynkowe"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Stadier, läggdags, HRV, vilopuls"}}
+      }
+    },
+    "Starting…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Starter…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Aloitetaan…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Starter …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Rozpoczynanie…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Startar…"}}
+      }
+    },
+    "Stays on device" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Bliver på enheden"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Pysyy laitteella"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Blir på enheten"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zostaje na urządzeniu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Stannar på enheten"}}
+      }
+    },
+    "Steps, energy, exercise, workouts" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skridt, energi, motion, træning"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Askeleet, energia, liikunta, treenit"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Skritt, energi, trening, treningsøkter"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Kroki, energia, ćwiczenia, treningi"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Steg, energi, träning, träningspass"}}
+      }
+    },
+    "Subscribe for daily notes" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Abonner på daglige noter"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tilaa päivittäiset muistiinpanot"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Abonner på daglige notater"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Subskrybuj codzienne notatki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Prenumerera på dagliga anteckningar"}}
+      }
+    },
+    "Switch to %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skift til %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vaihda: %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Bytt til %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Przejdź na: %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Byt till %@"}}
+      }
+    },
+    "Switch to Lifetime to pay once and stop subscription billing. We'll then show you how to cancel your subscription so you aren't charged twice." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skift til Livstid for at betale én gang og stoppe abonnementsbetalingen. Derefter viser vi dig, hvordan du opsiger dit abonnement, så du ikke betaler to gange."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Vaihda Lifetime-käyttöoikeuteen, niin maksat kerran ja tilauslaskutus päättyy. Näytämme sitten, miten perut tilauksesi, jotta sinua ei veloiteta kahdesti."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Bytt til Livstid for å betale én gang og stoppe abonnementsbetalingen. Deretter viser vi deg hvordan du avslutter abonnementet, så du ikke belastes to ganger."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Przejdź na dostęp dożywotni, aby zapłacić raz i zakończyć opłaty za subskrypcję. Pokażemy potem, jak anulować subskrypcję, aby uniknąć podwójnej opłaty."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Byt till Livstid för att betala en gång och slippa prenumerationsavgiften. Sedan visar vi hur du säger upp prenumerationen så att du inte debiteras två gånger."}}
+      }
+    },
+    "Test again" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Test igen"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Testaa uudelleen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Test igjen"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Testuj ponownie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Testa igen"}}
+      }
+    },
+    "Testing…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Tester…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Testataan…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Tester …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Testowanie…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Testar…"}}
+      }
+    },
+    "This automation runs on demand." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Denne automatisering kører efter behov."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tämä automaatio suoritetaan pyydettäessä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Denne automatiseringen kjøres ved behov."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ta automatyzacja działa na żądanie."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Den här automatiseringen körs på begäran."}}
+      }
+    },
+    "This automation uses the %@ template. Switch to Custom to write your own." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Denne automatisering bruger skabelonen %@. Skift til Brugerdefineret for at skrive din egen."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tämä automaatio käyttää mallia %@. Kirjoita oma vaihtamalla asetukseen Mukautettu."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Denne automatiseringen bruker malen %@. Bytt til Egendefinert for å skrive din egen."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ta automatyzacja używa szablonu %@. Przełącz na Niestandardowe, aby napisać własny."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Den här automatiseringen använder mallen %@. Byt till Anpassat för att skriva en egen."}}
+      }
+    },
+    "This date pattern can't be used, so exports write ISO 8601 (2026-01-13). Use placeholders such as {day}-{month}-{year} with letters, digits, spaces, or - . / _ , between them." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Dette datomønster kan ikke bruges, så eksporter skriver ISO 8601 (2026-01-13). Brug pladsholdere som {day}-{month}-{year} med bogstaver, tal, mellemrum eller - . / _ , imellem."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tätä päivämäärämallia ei voi käyttää, joten vienneissä käytetään muotoa ISO 8601 (2026-01-13). Käytä paikkamerkkejä, kuten {day}-{month}-{year}, ja niiden välissä kirjaimia, numeroita, välilyöntejä tai merkkejä - . / _ ,."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Dette datomønsteret kan ikke brukes, så eksporter skriver ISO 8601 (2026-01-13). Bruk plassholdere som {day}-{month}-{year} med bokstaver, sifre, mellomrom eller - . / _ , mellom dem."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Tego wzorca daty nie można użyć, więc eksporty zapisują ISO 8601 (2026-01-13). Użyj symboli zastępczych, np. {day}-{month}-{year}, z literami, cyframi, spacjami lub znakami - . / _ , pomiędzy nimi."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Det här datummönstret kan inte användas, så exporter skriver ISO 8601 (2026-01-13). Använd platshållare som {day}-{month}-{year} med bokstäver, siffror, mellanslag eller - . / _ , emellan."}}
+      }
+    },
+    "This pending export cannot change its saved capture authority. Start a separate export." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Denne afventende eksport kan ikke ændre sin gemte indsamlingsmetode. Start en separat eksport."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tämän odottavan viennin tallennettua tiedonkeruutapaa ei voi muuttaa. Aloita erillinen vienti."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Denne ventende eksporten kan ikke endre den lagrede innhentingsmetoden. Start en egen eksport."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ten oczekujący eksport nie może zmienić zapisanego sposobu pobierania danych. Rozpocznij osobny eksport."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Den här väntande exporten kan inte ändra sin sparade insamlingsmetod. Starta en separat export."}}
+      }
+    },
+    "This pending export has no immutable sleep attribution context. It cannot resume; start a new export without changing the saved job." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Denne afventende eksport mangler en fastlåst søvntilknytning. Den kan ikke genoptages. Start en ny eksport uden at ændre det gemte job."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tästä odottavasta viennistä puuttuu lukittu unen kohdistus. Sitä ei voi jatkaa; aloita uusi vienti muuttamatta tallennettua työtä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Denne ventende eksporten mangler en låst søvntilknytning. Den kan ikke gjenopptas. Start en ny eksport uten å endre den lagrede jobben."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ten oczekujący eksport nie ma utrwalonego przypisania snu. Nie można go wznowić; rozpocznij nowy eksport bez zmieniania zapisanego zadania."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Den här väntande exporten saknar en låst sömntillhörighet. Den kan inte återupptas. Starta en ny export utan att ändra det sparade jobbet."}}
+      }
+    },
+    "This saved export has conflicting sleep, renderer or calendar authority. It cannot resume; start a new export without changing the saved job." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Denne gemte eksport har modstridende indstillinger for søvn, formatering eller kalender. Den kan ikke genoptages. Start en ny eksport uden at ændre det gemte job."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tässä tallennetussa viennissä on ristiriitaiset uni-, muotoilu- tai kalenteriasetukset. Sitä ei voi jatkaa; aloita uusi vienti muuttamatta tallennettua työtä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Denne lagrede eksporten har motstridende innstillinger for søvn, formatering eller kalender. Den kan ikke gjenopptas. Start en ny eksport uten å endre den lagrede jobben."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Ten zapisany eksport ma sprzeczne ustawienia snu, formatowania lub kalendarza. Nie można go wznowić; rozpocznij nowy eksport bez zmieniania zapisanego zadania."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Den här sparade exporten har motstridiga inställningar för sömn, formatering eller kalender. Den kan inte återupptas. Starta en ny export utan att ändra det sparade jobbet."}}
+      }
+    },
+    "This saved sleep attribution has no supported export profile. It cannot resume; start a new export without changing the saved job." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Denne gemte søvntilknytning har ingen understøttet eksportprofil. Den kan ikke genoptages. Start en ny eksport uden at ændre det gemte job."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tällä tallennetulla unen kohdistuksella ei ole tuettua vientiprofiilia. Sitä ei voi jatkaa; aloita uusi vienti muuttamatta tallennettua työtä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Denne lagrede søvntilknytningen har ingen støttet eksportprofil. Den kan ikke gjenopptas. Start en ny eksport uten å endre den lagrede jobben."}},
+        "pl": {"stringUnit":{"state":"translated","value":"To zapisane przypisanie snu nie ma obsługiwanego profilu eksportu. Nie można go wznowić; rozpocznij nowy eksport bez zmieniania zapisanego zadania."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Den här sparade sömntillhörigheten saknar exportprofil som stöds. Den kan inte återupptas. Starta en ny export utan att ändra det sparade jobbet."}}
+      }
+    },
+    "Today · Charged once by the App Store, then daily notes turn on" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"I dag · Trækkes én gang af App Store, derefter aktiveres daglige noter"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Tänään · App Store veloittaa kerran, sitten päivittäiset muistiinpanot otetaan käyttöön"}},
+        "nb": {"stringUnit":{"state":"translated","value":"I dag · Belastes én gang av App Store, deretter slås daglige notater på"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Dziś · Jednorazowa opłata w App Store, potem włączą się codzienne notatki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Idag · Debiteras en gång av App Store, sedan aktiveras dagliga anteckningar"}}
+      }
+    },
+    "Try free" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Prøv gratis"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kokeile ilmaiseksi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Prøv gratis"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Wypróbuj za darmo"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Prova gratis"}}
+      }
+    },
+    "Turn On All" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Slå alle til"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ota kaikki käyttöön"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Slå på alle"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Włącz wszystkie"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Slå på alla"}}
+      }
+    },
+    "Turn on daily notes" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Slå daglige noter til"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ota päivittäiset muistiinpanot käyttöön"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Slå på daglige notater"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Włącz codzienne notatki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Aktivera dagliga anteckningar"}}
+      }
+    },
+    "Unable to Connect Apple Health" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Kunne ikke oprette forbindelse til Apple Health"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Apple Healthin yhdistäminen ei onnistunut"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Kunne ikke koble til Apple Health"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nie można połączyć z Apple Health"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Det gick inte att ansluta Apple Health"}}
+      }
+    },
+    "Update my daily note" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Opdater min daglige note"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Päivitä päivämuistiinpanoni"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Oppdater det daglige notatet mitt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Zaktualizuj moją notatkę dzienną"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Uppdatera min dagliga anteckning"}}
+      }
+    },
+    "Use your receiver's documented same-origin preflight endpoint and a scope for this platform, account and output profile. Choose a new scope after changing output settings. Choose 0 explicitly to disable completed-day correction refresh." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Brug din modtagers dokumenterede preflight-endepunkt med samme oprindelse og et scope til denne platform, konto og outputprofil. Vælg et nyt scope, når du har ændret outputindstillinger. Vælg eksplicit 0 for at deaktivere korrektionsopdatering af færdige dage."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Käytä vastaanottajasi dokumentoitua saman alkuperän esitarkistuspäätepistettä sekä laajuutta tälle alustalle, tilille ja tulostusprofiilille. Valitse uusi laajuus tulostusasetusten muuttamisen jälkeen. Valitse 0 nimenomaisesti poistaaksesi valmiiden päivien korjauspäivityksen käytöstä."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Bruk mottakerens dokumenterte forhåndskontroll-endepunkt med samme opprinnelse og et omfang for denne plattformen, kontoen og utdataprofilen. Velg et nytt omfang etter at du har endret utdatainnstillinger. Velg 0 eksplisitt for å slå av korrigeringsoppdatering av fullførte dager."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Użyj udokumentowanego punktu kontroli wstępnej odbiorcy z tego samego źródła oraz zakresu dla tej platformy, konta i profilu wyjściowego. Po zmianie ustawień wyjściowych wybierz nowy zakres. Wybierz jawnie 0, aby wyłączyć odświeżanie korekt ukończonych dni."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Använd din mottagares dokumenterade förkontrollslutpunkt med samma ursprung och ett omfång för den här plattformen, kontot och utdataprofilen. Välj ett nytt omfång efter att ha ändrat utdatainställningar. Välj 0 uttryckligen för att inaktivera korrigerande uppdatering av slutförda dagar."}}
+      }
+    },
+    "Used by %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Bruges af %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Käytössä: %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Brukes av %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Używane przez: %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Används av %@"}}
+      }
+    },
+    "View formatted note" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vis formateret note"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Näytä muotoiltu muistiinpano"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Vis formatert notat"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pokaż sformatowaną notatkę"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Visa formaterad anteckning"}}
+      }
+    },
+    "View raw file" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vis rå fil"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Näytä raakatiedosto"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Vis råfil"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pokaż surowy plik"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Visa råfil"}}
+      }
+    },
+    "Waiting for Google…" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Venter på Google…"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Odotetaan Googlea…"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Venter på Google …"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Oczekiwanie na Google…"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Väntar på Google…"}}
+      }
+    },
+    "Weight %@ kg%@." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vægt %@ kg%@."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Paino %@ kg%@."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Vekt %@ kg%@."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Waga %@ kg%@."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Vikt %@ kg%@."}}
+      }
+    },
+    "Weight, body fat, BMI, lean mass" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Vægt, kropsfedt, BMI, fedtfri masse"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Paino, kehon rasva, BMI, lihasmassa"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Vekt, kroppsfett, BMI, muskelmasse"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Waga, tkanka tłuszczowa, BMI, masa beztłuszczowa"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Vikt, kroppsfett, BMI, fettfri massa"}}
+      }
+    },
+    "What goes in your" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Hvad skal med i din"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mitä päivittäiseen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hva skal med i"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Co znajdzie się w Twojej"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Vad ska med i din"}}
+      }
+    },
+    "Where should your" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Hvor skal dine"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Minne"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Hvor skal"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Gdzie mają być"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Var ska dina"}}
+      }
+    },
+    "Write a custom template" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Skriv en brugerdefineret skabelon"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Kirjoita mukautettu malli"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Skriv en egendefinert mal"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Napisz własny szablon"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Skriv en anpassad mall"}}
+      }
+    },
+    "Your Obsidian vault, or any folder in Files" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Dit Obsidian-vault eller en vilkårlig mappe i Arkiver"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Obsidian-vaultisi tai mikä tahansa Tiedostot-apin kansio"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Obsidian-hvelvet ditt, eller en hvilken som helst mappe i Filer"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Twój skarbiec Obsidian lub dowolny folder w aplikacji Pliki"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Ditt Obsidian-valv eller valfri mapp i Filer"}}
+      }
+    },
+    "Your clinic manages this destination. Use Clinic access to select it or manage sharing. Other destinations require your own Health.md access." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Din klinik administrerer denne destination. Brug Klinikadgang til at vælge den eller administrere deling. Andre destinationer kræver din egen Health.md-adgang."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Klinikkasi hallitsee tätä kohdetta. Valitse se tai hallitse jakamista Klinikan käyttöoikeuden kautta. Muut kohteet edellyttävät omaa Health.md-käyttöoikeuttasi."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Klinikken din administrerer denne destinasjonen. Bruk Klinikktilgang for å velge den eller administrere deling. Andre destinasjoner krever din egen Health.md-tilgang."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Twoja klinika zarządza tym miejscem docelowym. Użyj opcji Dostęp kliniki, aby je wybrać lub zarządzać udostępnianiem. Inne miejsca docelowe wymagają własnego dostępu do Health.md."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din klinik hanterar det här målet. Använd Klinikåtkomst för att välja det eller hantera delning. Andra mål kräver din egen Health.md-åtkomst."}}
+      }
+    },
+    "Your custom template text" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Din brugerdefinerede skabelontekst"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Mukautetun mallisi teksti"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Den egendefinerte malteksten din"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Tekst Twojego szablonu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din anpassade malltext"}}
+      }
+    },
+    "Your first export is free and includes the past 7 days." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Din første eksport er gratis og omfatter de seneste 7 dage."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ensimmäinen vientisi on ilmainen ja sisältää viimeiset 7 päivää."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Den første eksporten din er gratis og inkluderer de siste 7 dagene."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Pierwszy eksport jest bezpłatny i obejmuje ostatnie 7 dni."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din första export är gratis och omfattar de senaste 7 dagarna."}}
+      }
+    },
+    "Your free export has already been used. Start a trial to export again." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Din gratis eksport er allerede brugt. Start en prøveperiode for at eksportere igen."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ilmainen vientisi on jo käytetty. Aloita kokeilu viedäksesi uudelleen."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Den gratis eksporten din er allerede brukt. Start en prøveperiode for å eksportere igjen."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Bezpłatny eksport został już wykorzystany. Rozpocznij okres próbny, aby eksportować ponownie."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din gratisexport har redan använts. Starta en provperiod för att exportera igen."}}
+      }
+    },
+    "Your free export has been used. Your notes appear once you subscribe." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Din gratis eksport er brugt. Dine noter vises, når du abonnerer."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ilmainen vientisi on käytetty. Muistiinpanosi ilmestyvät, kun tilaat."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Den gratis eksporten din er brukt. Notatene dine vises når du abonnerer."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Bezpłatny eksport został wykorzystany. Notatki pojawią się po wykupieniu subskrypcji."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din gratisexport har använts. Dina anteckningar visas när du prenumererar."}}
+      }
+    },
+    "Your free export stays unused until there’s data to write." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Din gratis eksport forbliver ubrugt, indtil der er data at skrive."}},
+        "fi": {"stringUnit":{"state":"translated","value":"Ilmainen vientisi pysyy käyttämättä, kunnes kirjoitettavaa dataa on."}},
+        "nb": {"stringUnit":{"state":"translated","value":"Den gratis eksporten din forblir ubrukt til det finnes data å skrive."}},
+        "pl": {"stringUnit":{"state":"translated","value":"Bezpłatny eksport pozostanie niewykorzystany, dopóki nie będzie danych do zapisania."}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din gratisexport förblir oanvänd tills det finns data att skriva."}}
+      }
+    },
+    "Your health," : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Dit helbred,"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Terveytesi,"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Din helse,"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Twoje zdrowie,"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din hälsa,"}}
+      }
+    },
+    "Your week," : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"Din uge,"}},
+        "fi": {"stringUnit":{"state":"translated","value":"Viikkosi,"}},
+        "nb": {"stringUnit":{"state":"translated","value":"Uken din,"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Twój tydzień"}},
+        "sv": {"stringUnit":{"state":"translated","value":"Din vecka,"}}
+      }
+    },
+    "as notes you own." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"som noter, du selv ejer."}},
+        "fi": {"stringUnit":{"state":"translated","value":"omina muistiinpanoinasi."}},
+        "nb": {"stringUnit":{"state":"translated","value":"som notater du eier."}},
+        "pl": {"stringUnit":{"state":"translated","value":"jako notatki, które posiadasz."}},
+        "sv": {"stringUnit":{"state":"translated","value":"som anteckningar du äger."}}
+      }
+    },
+    "avg %@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"gns. %@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"keskiarvo %@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"snitt %@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"śr. %@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"snitt %@"}}
+      }
+    },
+    "blood oxygen %lld%%" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"iltmætning %lld %%"}},
+        "fi": {"stringUnit":{"state":"translated","value":"veren happi %lld %%"}},
+        "nb": {"stringUnit":{"state":"translated","value":"oksygen i blodet %lld %%"}},
+        "pl": {"stringUnit":{"state":"translated","value":"saturacja %lld%%"}},
+        "sv": {"stringUnit":{"state":"translated","value":"blodsyre %lld %%"}}
+      }
+    },
+    "daily note?" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"daglige note?"}},
+        "fi": {"stringUnit":{"state":"translated","value":"muistiinpanoon tulee?"}},
+        "nb": {"stringUnit":{"state":"translated","value":"det daglige notatet?"}},
+        "pl": {"stringUnit":{"state":"translated","value":"codziennej notatce?"}},
+        "sv": {"stringUnit":{"state":"translated","value":"dagliga anteckning?"}}
+      }
+    },
+    "in notes." : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"i noter."}},
+        "fi": {"stringUnit":{"state":"translated","value":"muistiinpanoina."}},
+        "nb": {"stringUnit":{"state":"translated","value":"i notater."}},
+        "pl": {"stringUnit":{"state":"translated","value":"w notatkach."}},
+        "sv": {"stringUnit":{"state":"translated","value":"i anteckningar."}}
+      }
+    },
+    "including a%@ %@%@" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"herunder%@ %@%@"}},
+        "fi": {"stringUnit":{"state":"translated","value":"mukaan lukien%@ %@%@"}},
+        "nb": {"stringUnit":{"state":"translated","value":"inkludert%@ %@%@"}},
+        "pl": {"stringUnit":{"state":"translated","value":"w tym%@ %@%@"}},
+        "sv": {"stringUnit":{"state":"translated","value":"inklusive%@ %@%@"}}
+      }
+    },
+    "notes live?" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"noter ligge?"}},
+        "fi": {"stringUnit":{"state":"translated","value":"muistiinpanosi tallennetaan?"}},
+        "nb": {"stringUnit":{"state":"translated","value":"notatene dine ligge?"}},
+        "pl": {"stringUnit":{"state":"translated","value":"twoje notatki?"}},
+        "sv": {"stringUnit":{"state":"translated","value":"anteckningar finnas?"}}
+      }
+    },
+    "sample note" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"eksempelnote"}},
+        "fi": {"stringUnit":{"state":"translated","value":"esimerkkimuistiinpano"}},
+        "nb": {"stringUnit":{"state":"translated","value":"eksempelnotat"}},
+        "pl": {"stringUnit":{"state":"translated","value":"przykładowa notatka"}},
+        "sv": {"stringUnit":{"state":"translated","value":"exempelanteckning"}}
+      }
+    },
+    "yesterday's" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"gårsdagens"}},
+        "fi": {"stringUnit":{"state":"translated","value":"eilisen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"gårsdagens"}},
+        "pl": {"stringUnit":{"state":"translated","value":"wczorajsza"}},
+        "sv": {"stringUnit":{"state":"translated","value":"gårdagens"}}
+      }
+    },
+    "your API" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"dit API"}},
+        "fi": {"stringUnit":{"state":"translated","value":"API-rajapintaasi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"API-et ditt"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Twoje API"}},
+        "sv": {"stringUnit":{"state":"translated","value":"ditt API"}}
+      }
+    },
+    "your folder" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"din mappe"}},
+        "fi": {"stringUnit":{"state":"translated","value":"kansioosi"}},
+        "nb": {"stringUnit":{"state":"translated","value":"mappen din"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Twój folder"}},
+        "sv": {"stringUnit":{"state":"translated","value":"din mapp"}}
+      }
+    },
+    "… %lld more" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"… %lld mere"}},
+        "fi": {"stringUnit":{"state":"translated","value":"… %lld muuta"}},
+        "nb": {"stringUnit":{"state":"translated","value":"… %lld til"}},
+        "pl": {"stringUnit":{"state":"translated","value":"… jeszcze %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"… %lld till"}}
+      }
+    },
+    "%lld unsupported meanings are preserved for review only" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"%lld ikke-understøttede betydninger er kun bevaret til gennemgang"}},
+        "fi": {"stringUnit":{"state":"translated","value":"%lld merkitystä, joita ei tueta, on säilytetty vain tarkistusta varten"}},
+        "nb": {"stringUnit":{"state":"translated","value":"%lld betydninger som ikke støttes, er bare beholdt for gjennomgang"}},
+        "pl": {"stringUnit":{"state":"translated","value":"Nieobsługiwane znaczenia zachowane tylko do przeglądu: %lld"}},
+        "sv": {"stringUnit":{"state":"translated","value":"%lld betydelser som inte stöds har bara behållits för granskning"}}
+      }
+    },
+    "1 unsupported meaning is preserved for review only" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"1 ikke-understøttet betydning er kun bevaret til gennemgang"}},
+        "fi": {"stringUnit":{"state":"translated","value":"1 merkitys, jota ei tueta, on säilytetty vain tarkistusta varten"}},
+        "nb": {"stringUnit":{"state":"translated","value":"1 betydning som ikke støttes, er bare beholdt for gjennomgang"}},
+        "pl": {"stringUnit":{"state":"translated","value":"1 nieobsługiwane znaczenie zachowano tylko do przeglądu"}},
+        "sv": {"stringUnit":{"state":"translated","value":"1 betydelse som inte stöds har bara behållits för granskning"}}
+      }
+    },
+    "active" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"aktiv"}},
+        "fi": {"stringUnit":{"state":"translated","value":"aktiivinen"}},
+        "nb": {"stringUnit":{"state":"translated","value":"aktiv"}},
+        "pl": {"stringUnit":{"state":"translated","value":"aktywność"}},
+        "sv": {"stringUnit":{"state":"translated","value":"aktiv"}}
+      }
+    },
+    "hrv" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"hrv"}},
+        "fi": {"stringUnit":{"state":"translated","value":"sykevälivaihtelu"}},
+        "nb": {"stringUnit":{"state":"translated","value":"hrv"}},
+        "pl": {"stringUnit":{"state":"translated","value":"hrv"}},
+        "sv": {"stringUnit":{"state":"translated","value":"hrv"}}
+      }
+    },
+    "resting" : {
+      "localizations" : {
+        "da": {"stringUnit":{"state":"translated","value":"hvile"}},
+        "fi": {"stringUnit":{"state":"translated","value":"lepo"}},
+        "nb": {"stringUnit":{"state":"translated","value":"hvile"}},
+        "pl": {"stringUnit":{"state":"translated","value":"spoczynek"}},
+        "sv": {"stringUnit":{"state":"translated","value":"vila"}}
+      }
     }
   },
   "version" : "1.0"

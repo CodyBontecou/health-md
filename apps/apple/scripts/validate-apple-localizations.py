@@ -3,8 +3,8 @@
 
 This proves catalog resource coverage, not UI reachability or visual correctness.
 To add a language: list it in `knownRegions`, `LOCALES` (merge-reviewed-localizations.py),
-`PLURAL_BRANCHES` (EXPECTED_PLURAL_BRANCHES in validate-macos-localizations.py) and, if its
-widgets are translated, `WIDGET_LOCALES`. This check then reports everything still missing.
+`PLURAL_BRANCHES` (EXPECTED_PLURAL_BRANCHES in validate-macos-localizations.py) and `NEW_LOCALES`.
+This check then reports everything still missing, including text in the iOS sources that has no key.
 """
 from __future__ import annotations
 
@@ -24,8 +24,10 @@ macos = importlib.util.module_from_spec(MAC_SPEC)
 MAC_SPEC.loader.exec_module(macos)
 PLURAL_BRANCHES = macos.EXPECTED_PLURAL_BRANCHES
 LOCALES = merger.LOCALES
-# The iPhone widget extension has its own catalog. Languages older than it still show English there.
-WIDGET_LOCALES = ['da', 'fi', 'nb', 'pl', 'sv']
+# Languages added since the gaps below were found must have no gaps. Add each new language here too.
+NEW_LOCALES = ['da', 'fi', 'nb', 'pl', 'sv']
+# Keys the other languages still show in English. Translate one everywhere, then remove it from the list.
+OLDER_LANGUAGE_GAPS = ROOT / 'scripts/fixtures/older-language-gaps.json'
 PROJECT = ROOT / 'HealthMd.xcodeproj/project.pbxproj'
 CATALOG = ROOT / 'HealthMd/Localizable.xcstrings'
 EXEMPTIONS = ROOT / 'scripts/fixtures/apple-localization-literals.json'
@@ -34,7 +36,7 @@ EXEMPTIONS = ROOT / 'scripts/fixtures/apple-localization-literals.json'
 OTHER_CATALOGS = {
     'HealthMd/InfoPlist.xcstrings': LOCALES,
     'HealthMdWatch/Localizable.xcstrings': LOCALES,
-    'HealthMdWidgets/Localizable.xcstrings': WIDGET_LOCALES,
+    'HealthMdWidgets/Localizable.xcstrings': NEW_LOCALES,  # the older languages show English
 }
 
 
@@ -60,6 +62,66 @@ def plural_branches(node):
 def project_languages(project):
     regions = re.search(r'knownRegions = \((.*?)\);', project, re.S)
     return {region.strip().strip('"') for region in regions.group(1).split(',')} - {'', 'en', 'Base'} if regions else set()
+
+
+# Text(condition ? "one" : "other"), which the shared scanner's literal-first patterns skip.
+TERNARY = re.compile(r'\b(?:Text|Button|Label|Section|Toggle)\s*\([^"\n]*\?\s*(")')
+
+
+def source_literals(source):
+    """(text, line) of each literal that SwiftUI or String(localized:) looks up in the catalog."""
+    for raw, kind, line in macos.scan_source_text(source, scan_computed_returns=False):
+        if kind != 'AppKit assignment':
+            yield raw, line
+    for match in TERNARY.finditer(source):
+        first = macos.swift_string_body(source, match.start(1))
+        if not first:
+            continue
+        line = source.count('\n', 0, match.start()) + 1
+        yield first[0], line
+        other = re.compile(r'\s*:\s*(")').match(source, first[1])
+        second = macos.swift_string_body(source, other.start(1)) if other else None
+        if second:
+            yield second[0], line
+
+
+def catalog_form(raw):
+    """Write a Swift literal the way the catalog keys it: escapes resolved, % doubled beside arguments."""
+    raw = re.sub(r'\\u\{([0-9A-Fa-f]+)\}', lambda match: chr(int(match.group(1), 16)), raw)
+    parts = macos.split_interpolations(raw)
+    if all(kind == 'literal' for kind, _ in parts):
+        return raw
+    return ''.join(text.replace('%', '%%') if kind == 'literal' else f'\\({text})' for kind, text in parts)
+
+
+def missing_source_keys(sources, keys):
+    """Literals in Swift `sources` ({path: text}) with no catalog key: they show in English everywhere."""
+    errors = []
+    for path, source in sources.items():
+        for raw, line in source_literals(source):
+            words = ''.join(text for kind, text in macos.split_interpolations(raw) if kind == 'literal')
+            if not any(c.isalpha() for c in words) or words.startswith('https://'):
+                continue
+            if not macos.catalog_key_candidates(catalog_form(raw), keys):
+                errors.append(f'{path}:{line}: no catalog key for {raw!r}')
+    return errors
+
+
+def ios_sources():
+    return {str(path.relative_to(ROOT)): path.read_text()
+            for folder in ('HealthMd/iOS', 'HealthMd/Shared') for path in sorted((ROOT / folder).rglob('*.swift'))}
+
+
+def validate_app_catalog(catalog, exemptions, gaps):
+    errors = []
+    for key in gaps:
+        if key not in catalog['strings']:
+            errors.append(f'older-language gap is not in the catalog: {key!r}')
+        elif all(locale in catalog['strings'][key].get('localizations', {}) for locale in LOCALES):
+            errors.append(f'older-language gap is translated everywhere; remove it from the list: {key!r}')
+    gapped = {**catalog, 'strings': {key: entry for key, entry in catalog['strings'].items() if key in gaps}}
+    complete = {**catalog, 'strings': {key: entry for key, entry in catalog['strings'].items() if key not in gaps}}
+    return errors + validate(complete, exemptions) + validate(gapped, {}, NEW_LOCALES)
 
 
 def validate(catalog, exemptions, locales=LOCALES):
@@ -95,7 +157,10 @@ def validate(catalog, exemptions, locales=LOCALES):
 
 
 def main():
-    errors = validate(merger.load_json(CATALOG.read_text()), merger.load_json(EXEMPTIONS.read_text()))
+    catalog = merger.load_json(CATALOG.read_text())
+    gaps = merger.load_json(OLDER_LANGUAGE_GAPS.read_text())
+    errors = validate_app_catalog(catalog, merger.load_json(EXEMPTIONS.read_text()), gaps)
+    errors += missing_source_keys(ios_sources(), catalog['strings'])
     for path, locales in OTHER_CATALOGS.items():
         errors += [f'{path}: {error}' for error in validate(merger.load_json((ROOT / path).read_text()), {}, locales)]
     if project_languages(PROJECT.read_text()) != set(LOCALES):
@@ -103,7 +168,8 @@ def main():
     for error in errors:
         print(error)
     if not errors:
-        print(f'All language-bearing Apple catalog entries have complete translations in {len(LOCALES)} locales; literal exemptions reviewed.')
+        print(f'Every string in the iOS sources has a catalog key, translated in {len(NEW_LOCALES)} languages '
+              f'({", ".join(NEW_LOCALES)}). The other {len(LOCALES) - len(NEW_LOCALES)} lack {len(gaps)} listed keys.')
     return bool(errors)
 
 

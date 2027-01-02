@@ -907,10 +907,10 @@ extension OnboardingDayPreview {
             hasData: false,
             sleepMinutes: 450,
             chips: [
-                Chip(label: "sleep", value: "7h 30m"),
-                Chip(label: "hrv", value: "60 ms"),
-                Chip(label: "steps", value: "8,000"),
-                Chip(label: "resting", value: "58 bpm"),
+                Chip(label: String(localized: "sleep"), value: "7h 30m"),
+                Chip(label: String(localized: "hrv"), value: "60 ms"),
+                Chip(label: String(localized: "steps"), value: "8,000"),
+                Chip(label: String(localized: "resting"), value: "58 bpm"),
             ],
             sections: [
                 Section(title: String(localized: "Sleep"), text: String(localized: "Bed 10:45 PM, up 6:30 AM. Deep 1h 15m, REM 1h 50m.")),
@@ -951,11 +951,11 @@ extension OnboardingDayPreview {
 
         let sleep = data.sleep
         let sleepMinutes = sleep.totalDuration > 0 ? sleep.totalDuration / 60 : nil
-        if let sleepMinutes { chips.append(Chip(label: "sleep", value: OnboardingFirstNoteStep.duration(minutes: sleepMinutes))) }
-        if let hrv = data.heart.hrv { chips.append(Chip(label: "hrv", value: "\(Int(hrv.rounded())) ms")) }
-        if let steps = data.activity.steps { chips.append(Chip(label: "steps", value: steps.formatted(number))) }
-        if let active = data.activity.activeCalories { chips.append(Chip(label: "active", value: "\(Int(active.rounded()).formatted(number)) kcal")) }
-        if let resting = data.heart.restingHeartRate { chips.append(Chip(label: "resting", value: "\(Int(resting.rounded())) bpm")) }
+        if let sleepMinutes { chips.append(Chip(label: String(localized: "sleep"), value: OnboardingFirstNoteStep.duration(minutes: sleepMinutes))) }
+        if let hrv = data.heart.hrv { chips.append(Chip(label: String(localized: "hrv"), value: "\(Int(hrv.rounded())) ms")) }
+        if let steps = data.activity.steps { chips.append(Chip(label: String(localized: "steps"), value: steps.formatted(number))) }
+        if let active = data.activity.activeCalories { chips.append(Chip(label: String(localized: "active"), value: "\(Int(active.rounded()).formatted(number)) kcal")) }
+        if let resting = data.heart.restingHeartRate { chips.append(Chip(label: String(localized: "resting"), value: "\(Int(resting.rounded())) bpm")) }
 
         var sleepParts: [String] = []
         if let start = sleep.sessionStart, let end = sleep.sessionEnd {

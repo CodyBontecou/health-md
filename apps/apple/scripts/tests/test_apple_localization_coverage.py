@@ -18,7 +18,34 @@ def fixture(key='Count %lld', value='Anzahl %lld'):
 
 class AppleLocalizationCoverageTests(unittest.TestCase):
     def test_entire_production_catalog_has_complete_target_locales_and_tokens(self):
-        self.assertEqual(coverage.validate(coverage.merger.load_json(coverage.CATALOG.read_text()), coverage.merger.load_json(coverage.EXEMPTIONS.read_text())), [])
+        load = lambda path: coverage.merger.load_json(path.read_text())
+        self.assertEqual(coverage.validate_app_catalog(
+            load(coverage.CATALOG), load(coverage.EXEMPTIONS), load(coverage.OLDER_LANGUAGE_GAPS)), [])
+
+    def test_every_string_in_the_ios_sources_has_a_catalog_key(self):
+        keys = coverage.merger.load_json(coverage.CATALOG.read_text())['strings']
+        self.assertEqual(coverage.missing_source_keys(coverage.ios_sources(), keys), [])
+
+    def test_source_text_missing_from_the_catalog_fails(self):
+        keys = {'Known', 'Daily at %@ is off', 'Fat %@%%'}
+        for known in ['Text("Known")', 'Text("Daily at \\(time) is off")', 'String(localized: "Fat \\(value)%")',
+                      'Text(verbatim: "Unknown")', 'Text("\\(a) · \\(b)")', 'Text(on ? "Known" : "Known")']:
+            self.assertEqual(coverage.missing_source_keys({'A.swift': known}, keys), [], known)
+        for unknown in ['Text("Unknown")', 'Button("Unknown") {}', 'Label("Unknown", systemImage: "x")',
+                        'String(localized: "Unknown")', 'Text("Weekly at \\(time) is off")',
+                        'Text(on ? "Known" : "Unknown")']:
+            self.assertEqual(len(coverage.missing_source_keys({'A.swift': unknown}, keys)), 1, unknown)
+
+    def test_older_language_gaps_excuse_only_the_older_languages(self):
+        data = fixture()
+        localizations = data['strings']['Count %lld']['localizations']
+        del localizations['de']
+        self.assertTrue(coverage.validate_app_catalog(data, {}, []))
+        self.assertEqual(coverage.validate_app_catalog(data, {}, ['Count %lld']), [])
+        del localizations['pl']
+        self.assertTrue(coverage.validate_app_catalog(data, {}, ['Count %lld']))
+        self.assertTrue(coverage.validate_app_catalog(fixture(), {}, ['Gone']))
+        self.assertTrue(coverage.validate_app_catalog(fixture(), {}, ['Count %lld']))
 
     def test_info_plist_watch_and_widget_catalogs_are_complete(self):
         for path, locales in coverage.OTHER_CATALOGS.items():

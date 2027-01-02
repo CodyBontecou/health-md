@@ -17,9 +17,13 @@ steps:
   - assert: { visible: { id: glass.exportNow, text: Eksportuj teraz } }
   - assert: { visible: { id: glass.archive.viewMode, text: Miesiąc } }
 
-  - echo: Automations. Expect Polish
+  - echo: Automations. Expect Polish, with the notice that automatic notes need a subscription
   - tap: { id: glass.tab.automations, text: Automatyzacje }
   - await: { visible: { text: Nowa automatyzacja }, timeout: 8000 }
+  - assert: { visible: { text: { matches: '^Codziennie o .+: wyłączone' } } }
+  - assert: { visible: { text: { matches: 'Automatyczne notatki wymagają subskrypcji' } } }
+  - assert: { visible: { id: glass.automation.tryFree, text: Wypróbuj za darmo } }
+  - assert: { hidden: { text: { matches: 'Daily at|need a subscription|Try free' } } }
 
   - echo: Settings. Expect Polish
   - tap: { id: glass.tab.settings, text: Ustawienia }

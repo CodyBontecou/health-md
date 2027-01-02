@@ -1739,8 +1739,9 @@ struct SharedSetupFlowView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if review.unsupportedSemanticIDCount > 0 {
-                        Text("\(review.unsupportedSemanticIDCount) unsupported " +
-                             "\(review.unsupportedSemanticIDCount == 1 ? "meaning is" : "meanings are") preserved for review only")
+                        Text(review.unsupportedSemanticIDCount == 1
+                             ? String(localized: "1 unsupported meaning is preserved for review only")
+                             : String(localized: "\(review.unsupportedSemanticIDCount) unsupported meanings are preserved for review only"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
