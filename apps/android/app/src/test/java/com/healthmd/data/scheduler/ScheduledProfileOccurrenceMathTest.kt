@@ -370,6 +370,32 @@ class ScheduledProfileOccurrenceMathTest {
         )
     }
 
+    private fun residual(fire: LocalDate, vararg days: LocalDate) = ScheduledProfilePendingExport(
+        id = "residual-$fire", ownerEpochDays = days.map(LocalDate::toEpochDay), fireAtMillis = millisOf(fire),
+        settingsSnapshotJson = "{}", target = com.healthmd.domain.model.ExportTarget.DEVICE_FOLDER, profileName = "P",
+    )
+
+    @Test
+    fun `newer work runs past a deferred residual only when they share no day`() {
+        val first = LocalDate.of(2026, 8, 10)
+        val second = first.plusDays(1)
+        fun due(lookback: Int, deferred: Long?, vararg pending: ScheduledProfilePendingExport) =
+            ScheduledProfileOccurrenceMath.dueOccurrence(
+                entry(lookbackDays = lookback, lastSuccessEpochMillis = millisOf(first)).copy(pendingExports = pending.toList()),
+                millisOf(second), deferred,
+            )
+        val old = residual(first, first.minusDays(1))
+
+        assertEquals(old, due(1, null, old)?.pendingExport)
+        val newer = due(1, millisOf(first), old)
+        assertNull(newer?.pendingExport)
+        assertEquals(listOf(first), newer?.exportDates)
+        assertNull(due(2, millisOf(first), old))
+        // A group frozen later than the deferred one still goes first.
+        val later = residual(second, first)
+        assertEquals(later, due(1, millisOf(first), old, later)?.pendingExport)
+    }
+
     @Test
     fun `worker coalescing picks the earliest enabled preferred time`() {
         val entries = listOf(entry(hour = 20), entry(hour = 6, minute = 30))

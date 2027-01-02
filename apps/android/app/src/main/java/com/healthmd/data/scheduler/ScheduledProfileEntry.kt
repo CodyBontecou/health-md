@@ -382,23 +382,26 @@ object ScheduledProfileOccurrenceMath {
      * A new completed-day occurrence always re-exports the full configured lookback ending the
      * day before its scheduled boundary (or on that boundary's day with Include Today), even if
      * execution starts after midnight.
+     *
+     * [deferredThroughMillis] gives newer work a turn after a residual failed for good: groups
+     * frozen at or before it are left for the next alarm. A new occurrence then runs only when it
+     * shares no day with a waiting group, whose older capture could otherwise overwrite its files.
      */
     fun dueOccurrence(
         entry: ScheduledProfileEntry,
         nowMillis: Long,
+        deferredThroughMillis: Long? = null,
     ): ScheduledProfileEntry.DueOccurrence? {
         if (!entry.isEnabled) return null
-        val boundary = cadenceBoundary(entry, nowMillis, next = false)
-        val zone = entry.zone
-
-        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
-        val yesterday = today.minusDays(1)
+        val yesterday = Instant.ofEpochMilli(nowMillis).atZone(entry.zone).toLocalDate().minusDays(1)
 
         // Finish one frozen residual group before admitting newer profile settings or
         // owner dates. Exact dates and durable operation identity therefore survive profile edits.
         // A group without a refresh slot or an Include Today window holds completed days only; a
-        // due refresh slot does not join it and waits for its next slot once the residual clears.
-        entry.pendingExports
+        // due refresh slot does not join it and runs on its own once the residual clears.
+        val (deferred, actionable) = entry.pendingExports
+            .partition { deferredThroughMillis != null && it.fireAtMillis <= deferredThroughMillis }
+        actionable
             .sortedWith(
                 compareBy<ScheduledProfilePendingExport> { it.fireAtMillis }
                     .thenBy { it.ownerEpochDays.minOrNull() ?: Long.MAX_VALUE }
@@ -419,6 +422,16 @@ object ScheduledProfileOccurrenceMath {
                 }
             }
             ?.let { return it }
+
+        val deferredDates = deferred.flatMapTo(hashSetOf()) { it.ownerDates }
+        return newOccurrence(entry, nowMillis)?.takeIf { due -> due.exportDates.none { it in deferredDates } }
+    }
+
+    /** The latest unsatisfied boundary and/or today slot, ignoring frozen residuals. */
+    private fun newOccurrence(entry: ScheduledProfileEntry, nowMillis: Long): ScheduledProfileEntry.DueOccurrence? {
+        val boundary = cadenceBoundary(entry, nowMillis, next = false)
+        val zone = entry.zone
+        val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate()
 
         val completedDates = if (boundary != null &&
             (entry.lastSuccessEpochMillis == null || entry.lastSuccessEpochMillis < boundary.toEpochMilli())

@@ -91,7 +91,8 @@ Health Connect is never asked in test mode: the permission step continues as if 
 `healthmd-qa://changed-days?op=…` (`ChangedDaysQaActivity`, `e2e` build only) ends test mode in the running
 process, so Health Connect and the scheduled worker are the real ones. It writes this app's own synthetic step
 records (the `e2e` manifest adds `WRITE_STEPS`) and exports to QA Notes. Ops: `permissions`, `seed`, `run`,
-`change` and `cleanup`; `android-automation-changed-days-real-run` shows the order. Run `cleanup` and clear the
+`change`, `behind` and `cleanup`; `android-automation-changed-days-real-run` shows the order, and
+`android-automation-residual-then-new-day` uses `behind`. Run `cleanup` and clear the
 app's data afterwards.
 
 ## Not covered yet

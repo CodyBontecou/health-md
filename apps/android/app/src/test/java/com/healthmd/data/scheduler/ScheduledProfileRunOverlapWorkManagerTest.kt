@@ -257,6 +257,66 @@ class ScheduledProfileRunOverlapWorkManagerTest {
             startOnlyEnqueuedExport()
         }
 
+    @Test
+    fun `a finished residual is followed by the boundary that came due behind it`() = runBlocking<Unit> {
+        for (policy in ProfileRunOverlapPolicy.entries) {
+            policies.setPolicy(PROFILE_ID, policy)
+            val fireAt = LocalDate.now(ZoneOffset.UTC).minusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            entryStore.delete(PROFILE_ID)
+            entryStore.upsert(daily().copy(lastSuccessEpochMillis = fireAt, pendingExports = listOf(residual(fireAt))))
+            scheduler.handleAlarm(PROFILE_ID)
+            val first = startOnlyEnqueuedExport()
+
+            // Done: the residual is gone, today's boundary is not satisfied yet.
+            entryStore.recordSuccess(PROFILE_ID, fireAt, completedPendingID = "residual")
+            scheduler.continueExport(PROFILE_ID, 0L, null)
+            scheduler.continueExport(PROFILE_ID, 0L, null)
+            assertThat(states().count { it == WorkInfo.State.BLOCKED }).isEqualTo(1)
+            first.result.set(ListenableWorker.Result.success())
+            val second = startOnlyEnqueuedExport()
+            assertThat(requireNotNull(ScheduledProfileOccurrenceMath.dueOccurrence(entry(), System.currentTimeMillis())).exportDates)
+                .containsExactly(LocalDate.now(ZoneOffset.UTC).minusDays(1))
+
+            entryStore.recordSuccess(PROFILE_ID, latestOccurrenceMillis())
+            scheduler.continueExport(PROFILE_ID, 0L, null)
+            second.result.set(ListenableWorker.Result.success())
+            awaitState(second.id, WorkInfo.State.SUCCEEDED)
+            assertThat(states().filterNot { it.isFinished }).isEmpty()
+        }
+    }
+
+    @Test
+    fun `a residual that failed for good lets newer days run and does not loop`() = runBlocking<Unit> {
+        val fireAt = LocalDate.now(ZoneOffset.UTC).minusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        entryStore.upsert(daily().copy(lastSuccessEpochMillis = fireAt, pendingExports = listOf(residual(fireAt))))
+        scheduler.handleAlarm(PROFILE_ID)
+        val first = startOnlyEnqueuedExport()
+
+        scheduler.continueExport(PROFILE_ID, 1L, fireAt) // A discarded generation never continues.
+        assertThat(states()).containsExactly(WorkInfo.State.RUNNING)
+        scheduler.continueExport(PROFILE_ID, 0L, fireAt)
+        first.result.set(ListenableWorker.Result.success())
+        val second = startOnlyEnqueuedExport()
+        assertThat(second.inputData.getLong(ScheduledProfileExportWorker.INPUT_DEFERRED_THROUGH, 0L)).isEqualTo(fireAt)
+
+        entryStore.recordSuccess(PROFILE_ID, latestOccurrenceMillis())
+        scheduler.continueExport(PROFILE_ID, 0L, fireAt)
+        assertThat(states().count { it == WorkInfo.State.BLOCKED }).isEqualTo(0)
+        assertThat(entry().pendingExports.map { it.id }).containsExactly("residual")
+    }
+
+    private fun daily() = entry(daysAgo = 5).copy(cadenceValue = 1)
+
+    /** Yesterday's boundary left the day before it unfinished. */
+    private fun residual(fireAt: Long) = ScheduledProfilePendingExport(
+        id = "residual",
+        ownerEpochDays = listOf(LocalDate.now(ZoneOffset.UTC).minusDays(2).toEpochDay()),
+        fireAtMillis = fireAt,
+        settingsSnapshotJson = "{}",
+        target = ExportTarget.DEVICE_FOLDER,
+        profileName = "Alpha",
+    )
+
     private suspend fun queueSecondOccurrence() {
         occurrenceDue(daysAgo = 2)
         startOnlyEnqueuedExport()

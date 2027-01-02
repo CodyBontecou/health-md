@@ -132,6 +132,11 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     private val receiverCredentials: com.healthmd.data.export.APIExportCredentialStore = com.healthmd.data.export.EncryptedAPIExportCredentialStore(appContext),
 ) : CoroutineWorker(appContext, workerParams) {
 
+    /** Set once this attempt has exported a frozen residual and saved the outcome. */
+    private var finishedResidual: FinishedResidual? = null
+
+    private data class FinishedResidual(val recoveryGeneration: Long, val isResolved: Boolean)
+
     override suspend fun doWork(): Result {
         val identity = mapOf(DiagnosticField.OPERATION_ID to DiagnosticValue.Text(id.toString()), DiagnosticField.TRIGGER to DiagnosticValue.Text("background_task"))
         Diagnostics.record(DiagnosticEventID.ATTEMPT_STARTED, identity)
@@ -157,11 +162,30 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
             runForProfile(profileId)
         }
 
+        // A residual is only one of the things that can be due. Retries still own theirs.
+        finishedResidual?.takeIf { outcome !is Result.Retry }?.let { finished ->
+            runCatchingCancellable { continueAfterResidual(profileId, finished) }
+                .onFailure { Timber.e(it, "Could not continue the profile schedule profileId=%s", profileId) }
+        }
+
         // Always re-arm the next occurrence for this entry, even after failures:
         // catch-up math covers the gap via lastSuccessEpochMillis.
         runCatchingCancellable { profileScheduler.get().reconcile() }
         return outcome
     }
+
+    /** After a failure the groups that are left wait for the next alarm; only newer work goes on. */
+    private suspend fun continueAfterResidual(profileId: String, finished: FinishedResidual) {
+        val deferredThrough = if (finished.isResolved) {
+            deferredThroughMillis()
+        } else {
+            entryStore.entry(profileId)?.pendingExports?.maxOfOrNull { it.fireAtMillis }
+        }
+        profileScheduler.get().continueExport(profileId, finished.recoveryGeneration, deferredThrough)
+    }
+
+    private fun deferredThroughMillis(): Long? =
+        inputData.getLong(INPUT_DEFERRED_THROUGH, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }
 
     /**
      * WorkManager fails everything chained behind failed work. An occurrence queued behind this
@@ -219,8 +243,9 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
         }
 
         val nowMillis = System.currentTimeMillis()
-        var due = ScheduledProfileOccurrenceMath.dueOccurrence(entry, nowMillis)
+        var due = ScheduledProfileOccurrenceMath.dueOccurrence(entry, nowMillis, deferredThroughMillis())
             ?: return Result.success() // Nothing actionable (no boundary passed or fully caught up).
+        val startedFromResidual = due.pendingExport != null
         if (due.pendingExport?.receiverPlanId == com.healthmd.data.receivercoverage.ReceiverCoverageSnapshot.QUARANTINED_PLAN_ID) {
             // An inconsistent receiver record is kept for explicit recovery. Never capture or
             // upload from it, and never disable the entry or touch other profiles.
@@ -402,6 +427,9 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                     due = due.copy(exportDates = dates)
                     if (dates.isEmpty()) {
                         entryStore.recordSuccess(profileId, due.fireAtMillis.takeIf { hasCompletedDayWork }, due.pendingExport?.id, entry.recoveryGeneration)
+                        if (startedFromResidual) {
+                            finishedResidual = FinishedResidual(entry.recoveryGeneration, isResolved = true)
+                        }
                         return Result.success()
                     }
                 }
@@ -657,6 +685,7 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                 }
             }
             settingsRepository.countScheduledReviewSuccess(result, distributionPolicy)
+            if (startedFromResidual) finishedResidual = FinishedResidual(entry.recoveryGeneration, isResolved = true)
         }
         val failedDates = result.failedDateDetails.filter { it.needsRetry }.mapTo(hashSetOf()) { it.date }
         val refreshSucceeded = if (settings.exportMode == ExportMode.RAW_SNAPSHOT) {
@@ -702,6 +731,9 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
                     durableOperationId,
                 )
                 return Result.retry()
+            }
+            if (startedFromResidual) {
+                finishedResidual = FinishedResidual(entry.recoveryGeneration, isResolved = remainingDates.isEmpty())
             }
             // Every remaining day is finished (skipped daily notes), so nothing is exported again for them.
             if (remainingDates.isEmpty()) commitIncrementalState(profileId, due)
@@ -969,6 +1001,8 @@ class ScheduledProfileExportWorker @AssistedInject constructor(
     companion object {
         const val INPUT_PROFILE_ID = "profile_id"
         const val INPUT_RECOVERY_GENERATION = "recovery_generation"
+        /** Residual groups frozen at or before this time already failed in this chain of runs. */
+        const val INPUT_DEFERRED_THROUGH = "deferred_through"
         const val OUTPUT_PROFILE_ERROR = "profile_error"
         const val PROFILE_REBIND_REQUIRED = "profile_rebind_required"
         const val MAX_WORKER_ATTEMPTS = 3
