@@ -47,8 +47,15 @@ steps:
   - scroll-to: { target: { role: TextField, text: Filename prefix } }
   - type: { into: { role: TextField, text: Filename prefix }, text: qaprefix, submit: false }
   - await: { visible: { text: qaprefix } }
+  - tool: keyboard
+    args: { key: enter }
   - await: { idle: true }
   - tap: { text: { matches: '^Back$' } }
+  - await: { idle: true }
+  # The first tap after typing may only close the keyboard window, which conditions can't see.
+  - when: { visible: { text: Filename prefix } }
+    steps:
+      - tap: { text: { matches: '^Back$' } }
   - await: { visible: { text: send yesterday to home.example.com }, timeout: 5000 }
   - await: { idle: true }
 
